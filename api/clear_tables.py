@@ -1,5 +1,5 @@
 """
-Script to clear contents from card and concept tables.
+Script to clear contents from lemma and concept tables.
 """
 import sys
 from sqlmodel import Session, text
@@ -11,14 +11,14 @@ logger = logging.getLogger(__name__)
 
 
 def clear_tables():
-    """Clear all data from card and concept tables."""
+    """Clear all data from lemma and concept tables."""
     with Session(engine) as session:
         try:
-            # Delete all cards first (due to foreign key constraint)
-            logger.info("Deleting all cards...")
-            result = session.exec(text("DELETE FROM card"))
-            cards_deleted = result.rowcount if hasattr(result, 'rowcount') else 0
-            logger.info(f"Deleted cards (approximate count)")
+            # Delete all lemmas first (due to foreign key constraint)
+            logger.info("Deleting all lemmas...")
+            result = session.exec(text("DELETE FROM lemma"))
+            lemmas_deleted = result.rowcount if hasattr(result, 'rowcount') else 0
+            logger.info(f"Deleted lemmas (approximate count)")
             
             # Delete all concepts
             logger.info("Deleting all concepts...")
@@ -27,7 +27,7 @@ def clear_tables():
             logger.info(f"Deleted concepts (approximate count)")
             
             session.commit()
-            logger.info("Successfully cleared card and concept tables")
+            logger.info("Successfully cleared lemma and concept tables")
             
         except Exception as e:
             session.rollback()
