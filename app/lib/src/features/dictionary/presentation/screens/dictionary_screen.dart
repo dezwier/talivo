@@ -16,9 +16,9 @@ import 'package:archipelago/src/features/dictionary/presentation/controllers/lan
 import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
 import 'package:archipelago/src/features/profile/data/language_service.dart';
 import 'package:archipelago/src/features/profile/domain/language.dart';
-import 'package:archipelago/src/features/generate_flashcards/data/topic_service.dart';
-import 'package:archipelago/src/features/generate_flashcards/data/flashcard_service.dart';
-import 'package:archipelago/src/features/generate_flashcards/data/card_generation_background_service.dart';
+import 'package:archipelago/src/features/create/data/topic_service.dart';
+import 'package:archipelago/src/features/create/data/flashcard_service.dart';
+import 'package:archipelago/src/features/create/data/card_generation_background_service.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/card_generation_progress_widget.dart';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
