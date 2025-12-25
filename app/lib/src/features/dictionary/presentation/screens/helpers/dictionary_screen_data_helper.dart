@@ -33,23 +33,13 @@ class DictionaryScreenDataHelper {
   void loadLanguages() {
     final languages = languagesProvider.languages;
     
-    // Initialize visibility - default to English if logged out
-    // For logged in users, initialize if we have user data, otherwise wait for handleControllerChanged
-    // This doesn't call setState, so it's safe to do synchronously
-    if (controller.currentUser == null) {
+    // Don't initialize here - wait for handleControllerChanged() when user data is available
+    // This ensures we initialize with the correct native/learning languages
+    // Only initialize for logged out user if we're definitely logged out and haven't initialized
+    if (controller.currentUser == null && languageVisibilityManager.shouldInitializeOnStartup()) {
+      // Only initialize for logged out user if we're sure there's no user data coming
+      // Check if auth provider has finished initializing
       languageVisibilityManager.initializeForLoggedOutUser(languages);
-    } else if (languageVisibilityManager.languagesToShow.isEmpty) {
-      // Initialize for logged in user if not already initialized and we have user data
-      final sourceCode = controller.sourceLanguageCode;
-      final targetCode = controller.targetLanguageCode;
-      // Only initialize if we have at least one language code
-      if (sourceCode != null || targetCode != null) {
-        languageVisibilityManager.initializeForLoggedInUser(
-          languages,
-          sourceCode,
-          targetCode,
-        );
-      }
     }
     
     // Defer all state updates to avoid calling setState() during build
@@ -80,6 +70,7 @@ class DictionaryScreenDataHelper {
   }
   
   void loadTopics() {
+    // Always get fresh data from provider (don't capture stale values)
     final topics = topicsProvider.topics;
     final isLoading = topicsProvider.isLoading;
     
@@ -115,41 +106,43 @@ class DictionaryScreenDataHelper {
 
   void handleControllerChanged(List<Language> allLanguages) {
     // Update language visibility defaults when user data is loaded
-    // Only initialize if languagesToShow is empty (first time or after hot restart)
-    // Once user has made a selection, respect it - don't override with native/target
+    // Only initialize on app startup - don't override user's visibility selection
     if (controller.currentUser != null && allLanguages.isNotEmpty) {
       final sourceCode = controller.sourceLanguageCode;
       final targetCode = controller.targetLanguageCode;
       
-      // Only initialize if empty - don't override user's visibility selection
-      // Native/target languages are only used as defaults when opening the app
-      if (languageVisibilityManager.languagesToShow.isEmpty && (sourceCode != null || targetCode != null)) {
-        languageVisibilityManager.initializeForLoggedInUser(
-          allLanguages,
-          sourceCode,
-          targetCode,
-        );
-        // Defer controller updates to avoid calling notifyListeners() during build
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          // Set language filter to visible languages (for search only)
-          // Only set if values have changed to avoid infinite loops
-          final visibleCodes = languageVisibilityManager.getVisibleLanguageCodes();
-          final currentVisible = controller.visibleLanguageCodes.toSet();
-          final newVisible = visibleCodes.toSet();
-          if (currentVisible != newVisible) {
-            controller.setVisibleLanguageCodes(visibleCodes);
-          }
-          final currentLanguageCodes = controller.languageCodes.toSet();
-          if (currentLanguageCodes != newVisible) {
-            controller.setLanguageCodes(visibleCodes);
-          }
-          setState();
-        });
+      // Always initialize on app startup for logged in users with native/learning languages
+      // This ensures both native and learning languages are visible by default
+      // Allow re-initialization if we previously initialized for logged out user
+      if (languageVisibilityManager.shouldInitializeOnStartup(allowReinitForLoggedIn: true)) {
+        // Initialize even if only one language is available (but prefer both)
+        if (sourceCode != null || targetCode != null) {
+          languageVisibilityManager.initializeForLoggedInUser(
+            allLanguages,
+            sourceCode,
+            targetCode,
+          );
+          // Defer controller updates to avoid calling notifyListeners() during build
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            // Set language filter to visible languages (for search only)
+            // Only set if values have changed to avoid infinite loops
+            final visibleCodes = languageVisibilityManager.getVisibleLanguageCodes();
+            final currentVisible = controller.visibleLanguageCodes.toSet();
+            final newVisible = visibleCodes.toSet();
+            if (currentVisible != newVisible) {
+              controller.setVisibleLanguageCodes(visibleCodes);
+            }
+            final currentLanguageCodes = controller.languageCodes.toSet();
+            if (currentLanguageCodes != newVisible) {
+              controller.setLanguageCodes(visibleCodes);
+            }
+            setState();
+          });
+        }
       }
     } else if (controller.currentUser == null && allLanguages.isNotEmpty) {
-      // When logged out, default to English only
-      // Only initialize if empty (handles hot restart)
-      if (languageVisibilityManager.languagesToShow.isEmpty) {
+      // When logged out, default to English only on app startup
+      if (languageVisibilityManager.shouldInitializeOnStartup()) {
         languageVisibilityManager.initializeForLoggedOutUser(allLanguages);
         // Defer controller updates to avoid calling notifyListeners() during build
         WidgetsBinding.instance.addPostFrameCallback((_) {
