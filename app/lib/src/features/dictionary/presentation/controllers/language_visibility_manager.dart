@@ -3,6 +3,8 @@ import 'package:archipelago/src/features/shared/domain/language.dart';
 class LanguageVisibilityManager {
   Map<String, bool> _languageVisibility = {};
   List<String> _languagesToShow = [];
+  bool _hasInitializedOnStartup = false;
+  bool _initializedForLoggedOutUser = false;
 
   Map<String, bool> get languageVisibility => _languageVisibility;
   List<String> get languagesToShow => _languagesToShow;
@@ -13,6 +15,10 @@ class LanguageVisibilityManager {
         lang.code: lang.code.toLowerCase() == 'en'
     };
     _languagesToShow = ['en'];
+    
+    // Mark as initialized for logged out user (can be overridden if user data loads)
+    _hasInitializedOnStartup = true;
+    _initializedForLoggedOutUser = true;
   }
 
   void initializeForLoggedInUser(
@@ -20,31 +26,40 @@ class LanguageVisibilityManager {
     String? sourceCode,
     String? targetCode,
   ) {
-    // Always re-initialize to ensure correct state (handles hot restart)
     // Initialize all languages to false, then enable native and learning languages
     _languageVisibility = {
       for (var lang in allLanguages) 
         lang.code: false
     };
     
-    // Enable native and learning languages
-    if (sourceCode != null) {
-      _languageVisibility[sourceCode] = true;
+    // Enable native and learning languages (check for null and empty strings)
+    final validSourceCode = sourceCode != null && sourceCode.isNotEmpty ? sourceCode : null;
+    final validTargetCode = targetCode != null && targetCode.isNotEmpty ? targetCode : null;
+    
+    if (validSourceCode != null) {
+      _languageVisibility[validSourceCode] = true;
     }
-    if (targetCode != null) {
-      _languageVisibility[targetCode] = true;
+    if (validTargetCode != null) {
+      _languageVisibility[validTargetCode] = true;
     }
     
     _languagesToShow = [];
-    if (sourceCode != null) {
-      _languagesToShow.add(sourceCode);
+    if (validSourceCode != null) {
+      _languagesToShow.add(validSourceCode);
     }
-    if (targetCode != null && targetCode != sourceCode) {
-      _languagesToShow.add(targetCode);
+    if (validTargetCode != null && validTargetCode != validSourceCode) {
+      _languagesToShow.add(validTargetCode);
     }
+    
+    // Mark as initialized on startup (for logged in user)
+    _hasInitializedOnStartup = true;
+    _initializedForLoggedOutUser = false; // Clear logged out flag
   }
 
   void toggleLanguageVisibility(String languageCode) {
+    // Mark that user has made manual changes (no longer on startup initialization)
+    _hasInitializedOnStartup = true;
+    
     // Get current state - default to false if not in map
     final wasVisible = _languageVisibility[languageCode] ?? false;
     final willBeVisible = !wasVisible;
@@ -73,6 +88,16 @@ class LanguageVisibilityManager {
       // Language was just disabled - remove from the list
       _languagesToShow.remove(languageCode);
     }
+  }
+  
+  /// Check if we should initialize on startup (only if not already initialized)
+  /// Also allows re-initialization if we initialized for logged out user but user data is now available
+  bool shouldInitializeOnStartup({bool allowReinitForLoggedIn = false}) {
+    if (allowReinitForLoggedIn && _initializedForLoggedOutUser) {
+      // Allow re-initialization if we previously initialized for logged out user
+      return true;
+    }
+    return !_hasInitializedOnStartup && _languagesToShow.isEmpty;
   }
 
   List<String> getVisibleLanguageCodes() {
