@@ -108,6 +108,9 @@ app.add_middleware(
 async def startup_event():
     """Initialize database on startup."""
     init_db()
+    # Start the lemma generation queue
+    from app.services.lemma_generation_queue import get_lemma_queue
+    get_lemma_queue()  # This will start the workers
 
 
 @app.get("/")
@@ -125,6 +128,13 @@ async def root():
 @app.get("/health")
 async def health():
     return {"status": "healthy"}
+
+
+@app.on_event("shutdown")
+async def shutdown_event():
+    """Cleanup on shutdown."""
+    from app.services.lemma_generation_queue import stop_lemma_queue
+    stop_lemma_queue()
 
 
 # Include API router

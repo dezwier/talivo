@@ -18,8 +18,9 @@ engine = create_engine(
     db_url,
     echo=False,  # Set to False in production to reduce logs
     pool_pre_ping=True,  # Verify connections before using
-    pool_size=5,
-    max_overflow=10,
+    pool_size=10,  # Increased from 5 to handle more concurrent requests
+    max_overflow=20,  # Increased from 10 to handle bursts
+    pool_recycle=3600,  # Recycle connections after 1 hour
 )
 
 

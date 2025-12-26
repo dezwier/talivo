@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import 'dart:io';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/create/presentation/controllers/create_concept_controller.dart';
-import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
@@ -134,9 +133,23 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
 
   Future<void> _handleCreateConcept() async {
     if (_formKey.currentState!.validate()) {
+      // Set up callback to open drawer when lemma generation completes
+      _controller.onLemmaGenerationComplete = (int conceptId, Map<String, bool>? languageVisibility, List<String>? languagesToShow) {
+        if (mounted) {
+          showConceptDrawer(
+            context,
+            conceptId: conceptId,
+            languageVisibility: languageVisibility,
+            languagesToShow: languagesToShow,
+          );
+        }
+      };
+      
       final result = await _controller.createConcept();
       
       if (!result.success) {
+        // Clear callback on error
+        _controller.onLemmaGenerationComplete = null;
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -158,20 +171,20 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         );
       }
       
-      // Show the concept drawer with the newly created concept
-      if (mounted && result.conceptId != null) {
-        // Show the drawer after a short delay to let the snackbar appear first
-        Future.delayed(const Duration(milliseconds: 500), () {
-          if (mounted) {
-            showConceptDrawer(
-              context,
-              conceptId: result.conceptId!,
-              languageVisibility: result.languageVisibility,
-              languagesToShow: result.languagesToShow,
-            );
-          }
-        });
+      // If no languages selected, open drawer immediately
+      if (result.conceptId != null && _controller.selectedLanguages.isEmpty) {
+        if (mounted) {
+          showConceptDrawer(
+            context,
+            conceptId: result.conceptId!,
+            languageVisibility: result.languageVisibility,
+            languagesToShow: result.languagesToShow,
+          );
+        }
+        // Clear callback since we already opened the drawer
+        _controller.onLemmaGenerationComplete = null;
       }
+      // If languages are selected, drawer will open via callback when lemmas are done
       
       // Clear form after successful creation
       _termController.clear();
@@ -444,75 +457,6 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                     ),
                   ),
                   
-                  // Status feedback
-                  if (_controller.statusMessage != null || _controller.languageStatus.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surfaceVariant.withValues(alpha: 0.5),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (_controller.statusMessage != null)
-                            Row(
-                              children: [
-                                Icon(
-                                  _controller.statusMessage!.contains('✓') 
-                                      ? Icons.check_circle_outline
-                                      : Icons.info_outline,
-                                  size: 16,
-                                  color: _controller.statusMessage!.contains('✓')
-                                      ? Theme.of(context).colorScheme.primary
-                                      : Theme.of(context).colorScheme.onSurfaceVariant,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    _controller.statusMessage!,
-                                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          if (_controller.languageStatus.isNotEmpty) ...[
-                            if (_controller.statusMessage != null) const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 4,
-                              children: _controller.selectedLanguages.map((langCode) {
-                                final isComplete = _controller.languageStatus[langCode] ?? false;
-                                return Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      LanguageEmoji.getEmoji(langCode),
-                                      style: const TextStyle(fontSize: 16),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Icon(
-                                      isComplete ? Icons.check : Icons.hourglass_empty,
-                                      size: 14,
-                                      color: isComplete
-                                          ? Theme.of(context).colorScheme.primary
-                                          : Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
-                                    ),
-                                  ],
-                                );
-                              }).toList(),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),

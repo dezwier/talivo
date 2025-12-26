@@ -166,3 +166,33 @@ class NewCardsResponse(BaseModel):
     concepts_with_both_languages_count: int = Field(..., description="Number of concepts with lemmas in both native and learning languages")
     concepts_without_cards_count: int = Field(..., description="Number of concepts without user lemmas for user in learning language", alias="concepts_without_cards_count")
 
+
+class GenerateLemmaJobResponse(BaseModel):
+    """Response schema for immediate lemma generation job creation."""
+    job_id: str = Field(..., description="Unique job ID for tracking the generation task")
+    status: str = Field(..., description="Current job status (pending, processing, completed, failed)")
+    message: str = Field(..., description="Human-readable message about the job")
+
+
+class JobStatusResponse(BaseModel):
+    """Response schema for job status check."""
+    job_id: str = Field(..., description="Unique job ID")
+    status: str = Field(..., description="Current job status (pending, processing, completed, failed)")
+    term: str = Field(..., description="The term being generated")
+    target_language: str = Field(..., description="Target language code")
+    created_at: str = Field(..., description="ISO timestamp when job was created")
+    started_at: Optional[str] = Field(None, description="ISO timestamp when job started processing")
+    completed_at: Optional[str] = Field(None, description="ISO timestamp when job completed")
+    result: Optional[GenerateLemmaResponse] = Field(None, description="Generated lemma result (only present when status is completed)")
+    error: Optional[str] = Field(None, description="Error message (only present when status is failed)")
+
+
+class BatchJobStatusRequest(BaseModel):
+    """Request schema for checking multiple job statuses."""
+    job_ids: List[str] = Field(..., min_items=1, description="List of job IDs to check")
+
+
+class BatchJobStatusResponse(BaseModel):
+    """Response schema for batch job status check."""
+    jobs: List[JobStatusResponse] = Field(..., description="List of job statuses")
+
