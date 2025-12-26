@@ -197,6 +197,21 @@ class GenerateLemmasForConceptsResponse(BaseModel):
     total_tokens: int = Field(default=0, description="Total tokens used in this session")
 
 
+class GenerateLemmasForConceptsJobResponse(BaseModel):
+    """Response schema for immediate batch lemma generation job creation."""
+    job_ids: List[str] = Field(..., description="List of job IDs for tracking generation tasks")
+    total_jobs: int = Field(..., description="Total number of jobs created")
+    message: str = Field(..., description="Human-readable message about the jobs")
+
+
+class CreateConceptJobResponse(BaseModel):
+    """Response schema for immediate concept creation with lemma generation job creation."""
+    concept: ConceptResponse = Field(..., description="The created or found concept")
+    job_ids: List[str] = Field(..., description="List of job IDs for tracking lemma generation tasks")
+    total_jobs: int = Field(..., description="Total number of lemma generation jobs created")
+    message: str = Field(..., description="Human-readable message about the jobs")
+
+
 class ConceptCountResponse(BaseModel):
     """Response schema for concept count endpoints."""
     count: int = Field(..., description="Total count of concepts")

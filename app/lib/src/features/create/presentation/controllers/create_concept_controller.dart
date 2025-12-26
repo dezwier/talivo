@@ -1,5 +1,7 @@
 import 'dart:io';
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
@@ -7,6 +9,7 @@ import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
+import 'package:archipelago/src/constants/api_config.dart';
 
 /// Result of concept creation operation
 class CreateConceptResult {
@@ -42,9 +45,8 @@ class CreateConceptController extends ChangeNotifier {
   // Loading states
   bool _isCreatingConcept = false;
 
-  // Status messages
-  String? _statusMessage;
-  Map<String, bool> _languageStatus = {}; // Track which languages have completed
+  // Callback for when lemma generation completes
+  Function(int conceptId, Map<String, bool>? languageVisibility, List<String>? languagesToShow)? onLemmaGenerationComplete;
 
   // Data
   bool _hasSetDefaultLanguages = false;
@@ -107,10 +109,8 @@ class CreateConceptController extends ChangeNotifier {
   bool get isCreatingConcept => _isCreatingConcept;
   bool get isLoadingTopics => _topicsProvider.isLoading;
   bool get isLoadingLanguages => _languagesProvider.isLoading;
-  String? get statusMessage => _statusMessage;
   List<Topic> get topics => _topicsProvider.topics;
   List<Language> get languages => _languagesProvider.languages;
-  Map<String, bool> get languageStatus => _languageStatus;
   int? get userId => _authProvider.currentUser?.id;
   User? get currentUser => _authProvider.currentUser;
 
@@ -210,6 +210,139 @@ class CreateConceptController extends ChangeNotifier {
     }
   }
 
+  /// Handle post-creation tasks in the background (image upload, lemma generation)
+  void _handlePostCreationTasks(int conceptId) {
+    // Handle image upload in background if provided
+    if (_selectedImage != null) {
+      FlashcardService.uploadConceptImage(
+        conceptId: conceptId,
+        imageFile: _selectedImage!,
+      ).then((uploadResult) {
+        if (uploadResult['success'] != true) {
+          // Image upload failed - could show a notification here if needed
+          // For now, we'll just log it silently
+        }
+      }).catchError((error) {
+        // Image upload error - silently handle
+      });
+    }
+
+    // Handle lemma generation in background if languages are selected
+    if (_selectedLanguages.isNotEmpty) {
+      // Start generating lemmas - this now returns immediately with job IDs
+      FlashcardService.generateCardsForConcepts(
+        conceptIds: [conceptId],
+        languages: _selectedLanguages,
+      ).then((lemmaResult) {
+        // Check if we got job IDs (async format)
+        final jobIds = lemmaResult['data']?['job_ids'] as List<dynamic>?;
+        if (jobIds != null && jobIds.isNotEmpty) {
+          // Poll for completion in the background
+          _pollForLemmaCompletion(
+            jobIds.cast<String>(),
+            conceptId: conceptId,
+          );
+        } else if (lemmaResult['success'] == true) {
+          // Old synchronous format - already complete
+          _notifyLemmaGenerationComplete(conceptId);
+        }
+        // If generation failed, we don't notify - drawer will still open with empty lemmas
+      }).catchError((error) {
+        // Error generating lemmas - still open drawer
+        _notifyLemmaGenerationComplete(conceptId);
+      });
+    } else {
+      // No languages selected - notify immediately
+      _notifyLemmaGenerationComplete(conceptId);
+    }
+  }
+
+  /// Notify that lemma generation is complete
+  void _notifyLemmaGenerationComplete(int conceptId) {
+    if (onLemmaGenerationComplete != null) {
+      // Build language visibility map
+      final languageVisibility = <String, bool>{};
+      final languagesToShow = <String>[];
+      
+      for (final langCode in _selectedLanguages) {
+        languageVisibility[langCode] = true;
+        languagesToShow.add(langCode);
+      }
+      
+      onLemmaGenerationComplete!(
+        conceptId,
+        languageVisibility.isNotEmpty ? languageVisibility : null,
+        languagesToShow.isNotEmpty ? languagesToShow : null,
+      );
+    }
+  }
+
+  /// Poll for lemma generation completion in the background
+  void _pollForLemmaCompletion(List<String> jobIds, {required int conceptId}) {
+    final batchStatusUrl = Uri.parse('${ApiConfig.apiBaseUrl}/lemmas/batch-status');
+    const pollInterval = Duration(milliseconds: 500);
+    const maxAttempts = 240; // 2 minutes max
+    
+    int attempt = 0;
+    
+    Future<void> poll() async {
+      if (attempt >= maxAttempts) {
+        // Timeout - still notify completion so drawer opens
+        _notifyLemmaGenerationComplete(conceptId);
+        return;
+      }
+      
+      await Future.delayed(pollInterval);
+      attempt++;
+      
+      try {
+        final response = await http.post(
+          batchStatusUrl,
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'job_ids': jobIds}),
+        );
+        
+        if (response.statusCode == 200) {
+          final statusData = jsonDecode(response.body) as Map<String, dynamic>;
+          final jobs = statusData['jobs'] as List<dynamic>? ?? [];
+          
+          int completed = 0;
+          int failed = 0;
+          
+          for (final job in jobs) {
+            final jobMap = job as Map<String, dynamic>;
+            final status = jobMap['status'] as String?;
+            
+            if (status == 'completed') {
+              completed++;
+            } else if (status == 'failed') {
+              failed++;
+            }
+          }
+          
+          // If all jobs are done
+          if (completed + failed == jobIds.length) {
+            // All jobs completed (success or failure) - notify completion
+            _notifyLemmaGenerationComplete(conceptId);
+            return;
+          }
+          
+          // Continue polling
+          poll();
+        } else {
+          // Error - continue polling
+          poll();
+        }
+      } catch (e) {
+        // Error - continue polling
+        poll();
+      }
+    }
+    
+    // Start polling
+    poll();
+  }
+
   /// Create a concept with optional lemmas and image
   /// Returns CreateConceptResult with success status and any relevant data
   Future<CreateConceptResult> createConcept() async {
@@ -232,8 +365,6 @@ class CreateConceptController extends ChangeNotifier {
     }
 
     _isCreatingConcept = true;
-    _statusMessage = 'Creating concept...';
-    _languageStatus = {};
     notifyListeners();
 
     // Always create the concept first
@@ -247,7 +378,6 @@ class CreateConceptController extends ChangeNotifier {
 
     if (createResult['success'] != true) {
       _isCreatingConcept = false;
-      _statusMessage = null;
       notifyListeners();
       return CreateConceptResult(
         success: false,
@@ -255,16 +385,11 @@ class CreateConceptController extends ChangeNotifier {
       );
     }
 
-    // Show concept created feedback
-    _statusMessage = 'Concept created ✓';
-    notifyListeners();
-
     final conceptData = createResult['data'] as Map<String, dynamic>?;
     final conceptId = conceptData?['id'] as int?;
 
     if (conceptId == null) {
       _isCreatingConcept = false;
-      _statusMessage = null;
       notifyListeners();
       return CreateConceptResult(
         success: false,
@@ -272,72 +397,12 @@ class CreateConceptController extends ChangeNotifier {
       );
     }
 
-    String? warningMessage;
-
-    // If languages are selected, generate lemmas for the created concept
-    if (_selectedLanguages.isNotEmpty) {
-      _statusMessage = 'Generating lemmas...';
-      // Initialize all languages as in progress
-      for (final langCode in _selectedLanguages) {
-        _languageStatus[langCode] = false;
-      }
-      notifyListeners();
-
-      // Start generating lemmas
-      final lemmaFuture = FlashcardService.generateCardsForConcepts(
-        conceptIds: [conceptId],
-        languages: _selectedLanguages,
-      );
-
-      // Simulate per-language progress updates
-      for (int i = 0; i < _selectedLanguages.length; i++) {
-        await Future.delayed(const Duration(milliseconds: 300));
-        _languageStatus[_selectedLanguages[i]] = true;
-        notifyListeners();
-      }
-
-      final lemmaResult = await lemmaFuture;
-
-      if (lemmaResult['success'] != true) {
-        // Concept was created but lemma generation failed
-        _isCreatingConcept = false;
-        _statusMessage = null;
-        _languageStatus = {};
-        notifyListeners();
-        return CreateConceptResult(
-          success: false,
-          message: 'Concept created but failed to generate lemmas: ${lemmaResult['message']}',
-        );
-      }
-
-      // Ensure all languages are marked as completed
-      for (final langCode in _selectedLanguages) {
-        _languageStatus[langCode] = true;
-      }
-      _statusMessage = 'All lemmas created ✓';
-      notifyListeners();
-
-      // Clear status after a short delay
-      await Future.delayed(const Duration(milliseconds: 1500));
-    }
-
-    // If image is provided and concept was created, upload the image
-    if (_selectedImage != null) {
-      final uploadResult = await FlashcardService.uploadConceptImage(
-        conceptId: conceptId,
-        imageFile: _selectedImage!,
-      );
-
-      if (uploadResult['success'] != true) {
-        // Concept was created but image upload failed
-        warningMessage = 'Concept created but image upload failed: ${uploadResult['message']}';
-      }
-    }
-
+    // Clear creating state immediately - return control to UI
     _isCreatingConcept = false;
-    _statusMessage = null;
-    _languageStatus = {};
     notifyListeners();
+
+    // Handle everything else in the background (image upload, lemma generation)
+    _handlePostCreationTasks(conceptId);
 
     // Build language visibility map - show all selected languages, plus English if available
     final languageVisibility = <String, bool>{};
@@ -362,7 +427,7 @@ class CreateConceptController extends ChangeNotifier {
       conceptId: conceptId,
       languageVisibility: languageVisibility.isNotEmpty ? languageVisibility : null,
       languagesToShow: languagesToShow.isNotEmpty ? languagesToShow : null,
-      warningMessage: warningMessage,
+      warningMessage: null, // Warnings handled in background tasks
     );
   }
 

@@ -12,9 +12,10 @@ from app.schemas.lemma import (
     GenerateLemmaRequest,
     GenerateLemmaResponse,
     GenerateLemmasBatchRequest,
-    GenerateLemmasBatchResponse
+    GenerateLemmasBatchResponse,
+    GenerateLemmaJobResponse,
+    JobStatusResponse,
 )
-import json
 import logging
 
 from app.services.llm_service import call_gemini_api
@@ -27,13 +28,14 @@ from app.services.lemma_service import (
     create_or_update_lemma_from_llm_data,
     validate_language_codes,
 )
+from app.services.lemma_generation_queue import get_lemma_queue
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/lemma", tags=["lemma-generation"])
 
 
-@router.post("/generate", response_model=GenerateLemmaResponse)
+@router.post("/generate", response_model=GenerateLemmaJobResponse)
 async def generate_lemma(
     request: GenerateLemmaRequest,
     session: Session = Depends(get_session)
@@ -41,88 +43,84 @@ async def generate_lemma(
     """
     Generate a lemma (translation) for a term in a target language.
     
-    This is a unified endpoint that merges functionality from concept generation
-    and lemma translation endpoints. It generates a single lemma/translation for
-    a given term, handling both single words and phrases.
+    This endpoint now queues the generation task and returns immediately.
+    Use the /status endpoint to check job progress.
     
     Args:
         request: Request containing term, target_language, optional description, and optional part_of_speech
     
     Returns:
-        Generated lemma with translation, description, IPA, and language-specific fields
+        Job ID and status information
     """
     # Validate target language exists
     target_language_code = request.target_language.lower()
     validate_language_codes(session, [target_language_code])
     
-    # Generate system instruction and user prompt separately
-    system_instruction = generate_lemma_system_instruction(
+    # Enqueue the job
+    queue = get_lemma_queue()
+    job_id = await queue.enqueue(
         term=request.term,
+        target_language=target_language_code,
         description=request.description,
-        part_of_speech=request.part_of_speech
+        part_of_speech=request.part_of_speech,
+        concept_id=request.concept_id,
     )
     
-    user_prompt = generate_lemma_user_prompt(target_language=target_language_code)
+    # Return job ID immediately
+    return GenerateLemmaJobResponse(
+        job_id=job_id,
+        status="pending",
+        message="Lemma generation queued. Use /lemma/status/{job_id} to check progress."
+    )
+
+
+@router.get("/status/{job_id}", response_model=JobStatusResponse)
+async def get_lemma_generation_status(job_id: str):
+    """
+    Get the status of a lemma generation job.
     
-    logger.info(f"Calling Gemini API for lemma generation: term='{request.term}', target_language={target_language_code}, has_description={request.description is not None}, has_pos={request.part_of_speech is not None}")
+    Args:
+        job_id: The job ID returned from /generate
     
-    # Call Gemini API with system instruction and user prompt
-    try:
-        llm_data, token_usage = call_gemini_api(
-            prompt=user_prompt,
-            system_instruction=system_instruction
-        )
-        logger.info(f"Gemini API call completed. Tokens: {token_usage['total_tokens']}, Cost: ${token_usage['cost_usd']:.6f}")
-    except Exception as e:
-        logger.error(f"Gemini API call failed: {str(e)}")
+    Returns:
+        Job status including result if completed
+    """
+    queue = get_lemma_queue()
+    job_status = queue.get_job_status(job_id)
+    
+    if not job_status:
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to generate lemma: {str(e)}"
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Job {job_id} not found"
         )
     
-    # Validate LLM output
-    try:
-        validate_llm_lemma_data(llm_data, target_language_code)
-        logger.info(f"=== VALIDATED LEMMA DATA ===")
-        logger.info(f"Term: '{llm_data.get('term')}', Description: '{llm_data.get('description')}'")
-        logger.info(f"LLM Output JSON: {json.dumps(llm_data, indent=2, ensure_ascii=False)}")
-    except ValueError as e:
-        logger.error(f"=== VALIDATION ERROR ===")
-        logger.error(f"LLM Output that failed validation: {json.dumps(llm_data, indent=2, ensure_ascii=False)}")
-        logger.error(f"Validation error: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Invalid LLM output format: {str(e)}"
+    # Convert result dict to GenerateLemmaResponse if present
+    result = None
+    if job_status.get('result'):
+        result_data = job_status['result']
+        result = GenerateLemmaResponse(
+            term=result_data.get('term'),
+            ipa=result_data.get('ipa'),
+            description=result_data.get('description'),
+            gender=result_data.get('gender'),
+            article=result_data.get('article'),
+            plural_form=result_data.get('plural_form'),
+            verb_type=result_data.get('verb_type'),
+            auxiliary_verb=result_data.get('auxiliary_verb'),
+            register=result_data.get('register'),
+            token_usage=result_data.get('token_usage'),
         )
     
-    # If concept_id is provided, create/update the lemma in the database
-    if request.concept_id is not None:
-        create_or_update_lemma_from_llm_data(
-            session=session,
-            concept_id=request.concept_id,
-            language_code=target_language_code,
-            llm_data=llm_data,
-            replace_existing=True
-        )
-    
-    # Build response
-    return GenerateLemmaResponse(
-        term=llm_data.get('term'),
-        ipa=llm_data.get('ipa'),
-        description=llm_data.get('description'),
-        gender=llm_data.get('gender'),
-        article=llm_data.get('article'),
-        plural_form=llm_data.get('plural_form'),
-        verb_type=llm_data.get('verb_type'),
-        auxiliary_verb=llm_data.get('auxiliary_verb'),
-        register=llm_data.get('register'),
-        token_usage={
-            'prompt_tokens': token_usage.get('prompt_tokens', 0),
-            'output_tokens': token_usage.get('output_tokens', 0),
-            'total_tokens': token_usage.get('total_tokens', 0),
-            'cost_usd': token_usage.get('cost_usd', 0.0),
-            'model_name': token_usage.get('model_name', 'unknown')
-        }
+    return JobStatusResponse(
+        job_id=job_status['job_id'],
+        status=job_status['status'],
+        term=job_status['term'],
+        target_language=job_status['target_language'],
+        created_at=job_status['created_at'],
+        started_at=job_status.get('started_at'),
+        completed_at=job_status.get('completed_at'),
+        result=result,
+        error=job_status.get('error'),
     )
 
 

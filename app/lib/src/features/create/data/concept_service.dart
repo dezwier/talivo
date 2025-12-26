@@ -315,7 +315,32 @@ class ConceptService {
         body: jsonEncode(body),
       );
 
-      if (response.statusCode == 201) {
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        
+        // Check if this is a job response (new async format)
+        final jobIds = data['job_ids'] as List<dynamic>?;
+        if (jobIds != null && jobIds.isNotEmpty) {
+          // Return immediately with job IDs - don't block on polling
+          return {
+            'success': true,
+            'message': 'Concept found and lemma generation queued',
+            'data': {
+              'concept': data['concept'],
+              'job_ids': jobIds.cast<String>(),
+              'total_jobs': jobIds.length,
+            },
+          };
+        }
+        
+        // Fallback: if no job_ids, assume it's the old synchronous response
+        return {
+          'success': true,
+          'message': 'Concept created successfully',
+          'data': data,
+        };
+      } else if (response.statusCode == 201) {
+        // Legacy 201 response (shouldn't happen with new async flow)
         final data = jsonDecode(response.body) as Map<String, dynamic>;
         return {
           'success': true,

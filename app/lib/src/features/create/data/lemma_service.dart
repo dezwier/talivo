@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 import 'package:http/http.dart' as http;
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/create/data/network_utils.dart';
@@ -60,6 +61,14 @@ class LemmaService {
         
         print('Parsed data: $data');
         
+        // Check if this is a job response (new async format)
+        final jobId = data['job_id'] as String?;
+        if (jobId != null) {
+          // Poll for job completion
+          return await _pollForJobCompletion(jobId);
+        }
+        
+        // Fallback: if no job_id, assume it's the old synchronous response
         return {
           'success': true,
           'message': 'Lemma generated successfully',
@@ -234,7 +243,7 @@ class LemmaService {
   }
 
   /// Generate cards for concepts using LLM.
-  /// Retrieves LLM output, validates it, and writes cards directly to the database.
+  /// Now uses background queue - polls for job completion.
   /// 
   /// Returns a map with:
   /// - 'success': bool
@@ -275,6 +284,22 @@ class LemmaService {
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
         
+        // Check if this is a job response (new async format)
+        final jobIds = data['job_ids'] as List<dynamic>?;
+        if (jobIds != null && jobIds.isNotEmpty) {
+          // Return immediately with job IDs - don't block on polling
+          // The caller can poll in the background if needed
+          return {
+            'success': true,
+            'message': 'Lemma generation queued',
+            'data': {
+              'job_ids': jobIds.cast<String>(),
+              'total_jobs': jobIds.length,
+            },
+          };
+        }
+        
+        // Fallback: if no job_ids, assume it's the old synchronous response
         // Check if there are any errors in the response
         final errors = data['errors'] as List<dynamic>?;
         if (errors != null && errors.isNotEmpty) {
@@ -305,6 +330,135 @@ class LemmaService {
         'message': NetworkUtils.formatNetworkError(e),
       };
     }
+  }
+
+  /// Poll for batch job completion status
+  static Future<Map<String, dynamic>> _pollForBatchJobCompletion(List<String> jobIds, {int maxAttempts = 240, Duration pollInterval = const Duration(milliseconds: 500)}) async {
+    final batchStatusUrl = Uri.parse('${ApiConfig.apiBaseUrl}/lemmas/batch-status');
+    
+    for (int attempt = 0; attempt < maxAttempts; attempt++) {
+      try {
+        await Future.delayed(pollInterval);
+        
+        final response = await http.post(
+          batchStatusUrl,
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'job_ids': jobIds}),
+        );
+        
+        if (response.statusCode == 200) {
+          final statusData = jsonDecode(response.body) as Map<String, dynamic>;
+          final jobs = statusData['jobs'] as List<dynamic>? ?? [];
+          
+          // Count completed and failed jobs
+          int completed = 0;
+          int failed = 0;
+          List<String> errors = [];
+          
+          for (final job in jobs) {
+            final jobMap = job as Map<String, dynamic>;
+            final status = jobMap['status'] as String?;
+            
+            if (status == 'completed') {
+              completed++;
+            } else if (status == 'failed') {
+              failed++;
+              final error = jobMap['error'] as String?;
+              if (error != null) {
+                errors.add(error);
+              }
+            }
+          }
+          
+          // If all jobs are done (completed or failed)
+          if (completed + failed == jobIds.length) {
+            if (failed == 0) {
+              // All succeeded
+              return {
+                'success': true,
+                'message': 'Lemmas generated successfully',
+                'data': {
+                  'lemmas_created': completed,
+                  'total_jobs': jobIds.length,
+                },
+              };
+            } else {
+              // Some failed
+              return {
+                'success': failed < jobIds.length, // Partial success if some succeeded
+                'message': 'Some lemmas failed to generate: ${errors.join('; ')}',
+                'data': {
+                  'lemmas_created': completed,
+                  'failed': failed,
+                  'total_jobs': jobIds.length,
+                  'errors': errors,
+                },
+              };
+            }
+          }
+          // If not all done, continue polling
+        }
+      } catch (e) {
+        // On error, continue polling (might be temporary network issue)
+        print('Error polling batch job status: $e');
+      }
+    }
+    
+    // Timeout
+    return {
+      'success': false,
+      'message': 'Job completion timeout. Some generations may still be in progress.',
+    };
+  }
+
+  /// Poll for job completion status
+  static Future<Map<String, dynamic>> _pollForJobCompletion(String jobId, {int maxAttempts = 120, Duration pollInterval = const Duration(milliseconds: 500)}) async {
+    final statusUrl = Uri.parse('${ApiConfig.apiBaseUrl}/lemma/status/$jobId');
+    
+    for (int attempt = 0; attempt < maxAttempts; attempt++) {
+      try {
+        await Future.delayed(pollInterval);
+        
+        final response = await http.get(statusUrl);
+        
+        if (response.statusCode == 200) {
+          final statusData = jsonDecode(response.body) as Map<String, dynamic>;
+          final jobStatus = statusData['status'] as String?;
+          
+          if (jobStatus == 'completed') {
+            final result = statusData['result'] as Map<String, dynamic>?;
+            if (result != null) {
+              return {
+                'success': true,
+                'message': 'Lemma generated successfully',
+                'data': result,
+              };
+            }
+          } else if (jobStatus == 'failed') {
+            final error = statusData['error'] as String? ?? 'Unknown error';
+            return {
+              'success': false,
+              'message': error,
+            };
+          }
+          // If status is 'pending' or 'processing', continue polling
+        } else if (response.statusCode == 404) {
+          return {
+            'success': false,
+            'message': 'Job not found',
+          };
+        }
+      } catch (e) {
+        // On error, continue polling (might be temporary network issue)
+        print('Error polling job status: $e');
+      }
+    }
+    
+    // Timeout
+    return {
+      'success': false,
+      'message': 'Job completion timeout. The generation may still be in progress.',
+    };
   }
 }
 
