@@ -14,6 +14,7 @@ class LeitnerDistributionCard extends StatefulWidget {
   final int maxBins;
   final String algorithm;
   final int intervalStartHours;
+  final double? intervalFactor;
   final VoidCallback? onConfigUpdated;
 
   const LeitnerDistributionCard({
@@ -25,6 +26,7 @@ class LeitnerDistributionCard extends StatefulWidget {
     this.maxBins = 7,
     this.algorithm = 'fibonacci',
     this.intervalStartHours = 23,
+    this.intervalFactor,
     this.onConfigUpdated,
   });
 
@@ -37,6 +39,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
   late int _localMaxBins;
   late String _localAlgorithm;
   late int _localIntervalStartHours;
+  double? _localIntervalFactor;
   
   @override
   void initState() {
@@ -44,6 +47,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
     _localMaxBins = widget.maxBins;
     _localAlgorithm = widget.algorithm;
     _localIntervalStartHours = widget.intervalStartHours;
+    _localIntervalFactor = widget.intervalFactor;
   }
   
   @override
@@ -59,6 +63,9 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
     }
     if (oldWidget.intervalStartHours != widget.intervalStartHours) {
       _localIntervalStartHours = widget.intervalStartHours;
+    }
+    if (oldWidget.intervalFactor != widget.intervalFactor) {
+      _localIntervalFactor = widget.intervalFactor;
     }
   }
   
@@ -82,13 +89,15 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
       maxBins: _localMaxBins,
       algorithm: _localAlgorithm,
       intervalStartHours: _localIntervalStartHours,
+      intervalFactor: _localIntervalFactor,
       onRefresh: widget.onRefresh,
-      onConfigUpdated: (maxBins, algorithm, intervalStartHours) {
+      onConfigUpdated: (maxBins, algorithm, intervalStartHours, intervalFactor) {
         // Update local state immediately with the new values
         setState(() {
           _localMaxBins = maxBins;
           _localAlgorithm = algorithm;
           _localIntervalStartHours = intervalStartHours;
+          _localIntervalFactor = intervalFactor;
         });
         // Notify parent to refresh user data
         widget.onConfigUpdated?.call();

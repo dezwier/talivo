@@ -177,6 +177,7 @@ class AuthProvider extends ChangeNotifier {
     int? maxBins,
     String? algorithm,
     int? intervalStartHours,
+    double? intervalFactor,
   }) async {
     if (_currentUser == null) {
       return {
@@ -194,6 +195,7 @@ class AuthProvider extends ChangeNotifier {
         maxBins,
         algorithm,
         intervalStartHours,
+        intervalFactor,
       );
       
       if (result['success'] == true) {

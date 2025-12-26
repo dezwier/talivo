@@ -537,6 +537,7 @@ class _LearnScreenState extends State<LearnScreen> {
               maxBins: _controller.currentUser?.leitnerMaxBins,
               algorithm: _controller.currentUser?.leitnerAlgorithm,
               intervalStartHours: _controller.currentUser?.leitnerIntervalStart,
+              intervalFactor: _controller.currentUser?.leitnerIntervalFactor,
               onConfigUpdated: _handleConfigUpdated,
             ),
           );

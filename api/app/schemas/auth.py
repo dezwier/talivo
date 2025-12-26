@@ -46,8 +46,9 @@ class UpdateUserLanguagesRequest(BaseModel):
 class UpdateLeitnerConfigRequest(BaseModel):
     """Update Leitner configuration request schema."""
     leitner_max_bins: Optional[int] = Field(None, ge=5, le=20, description="Maximum bins for Leitner algorithm (5-20)")
-    leitner_algorithm: Optional[str] = Field(None, description="Algorithm type (currently only 'fibonacci' supported)")
+    leitner_algorithm: Optional[str] = Field(None, description="Algorithm type ('fibonacci' or 'exponential')")
     leitner_interval_start: Optional[int] = Field(None, ge=1, le=24, description="Starting interval in hours (1-24)")
+    leitner_interval_factor: Optional[float] = Field(None, ge=1.0, le=2.0, description="Interval factor for exponential algorithm (1.0-2.0)")
 
 
 class AuthResponse(BaseModel):

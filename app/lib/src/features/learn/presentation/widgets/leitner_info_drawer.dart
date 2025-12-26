@@ -6,10 +6,11 @@ import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
+import 'dart:math' as math;
 
 /// Callback type for when Leitner config is updated
-/// Parameters: (maxBins, algorithm, intervalStartHours)
-typedef LeitnerConfigUpdatedCallback = void Function(int maxBins, String algorithm, int intervalStartHours);
+/// Parameters: (maxBins, algorithm, intervalStartHours, intervalFactor)
+typedef LeitnerConfigUpdatedCallback = void Function(int maxBins, String algorithm, int intervalStartHours, double? intervalFactor);
 
 /// Widget displaying information about Leitner bins in a bottom sheet drawer.
 class LeitnerInfoDrawer extends StatefulWidget {
@@ -17,6 +18,7 @@ class LeitnerInfoDrawer extends StatefulWidget {
   final int maxBins;
   final String algorithm;
   final int intervalStartHours;
+  final double? intervalFactor;
   final VoidCallback? onRefresh;
   final LeitnerConfigUpdatedCallback? onConfigUpdated;
 
@@ -26,6 +28,7 @@ class LeitnerInfoDrawer extends StatefulWidget {
     required this.maxBins,
     required this.algorithm,
     required this.intervalStartHours,
+    this.intervalFactor,
     this.onRefresh,
     this.onConfigUpdated,
   });
@@ -41,6 +44,7 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
   late int _localMaxBins;
   late String _localAlgorithm;
   late int _localIntervalStartHours;
+  double? _localIntervalFactor;
   
   // Callback to update modal state
   StateSetter? _modalStateSetter;
@@ -55,6 +59,7 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
     _localMaxBins = widget.maxBins;
     _localAlgorithm = widget.algorithm;
     _localIntervalStartHours = widget.intervalStartHours;
+    _localIntervalFactor = widget.intervalFactor;
   }
   
   @override
@@ -68,6 +73,9 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
     }
     if (oldWidget.intervalStartHours != widget.intervalStartHours) {
       _localIntervalStartHours = widget.intervalStartHours;
+    }
+    if (oldWidget.intervalFactor != widget.intervalFactor) {
+      _localIntervalFactor = widget.intervalFactor;
     }
   }
 
@@ -87,6 +95,14 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
     }
     
     return fibCurr;
+  }
+
+  /// Calculate exponential interval for a given bin number
+  int _calculateExponentialInterval(int binNumber, int intervalStartHours, double factor) {
+    if (binNumber <= 0) return intervalStartHours;
+    // Bin N = start_interval * factor^(N-1)
+    final intervalHours = intervalStartHours * math.pow(factor, binNumber - 1);
+    return intervalHours.round();
   }
 
   /// Format hours to a human-readable string with 2 most significant intervals
@@ -186,6 +202,7 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
       int? maxBins;
       String? algorithm;
       int? intervalStartHours;
+      double? intervalFactor;
       
       if (fieldKey == 'maxBins') {
         final intValue = int.tryParse(value);
@@ -194,16 +211,30 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
         }
         maxBins = intValue;
       } else if (fieldKey == 'algorithm') {
-        if (value != 'fibonacci') {
-          throw Exception('Only Fibonacci is supported');
+        if (value != 'fibonacci' && value != 'exponential') {
+          throw Exception('Algorithm must be fibonacci or exponential');
         }
         algorithm = value;
+        // If switching to exponential and no factor set, use default 1.5
+        if (value == 'exponential' && _localIntervalFactor == null) {
+          intervalFactor = 1.5;
+          // Update local state immediately for responsive UI
+          setState(() {
+            _localIntervalFactor = 1.5;
+          });
+        }
       } else if (fieldKey == 'intervalStart') {
         final intValue = int.tryParse(value);
         if (intValue == null || intValue < 1 || intValue > 24) {
           throw Exception('Must be between 1 and 24 hours');
         }
         intervalStartHours = intValue;
+      } else if (fieldKey == 'intervalFactor') {
+        final doubleValue = double.tryParse(value);
+        if (doubleValue == null || doubleValue < 1.0 || doubleValue > 2.0) {
+          throw Exception('Must be between 1.0 and 2.0');
+        }
+        intervalFactor = doubleValue;
       }
       
       final result = await AuthService.updateLeitnerConfig(
@@ -211,6 +242,7 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
         maxBins,
         algorithm,
         intervalStartHours,
+        intervalFactor,
       );
       
       if (mounted) {
@@ -225,13 +257,19 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
           if (intervalStartHours != null) {
             _localIntervalStartHours = intervalStartHours;
           }
+          if (intervalFactor != null) {
+            _localIntervalFactor = intervalFactor;
+          }
+          
+          // Update from server response if available
+          final updatedUser = result['user'] as User;
+          _localIntervalFactor = updatedUser.leitnerIntervalFactor;
           
           // Update modal state to reflect changes
           _modalStateSetter?.call(() {});
           
           // Save updated user to SharedPreferences
           try {
-            final updatedUser = result['user'] as User;
             final prefs = await SharedPreferences.getInstance();
             await prefs.setString('current_user', jsonEncode(updatedUser.toJson()));
           } catch (e) {
@@ -243,6 +281,7 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
             _localMaxBins,
             _localAlgorithm,
             _localIntervalStartHours,
+            _localIntervalFactor,
           );
           
           // Recompute SRS after configuration update
@@ -337,6 +376,7 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
                     value: _localAlgorithm,
                     items: const [
                       DropdownMenuItem(value: 'fibonacci', child: Text('Fibonacci')),
+                      DropdownMenuItem(value: 'exponential', child: Text('Exponential')),
                     ],
                     onChanged: (value) {
                       if (value != null) {
@@ -385,6 +425,26 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
                         });
                         setModalState?.call(() {}); // Update modal state
                         _handleSaveDirectly('intervalStart', value.toString());
+                      }
+                    },
+                  ),
+                ] else if (fieldKey == 'intervalFactor') ...[
+                  DropdownButton<double>(
+                    value: _localIntervalFactor ?? 1.5,
+                    items: List.generate(11, (index) {
+                      final value = 1.0 + (index * 0.1); // 1.0 to 2.0 in 0.1 increments
+                      return DropdownMenuItem<double>(
+                        value: value,
+                        child: Text(value.toStringAsFixed(1)),
+                      );
+                    }),
+                    onChanged: (value) {
+                      if (value != null) {
+                        setState(() {
+                          _localIntervalFactor = value;
+                        });
+                        setModalState?.call(() {}); // Update modal state
+                        _handleSaveDirectly('intervalFactor', value.toStringAsFixed(1));
                       }
                     },
                   ),
@@ -656,6 +716,12 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
                           'algorithm',
                           setModalState: setModalState,
                         ),
+                        if (_localAlgorithm == 'exponential')
+                          _buildEditableField(
+                            'Interval Factor',
+                            'intervalFactor',
+                            setModalState: setModalState,
+                          ),
                         const SizedBox(height: 24),
                         // Review intervals
                         Text(
@@ -667,7 +733,9 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
                         const SizedBox(height: 8),
                         ...List.generate(_localMaxBins, (index) {
                           final binNumber = index + 1;
-                          final intervalHours = _calculateFibonacciInterval(binNumber, _localIntervalStartHours);
+                          final intervalHours = _localAlgorithm == 'exponential' && _localIntervalFactor != null
+                              ? _calculateExponentialInterval(binNumber, _localIntervalStartHours, _localIntervalFactor!)
+                              : _calculateFibonacciInterval(binNumber, _localIntervalStartHours);
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 8),
                             child: Row(
@@ -730,6 +798,7 @@ void showLeitnerInfoDrawer({
   required int maxBins,
   required String algorithm,
   required int intervalStartHours,
+  double? intervalFactor,
   VoidCallback? onRefresh,
   LeitnerConfigUpdatedCallback? onConfigUpdated,
 }) {
@@ -744,6 +813,7 @@ void showLeitnerInfoDrawer({
       maxBins: maxBins,
       algorithm: algorithm,
       intervalStartHours: intervalStartHours,
+      intervalFactor: intervalFactor,
       onRefresh: onRefresh,
       onConfigUpdated: onConfigUpdated,
     ),

@@ -167,6 +167,7 @@ class AuthService {
     int? maxBins,
     String? algorithm,
     int? intervalStartHours,
+    double? intervalFactor,
   ) async {
     final url = Uri.parse('${ApiConfig.apiBaseUrl}/auth/update-leitner-config?user_id=$userId');
     
@@ -180,6 +181,9 @@ class AuthService {
       }
       if (intervalStartHours != null) {
         body['leitner_interval_start'] = intervalStartHours;
+      }
+      if (intervalFactor != null) {
+        body['leitner_interval_factor'] = intervalFactor;
       }
 
       final response = await http.patch(
