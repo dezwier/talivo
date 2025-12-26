@@ -10,6 +10,7 @@ class User {
   final int leitnerMaxBins;
   final String leitnerAlgorithm;
   final int leitnerIntervalStart;
+  final double? leitnerIntervalFactor;
 
   User({
     required this.id,
@@ -23,6 +24,7 @@ class User {
     this.leitnerMaxBins = 7,
     this.leitnerAlgorithm = 'fibonacci',
     this.leitnerIntervalStart = 23,
+    this.leitnerIntervalFactor,
   });
 
   factory User.fromJson(Map<String, dynamic> json) {
@@ -38,6 +40,9 @@ class User {
       leitnerMaxBins: json['leitner_max_bins'] as int? ?? 7,
       leitnerAlgorithm: json['leitner_algorithm'] as String? ?? 'fibonacci',
       leitnerIntervalStart: json['leitner_interval_start'] as int? ?? 23,
+      leitnerIntervalFactor: json['leitner_interval_factor'] != null 
+          ? (json['leitner_interval_factor'] as num).toDouble() 
+          : null,
     );
   }
 
@@ -54,6 +59,7 @@ class User {
       'leitner_max_bins': leitnerMaxBins,
       'leitner_algorithm': leitnerAlgorithm,
       'leitner_interval_start': leitnerIntervalStart,
+      'leitner_interval_factor': leitnerIntervalFactor,
     };
   }
 }

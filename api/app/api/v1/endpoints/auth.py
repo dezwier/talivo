@@ -217,12 +217,28 @@ async def update_leitner_config(
     
     # Validate and update algorithm if provided
     if update_data.leitner_algorithm is not None:
-        if update_data.leitner_algorithm != 'fibonacci':
+        if update_data.leitner_algorithm not in ['fibonacci', 'exponential']:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Only 'fibonacci' algorithm is currently supported"
+                detail="leitner_algorithm must be 'fibonacci' or 'exponential'"
             )
         user.leitner_algorithm = update_data.leitner_algorithm
+        
+        # If switching to exponential, require interval_factor
+        if update_data.leitner_algorithm == 'exponential' and update_data.leitner_interval_factor is None and user.leitner_interval_factor is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="leitner_interval_factor is required when algorithm is 'exponential'"
+            )
+    
+    # Validate and update interval_factor if provided
+    if update_data.leitner_interval_factor is not None:
+        if update_data.leitner_interval_factor < 1.0 or update_data.leitner_interval_factor > 2.0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="leitner_interval_factor must be between 1.0 and 2.0"
+            )
+        user.leitner_interval_factor = update_data.leitner_interval_factor
     
     # Validate and update interval_start if provided
     if update_data.leitner_interval_start is not None:

@@ -25,6 +25,7 @@ class LessonStartWidget extends StatefulWidget {
   final int? maxBins;
   final String? algorithm;
   final int? intervalStartHours;
+  final double? intervalFactor;
   final VoidCallback? onConfigUpdated;
 
   const LessonStartWidget({
@@ -49,6 +50,7 @@ class LessonStartWidget extends StatefulWidget {
     this.maxBins,
     this.algorithm,
     this.intervalStartHours,
+    this.intervalFactor,
     this.onConfigUpdated,
   });
 
@@ -415,6 +417,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                 maxBins: widget.maxBins ?? 7,
                 algorithm: widget.algorithm ?? 'fibonacci',
                 intervalStartHours: widget.intervalStartHours ?? 23,
+                intervalFactor: widget.intervalFactor,
                 onConfigUpdated: widget.onConfigUpdated,
               )
             else if (widget.isLoadingLeitner)

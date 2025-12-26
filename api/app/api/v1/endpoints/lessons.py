@@ -58,6 +58,7 @@ async def recompute_srs(
     interval_style = user.leitner_algorithm
     max_bins = user.leitner_max_bins
     interval_start_hours = user.leitner_interval_start
+    interval_factor = user.leitner_interval_factor
     
     # Recompute SRS for all exercises (or filtered by lemma_id)
     updated_count = recompute_user_lemma_srs(
@@ -66,7 +67,8 @@ async def recompute_srs(
         lemma_id=lemma_id,
         interval_style=interval_style,
         max_bins=max_bins,
-        interval_start_hours=interval_start_hours
+        interval_start_hours=interval_start_hours,
+        interval_factor=interval_factor
     )
     
     # Commit changes
@@ -268,6 +270,7 @@ async def complete_lesson(
     interval_style = user.leitner_algorithm
     max_bins = user.leitner_max_bins
     interval_start_hours = user.leitner_interval_start
+    interval_factor = user.leitner_interval_factor
     
     for lemma_id in lemma_ids_to_update:
         user_lemma = user_lemma_map.get(lemma_id)
@@ -278,7 +281,8 @@ async def complete_lesson(
                 lesson_id=lesson.id,
                 interval_style=interval_style,
                 max_bins=max_bins,
-                interval_start_hours=interval_start_hours
+                interval_start_hours=interval_start_hours,
+                interval_factor=interval_factor
             )
             updated_user_lemmas_count += 1
     
