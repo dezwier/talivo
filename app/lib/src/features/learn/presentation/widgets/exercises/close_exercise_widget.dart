@@ -188,7 +188,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     }
 
     // Select random indices to blank out
-    final random = Random(widget.exercise.id.hashCode);
+    final random = Random();
     final availableIndices = List.generate(_allWords.length, (i) => i);
     availableIndices.shuffle(random);
     _blankIndices = availableIndices.take(numBlanks).toList()..sort();
