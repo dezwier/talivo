@@ -3,7 +3,7 @@ Endpoint for generating images for concepts.
 """
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
 from fastapi.responses import FileResponse
-from sqlmodel import Session
+from sqlmodel import Session, select
 from typing import Optional
 import logging
 from datetime import datetime, timezone
