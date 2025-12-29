@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/features/shared/domain/base_filter_state.dart';
-import 'package:archipelago/src/common_widgets/filter_sheet.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';
 import 'package:archipelago/src/features/learn/data/lesson_service.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
@@ -80,7 +79,7 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
       
       // Initialize all bins by default if empty
       if (_selectedLeitnerBins.isEmpty) {
-        final maxBins = user.leitnerMaxBins ?? 7;
+        final maxBins = user.leitnerMaxBins;
         _selectedLeitnerBins = Set<int>.from(List.generate(maxBins, (index) => index + 1));
       }
     } else {
@@ -176,7 +175,13 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
       await loadNewCards();
     } else {
       _isLoading = false;
-      _errorMessage = 'Please set your learning language in Profile settings';
+      // Only set error message if user is logged in but missing language
+      // When logged out, allow UI to render with empty state
+      if (_authProvider.currentUser != null) {
+        _errorMessage = 'Please set your learning language in Profile settings';
+      } else {
+        _errorMessage = null;
+      }
       notifyListeners();
     }
   }
@@ -380,10 +385,8 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
             : NewCardsExerciseConfig.exercises;
         _exercises = ExerciseGeneratorService.generateExercises(_concepts, configExercises: configExercises);
         
-        // If no concepts found, show helpful message
-        if (_concepts.isEmpty) {
-          _errorMessage = 'No new cards found matching the current filters. Try adjusting your filters or ensure you have concepts with lemmas in both your native and learning languages that you haven\'t learned yet.';
-        }
+        // Don't set error message when no concepts found - just show 0 counters
+        // The UI will handle disabling the start button when cardCount is 0
         
         // Reset lesson state when new cards are loaded
         _isLessonActive = false;

@@ -388,7 +388,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
-                onPressed: widget.onGenerateAndStartLesson != null
+                onPressed: (widget.onGenerateAndStartLesson != null && widget.cardCount > 0)
                     ? () async {
                         await widget.onGenerateAndStartLesson!(
                           _localCardsToLearn,
@@ -408,11 +408,12 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
             ),
             const SizedBox(height: 16),
             // Leitner distribution chart
-            if (widget.leitnerDistribution != null && widget.languages.isNotEmpty && widget.userId != null)
+            // Show when we have distribution data OR when logged out (to show empty bins)
+            if (widget.leitnerDistribution != null)
               LeitnerDistributionCard(
                 distribution: widget.leitnerDistribution!,
                 languages: widget.languages,
-                userId: widget.userId!,
+                userId: widget.userId ?? 0, // Use 0 as placeholder when logged out
                 onRefresh: widget.onRefreshLeitner,
                 maxBins: widget.maxBins ?? 7,
                 algorithm: widget.algorithm ?? 'fibonacci',
