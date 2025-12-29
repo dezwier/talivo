@@ -54,18 +54,6 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
     }
   }
 
-  String _getEmptyMessage() {
-    switch (_selectedMetricType) {
-      case 'lessons':
-        return 'No lesson data available';
-      case 'lemmas':
-        return 'No lemma practice data available';
-      case 'time':
-        return 'No time data available';
-      default:
-        return 'No exercise data available';
-    }
-  }
 
   String _getLanguageName(String code) {
     final language = widget.languages.firstWhere(
@@ -92,97 +80,30 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.practiceDaily == null || widget.practiceDaily!.languageData.isEmpty) {
-      return Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16.0),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
-            width: 1,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                _getTitle(),
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                _getEmptyMessage(),
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-                    ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
     // Collect all unique dates and sort them
     final allDates = <String>{};
-    for (final langData in widget.practiceDaily!.languageData) {
-      for (final dailyData in langData.dailyData) {
-        allDates.add(dailyData.date);
+    if (widget.practiceDaily != null && widget.practiceDaily!.languageData.isNotEmpty) {
+      for (final langData in widget.practiceDaily!.languageData) {
+        for (final dailyData in langData.dailyData) {
+          allDates.add(dailyData.date);
+        }
       }
     }
     final sortedDates = allDates.toList()..sort();
-
-    if (sortedDates.isEmpty) {
-      return Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16.0),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
-            width: 1,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                _getTitle(),
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                _getEmptyMessage(),
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-                    ),
-              ),
-            ],
-          ),
-        ),
-      );
+    
+    // If no data, create empty chart with default date range (last 7 days)
+    final bool isEmpty = widget.practiceDaily == null || 
+                        widget.practiceDaily!.languageData.isEmpty || 
+                        sortedDates.isEmpty;
+    
+    if (isEmpty) {
+      // Generate default dates for empty chart (last 7 days)
+      final now = DateTime.now();
+      sortedDates.clear();
+      for (int i = 6; i >= 0; i--) {
+        final date = now.subtract(Duration(days: i));
+        sortedDates.add(date.toIso8601String().split('T')[0]);
+      }
     }
 
     // Create a map of language code to color
@@ -199,27 +120,31 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
     ];
     
     int defaultColorIndex = 0;
-    for (final langData in widget.practiceDaily!.languageData) {
-      if (!languageColorMap.containsKey(langData.languageCode)) {
-        // Use specific colors for Italian and French, otherwise use default colors
-        if (langData.languageCode.toLowerCase() == 'it' || 
-            langData.languageCode.toLowerCase() == 'fr') {
-          languageColorMap[langData.languageCode] = _getLanguageColor(langData.languageCode);
-        } else {
-          languageColorMap[langData.languageCode] = defaultColors[defaultColorIndex % defaultColors.length];
-          defaultColorIndex++;
+    if (!isEmpty && widget.practiceDaily != null) {
+      for (final langData in widget.practiceDaily!.languageData) {
+        if (!languageColorMap.containsKey(langData.languageCode)) {
+          // Use specific colors for Italian and French, otherwise use default colors
+          if (langData.languageCode.toLowerCase() == 'it' || 
+              langData.languageCode.toLowerCase() == 'fr') {
+            languageColorMap[langData.languageCode] = _getLanguageColor(langData.languageCode);
+          } else {
+            languageColorMap[langData.languageCode] = defaultColors[defaultColorIndex % defaultColors.length];
+            defaultColorIndex++;
+          }
         }
       }
     }
 
     // Build date -> count maps for each language
     final languageDateCountMaps = <String, Map<String, int>>{};
-    for (final langData in widget.practiceDaily!.languageData) {
-      final dateCountMap = <String, int>{};
-      for (final dailyData in langData.dailyData) {
-        dateCountMap[dailyData.date] = dailyData.count;
+    if (!isEmpty && widget.practiceDaily != null) {
+      for (final langData in widget.practiceDaily!.languageData) {
+        final dateCountMap = <String, int>{};
+        for (final dailyData in langData.dailyData) {
+          dateCountMap[dailyData.date] = dailyData.count;
+        }
+        languageDateCountMaps[langData.languageCode] = dateCountMap;
       }
-      languageDateCountMaps[langData.languageCode] = dateCountMap;
     }
 
     // Build stacked spots for each language (each language's line is cumulative)
@@ -227,42 +152,44 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
     final languageActualValues = <String, List<int>>{}; // Store actual values for tooltips
     double maxStackedCount = 1.0;
     
-    for (int i = 0; i < widget.practiceDaily!.languageData.length; i++) {
-      final langData = widget.practiceDaily!.languageData[i];
-      final spots = <FlSpot>[];
-      final actualValues = <int>[];
-      
-      // Create spots for each date with stacked values
-      for (int j = 0; j < sortedDates.length; j++) {
-        final date = sortedDates[j];
+    if (!isEmpty && widget.practiceDaily != null) {
+      for (int i = 0; i < widget.practiceDaily!.languageData.length; i++) {
+        final langData = widget.practiceDaily!.languageData[i];
+        final spots = <FlSpot>[];
+        final actualValues = <int>[];
         
-        // Calculate cumulative value: sum of all previous languages + current language
-        double cumulativeValue = 0.0;
-        int actualValue = 0;
-        
-        for (int k = 0; k <= i; k++) {
-          final prevLangData = widget.practiceDaily!.languageData[k];
-          final prevDateCountMap = languageDateCountMaps[prevLangData.languageCode] ?? {};
-          final prevCount = prevDateCountMap[date] ?? 0;
+        // Create spots for each date with stacked values
+        for (int j = 0; j < sortedDates.length; j++) {
+          final date = sortedDates[j];
           
-          if (k == i) {
-            // This is the current language, store its actual value
-            actualValue = prevCount;
+          // Calculate cumulative value: sum of all previous languages + current language
+          double cumulativeValue = 0.0;
+          int actualValue = 0;
+          
+          for (int k = 0; k <= i; k++) {
+            final prevLangData = widget.practiceDaily!.languageData[k];
+            final prevDateCountMap = languageDateCountMaps[prevLangData.languageCode] ?? {};
+            final prevCount = prevDateCountMap[date] ?? 0;
+            
+            if (k == i) {
+              // This is the current language, store its actual value
+              actualValue = prevCount;
+            }
+            cumulativeValue += prevCount.toDouble();
           }
-          cumulativeValue += prevCount.toDouble();
+          
+          spots.add(FlSpot(j.toDouble(), cumulativeValue));
+          actualValues.add(actualValue);
+          
+          // Update max count for scaling
+          if (cumulativeValue > maxStackedCount) {
+            maxStackedCount = cumulativeValue;
+          }
         }
         
-        spots.add(FlSpot(j.toDouble(), cumulativeValue));
-        actualValues.add(actualValue);
-        
-        // Update max count for scaling
-        if (cumulativeValue > maxStackedCount) {
-          maxStackedCount = cumulativeValue;
-        }
+        languageSpots[langData.languageCode] = spots;
+        languageActualValues[langData.languageCode] = actualValues;
       }
-      
-      languageSpots[langData.languageCode] = spots;
-      languageActualValues[langData.languageCode] = actualValues;
     }
 
     return Container(
@@ -487,11 +414,13 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                   minX: 0,
                   maxX: (sortedDates.length - 1).toDouble(),
                   minY: 0,
-                  maxY: maxStackedCount * 1.1, // Add 10% padding
+                  maxY: maxStackedCount > 0 ? maxStackedCount * 1.1 : 1.0, // Add 10% padding, or 1.0 if empty
                   lineTouchData: LineTouchData(
+                    enabled: !isEmpty,
                     touchTooltipData: LineTouchTooltipData(
                       getTooltipColor: (_) => Theme.of(context).colorScheme.surfaceContainerHighest,
                       getTooltipItems: (List<LineBarSpot> touchedSpots) {
+                        if (isEmpty || widget.practiceDaily == null) return [];
                         return touchedSpots.map((LineBarSpot touchedSpot) {
                           // Use barIndex to find the language
                           if (touchedSpot.barIndex >= 0 && 
@@ -520,34 +449,36 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                       },
                     ),
                   ),
-                  lineBarsData: widget.practiceDaily!.languageData.asMap().entries.map((entry) {
-                    final langData = entry.value;
-                    final spots = languageSpots[langData.languageCode] ?? [];
-                    final color = languageColorMap[langData.languageCode] ?? Theme.of(context).colorScheme.primary;
-                    
-                    return LineChartBarData(
-                      spots: spots,
-                      isCurved: true,
-                      color: color,
-                      barWidth: 3,
-                      isStrokeCapRound: true,
-                      dotData: FlDotData(
-                        show: true,
-                        getDotPainter: (spot, percent, barData, index) {
-                          return FlDotCirclePainter(
-                            radius: 4,
+                  lineBarsData: isEmpty || widget.practiceDaily == null
+                      ? [] // Empty list means no lines will be drawn, but chart structure remains
+                      : widget.practiceDaily!.languageData.asMap().entries.map((entry) {
+                          final langData = entry.value;
+                          final spots = languageSpots[langData.languageCode] ?? [];
+                          final color = languageColorMap[langData.languageCode] ?? Theme.of(context).colorScheme.primary;
+                          
+                          return LineChartBarData(
+                            spots: spots,
+                            isCurved: true,
                             color: color,
-                            strokeWidth: 2,
-                            strokeColor: Colors.white,
+                            barWidth: 3,
+                            isStrokeCapRound: true,
+                            dotData: FlDotData(
+                              show: true,
+                              getDotPainter: (spot, percent, barData, index) {
+                                return FlDotCirclePainter(
+                                  radius: 3,
+                                  color: color,
+                                  strokeWidth: 1,
+                                  strokeColor: Colors.white,
+                                );
+                              },
+                            ),
+                            belowBarData: BarAreaData(
+                              show: true,
+                              color: color.withOpacity(0.2),
+                            ),
                           );
-                        },
-                      ),
-                      belowBarData: BarAreaData(
-                        show: true,
-                        color: color.withOpacity(0.2),
-                      ),
-                    );
-                  }).toList(),
+                        }).toList(),
                 ),
               ),
                 );

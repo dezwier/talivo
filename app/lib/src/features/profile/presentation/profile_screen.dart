@@ -34,7 +34,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   LeitnerDistribution? _leitnerDistribution;
   PracticeDaily? _practiceDaily;
   String _practiceMetricType = 'exercises';
-  bool _isLoadingStats = false;
   bool _isRefreshingStats = false;
   String? _statsError;
 
@@ -546,14 +545,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   const Divider(height: 40),
                   // Summary statistics
-                  if (_isLoadingStats && !_isRefreshingStats && _summaryStats == null)
-                    const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(16.0),
-                        child: CircularProgressIndicator(),
-                      ),
-                    )
-                  else if (_statsError != null && !_isRefreshingStats && _summaryStats == null)
+                  if (_statsError != null && !_isRefreshingStats && _summaryStats == null)
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -577,95 +569,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ],
                     )
-                  else if (_summaryStats != null)
-                    _buildSummaryStatistics(_summaryStats!),
+                  else
+                    _buildSummaryStatistics(_summaryStats, currentUser.langLearning),
                 ],
               ),
             ),
           ),
           const SizedBox(height: 16),
           // Statistics cards
-          if (_isLoadingStats && !_isRefreshingStats && _practiceDaily == null && (_leitnerDistribution == null || currentUser?.langLearning == null))
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16.0),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
-                  width: 1,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: const Padding(
-                padding: EdgeInsets.all(16.0),
-                child: Center(
-                  child: CircularProgressIndicator(),
-                ),
-              ),
-            )
-          else if (_statsError != null && !_isRefreshingStats && _practiceDaily == null && (_leitnerDistribution == null || currentUser?.langLearning == null))
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16.0),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
-                  width: 1,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  children: [
-                    Text(
-                      'Error loading statistics',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _statsError!,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                    ),
-                    const SizedBox(height: 8),
-                    TextButton(
-                      onPressed: _loadStatistics,
-                      child: const Text('Retry'),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else ...[
-            ExercisesDailyChartCard(
-              key: ValueKey('practice-daily-${_practiceMetricType}'),
-              practiceDaily: _practiceDaily,
-              languages: _languages,
-              initialMetricType: _practiceMetricType,
-              onMetricTypeChanged: (String newMetricType) {
-                setState(() {
-                  _practiceMetricType = newMetricType;
-                });
-                _loadPracticeDaily();
-              },
-            ),
-          ],
+          ExercisesDailyChartCard(
+            key: ValueKey('practice-daily-${_practiceMetricType}'),
+            practiceDaily: _practiceDaily,
+            languages: _languages,
+            initialMetricType: _practiceMetricType,
+            onMetricTypeChanged: (String newMetricType) {
+              setState(() {
+                _practiceMetricType = newMetricType;
+              });
+              _loadPracticeDaily();
+            },
+          ),
         ],
       ),
         ),
@@ -681,14 +604,61 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildSummaryStatistics(SummaryStats stats) {
-    if (stats.languageStats.isEmpty) {
-      return Text(
-        'No learning data available',
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+  Widget _buildSummaryStatistics(SummaryStats? stats, String? learningLanguage) {
+    // If stats is null or empty, show 0s for learning language if available
+    if (stats == null || stats.languageStats.isEmpty) {
+      if (learningLanguage != null && learningLanguage.isNotEmpty) {
+        final emoji = LanguageEmoji.getEmoji(learningLanguage);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 0.0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 0, bottom: 12),
+                        child: Text(
+                          emoji,
+                          style: Theme.of(context).textTheme.displaySmall,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: _buildInlineStatItem(
+                      value: '0',
+                      label: 'Lemmas',
+                    ),
+                  ),
+                  Expanded(
+                    child: _buildInlineStatItem(
+                      value: '0',
+                      label: 'Lessons',
+                    ),
+                  ),
+                  Expanded(
+                    child: _buildInlineStatItem(
+                      value: '0',
+                      label: 'Exercises',
+                    ),
+                  ),
+                  Expanded(
+                    child: _buildInlineStatItem(
+                      value: '0',
+                      label: 'Minutes',
+                    ),
+                  ),
+                ],
+              ),
             ),
-      );
+          ],
+        );
+      }
+      return const SizedBox.shrink();
     }
 
     return Column(
@@ -798,8 +768,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     setState(() {
       if (isRefresh) {
         _isRefreshingStats = true;
-      } else {
-        _isLoadingStats = true;
       }
       _statsError = null;
     });
@@ -879,7 +847,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           }
           _leitnerDistribution = leitnerDist;
           _practiceDaily = practiceDaily;
-          _isLoadingStats = false;
           _isRefreshingStats = false;
         });
       }
@@ -887,7 +854,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (mounted) {
         setState(() {
           _statsError = 'Error loading statistics: ${e.toString()}';
-          _isLoadingStats = false;
           _isRefreshingStats = false;
         });
       }
