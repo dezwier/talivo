@@ -147,48 +147,138 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
       }
     }
 
-    // Build stacked spots for each language (each language's line is cumulative)
-    final languageSpots = <String, List<FlSpot>>{};
+    // Helper function to determine visible indices for non-zero segments
+    // Returns a set of indices that should be shown (non-zero values + one point before/after each segment)
+    Set<int> _getVisibleIndices(List<int> values) {
+      final visibleIndices = <int>{};
+      
+      // Find all non-zero indices
+      final nonZeroIndices = <int>[];
+      for (int i = 0; i < values.length; i++) {
+        if (values[i] > 0) {
+          nonZeroIndices.add(i);
+        }
+      }
+      
+      if (nonZeroIndices.isEmpty) {
+        return visibleIndices; // No non-zero values, return empty
+      }
+      
+      // Group consecutive indices together
+      final segments = <List<int>>[];
+      List<int>? currentSegment;
+      
+      for (final index in nonZeroIndices) {
+        if (currentSegment == null || index != currentSegment.last + 1) {
+          // Start a new segment
+          currentSegment = [index];
+          segments.add(currentSegment);
+        } else {
+          // Continue current segment
+          currentSegment.add(index);
+        }
+      }
+      
+      // For each segment, include one point before and after
+      for (final segment in segments) {
+        final segmentStart = segment.first;
+        final segmentEnd = segment.last;
+        
+        // Add one point before (if exists)
+        if (segmentStart > 0) {
+          visibleIndices.add(segmentStart - 1);
+        }
+        
+        // Add all points in the segment
+        visibleIndices.addAll(segment);
+        
+        // Add one point after (if exists)
+        if (segmentEnd < values.length - 1) {
+          visibleIndices.add(segmentEnd + 1);
+        }
+      }
+      
+      return visibleIndices;
+    }
+    
+    // Helper function to group visible indices into consecutive segments
+    List<List<int>> _groupIntoConsecutiveSegments(Set<int> indices) {
+      if (indices.isEmpty) return [];
+      
+      final sortedIndices = indices.toList()..sort();
+      final segments = <List<int>>[];
+      List<int>? currentSegment;
+      
+      for (final index in sortedIndices) {
+        if (currentSegment == null || index != currentSegment.last + 1) {
+          // Start a new segment
+          currentSegment = [index];
+          segments.add(currentSegment);
+        } else {
+          // Continue current segment
+          currentSegment.add(index);
+        }
+      }
+      
+      return segments;
+    }
+    
+    // Build stacked spots for each language, grouped by segments
+    // Each language can have multiple segments (one LineChartBarData per segment)
+    final languageSegments = <String, List<List<FlSpot>>>{}; // Language -> List of segments (each segment is a list of spots)
     final languageActualValues = <String, List<int>>{}; // Store actual values for tooltips
+    final languageVisibleIndices = <String, Set<int>>{}; // Store visible indices for each language
     double maxStackedCount = 1.0;
     
     if (!isEmpty && widget.practiceDaily != null) {
       for (int i = 0; i < widget.practiceDaily!.languageData.length; i++) {
         final langData = widget.practiceDaily!.languageData[i];
-        final spots = <FlSpot>[];
         final actualValues = <int>[];
         
-        // Create spots for each date with stacked values
+        // First, collect all actual values for this language
         for (int j = 0; j < sortedDates.length; j++) {
           final date = sortedDates[j];
-          
-          // Calculate cumulative value: sum of all previous languages + current language
-          double cumulativeValue = 0.0;
-          int actualValue = 0;
-          
-          for (int k = 0; k <= i; k++) {
-            final prevLangData = widget.practiceDaily!.languageData[k];
-            final prevDateCountMap = languageDateCountMaps[prevLangData.languageCode] ?? {};
-            final prevCount = prevDateCountMap[date] ?? 0;
-            
-            if (k == i) {
-              // This is the current language, store its actual value
-              actualValue = prevCount;
-            }
-            cumulativeValue += prevCount.toDouble();
-          }
-          
-          spots.add(FlSpot(j.toDouble(), cumulativeValue));
-          actualValues.add(actualValue);
-          
-          // Update max count for scaling
-          if (cumulativeValue > maxStackedCount) {
-            maxStackedCount = cumulativeValue;
-          }
+          final dateCountMap = languageDateCountMaps[langData.languageCode] ?? {};
+          final count = dateCountMap[date] ?? 0;
+          actualValues.add(count);
         }
         
-        languageSpots[langData.languageCode] = spots;
+        // Determine which indices should be visible for this language
+        final visibleIndices = _getVisibleIndices(actualValues);
+        languageVisibleIndices[langData.languageCode] = visibleIndices;
         languageActualValues[langData.languageCode] = actualValues;
+        
+        // Group visible indices into consecutive segments
+        final segments = _groupIntoConsecutiveSegments(visibleIndices);
+        final segmentSpots = <List<FlSpot>>[];
+        
+        // Create spots for each segment with stacked values
+        for (final segment in segments) {
+          final spots = <FlSpot>[];
+          for (final j in segment) {
+            final date = sortedDates[j];
+            
+            // Calculate cumulative value: sum of all previous languages + current language
+            double cumulativeValue = 0.0;
+            
+            for (int k = 0; k <= i; k++) {
+              final prevLangData = widget.practiceDaily!.languageData[k];
+              final prevDateCountMap = languageDateCountMaps[prevLangData.languageCode] ?? {};
+              final prevCount = prevDateCountMap[date] ?? 0;
+              cumulativeValue += prevCount.toDouble();
+            }
+            
+            spots.add(FlSpot(j.toDouble(), cumulativeValue));
+            
+            // Update max count for scaling
+            if (cumulativeValue > maxStackedCount) {
+              maxStackedCount = cumulativeValue;
+            }
+          }
+          segmentSpots.add(spots);
+        }
+        
+        languageSegments[langData.languageCode] = segmentSpots;
       }
     }
 
@@ -421,11 +511,27 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                       getTooltipColor: (_) => Theme.of(context).colorScheme.surfaceContainerHighest,
                       getTooltipItems: (List<LineBarSpot> touchedSpots) {
                         if (isEmpty || widget.practiceDaily == null) return [];
+                        
+                        // Build mapping from barIndex to language index
+                        // Since each language can have multiple segments, we need to map barIndex to language
+                        final barIndexToLanguageIndex = <int, int>{};
+                        int currentBarIndex = 0;
+                        for (int langIndex = 0; langIndex < widget.practiceDaily!.languageData.length; langIndex++) {
+                          final langData = widget.practiceDaily!.languageData[langIndex];
+                          final segments = languageSegments[langData.languageCode] ?? [];
+                          for (final _ in segments) {
+                            barIndexToLanguageIndex[currentBarIndex] = langIndex;
+                            currentBarIndex++;
+                          }
+                        }
+                        
                         return touchedSpots.map((LineBarSpot touchedSpot) {
                           // Use barIndex to find the language
-                          if (touchedSpot.barIndex >= 0 && 
-                              touchedSpot.barIndex < widget.practiceDaily!.languageData.length) {
-                            final langData = widget.practiceDaily!.languageData[touchedSpot.barIndex];
+                          final languageIndex = barIndexToLanguageIndex[touchedSpot.barIndex];
+                          if (languageIndex != null && 
+                              languageIndex >= 0 && 
+                              languageIndex < widget.practiceDaily!.languageData.length) {
+                            final langData = widget.practiceDaily!.languageData[languageIndex];
                             final languageCode = langData.languageCode;
                             final languageName = _getLanguageName(languageCode);
                             
@@ -451,33 +557,35 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                   ),
                   lineBarsData: isEmpty || widget.practiceDaily == null
                       ? [] // Empty list means no lines will be drawn, but chart structure remains
-                      : widget.practiceDaily!.languageData.asMap().entries.map((entry) {
-                          final langData = entry.value;
-                          final spots = languageSpots[langData.languageCode] ?? [];
+                      : widget.practiceDaily!.languageData.expand((langData) {
+                          // For each language, create one LineChartBarData per segment
+                          final segments = languageSegments[langData.languageCode] ?? [];
                           final color = languageColorMap[langData.languageCode] ?? Theme.of(context).colorScheme.primary;
                           
-                          return LineChartBarData(
-                            spots: spots,
-                            isCurved: true,
-                            color: color,
-                            barWidth: 3,
-                            isStrokeCapRound: true,
-                            dotData: FlDotData(
-                              show: true,
-                              getDotPainter: (spot, percent, barData, index) {
-                                return FlDotCirclePainter(
-                                  radius: 3,
-                                  color: color,
-                                  strokeWidth: 1,
-                                  strokeColor: Colors.white,
-                                );
-                              },
-                            ),
-                            belowBarData: BarAreaData(
-                              show: true,
-                              color: color.withOpacity(0.2),
-                            ),
-                          );
+                          return segments.map((spots) {
+                            return LineChartBarData(
+                              spots: spots,
+                              isCurved: true,
+                              color: color,
+                              barWidth: 3,
+                              isStrokeCapRound: true,
+                              dotData: FlDotData(
+                                show: true,
+                                getDotPainter: (spot, percent, barData, index) {
+                                  return FlDotCirclePainter(
+                                    radius: 3,
+                                    color: color,
+                                    strokeWidth: 1,
+                                    strokeColor: Colors.white,
+                                  );
+                                },
+                              ),
+                              belowBarData: BarAreaData(
+                                show: true,
+                                color: color.withOpacity(0.2),
+                              ),
+                            );
+                          });
                         }).toList(),
                 ),
               ),
