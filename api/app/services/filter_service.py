@@ -166,28 +166,44 @@ def apply_lemmas_phrases_filter(query, include_lemmas: bool, include_phrases: bo
 def apply_topic_filter(query, topic_id_list: Optional[List[int]], include_without_topic: bool):
     """Apply topic_ids filter to concept query.
     
+    IMPORTANT: Topics filter only applies to phrases (is_phrase == True), not to lemmas.
+    Lemmas are topic-agnostic and should not be filtered by topics.
+    
     Uses ConceptTopic junction table to filter concepts by topic(s).
     Since Concept has a many-to-many relationship with Topic through ConceptTopic,
     we use a subquery to find concepts that have ConceptTopic entries matching the criteria.
     """
     if topic_id_list is not None and len(topic_id_list) > 0:
-        # When filtering by topic(s), only show concepts with those topic IDs
-        # Always exclude concepts without a topic when topic_ids are provided
+        # When filtering by topic(s), only show phrases with those topic IDs
+        # Lemmas (is_phrase == False) are not affected by topic filtering
         topic_subquery = (
             select(ConceptTopic.concept_id)
             .where(ConceptTopic.topic_id.in_(topic_id_list))
             .distinct()
         )
-        return query.where(Concept.id.in_(topic_subquery))
+        # Only apply topic filter to phrases; lemmas pass through
+        return query.where(
+            or_(
+                Concept.is_phrase == False,  # Lemmas are not filtered by topics
+                Concept.id.in_(topic_subquery)  # Phrases are filtered by topics
+            )
+        )
     else:
         # topic_id_list is None/empty (all topics selected in frontend)
         if not include_without_topic:
-            # Exclude concepts without a topic (only show concepts with a topic)
+            # Exclude phrases without a topic (only show phrases with a topic)
+            # Lemmas are not affected
             concepts_with_topics_subquery = (
                 select(ConceptTopic.concept_id)
                 .distinct()
             )
-            return query.where(Concept.id.in_(concepts_with_topics_subquery))
+            # Only apply to phrases; lemmas pass through
+            return query.where(
+                or_(
+                    Concept.is_phrase == False,  # Lemmas are not filtered by topics
+                    Concept.id.in_(concepts_with_topics_subquery)  # Phrases must have a topic
+                )
+            )
         # If include_without_topic is True, show ALL concepts (no topic filter)
         return query
 
@@ -383,6 +399,9 @@ def apply_leitner_bins_filter(query, leitner_bin_list: Optional[List[int]], user
     
     Optimization: If leitner_bin_list is None or empty, return query unchanged (skip join).
     Otherwise, filters concepts where at least one lemma has a user_lemma with the specified bin.
+    
+    IMPORTANT: For new users with no user_lemmas, this filter should still show concepts.
+    We use OR logic: include concepts with user_lemmas in specified bins OR concepts with no user_lemmas.
     """
     if not leitner_bin_list or len(leitner_bin_list) == 0:
         # All bins selected - skip join
@@ -392,14 +411,7 @@ def apply_leitner_bins_filter(query, leitner_bin_list: Optional[List[int]], user
         # Cannot filter by bins without user_id
         return query
     
-    # Build subquery to find concept_ids with lemmas that have user_lemmas with specified bins
-    # Join: Concept -> Lemma -> UserLemma
-    lemma_subquery = select(Lemma.concept_id).distinct()
-    
-    if visible_language_codes:
-        lemma_subquery = lemma_subquery.where(Lemma.language_code.in_(visible_language_codes))
-    
-    # Join with UserLemma to filter by bin
+    # Build subquery for concepts with user_lemmas in specified bins
     user_lemma_subquery = (
         select(Lemma.concept_id)
         .join(
@@ -410,14 +422,45 @@ def apply_leitner_bins_filter(query, leitner_bin_list: Optional[List[int]], user
                 func.coalesce(UserLemma.leitner_bin, 0).in_(leitner_bin_list)
             )
         )
+        .where(
+            Lemma.term.isnot(None),
+            Lemma.term != ""
+        )
         .distinct()
     )
     
     if visible_language_codes:
         user_lemma_subquery = user_lemma_subquery.where(Lemma.language_code.in_(visible_language_codes))
     
-    # Filter concepts that have at least one lemma with user_lemma in specified bins
-    return query.where(Concept.id.in_(user_lemma_subquery))
+    # Build subquery for concepts with NO user_lemmas (new concepts for this user)
+    # This ensures new users see concepts even if they have no user_lemmas yet
+    new_concepts_subquery = (
+        select(Lemma.concept_id)
+        .outerjoin(
+            UserLemma,
+            and_(
+                UserLemma.lemma_id == Lemma.id,
+                UserLemma.user_id == user_id
+            )
+        )
+        .where(
+            UserLemma.id.is_(None),
+            Lemma.term.isnot(None),
+            Lemma.term != ""
+        )
+        .distinct()
+    )
+    
+    if visible_language_codes:
+        new_concepts_subquery = new_concepts_subquery.where(Lemma.language_code.in_(visible_language_codes))
+    
+    # Include concepts that have user_lemmas in specified bins OR have no user_lemmas (new)
+    return query.where(
+        or_(
+            Concept.id.in_(user_lemma_subquery),
+            Concept.id.in_(new_concepts_subquery)
+        )
+    )
 
 
 def apply_learning_status_filter(query, learning_status_list: Optional[List[str]], user_id: Optional[int], visible_language_codes: Optional[List[str]]):
