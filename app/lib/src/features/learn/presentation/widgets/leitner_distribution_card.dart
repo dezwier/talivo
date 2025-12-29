@@ -74,14 +74,6 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
     super.dispose();
   }
 
-  String _getLanguageName(String code) {
-    final language = widget.languages.firstWhere(
-      (lang) => lang.code == code,
-      orElse: () => Language(code: code, name: code.toUpperCase()),
-    );
-    return language.name;
-  }
-
   void _showInfoDrawer() {
     showLeitnerInfoDrawer(
       context: context,
@@ -107,76 +99,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.distribution.distribution.isEmpty) {
-      return Container(
-        margin: const EdgeInsets.symmetric(horizontal: 0.0),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
-            width: 1,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Leitner Bins - ${_getLanguageName(widget.distribution.languageCode)}',
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                    ),
-                  ),
-                  IconButton(
-                    icon: Icon(
-                      Icons.refresh,
-                      size: 18,
-                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-                    ),
-                    onPressed: widget.onRefresh,
-                    tooltip: 'Refresh chart data',
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
-                  IconButton(
-                    icon: Icon(
-                      Icons.info_outline,
-                      size: 18,
-                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-                    ),
-                    onPressed: _showInfoDrawer,
-                    tooltip: 'About Leitner Bins',
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'No learning data available',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-                    ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
+    // Always show the chart, even when distribution is empty (all bins will be 0)
     final emoji = LanguageEmoji.getEmoji(widget.distribution.languageCode);
     
     // Always show bins from 1 to user's max_bins

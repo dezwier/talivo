@@ -48,6 +48,9 @@ class _LearnScreenState extends State<LearnScreen> {
     topicsProvider.addListener(_onTopicsChanged);
     languagesProvider.addListener(_onLanguagesChanged);
     
+    // Listen to auth provider changes (for login/logout)
+    authProvider.addListener(_onAuthChanged);
+    
     // Wait for auth provider to finish initializing, then initialize controller
     if (authProvider.isInitializing) {
       // Wait for initialization to complete
@@ -63,6 +66,7 @@ class _LearnScreenState extends State<LearnScreen> {
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
     final languagesProvider = Provider.of<LanguagesProvider>(context, listen: false);
     authProvider.removeListener(_onAuthInitialized);
+    authProvider.removeListener(_onAuthChanged);
     topicsProvider.removeListener(_onTopicsChanged);
     languagesProvider.removeListener(_onLanguagesChanged);
     _controller.removeListener(_onControllerChanged);
@@ -81,6 +85,23 @@ class _LearnScreenState extends State<LearnScreen> {
     if (!authProvider.isInitializing) {
       authProvider.removeListener(_onAuthInitialized);
       _initializeController();
+    }
+  }
+
+  void _onAuthChanged() async {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    if (authProvider.isLoggedIn) {
+      // User logged in - refresh controller's user state and re-initialize
+      await _controller.refreshUser();
+      _initializeController();
+    } else {
+      // User logged out - clear Leitner distribution and update UI
+      if (mounted) {
+        setState(() {
+          _leitnerDistribution = null;
+          _isLoadingLeitner = false;
+        });
+      }
     }
   }
 
@@ -182,6 +203,9 @@ class _LearnScreenState extends State<LearnScreen> {
       return;
     }
 
+    // Store user ID to verify it hasn't changed during async call
+    final userId = user.id;
+
     setState(() {
       _isLoadingLeitner = true;
     });
@@ -189,7 +213,7 @@ class _LearnScreenState extends State<LearnScreen> {
     try {
       // Convert LearnController filters to StatisticsService format
       final result = await StatisticsService.getLeitnerDistribution(
-        userId: user.id,
+        userId: userId,
         languageCode: learningLanguage,
         includeLemmas: _controller.includeLemmas,
         includePhrases: _controller.includePhrases,
@@ -205,10 +229,51 @@ class _LearnScreenState extends State<LearnScreen> {
       );
 
       if (mounted) {
+        // Verify user is still logged in and is the same user before setting distribution
+        final currentUser = _controller.currentUser;
+        if (currentUser == null || currentUser.id != userId) {
+          // User logged out or changed during async call - don't set distribution
+          setState(() {
+            _leitnerDistribution = null;
+            _isLoadingLeitner = false;
+          });
+          return;
+        }
+
         if (result['success'] == true) {
           final distribution = result['data'] as LeitnerDistribution;
+          
+          // Ensure distribution has all bins (fill in missing bins with 0)
+          final maxBins = currentUser.leitnerMaxBins;
+          final binDataMap = <int, LeitnerBinData>{};
+          for (final binData in distribution.distribution) {
+            binDataMap[binData.bin] = binData;
+          }
+          
+          // Create complete distribution with all bins from 1 to maxBins
+          final completeDistribution = <LeitnerBinData>[];
+          for (int bin = 1; bin <= maxBins; bin++) {
+            if (binDataMap.containsKey(bin)) {
+              completeDistribution.add(binDataMap[bin]!);
+            } else {
+              completeDistribution.add(
+                LeitnerBinData(
+                  bin: bin,
+                  count: 0,
+                  countDue: 0,
+                  countNotDue: 0,
+                ),
+              );
+            }
+          }
+          
+          final completeLeitnerDistribution = LeitnerDistribution(
+            languageCode: distribution.languageCode,
+            distribution: completeDistribution,
+          );
+          
           // Extract available bins and set them in controller
-          final availableBins = distribution.distribution
+          final availableBins = completeDistribution
               .where((binData) => binData.count > 0)
               .map((binData) => binData.bin)
               .toList()
@@ -221,7 +286,7 @@ class _LearnScreenState extends State<LearnScreen> {
           }
           
           setState(() {
-            _leitnerDistribution = distribution;
+            _leitnerDistribution = completeLeitnerDistribution;
             _isLoadingLeitner = false;
           });
         } else {
@@ -233,10 +298,20 @@ class _LearnScreenState extends State<LearnScreen> {
       }
     } catch (e) {
       if (mounted) {
-        setState(() {
-          _leitnerDistribution = null;
-          _isLoadingLeitner = false;
-        });
+        // Verify user is still logged in before clearing state
+        final currentUser = _controller.currentUser;
+        if (currentUser == null || currentUser.id != userId) {
+          // User logged out or changed - ensure distribution is null
+          setState(() {
+            _leitnerDistribution = null;
+            _isLoadingLeitner = false;
+          });
+        } else {
+          setState(() {
+            _leitnerDistribution = null;
+            _isLoadingLeitner = false;
+          });
+        }
       }
     }
   }
@@ -374,12 +449,16 @@ class _LearnScreenState extends State<LearnScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final authProvider = Provider.of<AuthProvider>(context);
+    final isLoggedOut = !authProvider.isLoggedIn;
+    
     return Scaffold(
       body: ListenableBuilder(
         listenable: _controller,
         builder: (context, _) {
           // Show loading state only on initial load (not when refreshing)
-          if (_controller.isLoading && !_controller.isRefreshing) {
+          // Skip loading state when logged out - show layout immediately
+          if (_controller.isLoading && !_controller.isRefreshing && !isLoggedOut) {
             return RefreshIndicator(
               onRefresh: _handleRefresh,
               child: SingleChildScrollView(
@@ -397,7 +476,9 @@ class _LearnScreenState extends State<LearnScreen> {
             );
           }
 
-          if (_controller.errorMessage != null) {
+          // When logged out, skip error state and show layout with empty data
+          // When logged in, show error state if there's an error
+          if (_controller.errorMessage != null && !isLoggedOut) {
             return RefreshIndicator(
               onRefresh: _handleRefresh,
               child: SingleChildScrollView(
@@ -432,47 +513,8 @@ class _LearnScreenState extends State<LearnScreen> {
             );
           }
 
-          // Show empty state if no concepts
-          if (_controller.concepts.isEmpty) {
-            return RefreshIndicator(
-              onRefresh: _handleRefresh,
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                child: SizedBox(
-                  height: MediaQuery.of(context).size.height * 0.7,
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32.0),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.school_outlined,
-                            size: 64,
-                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            'No new cards available',
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Try adjusting your filters',
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            );
-          }
+          // Don't show empty state - always show the learn screen with counters
+          // When there are 0 cards, the start button will be disabled
 
           // Show report card if lesson finished
           if (_controller.showReportCard) {
@@ -501,6 +543,29 @@ class _LearnScreenState extends State<LearnScreen> {
           }
 
           // Show start screen if lesson is not active
+          // When logged out, always create empty leitner distribution (ignore any old data)
+          LeitnerDistribution? displayLeitnerDistribution;
+          if (isLoggedOut) {
+            // Always create empty distribution with all bins at 0 when logged out
+            final maxBins = 7; // Default max bins
+            final emptyBins = List.generate(
+              maxBins,
+              (index) => LeitnerBinData(
+                bin: index + 1,
+                count: 0,
+                countDue: 0,
+                countNotDue: 0,
+              ),
+            );
+            displayLeitnerDistribution = LeitnerDistribution(
+              languageCode: '', // Empty language code when logged out
+              distribution: emptyBins,
+            );
+          } else {
+            // When logged in, use the actual distribution
+            displayLeitnerDistribution = _leitnerDistribution;
+          }
+          
           return RefreshIndicator(
             onRefresh: _handleRefresh,
             child: LessonStartWidget(
@@ -512,14 +577,14 @@ class _LearnScreenState extends State<LearnScreen> {
               cardsToLearn: _controller.cardsToLearn,
               cardMode: _controller.cardMode,
               onCardsToLearnChanged: _controller.setCardsToLearn,
-              onFilterPressed: _showFilterSheet,
-              onSettingsChanged: (cardsToLearn, cardMode) async {
+              onFilterPressed: isLoggedOut ? null : _showFilterSheet,
+              onSettingsChanged: isLoggedOut ? null : (cardsToLearn, cardMode) async {
                 await _controller.refresh(
                   cardsToLearn: cardsToLearn,
                   cardMode: cardMode,
                 );
               },
-              onGenerateAndStartLesson: (cardsToLearn, cardMode) async {
+              onGenerateAndStartLesson: isLoggedOut ? null : (cardsToLearn, cardMode) async {
                 await _controller.generateWorkout(
                   cardsToLearn: cardsToLearn,
                   cardMode: cardMode,
@@ -529,16 +594,16 @@ class _LearnScreenState extends State<LearnScreen> {
               onGetCurrentSettingsReady: (getCurrentSettings) {
                 _getCurrentWidgetSettings = getCurrentSettings;
               },
-              leitnerDistribution: _leitnerDistribution,
+              leitnerDistribution: displayLeitnerDistribution,
               languages: _languages,
               userId: _controller.currentUser?.id,
-              onRefreshLeitner: () => _loadLeitnerDistribution(),
-              isLoadingLeitner: _isLoadingLeitner,
-              maxBins: _controller.currentUser?.leitnerMaxBins,
-              algorithm: _controller.currentUser?.leitnerAlgorithm,
-              intervalStartHours: _controller.currentUser?.leitnerIntervalStart,
+              onRefreshLeitner: isLoggedOut ? null : () => _loadLeitnerDistribution(),
+              isLoadingLeitner: isLoggedOut ? false : _isLoadingLeitner,
+              maxBins: _controller.currentUser?.leitnerMaxBins ?? 7,
+              algorithm: _controller.currentUser?.leitnerAlgorithm ?? 'fibonacci',
+              intervalStartHours: _controller.currentUser?.leitnerIntervalStart ?? 23,
               intervalFactor: _controller.currentUser?.leitnerIntervalFactor,
-              onConfigUpdated: _handleConfigUpdated,
+              onConfigUpdated: isLoggedOut ? null : _handleConfigUpdated,
             ),
           );
         },

@@ -358,6 +358,9 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
   }
 
   Widget _buildEditableField(String label, String fieldKey, {StateSetter? setModalState}) {
+    // Disable fields when logged out (userId is 0)
+    final isLoggedIn = widget.userId > 0;
+    
     return Padding(
       padding: const EdgeInsets.only(bottom: 0),
       child: Row(
@@ -365,7 +368,11 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
         children: [
           Text(
             label,
-            style: Theme.of(context).textTheme.bodyMedium,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: isLoggedIn 
+                ? null 
+                : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38),
+            ),
           ),
           Expanded(
             child: Row(
@@ -378,7 +385,7 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
                       DropdownMenuItem(value: 'fibonacci', child: Text('Fibonacci')),
                       DropdownMenuItem(value: 'exponential', child: Text('Exponential')),
                     ],
-                    onChanged: (value) {
+                    onChanged: isLoggedIn ? (value) {
                       if (value != null) {
                         setState(() {
                           _localAlgorithm = value;
@@ -386,7 +393,7 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
                         setModalState?.call(() {}); // Update modal state
                         _handleSaveDirectly('algorithm', value);
                       }
-                    },
+                    } : null,
                   ),
                 ] else if (fieldKey == 'maxBins') ...[
                   DropdownButton<int>(
@@ -398,7 +405,7 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
                         child: Text('$value'),
                       );
                     }),
-                    onChanged: (value) {
+                    onChanged: isLoggedIn ? (value) {
                       if (value != null) {
                         setState(() {
                           _localMaxBins = value;
@@ -406,7 +413,7 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
                         setModalState?.call(() {}); // Update modal state
                         _handleSaveDirectly('maxBins', value.toString());
                       }
-                    },
+                    } : null,
                   ),
                 ] else if (fieldKey == 'intervalStart') ...[
                   DropdownButton<int>(
@@ -418,7 +425,7 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
                         child: Text('$value'),
                       );
                     }),
-                    onChanged: (value) {
+                    onChanged: isLoggedIn ? (value) {
                       if (value != null) {
                         setState(() {
                           _localIntervalStartHours = value;
@@ -426,7 +433,7 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
                         setModalState?.call(() {}); // Update modal state
                         _handleSaveDirectly('intervalStart', value.toString());
                       }
-                    },
+                    } : null,
                   ),
                 ] else if (fieldKey == 'intervalFactor') ...[
                   DropdownButton<double>(
@@ -438,7 +445,7 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
                         child: Text(value.toStringAsFixed(1)),
                       );
                     }),
-                    onChanged: (value) {
+                    onChanged: isLoggedIn ? (value) {
                       if (value != null) {
                         setState(() {
                           _localIntervalFactor = value;
@@ -446,7 +453,7 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
                         setModalState?.call(() {}); // Update modal state
                         _handleSaveDirectly('intervalFactor', value.toStringAsFixed(1));
                       }
-                    },
+                    } : null,
                   ),
                 ],
               ],
@@ -661,14 +668,16 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
                           ),
                         ),
                       ),
-                      IconButton(
-                        icon: Icon(
-                          Icons.refresh,
-                          color: Theme.of(context).colorScheme.primary,
+                      // Only show recompute button when logged in
+                      if (widget.userId > 0)
+                        IconButton(
+                          icon: Icon(
+                            Icons.refresh,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          onPressed: _isRecomputing ? null : _handleRecompute,
+                          tooltip: 'Recompute SRS',
                         ),
-                        onPressed: _isRecomputing ? null : _handleRecompute,
-                        tooltip: 'Recompute SRS',
-                      ),
                     ],
                   ),
                 ),
