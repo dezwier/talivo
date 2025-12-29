@@ -1,0 +1,466 @@
+import 'package:flutter/material.dart';
+import 'package:archipelago/src/features/profile/data/statistics_service.dart';
+import 'package:archipelago/src/features/profile/domain/statistics.dart';
+import 'package:archipelago/src/features/profile/presentation/profile_filter_state.dart';
+import 'package:intl/intl.dart';
+
+/// Constant for maximum minutes to achieve full opacity
+const int maxMinutesForFullOpacity = 30;
+
+/// Widget displaying a full year calendar heatmap showing exercise time per day.
+class ExerciseCalendarCard extends StatefulWidget {
+  final int userId;
+  final ProfileFilterState? filterState;
+  final int? maxBins;
+  final String? userCreatedAt; // User account creation date (ISO 8601 string)
+
+  const ExerciseCalendarCard({
+    super.key,
+    required this.userId,
+    this.filterState,
+    this.maxBins,
+    this.userCreatedAt,
+  });
+
+  @override
+  State<ExerciseCalendarCard> createState() => _ExerciseCalendarCardState();
+}
+
+class _ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
+  late int _selectedYear;
+  Map<String, int> _dailyMinutes = {}; // date (YYYY-MM-DD) -> total minutes
+  bool _isLoading = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    // Initialize selected year to current year or user's start year if later
+    final currentYear = DateTime.now().year;
+    int startYear = currentYear;
+    if (widget.userCreatedAt != null && widget.userCreatedAt!.isNotEmpty) {
+      try {
+        final createdAt = DateTime.parse(widget.userCreatedAt!);
+        startYear = createdAt.year;
+      } catch (_) {
+        // If parsing fails, use current year
+      }
+    }
+    _selectedYear = currentYear >= startYear ? currentYear : startYear;
+    _loadCalendarData();
+  }
+
+  @override
+  void didUpdateWidget(ExerciseCalendarCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Reload if filter state or user ID changed
+    if (oldWidget.userId != widget.userId ||
+        oldWidget.filterState != widget.filterState) {
+      _loadCalendarData();
+    }
+  }
+
+  Future<void> _loadCalendarData() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+
+    try {
+      final filterState = widget.filterState ?? ProfileFilterState();
+      
+      final practiceDailyResult = await StatisticsService.getPracticeDaily(
+        userId: widget.userId,
+        metricType: 'time',
+        includeLemmas: filterState.includeLemmas,
+        includePhrases: filterState.includePhrases,
+        topicIds: filterState.topicIdsParam,
+        includeWithoutTopic: filterState.showLemmasWithoutTopic,
+        levels: filterState.levelsParam,
+        partOfSpeech: filterState.partOfSpeechParam,
+        hasImages: filterState.hasImagesParam,
+        hasAudio: filterState.hasAudioParam,
+        isComplete: filterState.isCompleteParam,
+        leitnerBins: widget.maxBins != null 
+            ? filterState.getLeitnerBinsParam(widget.maxBins!)
+            : null,
+        learningStatus: filterState.getLearningStatusParam(),
+      );
+
+      if (practiceDailyResult['success'] == true) {
+        final practiceDaily = practiceDailyResult['data'] as PracticeDaily;
+        
+        // Aggregate minutes across all languages for each date
+        final dailyMinutes = <String, int>{};
+        for (final langData in practiceDaily.languageData) {
+          for (final dailyData in langData.dailyData) {
+            final date = dailyData.date;
+            final minutes = dailyData.count; // count is minutes when metricType is 'time'
+            
+            // Only include dates from the selected year
+            try {
+              final dateTime = DateTime.parse(date);
+              if (dateTime.year == _selectedYear) {
+                dailyMinutes[date] = (dailyMinutes[date] ?? 0) + minutes;
+              }
+            } catch (_) {
+              // Skip invalid dates
+            }
+          }
+        }
+
+        if (mounted) {
+          setState(() {
+            _dailyMinutes = dailyMinutes;
+            _isLoading = false;
+          });
+        }
+      } else {
+        if (mounted) {
+          setState(() {
+            _error = practiceDailyResult['message'] as String? ?? 'Failed to load calendar data';
+            _isLoading = false;
+          });
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = 'Error loading calendar data: ${e.toString()}';
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  void _onYearChanged(int newYear) {
+    setState(() {
+      _selectedYear = newYear;
+    });
+    _loadCalendarData();
+  }
+
+  double _getOpacityForMinutes(int minutes) {
+    if (minutes == 0) return 0.0;
+    if (minutes >= maxMinutesForFullOpacity) return 1.0;
+    return minutes / maxMinutesForFullOpacity;
+  }
+
+  Color _getColorForMinutes(int minutes) {
+    // Use same dark green as leitner bin chart
+    const pastelDarkGreen = Color(0xFF7CB342); // Pastel dark green
+    final opacity = _getOpacityForMinutes(minutes);
+    return pastelDarkGreen.withOpacity(opacity);
+  }
+
+  bool _isFutureDate(DateTime date) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return date.isAfter(today);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16.0),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Exercise Calendar',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
+                _buildYearSelector(),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (_isLoading)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(32.0),
+                  child: CircularProgressIndicator(),
+                ),
+              )
+            else if (_error != null)
+              Padding(
+                padding: const EdgeInsets.all(32.0),
+                child: Column(
+                  children: [
+                    Text(
+                      _error!,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: _loadCalendarData,
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              )
+            else
+              _buildCalendar(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildYearSelector() {
+    final currentYear = DateTime.now().year;
+    
+    // Determine start year from user creation date
+    int startYear = currentYear - 4; // Default: last 5 years
+    if (widget.userCreatedAt != null && widget.userCreatedAt!.isNotEmpty) {
+      try {
+        final createdAt = DateTime.parse(widget.userCreatedAt!);
+        startYear = createdAt.year;
+      } catch (_) {
+        // If parsing fails, use default
+      }
+    }
+    
+    // Generate list of years from start year to current year
+    final years = <int>[];
+    for (int year = startYear; year <= currentYear; year++) {
+      years.add(year);
+    }
+    
+    // Ensure selected year is within valid range, adjust if needed
+    if (!years.contains(_selectedYear)) {
+      _selectedYear = currentYear >= startYear ? currentYear : startYear;
+    }
+    
+    return DropdownButton<int>(
+      value: _selectedYear,
+      items: years.map((year) {
+        return DropdownMenuItem<int>(
+          value: year,
+          child: Text(year.toString()),
+        );
+      }).toList(),
+      onChanged: (int? newYear) {
+        if (newYear != null) {
+          _onYearChanged(newYear);
+        }
+      },
+      style: Theme.of(context).textTheme.bodySmall,
+      underline: Container(),
+      isDense: true,
+    );
+  }
+
+  Widget _buildCalendar() {
+    // Generate 12 months, arranged in 3 columns (3 months per row)
+    final months = List.generate(12, (index) => index + 1);
+    final rows = <Widget>[];
+    
+    for (int row = 0; row < 4; row++) {
+      final rowMonths = months.sublist(row * 3, (row + 1) * 3);
+      rows.add(_buildMonthRow(rowMonths));
+      if (row < 3) {
+        rows.add(const SizedBox(height: 6));
+      }
+    }
+    
+    return Column(
+      children: rows,
+    );
+  }
+
+  Widget _buildMonthRow(List<int> months) {
+    final monthWidgets = <Widget>[];
+    for (int i = 0; i < months.length; i++) {
+      if (i > 0) {
+        monthWidgets.add(const SizedBox(width: 8));
+      }
+      monthWidgets.add(
+        Expanded(
+          child: _buildMonth(_selectedYear, months[i]),
+        ),
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: monthWidgets,
+    );
+  }
+
+  Widget _buildMonth(int year, int month) {
+    final firstDay = DateTime(year, month, 1);
+    final lastDay = DateTime(year, month + 1, 0);
+    final firstDayOfWeek = firstDay.weekday; // 1 = Monday, 7 = Sunday
+    final daysInMonth = lastDay.day;
+    
+    final dayWidgets = <Widget>[];
+    
+    // Add month header
+    dayWidgets.add(
+      Padding(
+        padding: const EdgeInsets.only(bottom: 6.0),
+        child: Text(
+          DateFormat('MMM').format(firstDay),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+          textAlign: TextAlign.center,
+        ),
+      ),
+    );
+    
+    // Add weekday headers (optional, but helpful)
+    final weekdayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    dayWidgets.add(
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: weekdayLabels.map((label) {
+          return Expanded(
+            child: Center(
+              child: Text(
+                label,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontSize: 8,
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+                    ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+    
+    dayWidgets.add(const SizedBox(height: 4));
+    
+    // Build grid of days (7 columns, multiple rows)
+    final weekRows = <Widget>[];
+    final currentWeek = <Widget>[];
+    
+    // Add empty cells for days before the first day of the month
+    for (int i = 0; i < firstDayOfWeek - 1; i++) {
+      currentWeek.add(_buildEmptyDay());
+    }
+    
+    // Add days of the month
+    for (int day = 1; day <= daysInMonth; day++) {
+      final date = DateTime(year, month, day);
+      final dateStr = DateFormat('yyyy-MM-dd').format(date);
+      final minutes = _dailyMinutes[dateStr] ?? 0;
+      final isFuture = _isFutureDate(date);
+      
+      currentWeek.add(_buildDay(day, minutes, isFuture));
+      
+      // Start new row every 7 days
+      if (currentWeek.length == 7) {
+        weekRows.add(
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: List.from(currentWeek), // Create a copy of the list
+          ),
+        );
+        currentWeek.clear();
+      }
+    }
+    
+    // Fill remaining cells to complete the last week
+    final remainingCells = 7 - currentWeek.length;
+    for (int i = 0; i < remainingCells; i++) {
+      currentWeek.add(_buildEmptyDay());
+    }
+    if (currentWeek.isNotEmpty) {
+      weekRows.add(
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: List.from(currentWeek), // Create a copy of the list
+        ),
+      );
+    }
+    
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ...dayWidgets,
+        ...weekRows,
+      ],
+    );
+  }
+
+  Widget _buildDay(int dayNumber, int minutes, bool isFuture) {
+    final color = isFuture 
+        ? Colors.transparent
+        : _getColorForMinutes(minutes);
+    final opacity = isFuture ? 0.3 : 1.0;
+    
+    // Determine text color based on background
+    Color textColor;
+    if (isFuture) {
+      textColor = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3 * opacity);
+    } else if (minutes > 0) {
+      // Use white text on colored background
+      textColor = Colors.white.withValues(alpha: 0.9);
+    } else {
+      // Use subtle text on transparent/light background
+      textColor = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5 * opacity);
+    }
+    
+    return Expanded(
+      child: Container(
+        margin: const EdgeInsets.all(0.5),
+        height: 14,
+        decoration: BoxDecoration(
+          color: color,
+          border: Border.all(
+            color: isFuture
+                ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.2)
+                : Theme.of(context).colorScheme.outline.withValues(alpha: 0.1),
+            width: 0.5,
+          ),
+          borderRadius: BorderRadius.circular(2),
+        ),
+        child: Center(
+          child: Text(
+            dayNumber.toString(),
+            style: TextStyle(
+              fontSize: 7,
+              color: textColor,
+              fontWeight: minutes > 0 ? FontWeight.w600 : FontWeight.normal,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyDay() {
+    return Expanded(
+      child: Container(
+        margin: const EdgeInsets.all(0.5),
+        height: 14,
+      ),
+    );
+  }
+}
+
