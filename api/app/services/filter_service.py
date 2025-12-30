@@ -400,8 +400,8 @@ def apply_leitner_bins_filter(query, leitner_bin_list: Optional[List[int]], user
     Optimization: If leitner_bin_list is None or empty, return query unchanged (skip join).
     Otherwise, filters concepts where at least one lemma has a user_lemma with the specified bin.
     
-    IMPORTANT: For new users with no user_lemmas, this filter should still show concepts.
-    We use OR logic: include concepts with user_lemmas in specified bins OR concepts with no user_lemmas.
+    If bin 0 is in the filter list, also includes concepts with no user_lemmas (new concepts).
+    Otherwise, only includes concepts with user_lemmas in the specified bins.
     """
     if not leitner_bin_list or len(leitner_bin_list) == 0:
         # All bins selected - skip join
@@ -432,35 +432,42 @@ def apply_leitner_bins_filter(query, leitner_bin_list: Optional[List[int]], user
     if visible_language_codes:
         user_lemma_subquery = user_lemma_subquery.where(Lemma.language_code.in_(visible_language_codes))
     
-    # Build subquery for concepts with NO user_lemmas (new concepts for this user)
-    # This ensures new users see concepts even if they have no user_lemmas yet
-    new_concepts_subquery = (
-        select(Lemma.concept_id)
-        .outerjoin(
-            UserLemma,
-            and_(
-                UserLemma.lemma_id == Lemma.id,
-                UserLemma.user_id == user_id
+    # Only include new concepts (no user_lemmas) if bin 0 is in the filter list
+    # Bin 0 represents new/unlearned items
+    include_new_concepts = 0 in leitner_bin_list
+    
+    if include_new_concepts:
+        # Build subquery for concepts with NO user_lemmas (new concepts for this user)
+        new_concepts_subquery = (
+            select(Lemma.concept_id)
+            .outerjoin(
+                UserLemma,
+                and_(
+                    UserLemma.lemma_id == Lemma.id,
+                    UserLemma.user_id == user_id
+                )
+            )
+            .where(
+                UserLemma.id.is_(None),
+                Lemma.term.isnot(None),
+                Lemma.term != ""
+            )
+            .distinct()
+        )
+        
+        if visible_language_codes:
+            new_concepts_subquery = new_concepts_subquery.where(Lemma.language_code.in_(visible_language_codes))
+        
+        # Include concepts that have user_lemmas in specified bins OR have no user_lemmas (new)
+        return query.where(
+            or_(
+                Concept.id.in_(user_lemma_subquery),
+                Concept.id.in_(new_concepts_subquery)
             )
         )
-        .where(
-            UserLemma.id.is_(None),
-            Lemma.term.isnot(None),
-            Lemma.term != ""
-        )
-        .distinct()
-    )
-    
-    if visible_language_codes:
-        new_concepts_subquery = new_concepts_subquery.where(Lemma.language_code.in_(visible_language_codes))
-    
-    # Include concepts that have user_lemmas in specified bins OR have no user_lemmas (new)
-    return query.where(
-        or_(
-            Concept.id.in_(user_lemma_subquery),
-            Concept.id.in_(new_concepts_subquery)
-        )
-    )
+    else:
+        # Only include concepts with user_lemmas in specified bins
+        return query.where(Concept.id.in_(user_lemma_subquery))
 
 
 def apply_learning_status_filter(query, learning_status_list: Optional[List[str]], user_id: Optional[int], visible_language_codes: Optional[List[str]]):

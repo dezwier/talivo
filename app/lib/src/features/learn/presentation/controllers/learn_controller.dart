@@ -333,8 +333,10 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
     
     if (isRefresh) {
       _isRefreshing = true;
+      _isLoading = false; // Ensure isLoading is false when refreshing
     } else {
       _isLoading = true;
+      _isRefreshing = false; // Ensure isRefreshing is false when loading
     }
     _errorMessage = null;
     notifyListeners();
@@ -395,13 +397,16 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
         _exercisePerformances.clear();
         _exerciseStartTimes.clear();
       } else {
-        _concepts = [];
-        _exercises = [];
-        _nativeLanguage = null;
-        _totalConceptsCount = 0;
-        _filteredConceptsCount = 0;
-        _conceptsWithBothLanguagesCount = 0;
-        _conceptsWithoutCardsCount = 0;
+        // On error during refresh, keep old concepts if we had them
+        if (!isRefresh || _concepts.isEmpty) {
+          _concepts = [];
+          _exercises = [];
+          _nativeLanguage = null;
+          _totalConceptsCount = 0;
+          _filteredConceptsCount = 0;
+          _conceptsWithBothLanguagesCount = 0;
+          _conceptsWithoutCardsCount = 0;
+        }
         _errorMessage = result['message'] as String? ?? 'Failed to load new cards';
         // Reset lesson state on error
         _isLessonActive = false;
@@ -413,8 +418,11 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
     } catch (e) {
       _isLoading = false;
       _isRefreshing = false;
-      _concepts = [];
-      _exercises = [];
+      // On error during refresh, keep old concepts if we had them
+      if (!isRefresh || _concepts.isEmpty) {
+        _concepts = [];
+        _exercises = [];
+      }
       _errorMessage = 'Error loading new cards: ${e.toString()}';
     }
     
@@ -467,6 +475,9 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
     }
   }
   
+  // Track DB update future so we can wait for it when user clicks "Done"
+  Future<void>? _dbUpdateFuture;
+
   /// Finish the lesson (completed normally - shows report card)
   /// Syncs exercises and user lemma progress to backend
   Future<void> finishLesson() async {
@@ -476,31 +487,37 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
     _currentLessonIndex = 0;
     notifyListeners();
     
+    // Start DB sync in background (don't await - let it run while report card is shown)
     // Sync to backend if user is logged in and we have exercises
     if (_authProvider.currentUser != null && _exercisePerformances.isNotEmpty) {
-      try {
-        // Determine lesson kind from cardMode
-        final kind = _cardMode; // 'new' or 'learned'
-        
-        final result = await LessonService.completeLesson(
-          userId: _authProvider.currentUser!.id,
-          kind: kind,
-          performances: _exercisePerformances,
-        );
-        
-        if (result['success'] == true) {
-          // Success - lesson synced to backend
-          // Could show a subtle success indicator if needed
-          // Lesson synced successfully
-        } else {
-          // Error syncing - log but don't block user
-          // Note: We don't show an error to the user since report card is already shown
-          // In a production app, you might want to queue this for retry
-        }
-      } catch (e) {
-        // Network or other error - log but don't block user
-        // Error syncing lesson, but user can continue
+      _dbUpdateFuture = _syncLessonToBackend();
+    }
+  }
+
+  /// Internal method to sync lesson to backend
+  Future<void> _syncLessonToBackend() async {
+    try {
+      // Determine lesson kind from cardMode
+      final kind = _cardMode; // 'new' or 'learned'
+      
+      final result = await LessonService.completeLesson(
+        userId: _authProvider.currentUser!.id,
+        kind: kind,
+        performances: _exercisePerformances,
+      );
+      
+      if (result['success'] == true) {
+        // Success - lesson synced to backend
+        // Could show a subtle success indicator if needed
+        // Lesson synced successfully
+      } else {
+        // Error syncing - log but don't block user
+        // Note: We don't show an error to the user since report card is already shown
+        // In a production app, you might want to queue this for retry
       }
+    } catch (e) {
+      // Network or other error - log but don't block user
+      // Error syncing lesson, but user can continue
     }
   }
   
@@ -515,9 +532,18 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
   }
   
   /// Dismiss the report card and return to lesson start screen
+  /// This should be called after refreshing the learn page data
   void dismissReportCard() {
     _showReportCard = false;
+    _dbUpdateFuture = null;
     notifyListeners();
+  }
+
+  /// Wait for DB update to complete if it's in progress
+  Future<void> waitForDbUpdate() async {
+    if (_dbUpdateFuture != null) {
+      await _dbUpdateFuture;
+    }
   }
   
   /// Start tracking an exercise
