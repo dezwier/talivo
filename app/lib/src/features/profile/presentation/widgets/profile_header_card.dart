@@ -1,0 +1,190 @@
+import 'package:flutter/material.dart';
+import 'package:archipelago/src/features/shared/domain/user.dart';
+import 'package:archipelago/src/features/profile/domain/statistics.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/summary_statistics_widget.dart';
+import 'package:archipelago/src/utils/language_emoji.dart';
+import 'package:archipelago/src/constants/api_config.dart';
+
+class ProfileHeaderCard extends StatelessWidget {
+  final User currentUser;
+  final SummaryStats? summaryStats;
+  final String? statsError;
+  final bool isRefreshingStats;
+  final bool isUploadingImage;
+  final VoidCallback onImageTap;
+  final VoidCallback? onRetryStats;
+
+  const ProfileHeaderCard({
+    super.key,
+    required this.currentUser,
+    this.summaryStats,
+    this.statsError,
+    required this.isRefreshingStats,
+    required this.isUploadingImage,
+    required this.onImageTap,
+    this.onRetryStats,
+  });
+
+  /// Get the full image URL from a relative path
+  String _getImageUrl(String imageUrl) {
+    if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+      return imageUrl;
+    } else {
+      // Otherwise, prepend the API base URL
+      final cleanUrl = imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
+      return '${ApiConfig.baseUrl}/$cleanUrl';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16.0),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                GestureDetector(
+                  onTap: isUploadingImage ? null : onImageTap,
+                  child: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Theme.of(context).colorScheme.primaryContainer,
+                    ),
+                    child: isUploadingImage
+                        ? Padding(
+                            padding: const EdgeInsets.all(12.0),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Theme.of(context).colorScheme.primary,
+                              ),
+                            ),
+                          )
+                        : currentUser.imageUrl != null && currentUser.imageUrl!.isNotEmpty
+                            ? ClipOval(
+                                child: Image.network(
+                                  _getImageUrl(currentUser.imageUrl!),
+                                  width: 48,
+                                  height: 48,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) {
+                                    return Icon(
+                                      Icons.person,
+                                      size: 48,
+                                      color: Theme.of(context).colorScheme.primary,
+                                    );
+                                  },
+                                  loadingBuilder: (context, child, loadingProgress) {
+                                    if (loadingProgress == null) return child;
+                                    return Container(
+                                      width: 48,
+                                      height: 48,
+                                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                      child: Center(
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          value: loadingProgress.expectedTotalBytes != null
+                                              ? loadingProgress.cumulativeBytesLoaded /
+                                                  loadingProgress.expectedTotalBytes!
+                                              : null,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              )
+                            : Icon(
+                                Icons.person,
+                                size: 48,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        currentUser.fullName ?? currentUser.username,
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Text(
+                            '@${currentUser.username}',
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            LanguageEmoji.getEmoji(currentUser.langNative),
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const Divider(height: 40),
+            // Summary statistics
+            if (statsError != null && !isRefreshingStats && summaryStats == null)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Error loading statistics',
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    statsError!,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                  ),
+                  const SizedBox(height: 8),
+                  if (onRetryStats != null)
+                    TextButton(
+                      onPressed: onRetryStats,
+                      child: const Text('Retry'),
+                    ),
+                ],
+              )
+            else
+              SummaryStatisticsWidget(
+                summaryStats: summaryStats,
+                learningLanguage: currentUser.langLearning,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
