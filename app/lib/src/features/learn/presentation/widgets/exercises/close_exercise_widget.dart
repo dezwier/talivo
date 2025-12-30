@@ -142,11 +142,12 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     final wordParts = _originalPhrase.split(' ').where((w) => w.trim().isNotEmpty);
     
     for (final wordPart in wordParts) {
-      // Match word characters followed by optional punctuation
-      final match = RegExp(r'^(\w+)([^\w\s]*)$').firstMatch(wordPart.trim());
+      // Match everything except spaces and sentence-ending punctuation (.!?)
+      // Keep accented letters, hyphens, apostrophes, and all other characters as part of the word
+      final match = RegExp(r'^([^\s\.!?]+)([\.!?]*)$').firstMatch(wordPart.trim());
       if (match != null) {
-        _allWords.add(match.group(1) ?? ''); // Word without punctuation
-        _wordPunctuation.add(match.group(2) ?? ''); // Trailing punctuation
+        _allWords.add(match.group(1) ?? ''); // Word with all characters except .!?
+        _wordPunctuation.add(match.group(2) ?? ''); // Trailing sentence punctuation
       } else {
         // Fallback: if no match, treat entire part as word
         _allWords.add(wordPart.trim());
@@ -212,11 +213,12 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     });
   }
 
-  /// Normalize text by removing all symbols/punctuation, converting to lowercase, and trimming
+  /// Normalize text by removing only sentence-ending punctuation (like .!?), converting to lowercase, and trimming
+  /// Keeps accented letters, hyphens, and apostrophes as normal characters
   String _normalizeText(String text) {
     return text
         .toLowerCase()
-        .replaceAll(RegExp(r'[^\w\s]'), '') // Remove all symbols/punctuation
+        .replaceAll(RegExp(r'[\.!?]'), '') // Remove only sentence-ending punctuation
         .trim();
   }
 
@@ -393,46 +395,71 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     final currentInput = blankIndex < _blankInputs.length ? _blankInputs[blankIndex] : '';
     
     // Find the next position that needs a hint
+    // Use normalized versions to find how many letters we've entered, but get the actual letter from the original word
     final normalizedExpected = _normalizeText(expectedWord);
     final normalizedInput = _normalizeText(currentInput);
     
-    // Find the next missing letter
-    int nextIndex = normalizedInput.length;
-    if (nextIndex < normalizedExpected.length) {
-      final nextLetter = normalizedExpected[nextIndex];
-      final newInput = currentInput + nextLetter;
+    // Count how many letter/digit characters we've entered so far
+    int normalizedCount = normalizedInput.length;
+    if (normalizedCount < normalizedExpected.length) {
+      // Find the next character in the original word (excluding only sentence-ending punctuation)
+      // Skip characters that are already in the input (by counting normalized characters)
+      int originalIndex = 0;
+      int normalizedFound = 0;
+      String? nextLetter;
       
-      // Track hint
-      setState(() {
-        _hintCount++;
-      });
-      
-      // Add the hint letter directly to the input
-      setState(() {
-        if (blankIndex < _blankInputs.length) {
-          _blankInputs[blankIndex] = newInput;
-        } else {
-          _blankInputs.add(newInput);
+      // Find the position in the original word that corresponds to normalizedCount
+      while (originalIndex < expectedWord.length) {
+        final char = expectedWord[originalIndex];
+        // Keep all characters except sentence-ending punctuation (.!?)
+        final isNotSentencePunctuation = !RegExp(r'[\.!?]').hasMatch(char);
+        
+        if (isNotSentencePunctuation) {
+          if (normalizedFound == normalizedCount) {
+            // This is the next character we need to add
+            nextLetter = char;
+            break;
+          }
+          normalizedFound++;
         }
-      });
-      
-      // Update the input controller to reflect the new input
-      if (blankIndex == _currentBlankIndex && _inputController != null) {
-        _inputController!.text = newInput;
-        _previousInputLength = newInput.length;
+        originalIndex++;
       }
       
-      // Check if the hint makes the word correct using the same logic as typing
-      final normalizedNewInput = _normalizeText(newInput);
-      final isCorrect = normalizedNewInput == normalizedExpected && newInput.length == expectedWord.length;
-      
-      if (isCorrect) {
+      if (nextLetter != null) {
+        final newInput = currentInput + nextLetter;
+        
+        // Track hint
         setState(() {
-          _isCorrect[blankIndex] = true;
+          _hintCount++;
         });
         
-        // Move to next blank or complete exercise
-        _handleWordComplete(blankIndex);
+        // Add the hint letter directly to the input
+        setState(() {
+          if (blankIndex < _blankInputs.length) {
+            _blankInputs[blankIndex] = newInput;
+          } else {
+            _blankInputs.add(newInput);
+          }
+        });
+        
+        // Update the input controller to reflect the new input
+        if (blankIndex == _currentBlankIndex && _inputController != null) {
+          _inputController!.text = newInput;
+          _previousInputLength = newInput.length;
+        }
+        
+        // Check if the hint makes the word correct using the same logic as typing
+        final normalizedNewInput = _normalizeText(newInput);
+        final isCorrect = normalizedNewInput == normalizedExpected && newInput.length == expectedWord.length;
+        
+        if (isCorrect) {
+          setState(() {
+            _isCorrect[blankIndex] = true;
+          });
+          
+          // Move to next blank or complete exercise
+          _handleWordComplete(blankIndex);
+        }
       }
     }
   }
