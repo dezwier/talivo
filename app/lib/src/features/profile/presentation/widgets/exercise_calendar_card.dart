@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/profile/data/statistics_service.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
-import 'package:archipelago/src/features/profile/presentation/profile_filter_state.dart';
+import 'package:archipelago/src/features/profile/presentation/controllers/profile_filter_state.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:intl/intl.dart';
 

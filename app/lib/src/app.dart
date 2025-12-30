@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'features/create/presentation/screens/create_screen.dart';
 import 'features/learn/presentation/screens/learn_screen.dart';
 import 'features/dictionary/presentation/screens/dictionary_screen.dart';
-import 'features/profile/presentation/profile_screen.dart';
+import 'features/profile/presentation/screens/profile_screen.dart';
 import 'features/shared/providers/auth_provider.dart';
 import 'common_widgets/top_app_bar.dart';
 import 'common_widgets/settings_drawer.dart';
