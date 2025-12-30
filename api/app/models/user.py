@@ -29,6 +29,9 @@ class User(SQLModel, table=True):
     leitner_interval_factor: Optional[float] = Field(default=None)  # Interval factor
     leitner_interval_start: int = Field(default=23)  # Starting interval in hours
     
+    # Daily goal
+    daily_goal: int = Field(default=15)  # Daily training goal in minutes
+    
     # Relationships
     user_lemmas: List["UserLemma"] = Relationship(back_populates="user")
     lessons: List["Lesson"] = Relationship(back_populates="user")

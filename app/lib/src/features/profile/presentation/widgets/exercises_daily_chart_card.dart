@@ -77,6 +77,41 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
     }
   }
 
+  Widget _buildMetricIconButton(String metricType, IconData icon, String tooltip) {
+    final isSelected = _selectedMetricType == metricType;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () {
+            setState(() {
+              _selectedMetricType = metricType;
+            });
+            // Notify parent to reload data with new metric type
+            widget.onMetricTypeChanged?.call(metricType);
+          },
+          borderRadius: BorderRadius.circular(4),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? Theme.of(context).colorScheme.primaryContainer
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Icon(
+              icon,
+              size: 15,
+              color: isSelected
+                  ? Theme.of(context).colorScheme.onPrimaryContainer
+                  : Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -304,46 +339,45 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              _getTitle(),
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-            ),
-            const SizedBox(height: 12),
-            SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: 'lemmas', label: Text('Lemmas')),
-                ButtonSegment(value: 'lessons', label: Text('Lessons')),
-                ButtonSegment(value: 'exercises', label: Text('Exercises')),
-                ButtonSegment(value: 'time', label: Text('Time')),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  _getTitle(),
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    _buildMetricIconButton(
+                      'lemmas',
+                      Icons.text_fields,
+                      'Lemmas',
+                    ),
+                    const SizedBox(width: 4),
+                    _buildMetricIconButton(
+                      'lessons',
+                      Icons.school,
+                      'Lessons',
+                    ),
+                    const SizedBox(width: 4),
+                    _buildMetricIconButton(
+                      'exercises',
+                      Icons.quiz,
+                      'Exercises',
+                    ),
+                    const SizedBox(width: 4),
+                    _buildMetricIconButton(
+                      'time',
+                      Icons.access_time,
+                      'Time',
+                    ),
+                  ],
+                ),
               ],
-              selected: {_selectedMetricType},
-              onSelectionChanged: (Set<String> newSelection) {
-                final newMetricType = newSelection.first;
-                setState(() {
-                  _selectedMetricType = newMetricType;
-                });
-                // Notify parent to reload data with new metric type
-                widget.onMetricTypeChanged?.call(newMetricType);
-              },
-              showSelectedIcon: false,
-              style: ButtonStyle(
-                shape: WidgetStateProperty.all<RoundedRectangleBorder>(
-                  RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                padding: WidgetStateProperty.all<EdgeInsets>(
-                  const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
-                ),
-                minimumSize: WidgetStateProperty.all<Size>(
-                  const Size(0, 32),
-                ),
-                textStyle: WidgetStateProperty.all<TextStyle>(
-                  const TextStyle(fontSize: 13),
-                ),
-              ),
             ),
             const SizedBox(height: 18),
             Builder(
@@ -567,13 +601,13 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                               spots: spots,
                               isCurved: true,
                               color: color,
-                              barWidth: 3,
+                              barWidth: 2,
                               isStrokeCapRound: true,
                               dotData: FlDotData(
                                 show: true,
                                 getDotPainter: (spot, percent, barData, index) {
                                   return FlDotCirclePainter(
-                                    radius: 3,
+                                    radius: 2.5,
                                     color: color,
                                     strokeWidth: 1,
                                     strokeColor: Colors.white,

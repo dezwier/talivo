@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/profile/data/statistics_service.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/profile/presentation/profile_filter_state.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:intl/intl.dart';
-
-/// Constant for maximum minutes to achieve full opacity
-const int maxMinutesForFullOpacity = 30;
 
 /// Widget displaying a full year calendar heatmap showing exercise time per day.
 class ExerciseCalendarCard extends StatefulWidget {
@@ -13,6 +12,7 @@ class ExerciseCalendarCard extends StatefulWidget {
   final ProfileFilterState? filterState;
   final int? maxBins;
   final String? userCreatedAt; // User account creation date (ISO 8601 string)
+  final int dailyGoal; // Daily training goal in minutes
 
   const ExerciseCalendarCard({
     super.key,
@@ -20,6 +20,7 @@ class ExerciseCalendarCard extends StatefulWidget {
     this.filterState,
     this.maxBins,
     this.userCreatedAt,
+    required this.dailyGoal,
   });
 
   @override
@@ -53,18 +54,29 @@ class _ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
   @override
   void didUpdateWidget(ExerciseCalendarCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Reload if filter state or user ID changed
+    // Reload if filter state, user ID, or daily goal changed
     if (oldWidget.userId != widget.userId ||
-        oldWidget.filterState != widget.filterState) {
+        oldWidget.filterState != widget.filterState ||
+        oldWidget.dailyGoal != widget.dailyGoal) {
       _loadCalendarData();
     }
   }
 
   Future<void> _loadCalendarData() async {
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
+    // Only show loading spinner if we don't have any data yet
+    final isInitialLoad = _dailyMinutes.isEmpty;
+    
+    if (isInitialLoad) {
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+    } else {
+      // Clear error but keep old content visible
+      setState(() {
+        _error = null;
+      });
+    }
 
     try {
       final filterState = widget.filterState ?? ProfileFilterState();
@@ -142,8 +154,8 @@ class _ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
 
   double _getOpacityForMinutes(int minutes) {
     if (minutes == 0) return 0.0;
-    if (minutes >= maxMinutesForFullOpacity) return 1.0;
-    return minutes / maxMinutesForFullOpacity;
+    if (minutes >= widget.dailyGoal) return 1.0;
+    return minutes / widget.dailyGoal;
   }
 
   Color _getColorForMinutes(int minutes) {
@@ -192,7 +204,13 @@ class _ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
                         fontWeight: FontWeight.bold,
                       ),
                 ),
-                _buildYearSelector(),
+                Row(
+                  children: [
+                    _buildDailyGoalSelector(),
+                    const SizedBox(width: 8),
+                    _buildYearSelector(),
+                  ],
+                ),
               ],
             ),
             const SizedBox(height: 16),
@@ -228,6 +246,49 @@ class _ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
         ),
       ),
     );
+  }
+
+  Widget _buildDailyGoalSelector() {
+    const dailyGoalOptions = [5, 10, 15, 20, 30, 45, 60];
+    
+    return DropdownButton<int>(
+      value: widget.dailyGoal,
+      items: dailyGoalOptions.map((goal) {
+        return DropdownMenuItem<int>(
+          value: goal,
+          child: Text('$goal min'),
+        );
+      }).toList(),
+      onChanged: (int? newGoal) {
+        if (newGoal != null) {
+          _onDailyGoalChanged(newGoal);
+        }
+      },
+      style: Theme.of(context).textTheme.bodySmall,
+      underline: Container(),
+      isDense: true,
+    );
+  }
+
+  Future<void> _onDailyGoalChanged(int newGoal) async {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final result = await authProvider.updateDailyGoal(newGoal);
+    
+    if (result['success'] == true) {
+      // Calendar will automatically update via didUpdateWidget when dailyGoal changes
+      // But we need to reload the calendar data to reflect the new scaling
+      _loadCalendarData();
+    } else {
+      // Show error if update failed
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(result['message'] as String? ?? 'Failed to update daily goal'),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
+    }
   }
 
   Widget _buildYearSelector() {

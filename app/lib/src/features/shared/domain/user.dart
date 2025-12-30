@@ -11,6 +11,7 @@ class User {
   final String leitnerAlgorithm;
   final int leitnerIntervalStart;
   final double? leitnerIntervalFactor;
+  final int dailyGoal;
 
   User({
     required this.id,
@@ -25,6 +26,7 @@ class User {
     this.leitnerAlgorithm = 'fibonacci',
     this.leitnerIntervalStart = 23,
     this.leitnerIntervalFactor,
+    this.dailyGoal = 15,
   });
 
   factory User.fromJson(Map<String, dynamic> json) {
@@ -43,6 +45,7 @@ class User {
       leitnerIntervalFactor: json['leitner_interval_factor'] != null 
           ? (json['leitner_interval_factor'] as num).toDouble() 
           : null,
+      dailyGoal: json['daily_goal'] as int? ?? 15,
     );
   }
 
@@ -60,6 +63,7 @@ class User {
       'leitner_algorithm': leitnerAlgorithm,
       'leitner_interval_start': leitnerIntervalStart,
       'leitner_interval_factor': leitnerIntervalFactor,
+      'daily_goal': dailyGoal,
     };
   }
 }
