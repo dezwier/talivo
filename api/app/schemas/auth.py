@@ -32,6 +32,7 @@ class UserResponse(BaseModel):
     leitner_algorithm: str = 'fibonacci'
     leitner_interval_factor: Optional[float] = None
     leitner_interval_start: int = 23
+    daily_goal: int = 15
 
     class Config:
         from_attributes = True
@@ -49,6 +50,11 @@ class UpdateLeitnerConfigRequest(BaseModel):
     leitner_algorithm: Optional[str] = Field(None, description="Algorithm type ('fibonacci' or 'exponential')")
     leitner_interval_start: Optional[int] = Field(None, ge=1, le=24, description="Starting interval in hours (1-24)")
     leitner_interval_factor: Optional[float] = Field(None, ge=1.0, le=2.0, description="Interval factor for exponential algorithm (1.0-2.0)")
+
+
+class UpdateDailyGoalRequest(BaseModel):
+    """Update daily goal request schema."""
+    daily_goal: int = Field(..., description="Daily training goal in minutes (5, 10, 15, 20, 30, 45, or 60)")
 
 
 class AuthResponse(BaseModel):

@@ -265,6 +265,45 @@ class AuthService {
     }
   }
 
+  static Future<Map<String, dynamic>> updateDailyGoal(
+    int userId,
+    int dailyGoal,
+  ) async {
+    final url = Uri.parse('${ApiConfig.apiBaseUrl}/auth/update-daily-goal?user_id=$userId');
+    
+    try {
+      final body = <String, dynamic>{
+        'daily_goal': dailyGoal,
+      };
+
+      final response = await http.patch(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(body),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        return {
+          'success': true,
+          'user': User.fromJson(data['user'] as Map<String, dynamic>),
+          'message': data['message'] as String,
+        };
+      } else {
+        final error = jsonDecode(response.body) as Map<String, dynamic>;
+        return {
+          'success': false,
+          'message': error['detail'] as String? ?? 'Update failed',
+        };
+      }
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Network error: ${e.toString()}',
+      };
+    }
+  }
+
   static Future<Map<String, dynamic>> deleteUserData(int userId) async {
     final url = Uri.parse('${ApiConfig.apiBaseUrl}/auth/delete-user-data?user_id=$userId');
     

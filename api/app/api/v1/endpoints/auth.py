@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile
 from sqlmodel import Session, select
 from app.core.database import get_session
 from app.models.models import User, Language
-from app.schemas.auth import LoginRequest, RegisterRequest, AuthResponse, UserResponse, UpdateUserLanguagesRequest, UpdateLeitnerConfigRequest
+from app.schemas.auth import LoginRequest, RegisterRequest, AuthResponse, UserResponse, UpdateUserLanguagesRequest, UpdateLeitnerConfigRequest, UpdateDailyGoalRequest
 from app.services.user_service import delete_user_data
 from app.services.image_service import process_user_profile_image, save_user_image, delete_user_image_file
 
@@ -47,7 +47,8 @@ async def login(
             leitner_max_bins=user.leitner_max_bins,
             leitner_algorithm=user.leitner_algorithm,
             leitner_interval_factor=user.leitner_interval_factor,
-            leitner_interval_start=user.leitner_interval_start
+            leitner_interval_start=user.leitner_interval_start,
+            daily_goal=user.daily_goal
         ),
         message="Login successful"
     )
@@ -106,7 +107,8 @@ async def register(
         leitner_max_bins=7,
         leitner_algorithm='fibonacci',
         leitner_interval_factor=None,
-        leitner_interval_start=23
+        leitner_interval_start=23,
+        daily_goal=15
     )
     
     session.add(new_user)
@@ -126,7 +128,8 @@ async def register(
             leitner_max_bins=new_user.leitner_max_bins,
             leitner_algorithm=new_user.leitner_algorithm,
             leitner_interval_factor=new_user.leitner_interval_factor,
-            leitner_interval_start=new_user.leitner_interval_start
+            leitner_interval_start=new_user.leitner_interval_start,
+            daily_goal=new_user.daily_goal
         ),
         message="Registration successful"
     )
@@ -185,7 +188,8 @@ async def update_user_languages(
             leitner_max_bins=user.leitner_max_bins,
             leitner_algorithm=user.leitner_algorithm,
             leitner_interval_factor=user.leitner_interval_factor,
-            leitner_interval_start=user.leitner_interval_start
+            leitner_interval_start=user.leitner_interval_start,
+            daily_goal=user.daily_goal
         ),
         message="Languages updated successfully"
     )
@@ -266,7 +270,8 @@ async def update_leitner_config(
             leitner_max_bins=user.leitner_max_bins,
             leitner_algorithm=user.leitner_algorithm,
             leitner_interval_factor=user.leitner_interval_factor,
-            leitner_interval_start=user.leitner_interval_start
+            leitner_interval_start=user.leitner_interval_start,
+            daily_goal=user.daily_goal
         ),
         message="Leitner configuration updated successfully"
     )
@@ -338,7 +343,8 @@ async def upload_profile_image(
                 leitner_max_bins=user.leitner_max_bins,
                 leitner_algorithm=user.leitner_algorithm,
                 leitner_interval_factor=user.leitner_interval_factor,
-                leitner_interval_start=user.leitner_interval_start
+                leitner_interval_start=user.leitner_interval_start,
+                daily_goal=user.daily_goal
             ),
             message="Profile image uploaded successfully"
         )
@@ -349,6 +355,56 @@ async def upload_profile_image(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to upload profile image: {str(e)}"
         )
+
+
+@router.patch("/update-daily-goal", response_model=AuthResponse)
+async def update_daily_goal(
+    user_id: int,
+    update_data: UpdateDailyGoalRequest,
+    session: Session = Depends(get_session)
+):
+    """Update user's daily training goal."""
+    # Find user
+    user = session.get(User, user_id)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+    
+    # Validate daily_goal is one of the allowed values
+    allowed_values = [5, 10, 15, 20, 30, 45, 60]
+    if update_data.daily_goal not in allowed_values:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"daily_goal must be one of: {allowed_values}"
+        )
+    
+    # Update daily_goal
+    user.daily_goal = update_data.daily_goal
+    
+    session.add(user)
+    session.commit()
+    session.refresh(user)
+    
+    return AuthResponse(
+        user=UserResponse(
+            id=user.id,
+            username=user.username,
+            email=user.email,
+            lang_native=user.lang_native,
+            lang_learning=user.lang_learning,
+            created_at=user.created_at.isoformat(),
+            full_name=user.full_name,
+            image_url=user.image_url,
+            leitner_max_bins=user.leitner_max_bins,
+            leitner_algorithm=user.leitner_algorithm,
+            leitner_interval_factor=user.leitner_interval_factor,
+            leitner_interval_start=user.leitner_interval_start,
+            daily_goal=user.daily_goal
+        ),
+        message="Daily goal updated successfully"
+    )
 
 
 @router.delete("/delete-user-data")

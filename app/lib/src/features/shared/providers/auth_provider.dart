@@ -287,6 +287,43 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Update daily goal
+  Future<Map<String, dynamic>> updateDailyGoal(int dailyGoal) async {
+    if (_currentUser == null) {
+      return {
+        'success': false,
+        'message': 'No user logged in',
+      };
+    }
+
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      final result = await AuthService.updateDailyGoal(
+        _currentUser!.id,
+        dailyGoal,
+      );
+      
+      if (result['success'] == true) {
+        final user = result['user'] as User;
+        _currentUser = user;
+        await _saveUser(user);
+      }
+      
+      _isLoading = false;
+      notifyListeners();
+      return result;
+    } catch (e) {
+      _isLoading = false;
+      notifyListeners();
+      return {
+        'success': false,
+        'message': 'Error updating daily goal: ${e.toString()}',
+      };
+    }
+  }
+
   /// Refresh user data from SharedPreferences
   Future<void> refreshUser() async {
     await _loadSavedUser();

@@ -578,24 +578,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           const SizedBox(height: 16),
           // Statistics cards
-          // ExercisesDailyChartCard(
-          //   key: ValueKey('practice-daily-${_practiceMetricType}'),
-          //   practiceDaily: _practiceDaily,
-          //   languages: _languages,
-          //   initialMetricType: _practiceMetricType,
-          //   onMetricTypeChanged: (String newMetricType) {
-          //     setState(() {
-          //       _practiceMetricType = newMetricType;
-          //     });
-          //     _loadPracticeDaily();
-          //   },
-          // ),
-          // const SizedBox(height: 16),
+          ExercisesDailyChartCard(
+            key: ValueKey('practice-daily-${_practiceMetricType}'),
+            practiceDaily: _practiceDaily,
+            languages: _languages,
+            initialMetricType: _practiceMetricType,
+            onMetricTypeChanged: (String newMetricType) {
+              setState(() {
+                _practiceMetricType = newMetricType;
+              });
+              _loadPracticeDaily();
+            },
+          ),
+          const SizedBox(height: 16),
           ExerciseCalendarCard(
             userId: currentUser.id,
             filterState: _filterState,
             maxBins: currentUser.leitnerMaxBins,
             userCreatedAt: currentUser.createdAt,
+            dailyGoal: currentUser.dailyGoal,
           ),
         ],
       ),
