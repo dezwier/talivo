@@ -201,6 +201,7 @@ class DictionaryController extends ChangeNotifier with BaseFilterStateMixin impl
   void setIncludeLemmas(bool include) {
     if (_includeLemmas != include) {
       _includeLemmas = include;
+      _updateSortOptionBasedOnLemmasPhrases();
       notifyListeners(); // Notify listeners immediately for UI update
       // Reload dictionary when filter changes
       _loadUserAndDictionary(reset: true, showLoading: false);
@@ -211,9 +212,35 @@ class DictionaryController extends ChangeNotifier with BaseFilterStateMixin impl
   void setIncludePhrases(bool include) {
     if (_includePhrases != include) {
       _includePhrases = include;
+      _updateSortOptionBasedOnLemmasPhrases();
       notifyListeners(); // Notify listeners immediately for UI update
       // Reload dictionary when filter changes
       _loadUserAndDictionary(reset: true, showLoading: false);
+    }
+  }
+  
+  // Update sort option based on lemmas/phrases selection
+  void _updateSortOptionBasedOnLemmasPhrases({bool skipReload = false}) {
+    // If only lemmas is selected, set to alphabetical
+    if (_includeLemmas && !_includePhrases) {
+      final firstVisibleLanguage = _visibleLanguageCodes.isNotEmpty 
+          ? _visibleLanguageCodes.first 
+          : null;
+      if (skipReload) {
+        _sortOption = SortOption.alphabetical;
+        _alphabeticalSortLanguageCode = firstVisibleLanguage;
+      } else {
+        setSortOption(SortOption.alphabetical, firstVisibleLanguage: firstVisibleLanguage);
+      }
+    }
+    // If only phrases is selected, or both are selected, set to recent
+    else if (_includePhrases) {
+      if (skipReload) {
+        _sortOption = SortOption.timeCreatedRecentFirst;
+        _alphabeticalSortLanguageCode = null;
+      } else {
+        setSortOption(SortOption.timeCreatedRecentFirst);
+      }
     }
   }
   
@@ -394,6 +421,12 @@ class DictionaryController extends ChangeNotifier with BaseFilterStateMixin impl
     if (learningStatus != null && _selectedLearningStatus != learningStatus) {
       _selectedLearningStatus = learningStatus;
       hasChanges = true;
+    }
+    
+    // Update sort option if lemmas/phrases filters changed
+    if ((includeLemmas != null && _includeLemmas != includeLemmas) ||
+        (includePhrases != null && _includePhrases != includePhrases)) {
+      _updateSortOptionBasedOnLemmasPhrases(skipReload: true);
     }
     
     if (hasChanges) {

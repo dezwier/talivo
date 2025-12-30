@@ -139,15 +139,43 @@ class _LearnScreenState extends State<LearnScreen> {
   }
 
   Future<void> _handleFinishLesson() async {
-    // Finish the lesson
+    // Finish the lesson (shows report card and starts DB update)
     await _controller.finishLesson();
+    // Note: We don't refresh data here - we wait until user clicks "Done" on report card
+    // This ensures the report card stays visible and data is refreshed after dismissal
+  }
+
+  Future<void> _handleReportCardDone() async {
+    // Wait for DB update to complete if it's still in progress
+    await _controller.waitForDbUpdate();
+    
+    // Dismiss the report card first so old content is visible while refreshing
+    _controller.dismissReportCard();
+    if (mounted) {
+      setState(() {});
+    }
+    
     // Refresh user data to ensure we have the latest Leitner config
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     await authProvider.refreshUser();
+    
     // Refresh controller's user-dependent state
     await _controller.refreshUser();
+    
     // Refresh Leitner distribution after lesson completion to show updated bin counts
     await _loadLeitnerDistribution();
+    
+    // Generate a new lesson with the same settings (this will show old content while loading)
+    if (_getCurrentWidgetSettings != null) {
+      final settings = _getCurrentWidgetSettings!();
+      await _controller.refresh(
+        cardsToLearn: settings['cardsToLearn'] as int,
+        cardMode: settings['cardMode'] as String,
+      );
+    } else {
+      await _controller.refresh();
+    }
+    
     // Trigger UI update
     if (mounted) {
       setState(() {});
@@ -205,10 +233,15 @@ class _LearnScreenState extends State<LearnScreen> {
 
     // Store user ID to verify it hasn't changed during async call
     final userId = user.id;
+    // Store old distribution to show while loading
+    final oldDistribution = _leitnerDistribution;
 
-    setState(() {
-      _isLoadingLeitner = true;
-    });
+    // Only show loading spinner if we don't have old content to show
+    if (oldDistribution == null) {
+      setState(() {
+        _isLoadingLeitner = true;
+      });
+    }
 
     try {
       // Convert LearnController filters to StatisticsService format
@@ -290,8 +323,11 @@ class _LearnScreenState extends State<LearnScreen> {
             _isLoadingLeitner = false;
           });
         } else {
+          // On error, keep old distribution if we had one, otherwise clear it
           setState(() {
-            _leitnerDistribution = null;
+            if (oldDistribution == null) {
+              _leitnerDistribution = null;
+            }
             _isLoadingLeitner = false;
           });
         }
@@ -301,14 +337,17 @@ class _LearnScreenState extends State<LearnScreen> {
         // Verify user is still logged in before clearing state
         final currentUser = _controller.currentUser;
         if (currentUser == null || currentUser.id != userId) {
-          // User logged out or changed - ensure distribution is null
+          // User logged out or changed - clear distribution
           setState(() {
             _leitnerDistribution = null;
             _isLoadingLeitner = false;
           });
         } else {
+          // On error, keep old distribution if we had one, otherwise clear it
           setState(() {
-            _leitnerDistribution = null;
+            if (oldDistribution == null) {
+              _leitnerDistribution = null;
+            }
             _isLoadingLeitner = false;
           });
         }
@@ -520,8 +559,8 @@ class _LearnScreenState extends State<LearnScreen> {
           if (_controller.showReportCard) {
             return LessonReportCardWidget(
               performances: _controller.exercisePerformances,
-              onDone: () {
-                _controller.dismissReportCard();
+              onDone: () async {
+                await _handleReportCardDone();
               },
             );
           }
