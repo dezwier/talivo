@@ -379,7 +379,7 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                 ),
               ],
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 12),
             Builder(
               builder: (context) {
                 // Pre-calculate which indices should show labels and their text, avoiding duplicates
@@ -452,7 +452,7 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                         bottomTitles: AxisTitles(
                           sideTitles: SideTitles(
                             showTitles: true,
-                            reservedSize: 40,
+                            reservedSize: 25,
                             getTitlesWidget: (value, meta) {
                               // Only show labels at exact integer positions that match our calculated indices
                               // Check if value is exactly an integer (or very close due to floating point)
@@ -486,7 +486,7 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                     leftTitles: AxisTitles(
                       sideTitles: SideTitles(
                         showTitles: true,
-                        reservedSize: 40,
+                        reservedSize: 35,
                         getTitlesWidget: (value, meta) {
                           if (value == meta.min || value == meta.max) {
                             return const SizedBox.shrink();
