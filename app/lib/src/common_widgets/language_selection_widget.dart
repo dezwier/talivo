@@ -53,7 +53,7 @@ class LanguageSelectionWidget extends StatelessWidget {
     return Column(
       children: [
         // "Select All" button
-        const SizedBox(height: 6),
+        const SizedBox(height: 2),
         // Language buttons in grid
         for (int row = 0; row < rowCount; row++)
           Padding(

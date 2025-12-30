@@ -142,12 +142,12 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     final wordParts = _originalPhrase.split(' ').where((w) => w.trim().isNotEmpty);
     
     for (final wordPart in wordParts) {
-      // Match everything except spaces and sentence-ending punctuation (.!?)
+      // Match everything except spaces and punctuation (.!?,)
       // Keep accented letters, hyphens, apostrophes, and all other characters as part of the word
-      final match = RegExp(r'^([^\s\.!?]+)([\.!?]*)$').firstMatch(wordPart.trim());
+      final match = RegExp(r'^([^\s\.!?,]+)([\.!?,]*)$').firstMatch(wordPart.trim());
       if (match != null) {
-        _allWords.add(match.group(1) ?? ''); // Word with all characters except .!?
-        _wordPunctuation.add(match.group(2) ?? ''); // Trailing sentence punctuation
+        _allWords.add(match.group(1) ?? ''); // Word with all characters except .!?,
+        _wordPunctuation.add(match.group(2) ?? ''); // Trailing punctuation (.!?,)
       } else {
         // Fallback: if no match, treat entire part as word
         _allWords.add(wordPart.trim());
@@ -213,12 +213,12 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     });
   }
 
-  /// Normalize text by removing only sentence-ending punctuation (like .!?), converting to lowercase, and trimming
+  /// Normalize text by removing punctuation (like .!?,), converting to lowercase, and trimming
   /// Keeps accented letters, hyphens, and apostrophes as normal characters
   String _normalizeText(String text) {
     return text
         .toLowerCase()
-        .replaceAll(RegExp(r'[\.!?]'), '') // Remove only sentence-ending punctuation
+        .replaceAll(RegExp(r'[\.!?,]'), '') // Remove punctuation (.!?,)
         .trim();
   }
 
@@ -411,10 +411,10 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
       // Find the position in the original word that corresponds to normalizedCount
       while (originalIndex < expectedWord.length) {
         final char = expectedWord[originalIndex];
-        // Keep all characters except sentence-ending punctuation (.!?)
-        final isNotSentencePunctuation = !RegExp(r'[\.!?]').hasMatch(char);
+        // Keep all characters except punctuation (.!?,)
+        final isNotPunctuation = !RegExp(r'[\.!?,]').hasMatch(char);
         
-        if (isNotSentencePunctuation) {
+        if (isNotPunctuation) {
           if (normalizedFound == normalizedCount) {
             // This is the next character we need to add
             nextLetter = char;
