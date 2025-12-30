@@ -213,13 +213,77 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     });
   }
 
-  /// Normalize text by removing punctuation (like .!?,), converting to lowercase, and trimming
-  /// Keeps accented letters, hyphens, and apostrophes as normal characters
+  /// Remove diacritics from a character, converting accented letters to their base equivalents
+  /// For example: ù -> u, à -> a, é -> e, etc.
+  String _removeDiacritics(String text) {
+    const Map<String, String> diacriticsMap = {
+      // a variants
+      'à': 'a', 'á': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'å': 'a', 'ā': 'a', 'ă': 'a', 'ą': 'a',
+      'À': 'a', 'Á': 'a', 'Â': 'a', 'Ã': 'a', 'Ä': 'a', 'Å': 'a', 'Ā': 'a', 'Ă': 'a', 'Ą': 'a',
+      // e variants
+      'è': 'e', 'é': 'e', 'ê': 'e', 'ë': 'e', 'ē': 'e', 'ĕ': 'e', 'ė': 'e', 'ę': 'e', 'ě': 'e',
+      'È': 'e', 'É': 'e', 'Ê': 'e', 'Ë': 'e', 'Ē': 'e', 'Ĕ': 'e', 'Ė': 'e', 'Ę': 'e', 'Ě': 'e',
+      // i variants
+      'ì': 'i', 'í': 'i', 'î': 'i', 'ï': 'i', 'ī': 'i', 'ĭ': 'i', 'į': 'i', 'ı': 'i',
+      'Ì': 'i', 'Í': 'i', 'Î': 'i', 'Ï': 'i', 'Ī': 'i', 'Ĭ': 'i', 'Į': 'i', 'İ': 'i',
+      // o variants
+      'ò': 'o', 'ó': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o', 'ø': 'o', 'ō': 'o', 'ŏ': 'o', 'ő': 'o',
+      'Ò': 'o', 'Ó': 'o', 'Ô': 'o', 'Õ': 'o', 'Ö': 'o', 'Ø': 'o', 'Ō': 'o', 'Ŏ': 'o', 'Ő': 'o',
+      // u variants
+      'ù': 'u', 'ú': 'u', 'û': 'u', 'ü': 'u', 'ū': 'u', 'ŭ': 'u', 'ů': 'u', 'ű': 'u', 'ų': 'u',
+      'Ù': 'u', 'Ú': 'u', 'Û': 'u', 'Ü': 'u', 'Ū': 'u', 'Ŭ': 'u', 'Ů': 'u', 'Ű': 'u', 'Ų': 'u',
+      // y variants
+      'ý': 'y', 'ÿ': 'y', 'ŷ': 'y', 'ỳ': 'y', 'ȳ': 'y',
+      'Ý': 'y', 'Ÿ': 'y', 'Ŷ': 'y', 'Ỳ': 'y', 'Ȳ': 'y',
+      // c variants
+      'ç': 'c', 'ć': 'c', 'ĉ': 'c', 'ċ': 'c', 'č': 'c',
+      'Ç': 'c', 'Ć': 'c', 'Ĉ': 'c', 'Ċ': 'c', 'Č': 'c',
+      // n variants
+      'ñ': 'n', 'ń': 'n', 'ņ': 'n', 'ň': 'n', 'ŋ': 'n',
+      'Ñ': 'n', 'Ń': 'n', 'Ņ': 'n', 'Ň': 'n', 'Ŋ': 'n',
+      // s variants
+      'ś': 's', 'ŝ': 's', 'ş': 's', 'š': 's', 'ș': 's',
+      'Ś': 's', 'Ŝ': 's', 'Ş': 's', 'Š': 's', 'Ș': 's',
+      // z variants
+      'ź': 'z', 'ż': 'z', 'ž': 'z',
+      'Ź': 'z', 'Ż': 'z', 'Ž': 'z',
+      // d variants
+      'đ': 'd', 'ď': 'd', 'ð': 'd',
+      'Đ': 'd', 'Ď': 'd', 'Ð': 'd',
+      // g variants
+      'ğ': 'g', 'ĝ': 'g', 'ġ': 'g', 'ģ': 'g',
+      'Ğ': 'g', 'Ĝ': 'g', 'Ġ': 'g', 'Ģ': 'g',
+      // l variants
+      'ł': 'l', 'ľ': 'l', 'ļ': 'l', 'ŀ': 'l',
+      'Ł': 'l', 'Ľ': 'l', 'Ļ': 'l', 'Ŀ': 'l',
+      // r variants
+      'ř': 'r', 'ŕ': 'r', 'ŗ': 'r',
+      'Ř': 'r', 'Ŕ': 'r', 'Ŗ': 'r',
+      // t variants
+      'ţ': 't', 'ť': 't', 'ț': 't',
+      'Ţ': 't', 'Ť': 't', 'Ț': 't',
+      // h variants
+      'ħ': 'h', 'ĥ': 'h',
+      'Ħ': 'h', 'Ĥ': 'h',
+    };
+    
+    String result = text;
+    diacriticsMap.forEach((accented, base) {
+      result = result.replaceAll(accented, base);
+    });
+    return result;
+  }
+
+  /// Normalize text by removing punctuation (like .!?,), converting to lowercase, 
+  /// removing diacritics (accented characters to base letters), and trimming
+  /// Keeps hyphens and apostrophes as normal characters
   String _normalizeText(String text) {
-    return text
-        .toLowerCase()
-        .replaceAll(RegExp(r'[\.!?,]'), '') // Remove punctuation (.!?,)
-        .trim();
+    return _removeDiacritics(
+      text
+          .toLowerCase()
+          .replaceAll(RegExp(r'[\.!?,]'), '') // Remove punctuation (.!?,)
+          .trim()
+    );
   }
 
   /// Get the full image URL
@@ -302,9 +366,10 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     });
 
     // Check if current word is correct
+    // Use normalized comparison to allow base letters (e.g., 'u' for 'ù', 'a' for 'à')
     final normalizedInput = _normalizeText(limitedValue);
     final normalizedExpected = _normalizeText(expectedWord);
-    final isCorrect = normalizedInput == normalizedExpected && limitedValue.length == expectedWord.length;
+    final isCorrect = normalizedInput == normalizedExpected && normalizedInput.length == normalizedExpected.length;
 
     setState(() {
       _isCorrect[_currentBlankIndex] = isCorrect;
@@ -449,8 +514,9 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         }
         
         // Check if the hint makes the word correct using the same logic as typing
+        // Use normalized comparison to allow base letters (e.g., 'u' for 'ù', 'a' for 'à')
         final normalizedNewInput = _normalizeText(newInput);
-        final isCorrect = normalizedNewInput == normalizedExpected && newInput.length == expectedWord.length;
+        final isCorrect = normalizedNewInput == normalizedExpected && normalizedNewInput.length == normalizedExpected.length;
         
         if (isCorrect) {
           setState(() {
@@ -585,38 +651,46 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     // Build the widget
     Widget wordWidget;
     
-    // Only show colors when word is fully typed (same number of letters)
-    if (input.length != expectedWord.length) {
+    // Use normalized lengths to determine if word is complete
+    // This allows base letters (e.g., 'u' for 'ù') to be considered complete
+    final normalizedExpected = _normalizeText(expectedWord);
+    final normalizedInput = _normalizeText(input);
+    final isFullyTyped = normalizedInput.length == normalizedExpected.length;
+    
+    // Only show colors when word is fully typed (same normalized length)
+    if (!isFullyTyped) {
       // Not fully typed yet, show normal display with underscores
-      // Build with TextSpan to style underscores differently
+      // Show actual input characters, then underscores for remaining normalized positions
       final spans = <TextSpan>[];
-      for (int i = 0; i < expectedWord.length; i++) {
-        if (i < input.length) {
-          // Show typed letter (including hints which are now part of input)
-          spans.add(TextSpan(
-            text: input[i],
-            style: baseTextStyle.copyWith(
-              color: isWordCorrect
-                  ? Colors.green
-                  : (isCurrentBlank
-                      ? Colors.grey[800] // Dark gray for focused
-                      : Theme.of(context).colorScheme.onSurface),
-            ),
-          ));
-        } else {
-          // Show underscore with focus-based styling
-          spans.add(TextSpan(
-            text: '_',
-            style: baseTextStyle.copyWith(
-              color: isCurrentBlank
-                  ? Colors.grey[800] // Dark gray for focused
-                  : Colors.grey[800], // Light gray for unfocused
-              fontWeight: isCurrentBlank
-                  ? FontWeight.w500 // Thicker for focused
-                  : FontWeight.w200, // Thin (1px equivalent) for unfocused
-            ),
-          ));
-        }
+      
+      // Show all input characters as typed
+      for (int i = 0; i < input.length; i++) {
+        spans.add(TextSpan(
+          text: input[i],
+          style: baseTextStyle.copyWith(
+            color: isWordCorrect
+                ? Colors.green
+                : (isCurrentBlank
+                    ? Colors.grey[800] // Dark gray for focused
+                    : Theme.of(context).colorScheme.onSurface),
+          ),
+        ));
+      }
+      
+      // Show underscores for remaining normalized positions
+      final remainingChars = normalizedExpected.length - normalizedInput.length;
+      for (int i = 0; i < remainingChars; i++) {
+        spans.add(TextSpan(
+          text: '_',
+          style: baseTextStyle.copyWith(
+            color: isCurrentBlank
+                ? Colors.grey[800] // Dark gray for focused
+                : Colors.grey[800], // Light gray for unfocused
+            fontWeight: isCurrentBlank
+                ? FontWeight.w500 // Thicker for focused
+                : FontWeight.w200, // Thin (1px equivalent) for unfocused
+          ),
+        ));
       }
       wordWidget = DefaultTextStyle(
         style: baseTextStyle,
@@ -636,8 +710,10 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         );
       } else {
         // Build text spans with colors for each letter (keep same style, only change color)
+        // Use normalized length to handle cases where base letters match accented characters
         final spans = <TextSpan>[];
-        for (int i = 0; i < expectedWord.length; i++) {
+        final displayLength = normalizedInput.length; // Use normalized length for display
+        for (int i = 0; i < displayLength && i < input.length; i++) {
           final color = _getLetterColor(blankIndex, i);
           spans.add(TextSpan(
             text: input[i],
