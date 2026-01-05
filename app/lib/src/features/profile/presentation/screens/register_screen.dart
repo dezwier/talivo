@@ -117,62 +117,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-
-  void _fillTestRegisterData(int userNumber) {
-    final testUsers = [
-      {
-        'username': 'dezwier',
-        'email': 'dezwier@example.com',
-        'password': 'password123',
-        'language': 'en',
-      },
-      {
-        'username': 'testuser2',
-        'email': 'testuser2@example.com',
-        'password': 'password123',
-        'language': 'fr',
-      },
-      {
-        'username': 'testuser3',
-        'email': 'testuser3@example.com',
-        'password': 'password123',
-        'language': 'es',
-      },
-    ];
-
-    if (userNumber >= 1 && userNumber <= 3) {
-      final user = testUsers[userNumber - 1];
-      // Set language
-      final langCode = user['language']!;
-      final language = _languages.firstWhere(
-        (lang) => lang.code == langCode,
-        orElse: () => _languages.isNotEmpty
-            ? _languages.first
-            : Language(code: 'en', name: 'English'),
-      );
-      // Use value setter which is more explicit and persists across rebuilds
-      final username = user['username']!;
-      final email = user['email']!;
-      final password = user['password']!;
-      _registerUsernameController.value = TextEditingValue(
-        text: username,
-        selection: TextSelection.collapsed(offset: username.length),
-      );
-      _registerEmailController.value = TextEditingValue(
-        text: email,
-        selection: TextSelection.collapsed(offset: email.length),
-      );
-      _registerPasswordController.value = TextEditingValue(
-        text: password,
-        selection: TextSelection.collapsed(offset: password.length),
-      );
-      // Update language in setState since it affects the dropdown
-      setState(() {
-        _selectedLanguage = language;
-      });
-    }
-  }
-
   @override
   void dispose() {
     final languagesProvider = Provider.of<LanguagesProvider>(context, listen: false);
@@ -455,66 +399,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                   ),
           ),
-        ),
-        const SizedBox(height: 16),
-        // Dev test user buttons
-        Text(
-          'Test users for development',
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
-              ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: _isLoading ? null : () => _fillTestRegisterData(1),
-                style: OutlinedButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-                child: Text(
-                  'Test 1',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton(
-                onPressed: _isLoading ? null : () => _fillTestRegisterData(2),
-                style: OutlinedButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-                child: Text(
-                  'Test 2',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton(
-                onPressed: _isLoading ? null : () => _fillTestRegisterData(3),
-                style: OutlinedButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-                child: Text(
-                  'Test 3',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
-            ),
-          ],
         ),
       ],
     );

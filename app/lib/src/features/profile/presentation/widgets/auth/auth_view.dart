@@ -7,9 +7,6 @@ class AuthView extends StatelessWidget {
   final TextEditingController passwordController;
   final bool isLoading;
   final VoidCallback onLogin;
-  final VoidCallback onFillTestUser1;
-  final VoidCallback onFillTestUser2;
-  final VoidCallback onFillTestUser3;
 
   const AuthView({
     super.key,
@@ -17,9 +14,6 @@ class AuthView extends StatelessWidget {
     required this.passwordController,
     required this.isLoading,
     required this.onLogin,
-    required this.onFillTestUser1,
-    required this.onFillTestUser2,
-    required this.onFillTestUser3,
   });
 
   void _showRegisterScreen(BuildContext context) {
@@ -116,9 +110,6 @@ class AuthView extends StatelessWidget {
                   passwordController: passwordController,
                   isLoading: isLoading,
                   onLogin: onLogin,
-                  onFillTestUser1: onFillTestUser1,
-                  onFillTestUser2: onFillTestUser2,
-                  onFillTestUser3: onFillTestUser3,
                 ),
               ),
             ),

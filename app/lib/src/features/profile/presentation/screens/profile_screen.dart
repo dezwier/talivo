@@ -89,29 +89,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  void _fillTestLoginData(int userNumber) {
-    final testUsers = [
-      {'username': 'dezwier', 'password': 'password123'},
-      {'username': 'testuser2', 'password': 'password123'},
-      {'username': 'testuser3', 'password': 'password123'},
-    ];
-
-    if (userNumber >= 1 && userNumber <= 3) {
-      final user = testUsers[userNumber - 1];
-      // Use value setter which is more explicit and persists across rebuilds (same as register screen)
-      final username = user['username']!;
-      final password = user['password']!;
-      _loginUsernameController.value = TextEditingValue(
-        text: username,
-        selection: TextSelection.collapsed(offset: username.length),
-      );
-      _loginPasswordController.value = TextEditingValue(
-        text: password,
-        selection: TextSelection.collapsed(offset: password.length),
-      );
-    }
-  }
-
   Future<void> _handleImageUpload() async {
     final result = await _controller.pickProfileImage();
     if (result['success'] == true) {
@@ -202,9 +179,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       passwordController: _loginPasswordController,
       isLoading: _isLoading,
       onLogin: _handleLogin,
-      onFillTestUser1: () => _fillTestLoginData(1),
-      onFillTestUser2: () => _fillTestLoginData(2),
-      onFillTestUser3: () => _fillTestLoginData(3),
     );
   }
 }
