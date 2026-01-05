@@ -16,6 +16,7 @@ import re
 from collections import defaultdict
 
 from app.core.database import get_session
+from app.core.security import get_current_user
 from app.models.models import Lemma, UserLemma, Exercise, User, Lesson
 from app.schemas.user_lemma import (
     SummaryStatsResponse,
@@ -40,6 +41,7 @@ router = APIRouter(prefix="/user-lemma-stats", tags=["user-lemma-stats"])
 @router.post("/summary", response_model=SummaryStatsResponse)
 async def get_language_summary_stats(
     request: StatsSummaryRequest,
+    current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
 ):
     """
@@ -48,21 +50,9 @@ async def get_language_summary_stats(
     Returns lemma counts and exercise counts per language, filtered by the same
     criteria as the dictionary/learn features.
     """
-    # Extract user_id from filter_config
-    user_id = request.filter_config.user_id
-    if user_id is None:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="user_id is required in filter_config"
-        )
-    
-    # Validate user exists
-    user = session.get(User, user_id)
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"User with id {user_id} not found"
-        )
+    # Use authenticated user's ID (override any user_id in filter_config for security)
+    user_id = current_user.id
+    request.filter_config.user_id = user_id
     
     # Get visible language codes for later use
     visible_language_codes = get_visible_language_codes(request.filter_config)
@@ -221,6 +211,7 @@ async def get_language_summary_stats(
 @router.post("/leitner-distribution", response_model=LeitnerDistributionResponse)
 async def get_leitner_distribution(
     request: StatsLeitnerRequest,
+    current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
 ):
     """
@@ -229,21 +220,9 @@ async def get_leitner_distribution(
     Returns the distribution of user_lemmas across Leitner bins (dynamically inferred
     from actual data, not hardcoded to 0-5).
     """
-    # Extract user_id from filter_config
-    user_id = request.filter_config.user_id
-    if user_id is None:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="user_id is required in filter_config"
-        )
-    
-    # Validate user exists
-    user = session.get(User, user_id)
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"User with id {user_id} not found"
-        )
+    # Use authenticated user's ID (override any user_id in filter_config for security)
+    user_id = current_user.id
+    request.filter_config.user_id = user_id
     
     # Normalize language code
     language_code = request.language_code.lower()
@@ -336,6 +315,7 @@ async def get_leitner_distribution(
 @router.post("/exercises-daily", response_model=PracticeDailyResponse)
 async def get_exercises_daily(
     request: StatsExercisesDailyRequest,
+    current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
 ):
     """
@@ -346,21 +326,9 @@ async def get_exercises_daily(
     
     metric_type: 'exercises' (default), 'lessons', 'lemmas', 'time', or 'words'
     """
-    # Extract user_id from filter_config
-    user_id = request.filter_config.user_id
-    if user_id is None:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="user_id is required in filter_config"
-        )
-    
-    # Validate user exists
-    user = session.get(User, user_id)
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"User with id {user_id} not found"
-        )
+    # Use authenticated user's ID (override any user_id in filter_config for security)
+    user_id = current_user.id
+    request.filter_config.user_id = user_id
     
     # Validate metric_type
     if request.metric_type not in ["exercises", "lessons", "lemmas", "time", "words"]:

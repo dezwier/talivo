@@ -8,7 +8,8 @@ from fastapi import APIRouter, Depends, status
 from sqlmodel import Session, select
 from typing import Optional
 from app.core.database import get_session
-from app.models.models import Topic
+from app.core.security import get_current_user, get_current_user_optional
+from app.models.models import Topic, User
 from app.schemas.topic import (
     TopicResponse,
     CreateTopicRequest,
@@ -21,15 +22,16 @@ router = APIRouter(prefix="/topics", tags=["topics"])
 
 @router.get("", response_model=TopicsResponse)
 async def get_topics(
-    user_id: Optional[int] = None,
+    current_user: Optional[User] = Depends(get_current_user_optional),
     session: Session = Depends(get_session)
 ):
-    """Get topics, optionally filtered by user_id. Sorted by created_at descending (most recent first).
-    When user_id is None (logged out), returns only public topics.
-    When user_id is provided, returns topics created by that user plus public topics."""
+    """Get topics, optionally filtered by user. Sorted by created_at descending (most recent first).
+    When user is not authenticated (logged out), returns only public topics.
+    When user is authenticated, returns topics created by that user plus public topics."""
     from app.models.enums import TopicVisibility
     from sqlalchemy import or_
     
+    user_id = current_user.id if current_user else None
     if user_id is None:
         # When logged out, return only public topics
         query = select(Topic).where(Topic.visibility == TopicVisibility.PUBLIC)
@@ -51,6 +53,7 @@ async def get_topics(
 @router.post("", response_model=TopicResponse, status_code=status.HTTP_201_CREATED)
 async def create_topic(
     request: CreateTopicRequest,
+    current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
 ):
     """Create a new topic or return existing one if it already exists for this user."""
@@ -62,7 +65,7 @@ async def create_topic(
     existing_topic = session.exec(
         select(Topic).where(
             Topic.name.ilike(topic_name_lower),  # type: ignore[attr-defined]
-            Topic.created_by_user_id == request.user_id
+            Topic.created_by_user_id == current_user.id
         )
     ).first()
     
@@ -74,7 +77,7 @@ async def create_topic(
         name=topic_name_lower,
         description=request.description,
         icon=request.icon,
-        created_by_user_id=request.user_id,
+        created_by_user_id=current_user.id,
         visibility=request.visibility or TopicVisibility.PRIVATE
     )
     session.add(topic)
@@ -102,6 +105,7 @@ async def get_topic(
 async def update_topic(
     topic_id: int,
     request: UpdateTopicRequest,
+    current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
 ):
     """Update a topic by ID."""
@@ -109,6 +113,14 @@ async def update_topic(
     if not topic:
         from fastapi import HTTPException
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
+    
+    # Verify user owns the topic
+    if topic.created_by_user_id != current_user.id:
+        from fastapi import HTTPException
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Cannot update another user's topic"
+        )
     
     # Update fields if provided
     if request.name is not None:

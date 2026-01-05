@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/create/data/network_utils.dart';
+import 'package:archipelago/src/features/shared/data/token_storage.dart';
 
 class ImageService {
   /// Upload an image for a concept.
@@ -21,6 +22,12 @@ class ImageService {
       request.files.add(
         await http.MultipartFile.fromPath('file', imageFile.path),
       );
+      
+      // Add auth token to headers
+      final token = await TokenStorage.getToken();
+      if (token != null && token.isNotEmpty) {
+        request.headers['Authorization'] = 'Bearer $token';
+      }
       
       final streamedResponse = await request.send();
       final response = await http.Response.fromStream(streamedResponse);

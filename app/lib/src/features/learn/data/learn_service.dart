@@ -69,9 +69,10 @@ class LearnService {
     final url = Uri.parse('${ApiConfig.apiBaseUrl}/lessons/generate');
     
     try {
+      final headers = await ApiConfig.getAuthHeaders();
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: jsonEncode(requestBody),
       );
       
@@ -125,9 +126,10 @@ class LearnService {
     final url = Uri.parse('${ApiConfig.apiBaseUrl}/lessons/generate-exercises');
     
     try {
+      final headers = await ApiConfig.getAuthHeaders();
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: jsonEncode(requestBody),
       );
       

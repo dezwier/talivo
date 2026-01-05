@@ -217,9 +217,10 @@ class DictionaryScreenGenerateImageHelper {
             requestBody['topic_description'] = item.topicDescription;
           }
           
+          final headers = await ApiConfig.getAuthHeaders();
           final response = await http.post(
             url,
-            headers: {'Content-Type': 'application/json'},
+            headers: headers,
             body: jsonEncode(requestBody),
           );
           

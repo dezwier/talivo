@@ -56,9 +56,16 @@ class StatisticsService {
     final url = Uri.parse('${ApiConfig.apiBaseUrl}/user-lemma-stats/summary');
     
     try {
+      final headers = await ApiConfig.getAuthHeaders();
+      // Debug: verify Authorization header is present
+      if (!headers.containsKey('Authorization')) {
+        print('DEBUG: WARNING - No Authorization header in statistics request!');
+      } else {
+        print('DEBUG: Authorization header present in statistics request');
+      }
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: jsonEncode(requestBody),
       );
 
@@ -67,6 +74,23 @@ class StatisticsService {
         return {
           'success': true,
           'data': SummaryStats.fromJson(data),
+        };
+      } else if (response.statusCode == 401) {
+        // Authentication error - token might be missing or invalid
+        print('DEBUG: Received 401 Unauthorized from statistics endpoint');
+        print('DEBUG: Response body: ${response.body}');
+        try {
+          final errorData = jsonDecode(response.body) as Map<String, dynamic>;
+          final detail = errorData['detail'] as String?;
+          if (detail != null) {
+            print('DEBUG: Error detail from backend: $detail');
+          }
+        } catch (_) {
+          // Ignore JSON parse errors
+        }
+        return {
+          'success': false,
+          'message': 'Authentication required. Please log in again.',
         };
       } else {
         try {
@@ -139,9 +163,10 @@ class StatisticsService {
     final url = Uri.parse('${ApiConfig.apiBaseUrl}/user-lemma-stats/leitner-distribution');
     
     try {
+      final headers = await ApiConfig.getAuthHeaders();
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: jsonEncode(requestBody),
       );
 
@@ -150,6 +175,12 @@ class StatisticsService {
         return {
           'success': true,
           'data': LeitnerDistribution.fromJson(data),
+        };
+      } else if (response.statusCode == 401) {
+        // Authentication error - token might be missing or invalid
+        return {
+          'success': false,
+          'message': 'Authentication required. Please log in again.',
         };
       } else {
         try {
@@ -230,9 +261,10 @@ class StatisticsService {
     final url = Uri.parse('${ApiConfig.apiBaseUrl}/user-lemma-stats/exercises-daily');
     
     try {
+      final headers = await ApiConfig.getAuthHeaders();
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: jsonEncode(requestBody),
       );
 
@@ -241,6 +273,12 @@ class StatisticsService {
         return {
           'success': true,
           'data': PracticeDaily.fromJson(data),
+        };
+      } else if (response.statusCode == 401) {
+        // Authentication error - token might be missing or invalid
+        return {
+          'success': false,
+          'message': 'Authentication required. Please log in again.',
         };
       } else {
         try {
@@ -315,9 +353,10 @@ class StatisticsService {
     final url = Uri.parse('${ApiConfig.apiBaseUrl}/lessons/recompute-srs?user_id=$userId${lemmaId != null ? '&lemma_id=$lemmaId' : ''}');
     
     try {
+      final headers = await ApiConfig.getAuthHeaders();
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
       );
 
       if (response.statusCode == 200) {

@@ -11,7 +11,8 @@ from sqlalchemy import func, or_
 from datetime import datetime, timezone
 import logging
 from app.core.database import get_session
-from app.models.models import Concept, Lemma, Topic
+from app.core.security import get_current_user, get_current_user_optional
+from app.models.models import Concept, Lemma, Topic, User
 from app.models.concept_topic import ConceptTopic
 from app.schemas.concept import (
     ConceptResponse, ConceptCountResponse, CreateConceptOnlyRequest,
@@ -85,6 +86,7 @@ async def get_concepts(
 @router.post("/generate-only", response_model=ConceptResponse, status_code=status.HTTP_201_CREATED)
 async def create_concept_only(
     request: CreateConceptOnlyRequest,
+    current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
 ):
     """
@@ -108,20 +110,12 @@ async def create_concept_only(
             detail="Term cannot be empty"
         )
     
-    # Create the concept
-    # Require user_id for concepts created from the app (create page)
-    # If coming from the app (user_id is present), is_phrase is always True
-    if request.user_id is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User must be logged in to create concepts"
-        )
-    
-    is_phrase = True  # Always True when created from app (user_id is required)
+    # Use authenticated user's ID
+    is_phrase = True  # Always True when created from app
     concept = Concept(
         term=term_stripped,
         description=request.description.strip() if request.description else None,
-        user_id=request.user_id,
+        user_id=current_user.id,
         is_phrase=is_phrase,
         created_at=datetime.now(timezone.utc)
     )
@@ -212,6 +206,7 @@ async def get_concept(
 async def update_concept(
     concept_id: int,
     request: UpdateConceptRequest,
+    current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
 ):
     """
@@ -220,6 +215,7 @@ async def update_concept(
     Args:
         concept_id: The concept ID
         request: Update request with fields to update
+        current_user: The authenticated user
     
     Returns:
         The updated concept
@@ -229,6 +225,13 @@ async def update_concept(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Concept not found"
+        )
+    
+    # Verify user owns the concept (unless it's public)
+    if concept.user_id is not None and concept.user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Cannot update another user's concept"
         )
     
     # Update fields if provided
@@ -284,6 +287,7 @@ async def update_concept(
 @router.delete("/{concept_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_concept(
     concept_id: int,
+    current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
 ):
     """
@@ -294,6 +298,20 @@ async def delete_concept(
     - The concept's image file (if it exists)
     - The Concept itself
     """
+    # Verify concept exists and user owns it (unless it's public)
+    concept = session.get(Concept, concept_id)
+    if not concept:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Concept not found"
+        )
+    
+    if concept.user_id is not None and concept.user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Cannot delete another user's concept"
+        )
+    
     try:
         delete_concept_and_associated_resources(session, concept_id)
     except ValueError as e:
@@ -307,23 +325,24 @@ async def delete_concept(
 
 @router.get("/count/total", response_model=ConceptCountResponse)
 async def get_total_concept_count(
-    user_id: Optional[int] = None,
+    current_user: Optional[User] = Depends(get_current_user_optional),
     session: Session = Depends(get_session)
 ):
     """
     Get the total count of concepts visible to the user.
-    - If user_id is provided: counts public concepts (user_id IS NULL) AND user's concepts
-    - If user_id is None (logged out): counts only public concepts (user_id IS NULL)
+    - If user is authenticated: counts public concepts (user_id IS NULL) AND user's concepts
+    - If user is not authenticated: counts only public concepts (user_id IS NULL)
     
     Args:
-        user_id: Optional user ID to filter concepts
+        current_user: Optional authenticated user
     
     Returns:
         Total count of concepts visible to the user
     """
     query = select(func.count(Concept.id))
     
-    # Filter by user_id: if provided, show public concepts (user_id IS NULL) AND that user's concepts; if None, show only public concepts
+    # Filter by user: if authenticated, show public concepts (user_id IS NULL) AND that user's concepts; if not authenticated, show only public concepts
+    user_id = current_user.id if current_user else None
     if user_id is not None:
         # Count public concepts (user_id IS NULL) OR concepts belonging to this user
         query = query.where(

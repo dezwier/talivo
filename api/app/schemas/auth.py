@@ -60,5 +60,7 @@ class UpdateDailyGoalRequest(BaseModel):
 class AuthResponse(BaseModel):
     """Authentication response schema."""
     user: UserResponse
+    access_token: str
+    token_type: str = "bearer"
     message: str
 

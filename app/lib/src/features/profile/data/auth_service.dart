@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
+import 'package:archipelago/src/features/shared/data/token_storage.dart';
 
 class AuthService {
   static Future<Map<String, dynamic>> login(String username, String password) async {
@@ -20,10 +21,21 @@ class AuthService {
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
+        // Store JWT token
+        final accessToken = data['access_token'] as String?;
+        if (accessToken != null) {
+          await TokenStorage.saveToken(accessToken);
+          // Debug: verify token was saved
+          final savedToken = await TokenStorage.getToken();
+          print('DEBUG: Token saved successfully (length: ${savedToken?.length ?? 0})');
+        } else {
+          print('DEBUG: No access_token in login response');
+        }
         return {
           'success': true,
           'user': User.fromJson(data['user'] as Map<String, dynamic>),
           'message': data['message'] as String,
+          'access_token': accessToken,
         };
       } else {
         final error = jsonDecode(response.body) as Map<String, dynamic>;
@@ -83,10 +95,16 @@ class AuthService {
 
       if (response.statusCode == 201) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
+        // Store JWT token
+        final accessToken = data['access_token'] as String?;
+        if (accessToken != null) {
+          await TokenStorage.saveToken(accessToken);
+        }
         return {
           'success': true,
           'user': User.fromJson(data['user'] as Map<String, dynamic>),
           'message': data['message'] as String,
+          'access_token': accessToken,
         };
       } else {
         final error = jsonDecode(response.body) as Map<String, dynamic>;
@@ -123,7 +141,7 @@ class AuthService {
     String? langNative,
     String? langLearning,
   ) async {
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/auth/update-languages?user_id=$userId');
+    final url = Uri.parse('${ApiConfig.apiBaseUrl}/auth/update-languages');
     
     try {
       final body = <String, dynamic>{};
@@ -134,9 +152,10 @@ class AuthService {
         body['lang_learning'] = langLearning;
       }
 
+      final headers = await ApiConfig.getAuthHeaders();
       final response = await http.patch(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: jsonEncode(body),
       );
 
@@ -169,7 +188,7 @@ class AuthService {
     int? intervalStartHours,
     double? intervalFactor,
   ) async {
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/auth/update-leitner-config?user_id=$userId');
+    final url = Uri.parse('${ApiConfig.apiBaseUrl}/auth/update-leitner-config');
     
     try {
       final body = <String, dynamic>{};
@@ -186,9 +205,10 @@ class AuthService {
         body['leitner_interval_factor'] = intervalFactor;
       }
 
+      final headers = await ApiConfig.getAuthHeaders();
       final response = await http.patch(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: jsonEncode(body),
       );
 
@@ -218,13 +238,19 @@ class AuthService {
     int userId,
     File imageFile,
   ) async {
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/auth/upload-profile-image?user_id=$userId');
+    final url = Uri.parse('${ApiConfig.apiBaseUrl}/auth/upload-profile-image');
     
     try {
       final request = http.MultipartRequest('POST', url);
       request.files.add(
         await http.MultipartFile.fromPath('file', imageFile.path),
       );
+      
+      // Add auth token to headers
+      final token = await TokenStorage.getToken();
+      if (token != null && token.isNotEmpty) {
+        request.headers['Authorization'] = 'Bearer $token';
+      }
       
       final streamedResponse = await request.send();
       final response = await http.Response.fromStream(streamedResponse);
@@ -269,16 +295,17 @@ class AuthService {
     int userId,
     int dailyGoal,
   ) async {
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/auth/update-daily-goal?user_id=$userId');
+    final url = Uri.parse('${ApiConfig.apiBaseUrl}/auth/update-daily-goal');
     
     try {
       final body = <String, dynamic>{
         'daily_goal': dailyGoal,
       };
 
+      final headers = await ApiConfig.getAuthHeaders();
       final response = await http.patch(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: jsonEncode(body),
       );
 
@@ -305,12 +332,13 @@ class AuthService {
   }
 
   static Future<Map<String, dynamic>> deleteUserData(int userId) async {
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/auth/delete-user-data?user_id=$userId');
+    final url = Uri.parse('${ApiConfig.apiBaseUrl}/auth/delete-user-data');
     
     try {
+      final headers = await ApiConfig.getAuthHeaders();
       final response = await http.delete(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
       );
 
       if (response.statusCode == 200) {

@@ -65,9 +65,10 @@ class DictionaryQueryService {
     final url = Uri.parse('${ApiConfig.apiBaseUrl}/dictionary');
     
     try {
+      final headers = await ApiConfig.getAuthHeaders();
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: jsonEncode(requestBody),
       );
 
@@ -121,9 +122,10 @@ class DictionaryQueryService {
         : uri;
     
     try {
+      final headers = await ApiConfig.getAuthHeaders();
       final response = await http.get(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
       );
 
       if (response.statusCode == 200) {

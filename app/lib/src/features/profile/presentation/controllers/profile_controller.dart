@@ -9,6 +9,7 @@ import 'package:archipelago/src/features/shared/providers/languages_provider.dar
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/profile/presentation/controllers/profile_filter_state.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/data/token_storage.dart';
 
 class ProfileController extends ChangeNotifier {
   final AuthProvider _authProvider;
@@ -81,7 +82,12 @@ class ProfileController extends ChangeNotifier {
   void _onAuthChanged() {
     if (_authProvider.isLoggedIn) {
       _loadTopics(_topicsProvider);
-      loadStatistics();
+      // Delay statistics load slightly to ensure token is fully saved
+      Future.delayed(const Duration(milliseconds: 100), () {
+        if (_authProvider.isLoggedIn) {
+          loadStatistics();
+        }
+      });
     } else {
       // Clear statistics when logged out
       _summaryStats = null;
@@ -231,8 +237,24 @@ class ProfileController extends ChangeNotifier {
 
       if (summaryResult['success'] == true) {
         _summaryStats = summaryResult['data'] as SummaryStats;
+        _statsError = null; // Clear any previous errors
       } else {
-        _statsError = summaryResult['message'] as String? ?? 'Failed to load statistics';
+        final errorMessage = summaryResult['message'] as String? ?? 'Failed to load statistics';
+        _statsError = errorMessage;
+        
+        // Only log out on authentication errors if this is not the initial load
+        // (to avoid logging out immediately after login due to timing issues)
+        // Don't auto-logout on first load to avoid race conditions
+        if (isRefresh && 
+            (errorMessage.contains('Authentication required') || 
+             errorMessage.contains('Invalid authentication'))) {
+          // Token might be invalid - check if token exists
+          final hasToken = await TokenStorage.hasToken();
+          if (!hasToken && _authProvider.isLoggedIn) {
+            // No token but user is logged in - clear session
+            await _authProvider.logout();
+          }
+        }
       }
       _leitnerDistribution = leitnerDist;
       _practiceDaily = practiceDaily;

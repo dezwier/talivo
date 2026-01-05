@@ -26,9 +26,10 @@ class DictionaryMutationService {
         body['description'] = description;
       }
 
+      final headers = await ApiConfig.getAuthHeaders();
       final response = await http.put(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: jsonEncode(body),
       );
 
@@ -73,9 +74,10 @@ class DictionaryMutationService {
     final url = Uri.parse('${ApiConfig.apiBaseUrl}/concepts/$conceptId');
     
     try {
+      final headers = await ApiConfig.getAuthHeaders();
       final response = await http.delete(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
       );
 
       if (response.statusCode == 204) {
@@ -139,9 +141,10 @@ class DictionaryMutationService {
         body['topic_ids'] = [topicId];
       }
 
+      final headers = await ApiConfig.getAuthHeaders();
       final response = await http.put(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: jsonEncode(body),
       );
 

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/profile/data/auth_service.dart';
+import 'package:archipelago/src/features/shared/data/token_storage.dart';
 
 /// Global state provider for authentication and user data
 class AuthProvider extends ChangeNotifier {
@@ -25,8 +26,16 @@ class AuthProvider extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       final userJson = prefs.getString('current_user');
       if (userJson != null) {
-        final userMap = jsonDecode(userJson) as Map<String, dynamic>;
-        _currentUser = User.fromJson(userMap);
+        // Verify that a token exists - if not, clear the user
+        final hasToken = await TokenStorage.hasToken();
+        if (hasToken) {
+          final userMap = jsonDecode(userJson) as Map<String, dynamic>;
+          _currentUser = User.fromJson(userMap);
+        } else {
+          // No token found - clear saved user (might be from before JWT was implemented)
+          _currentUser = null;
+          await prefs.remove('current_user');
+        }
       } else {
         _currentUser = null;
       }
@@ -53,6 +62,8 @@ class AuthProvider extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('current_user');
+      // Also clear JWT token
+      await TokenStorage.clearToken();
     } catch (e) {
       // If clearing fails, continue anyway
     }
@@ -68,8 +79,20 @@ class AuthProvider extends ChangeNotifier {
       
       if (result['success'] == true) {
         final user = result['user'] as User;
-        _currentUser = user;
-        await _saveUser(user);
+        // Verify token was saved before setting user
+        final hasToken = await TokenStorage.hasToken();
+        if (hasToken) {
+          _currentUser = user;
+          await _saveUser(user);
+        } else {
+          // Token wasn't saved - login failed
+          _isLoading = false;
+          notifyListeners();
+          return {
+            'success': false,
+            'message': 'Failed to save authentication token. Please try again.',
+          };
+        }
       }
       
       _isLoading = false;
