@@ -49,6 +49,8 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
         return 'Lemmas per Day';
       case 'time':
         return 'Time per Day';
+      case 'words':
+        return 'Words per Day';
       default:
         return 'Exercises per Day';
     }
@@ -374,6 +376,12 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                       'time',
                       Icons.access_time,
                       'Time',
+                    ),
+                    const SizedBox(width: 4),
+                    _buildMetricIconButton(
+                      'words',
+                      Icons.abc,
+                      'Words',
                     ),
                   ],
                 ),

@@ -12,6 +12,7 @@ class LanguageStat(BaseModel):
     exercise_count: int
     lesson_count: int
     total_time_seconds: int
+    unique_words_count: int = 0
 
 
 class SummaryStatsResponse(BaseModel):

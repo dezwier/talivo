@@ -65,6 +65,13 @@ class SummaryStatisticsWidget extends StatelessWidget {
                       label: 'Minutes',
                     ),
                   ),
+                  Expanded(
+                    child: _buildInlineStatItem(
+                      context: context,
+                      value: '0',
+                      label: 'Words',
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -132,6 +139,13 @@ class SummaryStatisticsWidget extends StatelessWidget {
                         context: context,
                         value: timeValue,
                         label: timeLabel,
+                      ),
+                    ),
+                    Expanded(
+                      child: _buildInlineStatItem(
+                        context: context,
+                        value: stat.uniqueWordsCount.toString(),
+                        label: 'Words',
                       ),
                     ),
                   ],
