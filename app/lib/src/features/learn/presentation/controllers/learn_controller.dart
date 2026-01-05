@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/features/shared/domain/base_filter_state.dart';
+import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';
 import 'package:archipelago/src/features/learn/data/lesson_service.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
@@ -508,8 +509,8 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
       
       if (result['success'] == true) {
         // Success - lesson synced to backend
-        // Could show a subtle success indicator if needed
-        // Lesson synced successfully
+        // Notify that lesson is completed so calendar can refresh
+        LessonCompletionNotifier().notifyLessonCompleted();
       } else {
         // Error syncing - log but don't block user
         // Note: We don't show an error to the user since report card is already shown

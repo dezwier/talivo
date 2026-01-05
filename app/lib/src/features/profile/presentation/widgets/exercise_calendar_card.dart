@@ -24,14 +24,20 @@ class ExerciseCalendarCard extends StatefulWidget {
   });
 
   @override
-  State<ExerciseCalendarCard> createState() => _ExerciseCalendarCardState();
+  State<ExerciseCalendarCard> createState() => ExerciseCalendarCardState();
 }
 
-class _ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
+class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
   late int _selectedYear;
   Map<String, int> _dailyMinutes = {}; // date (YYYY-MM-DD) -> total minutes
   bool _isLoading = false;
   String? _error;
+
+  /// Public method to refresh calendar data
+  /// This can be called externally when a lesson is completed
+  void refreshCalendar() {
+    _loadCalendarData();
+  }
 
   @override
   void initState() {
