@@ -113,6 +113,7 @@ class CreateConceptController extends ChangeNotifier {
   List<Language> get languages => _languagesProvider.languages;
   int? get userId => _authProvider.currentUser?.id;
   User? get currentUser => _authProvider.currentUser;
+  bool get isLoggedIn => _authProvider.isLoggedIn;
 
   // Setters
   void setTerm(String value) {

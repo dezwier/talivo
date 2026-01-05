@@ -5,9 +5,6 @@ class LoginForm extends StatelessWidget {
   final TextEditingController passwordController;
   final bool isLoading;
   final VoidCallback onLogin;
-  final VoidCallback onFillTestUser1;
-  final VoidCallback onFillTestUser2;
-  final VoidCallback onFillTestUser3;
 
   const LoginForm({
     super.key,
@@ -15,9 +12,6 @@ class LoginForm extends StatelessWidget {
     required this.passwordController,
     required this.isLoading,
     required this.onLogin,
-    required this.onFillTestUser1,
-    required this.onFillTestUser2,
-    required this.onFillTestUser3,
   });
 
   @override
@@ -98,66 +92,6 @@ class LoginForm extends StatelessWidget {
                         ),
                   ),
           ),
-        ),
-        const SizedBox(height: 16),
-        // Dev test user buttons
-        Text(
-          'Test users for development',
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
-              ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: isLoading ? null : onFillTestUser1,
-                style: OutlinedButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-                child: Text(
-                  'Test 1',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton(
-                onPressed: isLoading ? null : onFillTestUser2,
-                style: OutlinedButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-                child: Text(
-                  'Test 2',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton(
-                onPressed: isLoading ? null : onFillTestUser3,
-                style: OutlinedButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-                child: Text(
-                  'Test 3',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
-            ),
-          ],
         ),
       ],
     );
