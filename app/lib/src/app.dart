@@ -115,7 +115,7 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
                 const maxWidth = 450.0;
                 
                 if (screenWidth > maxWidth) {
-                  // Center everything with constrained width
+                  // Center content with constrained width, but keep bottom bar full width
                   return Scaffold(
                     appBar: TopAppBar(title: currentTitle),
                     drawer: SettingsDrawer(
@@ -135,14 +135,32 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
                         ),
                       ],
                     ),
-                    bottomNavigationBar: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        SizedBox(
-                          width: maxWidth,
-                          child: bottomNav,
-                        ),
-                      ],
+                    bottomNavigationBar: LayoutBuilder(
+                      builder: (context, constraints) {
+                        return Container(
+                          width: constraints.maxWidth,
+                          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                          child: SafeArea(
+                            top: false,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                SizedBox(
+                                  width: maxWidth,
+                                  child: Theme(
+                                    data: Theme.of(context).copyWith(
+                                      navigationBarTheme: NavigationBarThemeData(
+                                        backgroundColor: Colors.transparent,
+                                      ),
+                                    ),
+                                    child: bottomNav,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   );
                 } else {
