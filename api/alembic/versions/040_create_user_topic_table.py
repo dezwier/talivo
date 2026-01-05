@@ -31,3 +31,5 @@ def downgrade() -> None:
     """Drop user_topic table."""
     op.drop_table('user_topic')
 
+
+
