@@ -20,6 +20,7 @@ class ProfileController extends ChangeNotifier {
   LeitnerDistribution? _leitnerDistribution;
   PracticeDaily? _practiceDaily;
   String _practiceMetricType = 'exercises';
+  bool _isCumulative = false;
   bool _isRefreshingStats = false;
   String? _statsError;
 
@@ -68,6 +69,7 @@ class ProfileController extends ChangeNotifier {
   LeitnerDistribution? get leitnerDistribution => _leitnerDistribution;
   PracticeDaily? get practiceDaily => _practiceDaily;
   String get practiceMetricType => _practiceMetricType;
+  bool get isCumulative => _isCumulative;
   bool get isRefreshingStats => _isRefreshingStats;
   String? get statsError => _statsError;
   ProfileFilterState get filterState => _filterState;
@@ -208,6 +210,7 @@ class ProfileController extends ChangeNotifier {
       final practiceDailyResult = await StatisticsService.getPracticeDaily(
         userId: currentUser.id,
         metricType: _practiceMetricType,
+        cumulative: _isCumulative,
         includeLemmas: _filterState.includeLemmas,
         includePhrases: _filterState.includePhrases,
         topicIds: _filterState.topicIdsParam,
@@ -251,6 +254,7 @@ class ProfileController extends ChangeNotifier {
       final practiceDailyResult = await StatisticsService.getPracticeDaily(
         userId: currentUser.id,
         metricType: _practiceMetricType,
+        cumulative: _isCumulative,
         includeLemmas: _filterState.includeLemmas,
         includePhrases: _filterState.includePhrases,
         topicIds: _filterState.topicIdsParam,
@@ -277,6 +281,12 @@ class ProfileController extends ChangeNotifier {
 
   void setPracticeMetricType(String newMetricType) {
     _practiceMetricType = newMetricType;
+    notifyListeners();
+    loadPracticeDaily();
+  }
+
+  void setCumulative(bool cumulative) {
+    _isCumulative = cumulative;
     notifyListeners();
     loadPracticeDaily();
   }
