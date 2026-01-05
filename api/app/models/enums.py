@@ -27,3 +27,17 @@ class TopicVisibility(str, Enum):
     PUBLIC = "public"
     PRIVATE = "private"
 
+
+class ExerciseType(str, Enum):
+    """Exercise type enum for learning exercises."""
+    DISCOVERY = "discovery"
+    SUMMARY = "summary"
+    MATCH_INFO_IMAGE = "match_info_image"
+    MATCH_AUDIO_IMAGE = "match_audio_image"
+    MATCH_IMAGE_INFO = "match_image_info"
+    MATCH_IMAGE_AUDIO = "match_image_audio"
+    MATCH_DESCRIPTION_PHRASE = "match_description_phrase"
+    MATCH_PHRASE_DESCRIPTION = "match_phrase_description"
+    SCAFFOLD_FROM_IMAGE = "scaffold_from_image"
+    CLOSE_EXERCISE = "close_exercise"
+

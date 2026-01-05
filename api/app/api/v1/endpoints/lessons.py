@@ -17,8 +17,16 @@ from app.schemas.lesson import (
     CompleteLessonResponse
 )
 from app.schemas.lemma import NewCardsResponse
+from app.schemas.exercise import (
+    Exercise as ExerciseSchema,
+    GenerateExercisesRequest,
+    GenerateExercisesResponse,
+    CalculateClozeBlanksRequest,
+    CalculateClozeBlanksResponse,
+)
 from app.services.srs_service import update_srs_for_lesson, recompute_user_lemma_srs
 from app.services.lesson_service import generate_lesson_concepts
+from app.services.exercise_service import generate_exercises, calculate_cloze_blanks
 
 logger = logging.getLogger(__name__)
 
@@ -172,11 +180,9 @@ async def complete_lesson(
     user_lemma_map: Dict[int, UserLemma] = {}
     lemma_ids = set()
     
-    # Collect all lemma_ids from exercises and user_lemmas
+    # Collect all lemma_ids from exercises (backend calculates SRS from exercises, not user_lemmas)
     for exercise in request.exercises:
         lemma_ids.add(exercise.lemma_id)
-    for user_lemma_update in request.user_lemmas:
-        lemma_ids.add(user_lemma_update.lemma_id)
     
     # Get or create UserLemma for each lemma_id
     for lemma_id in lemma_ids:
@@ -345,3 +351,56 @@ async def generate_lesson(
         include_with_user_lemma=request.include_with_user_lemma,
         include_without_user_lemma=request.include_without_user_lemma,
     )
+
+
+@router.post("/generate-exercises", response_model=GenerateExercisesResponse, status_code=status.HTTP_200_OK)
+async def generate_exercises_endpoint(
+    request: GenerateExercisesRequest,
+):
+    """
+    Generate exercises from a list of concepts.
+    
+    This endpoint generates exercises based on the card mode ('new' or 'learned')
+    and the provided concepts. Exercises are generated in the order specified by
+    the exercise configuration.
+    
+    Args:
+        request: GenerateExercisesRequest containing concepts and card_mode
+    
+    Returns:
+        GenerateExercisesResponse containing list of generated exercises
+    """
+    exercises_dicts = generate_exercises(
+        concepts=request.concepts,
+        card_mode=request.card_mode,
+    )
+    
+    # Convert dicts to Exercise Pydantic models
+    exercises = [ExerciseSchema(**exercise_dict) for exercise_dict in exercises_dicts]
+    
+    return GenerateExercisesResponse(exercises=exercises)
+
+
+@router.post("/calculate-cloze-blanks", response_model=CalculateClozeBlanksResponse, status_code=status.HTTP_200_OK)
+async def calculate_cloze_blanks_endpoint(
+    request: CalculateClozeBlanksRequest,
+):
+    """
+    Calculate which word indices to blank in a cloze exercise.
+    
+    This endpoint takes a phrase and calculates which words should be blanked
+    based on either a blank percentage or exact blank count.
+    
+    Args:
+        request: CalculateClozeBlanksRequest containing phrase and blank configuration
+    
+    Returns:
+        CalculateClozeBlanksResponse containing list of word indices to blank (0-based)
+    """
+    blank_indices = calculate_cloze_blanks(
+        phrase=request.phrase,
+        blank_percentage=request.blank_percentage,
+        blank_count=request.blank_count,
+    )
+    
+    return CalculateClozeBlanksResponse(blank_indices=blank_indices)

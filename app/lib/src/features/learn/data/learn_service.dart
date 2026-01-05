@@ -106,5 +106,58 @@ class LearnService {
       };
     }
   }
+
+  /// Generate exercises from concepts using the backend API.
+  /// 
+  /// Returns a map with:
+  /// - 'success': bool
+  /// - 'exercises': List<Map<String, dynamic>> (if successful) - list of exercises
+  /// - 'message': String (if error)
+  static Future<Map<String, dynamic>> generateExercises({
+    required List<Map<String, dynamic>> concepts,
+    required String cardMode, // 'new' or 'learned'
+  }) async {
+    final requestBody = {
+      'concepts': concepts,
+      'card_mode': cardMode,
+    };
+    
+    final url = Uri.parse('${ApiConfig.apiBaseUrl}/lessons/generate-exercises');
+    
+    try {
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(requestBody),
+      );
+      
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body) as Map<String, dynamic>;
+        final exercisesList = responseData['exercises'] as List<dynamic>;
+        return {
+          'success': true,
+          'exercises': exercisesList.map((exercise) => exercise as Map<String, dynamic>).toList(),
+        };
+      } else {
+        try {
+          final error = jsonDecode(response.body) as Map<String, dynamic>;
+          return {
+            'success': false,
+            'message': error['detail'] as String? ?? 'Failed to generate exercises',
+          };
+        } catch (_) {
+          return {
+            'success': false,
+            'message': 'Failed to generate exercises: ${response.statusCode}',
+          };
+        }
+      }
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error generating exercises: ${e.toString()}',
+      };
+    }
+  }
 }
 

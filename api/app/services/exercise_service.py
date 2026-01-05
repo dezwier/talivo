@@ -1,0 +1,241 @@
+"""
+Exercise generation service for creating exercises from concepts.
+"""
+import random
+from typing import List, Dict, Any, Optional
+from app.models.enums import ExerciseType
+from app.services.exercise_config import get_exercise_config
+
+
+def _is_match_exercise(exercise_type: str) -> bool:
+    """Check if an exercise type is a match exercise that needs shuffled options."""
+    match_exercises = {
+        ExerciseType.MATCH_INFO_IMAGE.value,
+        ExerciseType.MATCH_AUDIO_IMAGE.value,
+        ExerciseType.MATCH_IMAGE_INFO.value,
+        ExerciseType.MATCH_IMAGE_AUDIO.value,
+        ExerciseType.MATCH_DESCRIPTION_PHRASE.value,
+        ExerciseType.MATCH_PHRASE_DESCRIPTION.value,
+    }
+    return exercise_type in match_exercises
+
+
+def _generate_exercise_data(
+    exercise_type: str,
+    concept: Dict[str, Any],
+    all_concepts: List[Dict[str, Any]],
+    shuffled_options: Optional[List[Dict[str, Any]]],
+    parameters: Optional[Dict[str, Any]],
+) -> Optional[Dict[str, Any]]:
+    """
+    Generate type-specific exercise data.
+    
+    Args:
+        exercise_type: The exercise type
+        concept: The concept data for this exercise
+        all_concepts: All concepts in the lesson
+        shuffled_options: Shuffled list of concepts for match exercises
+        parameters: Optional parameters for the exercise
+    
+    Returns:
+        Exercise data dict or None
+    """
+    if exercise_type == ExerciseType.DISCOVERY.value:
+        # Discovery doesn't need additional data
+        return None
+    elif exercise_type == ExerciseType.SUMMARY.value:
+        # Summary exercise needs all concepts to show in grid
+        return {'all_concepts': all_concepts}
+    elif exercise_type in {
+        ExerciseType.MATCH_INFO_IMAGE.value,
+        ExerciseType.MATCH_AUDIO_IMAGE.value,
+        ExerciseType.MATCH_IMAGE_INFO.value,
+        ExerciseType.MATCH_IMAGE_AUDIO.value,
+        ExerciseType.MATCH_DESCRIPTION_PHRASE.value,
+        ExerciseType.MATCH_PHRASE_DESCRIPTION.value,
+    }:
+        # Match exercises need all concepts to show as options
+        # Each card gets its own shuffled list for random option ordering
+        return {'all_concepts': shuffled_options if shuffled_options else all_concepts}
+    elif exercise_type == ExerciseType.SCAFFOLD_FROM_IMAGE.value:
+        # ScaffoldFromImage doesn't need additional data, uses concept's learning_lemma
+        return parameters
+    elif exercise_type == ExerciseType.CLOSE_EXERCISE.value:
+        # CloseExercise uses concept's learning_lemma and optional parameters (blankPercentage, blankCount)
+        return parameters
+    else:
+        return None
+
+
+def generate_exercises(
+    concepts: List[Dict[str, Any]],
+    card_mode: str = 'new',
+    config_exercises: Optional[List[Dict[str, Any]]] = None,
+) -> List[Dict[str, Any]]:
+    """
+    Generate all exercises for a list of concepts.
+    
+    Uses the provided exercise config to determine which exercises to generate.
+    Exercises are generated in the order specified by the configuration.
+    
+    Generation order: All exercises of each type are generated together before moving to the next type.
+    For example: all discoveries, then summary, then all matches, etc.
+    
+    Randomization:
+    - Each exercise type gets its own shuffled concept list (for per-concept exercises)
+    - Each match exercise card gets its own shuffled option list for random option ordering
+    - If multiple types are provided in a config entry, one is randomly selected per concept
+    
+    Args:
+        concepts: List of concepts, each with learning_lemma and native_lemma
+        card_mode: 'new' or 'learned' (used if config_exercises is not provided)
+        config_exercises: Optional list of exercise configuration entries. 
+                         If not provided, uses default config for card_mode.
+    
+    Returns:
+        List of exercise dictionaries with id, type, concept, and exercise_data
+    """
+    exercises: List[Dict[str, Any]] = []
+    
+    # Use provided config or default to card_mode config
+    if config_exercises is None:
+        config_exercises = get_exercise_config(card_mode)
+    
+    # Generate exercises grouped by type, respecting config order
+    # Loop through config entries first, then for each entry generate exercises for all concepts
+    for config_index, config_entry in enumerate(config_exercises):
+        exercise_types = config_entry['types']
+        per_concept = config_entry['per_concept']
+        parameters = config_entry.get('parameters')
+        
+        if per_concept:
+            # For alternatives, create a shuffled list and cycle through without replacement
+            # Only reuse types when there are more concepts than available types
+            shuffled_types = None
+            type_index = 0
+            
+            if len(exercise_types) > 1:
+                # Multiple types (alternatives): shuffle once and cycle through without replacement
+                shuffled_types = exercise_types.copy()
+                random.shuffle(shuffled_types)
+            
+            # Generate one exercise per concept for this config entry
+            for concept in concepts:
+                # Select exercise type:
+                # - If single type (len == 1), always use that type for all concepts
+                # - If multiple types (alternatives), cycle through shuffled list without replacement
+                if len(exercise_types) == 1:
+                    selected_type = exercise_types[0]  # Single type: use it for all concepts
+                else:
+                    # Alternatives: cycle without replacement
+                    selected_type = shuffled_types[type_index % len(shuffled_types)]
+                    type_index += 1
+                
+                # For match exercises, create a new shuffled list of options for each card
+                shuffled_options = None
+                if _is_match_exercise(selected_type):
+                    shuffled_options = concepts.copy()
+                    random.shuffle(shuffled_options)
+                
+                # Generate exercise ID: concept_id_type_configIndex
+                concept_id = concept.get('id') or concept.get('concept_id', 'unknown')
+                exercise_id = f'{concept_id}_{selected_type}_{config_index}'
+                
+                # Generate exercise data
+                exercise_data = _generate_exercise_data(
+                    selected_type,
+                    concept,
+                    concepts,
+                    shuffled_options,
+                    parameters,
+                )
+                
+                exercises.append({
+                    'id': exercise_id,
+                    'type': selected_type,
+                    'concept': concept,
+                    'exercise_data': exercise_data,
+                })
+        else:
+            # Generate one exercise for all concepts (e.g., summary)
+            # Select exercise type: if multiple types, randomly select one
+            if len(exercise_types) == 1:
+                selected_type = exercise_types[0]
+            else:
+                selected_type = random.choice(exercise_types)
+            
+            exercise_id = f'{selected_type}_all_concepts_{config_index}'
+            
+            # Summary doesn't need shuffled options
+            exercise_data = _generate_exercise_data(
+                selected_type,
+                {},  # Empty concept for summary-type exercises
+                concepts,
+                None,
+                parameters,
+            )
+            
+            exercises.append({
+                'id': exercise_id,
+                'type': selected_type,
+                'concept': {},  # Empty concept for summary-type exercises
+                'exercise_data': exercise_data,
+            })
+    
+    return exercises
+
+
+def calculate_cloze_blanks(
+    phrase: str,
+    blank_percentage: Optional[float] = None,
+    blank_count: Optional[int] = None,
+) -> List[int]:
+    """
+    Calculate which word indices to blank in a cloze exercise.
+    
+    Args:
+        phrase: The phrase to process (words separated by spaces)
+        blank_percentage: Percentage of words to blank (0.0-1.0)
+        blank_count: Exact number of words to blank
+    
+    Returns:
+        List of word indices to blank (0-based), sorted
+    
+    Note:
+        - At least 1 word must remain visible
+        - If only 1 word, no blanks are created
+        - Word parsing (separating punctuation) is handled by the frontend
+    """
+    # Split phrase by spaces and filter out empty strings
+    words = [w.strip() for w in phrase.split(' ') if w.strip()]
+    
+    if len(words) <= 1:
+        # If only 1 word or empty, don't blank anything
+        return []
+    
+    # Calculate number of blanks to use
+    if blank_count is not None:
+        # Use exact number (but ensure at least 1 word remains visible)
+        num_blanks = min(blank_count, len(words) - 1)
+    elif blank_percentage is not None:
+        # Calculate based on percentage, rounded to nearest whole number
+        num_blanks = round(len(words) * blank_percentage)
+        # Ensure at least 1 word remains visible
+        num_blanks = min(num_blanks, len(words) - 1)
+        # Ensure at least 1 word is blank (if there are 2+ words)
+        if len(words) > 1:
+            num_blanks = max(num_blanks, 1)
+        else:
+            # If only 1 word, don't blank it
+            num_blanks = 0
+    else:
+        # Default: use 1 blank if no configuration provided (and at least 2 words)
+        num_blanks = min(1, len(words) - 1) if len(words) > 1 else 0
+    
+    # Select random indices to blank out
+    available_indices = list(range(len(words)))
+    random.shuffle(available_indices)
+    blank_indices = sorted(available_indices[:num_blanks])
+    
+    return blank_indices
+
