@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart' show TopicService;
 
@@ -63,12 +64,18 @@ class _TopicDrawerState extends State<TopicDrawer> {
 
   @override
   Widget build(BuildContext context) {
+    // Responsive drawer width: smaller on big screens, same on mobile
+    final screenWidth = MediaQuery.of(context).size.width;
+    final drawerWidth = kIsWeb && screenWidth > 600
+        ? 400.0 // Fixed width on big screens
+        : screenWidth * 0.85; // Percentage on mobile
+
     return Align(
       alignment: Alignment.centerRight,
       child: Material(
         color: Theme.of(context).colorScheme.surface,
         child: SizedBox(
-          width: MediaQuery.of(context).size.width * 0.85,
+          width: drawerWidth,
           height: MediaQuery.of(context).size.height,
           child: Column(
             children: [

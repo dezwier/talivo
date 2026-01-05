@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'features/create/presentation/screens/create_screen.dart';
@@ -74,6 +75,97 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
           final currentTitle = screenTitles[_currentIndex];
           final isLoggedIn = authProvider.isLoggedIn;
           
+          // Create bottom navigation bar
+          final bottomNav = NavigationBar(
+            selectedIndex: _currentIndex,
+            onDestinationSelected: (int index) {
+              setState(() {
+                _currentIndex = index;
+              });
+            },
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.add_circle_outline),
+                selectedIcon: Icon(Icons.add_circle),
+                label: 'Create',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.menu_book_outlined),
+                selectedIcon: Icon(Icons.menu_book),
+                label: 'Dictionary',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.school_outlined),
+                selectedIcon: Icon(Icons.school),
+                label: 'Learn',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.person_outline),
+                selectedIcon: Icon(Icons.person),
+                label: 'Profile',
+              ),
+            ],
+          );
+
+          // On web, wrap the entire content area to constrain width
+          if (kIsWeb) {
+            return Builder(
+              builder: (context) {
+                final screenWidth = MediaQuery.of(context).size.width;
+                const maxWidth = 450.0;
+                
+                if (screenWidth > maxWidth) {
+                  // Center everything with constrained width
+                  return Scaffold(
+                    appBar: TopAppBar(title: currentTitle),
+                    drawer: SettingsDrawer(
+                      isLoggedIn: isLoggedIn,
+                      isDarkMode: _isDarkMode,
+                      onDarkModeChanged: _toggleDarkMode,
+                    ),
+                    body: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        SizedBox(
+                          width: maxWidth,
+                          child: IndexedStack(
+                            index: _currentIndex,
+                            children: _screens,
+                          ),
+                        ),
+                      ],
+                    ),
+                    bottomNavigationBar: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        SizedBox(
+                          width: maxWidth,
+                          child: bottomNav,
+                        ),
+                      ],
+                    ),
+                  );
+                } else {
+                  // Use full width on smaller screens
+                  return Scaffold(
+                    appBar: TopAppBar(title: currentTitle),
+                    drawer: SettingsDrawer(
+                      isLoggedIn: isLoggedIn,
+                      isDarkMode: _isDarkMode,
+                      onDarkModeChanged: _toggleDarkMode,
+                    ),
+                    body: IndexedStack(
+                      index: _currentIndex,
+                      children: _screens,
+                    ),
+                    bottomNavigationBar: bottomNav,
+                  );
+                }
+              },
+            );
+          }
+
+          // On mobile, use full width
           return Scaffold(
             appBar: TopAppBar(title: currentTitle),
             drawer: SettingsDrawer(
@@ -85,36 +177,7 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
               index: _currentIndex,
               children: _screens,
             ),
-            bottomNavigationBar: NavigationBar(
-              selectedIndex: _currentIndex,
-              onDestinationSelected: (int index) {
-                setState(() {
-                  _currentIndex = index;
-                });
-              },
-              destinations: const [
-                NavigationDestination(
-                  icon: Icon(Icons.add_circle_outline),
-                  selectedIcon: Icon(Icons.add_circle),
-                  label: 'Create',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.menu_book_outlined),
-                  selectedIcon: Icon(Icons.menu_book),
-                  label: 'Dictionary',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.school_outlined),
-                  selectedIcon: Icon(Icons.school),
-                  label: 'Learn',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.person_outline),
-                  selectedIcon: Icon(Icons.person),
-                  label: 'Profile',
-                ),
-              ],
-            ),
+            bottomNavigationBar: bottomNav,
           );
         },
       ),

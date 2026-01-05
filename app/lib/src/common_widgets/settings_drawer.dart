@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
@@ -67,9 +68,15 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final currentUser = authProvider.currentUser;
 
+    // Responsive drawer width: smaller on big screens, same on mobile
+    final screenWidth = MediaQuery.of(context).size.width;
+    final drawerWidth = kIsWeb && screenWidth > 600
+        ? 350.0 // Fixed width on big screens
+        : screenWidth * 0.7; // Percentage on mobile
+
     return Drawer(
       key: ValueKey('drawer_${widget.isLoggedIn}'),
-      width: MediaQuery.of(context).size.width * 0.7,
+      width: drawerWidth,
       backgroundColor: Colors.transparent,
       child: Column(
         children: [
