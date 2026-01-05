@@ -162,11 +162,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(height: 16),
                   // Statistics cards
                   ExercisesDailyChartCard(
-                    key: ValueKey('practice-daily-${_controller.practiceMetricType}'),
+                    key: ValueKey('practice-daily-${_controller.practiceMetricType}-${_controller.isCumulative}'),
                     practiceDaily: _controller.practiceDaily,
                     languages: _controller.languages,
                     initialMetricType: _controller.practiceMetricType,
                     onMetricTypeChanged: _controller.setPracticeMetricType,
+                    isCumulative: _controller.isCumulative,
+                    onCumulativeChanged: _controller.setCumulative,
                   ),
                   const SizedBox(height: 16),
                   ExerciseCalendarCard(

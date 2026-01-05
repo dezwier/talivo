@@ -180,10 +180,12 @@ class StatisticsService {
   /// - 'data': PracticeDaily (if successful)
   /// - 'message': String (if error)
   /// 
-  /// metricType: 'exercises', 'lessons', 'lemmas', or 'time'
+  /// metricType: 'exercises', 'lessons', 'lemmas', 'time', or 'words'
+  /// cumulative: If true, show cumulative counts (running totals)
   static Future<Map<String, dynamic>> getPracticeDaily({
     required int userId,
     String metricType = 'exercises',
+    bool cumulative = false,
     List<String>? visibleLanguageCodes,
     bool includeLemmas = true,
     bool includePhrases = true,
@@ -222,6 +224,7 @@ class StatisticsService {
     final requestBody = {
       'filter_config': filterConfig.toJson(),
       'metric_type': metricType,
+      'cumulative': cumulative,
     };
     
     final url = Uri.parse('${ApiConfig.apiBaseUrl}/user-lemma-stats/exercises-daily');

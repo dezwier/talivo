@@ -12,6 +12,19 @@ class SummaryStatisticsWidget extends StatelessWidget {
     this.learningLanguage,
   });
 
+  /// Format number with compact notation (e.g., 1.2k for 1200+)
+  String _formatCompactNumber(int value) {
+    if (value >= 1000) {
+      final thousands = value / 1000;
+      if (thousands % 1 == 0) {
+        return '${thousands.toInt()}k';
+      } else {
+        return '${thousands.toStringAsFixed(1)}k';
+      }
+    }
+    return value.toString();
+  }
+
   @override
   Widget build(BuildContext context) {
     // If stats is null or empty, show 0s for learning language if available
@@ -48,6 +61,13 @@ class SummaryStatisticsWidget extends StatelessWidget {
                     child: _buildInlineStatItem(
                       context: context,
                       value: '0',
+                      label: 'Words',
+                    ),
+                  ),
+                  Expanded(
+                    child: _buildInlineStatItem(
+                      context: context,
+                      value: '0',
                       label: 'Lessons',
                     ),
                   ),
@@ -63,13 +83,6 @@ class SummaryStatisticsWidget extends StatelessWidget {
                       context: context,
                       value: '0',
                       label: 'Minutes',
-                    ),
-                  ),
-                  Expanded(
-                    child: _buildInlineStatItem(
-                      context: context,
-                      value: '0',
-                      label: 'Words',
                     ),
                   ),
                 ],
@@ -116,21 +129,28 @@ class SummaryStatisticsWidget extends StatelessWidget {
                     Expanded(
                       child: _buildInlineStatItem(
                         context: context,
-                        value: stat.lemmaCount.toString(),
+                        value: _formatCompactNumber(stat.lemmaCount),
                         label: 'Lemmas',
                       ),
                     ),
                     Expanded(
                       child: _buildInlineStatItem(
                         context: context,
-                        value: stat.lessonCount.toString(),
+                        value: _formatCompactNumber(stat.uniqueWordsCount),
+                        label: 'Words',
+                      ),
+                    ),
+                    Expanded(
+                      child: _buildInlineStatItem(
+                        context: context,
+                        value: _formatCompactNumber(stat.lessonCount),
                         label: 'Lessons',
                       ),
                     ),
                     Expanded(
                       child: _buildInlineStatItem(
                         context: context,
-                        value: stat.exerciseCount.toString(),
+                        value: _formatCompactNumber(stat.exerciseCount),
                         label: 'Exercises',
                       ),
                     ),
@@ -139,13 +159,6 @@ class SummaryStatisticsWidget extends StatelessWidget {
                         context: context,
                         value: timeValue,
                         label: timeLabel,
-                      ),
-                    ),
-                    Expanded(
-                      child: _buildInlineStatItem(
-                        context: context,
-                        value: stat.uniqueWordsCount.toString(),
-                        label: 'Words',
                       ),
                     ),
                   ],

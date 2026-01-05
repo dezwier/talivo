@@ -10,6 +10,8 @@ class ExercisesDailyChartCard extends StatefulWidget {
   final List<Language> languages;
   final String initialMetricType;
   final ValueChanged<String>? onMetricTypeChanged;
+  final bool isCumulative;
+  final ValueChanged<bool>? onCumulativeChanged;
 
   const ExercisesDailyChartCard({
     super.key,
@@ -17,6 +19,8 @@ class ExercisesDailyChartCard extends StatefulWidget {
     required this.languages,
     this.initialMetricType = 'exercises',
     this.onMetricTypeChanged,
+    this.isCumulative = false,
+    this.onCumulativeChanged,
   });
 
   @override
@@ -42,18 +46,19 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
   }
 
   String _getTitle() {
-    switch (_selectedMetricType) {
-      case 'lessons':
-        return 'Lessons per Day';
-      case 'lemmas':
-        return 'Lemmas per Day';
-      case 'time':
-        return 'Time per Day';
-      case 'words':
-        return 'Words per Day';
-      default:
-        return 'Exercises per Day';
+    final baseTitle = switch (_selectedMetricType) {
+      'lessons' => 'Lessons',
+      'lemmas' => 'Lemmas',
+      'time' => 'Time',
+      'words' => 'Words',
+      _ => 'Exercises',
+    };
+    
+    if (widget.isCumulative) {
+      return 'Cumulative $baseTitle';
     }
+    
+    return '$baseTitle per Day';
   }
 
 
@@ -104,6 +109,40 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
             ),
             child: Icon(
               icon,
+              size: 15,
+              color: isSelected
+                  ? Theme.of(context).colorScheme.onPrimaryContainer
+                  : Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCumulativeIconButton() {
+    final isSelected = widget.isCumulative;
+    return Tooltip(
+      message: 'Cumulative',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: widget.onCumulativeChanged != null
+              ? () {
+                  widget.onCumulativeChanged!(!widget.isCumulative);
+                }
+              : null,
+          borderRadius: BorderRadius.circular(4),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? Theme.of(context).colorScheme.primaryContainer
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Icon(
+              Icons.trending_up,
               size: 15,
               color: isSelected
                   ? Theme.of(context).colorScheme.onPrimaryContainer
@@ -354,10 +393,19 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                   mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
+                    // Cumulative toggle on the left
+                    _buildCumulativeIconButton(),
+                    const SizedBox(width: 24),
                     _buildMetricIconButton(
                       'lemmas',
                       Icons.text_fields,
                       'Lemmas',
+                    ),
+                    const SizedBox(width: 4),
+                    _buildMetricIconButton(
+                      'words',
+                      Icons.abc,
+                      'Words',
                     ),
                     const SizedBox(width: 4),
                     _buildMetricIconButton(
@@ -376,12 +424,6 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                       'time',
                       Icons.access_time,
                       'Time',
-                    ),
-                    const SizedBox(width: 4),
-                    _buildMetricIconButton(
-                      'words',
-                      Icons.abc,
-                      'Words',
                     ),
                   ],
                 ),
@@ -584,8 +626,23 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                                 ? actualValues[dateIndex]
                                 : touchedSpot.y.toInt();
                             
+                            // Format value based on metric type
+                            String formattedValue;
+                            if (_selectedMetricType == 'time') {
+                              // Format as hours if >= 60 minutes, otherwise minutes
+                              final minutes = actualValue;
+                              if (minutes >= 60) {
+                                final hours = (minutes / 60).round();
+                                formattedValue = '${hours}h';
+                              } else {
+                                formattedValue = '${minutes}m';
+                              }
+                            } else {
+                              formattedValue = actualValue.toString();
+                            }
+                            
                             return LineTooltipItem(
-                              '$languageName: $actualValue',
+                              '$languageName: $formattedValue',
                               TextStyle(
                                 color: languageColorMap[languageCode] ?? Colors.black,
                                 fontWeight: FontWeight.bold,

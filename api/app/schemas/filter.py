@@ -80,5 +80,6 @@ class StatsLeitnerRequest(BaseModel):
 class StatsExercisesDailyRequest(BaseModel):
     """Request model for exercises daily stats endpoint."""
     filter_config: FilterConfig
-    metric_type: str = "exercises"  # Options: "exercises", "lessons", "lemmas", "time"
+    metric_type: str = "exercises"  # Options: "exercises", "lessons", "lemmas", "time", "words"
+    cumulative: bool = False  # If True, show cumulative counts (running totals)
 
