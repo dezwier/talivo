@@ -6,5 +6,4 @@ startCommand = "sh -c 'alembic upgrade head && uvicorn app.main:app --host 0.0.0
 [[services]]
 name = "web"
 root = "app"
-startCommand = "dhttpd --path build/web --port $PORT"
 
