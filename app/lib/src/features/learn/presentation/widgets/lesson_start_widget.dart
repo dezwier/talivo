@@ -58,7 +58,7 @@ class LessonStartWidget extends StatefulWidget {
   State<LessonStartWidget> createState() => _LessonStartWidgetState();
 }
 
-/// Widget that displays the counts section - rebuilds independently
+/// Widget that displays the counts section as a funnel chart - rebuilds independently
 class _LessonCountsWidget extends StatelessWidget {
   final int cardCount;
   final int totalConceptsCount;
@@ -78,95 +78,271 @@ class _LessonCountsWidget extends StatelessWidget {
 
   String _getConceptsLabel() {
     if (cardMode == 'new') {
-      return 'New Concepts';
+      return 'Cards new';
     } else if (cardMode == 'learned') {
-      return 'Learned Concepts';
+      return 'Cards learned';
     } else {
-      return 'Concepts';
+      return 'Cards learned & new';
     }
+  }
+
+  /// Calculate illustrative funnel widths using a combination of log scale and minimum widths
+  /// This ensures all segments remain visible even when numbers shrink dramatically
+  List<double> _calculateFunnelWidths() {
+    final counts = [
+      totalConceptsCount,
+      filteredConceptsCount,
+      conceptsWithBothLanguagesCount,
+      conceptsWithoutCardsCount,
+      cardCount,
+    ];
+    
+    final maxCount = counts.reduce((a, b) => a > b ? a : b);
+    if (maxCount == 0) {
+      // All zeros - return equal widths
+      return [1.0, 0.85, 0.70, 0.55, 0.30];
+    }
+    
+    // Use illustrative approach: combine actual proportions with minimum widths
+    // This creates a visually appealing funnel while keeping all segments visible
+    final minProportion = 0.0; // Smallest segment is at least 25% of largest
+    
+    final widths = <double>[];
+    for (int i = 0; i < counts.length; i++) {
+      // Calculate base proportion from actual counts
+      final actualProportion = counts[i] / maxCount;
+      
+      // Apply log-like compression: sqrt helps compress large differences
+      final compressedProportion = actualProportion > 0 
+          ? minProportion + (1.0 - minProportion) * (actualProportion * 0.5 + 0.5)
+          : minProportion;
+      
+      // Create funnel effect: each segment narrower than previous
+      // Start at 1.0 and reduce by ~15% per step, but ensure minimum
+      final funnelStep = 1.0 - (i * 0.12);
+      final finalProportion = (compressedProportion * 0.6 + funnelStep * 0.4)
+          .clamp(minProportion, 1.0);
+      
+      widths.add(finalProportion);
+    }
+    
+    // Normalize so the first is always 1.0
+    final firstWidth = widths[0];
+    return widths.map((w) => w / firstWidth).toList();
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildCountRow(
-          context: context,
-          label: 'Concepts in dictionary',
-          count: totalConceptsCount,
-          color: colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
-        ),
-        const SizedBox(height: 8),
-        _buildCountRow(
-          context: context,
-          label: 'Concepts after filtering',
-          count: filteredConceptsCount,
-          color: colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
-        ),
-        const SizedBox(height: 8),
-        _buildCountRow(
-          context: context,
-          label: 'Concepts with languages available',
-          count: conceptsWithBothLanguagesCount,
-          color: colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
-        ),
-        const SizedBox(height: 8),
-        _buildCountRow(
-          context: context,
-          label: _getConceptsLabel(),
-          count: conceptsWithoutCardsCount,
-          color: colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
-        ),
-        const SizedBox(height: 8),
-        _buildCountRow(
-          context: context,
-          label: cardCount == 1 ? 'Card ready for this lesson' : 'Cards ready for this lesson',
-          count: cardCount,
-          color: colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
-          isHighlighted: true,
-        ),
-      ],
+    
+    final labels = [
+      'Cards in dictionary',
+      'Cards after filtering',
+      'Cards with languages',
+      _getConceptsLabel(),
+      'Cards selected',
+    ];
+    
+    final counts = [
+      totalConceptsCount,
+      filteredConceptsCount,
+      conceptsWithBothLanguagesCount,
+      conceptsWithoutCardsCount,
+      cardCount,
+    ];
+    
+    final widths = _calculateFunnelWidths();
+    final segmentHeight = 29.0;
+    // Constrain max width to prevent full width bars on bigger screens
+    // Account for card padding (16.0 on each side = 32.0 total)
+    final screenWidth = MediaQuery.of(context).size.width;
+    final cardPadding = 2.0; // 16.0 padding on each side
+    final maxWidth = (screenWidth - cardPadding - 32.0).clamp(200.0, 400.0); // Max 400px to prevent card expansion
+    final minSegmentWidth = 80.0; // Minimum width for smallest segment
+    
+    return SizedBox(
+      width: maxWidth,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (int i = 0; i < labels.length; i++)
+            _buildFunnelSegment(
+              context: context,
+              label: labels[i],
+              count: counts[i],
+              topWidth: i == 0 ? maxWidth : maxWidth * widths[i - 1],
+              bottomWidth: maxWidth * widths[i],
+              height: segmentHeight,
+              minWidth: minSegmentWidth,
+              isHighlighted: i == labels.length - 1,
+              colorScheme: colorScheme,
+              theme: theme,
+              containerWidth: maxWidth,
+            ),
+        ],
+      ),
     );
   }
 
-  Widget _buildCountRow({
+  Widget _buildFunnelSegment({
     required BuildContext context,
     required String label,
     required int count,
-    required Color color,
-    double indent = 0,
-    bool isHighlighted = false,
+    required double topWidth,
+    required double bottomWidth,
+    required double height,
+    required double minWidth,
+    required bool isHighlighted,
+    required ColorScheme colorScheme,
+    required ThemeData theme,
+    required double containerWidth,
   }) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: EdgeInsets.only(left: indent),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    // Ensure minimum width but keep symmetry - clamp both equally
+    final effectiveTopWidth = (topWidth < minWidth) ? minWidth : topWidth;
+    final effectiveBottomWidth = (bottomWidth < minWidth) ? minWidth : bottomWidth;
+    
+    return SizedBox(
+      height: height,
+      width: containerWidth,
+      child: Stack(
         children: [
-          Expanded(
-            child: Text(
-              label,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: color,
-                fontWeight: isHighlighted ? FontWeight.w600 : FontWeight.w400,
+          // Funnel segment shape using CustomPaint - centered and symmetrical
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _FunnelSegmentPainter(
+                topWidth: effectiveTopWidth,
+                bottomWidth: effectiveBottomWidth,
+                containerWidth: containerWidth,
+                fillColor: isHighlighted
+                    ? colorScheme.primaryContainer
+                    : colorScheme.surface, // White in light theme
+                borderColor: isHighlighted
+                    ? colorScheme.primary.withValues(alpha: 0.5)
+                    : colorScheme.outline.withValues(alpha: 0.2),
               ),
             ),
           ),
-          const SizedBox(width: 16),
-          Text(
-            count.toString(),
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: color,
-              fontWeight: isHighlighted ? FontWeight.bold : FontWeight.w500,
+          // Label and count text - right-aligned labels with aligned hyphens
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 100.0, vertical: 5),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // Label - right-aligned
+                Flexible(
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.right,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: isHighlighted
+                          ? colorScheme.onPrimaryContainer
+                          : colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                      fontWeight: isHighlighted ? FontWeight.w600 : FontWeight.w500,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                ),
+                // Hyphen separator - fixed width for alignment
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6.0),
+                  child: Text(
+                    '-',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: isHighlighted
+                          ? colorScheme.onPrimaryContainer
+                          : colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                      fontWeight: isHighlighted ? FontWeight.w600 : FontWeight.w500,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                ),
+                // Count - left-aligned after hyphen
+                Text(
+                  count.toString(),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: isHighlighted
+                        ? colorScheme.onPrimaryContainer
+                        : colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                    fontWeight: isHighlighted ? FontWeight.w600 : FontWeight.w500,
+                    fontSize: 13.5,
+                  ),
+                ),
+                // Space from right edge
+                const SizedBox(width: 8.0),
+              ],
             ),
           ),
         ],
       ),
     );
+  }
+}
+
+/// Custom painter for funnel segment trapezoids - ensures symmetrical narrowing with visible borders
+class _FunnelSegmentPainter extends CustomPainter {
+  final double topWidth;
+  final double bottomWidth;
+  final double containerWidth;
+  final Color fillColor;
+  final Color borderColor;
+
+  _FunnelSegmentPainter({
+    required this.topWidth,
+    required this.bottomWidth,
+    required this.containerWidth,
+    required this.fillColor,
+    required this.borderColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Calculate center point of the actual widget size
+    // This ensures perfect symmetry - both sides narrow equally
+    final centerX = size.width / 2;
+    
+    // Calculate left and right edges for top (perfectly centered)
+    final topLeft = centerX - (topWidth / 2);
+    final topRight = centerX + (topWidth / 2);
+    
+    // Calculate left and right edges for bottom (perfectly centered, narrower)
+    // The narrowing happens equally on both sides
+    final bottomLeft = centerX - (bottomWidth / 2);
+    final bottomRight = centerX + (bottomWidth / 2);
+    
+    // Create perfectly symmetrical trapezoid path
+    final path = Path()
+      ..moveTo(topLeft, 0)
+      ..lineTo(topRight, 0)
+      ..lineTo(bottomRight, size.height)
+      ..lineTo(bottomLeft, size.height)
+      ..close();
+    
+    // Draw fill
+    final fillPaint = Paint()
+      ..color = fillColor
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(path, fillPaint);
+    
+    // Draw border on all sides
+    final borderPaint = Paint()
+      ..color = borderColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+    canvas.drawPath(path, borderPaint);
+  }
+
+  @override
+  bool shouldRepaint(_FunnelSegmentPainter oldDelegate) {
+    return topWidth != oldDelegate.topWidth ||
+        bottomWidth != oldDelegate.bottomWidth ||
+        containerWidth != oldDelegate.containerWidth ||
+        fillColor != oldDelegate.fillColor ||
+        borderColor != oldDelegate.borderColor;
   }
 }
 
@@ -372,36 +548,55 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
             ),
             const SizedBox(height: 16),
 
-            // Cascading counts display (without card wrapper)
-            // Wrapped in RepaintBoundary to optimize rendering when only counts change
+            // Funnel chart display wrapped in a card
             RepaintBoundary(
-              child: _LessonCountsWidget(
-                cardCount: widget.cardCount,
-                totalConceptsCount: widget.totalConceptsCount,
-                filteredConceptsCount: widget.filteredConceptsCount,
-                conceptsWithBothLanguagesCount: widget.conceptsWithBothLanguagesCount,
-                conceptsWithoutCardsCount: widget.conceptsWithoutCardsCount,
-                cardMode: widget.cardMode,
-              ),
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: (widget.onGenerateAndStartLesson != null && widget.cardCount > 0)
-                    ? () async {
-                        await widget.onGenerateAndStartLesson!(
-                          _localCardsToLearn,
-                          _cardMode,
-                        );
-                      }
-                    : null,
-                icon: const Icon(Icons.play_arrow),
-                label: const Text('Start Lesson'),
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+              child: Container(
+                width: double.infinity,
+                margin: const EdgeInsets.symmetric(horizontal: 0.0),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+                    width: 1.0,
+                    style: BorderStyle.solid,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.05),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Title row
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8.0),
+                        child: Text(
+                          'Card Funnel',
+                          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                        ),
+                      ),
+                      // Funnel chart
+                      _LessonCountsWidget(
+                        cardCount: widget.cardCount,
+                        totalConceptsCount: widget.totalConceptsCount,
+                        filteredConceptsCount: widget.filteredConceptsCount,
+                        conceptsWithBothLanguagesCount: widget.conceptsWithBothLanguagesCount,
+                        conceptsWithoutCardsCount: widget.conceptsWithoutCardsCount,
+                        cardMode: widget.cardMode,
+                      ),
+                      // Whitespace below funnel within card
+                      const SizedBox(height: 12.0),
+                    ],
                   ),
                 ),
               ),
@@ -439,6 +634,29 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                   ),
                 ),
               ),
+            const SizedBox(height: 16),
+            // Start Lesson button - moved below Leitner chart
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: (widget.onGenerateAndStartLesson != null && widget.cardCount > 0)
+                    ? () async {
+                        await widget.onGenerateAndStartLesson!(
+                          _localCardsToLearn,
+                          _cardMode,
+                        );
+                      }
+                    : null,
+                icon: const Icon(Icons.play_arrow),
+                label: const Text('Start Lesson'),
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+            ),
             const SizedBox(height: 8),
           ],
         ),

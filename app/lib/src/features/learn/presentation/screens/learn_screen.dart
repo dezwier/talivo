@@ -552,9 +552,6 @@ class _LearnScreenState extends State<LearnScreen> {
             );
           }
 
-          // Don't show empty state - always show the learn screen with counters
-          // When there are 0 cards, the start button will be disabled
-
           // Show report card if lesson finished
           if (_controller.showReportCard) {
             return LessonReportCardWidget(
