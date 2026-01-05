@@ -49,7 +49,10 @@ class CompleteLessonRequest(BaseModel):
     user_id: int = Field(..., description="User ID")
     kind: str = Field(..., description="Lesson kind: 'new', 'learned', or 'all'")
     exercises: List[ExerciseData] = Field(..., description="List of exercises completed (excluding discovery/summary)")
-    user_lemmas: List[UserLemmaUpdate] = Field(..., description="List of user lemma updates")
+    user_lemmas: Optional[List[UserLemmaUpdate]] = Field(
+        default_factory=list,
+        description="List of user lemma updates (optional - backend calculates SRS from exercises)"
+    )
     
     @field_validator('kind')
     @classmethod

@@ -8,9 +8,6 @@ import 'package:archipelago/src/features/learn/data/lesson_service.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
-import 'package:archipelago/src/features/learn/services/exercise_generator_service.dart';
-import 'package:archipelago/src/features/learn/config/new_cards_exercise_config.dart';
-import 'package:archipelago/src/features/learn/config/learned_cards_exercise_config.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 
@@ -382,11 +379,37 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
         _conceptsWithoutCardsCount = result['concepts_without_cards_count'] as int? ?? 0;
         _errorMessage = null;
         
-        // Generate exercises from concepts using appropriate config based on cardMode
-        final configExercises = mode == 'learned'
-            ? LearnedCardsExerciseConfig.exercises
-            : NewCardsExerciseConfig.exercises;
-        _exercises = ExerciseGeneratorService.generateExercises(_concepts, configExercises: configExercises);
+        // Generate exercises from concepts using backend API
+        if (_concepts.isNotEmpty) {
+          final exercisesResult = await LearnService.generateExercises(
+            concepts: _concepts,
+            cardMode: mode,
+          );
+          
+          if (exercisesResult['success'] == true) {
+            final exercisesList = exercisesResult['exercises'] as List<dynamic>?;
+            _exercises = exercisesList?.map((exercise) {
+              // Convert exercise map to Exercise object
+              final exerciseMap = exercise as Map<String, dynamic>;
+              return Exercise(
+                id: exerciseMap['id'] as String,
+                type: ExerciseType.values.firstWhere(
+                  (e) => e.apiValue == exerciseMap['type'] as String,
+                  orElse: () => ExerciseType.discovery,
+                ),
+                concept: exerciseMap['concept'] as Map<String, dynamic>,
+                exerciseData: exerciseMap['exerciseData'] as Map<String, dynamic>?,
+              );
+            }).toList() ?? [];
+          } else {
+            // If exercise generation fails, log error but don't block the UI
+            // User can still see concepts, just won't have exercises
+            _exercises = [];
+            _errorMessage = exercisesResult['message'] as String? ?? 'Failed to generate exercises';
+          }
+        } else {
+          _exercises = [];
+        }
         
         // Don't set error message when no concepts found - just show 0 counters
         // The UI will handle disabling the start button when cardCount is 0

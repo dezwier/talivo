@@ -63,84 +63,13 @@ class LessonService {
       };
     }).toList();
 
-    // Group exercises by lemma_id to calculate user_lemma updates
-    final Map<int, List<Map<String, dynamic>>> exercisesByLemma = {};
-    final Map<int, DateTime?> lastReviewTimes = {};
-
-    for (final exercise in exercises) {
-      final lemmaId = exercise['lemma_id'] as int;
-      
-      if (!exercisesByLemma.containsKey(lemmaId)) {
-        exercisesByLemma[lemmaId] = [];
-        lastReviewTimes[lemmaId] = null;
-      }
-      
-      exercisesByLemma[lemmaId]!.add(exercise);
-      
-      // Track last review time
-      if (exercise['result'] == 'success') {
-        final endTime = DateTime.parse(exercise['end_time'] as String);
-        final currentLastReview = lastReviewTimes[lemmaId];
-        if (currentLastReview == null || endTime.isAfter(currentLastReview)) {
-          lastReviewTimes[lemmaId] = endTime;
-        }
-      }
-    }
-
-    // Calculate SRS updates for each lemma
-    // Simple Leitner system: count successes vs failures
-    final userLemmas = exercisesByLemma.entries.map((entry) {
-      final lemmaId = entry.key;
-      final lemmaExercises = entry.value;
-      
-      // Count results
-      int successCount = 0;
-      for (final ex in lemmaExercises) {
-        if (ex['result'] == 'success') {
-          successCount++;
-        }
-      }
-      
-      // Determine overall result for bin update
-      // If any success, treat as success; otherwise use last result
-      String overallResult;
-      if (successCount > 0) {
-        overallResult = 'success';
-      } else {
-        overallResult = lemmaExercises.last['result'] as String;
-      }
-      
-      // Calculate bin (simplified - actual calculation done on backend)
-      // We'll send a placeholder, backend will recalculate
-      int leitnerBin = 0; // Placeholder, backend will calculate
-      
-      // Calculate next review (simplified - actual calculation done on backend)
-      DateTime nextReviewAt;
-      if (overallResult == 'success') {
-        // Success: move up bin, review in 2 days (bin 1)
-        nextReviewAt = DateTime.now().add(const Duration(days: 2));
-      } else if (overallResult == 'fail') {
-        // Fail: move down bin, review in 1 day (bin 0)
-        nextReviewAt = DateTime.now().add(const Duration(days: 1));
-      } else {
-        // Hint: stay same, review in 1 day (bin 0)
-        nextReviewAt = DateTime.now().add(const Duration(days: 1));
-      }
-      
-      return {
-        'lemma_id': lemmaId,
-        'last_review_time': lastReviewTimes[lemmaId]?.toUtc().toIso8601String(),
-        'leitner_bin': leitnerBin,
-        'next_review_at': nextReviewAt.toUtc().toIso8601String(),
-      };
-    }).toList();
-
     // Build request payload
+    // Backend will handle all SRS calculations - we only need to send exercises
     final requestBody = {
       'user_id': userId,
       'kind': kind,
       'exercises': exercises,
-      'user_lemmas': userLemmas,
+      'user_lemmas': [], // Empty - backend calculates everything from exercises
     };
 
     final url = Uri.parse('${ApiConfig.apiBaseUrl}/lessons/complete');
