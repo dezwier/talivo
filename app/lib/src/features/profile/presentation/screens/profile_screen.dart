@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
+import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'package:archipelago/src/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/auth/auth_view.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_header_card.dart';
@@ -25,6 +26,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _loginUsernameController = TextEditingController();
   final _loginPasswordController = TextEditingController();
   bool _isLoading = false;
+  
 
   @override
   void initState() {
@@ -34,14 +36,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final languagesProvider = Provider.of<LanguagesProvider>(context, listen: false);
     
     _controller = ProfileController(authProvider, topicsProvider, languagesProvider);
+    
+    // Listen to lesson completion events to refresh statistics (which updates both charts)
+    LessonCompletionNotifier().addListener(_onLessonCompleted);
   }
 
   @override
   void dispose() {
+    LessonCompletionNotifier().removeListener(_onLessonCompleted);
     _controller.dispose();
     _loginUsernameController.dispose();
     _loginPasswordController.dispose();
     super.dispose();
+  }
+
+  void _onLessonCompleted() {
+    // Refresh statistics when a lesson is completed
+    // This updates both the daily chart and the calendar chart
+    _controller.loadStatistics(isRefresh: true);
   }
 
   Future<void> _handleLogin() async {
@@ -158,6 +170,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   const SizedBox(height: 16),
                   ExerciseCalendarCard(
+                    key: ValueKey('calendar-${_controller.practiceDaily?.languageData.length ?? 0}'),
                     userId: currentUser.id,
                     filterState: _controller.filterState,
                     maxBins: currentUser.leitnerMaxBins,
