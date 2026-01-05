@@ -12,6 +12,8 @@ from sqlalchemy.orm import aliased
 from typing import Dict, List
 from datetime import date, datetime
 import logging
+import re
+from collections import defaultdict
 
 from app.core.database import get_session
 from app.models.models import Lemma, UserLemma, Exercise, User, Lesson
@@ -147,6 +149,59 @@ async def get_language_summary_stats(
             for row in lesson_results
         }
     
+    # Query: Get unique words count per language
+    # Fetch all lemma terms for user and split into words
+    unique_words_map: Dict[str, int] = {}
+    if language_codes_from_results:
+        # Get all lemma terms for the user
+        words_query = (
+            select(
+                lemma_alias.language_code,
+                lemma_alias.term
+            )
+            .select_from(lemma_alias)
+            .join(
+                user_lemma_alias,
+                and_(
+                    user_lemma_alias.lemma_id == lemma_alias.id,
+                    user_lemma_alias.user_id == user_id
+                )
+            )
+            .where(
+                lemma_alias.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
+                lemma_alias.term.isnot(None),
+                lemma_alias.term != ""
+            )
+        )
+        
+        # Apply visible languages filter if provided
+        if visible_language_codes:
+            words_query = words_query.where(lemma_alias.language_code.in_(visible_language_codes))  # type: ignore[attr-defined]
+        
+        words_results = session.exec(words_query).all()
+        
+        # Process words: split terms and count distinct words per language
+        words_by_language: Dict[str, set] = defaultdict(set)
+        
+        for row in words_results:
+            lang_code = row.language_code
+            term = row.term
+            
+            # Split term by spaces and apostrophes
+            words = re.split(r"[\s']+", term)
+            
+            # Add non-empty words (lowercased) to the set for this language
+            for word in words:
+                word_trimmed = word.strip().lower()
+                if word_trimmed:
+                    words_by_language[lang_code].add(word_trimmed)
+        
+        # Count unique words per language
+        unique_words_map = {
+            lang_code: len(words_set)
+            for lang_code, words_set in words_by_language.items()
+        }
+    
     # Build response
     language_stats = [
         LanguageStat(
@@ -154,7 +209,8 @@ async def get_language_summary_stats(
             lemma_count=row.lemma_count or 0,
             exercise_count=row.exercise_count or 0,
             lesson_count=lesson_counts_map.get(row.language_code, 0),
-            total_time_seconds=total_time_map.get(row.language_code, 0)
+            total_time_seconds=total_time_map.get(row.language_code, 0),
+            unique_words_count=unique_words_map.get(row.language_code, 0)
         )
         for row in results
     ]
@@ -288,7 +344,7 @@ async def get_exercises_daily(
     Returns the count of exercises, lessons, or lemmas practiced per language per day,
     or minutes spent per language per day, filtered by the same criteria as the dictionary/learn features.
     
-    metric_type: 'exercises' (default), 'lessons', 'lemmas', or 'time'
+    metric_type: 'exercises' (default), 'lessons', 'lemmas', 'time', or 'words'
     """
     # Extract user_id from filter_config
     user_id = request.filter_config.user_id
@@ -307,10 +363,10 @@ async def get_exercises_daily(
         )
     
     # Validate metric_type
-    if request.metric_type not in ["exercises", "lessons", "lemmas", "time"]:
+    if request.metric_type not in ["exercises", "lessons", "lemmas", "time", "words"]:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="metric_type must be 'exercises', 'lessons', 'lemmas', or 'time'"
+            detail="metric_type must be 'exercises', 'lessons', 'lemmas', 'time', or 'words'"
         )
     
     # Get visible language codes for later use
@@ -502,6 +558,95 @@ async def get_exercises_daily(
             language_data_map[lang_code].append(
                 PracticeDailyData(date=date_str, count=count)
             )
+    
+    elif request.metric_type == "words":
+        # Query: Get distinct words from lemma terms practiced per language per day
+        # Split lemma.term by spaces and apostrophes, count distinct words per day
+        # Join: Concept -> Lemma -> UserLemma -> Exercise
+        concept_query = build_filtered_query(request.filter_config)
+        
+        # Get filtered concept IDs
+        filtered_concept_ids_subquery = concept_query.subquery()
+        filtered_concept_ids = select(filtered_concept_ids_subquery.c.id)
+        
+        lemma_alias4 = aliased(Lemma)
+        user_lemma_alias4 = aliased(UserLemma)
+        exercise_alias4 = aliased(Exercise)
+        
+        # Use PostgreSQL regexp_split_to_table with LATERAL JOIN to split terms
+        # Pattern E'[\\s']+' matches one or more spaces or apostrophes
+        
+        # Build base query to get lemmas with exercises and convert to a materialized CTE
+        # We'll use raw SQL for the word splitting part since regexp_split_to_table
+        # is a set-returning function that works best with LATERAL JOINs
+        base_query = (
+            select(
+                lemma_alias4.language_code,
+                lemma_alias4.term,
+                cast(exercise_alias4.end_time, Date).label('practice_date')
+            )
+            .select_from(lemma_alias4)
+            .join(
+                user_lemma_alias4,
+                and_(
+                    user_lemma_alias4.lemma_id == lemma_alias4.id,
+                    user_lemma_alias4.user_id == user_id
+                )
+            )
+            .join(
+                exercise_alias4,
+                exercise_alias4.user_lemma_id == user_lemma_alias4.id
+            )
+            .where(
+                lemma_alias4.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
+                lemma_alias4.term.isnot(None),
+                lemma_alias4.term != "",
+                exercise_alias4.end_time.isnot(None)
+            )
+        )
+        
+        # Apply visible languages filter if provided
+        if visible_language_codes:
+            base_query = base_query.where(lemma_alias4.language_code.in_(visible_language_codes))  # type: ignore[attr-defined]
+        
+        # Execute base query to get all lemma terms with dates
+        base_results = session.exec(base_query).all()
+        
+        # Process in Python: split terms and count distinct words per day per language
+        words_by_lang_date: Dict[str, Dict[str, set]] = defaultdict(lambda: defaultdict(set))
+        
+        for row in base_results:
+            lang_code = row.language_code
+            term = row.term
+            practice_date = row.practice_date
+            
+            # Convert date to ISO format string
+            if isinstance(practice_date, date):
+                date_str = practice_date.isoformat()
+            elif isinstance(practice_date, datetime):
+                date_str = practice_date.date().isoformat()
+            else:
+                date_str = str(practice_date)
+            
+            # Split term by spaces and apostrophes
+            # Use regex to split on one or more spaces or apostrophes
+            words = re.split(r"[\s']+", term)
+            
+            # Add non-empty words (lowercased) to the set for this language/date
+            for word in words:
+                word_trimmed = word.strip().lower()
+                if word_trimmed:
+                    words_by_lang_date[lang_code][date_str].add(word_trimmed)
+        
+        # Build response data
+        for lang_code, date_words_map in words_by_lang_date.items():
+            for date_str, words_set in date_words_map.items():
+                if lang_code not in language_data_map:
+                    language_data_map[lang_code] = []
+                
+                language_data_map[lang_code].append(
+                    PracticeDailyData(date=date_str, count=len(words_set))
+                )
     
     else:  # metric_type == "exercises" (default)
         # Query: Get exercises per language per day
