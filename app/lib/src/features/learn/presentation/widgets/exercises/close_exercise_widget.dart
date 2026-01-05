@@ -524,24 +524,6 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     return true;
   }
 
-  /// Check if a word has any red letters (letters that don't exist in expected word)
-  bool _hasRedLettersInWord(String input, String expectedWord) {
-    final normalizedInput = _normalizeText(input);
-    final normalizedExpected = _normalizeText(expectedWord);
-    
-    // Check each character in the input
-    for (int i = 0; i < normalizedInput.length; i++) {
-      final inputChar = normalizedInput[i];
-      
-      // If character doesn't exist in expected word at all, it's a red letter
-      if (!normalizedExpected.contains(inputChar)) {
-        return true;
-      }
-    }
-    
-    return false;
-  }
-
   /// Evaluate all blank words at once
   void _evaluateAllWords() {
     if (_isEvaluated || _hasAnswered || _waitingForAudio) return;
@@ -563,9 +545,66 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         
         _isCorrect[i] = isCorrect;
         
-        // Check if this word has red letters (mistakes)
-        if (!isCorrect && _hasRedLettersInWord(input, expectedWord)) {
-          _hasRedLetters = true;
+        // If word is incorrect, check if it will show any red letters
+        if (!isCorrect) {
+          // Check if any letter position would be red
+          final expectedNormalized = _normalizeText(expectedWord);
+          final inputNormalized = _normalizeText(input);
+          
+          // Check each letter position to see if any would be red
+          for (int letterIndex = 0; letterIndex < inputNormalized.length; letterIndex++) {
+            if (letterIndex >= expectedNormalized.length) {
+              // Input is longer than expected - red letter
+              _hasRedLetters = true;
+              break;
+            }
+            
+            final inputChar = inputNormalized[letterIndex];
+            final expectedChar = expectedNormalized[letterIndex];
+            
+            // Green: letter in correct spot
+            if (inputChar == expectedChar) {
+              continue;
+            }
+            
+            // Check if letter exists in the expected word
+            if (!expectedNormalized.contains(inputChar)) {
+              // Letter doesn't exist - red letter
+              _hasRedLetters = true;
+              break;
+            }
+            
+            // Letter exists but in wrong position - check if it would be red
+            // (i.e., if there are no more available slots for this letter)
+            final greenPositions = <int>{};
+            for (int j = 0; j < inputNormalized.length && j < expectedNormalized.length; j++) {
+              if (inputNormalized[j] == expectedNormalized[j]) {
+                greenPositions.add(j);
+              }
+            }
+            
+            // Count available orange slots for this letter (excluding green positions)
+            int availableForOrange = 0;
+            for (int j = 0; j < expectedNormalized.length; j++) {
+              if (expectedNormalized[j] == inputChar && !greenPositions.contains(j)) {
+                availableForOrange++;
+              }
+            }
+            
+            // Count orange slots used before current position
+            int orangeUsedBefore = 0;
+            for (int j = 0; j < letterIndex && j < inputNormalized.length; j++) {
+              if (inputNormalized[j] == inputChar && !greenPositions.contains(j)) {
+                orangeUsedBefore++;
+              }
+            }
+            
+            // If there are no more available orange slots, this letter would be red
+            if (orangeUsedBefore >= availableForOrange) {
+              _hasRedLetters = true;
+              break;
+            }
+          }
         }
       }
     });
