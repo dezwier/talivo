@@ -38,3 +38,5 @@ def downgrade() -> None:
     # Drop visibility column
     op.drop_column('topic', 'visibility')
 
+
+

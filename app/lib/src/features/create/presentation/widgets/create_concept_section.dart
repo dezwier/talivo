@@ -411,7 +411,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Select languages you want ',
+                        'Select the languages and topics the concept should be available in',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                         ),
