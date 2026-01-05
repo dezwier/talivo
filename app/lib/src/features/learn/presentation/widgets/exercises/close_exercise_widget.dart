@@ -6,6 +6,43 @@ import 'package:archipelago/src/features/learn/domain/exercise_performance.dart'
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 
+/// Intent for Next button action
+class _NextButtonIntent extends Intent {
+  const _NextButtonIntent();
+}
+
+/// TextInputFormatter that only allows letters, hyphens, and apostrophes
+class _LettersHyphenApostropheInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    // Allow letters (including Unicode letters for accented characters), hyphens, and apostrophes
+    final allowedPattern = RegExp(r"^[a-zA-Z\u00C0-\u017F\-']*$");
+    
+    if (newValue.text.isEmpty) {
+      return newValue;
+    }
+    
+    // Filter out any characters that don't match the pattern
+    final filteredText = newValue.text
+        .split('')
+        .where((char) => allowedPattern.hasMatch(char))
+        .join('');
+    
+    // If the filtered text is different, return the old value with the filtered text
+    if (filteredText != newValue.text) {
+      return TextEditingValue(
+        text: filteredText,
+        selection: TextSelection.collapsed(offset: filteredText.length),
+      );
+    }
+    
+    return newValue;
+  }
+}
+
 /// Widget that displays a Close Exercise
 /// Shows an image at the top, native phrase below, and learning phrase with random words replaced by input fields
 /// User types the missing words to complete the phrase
@@ -51,6 +88,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   bool _hasStartedTracking = false;
   int _hintCount = 0;
   bool _hasRedLetters = false;
+  bool _isEvaluated = false;
 
   /// Get concept ID from a concept map, checking both 'id' and 'concept_id' fields
   dynamic _getConceptId(Map<String, dynamic> concept) {
@@ -102,6 +140,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         _hasStartedTracking = false;
         _hintCount = 0;
         _hasRedLetters = false;
+        _isEvaluated = false;
       });
     } else {
       _isComplete = false;
@@ -110,6 +149,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
       _hasStartedTracking = false;
       _hintCount = 0;
       _hasRedLetters = false;
+      _isEvaluated = false;
     }
   }
 
@@ -360,26 +400,40 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     // Only keep characters up to maxLength
     final limitedValue = value.length > maxLength ? value.substring(0, maxLength) : value;
     
-    // Update input
+    // Update input (no real-time evaluation)
     setState(() {
       _blankInputs[_currentBlankIndex] = limitedValue;
     });
 
-    // Check if current word is correct
-    // Use normalized comparison to allow base letters (e.g., 'u' for 'ù', 'a' for 'à')
-    final normalizedInput = _normalizeText(limitedValue);
-    final normalizedExpected = _normalizeText(expectedWord);
-    final isCorrect = normalizedInput == normalizedExpected && normalizedInput.length == normalizedExpected.length;
-
-    setState(() {
-      _isCorrect[_currentBlankIndex] = isCorrect;
-    });
-
     _previousInputLength = limitedValue.length;
 
-    // If correct and word is complete, move to next blank or complete exercise
-    if (isCorrect) {
-      _handleWordComplete(_currentBlankIndex);
+    // Check if word is complete (reached max length) and move to next blank
+    // Move to next blank when input reaches the expected word's character length
+    final isWordComplete = limitedValue.length >= maxLength;
+
+    // If word is complete, move to next blank (but don't evaluate correctness yet)
+    if (isWordComplete) {
+      if (_currentBlankIndex < _blankIndices.length - 1) {
+        // Move to next blank
+        Future.delayed(const Duration(milliseconds: 50), () {
+          if (mounted && !_hasAnswered && !_waitingForAudio) {
+            _inputController?.clear();
+            _previousInputLength = 0;
+            setState(() {
+              // Move to next blank
+              _currentBlankIndex++;
+            });
+            _inputFocusNode?.requestFocus();
+          }
+        });
+      } else {
+        // Last word is complete, unfocus to remove grey styling
+        Future.delayed(const Duration(milliseconds: 50), () {
+          if (mounted && !_hasAnswered && !_waitingForAudio) {
+            _inputFocusNode?.unfocus();
+          }
+        });
+      }
     }
   }
 
@@ -416,10 +470,11 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     _inputFocusNode?.unfocus();
 
     // Audio will be played by LemmaAudioPlayer widget
-    // Add timeout fallback in case audio doesn't play or fails
-    Future.delayed(const Duration(seconds: 5), () {
+    // onPlaybackComplete callback will handle moving to next card when audio finishes
+    // Add a longer timeout fallback only in case audio fails to play or complete
+    Future.delayed(const Duration(seconds: 10), () {
       if (mounted && _isComplete && _waitingForAudio) {
-        // Audio didn't complete within timeout, proceed anyway
+        // Audio didn't complete within timeout, proceed anyway as fallback
         setState(() {
           _waitingForAudio = false;
         });
@@ -432,127 +487,88 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   void _handleBlankTap(int blankIndex) {
     if (_hasAnswered || _waitingForAudio || blankIndex >= _blankIndices.length) return;
 
-    // If tapping on the currently focused blank, add a hint
-    if (blankIndex == _currentBlankIndex) {
-      _addHint(blankIndex);
-    } else {
-      // Switch focus to the tapped blank
-      setState(() {
-        _currentBlankIndex = blankIndex;
-      });
-      // Update the input controller with the current value for this blank
-      _inputController?.text = _blankInputs[blankIndex];
-      _previousInputLength = _blankInputs[blankIndex].length;
-      // Focus the input field
-      _inputFocusNode?.requestFocus();
-    }
+    // Reset the word when tapping on it
+    setState(() {
+      _currentBlankIndex = blankIndex;
+      // Clear the input for this blank
+      if (blankIndex < _blankInputs.length) {
+        _blankInputs[blankIndex] = '';
+      }
+      // Reset correctness for this blank
+      if (blankIndex < _isCorrect.length) {
+        _isCorrect[blankIndex] = false;
+      }
+    });
+    
+    // Clear the input controller and focus the input field
+    _inputController?.clear();
+    _previousInputLength = 0;
+    _inputFocusNode?.requestFocus();
   }
 
-  /// Add the next correct letter as a hint
-  void _addHint(int blankIndex) {
-    if (blankIndex >= _blankIndices.length) return;
+  /// Check if all blank words are filled (reached their max length)
+  bool _areAllWordsFilled() {
+    if (_blankIndices.isEmpty) return false;
     
-    // Don't add hints if word is already correct
-    if (blankIndex < _isCorrect.length && _isCorrect[blankIndex]) return;
+    for (int i = 0; i < _blankIndices.length; i++) {
+      final wordIndex = _blankIndices[i];
+      final expectedWord = _allWords[wordIndex];
+      final input = i < _blankInputs.length ? _blankInputs[i] : '';
+      
+      // Check if input has reached the expected word's character length
+      if (input.length < expectedWord.length) {
+        return false;
+      }
+    }
+    
+    return true;
+  }
 
-    final wordIndex = _blankIndices[blankIndex];
-    final expectedWord = _allWords[wordIndex];
-    final currentInput = blankIndex < _blankInputs.length ? _blankInputs[blankIndex] : '';
-    
-    // Find the next position that needs a hint
-    // Use normalized versions to find how many letters we've entered, but get the actual letter from the original word
+  /// Check if a word has any red letters (letters that don't exist in expected word)
+  bool _hasRedLettersInWord(String input, String expectedWord) {
+    final normalizedInput = _normalizeText(input);
     final normalizedExpected = _normalizeText(expectedWord);
-    final normalizedInput = _normalizeText(currentInput);
     
-    // Count how many letter/digit characters we've entered so far
-    int normalizedCount = normalizedInput.length;
-    if (normalizedCount < normalizedExpected.length) {
-      // Find the next character in the original word (excluding only sentence-ending punctuation)
-      // Skip characters that are already in the input (by counting normalized characters)
-      int originalIndex = 0;
-      int normalizedFound = 0;
-      String? nextLetter;
+    // Check each character in the input
+    for (int i = 0; i < normalizedInput.length; i++) {
+      final inputChar = normalizedInput[i];
       
-      // Find the position in the original word that corresponds to normalizedCount
-      while (originalIndex < expectedWord.length) {
-        final char = expectedWord[originalIndex];
-        // Keep all characters except punctuation (.!?,)
-        final isNotPunctuation = !RegExp(r'[\.!?,]').hasMatch(char);
-        
-        if (isNotPunctuation) {
-          if (normalizedFound == normalizedCount) {
-            // This is the next character we need to add
-            nextLetter = char;
-            break;
-          }
-          normalizedFound++;
-        }
-        originalIndex++;
-      }
-      
-      if (nextLetter != null) {
-        final newInput = currentInput + nextLetter;
-        
-        // Track hint
-        setState(() {
-          _hintCount++;
-        });
-        
-        // Add the hint letter directly to the input
-        setState(() {
-          if (blankIndex < _blankInputs.length) {
-            _blankInputs[blankIndex] = newInput;
-          } else {
-            _blankInputs.add(newInput);
-          }
-        });
-        
-        // Update the input controller to reflect the new input
-        if (blankIndex == _currentBlankIndex && _inputController != null) {
-          _inputController!.text = newInput;
-          _previousInputLength = newInput.length;
-        }
-        
-        // Check if the hint makes the word correct using the same logic as typing
-        // Use normalized comparison to allow base letters (e.g., 'u' for 'ù', 'a' for 'à')
-        final normalizedNewInput = _normalizeText(newInput);
-        final isCorrect = normalizedNewInput == normalizedExpected && normalizedNewInput.length == normalizedExpected.length;
-        
-        if (isCorrect) {
-          setState(() {
-            _isCorrect[blankIndex] = true;
-          });
-          
-          // Move to next blank or complete exercise
-          _handleWordComplete(blankIndex);
-        }
+      // If character doesn't exist in expected word at all, it's a red letter
+      if (!normalizedExpected.contains(inputChar)) {
+        return true;
       }
     }
+    
+    return false;
   }
-  
-  /// Handle completion of a word - move to next blank or complete exercise
-  void _handleWordComplete(int blankIndex) {
-    // Check if all words are completed correctly
-    if (_isCorrect.every((correct) => correct == true)) {
-      _handleComplete();
-      return;
-    }
-    
-    // Move to next blank if available
-    if (blankIndex < _blankIndices.length - 1) {
-      Future.delayed(const Duration(milliseconds: 50), () {
-        if (mounted) {
-          _inputController?.clear();
-          _previousInputLength = 0;
-          setState(() {
-            // Move to next blank
-            final nextIndex = blankIndex + 1;
-            _currentBlankIndex = nextIndex;
-          });
-          _inputFocusNode?.requestFocus();
+
+  /// Evaluate all blank words at once
+  void _evaluateAllWords() {
+    if (_isEvaluated || _hasAnswered || _waitingForAudio) return;
+
+    setState(() {
+      _isEvaluated = true;
+      _hasRedLetters = false; // Reset before checking
+      
+      // Evaluate all blanks
+      for (int i = 0; i < _blankIndices.length; i++) {
+        final wordIndex = _blankIndices[i];
+        final expectedWord = _allWords[wordIndex];
+        final input = i < _blankInputs.length ? _blankInputs[i] : '';
+        
+        // Use normalized comparison to allow base letters (e.g., 'u' for 'ù', 'a' for 'à')
+        final normalizedInput = _normalizeText(input);
+        final normalizedExpected = _normalizeText(expectedWord);
+        final isCorrect = normalizedInput == normalizedExpected && normalizedInput.length == normalizedExpected.length;
+        
+        _isCorrect[i] = isCorrect;
+        
+        // Check if this word has red letters (mistakes)
+        if (!isCorrect && _hasRedLettersInWord(input, expectedWord)) {
+          _hasRedLetters = true;
         }
-      });
-    }
+      }
+    });
   }
 
   /// Get the color for a letter at a specific position in a completed word
@@ -657,22 +673,25 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     final normalizedInput = _normalizeText(input);
     final isFullyTyped = normalizedInput.length == normalizedExpected.length;
     
-    // Only show colors when word is fully typed (same normalized length)
-    if (!isFullyTyped) {
-      // Not fully typed yet, show normal display with underscores
+    // Only show colors when evaluation has occurred and word is fully typed
+    if (!_isEvaluated || !isFullyTyped) {
+      // Not fully typed yet or not evaluated, show normal display with underscores
       // Show actual input characters, then underscores for remaining normalized positions
       final spans = <TextSpan>[];
       
       // Show all input characters as typed
       for (int i = 0; i < input.length; i++) {
+        // Determine color: green if evaluated and correct, otherwise normal color
+        // Don't use grey for completed words that aren't currently focused
+        final isWordFilled = input.length >= expectedWord.length;
         spans.add(TextSpan(
           text: input[i],
           style: baseTextStyle.copyWith(
-            color: isWordCorrect
+            color: (_isEvaluated && isWordCorrect)
                 ? Colors.green
-                : (isCurrentBlank
-                    ? Colors.grey[800] // Dark gray for focused
-                    : Theme.of(context).colorScheme.onSurface),
+                : (isCurrentBlank && !isWordFilled
+                    ? Colors.grey[800] // Dark gray for focused incomplete word
+                    : Theme.of(context).colorScheme.onSurface), // Normal color for completed or unfocused words
           ),
         ));
       }
@@ -699,7 +718,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         ),
       );
     } else {
-      // Word is fully typed, show colored letters
+      // Word is fully typed and evaluated, show colored letters
       // If word is correct, show all green
       if (isWordCorrect) {
         wordWidget = Text(
@@ -765,6 +784,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
       _hasStartedTracking = false;
       _hintCount = 0;
       _hasRedLetters = false;
+      _isEvaluated = false;
       // Schedule setState for next frame
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
@@ -843,9 +863,26 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     final learningTerm = learningLemma['translation'] as String?;
     final learningLanguageCode = (learningLemma['language_code'] as String? ?? '').toLowerCase();
 
-    return Stack(
-      children: [
-        SingleChildScrollView(
+    return Shortcuts(
+      shortcuts: {
+        if (!_hasAnswered && !_waitingForAudio && _areAllWordsFilled())
+          const SingleActivator(LogicalKeyboardKey.enter): _NextButtonIntent(),
+      },
+      child: Actions(
+        actions: {
+          _NextButtonIntent: CallbackAction<_NextButtonIntent>(
+            onInvoke: (_) {
+              // Evaluate all words first
+              _evaluateAllWords();
+              // Then handle completion
+              _handleComplete();
+              return null;
+            },
+          ),
+        },
+        child: Stack(
+          children: [
+            SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -940,6 +977,18 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                           focusNode: _inputFocusNode,
                           autofocus: true,
                           onChanged: _handleTextChange,
+                          onSubmitted: (String value) {
+                            // Handle Enter key when all words are filled
+                            if (_areAllWordsFilled() && !_hasAnswered && !_waitingForAudio) {
+                              // Evaluate all words first
+                              _evaluateAllWords();
+                              // Then handle completion
+                              _handleComplete();
+                            }
+                          },
+                          inputFormatters: [
+                            _LettersHyphenApostropheInputFormatter(),
+                          ],
                           style: const TextStyle(color: Colors.transparent),
                           decoration: const InputDecoration(
                             border: InputBorder.none,
@@ -954,28 +1003,75 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
             ],
           ),
         ),
-        // Hidden audio player for autoplay
-        if (learningLemmaId != null && _isComplete && _hasAnswered && _waitingForAudio)
-          Positioned(
-            left: -1000,
-            top: -1000,
-            child: LemmaAudioPlayer(
-              lemmaId: learningLemmaId,
-              audioPath: learningAudioPath,
-              term: learningTerm,
-              languageCode: learningLanguageCode,
-              autoPlay: true,
-              onPlaybackComplete: () {
-                if (mounted && _isComplete && _waitingForAudio) {
-                  setState(() {
-                    _waitingForAudio = false;
-                  });
-                  widget.onComplete();
-                }
-              },
-            ),
-          ),
-      ],
+            // Hidden audio player for autoplay
+            if (learningLemmaId != null && _isComplete && _hasAnswered && _waitingForAudio)
+              Positioned(
+                left: -1000,
+                top: -1000,
+                child: LemmaAudioPlayer(
+                  lemmaId: learningLemmaId,
+                  audioPath: learningAudioPath,
+                  term: learningTerm,
+                  languageCode: learningLanguageCode,
+                  autoPlay: true,
+                  onPlaybackComplete: () {
+                    if (mounted && _isComplete && _waitingForAudio) {
+                      setState(() {
+                        _waitingForAudio = false;
+                      });
+                      widget.onComplete();
+                    }
+                  },
+                ),
+              ),
+            // Next button - Bottom Right (only show when all words are filled)
+            if (!_hasAnswered && !_waitingForAudio && _areAllWordsFilled())
+              Positioned(
+                right: 16,
+                bottom: 0,
+                child: SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 16.0),
+                    child: Material(
+                      color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(28),
+                      elevation: 4,
+                      shadowColor: Colors.black.withValues(alpha: 0.2),
+                      child: InkWell(
+                        onTap: () {
+                          // Evaluate all words first
+                          _evaluateAllWords();
+                          // Then handle completion
+                          _handleComplete();
+                        },
+                        borderRadius: BorderRadius.circular(28),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Next',
+                                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                  color: Theme.of(context).colorScheme.onSurface,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Icon(
+                                Icons.arrow_forward,
+                                color: Theme.of(context).colorScheme.onSurface,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
