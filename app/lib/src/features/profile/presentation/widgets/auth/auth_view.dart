@@ -114,34 +114,34 @@ class AuthView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            // Register button
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  'Don\'t have an account? ',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-                      ),
-                ),
-                TextButton(
-                  onPressed: isLoading ? null : () => _showRegisterScreen(context),
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  child: Text(
-                    'Register',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
+            // // Register button
+            // Row(
+            //   mainAxisAlignment: MainAxisAlignment.center,
+            //   children: [
+            //     Text(
+            //       'Don\'t have an account? ',
+            //       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            //             color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+            //           ),
+            //     ),
+            //     TextButton(
+            //       onPressed: isLoading ? null : () => _showRegisterScreen(context),
+            //       style: TextButton.styleFrom(
+            //         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            //         minimumSize: Size.zero,
+            //         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            //       ),
+            //       child: Text(
+            //         'Register',
+            //         style: TextStyle(
+            //           fontWeight: FontWeight.w600,
+            //           color: Theme.of(context).colorScheme.primary,
+            //         ),
+            //       ),
+            //     ),
+            //   ],
+            // ),
+            // const SizedBox(height: 24),
           ],
         ),
       ),
