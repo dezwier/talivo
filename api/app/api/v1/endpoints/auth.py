@@ -1,6 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile
 from sqlmodel import Session, select
+from sqlalchemy import or_, func
 from app.core.database import get_session
+from app.core.security import create_access_token, get_current_user
 from app.models.models import User, Language
 from app.schemas.auth import LoginRequest, RegisterRequest, AuthResponse, UserResponse, UpdateUserLanguagesRequest, UpdateLeitnerConfigRequest, UpdateDailyGoalRequest
 from app.services.user_service import delete_user_data
@@ -15,9 +17,17 @@ async def login(
     session: Session = Depends(get_session)
 ):
     """Login with username/email and password."""
-    # Try to find user by username or email
+    # Normalize input (trim whitespace and lowercase for email comparison)
+    login_input = login_data.username.strip()
+    login_input_lower = login_input.lower()
+    
+    # Try to find user by username (case-sensitive) or email (case-insensitive)
+    # Use func.lower for case-insensitive email comparison
     statement = select(User).where(
-        (User.username == login_data.username) | (User.email == login_data.username)
+        or_(
+            User.username == login_input,  # Username is case-sensitive
+            func.lower(User.email) == login_input_lower  # Email is case-insensitive
+        )
     )
     user = session.exec(statement).first()
     
@@ -33,6 +43,10 @@ async def login(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid username/email or password"
         )
+    
+    # Create access token
+    # JWT "sub" claim must be a string, not an integer
+    access_token = create_access_token(data={"sub": str(user.id)})
     
     return AuthResponse(
         user=UserResponse(
@@ -50,6 +64,7 @@ async def login(
             leitner_interval_start=user.leitner_interval_start,
             daily_goal=user.daily_goal
         ),
+        access_token=access_token,
         message="Login successful"
     )
 
@@ -115,6 +130,10 @@ async def register(
     session.commit()
     session.refresh(new_user)
     
+    # Create access token
+    # JWT "sub" claim must be a string, not an integer
+    access_token = create_access_token(data={"sub": str(new_user.id)})
+    
     return AuthResponse(
         user=UserResponse(
             id=new_user.id,
@@ -131,24 +150,19 @@ async def register(
             leitner_interval_start=new_user.leitner_interval_start,
             daily_goal=new_user.daily_goal
         ),
+        access_token=access_token,
         message="Registration successful"
     )
 
 
 @router.patch("/update-languages", response_model=AuthResponse)
 async def update_user_languages(
-    user_id: int,
     update_data: UpdateUserLanguagesRequest,
+    current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
 ):
     """Update user's native and/or learning language."""
-    # Find user
-    user = session.get(User, user_id)
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found"
-        )
+    user = current_user
     
     # Validate and update native language if provided
     if update_data.lang_native is not None:
@@ -191,24 +205,19 @@ async def update_user_languages(
             leitner_interval_start=user.leitner_interval_start,
             daily_goal=user.daily_goal
         ),
+        access_token="",  # Token not changed on update
         message="Languages updated successfully"
     )
 
 
 @router.patch("/update-leitner-config", response_model=AuthResponse)
 async def update_leitner_config(
-    user_id: int,
     update_data: UpdateLeitnerConfigRequest,
+    current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
 ):
     """Update user's Leitner algorithm configuration."""
-    # Find user
-    user = session.get(User, user_id)
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found"
-        )
+    user = current_user
     
     # Validate and update max_bins if provided
     if update_data.leitner_max_bins is not None:
@@ -273,6 +282,7 @@ async def update_leitner_config(
             leitner_interval_start=user.leitner_interval_start,
             daily_goal=user.daily_goal
         ),
+        access_token="",  # Token not changed on update
         message="Leitner configuration updated successfully"
     )
 
@@ -346,6 +356,7 @@ async def upload_profile_image(
                 leitner_interval_start=user.leitner_interval_start,
                 daily_goal=user.daily_goal
             ),
+            access_token="",  # Token not changed on update
             message="Profile image uploaded successfully"
         )
     except HTTPException:
@@ -359,18 +370,12 @@ async def upload_profile_image(
 
 @router.patch("/update-daily-goal", response_model=AuthResponse)
 async def update_daily_goal(
-    user_id: int,
     update_data: UpdateDailyGoalRequest,
+    current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
 ):
     """Update user's daily training goal."""
-    # Find user
-    user = session.get(User, user_id)
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found"
-        )
+    user = current_user
     
     # Validate daily_goal is one of the allowed values
     allowed_values = [5, 10, 15, 20, 30, 45, 60]
@@ -403,13 +408,14 @@ async def update_daily_goal(
             leitner_interval_start=user.leitner_interval_start,
             daily_goal=user.daily_goal
         ),
+        access_token="",  # Token not changed on update
         message="Daily goal updated successfully"
     )
 
 
 @router.delete("/delete-user-data")
 async def delete_user_data_endpoint(
-    user_id: int,
+    current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
 ):
     """
@@ -421,14 +427,14 @@ async def delete_user_data_endpoint(
     - All lessons for the user
     
     Args:
-        user_id: The user ID whose data should be deleted
+        current_user: The authenticated user
         session: Database session
         
     Returns:
         Dict with success status and deletion counts
     """
     try:
-        result = delete_user_data(session, user_id)
+        result = delete_user_data(session, current_user.id)
         return {
             "success": True,
             "message": "User data deleted successfully",

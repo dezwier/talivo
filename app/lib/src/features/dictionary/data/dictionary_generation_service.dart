@@ -17,9 +17,10 @@ class DictionaryGenerationService {
     final url = Uri.parse('${ApiConfig.apiBaseUrl}/flashcards/generate-descriptions${userId != null ? '?user_id=$userId' : ''}');
     
     try {
+      final headers = await ApiConfig.getAuthHeaders();
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
       );
 
       if (response.statusCode == 202) {
@@ -68,9 +69,10 @@ class DictionaryGenerationService {
     final url = Uri.parse('${ApiConfig.apiBaseUrl}/flashcards/generate-descriptions/$taskId/status');
     
     try {
+      final headers = await ApiConfig.getAuthHeaders();
       final response = await http.get(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
       );
 
       if (response.statusCode == 200) {

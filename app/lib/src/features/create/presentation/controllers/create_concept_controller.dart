@@ -297,9 +297,10 @@ class CreateConceptController extends ChangeNotifier {
       attempt++;
       
       try {
+        final headers = await ApiConfig.getAuthHeaders();
         final response = await http.post(
           batchStatusUrl,
-          headers: {'Content-Type': 'application/json'},
+          headers: headers,
           body: jsonEncode({'job_ids': jobIds}),
         );
         

@@ -58,9 +58,10 @@ class ConceptService {
         body['excluded_senses'] = excludedSenses.map((sense) => sense.trim()).toList();
       }
       
+      final headers = await ApiConfig.getAuthHeaders();
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: jsonEncode(body),
       );
 
@@ -216,9 +217,10 @@ class ConceptService {
         body['user_id'] = userId;
       }
       
+      final headers = await ApiConfig.getAuthHeaders();
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: jsonEncode(body),
       );
 
@@ -309,9 +311,10 @@ class ConceptService {
         body['excluded_senses'] = excludedSenses.map((sense) => sense.trim()).toList();
       }
       
+      final headers = await ApiConfig.getAuthHeaders();
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: jsonEncode(body),
       );
 
@@ -409,9 +412,10 @@ class ConceptService {
         body['user_id'] = userId;
       }
       
+      final headers = await ApiConfig.getAuthHeaders();
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: jsonEncode(body),
       );
 
@@ -521,9 +525,10 @@ class ConceptService {
         body['search'] = search.trim();
       }
       
+      final headers = await ApiConfig.getAuthHeaders();
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: jsonEncode(body),
       );
 

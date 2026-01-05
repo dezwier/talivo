@@ -32,9 +32,10 @@ class LemmaAudioService {
         body['language_code'] = languageCode;
       }
 
+      final headers = await ApiConfig.getAuthHeaders();
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: jsonEncode(body),
       );
 

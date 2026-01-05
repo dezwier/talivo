@@ -43,7 +43,8 @@ class Settings(BaseSettings):
     # API
     api_v1_prefix: str = "/api/v1"
     
-    # CORS
+    # CORS - can be set via CORS_ORIGINS environment variable (comma-separated)
+    # Defaults to "*" (all origins) for development
     cors_origins: list[str] = ["*"]
     
     # Google Cloud Translation API
@@ -58,6 +59,11 @@ class Settings(BaseSettings):
     
     # Assets storage path (for Railway volumes, set ASSETS_PATH env var)
     assets_path: str = ""
+    
+    # JWT Authentication
+    secret_key: str = ""
+    algorithm: str = "HS256"
+    access_token_expire_minutes: int = 60 * 24 * 7  # 7 days
     
     class Config:
         env_file = ".env"
@@ -79,6 +85,12 @@ class Settings(BaseSettings):
             kwargs["google_custom_search_engine_id"] = os.getenv("GOOGLE_CUSTOM_SEARCH_ENGINE_ID", "")
         if not kwargs.get("assets_path"):
             kwargs["assets_path"] = os.getenv("ASSETS_PATH", "")
+        if not kwargs.get("secret_key"):
+            kwargs["secret_key"] = os.getenv("SECRET_KEY", os.urandom(32).hex())
+        # Parse CORS origins from environment variable if provided
+        cors_origins_env = os.getenv("CORS_ORIGINS", "")
+        if cors_origins_env and not kwargs.get("cors_origins"):
+            kwargs["cors_origins"] = [origin.strip() for origin in cors_origins_env.split(",") if origin.strip()]
         super().__init__(**kwargs)
 
 
@@ -88,3 +100,13 @@ settings = Settings()
 # Validate required DATABASE_URL
 if not settings.database_url:
     raise ValueError("DATABASE_URL environment variable is required")
+
+# Warn if SECRET_KEY is not set (will generate random key on each restart)
+if not os.getenv("SECRET_KEY"):
+    import logging
+    _logger = logging.getLogger(__name__)
+    _logger.warning(
+        "SECRET_KEY environment variable is not set. "
+        "A random key will be generated, but tokens will be invalidated on server restart. "
+        "Set SECRET_KEY in your environment for production use."
+    )

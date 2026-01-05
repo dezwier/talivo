@@ -46,9 +46,10 @@ class LemmaService {
       print('URL: $url');
       print('Request body: ${jsonEncode(body)}');
       
+      final headers = await ApiConfig.getAuthHeaders();
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: jsonEncode(body),
       );
 
@@ -138,9 +139,10 @@ class LemmaService {
       print('URL: $url');
       print('Request body: ${jsonEncode(body)}');
       
+      final headers = await ApiConfig.getAuthHeaders();
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: jsonEncode(body),
       );
 
@@ -275,9 +277,10 @@ class LemmaService {
         'languages': languages.map((lang) => lang.toLowerCase()).toList(),
       };
       
+      final headers = await ApiConfig.getAuthHeaders();
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: jsonEncode(body),
       );
 
@@ -340,9 +343,10 @@ class LemmaService {
       try {
         await Future.delayed(pollInterval);
         
+        final headers = await ApiConfig.getAuthHeaders();
         final response = await http.post(
           batchStatusUrl,
-          headers: {'Content-Type': 'application/json'},
+          headers: headers,
           body: jsonEncode({'job_ids': jobIds}),
         );
         

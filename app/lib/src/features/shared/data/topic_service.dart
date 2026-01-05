@@ -41,9 +41,10 @@ class TopicService {
         if (icon != null && icon.trim().isNotEmpty) 'icon': icon.trim(),
       };
       
+      final headers = await ApiConfig.getAuthHeaders();
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: jsonEncode(body),
       );
 
@@ -93,9 +94,10 @@ class TopicService {
       if (icon != null) body['icon'] = icon.trim().isNotEmpty ? icon.trim() : null;
       if (visibility != null) body['visibility'] = visibility;
       
+      final headers = await ApiConfig.getAuthHeaders();
       final response = await http.put(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: jsonEncode(body),
       );
 

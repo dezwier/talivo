@@ -10,6 +10,7 @@ from typing import Dict, Optional
 import logging
 
 from app.core.database import get_session
+from app.core.security import get_current_user
 from app.models.models import User, UserLemma, Lemma, Exercise, Lesson
 from app.schemas.filter import LessonGenerateRequest
 from app.schemas.lesson import (
@@ -35,8 +36,8 @@ router = APIRouter(prefix="/lessons", tags=["lessons"])
 
 @router.post("/recompute-srs", status_code=status.HTTP_200_OK)
 async def recompute_srs(
-    user_id: int,
     lemma_id: Optional[int] = None,
+    current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
 ):
     """
@@ -47,20 +48,15 @@ async def recompute_srs(
     Processes exercises lesson-by-lesson in chronological order.
     
     Args:
-        user_id: User ID (required)
         lemma_id: Optional lemma ID. If provided, only recomputes for that lemma.
                   If not provided, recomputes for all user lemmas.
+        current_user: The authenticated user
         
     Returns:
         Dict with message and counts of updated records
     """
-    # Validate user exists
-    user = session.get(User, user_id)
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"User with id {user_id} not found"
-        )
+    user = current_user
+    user_id = user.id
     
     # Use user's Leitner configuration
     interval_style = user.leitner_algorithm
@@ -102,13 +98,14 @@ async def recompute_srs(
 @router.post("/complete", response_model=CompleteLessonResponse, status_code=status.HTTP_200_OK)
 async def complete_lesson(
     request: CompleteLessonRequest,
+    current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
 ):
     """
     Complete a lesson by syncing exercises and updating user lemma progress.
     
     This endpoint:
-    1. Validates the user exists
+    1. Validates the authenticated user matches the request
     2. Creates a Lesson record with metadata (start/end time, kind, learning language)
     3. Creates Exercise records for all exercises (excluding discovery/summary) linked to the lesson
     4. Gets or creates UserLemma records for each lemma
@@ -117,17 +114,19 @@ async def complete_lesson(
     
     Args:
         request: CompleteLessonRequest with kind, exercises and user_lemmas
+        current_user: The authenticated user
         
     Returns:
         CompleteLessonResponse with counts of created/updated records
     """
-    # Validate user exists
-    user = session.get(User, request.user_id)
-    if not user:
+    # Verify user_id in request matches authenticated user
+    if request.user_id != current_user.id:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"User with id {request.user_id} not found"
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Cannot complete lesson for another user"
         )
+    
+    user = current_user
     
     # Validate that user has a learning language
     if not user.lang_learning:
@@ -318,6 +317,7 @@ async def complete_lesson(
 @router.post("/generate", response_model=NewCardsResponse)
 async def generate_lesson(
     request: LessonGenerateRequest,
+    current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
 ):
     """
@@ -329,17 +329,15 @@ async def generate_lesson(
     
     Args:
         request: LessonGenerateRequest containing filter_config, language, and other lesson parameters
+        current_user: The authenticated user
     
     Returns:
         NewCardsResponse containing concepts with both native and learning language lemmas
     """
-    # Extract user_id from filter_config
-    user_id = request.filter_config.user_id
-    if user_id is None:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="user_id is required in filter_config"
-        )
+    # Use authenticated user's ID (override any user_id in filter_config for security)
+    user_id = current_user.id
+    # Update filter_config to use authenticated user's ID
+    request.filter_config.user_id = user_id
     
     return generate_lesson_concepts(
         session=session,

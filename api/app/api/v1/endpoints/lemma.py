@@ -11,7 +11,8 @@ from datetime import datetime, timezone
 from typing import List, Optional
 import logging
 from app.core.database import get_session
-from app.models.models import Lemma, Concept, UserLemma
+from app.core.security import get_current_user_optional
+from app.models.models import Lemma, Concept, UserLemma, User
 from app.schemas.lemma import (
     LemmaResponse, 
     LemmaWithUserDataResponse, 
@@ -95,7 +96,7 @@ async def get_lemmas(
 @router.get("/concept/{concept_id}", response_model=List[LemmaWithUserDataResponse])
 async def get_lemmas_by_concept_id(
     concept_id: int,
-    user_id: Optional[int] = None,
+    current_user: Optional[User] = Depends(get_current_user_optional),
     session: Session = Depends(get_session)
 ):
     """
@@ -103,7 +104,7 @@ async def get_lemmas_by_concept_id(
     
     Args:
         concept_id: The concept ID
-        user_id: Optional user ID to include user lemma data (leitner_bin, last_review_time, next_review_at)
+        current_user: Optional authenticated user to include user lemma data
     
     Returns:
         List of lemmas associated with the concept, with optional user lemma data
@@ -121,7 +122,8 @@ async def get_lemmas_by_concept_id(
         select(Lemma).where(Lemma.concept_id == concept_id).order_by(Lemma.created_at.desc())
     ).all()
     
-    # If user_id is provided, fetch user lemma data for each lemma
+    # If user is authenticated, fetch user lemma data for each lemma
+    user_id = current_user.id if current_user else None
     user_lemma_map = {}
     if user_id is not None:
         lemma_ids = [lemma.id for lemma in lemmas]
