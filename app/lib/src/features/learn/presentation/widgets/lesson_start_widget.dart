@@ -514,11 +514,11 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
-                        child: funnelCard,
+                        child: leitnerCard,
                       ),
                       const SizedBox(width: 16),
                       Expanded(
-                        child: leitnerCard,
+                        child: funnelCard,
                       ),
                     ],
                   );
@@ -527,9 +527,9 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      funnelCard,
-                      const SizedBox(height: 16),
                       leitnerCard,
+                      const SizedBox(height: 16),
+                      funnelCard,
                     ],
                   );
                 }
@@ -540,43 +540,77 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
             LayoutBuilder(
               builder: (context, constraints) {
                 final isWideScreen = constraints.maxWidth >= 1024;
-                final button = SizedBox(
-                  width: isWideScreen ? 500 : double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: (widget.onGenerateAndStartLesson != null && widget.cardCount > 0)
-                        ? () async {
-                            await widget.onGenerateAndStartLesson!(
-                              _localCardsToLearn,
-                              _cardMode,
-                            );
-                          }
-                        : null,
-                    icon: Icon(
-                      Icons.play_arrow,
-                      size: isWideScreen ? 18 : 24,
-                    ),
-                    label: Text(
-                      'Start Lesson',
-                      style: TextStyle(
-                        fontSize: isWideScreen ? 14 : 16,
+                if (isWideScreen) {
+                  // Match the width of one card (half width minus gap)
+                  return Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: (widget.onGenerateAndStartLesson != null && widget.cardCount > 0)
+                              ? () async {
+                                  await widget.onGenerateAndStartLesson!(
+                                    _localCardsToLearn,
+                                    _cardMode,
+                                  );
+                                }
+                              : null,
+                          icon: const Icon(
+                            Icons.play_arrow,
+                            size: 18,
+                          ),
+                          label: const Text(
+                            'Start Lesson',
+                            style: TextStyle(
+                              fontSize: 14,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 10,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      const Expanded(child: SizedBox()),
+                    ],
+                  );
+                } else {
+                  return SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: (widget.onGenerateAndStartLesson != null && widget.cardCount > 0)
+                          ? () async {
+                              await widget.onGenerateAndStartLesson!(
+                                _localCardsToLearn,
+                                _cardMode,
+                              );
+                            }
+                          : null,
+                      icon: const Icon(
+                        Icons.play_arrow,
+                        size: 24,
+                      ),
+                      label: const Text(
+                        'Start Lesson',
+                        style: TextStyle(
+                          fontSize: 16,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 14,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                     ),
-                    style: ElevatedButton.styleFrom(
-                      padding: EdgeInsets.symmetric(
-                        vertical: isWideScreen ? 10 : 14,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
-                );
-                return isWideScreen
-                    ? Align(
-                        alignment: Alignment.centerLeft,
-                        child: button,
-                      )
-                    : button;
+                  );
+                }
               },
             ),
             const SizedBox(height: 8),
