@@ -136,9 +136,9 @@ class DictionaryScreenGenerateImageHelper {
         setIsLoadingConcepts(false);
         if (mounted()) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('No concepts found without images'),
-              backgroundColor: Colors.blue,
+            SnackBar(
+              content: const Text('No concepts found without images'),
+              backgroundColor: Theme.of(context).colorScheme.primary,
             ),
           );
         }
