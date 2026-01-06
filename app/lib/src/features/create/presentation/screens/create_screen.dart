@@ -30,7 +30,7 @@ class _GenerateFlashcardsScreenState extends State<GenerateFlashcardsScreen> {
                   const ScreenHeader(
                     title: 'Create Flashcards',
                     description: 'Generate new flashcards by creating concepts with lemmas and phrases. Add images and audio to enhance your learning experience.',
-                    icon: Icons.create_rounded,
+                    icon: Icons.edit_outlined,
                   ),
                   const SizedBox(height: 16),
                   // Create Concepts
