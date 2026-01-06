@@ -540,8 +540,8 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
             LayoutBuilder(
               builder: (context, constraints) {
                 final isWideScreen = constraints.maxWidth >= 1024;
-                return SizedBox(
-                  width: double.infinity,
+                final button = SizedBox(
+                  width: isWideScreen ? 500 : double.infinity,
                   child: ElevatedButton.icon(
                     onPressed: (widget.onGenerateAndStartLesson != null && widget.cardCount > 0)
                         ? () async {
@@ -571,6 +571,12 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                     ),
                   ),
                 );
+                return isWideScreen
+                    ? Align(
+                        alignment: Alignment.centerLeft,
+                        child: button,
+                      )
+                    : button;
               },
             ),
             const SizedBox(height: 8),

@@ -548,8 +548,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                       LayoutBuilder(
                         builder: (context, constraints) {
                           final isWideScreen = constraints.maxWidth >= 1024;
-                          return SizedBox(
-                            width: double.infinity,
+                          final button = SizedBox(
+                            width: isWideScreen ? 500 : double.infinity,
                             child: ElevatedButton(
                               onPressed: (_controller.isCreatingConcept || !_controller.isLoggedIn) ? null : _handleCreateConcept,
                               style: ElevatedButton.styleFrom(
@@ -579,6 +579,12 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                                     ),
                             ),
                           );
+                          return isWideScreen
+                              ? Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: button,
+                                )
+                              : button;
                         },
                       ),
                     ],
