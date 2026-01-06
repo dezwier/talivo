@@ -211,13 +211,11 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     
-    return SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+    return Padding(
+      padding: const EdgeInsets.all(16.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
             const SizedBox(height: 8),
             Row(
               children: [
@@ -332,8 +330,6 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                           segments: const [
                             ButtonSegment(value: 2, label: Text('2')),
                             ButtonSegment(value: 4, label: Text('4')),
-                            ButtonSegment(value: 6, label: Text('6')),
-                            ButtonSegment(value: 8, label: Text('8')),
                           ],
                           selected: <int>{_localCardsToLearn},
                           onSelectionChanged: (Set<int> newSelection) {
@@ -373,9 +369,10 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
             const SizedBox(height: 16),
 
             // Responsive layout for funnel and leitner
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final isWideScreen = constraints.maxWidth >= 1024;
+            Builder(
+              builder: (context) {
+                final screenWidth = MediaQuery.of(context).size.width;
+                final isWideScreen = screenWidth >= 1024;
                 
                 // Funnel chart display wrapped in a card
                 final funnelCard = RepaintBoundary(
@@ -454,11 +451,58 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                                 color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
                                 width: 1,
                               ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.05),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
                             ),
-                            child: const Padding(
-                              padding: EdgeInsets.all(16.0),
-                              child: Center(
-                                child: CircularProgressIndicator(),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Text(
+                                        '📚',
+                                        style: Theme.of(context).textTheme.titleSmall,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          'Leitner Bins',
+                                          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                        ),
+                                      ),
+                                      // Placeholder for refresh button
+                                      SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      // Placeholder for info button
+                                      SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  // Empty chart area with same height as actual chart
+                                  SizedBox(
+                                    height: 200,
+                                    child: Center(
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           )
@@ -532,8 +576,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
             const SizedBox(height: 8),
           ],
         ),
-      ),
-    );
+      );
   }
 
   Widget _buildFilterChip({
