@@ -22,7 +22,7 @@ class ScreenHeader extends StatelessWidget {
         }
 
         return Container(
-          padding: const EdgeInsets.fromLTRB(16, 62, 16, 10),
+          padding: const EdgeInsets.fromLTRB(16, 80, 16, 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
