@@ -342,20 +342,44 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
   }
 
   Widget _buildCalendar() {
-    // Generate 12 months, arranged in 3 columns (3 months per row)
-    final months = List.generate(12, (index) => index + 1);
-    final rows = <Widget>[];
-    
-    for (int row = 0; row < 4; row++) {
-      final rowMonths = months.sublist(row * 3, (row + 1) * 3);
-      rows.add(_buildMonthRow(rowMonths));
-      if (row < 3) {
-        rows.add(const SizedBox(height: 6));
-      }
-    }
-    
-    return Column(
-      children: rows,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final screenWidth = constraints.maxWidth;
+        
+        // Determine months per row based on screen width
+        int monthsPerRow;
+        if (screenWidth < 768) {
+          // Small screens (app): 3 months per row
+          monthsPerRow = 3;
+        } else if (screenWidth < 1024) {
+          // Medium screens: 6 months per row
+          monthsPerRow = 6;
+        } else {
+          // Large screens (1024px and above): 12 months per row
+          monthsPerRow = 12;
+        }
+        
+        // Generate 12 months, arranged in rows
+        final months = List.generate(12, (index) => index + 1);
+        final rows = <Widget>[];
+        final numRows = (12 / monthsPerRow).ceil();
+        
+        for (int row = 0; row < numRows; row++) {
+          final startIndex = row * monthsPerRow;
+          final endIndex = (startIndex + monthsPerRow < 12) 
+              ? startIndex + monthsPerRow 
+              : 12;
+          final rowMonths = months.sublist(startIndex, endIndex);
+          rows.add(_buildMonthRow(rowMonths));
+          if (row < numRows - 1) {
+            rows.add(const SizedBox(height: 6));
+          }
+        }
+        
+        return Column(
+          children: rows,
+        );
+      },
     );
   }
 

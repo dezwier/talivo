@@ -6,10 +6,16 @@ const Color _topBarTextColor = Colors.white;
 
 class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
+  final int? currentIndex;
+  final ValueChanged<int>? onNavigationChanged;
+  final bool showNavigation;
   
   const TopAppBar({
     super.key,
     this.title = 'Archipelago',
+    this.currentIndex,
+    this.onNavigationChanged,
+    this.showNavigation = false,
   });
 
   @override
@@ -33,13 +39,50 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
           },
           tooltip: 'Menu',
         ),
-        title: Text(
-          title,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 24,
-          ),
-        ),
+        title: showNavigation
+            ? Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _buildNavButton(
+                    context,
+                    icon: Icons.add_circle_outline,
+                    selectedIcon: Icons.add_circle,
+                    label: 'Create',
+                    index: 0,
+                  ),
+                  const SizedBox(width: 8),
+                  _buildNavButton(
+                    context,
+                    icon: Icons.menu_book_outlined,
+                    selectedIcon: Icons.menu_book,
+                    label: 'Dictionary',
+                    index: 1,
+                  ),
+                  const SizedBox(width: 8),
+                  _buildNavButton(
+                    context,
+                    icon: Icons.school_outlined,
+                    selectedIcon: Icons.school,
+                    label: 'Learn',
+                    index: 2,
+                  ),
+                  const SizedBox(width: 8),
+                  _buildNavButton(
+                    context,
+                    icon: Icons.person_outline,
+                    selectedIcon: Icons.person,
+                    label: 'Profile',
+                    index: 3,
+                  ),
+                ],
+              )
+            : Text(
+                title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 24,
+                ),
+              ),
         centerTitle: true,
         actions: [
           Padding(
@@ -56,6 +99,50 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
         elevation: 0,
         backgroundColor: Colors.transparent,
         foregroundColor: _topBarTextColor,
+      ),
+    );
+  }
+
+  Widget _buildNavButton(
+    BuildContext context, {
+    required IconData icon,
+    required IconData selectedIcon,
+    required String label,
+    required int index,
+  }) {
+    final isSelected = currentIndex == index;
+    return InkWell(
+      onTap: onNavigationChanged != null
+          ? () => onNavigationChanged!(index)
+          : null,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? Colors.white.withOpacity(0.2)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              isSelected ? selectedIcon : icon,
+              size: 20,
+              color: _topBarTextColor,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                color: _topBarTextColor,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                fontSize: 14,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

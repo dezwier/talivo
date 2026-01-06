@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'features/create/presentation/screens/create_screen.dart';
@@ -107,95 +106,67 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
             ],
           );
 
-          // On web, wrap the entire content area to constrain width
-          if (kIsWeb) {
-            return Builder(
-              builder: (context) {
-                final screenWidth = MediaQuery.of(context).size.width;
-                const maxWidth = 450.0;
-                
-                if (screenWidth > maxWidth) {
-                  // Center content with constrained width, but keep bottom bar full width
-                  return Scaffold(
-                    appBar: TopAppBar(title: currentTitle),
-                    drawer: SettingsDrawer(
-                      isLoggedIn: isLoggedIn,
-                      isDarkMode: _isDarkMode,
-                      onDarkModeChanged: _toggleDarkMode,
-                    ),
-                    body: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        SizedBox(
-                          width: maxWidth,
+          return Builder(
+            builder: (context) {
+              final screenWidth = MediaQuery.of(context).size.width;
+              const breakpoint = 1024.0;
+              final isWideScreen = screenWidth >= breakpoint;
+              
+              if (isWideScreen) {
+                // Wide screen layout: centered container with max width 1400px, top bar navigation, no bottom bar
+                const maxWidth = 1400.0;
+                return Scaffold(
+                  appBar: TopAppBar(
+                    title: currentTitle,
+                    currentIndex: _currentIndex,
+                    onNavigationChanged: (int index) {
+                      setState(() {
+                        _currentIndex = index;
+                      });
+                    },
+                    showNavigation: true,
+                  ),
+                  drawer: SettingsDrawer(
+                    isLoggedIn: isLoggedIn,
+                    isDarkMode: _isDarkMode,
+                    onDarkModeChanged: _toggleDarkMode,
+                  ),
+                  body: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final availableWidth = constraints.maxWidth;
+                      final contentWidth = availableWidth < maxWidth ? availableWidth : maxWidth;
+                      return Center(
+                        child: SizedBox(
+                          width: contentWidth,
                           child: IndexedStack(
                             index: _currentIndex,
                             children: _screens,
                           ),
                         ),
-                      ],
-                    ),
-                    bottomNavigationBar: LayoutBuilder(
-                      builder: (context, constraints) {
-                        return Container(
-                          width: constraints.maxWidth,
-                          color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                          child: SafeArea(
-                            top: false,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                SizedBox(
-                                  width: maxWidth,
-                                  child: Theme(
-                                    data: Theme.of(context).copyWith(
-                                      navigationBarTheme: NavigationBarThemeData(
-                                        backgroundColor: Colors.transparent,
-                                      ),
-                                    ),
-                                    child: bottomNav,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  );
-                } else {
-                  // Use full width on smaller screens
-                  return Scaffold(
-                    appBar: TopAppBar(title: currentTitle),
-                    drawer: SettingsDrawer(
-                      isLoggedIn: isLoggedIn,
-                      isDarkMode: _isDarkMode,
-                      onDarkModeChanged: _toggleDarkMode,
-                    ),
-                    body: IndexedStack(
-                      index: _currentIndex,
-                      children: _screens,
-                    ),
-                    bottomNavigationBar: bottomNav,
-                  );
-                }
-              },
-            );
-          }
-
-          // On mobile, use full width
-          return Scaffold(
-            appBar: TopAppBar(title: currentTitle),
-            drawer: SettingsDrawer(
-              isLoggedIn: isLoggedIn,
-              isDarkMode: _isDarkMode,
-              onDarkModeChanged: _toggleDarkMode,
-            ),
-            body: IndexedStack(
-              index: _currentIndex,
-              children: _screens,
-            ),
-            bottomNavigationBar: bottomNav,
+                      );
+                    },
+                  ),
+                );
+              } else {
+                // Small screen layout: full width, bottom navigation
+                return Scaffold(
+                  appBar: TopAppBar(
+                    title: currentTitle,
+                    showNavigation: false,
+                  ),
+                  drawer: SettingsDrawer(
+                    isLoggedIn: isLoggedIn,
+                    isDarkMode: _isDarkMode,
+                    onDarkModeChanged: _toggleDarkMode,
+                  ),
+                  body: IndexedStack(
+                    index: _currentIndex,
+                    children: _screens,
+                  ),
+                  bottomNavigationBar: bottomNav,
+                );
+              }
+            },
           );
         },
       ),

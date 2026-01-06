@@ -118,6 +118,8 @@ class DictionaryActionButtons extends StatelessWidget {
   }) {
     return Tooltip(
       message: tooltip,
+      waitDuration: Duration.zero,
+      excludeFromSemantics: true,
       child: Material(
         color: Colors.transparent,
         child: InkWell(

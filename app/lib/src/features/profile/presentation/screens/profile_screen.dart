@@ -4,6 +4,7 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
+import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/auth/auth_view.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_header_card.dart';
@@ -143,44 +144,98 @@ class _ProfileScreenState extends State<ProfileScreen> {
         return Scaffold(
           body: RefreshIndicator(
             onRefresh: _controller.refreshProfile,
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(vertical: 12.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 16),
-                  ProfileHeaderCard(
-                    currentUser: currentUser,
-                    summaryStats: _controller.summaryStats,
-                    statsError: _controller.statsError,
-                    isRefreshingStats: _controller.isRefreshingStats,
-                    isUploadingImage: _controller.isUploadingImage,
-                    onImageTap: _handleImageUpload,
-                    onRetryStats: () => _controller.loadStatistics(),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isWideScreen = constraints.maxWidth >= 1024;
+                
+                return SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const ScreenHeader(
+                        title: 'Profile',
+                        description: 'Track your learning progress and statistics. View your daily practice, calendar, and manage your account settings.',
+                        icon: Icons.person_rounded,
+                      ),
+                      const SizedBox(height: 24),
+                      if (isWideScreen)
+                        // Wide screen: Summary and day chart side by side with equal height
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                          child: IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  child: ProfileHeaderCard(
+                                    currentUser: currentUser,
+                                    summaryStats: _controller.summaryStats,
+                                    statsError: _controller.statsError,
+                                    isRefreshingStats: _controller.isRefreshingStats,
+                                    isUploadingImage: _controller.isUploadingImage,
+                                    onImageTap: _handleImageUpload,
+                                    onRetryStats: () => _controller.loadStatistics(),
+                                    horizontalMargin: 0,
+                                  ),
+                                ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: ExercisesDailyChartCard(
+                                    key: ValueKey('practice-daily-${_controller.practiceMetricType}-${_controller.isCumulative}'),
+                                    practiceDaily: _controller.practiceDaily,
+                                    languages: _controller.languages,
+                                    initialMetricType: _controller.practiceMetricType,
+                                    onMetricTypeChanged: _controller.setPracticeMetricType,
+                                    isCumulative: _controller.isCumulative,
+                                    onCumulativeChanged: _controller.setCumulative,
+                                    horizontalMargin: 0,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      else
+                        // Small screen: Summary and day chart stacked
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ProfileHeaderCard(
+                              currentUser: currentUser,
+                              summaryStats: _controller.summaryStats,
+                              statsError: _controller.statsError,
+                              isRefreshingStats: _controller.isRefreshingStats,
+                              isUploadingImage: _controller.isUploadingImage,
+                              onImageTap: _handleImageUpload,
+                              onRetryStats: () => _controller.loadStatistics(),
+                            ),
+                            const SizedBox(height: 16),
+                            ExercisesDailyChartCard(
+                              key: ValueKey('practice-daily-${_controller.practiceMetricType}-${_controller.isCumulative}'),
+                              practiceDaily: _controller.practiceDaily,
+                              languages: _controller.languages,
+                              initialMetricType: _controller.practiceMetricType,
+                              onMetricTypeChanged: _controller.setPracticeMetricType,
+                              isCumulative: _controller.isCumulative,
+                              onCumulativeChanged: _controller.setCumulative,
+                            ),
+                          ],
+                        ),
+                      const SizedBox(height: 16),
+                      // Calendar - full width, responsive months per row
+                      ExerciseCalendarCard(
+                        key: ValueKey('calendar-${_controller.practiceDaily?.languageData.length ?? 0}'),
+                        userId: currentUser.id,
+                        filterState: _controller.filterState,
+                        maxBins: currentUser.leitnerMaxBins,
+                        userCreatedAt: currentUser.createdAt,
+                        dailyGoal: currentUser.dailyGoal,
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 16),
-                  // Statistics cards
-                  ExercisesDailyChartCard(
-                    key: ValueKey('practice-daily-${_controller.practiceMetricType}-${_controller.isCumulative}'),
-                    practiceDaily: _controller.practiceDaily,
-                    languages: _controller.languages,
-                    initialMetricType: _controller.practiceMetricType,
-                    onMetricTypeChanged: _controller.setPracticeMetricType,
-                    isCumulative: _controller.isCumulative,
-                    onCumulativeChanged: _controller.setCumulative,
-                  ),
-                  const SizedBox(height: 16),
-                  ExerciseCalendarCard(
-                    key: ValueKey('calendar-${_controller.practiceDaily?.languageData.length ?? 0}'),
-                    userId: currentUser.id,
-                    filterState: _controller.filterState,
-                    maxBins: currentUser.leitnerMaxBins,
-                    userCreatedAt: currentUser.createdAt,
-                    dailyGoal: currentUser.dailyGoal,
-                  ),
-                ],
-              ),
+                );
+              },
             ),
           ),
         );

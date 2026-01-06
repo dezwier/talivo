@@ -10,6 +10,7 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/states/
 import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/generate_lemmas_drawer.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/card_generation_state.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/language_visibility_manager.dart';
+import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -308,6 +309,14 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                   child: CustomScrollView(
               controller: _scrollController,
               slivers: [
+                // Screen header (only shown on screens > 600px)
+                SliverToBoxAdapter(
+                  child: const ScreenHeader(
+                    title: 'Dictionary',
+                    description: 'Browse and manage your vocabulary. Search, filter, and organize your flashcards by topic, language, and more.',
+                    icon: Icons.book_rounded,
+                  ),
+                ),
                 // Concept count at top of cards
                 SliverToBoxAdapter(
                   child: Padding(
