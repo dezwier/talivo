@@ -24,7 +24,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
     final chapters = [
       {
         'title': 'Create',
-        'icon': Icons.add_circle_outline,
+        'icon': Icons.edit_outlined,
         'description': 'Create your own flashcards! Simply choose an image and caption. Optionally choose the languages the flashcard should be created for, as well as a topic island it should be part of. Created cards are added to your dictionary and can be used for learning.',
       },
       {

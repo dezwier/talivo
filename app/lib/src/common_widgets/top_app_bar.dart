@@ -46,8 +46,8 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
                 children: [
                   _buildNavButton(
                     context,
-                    icon: Icons.add_circle_outline,
-                    selectedIcon: Icons.add_circle,
+                    icon: Icons.edit_outlined,
+                    selectedIcon: Icons.edit,
                     label: 'Create',
                     index: 0,
                   ),

@@ -85,8 +85,8 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
             },
             destinations: const [
               NavigationDestination(
-                icon: Icon(Icons.add_circle_outline),
-                selectedIcon: Icon(Icons.add_circle),
+                icon: Icon(Icons.edit_outlined),
+                selectedIcon: Icon(Icons.edit),
                 label: 'Create',
               ),
               NavigationDestination(
