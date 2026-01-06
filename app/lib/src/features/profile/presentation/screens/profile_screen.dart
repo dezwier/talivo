@@ -158,7 +158,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         description: 'Track your learning progress and statistics. View your daily practice, calendar, and manage your account settings.',
                         icon: Icons.person_rounded,
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 16),
                       if (isWideScreen)
                         // Wide screen: Summary and day chart side by side with equal height
                         Padding(
