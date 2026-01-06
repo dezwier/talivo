@@ -71,6 +71,7 @@ def generate_exercises(
     concepts: List[Dict[str, Any]],
     card_mode: str = 'new',
     config_exercises: Optional[List[Dict[str, Any]]] = None,
+    due_concept_ids: Optional[set] = None,
 ) -> List[Dict[str, Any]]:
     """
     Generate all exercises for a list of concepts.
@@ -80,6 +81,9 @@ def generate_exercises(
     
     Generation order: All exercises of each type are generated together before moving to the next type.
     For example: all discoveries, then summary, then all matches, etc.
+    
+    After generation, exercises are sorted so that exercises from due concepts come first,
+    while maintaining the exercise type grouping within each group (due vs not due).
     
     Randomization:
     - Each exercise type gets its own shuffled concept list (for per-concept exercises)
@@ -91,6 +95,8 @@ def generate_exercises(
         card_mode: 'new' or 'learned' (used if config_exercises is not provided)
         config_exercises: Optional list of exercise configuration entries. 
                          If not provided, uses default config for card_mode.
+        due_concept_ids: Optional set of concept IDs that are due for review.
+                        If provided, exercises from these concepts will be sorted to come first.
     
     Returns:
         List of exercise dictionaries with id, type, concept, and exercise_data
@@ -138,7 +144,8 @@ def generate_exercises(
                     random.shuffle(shuffled_options)
                 
                 # Generate exercise ID: concept_id_type_configIndex
-                concept_id = concept.get('id') or concept.get('concept_id', 'unknown')
+                # Concept can have 'id', 'concept_id', or 'conceptId' (camelCase from frontend)
+                concept_id = concept.get('id') or concept.get('concept_id') or concept.get('conceptId', 'unknown')
                 exercise_id = f'{concept_id}_{selected_type}_{config_index}'
                 
                 # Generate exercise data
@@ -181,6 +188,60 @@ def generate_exercises(
                 'concept': {},  # Empty concept for summary-type exercises
                 'exercise_data': exercise_data,
             })
+    
+    # Sort exercises so due exercises come first, while maintaining exercise type grouping
+    if due_concept_ids is not None and len(due_concept_ids) > 0:
+        # Ensure due_concept_ids is a set of integers for fast lookup
+        due_concept_ids_set = {int(cid) for cid in due_concept_ids if cid is not None}
+        
+        # Create a mapping of concept IDs to their index in the original concepts list
+        # This preserves the order of concepts (due concepts are already first in the list)
+        concept_id_to_index = {}
+        for idx, concept in enumerate(concepts):
+            # Concept can have 'id', 'concept_id', or 'conceptId' (camelCase from frontend)
+            concept_id = concept.get('id') or concept.get('concept_id') or concept.get('conceptId')
+            
+            # Convert to int if it's a string or ensure it's an int
+            if concept_id is not None:
+                try:
+                    concept_id = int(concept_id)
+                    concept_id_to_index[concept_id] = idx
+                except (ValueError, TypeError):
+                    pass  # Skip invalid concept IDs
+        
+        def get_sort_key(exercise: Dict[str, Any]) -> tuple:
+            """Get sort key for exercise: (is_due, concept_index, config_index)"""
+            concept = exercise.get('concept', {})
+            # Concept can have 'id', 'concept_id', or 'conceptId' (camelCase from frontend)
+            concept_id = concept.get('id') or concept.get('concept_id') or concept.get('conceptId')
+            
+            # Convert to int and check if due
+            is_due = False
+            if concept_id is not None:
+                try:
+                    concept_id = int(concept_id)
+                    is_due = concept_id in due_concept_ids_set
+                except (ValueError, TypeError):
+                    concept_id = None
+            
+            # Get concept index to maintain order within each group
+            concept_index = concept_id_to_index.get(concept_id, 999999)
+            
+            # Get config index from exercise ID to maintain exercise type grouping
+            # Extract config_index from exercise ID (format: concept_id_type_configIndex or type_all_concepts_configIndex)
+            exercise_id = exercise.get('id', '')
+            config_index = 0
+            if '_' in exercise_id:
+                parts = exercise_id.split('_')
+                try:
+                    config_index = int(parts[-1])
+                except (ValueError, IndexError):
+                    pass
+            
+            # Return (not is_due, concept_index, config_index) so due exercises (is_due=True -> not is_due=False) sort first
+            return (not is_due, concept_index, config_index)
+        
+        exercises.sort(key=get_sort_key)
     
     return exercises
 

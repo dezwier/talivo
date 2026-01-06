@@ -39,6 +39,7 @@ class GenerateExercisesRequest(BaseModel):
     """Request to generate exercises from concepts."""
     concepts: List[Dict[str, Any]] = Field(..., description="List of concepts with learning_lemma and native_lemma")
     card_mode: str = Field(..., description="Card mode: 'new' or 'learned'")
+    due_concept_ids: Optional[List[int]] = Field(None, description="Optional list of concept IDs that are due for review. If provided, exercises from these concepts will be sorted to come first.")
 
 
 class GenerateExercisesResponse(BaseModel):

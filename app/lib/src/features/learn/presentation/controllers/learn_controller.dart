@@ -30,7 +30,7 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
   // Lesson state
   bool _isLessonActive = false;
   int _currentLessonIndex = 0; // Now tracks exercise index
-  int _cardsToLearn = 4; // Number of cards to learn
+  int _cardsToLearn = 10; // Number of cards to learn (fixed at 10)
   bool _showReportCard = false;
   String _cardMode = 'new'; // 'new' or 'learned' - only one can be selected at a time
   
@@ -381,9 +381,14 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
         
         // Generate exercises from concepts using backend API
         if (_concepts.isNotEmpty) {
+          // Get due concept IDs from the response (if available)
+          final dueConceptIds = result['due_concept_ids'] as List<dynamic>?;
+          final dueConceptIdsList = dueConceptIds?.map((id) => id as int).toList();
+          
           final exercisesResult = await LearnService.generateExercises(
             concepts: _concepts,
             cardMode: mode,
+            dueConceptIds: dueConceptIdsList,
           );
           
           if (exercisesResult['success'] == true) {
@@ -546,7 +551,13 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
   }
   
   /// Dismiss the lesson early (does not show report card)
-  void dismissLesson() {
+  /// If saveProgress is true, saves the exercises completed so far
+  Future<void> dismissLesson({bool saveProgress = false}) async {
+    if (saveProgress && _authProvider.currentUser != null && _exercisePerformances.isNotEmpty) {
+      // Save partial progress to backend
+      await _syncLessonToBackend();
+    }
+    
     _showReportCard = false;
     _isLessonActive = false;
     _currentLessonIndex = 0;
