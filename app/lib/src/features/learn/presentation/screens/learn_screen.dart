@@ -430,8 +430,16 @@ class _LearnScreenState extends State<LearnScreen> {
     );
   }
 
-  void _showDismissConfirmation() {
-    showDialog(
+  void _showDismissConfirmation() async {
+    final hasProgress = _controller.exercisePerformances.isNotEmpty;
+    
+    if (!hasProgress) {
+      // No progress to save, just dismiss
+      await _controller.dismissLesson();
+      return;
+    }
+    
+    final result = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
@@ -457,10 +465,19 @@ class _LearnScreenState extends State<LearnScreen> {
             ],
           ),
           content: Text(
-            'You will lose all progress in this lesson. Are you sure you want to leave?',
+            'You have completed some exercises. Do you want to save your progress?',
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(
+                'Discard',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.error,
+                ),
+              ),
+            ),
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
               child: Text(
@@ -471,20 +488,27 @@ class _LearnScreenState extends State<LearnScreen> {
               ),
             ),
             FilledButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-                _controller.dismissLesson();
-              },
+              onPressed: () => Navigator.of(context).pop(true),
               style: FilledButton.styleFrom(
                 backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Theme.of(context).colorScheme.onError,
+                foregroundColor: Theme.of(context).colorScheme.onPrimary,
               ),
-              child: const Text('Leave Lesson'),
+              child: const Text('Save Progress'),
             ),
           ],
         );
       },
     );
+    
+    if (result != null) {
+      if (result == true) {
+        // Save progress
+        await _controller.dismissLesson(saveProgress: true);
+      } else {
+        // Discard progress
+        _controller.dismissLesson(saveProgress: false);
+      }
+    }
   }
 
   @override

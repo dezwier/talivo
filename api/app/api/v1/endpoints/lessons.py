@@ -368,9 +368,15 @@ async def generate_exercises_endpoint(
     Returns:
         GenerateExercisesResponse containing list of generated exercises
     """
+    # Convert due_concept_ids list to set if provided
+    due_concept_ids = None
+    if request.due_concept_ids:
+        due_concept_ids = set(request.due_concept_ids)
+    
     exercises_dicts = generate_exercises(
         concepts=request.concepts,
         card_mode=request.card_mode,
+        due_concept_ids=due_concept_ids,
     )
     
     # Convert dicts to Exercise Pydantic models

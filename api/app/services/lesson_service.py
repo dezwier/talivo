@@ -267,6 +267,9 @@ def generate_lesson_concepts(
     concepts_without_cards_count = len(eligible_concept_ids)
     logger.info("Concepts matching user_lemma criteria: %s", concepts_without_cards_count)
     
+    # Initialize final_due_concept_ids to empty list (will be populated if due concepts are found)
+    final_due_concept_ids: list = []
+    
     # Apply prioritization logic for learned cards if max_n is provided and include_with_user_lemma is True
     if max_n is not None and len(eligible_concept_ids) > max_n and include_with_user_lemma:
         current_time = datetime.utcnow()
@@ -293,38 +296,29 @@ def generate_lesson_concepts(
             # If this concept has any due cards, add it with the highest bin
             if max_bin_for_concept is not None:
                 due_concept_ids.append((concept_id, max_bin_for_concept))
-        
         if due_concept_ids:
             # Sort by leitner_bin DESC (higher bins first)
             due_concept_ids.sort(key=lambda x: x[1], reverse=True)
             prioritized_concept_ids = [concept_id for concept_id, _ in due_concept_ids]
             
+            # NEW APPROACH: Use ONLY due cards (up to max_n)
             # Take up to max_n from prioritized list
             selected_concept_ids = prioritized_concept_ids[:max_n]
             
-            # If we need more, fill with random other learned cards
-            if len(selected_concept_ids) < max_n:
-                remaining_concept_ids = [
-                    concept_id for concept_id in eligible_concept_ids 
-                    if concept_id not in selected_concept_ids
-                ]
-                remaining_needed = max_n - len(selected_concept_ids)
-                if remaining_concept_ids:
-                    additional_concept_ids = random.sample(
-                        remaining_concept_ids, 
-                        min(remaining_needed, len(remaining_concept_ids))
-                    )
-                    selected_concept_ids.extend(additional_concept_ids)
+            # All selected concepts are due
+            final_due_concept_ids = selected_concept_ids.copy()
             
             eligible_concept_ids = selected_concept_ids
             logger.info(
-                "Prioritized selection: %s due cards (sorted by bin), %s total selected",
+                "Selected %s due cards (out of %s available due cards, max %s)",
+                len(selected_concept_ids),
                 len(prioritized_concept_ids),
-                len(eligible_concept_ids)
+                max_n
             )
         else:
             # No due cards, choose randomly from all learned cards
             eligible_concept_ids = random.sample(eligible_concept_ids, max_n)
+            final_due_concept_ids = []
             logger.info("No due cards found, randomly selected %s concepts", len(eligible_concept_ids))
     elif max_n is not None and len(eligible_concept_ids) > max_n:
         # Randomly select n concepts if max_n is provided (for non-learned cards or when include_with_user_lemma is False)
@@ -412,6 +406,7 @@ def generate_lesson_concepts(
         total_concepts_count=total_concepts_count,
         filtered_concepts_count=filtered_concepts_count,
         concepts_with_both_languages_count=concepts_with_both_languages_count,
-        concepts_without_cards_count=concepts_without_cards_count
+        concepts_without_cards_count=concepts_without_cards_count,
+        due_concept_ids=final_due_concept_ids if final_due_concept_ids else None
     )
 

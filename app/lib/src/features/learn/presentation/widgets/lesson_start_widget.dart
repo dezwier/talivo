@@ -176,19 +176,17 @@ class _LessonCountsWidget extends StatelessWidget {
 
 class _LessonStartWidgetState extends State<LessonStartWidget> {
   String _cardMode = 'new';
-  int _localCardsToLearn = 4;
 
   @override
   void initState() {
     super.initState();
-    _localCardsToLearn = widget.cardsToLearn;
     _cardMode = widget.cardMode;
     
     // Register callback to expose current settings
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.onGetCurrentSettingsReady?.call(() {
         return {
-          'cardsToLearn': _localCardsToLearn,
+          'cardsToLearn': 10,
           'cardMode': _cardMode,
         };
       });
@@ -198,9 +196,6 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
   @override
   void didUpdateWidget(LessonStartWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.cardsToLearn != oldWidget.cardsToLearn) {
-      _localCardsToLearn = widget.cardsToLearn;
-    }
     if (widget.cardMode != oldWidget.cardMode) {
       _cardMode = widget.cardMode;
     }
@@ -289,57 +284,8 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                               setState(() {
                                 _cardMode = newMode;
                               });
-                              // Update counters when mode changes
-                              widget.onSettingsChanged?.call(_localCardsToLearn, newMode);
-                            }
-                          },
-                          showSelectedIcon: false,
-                          style: ButtonStyle(
-                            shape: WidgetStateProperty.all<RoundedRectangleBorder>(
-                              RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
-                            padding: WidgetStateProperty.all<EdgeInsets>(
-                              const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
-                            ),
-                            minimumSize: WidgetStateProperty.all<Size>(
-                              const Size(0, 32),
-                            ),
-                            textStyle: WidgetStateProperty.all<TextStyle>(
-                              const TextStyle(fontSize: 13),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(width: 16),
-                    // Number of cards section - inline after mode
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Cards',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w500,
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        SegmentedButton<int>(
-                          segments: const [
-                            ButtonSegment(value: 2, label: Text('2')),
-                            ButtonSegment(value: 4, label: Text('4')),
-                          ],
-                          selected: <int>{_localCardsToLearn},
-                          onSelectionChanged: (Set<int> newSelection) {
-                            if (newSelection.isNotEmpty) {
-                              final newCount = newSelection.first;
-                              setState(() {
-                                _localCardsToLearn = newCount;
-                              });
-                              // Update counters when cards count changes
-                              widget.onSettingsChanged?.call(newCount, _cardMode);
+                              // Update counters when mode changes (always use 10 cards)
+                              widget.onSettingsChanged?.call(10, newMode);
                             }
                           },
                           showSelectedIcon: false,
@@ -549,7 +495,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                           onPressed: (widget.onGenerateAndStartLesson != null && widget.cardCount > 0)
                               ? () async {
                                   await widget.onGenerateAndStartLesson!(
-                                    _localCardsToLearn,
+                                    10,
                                     _cardMode,
                                   );
                                 }
@@ -585,7 +531,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                       onPressed: (widget.onGenerateAndStartLesson != null && widget.cardCount > 0)
                           ? () async {
                               await widget.onGenerateAndStartLesson!(
-                                _localCardsToLearn,
+                                10,
                                 _cardMode,
                               );
                             }

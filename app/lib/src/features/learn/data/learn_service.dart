@@ -117,10 +117,12 @@ class LearnService {
   static Future<Map<String, dynamic>> generateExercises({
     required List<Map<String, dynamic>> concepts,
     required String cardMode, // 'new' or 'learned'
+    List<int>? dueConceptIds, // Optional list of due concept IDs
   }) async {
     final requestBody = {
       'concepts': concepts,
       'card_mode': cardMode,
+      if (dueConceptIds != null) 'due_concept_ids': dueConceptIds,
     };
     
     final url = Uri.parse('${ApiConfig.apiBaseUrl}/lessons/generate-exercises');
