@@ -8,6 +8,7 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
   final int? currentIndex;
   final ValueChanged<int>? onNavigationChanged;
   final bool showNavigation;
+  final VoidCallback? onLogoPressed;
   
   const TopAppBar({
     super.key,
@@ -15,6 +16,7 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.currentIndex,
     this.onNavigationChanged,
     this.showNavigation = false,
+    this.onLogoPressed,
   });
 
   @override
@@ -87,10 +89,17 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
           Padding(
             padding: const EdgeInsets.only(right: 16.0),
             child: Center(
-              child: Image.asset(
-                'assets/images/translate_icon.png',
-                height: 28,
-                width: 28,
+              child: InkWell(
+                onTap: onLogoPressed,
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.all(4.0),
+                  child: Image.asset(
+                    'assets/images/translate_icon.png',
+                    height: 28,
+                    width: 28,
+                  ),
+                ),
               ),
             ),
           ),

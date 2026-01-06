@@ -8,6 +8,7 @@ import 'features/profile/presentation/screens/profile_screen.dart';
 import 'features/shared/providers/auth_provider.dart';
 import 'common_widgets/top_app_bar.dart';
 import 'common_widgets/settings_drawer.dart';
+import 'common_widgets/info_drawer.dart';
 import 'constants/app_colors.dart';
 
 class ArchipelagoApp extends StatefulWidget {
@@ -21,6 +22,8 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
   int _currentIndex = 0;
   late final List<Widget> _screens;
   bool _isDarkMode = false;
+  final GlobalKey<ScaffoldState> _wideScreenScaffoldKey = GlobalKey<ScaffoldState>();
+  final GlobalKey<ScaffoldState> _smallScreenScaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
   void initState() {
@@ -114,6 +117,7 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
                 // Wide screen layout: centered container with max width 1400px, top bar navigation, no bottom bar
                 const maxWidth = 1400.0;
                 return Scaffold(
+                  key: _wideScreenScaffoldKey,
                   appBar: TopAppBar(
                     title: currentTitle,
                     currentIndex: _currentIndex,
@@ -123,12 +127,16 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
                       });
                     },
                     showNavigation: true,
+                    onLogoPressed: () {
+                      _wideScreenScaffoldKey.currentState?.openEndDrawer();
+                    },
                   ),
                   drawer: SettingsDrawer(
                     isLoggedIn: isLoggedIn,
                     isDarkMode: _isDarkMode,
                     onDarkModeChanged: _toggleDarkMode,
                   ),
+                  endDrawer: const InfoDrawer(),
                   body: LayoutBuilder(
                     builder: (context, constraints) {
                       final availableWidth = constraints.maxWidth;
@@ -148,15 +156,20 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
               } else {
                 // Small screen layout: full width, bottom navigation
                 return Scaffold(
+                  key: _smallScreenScaffoldKey,
                   appBar: TopAppBar(
                     title: currentTitle,
                     showNavigation: false,
+                    onLogoPressed: () {
+                      _smallScreenScaffoldKey.currentState?.openEndDrawer();
+                    },
                   ),
                   drawer: SettingsDrawer(
                     isLoggedIn: isLoggedIn,
                     isDarkMode: _isDarkMode,
                     onDarkModeChanged: _toggleDarkMode,
                   ),
+                  endDrawer: const InfoDrawer(),
                   body: IndexedStack(
                     index: _currentIndex,
                     children: _screens,
