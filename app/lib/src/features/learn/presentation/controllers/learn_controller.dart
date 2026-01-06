@@ -32,7 +32,7 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
   int _currentLessonIndex = 0; // Now tracks exercise index
   int _cardsToLearn = 10; // Number of cards to learn (fixed at 10)
   bool _showReportCard = false;
-  String _cardMode = 'new'; // 'new' or 'learned' - only one can be selected at a time
+  String _cardMode = 'auto'; // 'auto', 'new', or 'learned' - auto picks due cards first, then new
   
   // Performance tracking
   List<ExercisePerformance> _exercisePerformances = [];
@@ -170,7 +170,7 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
     // Use _learningLanguage which is set by _updateUserDependentState()
     // This ensures we're using the correct value even if user data loads asynchronously
     if (_authProvider.currentUser != null && _learningLanguage != null && _learningLanguage!.isNotEmpty) {
-      await loadNewCards();
+      await loadNewCards(cardMode: 'auto'); // Use auto mode to pick due cards first
     } else {
       _isLoading = false;
       // Only set error message if user is logged in but missing language
@@ -193,7 +193,7 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
         _errorMessage = null;
         _isLoading = true;
         notifyListeners();
-        await loadNewCards();
+        await loadNewCards(cardMode: 'auto'); // Use auto mode to pick due cards first
       }
     }
     notifyListeners();
@@ -313,14 +313,15 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
   // getEffectiveLearningStatus is now provided by BaseFilterStateMixin
   
   /// Load new cards based on current filters
+  /// Automatically picks due cards first, then new cards (4 lemmas) if no due cards available
   Future<void> loadNewCards({
     bool isRefresh = false,
     String? cardMode,
   }) async {
-    // Use provided cardMode or current one
-    final mode = cardMode ?? _cardMode;
-    final includeNewCards = mode == 'new';
-    final includeLearnedCards = mode == 'learned';
+    // Use provided cardMode or current one, but handle 'auto' mode
+    final requestedMode = cardMode ?? _cardMode;
+    final isAutoMode = requestedMode == 'auto' || requestedMode.isEmpty;
+    
     if (_authProvider.currentUser == null || _learningLanguage == null) {
       _isLoading = false;
       _isRefreshing = false;
@@ -340,31 +341,92 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
     notifyListeners();
     
     try {
-      // Get new cards directly with filter parameters
-      // The endpoint handles:
-      // - Filtering concepts using dictionary logic
-      // - Filtering to concepts with lemmas in both native and learning languages
-      // - Filtering to concepts with/without user_lemma based on parameters
-      // - Randomly selecting max_n concepts
-      final result = await LearnService.getNewCards(
-        userId: _authProvider.currentUser!.id,
-        language: _learningLanguage!,
-        nativeLanguage: _authProvider.currentUser!.langNative,
-        maxN: _cardsToLearn,
-        includeLemmas: _includeLemmas,
-        includePhrases: _includePhrases,
-        topicIds: getEffectiveTopicIds(),
-        includeWithoutTopic: _showLemmasWithoutTopic,
-        levels: getEffectiveLevels(),
-        partOfSpeech: getEffectivePartOfSpeech(),
-        hasImages: getEffectiveHasImages(),
-        hasAudio: getEffectiveHasAudio(),
-        isComplete: getEffectiveIsComplete(),
-        includeWithUserLemma: includeLearnedCards,
-        includeWithoutUserLemma: includeNewCards,
-        leitnerBins: getEffectiveLeitnerBinsForUser(),
-        learningStatus: getEffectiveLearningStatus(),
-      );
+      Map<String, dynamic> result;
+      String effectiveMode;
+      
+      if (isAutoMode) {
+        // First, try to get due cards (learned mode)
+        result = await LearnService.getNewCards(
+          userId: _authProvider.currentUser!.id,
+          language: _learningLanguage!,
+          nativeLanguage: _authProvider.currentUser!.langNative,
+          maxN: _cardsToLearn,
+          includeLemmas: _includeLemmas,
+          includePhrases: _includePhrases,
+          topicIds: getEffectiveTopicIds(),
+          includeWithoutTopic: _showLemmasWithoutTopic,
+          levels: getEffectiveLevels(),
+          partOfSpeech: getEffectivePartOfSpeech(),
+          hasImages: getEffectiveHasImages(),
+          hasAudio: getEffectiveHasAudio(),
+          isComplete: getEffectiveIsComplete(),
+          includeWithUserLemma: true, // Try learned cards first
+          includeWithoutUserLemma: false,
+          leitnerBins: getEffectiveLeitnerBinsForUser(),
+          learningStatus: getEffectiveLearningStatus(),
+        );
+        
+        // Check if we got due cards
+        final dueConceptIds = result['due_concept_ids'] as List<dynamic>?;
+        final hasDueCards = dueConceptIds != null && dueConceptIds.isNotEmpty && 
+                           result['concepts'] != null && 
+                           (result['concepts'] as List).isNotEmpty;
+        
+        if (hasDueCards) {
+          // Use due cards (learned mode)
+          effectiveMode = 'learned';
+          _cardMode = 'learned';
+        } else {
+          // No due cards, get new cards (4 lemmas)
+          result = await LearnService.getNewCards(
+            userId: _authProvider.currentUser!.id,
+            language: _learningLanguage!,
+            nativeLanguage: _authProvider.currentUser!.langNative,
+            maxN: 4, // 4 lemmas for new cards
+            includeLemmas: _includeLemmas,
+            includePhrases: _includePhrases,
+            topicIds: getEffectiveTopicIds(),
+            includeWithoutTopic: _showLemmasWithoutTopic,
+            levels: getEffectiveLevels(),
+            partOfSpeech: getEffectivePartOfSpeech(),
+            hasImages: getEffectiveHasImages(),
+            hasAudio: getEffectiveHasAudio(),
+            isComplete: getEffectiveIsComplete(),
+            includeWithUserLemma: false,
+            includeWithoutUserLemma: true, // Get new cards
+            leitnerBins: getEffectiveLeitnerBinsForUser(),
+            learningStatus: getEffectiveLearningStatus(),
+          );
+          effectiveMode = 'new';
+          _cardMode = 'new';
+        }
+      } else {
+        // Use explicit mode
+        final includeNewCards = requestedMode == 'new';
+        final includeLearnedCards = requestedMode == 'learned';
+        effectiveMode = requestedMode;
+        _cardMode = requestedMode;
+        
+        result = await LearnService.getNewCards(
+          userId: _authProvider.currentUser!.id,
+          language: _learningLanguage!,
+          nativeLanguage: _authProvider.currentUser!.langNative,
+          maxN: _cardsToLearn,
+          includeLemmas: _includeLemmas,
+          includePhrases: _includePhrases,
+          topicIds: getEffectiveTopicIds(),
+          includeWithoutTopic: _showLemmasWithoutTopic,
+          levels: getEffectiveLevels(),
+          partOfSpeech: getEffectivePartOfSpeech(),
+          hasImages: getEffectiveHasImages(),
+          hasAudio: getEffectiveHasAudio(),
+          isComplete: getEffectiveIsComplete(),
+          includeWithUserLemma: includeLearnedCards,
+          includeWithoutUserLemma: includeNewCards,
+          leitnerBins: getEffectiveLeitnerBinsForUser(),
+          learningStatus: getEffectiveLearningStatus(),
+        );
+      }
       
       _isLoading = false;
       _isRefreshing = false;
@@ -387,7 +449,7 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
           
           final exercisesResult = await LearnService.generateExercises(
             concepts: _concepts,
-            cardMode: mode,
+            cardMode: effectiveMode,
             dueConceptIds: dueConceptIdsList,
           );
           
@@ -526,8 +588,8 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
   /// Internal method to sync lesson to backend
   Future<void> _syncLessonToBackend() async {
     try {
-      // Determine lesson kind from cardMode
-      final kind = _cardMode; // 'new' or 'learned'
+      // Determine lesson kind from cardMode (will be 'new' or 'learned' after auto mode resolves)
+      final kind = _cardMode; // 'new' or 'learned' (auto mode resolves to one of these)
       
       final result = await LessonService.completeLesson(
         userId: _authProvider.currentUser!.id,
@@ -695,7 +757,11 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
     required String cardMode,
   }) async {
     _cardsToLearn = cardsToLearn;
-    _cardMode = cardMode;
+    // For 'auto' mode, we'll determine the actual mode in loadNewCards
+    // For explicit modes, set it here
+    if (cardMode != 'auto') {
+      _cardMode = cardMode;
+    }
     await loadNewCards(
       isRefresh: true, // Use refresh mode to avoid showing big spinner
       cardMode: cardMode,
