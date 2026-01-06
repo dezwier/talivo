@@ -548,43 +548,77 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                       LayoutBuilder(
                         builder: (context, constraints) {
                           final isWideScreen = constraints.maxWidth >= 1024;
-                          final button = SizedBox(
-                            width: isWideScreen ? 500 : double.infinity,
-                            child: ElevatedButton(
-                              onPressed: (_controller.isCreatingConcept || !_controller.isLoggedIn) ? null : _handleCreateConcept,
-                              style: ElevatedButton.styleFrom(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: isWideScreen ? 16 : 24,
-                                  vertical: isWideScreen ? 10 : 14,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                              ),
-                              child: _controller.isCreatingConcept
-                                  ? SizedBox(
-                                      height: isWideScreen ? 16 : 20,
-                                      width: isWideScreen ? 16 : 20,
-                                      child: const CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                          if (isWideScreen) {
+                            // Match the width of one card (half width minus gap)
+                            return Row(
+                              children: [
+                                Expanded(
+                                  child: ElevatedButton(
+                                    onPressed: (_controller.isCreatingConcept || !_controller.isLoggedIn) ? null : _handleCreateConcept,
+                                    style: ElevatedButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                        vertical: 10,
                                       ),
-                                    )
-                                  : Text(
-                                      'Create Concept',
-                                      style: TextStyle(
-                                        fontSize: isWideScreen ? 14 : 16,
-                                        fontWeight: FontWeight.w600,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
                                       ),
                                     ),
-                            ),
-                          );
-                          return isWideScreen
-                              ? Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: button,
-                                )
-                              : button;
+                                    child: _controller.isCreatingConcept
+                                        ? const SizedBox(
+                                            height: 16,
+                                            width: 16,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                            ),
+                                          )
+                                        : const Text(
+                                            'Create Concept',
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                  ),
+                                ),
+                                const SizedBox(width: 16),
+                                const Expanded(child: SizedBox()),
+                              ],
+                            );
+                          } else {
+                            return SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton(
+                                onPressed: (_controller.isCreatingConcept || !_controller.isLoggedIn) ? null : _handleCreateConcept,
+                                style: ElevatedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 24,
+                                    vertical: 14,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                                child: _controller.isCreatingConcept
+                                    ? const SizedBox(
+                                        height: 20,
+                                        width: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                        ),
+                                      )
+                                    : const Text(
+                                        'Create Concept',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                              ),
+                            );
+                          }
                         },
                       ),
                     ],
