@@ -195,6 +195,8 @@ class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
         onTap: isDisabled ? null : onTap,
         child: Tooltip(
           message: tooltip ?? '',
+          waitDuration: Duration.zero,
+          excludeFromSemantics: true,
           child: Container(
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(

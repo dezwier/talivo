@@ -13,6 +13,7 @@ class ProfileHeaderCard extends StatelessWidget {
   final bool isUploadingImage;
   final VoidCallback onImageTap;
   final VoidCallback? onRetryStats;
+  final double? horizontalMargin;
 
   const ProfileHeaderCard({
     super.key,
@@ -23,6 +24,7 @@ class ProfileHeaderCard extends StatelessWidget {
     required this.isUploadingImage,
     required this.onImageTap,
     this.onRetryStats,
+    this.horizontalMargin,
   });
 
   /// Get the full image URL from a relative path
@@ -39,7 +41,7 @@ class ProfileHeaderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16.0),
+      margin: EdgeInsets.symmetric(horizontal: horizontalMargin ?? 16.0),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),

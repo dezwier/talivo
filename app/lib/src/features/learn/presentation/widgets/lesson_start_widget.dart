@@ -268,107 +268,103 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                     ),
                     const SizedBox(width: 20),
                     // Mode selection section
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Mode',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w500,
-                              color: colorScheme.onSurfaceVariant,
-                            ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Mode',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w500,
+                            color: colorScheme.onSurfaceVariant,
                           ),
-                          const SizedBox(height: 4),
-                          SegmentedButton<String>(
-                            segments: const [
-                              ButtonSegment(value: 'new', label: Text('New')),
-                              ButtonSegment(value: 'learned', label: Text('Learned')),
-                            ],
-                            selected: <String>{_cardMode},
-                            onSelectionChanged: (Set<String> newSelection) {
-                              if (newSelection.isNotEmpty) {
-                                final newMode = newSelection.first;
-                                setState(() {
-                                  _cardMode = newMode;
-                                });
-                                // Update counters when mode changes
-                                widget.onSettingsChanged?.call(_localCardsToLearn, newMode);
-                              }
-                            },
-                            showSelectedIcon: false,
-                            style: ButtonStyle(
-                              shape: WidgetStateProperty.all<RoundedRectangleBorder>(
-                                RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                              ),
-                              padding: WidgetStateProperty.all<EdgeInsets>(
-                                const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
-                              ),
-                              minimumSize: WidgetStateProperty.all<Size>(
-                                const Size(0, 32),
-                              ),
-                              textStyle: WidgetStateProperty.all<TextStyle>(
-                                const TextStyle(fontSize: 13),
+                        ),
+                        const SizedBox(height: 4),
+                        SegmentedButton<String>(
+                          segments: const [
+                            ButtonSegment(value: 'new', label: Text('New')),
+                            ButtonSegment(value: 'learned', label: Text('Learned')),
+                          ],
+                          selected: <String>{_cardMode},
+                          onSelectionChanged: (Set<String> newSelection) {
+                            if (newSelection.isNotEmpty) {
+                              final newMode = newSelection.first;
+                              setState(() {
+                                _cardMode = newMode;
+                              });
+                              // Update counters when mode changes
+                              widget.onSettingsChanged?.call(_localCardsToLearn, newMode);
+                            }
+                          },
+                          showSelectedIcon: false,
+                          style: ButtonStyle(
+                            shape: WidgetStateProperty.all<RoundedRectangleBorder>(
+                              RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
                               ),
                             ),
+                            padding: WidgetStateProperty.all<EdgeInsets>(
+                              const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
+                            ),
+                            minimumSize: WidgetStateProperty.all<Size>(
+                              const Size(0, 32),
+                            ),
+                            textStyle: WidgetStateProperty.all<TextStyle>(
+                              const TextStyle(fontSize: 13),
+                            ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 0),
-                    // Number of cards section
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Cards',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w500,
-                              color: colorScheme.onSurfaceVariant,
-                            ),
+                    const SizedBox(width: 16),
+                    // Number of cards section - inline after mode
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Cards',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w500,
+                            color: colorScheme.onSurfaceVariant,
                           ),
-                          const SizedBox(height: 4),
-                          SegmentedButton<int>(
-                            segments: const [
-                              ButtonSegment(value: 2, label: Text('2')),
-                              ButtonSegment(value: 4, label: Text('4')),
-                              ButtonSegment(value: 6, label: Text('6')),
-                              ButtonSegment(value: 8, label: Text('8')),
-                            ],
-                            selected: <int>{_localCardsToLearn},
-                            onSelectionChanged: (Set<int> newSelection) {
-                              if (newSelection.isNotEmpty) {
-                                final newCount = newSelection.first;
-                                setState(() {
-                                  _localCardsToLearn = newCount;
-                                });
-                                // Update counters when cards count changes
-                                widget.onSettingsChanged?.call(newCount, _cardMode);
-                              }
-                            },
-                            showSelectedIcon: false,
-                            style: ButtonStyle(
-                              shape: WidgetStateProperty.all<RoundedRectangleBorder>(
-                                RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                              ),
-                              padding: WidgetStateProperty.all<EdgeInsets>(
-                                const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
-                              ),
-                              minimumSize: WidgetStateProperty.all<Size>(
-                                const Size(0, 32),
-                              ),
-                              textStyle: WidgetStateProperty.all<TextStyle>(
-                                const TextStyle(fontSize: 13),
+                        ),
+                        const SizedBox(height: 4),
+                        SegmentedButton<int>(
+                          segments: const [
+                            ButtonSegment(value: 2, label: Text('2')),
+                            ButtonSegment(value: 4, label: Text('4')),
+                            ButtonSegment(value: 6, label: Text('6')),
+                            ButtonSegment(value: 8, label: Text('8')),
+                          ],
+                          selected: <int>{_localCardsToLearn},
+                          onSelectionChanged: (Set<int> newSelection) {
+                            if (newSelection.isNotEmpty) {
+                              final newCount = newSelection.first;
+                              setState(() {
+                                _localCardsToLearn = newCount;
+                              });
+                              // Update counters when cards count changes
+                              widget.onSettingsChanged?.call(newCount, _cardMode);
+                            }
+                          },
+                          showSelectedIcon: false,
+                          style: ButtonStyle(
+                            shape: WidgetStateProperty.all<RoundedRectangleBorder>(
+                              RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
                               ),
                             ),
+                            padding: WidgetStateProperty.all<EdgeInsets>(
+                              const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
+                            ),
+                            minimumSize: WidgetStateProperty.all<Size>(
+                              const Size(0, 32),
+                            ),
+                            textStyle: WidgetStateProperty.all<TextStyle>(
+                              const TextStyle(fontSize: 13),
+                            ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -376,114 +372,162 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
             ),
             const SizedBox(height: 16),
 
-            // Funnel chart display wrapped in a card
-            RepaintBoundary(
-              child: Container(
-                width: double.infinity,
-                margin: const EdgeInsets.symmetric(horizontal: 0.0),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
-                    width: 1.0,
-                    style: BorderStyle.solid,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Title row
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8.0),
-                        child: Text(
-                          'Card Funnel',
-                          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
+            // Responsive layout for funnel and leitner
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final isWideScreen = constraints.maxWidth >= 1024;
+                
+                // Funnel chart display wrapped in a card
+                final funnelCard = RepaintBoundary(
+                  child: Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.symmetric(horizontal: 0.0),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+                        width: 1.0,
+                        style: BorderStyle.solid,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.05),
+                          blurRadius: 4,
+                          offset: const Offset(0, 2),
                         ),
+                      ],
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Title row
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8.0),
+                            child: Text(
+                              'Card Funnel',
+                              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                            ),
+                          ),
+                          // Funnel chart
+                          _LessonCountsWidget(
+                            cardCount: widget.cardCount,
+                            totalConceptsCount: widget.totalConceptsCount,
+                            filteredConceptsCount: widget.filteredConceptsCount,
+                            conceptsWithBothLanguagesCount: widget.conceptsWithBothLanguagesCount,
+                            conceptsWithoutCardsCount: widget.conceptsWithoutCardsCount,
+                            cardMode: widget.cardMode,
+                          ),
+                          // Whitespace below funnel within card
+                          const SizedBox(height: 6.0),
+                        ],
                       ),
-                      // Funnel chart
-                      _LessonCountsWidget(
-                        cardCount: widget.cardCount,
-                        totalConceptsCount: widget.totalConceptsCount,
-                        filteredConceptsCount: widget.filteredConceptsCount,
-                        conceptsWithBothLanguagesCount: widget.conceptsWithBothLanguagesCount,
-                        conceptsWithoutCardsCount: widget.conceptsWithoutCardsCount,
-                        cardMode: widget.cardMode,
-                      ),
-                      // Whitespace below funnel within card
-                      const SizedBox(height: 6.0),
-                    ],
+                    ),
                   ),
-                ),
-              ),
+                );
+
+                // Leitner distribution chart
+                final leitnerCard = widget.leitnerDistribution != null
+                    ? LeitnerDistributionCard(
+                        distribution: widget.leitnerDistribution!,
+                        languages: widget.languages,
+                        userId: widget.userId ?? 0, // Use 0 as placeholder when logged out
+                        onRefresh: widget.onRefreshLeitner,
+                        maxBins: widget.maxBins ?? 7,
+                        algorithm: widget.algorithm ?? 'fibonacci',
+                        intervalStartHours: widget.intervalStartHours ?? 23,
+                        intervalFactor: widget.intervalFactor,
+                        onConfigUpdated: widget.onConfigUpdated,
+                      )
+                    : widget.isLoadingLeitner
+                        ? Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 0.0),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.surface,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+                                width: 1,
+                              ),
+                            ),
+                            child: const Padding(
+                              padding: EdgeInsets.all(16.0),
+                              child: Center(
+                                child: CircularProgressIndicator(),
+                              ),
+                            ),
+                          )
+                        : const SizedBox.shrink();
+
+                if (isWideScreen) {
+                  // Wide screen: funnel and leitner side by side
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: funnelCard,
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: leitnerCard,
+                      ),
+                    ],
+                  );
+                } else {
+                  // Small screen: funnel and leitner stacked
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      funnelCard,
+                      const SizedBox(height: 16),
+                      leitnerCard,
+                    ],
+                  );
+                }
+              },
             ),
             const SizedBox(height: 16),
-            // Leitner distribution chart
-            // Show when we have distribution data OR when logged out (to show empty bins)
-            if (widget.leitnerDistribution != null)
-              LeitnerDistributionCard(
-                distribution: widget.leitnerDistribution!,
-                languages: widget.languages,
-                userId: widget.userId ?? 0, // Use 0 as placeholder when logged out
-                onRefresh: widget.onRefreshLeitner,
-                maxBins: widget.maxBins ?? 7,
-                algorithm: widget.algorithm ?? 'fibonacci',
-                intervalStartHours: widget.intervalStartHours ?? 23,
-                intervalFactor: widget.intervalFactor,
-                onConfigUpdated: widget.onConfigUpdated,
-              )
-            else if (widget.isLoadingLeitner)
-              Container(
-                margin: const EdgeInsets.symmetric(horizontal: 16.0),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
-                    width: 1,
-                  ),
-                ),
-                child: const Padding(
-                  padding: EdgeInsets.all(16.0),
-                  child: Center(
-                    child: CircularProgressIndicator(),
-                  ),
-                ),
-              ),
-            const SizedBox(height: 16),
             // Start Lesson button - moved below Leitner chart
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: (widget.onGenerateAndStartLesson != null && widget.cardCount > 0)
-                    ? () async {
-                        await widget.onGenerateAndStartLesson!(
-                          _localCardsToLearn,
-                          _cardMode,
-                        );
-                      }
-                    : null,
-                icon: const Icon(Icons.play_arrow),
-                label: const Text('Start Lesson'),
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final isWideScreen = constraints.maxWidth >= 1024;
+                return SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: (widget.onGenerateAndStartLesson != null && widget.cardCount > 0)
+                        ? () async {
+                            await widget.onGenerateAndStartLesson!(
+                              _localCardsToLearn,
+                              _cardMode,
+                            );
+                          }
+                        : null,
+                    icon: Icon(
+                      Icons.play_arrow,
+                      size: isWideScreen ? 18 : 24,
+                    ),
+                    label: Text(
+                      'Start Lesson',
+                      style: TextStyle(
+                        fontSize: isWideScreen ? 14 : 16,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      padding: EdgeInsets.symmetric(
+                        vertical: isWideScreen ? 10 : 14,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
                   ),
-                ),
-              ),
+                );
+              },
             ),
             const SizedBox(height: 8),
           ],

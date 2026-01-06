@@ -5,6 +5,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/lesson_start
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_carousel_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_report_card_widget.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet.dart';
+import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/profile/data/statistics_service.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
@@ -604,42 +605,55 @@ class _LearnScreenState extends State<LearnScreen> {
           
           return RefreshIndicator(
             onRefresh: _handleRefresh,
-            child: LessonStartWidget(
-              cardCount: _controller.concepts.length,
-              totalConceptsCount: _controller.totalConceptsCount,
-              filteredConceptsCount: _controller.filteredConceptsCount,
-              conceptsWithBothLanguagesCount: _controller.conceptsWithBothLanguagesCount,
-              conceptsWithoutCardsCount: _controller.conceptsWithoutCardsCount,
-              cardsToLearn: _controller.cardsToLearn,
-              cardMode: _controller.cardMode,
-              onCardsToLearnChanged: _controller.setCardsToLearn,
-              onFilterPressed: isLoggedOut ? null : _showFilterSheet,
-              onSettingsChanged: isLoggedOut ? null : (cardsToLearn, cardMode) async {
-                await _controller.refresh(
-                  cardsToLearn: cardsToLearn,
-                  cardMode: cardMode,
-                );
-              },
-              onGenerateAndStartLesson: isLoggedOut ? null : (cardsToLearn, cardMode) async {
-                await _controller.generateWorkout(
-                  cardsToLearn: cardsToLearn,
-                  cardMode: cardMode,
-                );
-                _controller.startLesson();
-              },
-              onGetCurrentSettingsReady: (getCurrentSettings) {
-                _getCurrentWidgetSettings = getCurrentSettings;
-              },
-              leitnerDistribution: displayLeitnerDistribution,
-              languages: _languages,
-              userId: _controller.currentUser?.id,
-              onRefreshLeitner: isLoggedOut ? null : () => _loadLeitnerDistribution(),
-              isLoadingLeitner: isLoggedOut ? false : _isLoadingLeitner,
-              maxBins: _controller.currentUser?.leitnerMaxBins ?? 7,
-              algorithm: _controller.currentUser?.leitnerAlgorithm ?? 'fibonacci',
-              intervalStartHours: _controller.currentUser?.leitnerIntervalStart ?? 23,
-              intervalFactor: _controller.currentUser?.leitnerIntervalFactor,
-              onConfigUpdated: isLoggedOut ? null : _handleConfigUpdated,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const ScreenHeader(
+                    title: 'Learn',
+                    description: 'Practice your flashcards using spaced repetition. Start a lesson to review new cards or reinforce what you\'ve already learned.',
+                    icon: Icons.school_rounded,
+                  ),
+                  LessonStartWidget(
+                    cardCount: _controller.concepts.length,
+                    totalConceptsCount: _controller.totalConceptsCount,
+                    filteredConceptsCount: _controller.filteredConceptsCount,
+                    conceptsWithBothLanguagesCount: _controller.conceptsWithBothLanguagesCount,
+                    conceptsWithoutCardsCount: _controller.conceptsWithoutCardsCount,
+                    cardsToLearn: _controller.cardsToLearn,
+                    cardMode: _controller.cardMode,
+                    onCardsToLearnChanged: _controller.setCardsToLearn,
+                    onFilterPressed: isLoggedOut ? null : _showFilterSheet,
+                    onSettingsChanged: isLoggedOut ? null : (cardsToLearn, cardMode) async {
+                      await _controller.refresh(
+                        cardsToLearn: cardsToLearn,
+                        cardMode: cardMode,
+                      );
+                    },
+                    onGenerateAndStartLesson: isLoggedOut ? null : (cardsToLearn, cardMode) async {
+                      await _controller.generateWorkout(
+                        cardsToLearn: cardsToLearn,
+                        cardMode: cardMode,
+                      );
+                      _controller.startLesson();
+                    },
+                    onGetCurrentSettingsReady: (getCurrentSettings) {
+                      _getCurrentWidgetSettings = getCurrentSettings;
+                    },
+                    leitnerDistribution: displayLeitnerDistribution,
+                    languages: _languages,
+                    userId: _controller.currentUser?.id,
+                    onRefreshLeitner: isLoggedOut ? null : () => _loadLeitnerDistribution(),
+                    isLoadingLeitner: isLoggedOut ? false : _isLoadingLeitner,
+                    maxBins: _controller.currentUser?.leitnerMaxBins ?? 7,
+                    algorithm: _controller.currentUser?.leitnerAlgorithm ?? 'fibonacci',
+                    intervalStartHours: _controller.currentUser?.leitnerIntervalStart ?? 23,
+                    intervalFactor: _controller.currentUser?.leitnerIntervalFactor,
+                    onConfigUpdated: isLoggedOut ? null : _handleConfigUpdated,
+                  ),
+                ],
+              ),
             ),
           );
         },

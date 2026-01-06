@@ -12,6 +12,7 @@ class ExercisesDailyChartCard extends StatefulWidget {
   final ValueChanged<String>? onMetricTypeChanged;
   final bool isCumulative;
   final ValueChanged<bool>? onCumulativeChanged;
+  final double? horizontalMargin;
 
   const ExercisesDailyChartCard({
     super.key,
@@ -21,6 +22,7 @@ class ExercisesDailyChartCard extends StatefulWidget {
     this.onMetricTypeChanged,
     this.isCumulative = false,
     this.onCumulativeChanged,
+    this.horizontalMargin,
   });
 
   @override
@@ -88,6 +90,8 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
     final isSelected = _selectedMetricType == metricType;
     return Tooltip(
       message: tooltip,
+      waitDuration: Duration.zero,
+      excludeFromSemantics: true,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -124,6 +128,8 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
     final isSelected = widget.isCumulative;
     return Tooltip(
       message: 'Cumulative',
+      waitDuration: Duration.zero,
+      excludeFromSemantics: true,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -359,7 +365,7 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
     }
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16.0),
+      margin: EdgeInsets.symmetric(horizontal: widget.horizontalMargin ?? 16.0),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),

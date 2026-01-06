@@ -57,92 +57,97 @@ class AuthView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24.0),
-        child: Column(
-          children: [
-            const SizedBox(height: 32),
-            // Logo/Icon section
-            Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primaryContainer,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.person_outline,
-                size: 40,
-                color: Theme.of(context).colorScheme.onPrimaryContainer,
-              ),
-            ),
-            const SizedBox(height: 24),
-            // Title
-            Text(
-              'Welcome Back',
-              style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 700),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24.0),
+            child: Column(
+              children: [
+                const SizedBox(height: 32),
+                // Logo/Icon section
+                Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primaryContainer,
+                    shape: BoxShape.circle,
                   ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Sign in to continue your learning journey',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                  child: Icon(
+                    Icons.person_outline,
+                    size: 40,
+                    color: Theme.of(context).colorScheme.onPrimaryContainer,
                   ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 28),
-            // Form Card
-            Card(
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: BorderSide(
-                  color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
-                  width: 1,
                 ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(20.0),
-                child: LoginForm(
-                  usernameController: usernameController,
-                  passwordController: passwordController,
-                  isLoading: isLoading,
-                  onLogin: onLogin,
+                const SizedBox(height: 24),
+                // Title
+                Text(
+                  'Welcome Back',
+                  style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                 ),
-              ),
+                const SizedBox(height: 6),
+                Text(
+                  'Sign in to continue your learning journey',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                      ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 28),
+                // Form Card
+                Card(
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(
+                      color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
+                      width: 1,
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(20.0),
+                    child: LoginForm(
+                      usernameController: usernameController,
+                      passwordController: passwordController,
+                      isLoading: isLoading,
+                      onLogin: onLogin,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                // // Register button
+                // Row(
+                //   mainAxisAlignment: MainAxisAlignment.center,
+                //   children: [
+                //     Text(
+                //       'Don\'t have an account? ',
+                //       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                //             color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                //           ),
+                //     ),
+                //     TextButton(
+                //       onPressed: isLoading ? null : () => _showRegisterScreen(context),
+                //       style: TextButton.styleFrom(
+                //         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                //         minimumSize: Size.zero,
+                //         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                //       ),
+                //       child: Text(
+                //         'Register',
+                //         style: TextStyle(
+                //           fontWeight: FontWeight.w600,
+                //           color: Theme.of(context).colorScheme.primary,
+                //         ),
+                //       ),
+                //     ),
+                //   ],
+                // ),
+                // const SizedBox(height: 24),
+              ],
             ),
-            const SizedBox(height: 20),
-            // // Register button
-            // Row(
-            //   mainAxisAlignment: MainAxisAlignment.center,
-            //   children: [
-            //     Text(
-            //       'Don\'t have an account? ',
-            //       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            //             color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-            //           ),
-            //     ),
-            //     TextButton(
-            //       onPressed: isLoading ? null : () => _showRegisterScreen(context),
-            //       style: TextButton.styleFrom(
-            //         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            //         minimumSize: Size.zero,
-            //         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            //       ),
-            //       child: Text(
-            //         'Register',
-            //         style: TextStyle(
-            //           fontWeight: FontWeight.w600,
-            //           color: Theme.of(context).colorScheme.primary,
-            //         ),
-            //       ),
-            //     ),
-            //   ],
-            // ),
-            // const SizedBox(height: 24),
-          ],
+          ),
         ),
       ),
     );
