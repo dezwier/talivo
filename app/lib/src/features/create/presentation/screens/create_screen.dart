@@ -32,12 +32,10 @@ class _GenerateFlashcardsScreenState extends State<GenerateFlashcardsScreen> {
                     description: 'Generate new flashcards by creating concepts with lemmas and phrases. Add images and audio to enhance your learning experience.',
                     icon: Icons.create_rounded,
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 16),
                   // Create Concepts
                   Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: isWideScreen ? 16.0 : 16.0,
-                    ),
+                    padding: EdgeInsets.symmetric(horizontal: 16.0),
                     child: const CreateConceptSection(),
                   ),
                   const SizedBox(height: 8),
