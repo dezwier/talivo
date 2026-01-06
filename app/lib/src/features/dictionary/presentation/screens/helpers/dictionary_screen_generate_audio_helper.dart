@@ -143,9 +143,9 @@ class DictionaryScreenGenerateAudioHelper {
         setIsLoadingConcepts(false);
         if (mounted()) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('No lemmas found without audio'),
-              backgroundColor: Colors.blue,
+            SnackBar(
+              content: const Text('No lemmas found without audio'),
+              backgroundColor: Theme.of(context).colorScheme.primary,
             ),
           );
         }

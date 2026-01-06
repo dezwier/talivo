@@ -83,7 +83,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
               Container(
                 height: kToolbarHeight + MediaQuery.of(context).padding.top,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1E3A5F),
+                  color: Theme.of(context).colorScheme.primary,
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withOpacity(0.1),

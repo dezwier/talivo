@@ -8,6 +8,7 @@ import 'features/profile/presentation/screens/profile_screen.dart';
 import 'features/shared/providers/auth_provider.dart';
 import 'common_widgets/top_app_bar.dart';
 import 'common_widgets/settings_drawer.dart';
+import 'constants/app_colors.dart';
 
 class ArchipelagoApp extends StatefulWidget {
   const ArchipelagoApp({super.key});
@@ -54,16 +55,13 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
     return MaterialApp(
       title: 'Archipelago',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1E3A5F)),
+        colorScheme: AppColors.lightColorScheme,
         useMaterial3: true,
       ),
       // Set app icon/logo
       // Note: For actual app icon, update platform-specific files (ios/Runner/Assets.xcassets, android/app/src/main/res, etc.)
       darkTheme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF1E3A5F),
-          brightness: Brightness.dark,
-        ),
+        colorScheme: AppColors.darkColorScheme,
         useMaterial3: true,
       ),
       themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,

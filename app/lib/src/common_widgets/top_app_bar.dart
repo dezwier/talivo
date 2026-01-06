@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 // Fixed color for top bars - same in light and dark theme
-const Color _topBarColor = Color(0xFF1E3A5F);
 const Color _topBarTextColor = Colors.white;
 
 class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -22,7 +21,7 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: _topBarColor,
+        color: Theme.of(context).colorScheme.primary,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.1),

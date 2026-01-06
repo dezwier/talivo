@@ -60,8 +60,8 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
 
   @override
   Widget build(BuildContext context) {
-    // Fixed colors for top bars - same in light and dark theme
-    const topBarColor = Color(0xFF1E3A5F);
+    // Use theme colors for consistency
+    final topBarColor = Theme.of(context).colorScheme.primary;
     const topBarTextColor = Colors.white;
     final surfaceColor = Theme.of(context).colorScheme.surface;
     
@@ -80,7 +80,7 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
       backgroundColor: Colors.transparent,
       child: Column(
         children: [
-          // Top section - dark blue (fixed color)
+          // Top section - uses theme primary color
           Container(
             height: kToolbarHeight + MediaQuery.of(context).padding.top,
             decoration: BoxDecoration(

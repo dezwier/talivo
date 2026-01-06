@@ -190,9 +190,9 @@ class DictionaryScreenGenerateLemmaHelper {
         setIsLoadingConcepts(false);
         if (mounted()) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('No concepts found that need cards for the visible languages'),
-              backgroundColor: Colors.blue,
+            SnackBar(
+              content: const Text('No concepts found that need cards for the visible languages'),
+              backgroundColor: Theme.of(context).colorScheme.primary,
             ),
           );
         }
