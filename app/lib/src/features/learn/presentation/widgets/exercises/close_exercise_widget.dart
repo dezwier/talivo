@@ -11,15 +11,15 @@ class _NextButtonIntent extends Intent {
   const _NextButtonIntent();
 }
 
-/// TextInputFormatter that only allows letters, hyphens, and apostrophes
+/// TextInputFormatter that only allows letters, numbers, hyphens, and apostrophes
 class _LettersHyphenApostropheInputFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    // Allow letters (including Unicode letters for accented characters), hyphens, and apostrophes
-    final allowedPattern = RegExp(r"^[a-zA-Z\u00C0-\u017F\-']*$");
+    // Allow letters (including Unicode letters for accented characters), numbers, hyphens, and apostrophes
+    final allowedPattern = RegExp(r"^[a-zA-Z0-9\u00C0-\u017F\-']*$");
     
     if (newValue.text.isEmpty) {
       return newValue;
