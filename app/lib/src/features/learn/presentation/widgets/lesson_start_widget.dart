@@ -77,13 +77,7 @@ class _LessonCountsWidget extends StatelessWidget {
   });
 
   String _getConceptsLabel() {
-    if (cardMode == 'new') {
-      return 'Cards new';
-    } else if (cardMode == 'learned') {
-      return 'Cards learned';
-    } else {
-      return 'Cards learned & new';
-    }
+    return 'Cards available';
   }
 
   @override
@@ -175,30 +169,19 @@ class _LessonCountsWidget extends StatelessWidget {
 }
 
 class _LessonStartWidgetState extends State<LessonStartWidget> {
-  String _cardMode = 'new';
-
   @override
   void initState() {
     super.initState();
-    _cardMode = widget.cardMode;
     
     // Register callback to expose current settings
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.onGetCurrentSettingsReady?.call(() {
         return {
           'cardsToLearn': 10,
-          'cardMode': _cardMode,
+          'cardMode': 'auto', // Auto mode - will be handled by controller
         };
       });
     });
-  }
-
-  @override
-  void didUpdateWidget(LessonStartWidget oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.cardMode != oldWidget.cardMode) {
-      _cardMode = widget.cardMode;
-    }
   }
 
   @override
@@ -226,90 +209,16 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            // Learning Settings content (without card wrapper)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Filters, Mode, and Number of Cards side by side
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Filters section
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Filters',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w500,
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 9),
-                        if (widget.onFilterPressed != null)
-                          _buildFilterChip(
-                            context: context,
-                            label: '',
-                            isSelected: false,
-                            onTap: widget.onFilterPressed!,
-                            icon: Icons.filter_list,
-                          ),
-                      ],
-                    ),
-                    const SizedBox(width: 20),
-                    // Mode selection section
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Mode',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w500,
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        SegmentedButton<String>(
-                          segments: const [
-                            ButtonSegment(value: 'new', label: Text('New')),
-                            ButtonSegment(value: 'learned', label: Text('Learned')),
-                          ],
-                          selected: <String>{_cardMode},
-                          onSelectionChanged: (Set<String> newSelection) {
-                            if (newSelection.isNotEmpty) {
-                              final newMode = newSelection.first;
-                              setState(() {
-                                _cardMode = newMode;
-                              });
-                              // Update counters when mode changes (always use 10 cards)
-                              widget.onSettingsChanged?.call(10, newMode);
-                            }
-                          },
-                          showSelectedIcon: false,
-                          style: ButtonStyle(
-                            shape: WidgetStateProperty.all<RoundedRectangleBorder>(
-                              RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
-                            padding: WidgetStateProperty.all<EdgeInsets>(
-                              const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
-                            ),
-                            minimumSize: WidgetStateProperty.all<Size>(
-                              const Size(0, 32),
-                            ),
-                            textStyle: WidgetStateProperty.all<TextStyle>(
-                              const TextStyle(fontSize: 13),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                if (widget.onFilterPressed != null) ...[
+                  const Spacer(),
+                  _buildFilterChip(
+                    context: context,
+                    label: '',
+                    isSelected: false,
+                    onTap: widget.onFilterPressed!,
+                    icon: Icons.filter_list,
+                  ),
+                ],
               ],
             ),
             const SizedBox(height: 16),
@@ -496,7 +405,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                               ? () async {
                                   await widget.onGenerateAndStartLesson!(
                                     10,
-                                    _cardMode,
+                                    'auto', // Auto mode - will be handled by controller
                                   );
                                 }
                               : null,
@@ -532,7 +441,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                           ? () async {
                               await widget.onGenerateAndStartLesson!(
                                 10,
-                                _cardMode,
+                                'auto', // Auto mode - will be handled by controller
                               );
                             }
                           : null,
