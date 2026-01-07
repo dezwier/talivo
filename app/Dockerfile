@@ -11,8 +11,8 @@ RUN flutter pub get
 # Copy source code
 COPY . .
 
-# Build web app with HTML renderer for better mobile performance
-RUN flutter build web --release --web-renderer html
+# Build web app (renderer is configured in index.html for runtime selection)
+RUN flutter build web --release
 
 # Serve with a simple HTTP server
 FROM nginx:alpine
