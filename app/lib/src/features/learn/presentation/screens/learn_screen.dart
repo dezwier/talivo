@@ -645,6 +645,7 @@ class _LearnScreenState extends State<LearnScreen> {
                     filteredConceptsCount: _controller.filteredConceptsCount,
                     conceptsWithBothLanguagesCount: _controller.conceptsWithBothLanguagesCount,
                     conceptsWithoutCardsCount: _controller.conceptsWithoutCardsCount,
+                    dueCardsCount: _controller.dueCardsCount,
                     cardsToLearn: _controller.cardsToLearn,
                     cardMode: _controller.cardMode,
                     onCardsToLearnChanged: _controller.setCardsToLearn,

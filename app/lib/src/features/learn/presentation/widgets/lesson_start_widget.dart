@@ -10,6 +10,7 @@ class LessonStartWidget extends StatefulWidget {
   final int filteredConceptsCount;
   final int conceptsWithBothLanguagesCount;
   final int conceptsWithoutCardsCount;
+  final int dueCardsCount;
   final int cardsToLearn;
   final String cardMode; // 'new' or 'learned'
   final ValueChanged<int>? onCardsToLearnChanged;
@@ -35,6 +36,7 @@ class LessonStartWidget extends StatefulWidget {
     required this.filteredConceptsCount,
     required this.conceptsWithBothLanguagesCount,
     required this.conceptsWithoutCardsCount,
+    required this.dueCardsCount,
     required this.cardsToLearn,
     required this.cardMode,
     this.onCardsToLearnChanged,
@@ -65,6 +67,7 @@ class _LessonCountsWidget extends StatelessWidget {
   final int filteredConceptsCount;
   final int conceptsWithBothLanguagesCount;
   final int conceptsWithoutCardsCount;
+  final int dueCardsCount;
   final String cardMode; // 'new' or 'learned'
 
   const _LessonCountsWidget({
@@ -73,11 +76,24 @@ class _LessonCountsWidget extends StatelessWidget {
     required this.filteredConceptsCount,
     required this.conceptsWithBothLanguagesCount,
     required this.conceptsWithoutCardsCount,
+    required this.dueCardsCount,
     required this.cardMode,
   });
 
-  String _getConceptsLabel() {
-    return 'Cards available';
+  int _getCardsAvailableCount() {
+    // Show due cards count if there are due cards, otherwise show new cards count
+    if (dueCardsCount > 0) {
+      return dueCardsCount;
+    }
+    return conceptsWithoutCardsCount;
+  }
+
+  String _getCardsAvailableLabel() {
+    // Show "Cards due" if there are due cards, otherwise "Cards new"
+    if (dueCardsCount > 0) {
+      return 'Cards due';
+    }
+    return 'Cards new';
   }
 
   @override
@@ -89,7 +105,7 @@ class _LessonCountsWidget extends StatelessWidget {
       'Cards in dictionary',
       'Cards after filtering',
       'Cards with languages',
-      _getConceptsLabel(),
+      _getCardsAvailableLabel(),
       'Cards selected',
     ];
     
@@ -97,7 +113,7 @@ class _LessonCountsWidget extends StatelessWidget {
       totalConceptsCount,
       filteredConceptsCount,
       conceptsWithBothLanguagesCount,
-      conceptsWithoutCardsCount,
+      _getCardsAvailableCount(),
       cardCount,
     ];
     
@@ -273,6 +289,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                             filteredConceptsCount: widget.filteredConceptsCount,
                             conceptsWithBothLanguagesCount: widget.conceptsWithBothLanguagesCount,
                             conceptsWithoutCardsCount: widget.conceptsWithoutCardsCount,
+                            dueCardsCount: widget.dueCardsCount,
                             cardMode: widget.cardMode,
                           ),
                           // Whitespace below funnel within card

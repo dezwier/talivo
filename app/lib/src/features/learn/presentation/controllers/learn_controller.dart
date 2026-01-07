@@ -26,6 +26,7 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
   int _filteredConceptsCount = 0;
   int _conceptsWithBothLanguagesCount = 0;
   int _conceptsWithoutCardsCount = 0;
+  int _dueCardsCount = 0;
   
   // Lesson state
   bool _isLessonActive = false;
@@ -107,6 +108,7 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
   int get filteredConceptsCount => _filteredConceptsCount;
   int get conceptsWithBothLanguagesCount => _conceptsWithBothLanguagesCount;
   int get conceptsWithoutCardsCount => _conceptsWithoutCardsCount;
+  int get dueCardsCount => _dueCardsCount;
   
   // Lesson state getters
   bool get isLessonActive => _isLessonActive;
@@ -439,12 +441,15 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
         _filteredConceptsCount = result['filtered_concepts_count'] as int? ?? 0;
         _conceptsWithBothLanguagesCount = result['concepts_with_both_languages_count'] as int? ?? 0;
         _conceptsWithoutCardsCount = result['concepts_without_cards_count'] as int? ?? 0;
+        
+        // Get due concept IDs from the response (if available) and count them
+        final dueConceptIds = result['due_concept_ids'] as List<dynamic>?;
+        _dueCardsCount = dueConceptIds?.length ?? 0;
+        
         _errorMessage = null;
         
         // Generate exercises from concepts using backend API
         if (_concepts.isNotEmpty) {
-          // Get due concept IDs from the response (if available)
-          final dueConceptIds = result['due_concept_ids'] as List<dynamic>?;
           final dueConceptIdsList = dueConceptIds?.map((id) => id as int).toList();
           
           final exercisesResult = await LearnService.generateExercises(
@@ -497,6 +502,7 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
           _filteredConceptsCount = 0;
           _conceptsWithBothLanguagesCount = 0;
           _conceptsWithoutCardsCount = 0;
+          _dueCardsCount = 0;
         }
         _errorMessage = result['message'] as String? ?? 'Failed to load new cards';
         // Reset lesson state on error
