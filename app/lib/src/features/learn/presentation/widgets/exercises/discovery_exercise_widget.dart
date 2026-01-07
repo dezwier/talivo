@@ -85,38 +85,48 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
         children: [
           // Concept Image - Square with rounded corners
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 78.0, vertical: 24.0),
-            child: AspectRatio(
-              aspectRatio: 1.0,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: imageUrl != null
-                    ? Image.network(
-                        imageUrl,
-                        fit: BoxFit.cover,
-                        width: double.infinity,
-                        cacheWidth: 600,
-                        cacheHeight: 600,
-                        filterQuality: FilterQuality.low,
-                        errorBuilder: (context, error, stackTrace) {
-                          return Container(
+            padding: const EdgeInsets.fromLTRB(78.0, 24.0, 78.0, 12),
+            child: Center(
+              child: Container(
+                constraints: const BoxConstraints(
+                  maxWidth: 300,
+                  maxHeight: 300,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12.0),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12.0),
+                  child: AspectRatio(
+                    aspectRatio: 1.0,
+                    child: imageUrl != null
+                        ? Image.network(
+                            imageUrl,
+                            fit: BoxFit.cover,
+                            cacheWidth: 600,
+                            cacheHeight: 600,
+                            filterQuality: FilterQuality.low,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Container(
+                                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                child: Icon(
+                                  Icons.broken_image,
+                                  size: 64,
+                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                                ),
+                              );
+                            },
+                          )
+                        : Container(
                             color: Theme.of(context).colorScheme.surfaceContainerHighest,
                             child: Icon(
-                              Icons.broken_image,
-                              size: 48,
+                              Icons.image_outlined,
+                              size: 64,
                               color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
                             ),
-                          );
-                        },
-                      )
-                    : Container(
-                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                        child: Icon(
-                          Icons.image_outlined,
-                          size: 64,
-                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-                        ),
-                      ),
+                          ),
+                  ),
+                ),
               ),
             ),
           ),
