@@ -475,7 +475,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                     ],
                   ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 8),
                 // Topic islands on the right
                 Expanded(
                   flex: 1,
