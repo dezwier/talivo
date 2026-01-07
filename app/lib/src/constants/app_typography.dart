@@ -5,18 +5,42 @@ import 'package:flutter/material.dart';
 class AppTypography {
   AppTypography._(); // Private constructor to prevent instantiation
 
-  /// Font scale factor applied to all text in the app
-  /// 0.9 = 10% smaller than default
-  static const double fontScale = 0.9;
+  /// Breakpoint for wide screens (same as used in app.dart)
+  static const double wideScreenBreakpoint = 1024.0;
+
+  /// Font scale factor for small screens (10% smaller than default)
+  static const double smallScreenFontScale = 0.9;
+
+  /// Font scale factor for wide screens (no scaling)
+  static const double wideScreenFontScale = 1.0;
+
+  /// Gets the font scale factor based on screen width
+  /// Returns 1.0 for wide screens (>= 1024px), 0.9 for smaller screens
+  static double getFontScale(double screenWidth) {
+    return screenWidth >= wideScreenBreakpoint 
+        ? wideScreenFontScale 
+        : smallScreenFontScale;
+  }
+
+  /// Gets the font scale factor from BuildContext using MediaQuery
+  /// Returns 1.0 for wide screens (>= 1024px), 0.9 for smaller screens
+  /// Use this in widgets to get the responsive scale for hardcoded font sizes
+  static double getFontScaleFromContext(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    return getFontScale(screenWidth);
+  }
 
   /// Scales a font size by the font scale factor
+  /// Uses the provided scale, or defaults to small screen scale if not provided
   /// 
   /// Example:
   /// ```dart
-  /// fontSize: AppTypography.scaleFontSize(24) // Returns 21.6
+  /// fontSize: AppTypography.scaleFontSize(24) // Returns 21.6 (with default 0.9 scale)
+  /// fontSize: AppTypography.scaleFontSize(24, scale: 1.0) // Returns 24.0
   /// ```
-  static double scaleFontSize(double size) {
-    return size * fontScale;
+  static double scaleFontSize(double size, {double? scale}) {
+    final effectiveScale = scale ?? smallScreenFontScale;
+    return size * effectiveScale;
   }
 
   /// Material 3 default font sizes (used as fallback when theme doesn't specify)
@@ -39,32 +63,34 @@ class AppTypography {
   };
 
   /// Scales a TextStyle, using default font size if not specified
-  static TextStyle? _scaleTextStyle(TextStyle? style, String styleName) {
+  static TextStyle? _scaleTextStyle(TextStyle? style, String styleName, double scale) {
     if (style == null) return null;
     final baseFontSize = style.fontSize ?? _defaultFontSizes[styleName] ?? 14.0;
-    return style.copyWith(fontSize: scaleFontSize(baseFontSize));
+    return style.copyWith(fontSize: scaleFontSize(baseFontSize, scale: scale));
   }
 
   /// Creates a scaled TextTheme from a base TextTheme
   /// Applies the font scale factor to all text styles in the theme
   /// Uses Material 3 default font sizes as fallback when theme doesn't specify fontSize
-  static TextTheme getScaledTextTheme(TextTheme baseTheme) {
+  /// [scale] - The font scale factor to apply (defaults to small screen scale)
+  static TextTheme getScaledTextTheme(TextTheme baseTheme, {double? scale}) {
+    final effectiveScale = scale ?? smallScreenFontScale;
     return TextTheme(
-      displayLarge: _scaleTextStyle(baseTheme.displayLarge, 'displayLarge'),
-      displayMedium: _scaleTextStyle(baseTheme.displayMedium, 'displayMedium'),
-      displaySmall: _scaleTextStyle(baseTheme.displaySmall, 'displaySmall'),
-      headlineLarge: _scaleTextStyle(baseTheme.headlineLarge, 'headlineLarge'),
-      headlineMedium: _scaleTextStyle(baseTheme.headlineMedium, 'headlineMedium'),
-      headlineSmall: _scaleTextStyle(baseTheme.headlineSmall, 'headlineSmall'),
-      titleLarge: _scaleTextStyle(baseTheme.titleLarge, 'titleLarge'),
-      titleMedium: _scaleTextStyle(baseTheme.titleMedium, 'titleMedium'),
-      titleSmall: _scaleTextStyle(baseTheme.titleSmall, 'titleSmall'),
-      bodyLarge: _scaleTextStyle(baseTheme.bodyLarge, 'bodyLarge'),
-      bodyMedium: _scaleTextStyle(baseTheme.bodyMedium, 'bodyMedium'),
-      bodySmall: _scaleTextStyle(baseTheme.bodySmall, 'bodySmall'),
-      labelLarge: _scaleTextStyle(baseTheme.labelLarge, 'labelLarge'),
-      labelMedium: _scaleTextStyle(baseTheme.labelMedium, 'labelMedium'),
-      labelSmall: _scaleTextStyle(baseTheme.labelSmall, 'labelSmall'),
+      displayLarge: _scaleTextStyle(baseTheme.displayLarge, 'displayLarge', effectiveScale),
+      displayMedium: _scaleTextStyle(baseTheme.displayMedium, 'displayMedium', effectiveScale),
+      displaySmall: _scaleTextStyle(baseTheme.displaySmall, 'displaySmall', effectiveScale),
+      headlineLarge: _scaleTextStyle(baseTheme.headlineLarge, 'headlineLarge', effectiveScale),
+      headlineMedium: _scaleTextStyle(baseTheme.headlineMedium, 'headlineMedium', effectiveScale),
+      headlineSmall: _scaleTextStyle(baseTheme.headlineSmall, 'headlineSmall', effectiveScale),
+      titleLarge: _scaleTextStyle(baseTheme.titleLarge, 'titleLarge', effectiveScale),
+      titleMedium: _scaleTextStyle(baseTheme.titleMedium, 'titleMedium', effectiveScale),
+      titleSmall: _scaleTextStyle(baseTheme.titleSmall, 'titleSmall', effectiveScale),
+      bodyLarge: _scaleTextStyle(baseTheme.bodyLarge, 'bodyLarge', effectiveScale),
+      bodyMedium: _scaleTextStyle(baseTheme.bodyMedium, 'bodyMedium', effectiveScale),
+      bodySmall: _scaleTextStyle(baseTheme.bodySmall, 'bodySmall', effectiveScale),
+      labelLarge: _scaleTextStyle(baseTheme.labelLarge, 'labelLarge', effectiveScale),
+      labelMedium: _scaleTextStyle(baseTheme.labelMedium, 'labelMedium', effectiveScale),
+      labelSmall: _scaleTextStyle(baseTheme.labelSmall, 'labelSmall', effectiveScale),
     );
   }
 }
