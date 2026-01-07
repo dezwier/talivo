@@ -25,12 +25,12 @@ class _InfoDrawerState extends State<InfoDrawer> {
       {
         'title': 'Create',
         'icon': Icons.edit_outlined,
-        'description': 'Create your own flashcards! Simply choose an image and caption. Optionally choose the languages the flashcard should be created for, as well as a topic island it should be part of. Created cards are added to your dictionary and can be used for learning.',
+        'description': 'Create your own flashcards! Choose an image and caption. Choose the languages the flashcard should be created for, and an optional topic island it should be part of.',
       },
       {
         'title': 'Dictionary',
         'icon': Icons.menu_book_outlined,
-        'description': 'Browse and consult your flashcards. Manage, filter, view, export, etcetera. It all happens here.',
+        'description': 'Created cards are added to your dictionary and can be used for learning. Here you can browse, consult, manage, filter or export your flashcards.',
       },
       {
         'title': 'Learn',
@@ -138,42 +138,41 @@ class _InfoDrawerState extends State<InfoDrawer> {
                           width: 1,
                         ),
                       ),
-                      child: Row(
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.5),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Icon(
-                              chapter['icon'] as IconData,
-                              color: Theme.of(context).colorScheme.onPrimaryContainer,
-                              size: 24,
-                            ),
+                          // Icon and title inline
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.5),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Icon(
+                                  chapter['icon'] as IconData,
+                                  color: Theme.of(context).colorScheme.onPrimaryContainer,
+                                  size: 24,
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Text(
+                                chapter['title'] as String,
+                                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: Theme.of(context).colorScheme.onSurface,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  chapter['title'] as String,
-                                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                    color: Theme.of(context).colorScheme.onSurface,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  chapter['description'] as String,
-                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
-                                    height: 1.6,
-                                  ),
-                                ),
-                              ],
+                          const SizedBox(height: 8),
+                          // Description below, left aligned
+                          Text(
+                            chapter['description'] as String,
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+                              height: 1.6,
                             ),
                           ),
                         ],

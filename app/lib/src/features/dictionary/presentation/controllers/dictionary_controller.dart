@@ -221,7 +221,7 @@ class DictionaryController extends ChangeNotifier with BaseFilterStateMixin impl
   
   // Update sort option based on lemmas/phrases selection
   void _updateSortOptionBasedOnLemmasPhrases({bool skipReload = false}) {
-    // If only lemmas is selected, set to alphabetical
+    // Only lemmas selected -> alphabetical
     if (_includeLemmas && !_includePhrases) {
       final firstVisibleLanguage = _visibleLanguageCodes.isNotEmpty 
           ? _visibleLanguageCodes.first 
@@ -233,7 +233,7 @@ class DictionaryController extends ChangeNotifier with BaseFilterStateMixin impl
         setSortOption(SortOption.alphabetical, firstVisibleLanguage: firstVisibleLanguage);
       }
     }
-    // If only phrases is selected, or both are selected, set to recent
+    // Only phrases selected OR both selected -> recent
     else if (_includePhrases) {
       if (skipReload) {
         _sortOption = SortOption.timeCreatedRecentFirst;
@@ -717,6 +717,8 @@ class DictionaryController extends ChangeNotifier with BaseFilterStateMixin impl
   }
 
   void initialize() {
+    // Set initial sort option based on lemmas/phrases selection
+    _updateSortOptionBasedOnLemmasPhrases(skipReload: true);
     // Load concept counts separately (not affected by search)
     _loadConceptCountTotal();
     // Load dictionary
