@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/common_widgets/language_selection_widget.dart';
 import 'package:archipelago/src/features/dictionary/data/flashcard_export_service.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 
 /// Bottom drawer widget for exporting completed concepts as flashcards
 class ExportFlashcardsDrawer extends StatefulWidget {
@@ -783,9 +784,9 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                                 valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                               ),
                             )
-                          : const Text(
+                          : Text(
                               'Export',
-                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                              style: TextStyle(fontSize: AppTypography.scaleFontSize(16), fontWeight: FontWeight.w600),
                             ),
                     ),
                   ),

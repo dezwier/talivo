@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 
 /// Bottom drawer that exposes visibility-related options (language toggles and
 /// card detail switches). Mirrors the look/feel of the filter drawer.
@@ -216,7 +217,7 @@ class _VisibilityOptionsSheetState extends State<VisibilityOptionsSheet> {
                                             child: Text(
                                               'Alphabetical',
                                               style: TextStyle(
-                                                fontSize: 12,
+                                                fontSize: AppTypography.scaleFontSize(12),
                                                 color: currentSortOption == SortOption.alphabetical
                                                     ? Theme.of(context).colorScheme.onPrimaryContainer
                                                     : Theme.of(context).colorScheme.onSurface,
@@ -268,7 +269,7 @@ class _VisibilityOptionsSheetState extends State<VisibilityOptionsSheet> {
                                             child: Text(
                                               'Recent',
                                               style: TextStyle(
-                                                fontSize: 12,
+                                                fontSize: AppTypography.scaleFontSize(12),
                                                 color: currentSortOption == SortOption.timeCreatedRecentFirst
                                                     ? Theme.of(context).colorScheme.onPrimaryContainer
                                                     : Theme.of(context).colorScheme.onSurface,
@@ -320,7 +321,7 @@ class _VisibilityOptionsSheetState extends State<VisibilityOptionsSheet> {
                                             child: Text(
                                               'Random',
                                               style: TextStyle(
-                                                fontSize: 12,
+                                                fontSize: AppTypography.scaleFontSize(12),
                                                 color: currentSortOption == SortOption.random
                                                     ? Theme.of(context).colorScheme.onPrimaryContainer
                                                     : Theme.of(context).colorScheme.onSurface,
@@ -428,7 +429,7 @@ class _LanguageChip extends StatelessWidget {
           children: [
             Text(
               LanguageEmoji.getEmoji(language.code),
-              style: const TextStyle(fontSize: 18),
+              style: TextStyle(fontSize: AppTypography.scaleFontSize(18)),
             ),
             const SizedBox(width: 6),
             Text(

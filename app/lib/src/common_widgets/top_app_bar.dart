@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 
 // Fixed color for top bars - same in light and dark theme
 const Color _topBarTextColor = Colors.white;
@@ -79,9 +80,9 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
               )
             : Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.bold,
-                  fontSize: 24,
+                  fontSize: AppTypography.scaleFontSize(24),
                 ),
               ),
         centerTitle: true,
@@ -146,7 +147,7 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
               style: TextStyle(
                 color: _topBarTextColor,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                fontSize: 14,
+                fontSize: AppTypography.scaleFontSize(14),
               ),
             ),
           ],

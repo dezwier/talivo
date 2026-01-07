@@ -9,6 +9,7 @@ import 'package:archipelago/src/features/shared/providers/languages_provider.dar
 import 'image_selector_widget.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_drawer.dart';
 import 'package:archipelago/src/common_widgets/language_selection_widget.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 import 'drawers/topic_drawer.dart';
 
 class CreateConceptSection extends StatefulWidget {
@@ -288,7 +289,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
             topic.icon != null && topic.icon!.isNotEmpty
                 ? topic.icon!
                 : '📁',
-            style: const TextStyle(fontSize: 24, height: 1.0),
+            style: TextStyle(fontSize: AppTypography.scaleFontSize(24), height: 1.0),
           ),
         ),
       ),
@@ -573,10 +574,10 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                                               valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                                             ),
                                           )
-                                        : const Text(
+                                        : Text(
                                             'Create Concept',
                                             style: TextStyle(
-                                              fontSize: 14,
+                                              fontSize: AppTypography.scaleFontSize(14),
                                               fontWeight: FontWeight.w600,
                                             ),
                                           ),
@@ -609,10 +610,10 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                                           valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                                         ),
                                       )
-                                    : const Text(
+                                    : Text(
                                         'Create Concept',
                                         style: TextStyle(
-                                          fontSize: 16,
+                                          fontSize: AppTypography.scaleFontSize(16),
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),

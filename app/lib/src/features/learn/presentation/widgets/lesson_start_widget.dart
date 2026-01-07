@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_distribution_card.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 
 /// Widget that displays a start screen for the lesson
 class LessonStartWidget extends StatefulWidget {
@@ -163,7 +164,7 @@ class _LessonCountsWidget extends StatelessWidget {
                   ? colorScheme.primary
                   : colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
               fontWeight: isHighlighted ? FontWeight.w600 : FontWeight.w500,
-              fontSize: 13.5,
+              fontSize: AppTypography.scaleFontSize(13.5),
             ),
           ),
         ),
@@ -175,7 +176,7 @@ class _LessonCountsWidget extends StatelessWidget {
                 ? colorScheme.primary
                 : colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
             fontWeight: isHighlighted ? FontWeight.w600 : FontWeight.w500,
-            fontSize: 13.5,
+            fontSize: AppTypography.scaleFontSize(13.5),
           ),
           textAlign: TextAlign.right,
         ),
@@ -430,10 +431,10 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                             Icons.play_arrow,
                             size: 18,
                           ),
-                          label: const Text(
+                          label: Text(
                             'Start Lesson',
                             style: TextStyle(
-                              fontSize: 14,
+                              fontSize: AppTypography.scaleFontSize(14),
                             ),
                           ),
                           style: ElevatedButton.styleFrom(
@@ -466,10 +467,10 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                         Icons.play_arrow,
                         size: 24,
                       ),
-                      label: const Text(
+                      label: Text(
                         'Start Lesson',
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: AppTypography.scaleFontSize(16),
                         ),
                       ),
                       style: ElevatedButton.styleFrom(

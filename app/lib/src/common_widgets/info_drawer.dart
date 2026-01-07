@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 
 class InfoDrawer extends StatefulWidget {
@@ -84,7 +85,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
                         'About Archipelago',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          fontSize: 24,
+                          fontSize: AppTypography.scaleFontSize(24),
                           color: topBarTextColor,
                         ),
                       ),

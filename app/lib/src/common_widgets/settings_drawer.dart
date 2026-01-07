@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/common_widgets/language_button.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 
 class SettingsDrawer extends StatefulWidget {
   final bool isLoggedIn;
@@ -110,7 +111,7 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                         'Settings',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          fontSize: 24,
+                          fontSize: AppTypography.scaleFontSize(24),
                           color: topBarTextColor,
                         ),
                       ),
@@ -343,7 +344,7 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                       Text(
                         'v1.0.0',
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: AppTypography.scaleFontSize(10),
                           color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                           letterSpacing: 0.5,
                         ),

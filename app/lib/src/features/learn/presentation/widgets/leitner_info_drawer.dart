@@ -7,6 +7,7 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'dart:math' as math;
+import 'package:archipelago/src/constants/app_typography.dart';
 
 /// Callback type for when Leitner config is updated
 /// Parameters: (maxBins, algorithm, intervalStartHours, intervalFactor)
@@ -490,7 +491,7 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
               'Delete all data?',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: Theme.of(context).colorScheme.error,
-                fontSize: 12,
+                fontSize: AppTypography.scaleFontSize(12),
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -524,7 +525,7 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
                     child: Text(
                       'Cancel',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: AppTypography.scaleFontSize(12),
                         color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                       ),
                     ),
@@ -586,7 +587,7 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
                     child: Text(
                       'Confirm',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: AppTypography.scaleFontSize(12),
                         color: Theme.of(context).colorScheme.error,
                         fontWeight: FontWeight.w600,
                       ),
@@ -621,7 +622,7 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
               'Delete all data',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
-                fontSize: 12,
+                fontSize: AppTypography.scaleFontSize(12),
               ),
             ),
           ],

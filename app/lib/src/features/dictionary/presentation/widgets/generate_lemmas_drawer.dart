@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/card_generation_progress_widget.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/card_generation_state.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 
 /// Bottom drawer widget for generating lemmas for concepts with missing languages
 class GenerateLemmasDrawer extends StatefulWidget {
@@ -246,9 +247,9 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                                 children: [
                                   const Icon(Icons.auto_awesome),
                                   const SizedBox(width: 8),
-                                  const Text(
+                                  Text(
                                     'Generate Lemmas',
-                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                                    style: TextStyle(fontSize: AppTypography.scaleFontSize(16), fontWeight: FontWeight.w600),
                                   ),
                                 ],
                               ),
@@ -308,9 +309,9 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                                 children: [
                                   const Icon(Icons.image),
                                   const SizedBox(width: 8),
-                                  const Text(
+                                  Text(
                                     'Generate Images',
-                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                                    style: TextStyle(fontSize: AppTypography.scaleFontSize(16), fontWeight: FontWeight.w600),
                                   ),
                                 ],
                               ),
@@ -370,9 +371,9 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                                 children: [
                                   const Icon(Icons.volume_up),
                                   const SizedBox(width: 8),
-                                  const Text(
+                                  Text(
                                     'Generate Audio',
-                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                                    style: TextStyle(fontSize: AppTypography.scaleFontSize(16), fontWeight: FontWeight.w600),
                                   ),
                                 ],
                               ),

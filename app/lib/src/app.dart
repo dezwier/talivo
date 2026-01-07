@@ -10,6 +10,7 @@ import 'common_widgets/top_app_bar.dart';
 import 'common_widgets/settings_drawer.dart';
 import 'common_widgets/info_drawer.dart';
 import 'constants/app_colors.dart';
+import 'constants/app_typography.dart';
 
 class ArchipelagoApp extends StatefulWidget {
   const ArchipelagoApp({super.key});
@@ -60,12 +61,18 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
       theme: ThemeData(
         colorScheme: AppColors.lightColorScheme,
         useMaterial3: true,
+        textTheme: AppTypography.getScaledTextTheme(
+          ThemeData.light(useMaterial3: true).textTheme,
+        ),
       ),
       // Set app icon/logo
       // Note: For actual app icon, update platform-specific files (ios/Runner/Assets.xcassets, android/app/src/main/res, etc.)
       darkTheme: ThemeData(
         colorScheme: AppColors.darkColorScheme,
         useMaterial3: true,
+        textTheme: AppTypography.getScaledTextTheme(
+          ThemeData.dark(useMaterial3: true).textTheme,
+        ),
       ),
       themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
       home: Selector<AuthProvider, bool>(

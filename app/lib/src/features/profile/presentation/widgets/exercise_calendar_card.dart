@@ -5,6 +5,7 @@ import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/profile/presentation/controllers/profile_filter_state.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:intl/intl.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 
 /// Widget displaying a full year calendar heatmap showing exercise time per day.
 class ExerciseCalendarCard extends StatefulWidget {
@@ -434,7 +435,7 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
               child: Text(
                 label,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      fontSize: 8,
+                      fontSize: AppTypography.scaleFontSize(8),
                       color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                     ),
               ),
@@ -535,7 +536,7 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
           child: Text(
             dayNumber.toString(),
             style: TextStyle(
-              fontSize: 7,
+              fontSize: AppTypography.scaleFontSize(7),
               color: textColor,
               fontWeight: minutes > 0 ? FontWeight.w600 : FontWeight.normal,
             ),

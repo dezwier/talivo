@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 
 /// Widget that displays a report card at the end of a lesson
 /// Shows summary statistics and detailed exercise performance
@@ -505,7 +506,7 @@ class _LessonReportCardWidgetState extends State<LessonReportCardWidget> {
             value,
             style: TextStyle(
               color: color,
-              fontSize: 14,
+              fontSize: AppTypography.scaleFontSize(14),
               fontWeight: FontWeight.bold,
             ),
           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'filter_interface.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 
 /// Constants for filter options
 class FilterConstants {
@@ -798,7 +799,7 @@ class _FilterSheetState extends State<FilterSheet> {
             color: isDisabled
                 ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3)
                 : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
-            fontSize: 12,
+            fontSize: AppTypography.scaleFontSize(12),
           ),
         ),
       ),
