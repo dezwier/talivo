@@ -133,6 +133,16 @@ class _LearnScreenState extends State<LearnScreen> {
     await _controller.refreshUser();
     // Refresh Leitner distribution with new config
     await _loadLeitnerDistribution();
+    // Refresh lesson counts and next lesson (due cards count may have changed after SRS recomputation)
+    if (_getCurrentWidgetSettings != null) {
+      final settings = _getCurrentWidgetSettings!();
+      await _controller.refresh(
+        cardsToLearn: settings['cardsToLearn'] as int,
+        cardMode: settings['cardMode'] as String,
+      );
+    } else {
+      await _controller.refresh();
+    }
     // Trigger UI update
     if (mounted) {
       setState(() {});

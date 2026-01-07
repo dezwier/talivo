@@ -442,9 +442,11 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
         _conceptsWithBothLanguagesCount = result['concepts_with_both_languages_count'] as int? ?? 0;
         _conceptsWithoutCardsCount = result['concepts_without_cards_count'] as int? ?? 0;
         
-        // Get due concept IDs from the response (if available) and count them
+        // Get due cards count from the response (total count before limiting by max_n)
+        _dueCardsCount = result['due_cards_count'] as int? ?? 0;
+        
+        // Get due concept IDs from the response (if available) for exercise generation
         final dueConceptIds = result['due_concept_ids'] as List<dynamic>?;
-        _dueCardsCount = dueConceptIds?.length ?? 0;
         
         _errorMessage = null;
         

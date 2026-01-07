@@ -25,10 +25,6 @@ class ApiConfig {
     final token = await TokenStorage.getToken();
     if (token != null && token.isNotEmpty) {
       headers['Authorization'] = 'Bearer $token';
-      // Debug: verify token is being added
-      print('DEBUG: Adding Authorization header with token (length: ${token.length})');
-    } else {
-      print('DEBUG: No token found in TokenStorage');
     }
     return headers;
   }
