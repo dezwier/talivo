@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
@@ -41,6 +42,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   final FocusNode _searchFocusNode = FocusNode();
   final GlobalKey _filterButtonKey = GlobalKey();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  Timer? _scrollDebounceTimer;
   
   // Filter state
   bool _showDescription = true;
@@ -206,6 +208,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
 
   @override
   void dispose() {
+    _scrollDebounceTimer?.cancel();
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
     final languagesProvider = Provider.of<LanguagesProvider>(context, listen: false);
@@ -264,11 +267,17 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >= 
-        _scrollController.position.maxScrollExtent * 0.8) {
-      // Load more when 80% scrolled
-      _controller.loadMoreDictionary();
-    }
+    // Cancel previous timer
+    _scrollDebounceTimer?.cancel();
+    
+    // Debounce scroll events to reduce CPU usage
+    _scrollDebounceTimer = Timer(const Duration(milliseconds: 200), () {
+      if (_scrollController.position.pixels >= 
+          _scrollController.position.maxScrollExtent * 0.8) {
+        // Load more when 80% scrolled
+        _controller.loadMoreDictionary();
+      }
+    });
   }
 
 

@@ -35,6 +35,17 @@
   <script>
     // The value below is injected by flutter build, do not touch.
     var serviceWorkerVersion = null;
+    
+    // Detect mobile devices for renderer selection
+    function isMobileDevice() {
+      return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+             (window.innerWidth <= 768 && 'ontouchstart' in window);
+    }
+    
+    // Use HTML renderer on mobile for better performance, auto on desktop
+    window.flutterConfiguration = {
+      renderer: isMobileDevice() ? "html" : "auto"
+    };
   </script>
   <!-- This script adds the flutter initialization JS code -->
   <script src="flutter.js" defer></script>

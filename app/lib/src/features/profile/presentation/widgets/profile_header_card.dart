@@ -90,6 +90,9 @@ class ProfileHeaderCard extends StatelessWidget {
                                   width: 48,
                                   height: 48,
                                   fit: BoxFit.cover,
+                                  cacheWidth: 96,
+                                  cacheHeight: 96,
+                                  filterQuality: FilterQuality.low,
                                   errorBuilder: (context, error, stackTrace) {
                                     return Icon(
                                       Icons.person,

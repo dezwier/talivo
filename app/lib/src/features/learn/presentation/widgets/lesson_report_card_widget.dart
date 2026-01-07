@@ -587,6 +587,9 @@ class _LessonReportCardWidgetState extends State<LessonReportCardWidget> {
                         width: 50,
                         height: 50,
                         fit: BoxFit.cover,
+                        cacheWidth: 100,
+                        cacheHeight: 100,
+                        filterQuality: FilterQuality.low,
                         errorBuilder: (context, error, stackTrace) {
                           return Container(
                             width: 50,
