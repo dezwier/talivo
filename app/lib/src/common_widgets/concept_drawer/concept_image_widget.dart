@@ -419,6 +419,9 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
                   fit: BoxFit.cover,
                   width: double.infinity,
                   height: double.infinity,
+                  cacheWidth: (size * 2).round(),
+                  cacheHeight: (size * 2).round(),
+                  filterQuality: FilterQuality.low,
                   errorBuilder: (context, error, stackTrace) {
                     return Container(
                       color: Theme.of(context).colorScheme.surfaceContainerHighest,

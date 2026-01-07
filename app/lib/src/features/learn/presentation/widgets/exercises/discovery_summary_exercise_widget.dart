@@ -299,6 +299,9 @@ class _SummaryConceptCardState extends State<_SummaryConceptCard> {
                             widget.imageUrl!,
                             fit: BoxFit.cover,
                             width: double.infinity,
+                            cacheWidth: 400,
+                            cacheHeight: 400,
+                            filterQuality: FilterQuality.low,
                             errorBuilder: (context, error, stackTrace) {
                               return Container(
                                 color: Theme.of(context).colorScheme.surfaceContainerHighest,

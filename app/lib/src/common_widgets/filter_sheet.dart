@@ -242,6 +242,7 @@ class _FilterSheetState extends State<FilterSheet> {
                   runSpacing: 8,
                   children: [
                     _buildFilterChip(
+                      key: const ValueKey('filter_lemmas'),
                       label: 'Lemmas',
                       isSelected: currentIncludeLemmas,
                       onTap: () {
@@ -251,6 +252,7 @@ class _FilterSheetState extends State<FilterSheet> {
                       },
                     ),
                     _buildFilterChip(
+                      key: const ValueKey('filter_phrases'),
                       label: 'Phrases',
                       isSelected: currentIncludePhrases,
                       onTap: () {
@@ -304,6 +306,7 @@ class _FilterSheetState extends State<FilterSheet> {
                   runSpacing: 8,
                   children: [
                     _buildFilterChip(
+                      key: const ValueKey('filter_has_images'),
                       label: 'Image',
                       isSelected: currentHasImages,
                       onTap: () {
@@ -313,6 +316,7 @@ class _FilterSheetState extends State<FilterSheet> {
                       },
                     ),
                     _buildFilterChip(
+                      key: const ValueKey('filter_no_images'),
                       label: 'No Image',
                       isSelected: currentHasNoImages,
                       onTap: () {
@@ -322,6 +326,7 @@ class _FilterSheetState extends State<FilterSheet> {
                       },
                     ),
                     _buildFilterChip(
+                      key: const ValueKey('filter_has_audio'),
                       label: 'Audio',
                       isSelected: currentHasAudio,
                       onTap: () {
@@ -331,6 +336,7 @@ class _FilterSheetState extends State<FilterSheet> {
                       },
                     ),
                     _buildFilterChip(
+                      key: const ValueKey('filter_no_audio'),
                       label: 'No Audio',
                       isSelected: currentHasNoAudio,
                       onTap: () {
@@ -340,6 +346,7 @@ class _FilterSheetState extends State<FilterSheet> {
                       },
                     ),
                     _buildFilterChip(
+                      key: const ValueKey('filter_complete'),
                       label: 'Complete',
                       isSelected: currentIsComplete,
                       onTap: () {
@@ -349,6 +356,7 @@ class _FilterSheetState extends State<FilterSheet> {
                       },
                     ),
                     _buildFilterChip(
+                      key: const ValueKey('filter_incomplete'),
                       label: 'Incomplete',
                       isSelected: currentIsIncomplete,
                       onTap: () {
@@ -444,6 +452,7 @@ class _FilterSheetState extends State<FilterSheet> {
                       ...widget.topics.map((topic) {
                         final isSelected = currentTopicIds.contains(topic.id);
                         return _buildFilterChip(
+                          key: ValueKey('topic_${topic.id}'),
                           label: _capitalizeWords(topic.name),
                           isSelected: isSelected,
                           onTap: () {
@@ -504,6 +513,7 @@ class _FilterSheetState extends State<FilterSheet> {
                     ...FilterConstants.cefrLevels.map((level) {
                       final isSelected = currentLevels.contains(level);
                       return _buildFilterChip(
+                        key: ValueKey('cefr_$level'),
                         label: level,
                         isSelected: isSelected,
                         onTap: () {
@@ -563,6 +573,7 @@ class _FilterSheetState extends State<FilterSheet> {
                     ...FilterConstants.partOfSpeechValues.map((pos) {
                       final isSelected = currentPartOfSpeech.contains(pos);
                       return _buildFilterChip(
+                        key: ValueKey('pos_$pos'),
                         label: pos,
                         isSelected: isSelected,
                         onTap: () {
@@ -634,6 +645,7 @@ class _FilterSheetState extends State<FilterSheet> {
                         ...allBins.map((bin) {
                           final isSelected = currentBins.contains(bin);
                           return _buildFilterChip(
+                            key: ValueKey('bin_$bin'),
                             label: bin.toString(),
                             isSelected: isSelected,
                             onTap: () {
@@ -693,6 +705,7 @@ class _FilterSheetState extends State<FilterSheet> {
                   runSpacing: 8,
                   children: [
                     _buildFilterChip(
+                      key: const ValueKey('filter_status_new'),
                       label: 'New',
                       isSelected: currentStatus.contains('new'),
                       onTap: () {
@@ -708,6 +721,7 @@ class _FilterSheetState extends State<FilterSheet> {
                       },
                     ),
                     _buildFilterChip(
+                      key: const ValueKey('filter_status_due'),
                       label: 'Due',
                       isSelected: currentStatus.contains('due'),
                       onTap: () {
@@ -723,6 +737,7 @@ class _FilterSheetState extends State<FilterSheet> {
                       },
                     ),
                     _buildFilterChip(
+                      key: const ValueKey('filter_status_learned'),
                       label: 'Learned',
                       isSelected: currentStatus.contains('learned'),
                       onTap: () {
@@ -807,6 +822,7 @@ class _FilterSheetState extends State<FilterSheet> {
   }
 
   Widget _buildFilterChip({
+    Key? key,
     required String label,
     required bool isSelected,
     required VoidCallback? onTap,
@@ -817,6 +833,7 @@ class _FilterSheetState extends State<FilterSheet> {
     return GestureDetector(
       onTap: isDisabled ? null : onTap,
       child: Container(
+        key: key,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: isDisabled

@@ -95,6 +95,9 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
                         imageUrl,
                         fit: BoxFit.cover,
                         width: double.infinity,
+                        cacheWidth: 600,
+                        cacheHeight: 600,
+                        filterQuality: FilterQuality.low,
                         errorBuilder: (context, error, stackTrace) {
                           return Container(
                             color: Theme.of(context).colorScheme.surfaceContainerHighest,

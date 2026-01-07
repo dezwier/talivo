@@ -64,6 +64,15 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
 
         return MaterialApp(
           title: 'Archipelago',
+          debugShowCheckedModeBanner: false,
+          builder: (context, child) {
+            // Prevent text scaling issues that can cause performance problems
+            final mediaQuery = MediaQuery.of(context);
+            return MediaQuery(
+              data: mediaQuery.copyWith(textScaler: TextScaler.linear(1.0)),
+              child: child!,
+            );
+          },
           theme: ThemeData(
             colorScheme: AppColors.lightColorScheme,
             useMaterial3: true,
