@@ -269,9 +269,10 @@ def generate_lesson_concepts(
     
     # Initialize final_due_concept_ids to empty list (will be populated if due concepts are found)
     final_due_concept_ids: list = []
+    due_cards_count = 0  # Total count of due cards (before limiting by max_n)
     
-    # Apply prioritization logic for learned cards if max_n is provided and include_with_user_lemma is True
-    if max_n is not None and len(eligible_concept_ids) > max_n and include_with_user_lemma:
+    # Calculate due cards count whenever we're looking for learned cards
+    if include_with_user_lemma and learning_lemmas_with_user_data:
         current_time = datetime.utcnow()
         
         # Get concept IDs with their user_lemma data (next_review_at and leitner_bin)
@@ -296,30 +297,43 @@ def generate_lesson_concepts(
             # If this concept has any due cards, add it with the highest bin
             if max_bin_for_concept is not None:
                 due_concept_ids.append((concept_id, max_bin_for_concept))
+        
         if due_concept_ids:
             # Sort by leitner_bin DESC (higher bins first)
             due_concept_ids.sort(key=lambda x: x[1], reverse=True)
             prioritized_concept_ids = [concept_id for concept_id, _ in due_concept_ids]
             
-            # NEW APPROACH: Use ONLY due cards (up to max_n)
-            # Take up to max_n from prioritized list
-            selected_concept_ids = prioritized_concept_ids[:max_n]
+            # Store total count of due cards before limiting
+            due_cards_count = len(prioritized_concept_ids)
+            
+            # NEW APPROACH: Use ONLY due cards (up to max_n if provided)
+            # Always prioritize due cards when they exist
+            if max_n is not None:
+                # Take up to max_n from prioritized list
+                selected_concept_ids = prioritized_concept_ids[:max_n]
+            else:
+                # No limit, use all due cards
+                selected_concept_ids = prioritized_concept_ids
             
             # All selected concepts are due
             final_due_concept_ids = selected_concept_ids.copy()
             
             eligible_concept_ids = selected_concept_ids
             logger.info(
-                "Selected %s due cards (out of %s available due cards, max %s)",
+                "Selected %s due cards (out of %s available due cards, max_n=%s)",
                 len(selected_concept_ids),
                 len(prioritized_concept_ids),
                 max_n
             )
         else:
-            # No due cards, choose randomly from all learned cards
-            eligible_concept_ids = random.sample(eligible_concept_ids, max_n)
-            final_due_concept_ids = []
-            logger.info("No due cards found, randomly selected %s concepts", len(eligible_concept_ids))
+            # No due cards
+            due_cards_count = 0
+            if max_n is not None and len(eligible_concept_ids) > max_n:
+                # Choose randomly from all learned cards
+                eligible_concept_ids = random.sample(eligible_concept_ids, max_n)
+                logger.info("No due cards found, randomly selected %s concepts", len(eligible_concept_ids))
+            else:
+                logger.info("No due cards found, using all %s eligible concepts", len(eligible_concept_ids))
     elif max_n is not None and len(eligible_concept_ids) > max_n:
         # Randomly select n concepts if max_n is provided (for non-learned cards or when include_with_user_lemma is False)
         eligible_concept_ids = random.sample(eligible_concept_ids, max_n)
@@ -407,6 +421,7 @@ def generate_lesson_concepts(
         filtered_concepts_count=filtered_concepts_count,
         concepts_with_both_languages_count=concepts_with_both_languages_count,
         concepts_without_cards_count=concepts_without_cards_count,
-        due_concept_ids=final_due_concept_ids if final_due_concept_ids else None
+        due_concept_ids=final_due_concept_ids if final_due_concept_ids else None,
+        due_cards_count=due_cards_count
     )
 
