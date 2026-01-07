@@ -56,26 +56,34 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Archipelago',
-      theme: ThemeData(
-        colorScheme: AppColors.lightColorScheme,
-        useMaterial3: true,
-        textTheme: AppTypography.getScaledTextTheme(
-          ThemeData.light(useMaterial3: true).textTheme,
-        ),
-      ),
-      // Set app icon/logo
-      // Note: For actual app icon, update platform-specific files (ios/Runner/Assets.xcassets, android/app/src/main/res, etc.)
-      darkTheme: ThemeData(
-        colorScheme: AppColors.darkColorScheme,
-        useMaterial3: true,
-        textTheme: AppTypography.getScaledTextTheme(
-          ThemeData.dark(useMaterial3: true).textTheme,
-        ),
-      ),
-      themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
-      home: Selector<AuthProvider, bool>(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Get screen width for responsive font scaling
+        final screenWidth = constraints.maxWidth;
+        final fontScale = AppTypography.getFontScale(screenWidth);
+
+        return MaterialApp(
+          title: 'Archipelago',
+          theme: ThemeData(
+            colorScheme: AppColors.lightColorScheme,
+            useMaterial3: true,
+            textTheme: AppTypography.getScaledTextTheme(
+              ThemeData.light(useMaterial3: true).textTheme,
+              scale: fontScale,
+            ),
+          ),
+          // Set app icon/logo
+          // Note: For actual app icon, update platform-specific files (ios/Runner/Assets.xcassets, android/app/src/main/res, etc.)
+          darkTheme: ThemeData(
+            colorScheme: AppColors.darkColorScheme,
+            useMaterial3: true,
+            textTheme: AppTypography.getScaledTextTheme(
+              ThemeData.dark(useMaterial3: true).textTheme,
+              scale: fontScale,
+            ),
+          ),
+          themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
+          home: Selector<AuthProvider, bool>(
         selector: (context, authProvider) => authProvider.isLoggedIn,
         builder: (context, isLoggedIn, _) {
           // Determine title based on current screen
@@ -190,6 +198,8 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
           );
         },
       ),
+        );
+      },
     );
   }
 }
