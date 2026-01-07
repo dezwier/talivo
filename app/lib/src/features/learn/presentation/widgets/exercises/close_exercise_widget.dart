@@ -811,34 +811,6 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
 
   @override
   Widget build(BuildContext context) {
-    // Safeguard: Ensure state is reset if exercise concept changed
-    final currentConceptId = _getConceptId(widget.exercise.concept);
-    if (currentConceptId != _exerciseConceptId) {
-      // Exercise changed, reset state synchronously (without setState during build)
-      _exerciseConceptId = currentConceptId;
-      _initializeWords();
-      _isComplete = false;
-      _hasAnswered = false;
-      _waitingForAudio = false;
-      _hasStartedTracking = false;
-      _hintCount = 0;
-      _hasRedLetters = false;
-      _isEvaluated = false;
-      // Schedule setState for next frame
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          setState(() {});
-          _startTracking();
-        }
-      });
-    } else {
-      // Ensure tracking is started
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          _startTracking();
-        }
-      });
-    }
     
     // Get the exercise concept
     final exerciseConcept = widget.exercise.concept;

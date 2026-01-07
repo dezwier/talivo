@@ -41,6 +41,19 @@ flutter pub get
 flutter run
 ```
 
+**For web development with optimal performance**, use release mode:
+
+```bash
+# Run in release mode (much faster, 5-10x performance improvement)
+flutter run -d chrome --release
+
+# Or build for web
+flutter build web --release
+# Then serve the build/web directory with any static file server
+```
+
+**Note**: Debug mode (default) loads many scripts and is significantly slower. Always use `--release` flag for production builds and performance testing.
+
 ## Database ERD
 
 See [`api/ERD.md`](./api/ERD.md) for the Entity Relationship Diagram (Mermaid format).

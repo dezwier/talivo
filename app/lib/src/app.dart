@@ -68,12 +68,12 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
         useMaterial3: true,
       ),
       themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
-      home: Consumer<AuthProvider>(
-        builder: (context, authProvider, _) {
+      home: Selector<AuthProvider, bool>(
+        selector: (context, authProvider) => authProvider.isLoggedIn,
+        builder: (context, isLoggedIn, _) {
           // Determine title based on current screen
           final List<String> screenTitles = ['Create', 'Dictionary', 'Learn', 'Profile'];
           final currentTitle = screenTitles[_currentIndex];
-          final isLoggedIn = authProvider.isLoggedIn;
           
           // Create bottom navigation bar
           final bottomNav = NavigationBar(
@@ -109,7 +109,9 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
 
           return Builder(
             builder: (context) {
-              final screenWidth = MediaQuery.of(context).size.width;
+              // Cache MediaQuery to avoid multiple calls
+              final mediaQuery = MediaQuery.of(context);
+              final screenWidth = mediaQuery.size.width;
               const breakpoint = 1024.0;
               final isWideScreen = screenWidth >= breakpoint;
               

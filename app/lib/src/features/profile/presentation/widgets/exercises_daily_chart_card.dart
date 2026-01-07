@@ -491,8 +491,9 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                 
                 return SizedBox(
                   height: 200,
-                  child: LineChart(
-                    LineChartData(
+                  child: RepaintBoundary(
+                    child: LineChart(
+                      LineChartData(
                       gridData: FlGridData(
                         show: true,
                         drawVerticalLine: false,
@@ -692,8 +693,9 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                             );
                           });
                         }).toList(),
-                ),
-              ),
+                      ),
+                    ),
+                  ),
                 );
               },
             ),
