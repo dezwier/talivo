@@ -4,6 +4,7 @@ import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart'
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/language_lemma_widget.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 
 class DictionaryItemWidget extends StatelessWidget {
   final PairedDictionaryItem item;
@@ -182,7 +183,7 @@ class DictionaryItemWidget extends StatelessWidget {
         // Language flag emoji
         Text(
           LanguageEmoji.getEmoji(languageCode),
-          style: const TextStyle(fontSize: 20),
+          style: TextStyle(fontSize: AppTypography.scaleFontSize(20)),
         ),
         const SizedBox(width: 8),
         // Placeholder text

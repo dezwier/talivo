@@ -7,6 +7,7 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 import 'slidable_lemma_widget.dart';
 import 'concept_image_widget.dart';
 import 'concept_image_buttons.dart';
@@ -698,7 +699,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
         // Language flag emoji
         Text(
           LanguageEmoji.getEmoji(languageCode),
-          style: const TextStyle(fontSize: 20),
+          style: TextStyle(fontSize: AppTypography.scaleFontSize(20)),
         ),
         const SizedBox(width: 8),
         // Placeholder text

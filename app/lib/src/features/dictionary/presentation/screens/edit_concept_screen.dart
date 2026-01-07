@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/create/presentation/widgets/drawers/topic_drawer.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 
 class EditConceptScreen extends StatefulWidget {
   final PairedDictionaryItem item;
@@ -199,7 +200,7 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                               topic.icon != null && topic.icon!.isNotEmpty
                                   ? topic.icon!
                                   : '📁',
-                              style: const TextStyle(fontSize: 14),
+                              style: TextStyle(fontSize: AppTypography.scaleFontSize(14)),
                             ),
                           ),
                         );

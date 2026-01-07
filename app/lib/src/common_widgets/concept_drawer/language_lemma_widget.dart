@@ -3,6 +3,7 @@ import 'package:archipelago/src/utils/html_entity_decoder.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 
 class LanguageLemmaWidget extends StatefulWidget {
   final DictionaryCard card;
@@ -44,7 +45,7 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
       // Both visible - use titleLarge but make it a tiny bit smaller
       final titleLarge = Theme.of(context).textTheme.titleLarge;
       baseStyle = titleLarge?.copyWith(
-        fontSize: (titleLarge.fontSize ?? 22) * 0.85, // Make it ~8% smaller
+        fontSize: AppTypography.scaleFontSize((titleLarge.fontSize ?? 22) * 0.85), // Make it ~8% smaller, then apply global scale
       );
     } else if (hiddenCount == 1) {
       // One hidden - use titleMedium (bit smaller)
@@ -75,7 +76,7 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
         // Language flag emoji
         Text(
           LanguageEmoji.getEmoji(widget.languageCode),
-          style: const TextStyle(fontSize: 20),
+          style: TextStyle(fontSize: AppTypography.scaleFontSize(20)),
         ),
         const SizedBox(width: 8),
         // Second column: term, tags, description
@@ -133,7 +134,7 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
                                 text: '/${widget.card.ipa}/',
                                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                   fontFamily: 'monospace',
-                                  fontSize: 13,
+                                  fontSize: AppTypography.scaleFontSize(13),
                                   color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                                 ),
                               ),
@@ -202,7 +203,7 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
                         '/${widget.card.ipa}/',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           fontFamily: 'monospace',
-                          fontSize: 13,
+                          fontSize: AppTypography.scaleFontSize(13),
                           color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                         ),
                         softWrap: true,
@@ -285,7 +286,7 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
       child: Text(
         text,
         style: TextStyle(
-          fontSize: 10,
+          fontSize: AppTypography.scaleFontSize(10),
           fontWeight: FontWeight.w500,
           color: textColor,
         ),

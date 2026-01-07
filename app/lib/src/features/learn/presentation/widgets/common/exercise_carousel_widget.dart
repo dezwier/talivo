@@ -3,6 +3,7 @@ import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_widget.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 
 /// Widget that displays a carousel of exercises
 class ExerciseCarouselWidget extends StatefulWidget {
@@ -156,7 +157,7 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
 
     final baseStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
       color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
-      fontSize: 12,
+      fontSize: AppTypography.scaleFontSize(12),
     );
 
     final boldStyle = baseStyle?.copyWith(

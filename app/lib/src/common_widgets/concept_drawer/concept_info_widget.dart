@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 
 class ConceptInfoWidget extends StatelessWidget {
   final PairedDictionaryItem item;
@@ -101,7 +102,7 @@ class ConceptInfoWidget extends StatelessWidget {
                         topic['icon'] != null && (topic['icon'] as String).isNotEmpty
                             ? topic['icon'] as String
                             : '📁',
-                        style: const TextStyle(fontSize: 14),
+                        style: TextStyle(fontSize: AppTypography.scaleFontSize(14)),
                       ),
                     ),
                   );

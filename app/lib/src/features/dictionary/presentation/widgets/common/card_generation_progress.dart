@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/card_generation_state.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 
 class CardGenerationProgressWidget extends StatelessWidget {
   final int? totalConcepts;
@@ -182,7 +183,7 @@ class CardGenerationProgressWidget extends StatelessWidget {
                           final flagEmoji = LanguageEmoji.getEmoji(langCode);
                           return Text(
                             flagEmoji,
-                            style: const TextStyle(fontSize: 20),
+                            style: TextStyle(fontSize: AppTypography.scaleFontSize(20)),
                           );
                         }),
                       ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 
 class DictionaryFilterMenu {
   static List<PopupMenuEntry<void>> buildMenuItems({
@@ -70,7 +71,7 @@ class DictionaryFilterMenu {
                         ),
                         child: Text(
                           LanguageEmoji.getEmoji(language.code),
-                          style: const TextStyle(fontSize: 16),
+                          style: TextStyle(fontSize: AppTypography.scaleFontSize(16)),
                         ),
                       ),
                     );

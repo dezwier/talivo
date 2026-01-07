@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart' show TopicService;
+import 'package:archipelago/src/constants/app_typography.dart';
 
 class TopicDrawer extends StatefulWidget {
   final List<Topic> topics;
@@ -104,9 +105,9 @@ class _TopicDrawerState extends State<TopicDrawer> {
                     children: [
                       Text(
                         'Topic Islands',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          fontSize: 24,
+                          fontSize: AppTypography.scaleFontSize(24),
                           color: Colors.white,
                         ),
                       ),
@@ -182,7 +183,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                                         if (topic.icon != null && topic.icon!.isNotEmpty) ...[
                                           Text(
                                             topic.icon!,
-                                            style: const TextStyle(fontSize: 16),
+                                            style: TextStyle(fontSize: AppTypography.scaleFontSize(16)),
                                           ),
                                           const SizedBox(width: 6),
                                         ],

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'language_lemma_widget.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 
 class SlidableLemmaWidget extends StatelessWidget {
   final DictionaryCard card;
@@ -201,7 +202,7 @@ class SlidableLemmaWidget extends StatelessWidget {
           child: Text(
             value,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  fontSize: 12,
+                  fontSize: AppTypography.scaleFontSize(12),
                   fontWeight: FontWeight.w300,
                   color: Theme.of(context).colorScheme.onSurface,
                 ),
