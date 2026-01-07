@@ -1,0 +1,11 @@
+/// Stub file for non-web platforms
+/// This file is used when dart.library.html is not available
+
+Map<String, dynamic> downloadFileOnWeb(List<int> bytes) {
+  // This should never be called on non-web platforms
+  return {
+    'success': false,
+    'message': 'Web export not available on this platform',
+  };
+}
+
