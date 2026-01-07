@@ -19,6 +19,13 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Archipelago - A language learning app with flashcards">
+  
+  <!-- Viewport meta tag for proper mobile rendering -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  
+  <!-- Performance optimization meta tags -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#000000">
 
   <!-- iOS meta tags & icons -->
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -32,15 +39,56 @@
   <title>Archipelago</title>
   <link rel="manifest" href="manifest.json">
 
+  <!-- CSS optimizations for GPU acceleration and mobile performance -->
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      /* Enable GPU acceleration */
+      transform: translateZ(0);
+      -webkit-transform: translateZ(0);
+      will-change: transform;
+      /* Optimize touch scrolling */
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y;
+    }
+    
+    /* Optimize Flutter canvas for mobile */
+    canvas {
+      transform: translateZ(0);
+      -webkit-transform: translateZ(0);
+      will-change: transform;
+      image-rendering: -webkit-optimize-contrast;
+      image-rendering: crisp-edges;
+    }
+    
+    /* Optimize all Flutter containers */
+    flt-glass-pane,
+    flt-scene-host,
+    flt-view-semantics {
+      transform: translateZ(0);
+      -webkit-transform: translateZ(0);
+      will-change: transform;
+    }
+  </style>
+
   <script>
     // The value below is injected by flutter build, do not touch.
     var serviceWorkerVersion = null;
     
-    // Configure renderer - use auto to let Flutter choose the best renderer
-    // Note: HTML renderer is deprecated in Flutter 3.29+, so we use auto
-    // which will select the best available renderer for the platform
+    // Detect mobile devices for renderer selection
+    function isMobileDevice() {
+      return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+             (window.innerWidth <= 768 && 'ontouchstart' in window);
+    }
+    
+    // Configure renderer - force HTML renderer on mobile for better performance
+    // HTML renderer performs better than CanvasKit on mobile Chrome
     window.flutterConfiguration = {
-      renderer: "auto"
+      renderer: isMobileDevice() ? "html" : "auto"
     };
   </script>
   <!-- This script adds the flutter initialization JS code -->
