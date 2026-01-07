@@ -294,41 +294,6 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
 
   @override
   Widget build(BuildContext context) {
-    // Safeguard: Ensure state is reset if exercise concept changed
-    final currentConceptId = _getConceptId(widget.exercise.concept);
-    if (currentConceptId != _exerciseConceptId) {
-      // Exercise changed, reset state synchronously (without setState during build)
-      _exerciseConceptId = currentConceptId;
-      _initializeConcepts();
-      _audioPlayer.stop();
-      _selectedCardIndex = null;
-      _isCorrect = false;
-      _hasAnswered = false;
-      _hasStartedTracking = false;
-      _hasWrongSelection = false;
-      // Schedule setState for next frame and restore last selection
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _allConcepts.isNotEmpty) {
-          // Use last selected index if valid, otherwise use 0
-          final indexToSelect = _lastSelectedIndex != null && 
-              _lastSelectedIndex! >= 0 && 
-              _lastSelectedIndex! < _allConcepts.length
-              ? _lastSelectedIndex!
-              : 0;
-          setState(() {
-            _selectedCardIndex = indexToSelect;
-          });
-          _startTracking();
-        }
-      });
-    } else {
-      // Ensure tracking is started
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          _startTracking();
-        }
-      });
-    }
     
     // Get the exercise concept (the one we're matching to)
     final exerciseConcept = widget.exercise.concept;

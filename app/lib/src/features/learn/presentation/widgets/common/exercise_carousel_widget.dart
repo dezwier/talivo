@@ -39,6 +39,7 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
   bool _shouldAutoPlay = false;
   int? _lastAutoPlayedIndex;
   final GlobalKey _matchImageAudioKey = GlobalKey();
+  bool _autoPlayCallbackScheduled = false;
 
   @override
   void initState() {
@@ -47,8 +48,10 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
     if (widget.currentIndex == 0) {
       _shouldAutoPlay = true;
       _lastAutoPlayedIndex = 0;
+      _autoPlayCallbackScheduled = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
+          _autoPlayCallbackScheduled = false;
           setState(() {
             _shouldAutoPlay = false;
           });
@@ -65,6 +68,18 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
       if (_lastAutoPlayedIndex != widget.currentIndex) {
         _shouldAutoPlay = true;
         _lastAutoPlayedIndex = widget.currentIndex;
+        // Schedule callback only if not already scheduled
+        if (!_autoPlayCallbackScheduled) {
+          _autoPlayCallbackScheduled = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              _autoPlayCallbackScheduled = false;
+              setState(() {
+                _shouldAutoPlay = false;
+              });
+            }
+          });
+        }
       } else {
         _shouldAutoPlay = false;
       }
@@ -214,15 +229,6 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
   @override
   Widget build(BuildContext context) {
     final shouldAutoPlayThisBuild = _shouldAutoPlay;
-    if (_shouldAutoPlay) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          setState(() {
-            _shouldAutoPlay = false;
-          });
-        }
-      });
-    }
 
     if (widget.exercises.isEmpty) {
       return const Center(
@@ -243,20 +249,22 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
         Column(
           children: [
             // Progress Bar
-            Container(
-              margin: const EdgeInsets.fromLTRB(56.0, 32.0, 56.0, 12.0),
-              height: 4,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(2),
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              ),
-              child: FractionallySizedBox(
-                alignment: Alignment.centerLeft,
-                widthFactor: (widget.currentIndex + 1) / totalExercises,
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(2),
-                    color: Theme.of(context).colorScheme.primary,
+            RepaintBoundary(
+              child: Container(
+                margin: const EdgeInsets.fromLTRB(56.0, 32.0, 56.0, 12.0),
+                height: 4,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(2),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                ),
+                child: FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: (widget.currentIndex + 1) / totalExercises,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(2),
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                   ),
                 ),
               ),
@@ -274,16 +282,18 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
 
             // Exercise Content
             Expanded(
-              child: ExerciseWidget(
-                key: ValueKey('exercise_${currentExercise.id}'),
-                exercise: currentExercise,
-                nativeLanguage: widget.nativeLanguage,
-                learningLanguage: widget.learningLanguage,
-                autoPlay: shouldAutoPlayThisBuild,
-                onComplete: _handleExerciseComplete,
-                matchImageAudioKey: currentExercise.type == ExerciseType.matchImageAudio ? _matchImageAudioKey : null,
-                onExerciseStart: widget.onExerciseStart,
-                onExerciseComplete: widget.onExerciseComplete,
+              child: RepaintBoundary(
+                child: ExerciseWidget(
+                  key: ValueKey('exercise_${currentExercise.id}'),
+                  exercise: currentExercise,
+                  nativeLanguage: widget.nativeLanguage,
+                  learningLanguage: widget.learningLanguage,
+                  autoPlay: shouldAutoPlayThisBuild,
+                  onComplete: _handleExerciseComplete,
+                  matchImageAudioKey: currentExercise.type == ExerciseType.matchImageAudio ? _matchImageAudioKey : null,
+                  onExerciseStart: widget.onExerciseStart,
+                  onExerciseComplete: widget.onExerciseComplete,
+                ),
               ),
             ),
           ],

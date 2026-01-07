@@ -37,6 +37,18 @@ flutter pub get
 flutter run
 ```
 
+**Performance Note**: For web development, always use release mode for optimal performance:
+
+```bash
+# Run in release mode (5-10x faster than debug mode)
+flutter run -d chrome --release
+
+# Or build for production
+flutter build web --release
+```
+
+Debug mode loads many scripts (DDC) and is significantly slower. Production builds use `--release` automatically (see `app/Dockerfile`).
+
 ## Database Migrations
 
 ### Create a Migration

@@ -207,33 +207,6 @@ class _MatchImageInfoExerciseWidgetState extends State<MatchImageInfoExerciseWid
 
   @override
   Widget build(BuildContext context) {
-    // Safeguard: Ensure state is reset if exercise concept changed
-    final currentConceptId = _getConceptId(widget.exercise.concept);
-    if (currentConceptId != _exerciseConceptId) {
-      // Exercise changed, reset state synchronously (without setState during build)
-      _exerciseConceptId = currentConceptId;
-      _initializeConcepts();
-      _selectedCardIndex = null;
-      _isCorrect = false;
-      _hasAnswered = false;
-      _waitingForAudio = false;
-      _hasStartedTracking = false;
-      _hasWrongSelection = false;
-      // Schedule setState for next frame
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          setState(() {});
-          _startTracking();
-        }
-      });
-    } else {
-      // Ensure tracking is started
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          _startTracking();
-        }
-      });
-    }
     
     // Get the exercise concept (the one we're matching to)
     final exerciseConcept = widget.exercise.concept;
