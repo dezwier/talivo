@@ -1,0 +1,590 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
+import 'package:archipelago/src/features/shared/domain/user.dart';
+import 'package:archipelago/src/common_widgets/language_button.dart';
+
+class AccountSettingsSheet extends StatefulWidget {
+  final User currentUser;
+  final bool isDarkMode;
+  final Function(bool) onDarkModeChanged;
+
+  const AccountSettingsSheet({
+    super.key,
+    required this.currentUser,
+    required this.isDarkMode,
+    required this.onDarkModeChanged,
+  });
+
+  @override
+  State<AccountSettingsSheet> createState() => _AccountSettingsSheetState();
+}
+
+class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
+  final _formKey = GlobalKey<FormState>();
+  final _fullNameController = TextEditingController();
+  final _usernameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _currentPasswordController = TextEditingController();
+  final _newPasswordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
+
+  Timer? _usernameCheckTimer;
+  bool _isCheckingUsername = false;
+  bool? _usernameAvailable;
+  String? _usernameError;
+  bool _isSaving = false;
+  String? _saveError;
+
+  String? _selectedNativeLanguage;
+  String? _selectedLearningLanguage;
+
+  @override
+  void initState() {
+    super.initState();
+    _fullNameController.text = widget.currentUser.fullName ?? '';
+    _usernameController.text = widget.currentUser.username;
+    _emailController.text = widget.currentUser.email;
+    _selectedNativeLanguage = widget.currentUser.langNative;
+    _selectedLearningLanguage = widget.currentUser.langLearning;
+
+    _usernameController.addListener(_onUsernameChanged);
+  }
+
+  @override
+  void dispose() {
+    _usernameCheckTimer?.cancel();
+    _fullNameController.dispose();
+    _usernameController.dispose();
+    _emailController.dispose();
+    _currentPasswordController.dispose();
+    _newPasswordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
+  }
+
+  void _onUsernameChanged() {
+    final username = _usernameController.text.trim();
+    
+    // Cancel previous timer
+    _usernameCheckTimer?.cancel();
+    
+    // If username is same as current, mark as available
+    if (username == widget.currentUser.username) {
+      setState(() {
+        _usernameAvailable = true;
+        _usernameError = null;
+        _isCheckingUsername = false;
+      });
+      return;
+    }
+
+    // If username is too short, don't check yet
+    if (username.length < 3) {
+      setState(() {
+        _usernameAvailable = null;
+        _usernameError = null;
+        _isCheckingUsername = false;
+      });
+      return;
+    }
+
+    // Set checking state
+    setState(() {
+      _isCheckingUsername = true;
+      _usernameAvailable = null;
+      _usernameError = null;
+    });
+
+    // Debounce: wait 500ms before checking
+    _usernameCheckTimer = Timer(const Duration(milliseconds: 500), () {
+      _checkUsernameAvailability(username);
+    });
+  }
+
+  Future<void> _checkUsernameAvailability(String username) async {
+    if (username == widget.currentUser.username) {
+      setState(() {
+        _usernameAvailable = true;
+        _isCheckingUsername = false;
+      });
+      return;
+    }
+
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final result = await authProvider.checkUsernameAvailability(username);
+
+    if (mounted) {
+      setState(() {
+        _isCheckingUsername = false;
+        if (result['success'] == true) {
+          _usernameAvailable = result['available'] as bool? ?? false;
+          _usernameError = _usernameAvailable! ? null : 'Username already taken';
+        } else {
+          _usernameAvailable = false;
+          _usernameError = result['message'] as String? ?? 'Error checking username';
+        }
+      });
+    }
+  }
+
+  Future<void> _saveSettings() async {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    // Validate password if new password is provided
+    if (_newPasswordController.text.isNotEmpty) {
+      if (_currentPasswordController.text.isEmpty) {
+        setState(() {
+          _saveError = 'Current password is required to change password';
+        });
+        return;
+      }
+      if (_newPasswordController.text != _confirmPasswordController.text) {
+        setState(() {
+          _saveError = 'New passwords do not match';
+        });
+        return;
+      }
+    }
+
+    // Validate username availability if changed
+    if (_usernameController.text.trim() != widget.currentUser.username) {
+      if (_usernameAvailable != true) {
+        setState(() {
+          _saveError = 'Please wait for username availability check';
+        });
+        return;
+      }
+    }
+
+    setState(() {
+      _isSaving = true;
+      _saveError = null;
+    });
+
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+
+    // Update profile
+    final profileResult = await authProvider.updateUserProfile(
+      fullName: _fullNameController.text.trim().isEmpty 
+          ? null 
+          : _fullNameController.text.trim(),
+      username: _usernameController.text.trim() != widget.currentUser.username
+          ? _usernameController.text.trim()
+          : null,
+      email: _emailController.text.trim() != widget.currentUser.email
+          ? _emailController.text.trim()
+          : null,
+      password: _newPasswordController.text.isNotEmpty
+          ? _newPasswordController.text
+          : null,
+      currentPassword: _newPasswordController.text.isNotEmpty
+          ? _currentPasswordController.text
+          : null,
+    );
+
+    if (profileResult['success'] != true) {
+      setState(() {
+        _isSaving = false;
+        _saveError = profileResult['message'] as String? ?? 'Failed to update profile';
+      });
+      return;
+    }
+
+    // Update languages if changed
+    if (_selectedNativeLanguage != widget.currentUser.langNative ||
+        _selectedLearningLanguage != widget.currentUser.langLearning) {
+      final langResult = await authProvider.updateUserLanguages(
+        _selectedNativeLanguage != widget.currentUser.langNative
+            ? _selectedNativeLanguage
+            : null,
+        _selectedLearningLanguage != widget.currentUser.langLearning
+            ? _selectedLearningLanguage
+            : null,
+      );
+
+      if (langResult['success'] != true) {
+        setState(() {
+          _isSaving = false;
+          _saveError = langResult['message'] as String? ?? 'Failed to update languages';
+        });
+        return;
+      }
+    }
+
+    if (mounted) {
+      setState(() {
+        _isSaving = false;
+      });
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Settings saved successfully'),
+          backgroundColor: Colors.green,
+        ),
+      );
+      
+      Navigator.of(context).pop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.9,
+      ),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Handle bar
+          Container(
+            margin: const EdgeInsets.only(top: 12),
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          // Title
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16.0, 12.0, 8.0, 0.0),
+            child: Row(
+              children: [
+                Text(
+                  'Account Settings',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const Spacer(),
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ],
+            ),
+          ),
+          // Content
+          Flexible(
+            child: Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 16),
+                    // Full Name
+                    TextFormField(
+                      controller: _fullNameController,
+                      decoration: const InputDecoration(
+                        labelText: 'Full Name',
+                        border: OutlineInputBorder(),
+                      ),
+                      textCapitalization: TextCapitalization.words,
+                      maxLength: 200,
+                    ),
+                    const SizedBox(height: 16),
+                    // Username
+                    TextFormField(
+                      controller: _usernameController,
+                      decoration: InputDecoration(
+                        labelText: 'Username',
+                        border: const OutlineInputBorder(),
+                        suffixIcon: _isCheckingUsername
+                            ? const Padding(
+                                padding: EdgeInsets.all(12.0),
+                                child: SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                ),
+                              )
+                            : _usernameAvailable == true
+                                ? const Icon(Icons.check_circle, color: Colors.green)
+                                : _usernameAvailable == false
+                                    ? const Icon(Icons.cancel, color: Colors.red)
+                                    : null,
+                        errorText: _usernameError,
+                      ),
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Username is required';
+                        }
+                        if (value.trim().length < 3) {
+                          return 'Username must be at least 3 characters';
+                        }
+                        if (value.trim().length > 50) {
+                          return 'Username must be at most 50 characters';
+                        }
+                        if (_usernameController.text.trim() != widget.currentUser.username &&
+                            _usernameAvailable != true) {
+                          return 'Username is not available';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    // Email
+                    TextFormField(
+                      controller: _emailController,
+                      decoration: const InputDecoration(
+                        labelText: 'Email',
+                        border: OutlineInputBorder(),
+                      ),
+                      keyboardType: TextInputType.emailAddress,
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Email is required';
+                        }
+                        if (!value.contains('@')) {
+                          return 'Please enter a valid email';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 24),
+                    // Password Section
+                    Text(
+                      'Change Password',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextFormField(
+                      controller: _currentPasswordController,
+                      decoration: const InputDecoration(
+                        labelText: 'Current Password',
+                        border: OutlineInputBorder(),
+                      ),
+                      obscureText: true,
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _newPasswordController,
+                      decoration: const InputDecoration(
+                        labelText: 'New Password',
+                        border: OutlineInputBorder(),
+                      ),
+                      obscureText: true,
+                      validator: (value) {
+                        if (_newPasswordController.text.isNotEmpty && 
+                            (value == null || value.length < 6)) {
+                          return 'Password must be at least 6 characters';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _confirmPasswordController,
+                      decoration: const InputDecoration(
+                        labelText: 'Confirm New Password',
+                        border: OutlineInputBorder(),
+                      ),
+                      obscureText: true,
+                      validator: (value) {
+                        if (_newPasswordController.text.isNotEmpty &&
+                            value != _newPasswordController.text) {
+                          return 'Passwords do not match';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 24),
+                    // Languages
+                    Consumer<LanguagesProvider>(
+                      builder: (context, languagesProvider, _) {
+                        final languages = languagesProvider.languages;
+                        final isLoadingLanguages = languagesProvider.isLoading;
+                        
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Native Language',
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            // Language buttons grid - 2 per row
+                            Column(
+                              children: [
+                                for (int i = 0; i < languages.length; i += 2)
+                                  Padding(
+                                    padding: EdgeInsets.only(
+                                      bottom: i + 2 < languages.length ? 2 : 0,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: LanguageButton(
+                                            language: languages[i],
+                                            isSelected: languages[i].code == _selectedNativeLanguage,
+                                            onPressed: isLoadingLanguages
+                                                ? null
+                                                : () {
+                                                    setState(() {
+                                                      _selectedNativeLanguage = languages[i].code;
+                                                    });
+                                                  },
+                                          ),
+                                        ),
+                                        if (i + 1 < languages.length) ...[
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: LanguageButton(
+                                              language: languages[i + 1],
+                                              isSelected: languages[i + 1].code == _selectedNativeLanguage,
+                                              onPressed: isLoadingLanguages
+                                                  ? null
+                                                  : () {
+                                                      setState(() {
+                                                        _selectedNativeLanguage = languages[i + 1].code;
+                                                      });
+                                                    },
+                                            ),
+                                          ),
+                                        ] else
+                                          const Spacer(),
+                                      ],
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              'Learning Language',
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            // Language buttons grid - 2 per row
+                            Column(
+                              children: [
+                                for (int i = 0; i < languages.length; i += 2)
+                                  Padding(
+                                    padding: EdgeInsets.only(
+                                      bottom: i + 2 < languages.length ? 2 : 0,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: LanguageButton(
+                                            language: languages[i],
+                                            isSelected: languages[i].code == _selectedLearningLanguage,
+                                            onPressed: isLoadingLanguages
+                                                ? null
+                                                : () {
+                                                    setState(() {
+                                                      _selectedLearningLanguage = languages[i].code;
+                                                    });
+                                                  },
+                                          ),
+                                        ),
+                                        if (i + 1 < languages.length) ...[
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: LanguageButton(
+                                              language: languages[i + 1],
+                                              isSelected: languages[i + 1].code == _selectedLearningLanguage,
+                                              onPressed: isLoadingLanguages
+                                                  ? null
+                                                  : () {
+                                                      setState(() {
+                                                        _selectedLearningLanguage = languages[i + 1].code;
+                                                      });
+                                                    },
+                                            ),
+                                          ),
+                                        ] else
+                                          const Spacer(),
+                                      ],
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 24),
+                    // Theme
+                    Row(
+                      children: [
+                        Text(
+                          'Dark Theme',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const Spacer(),
+                        Switch(
+                          value: widget.isDarkMode,
+                          onChanged: widget.onDarkModeChanged,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    // Error message
+                    if (_saveError != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8.0),
+                        child: Text(
+                          _saveError!,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                      ),
+                    // Save/Cancel buttons
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: _isSaving ? null : () => Navigator.of(context).pop(),
+                            child: const Text('Cancel'),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: _isSaving ? null : _saveSettings,
+                            child: _isSaving
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(strokeWidth: 2),
+                                  )
+                                : const Text('Save'),
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: MediaQuery.of(context).padding.bottom + 16),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+

@@ -7,7 +7,6 @@ import 'features/dictionary/presentation/screens/dictionary_screen.dart';
 import 'features/profile/presentation/screens/profile_screen.dart';
 import 'features/shared/providers/auth_provider.dart';
 import 'common_widgets/top_app_bar.dart';
-import 'common_widgets/settings_drawer.dart';
 import 'common_widgets/info_drawer.dart';
 import 'constants/app_colors.dart';
 import 'constants/app_typography.dart';
@@ -21,7 +20,6 @@ class ArchipelagoApp extends StatefulWidget {
 
 class _ArchipelagoAppState extends State<ArchipelagoApp> {
   int _currentIndex = 0;
-  late final List<Widget> _screens;
   bool _isDarkMode = false;
   final GlobalKey<ScaffoldState> _wideScreenScaffoldKey = GlobalKey<ScaffoldState>();
   final GlobalKey<ScaffoldState> _smallScreenScaffoldKey = GlobalKey<ScaffoldState>();
@@ -29,14 +27,20 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
   @override
   void initState() {
     super.initState();
-    // Cache screens so they persist across rebuilds - no callbacks needed
-    _screens = [
+    _loadThemePreference();
+  }
+
+  List<Widget> _buildScreens() {
+    return [
       const GenerateFlashcardsScreen(),
       const DictionaryScreen(),
       const LearnScreen(),
-      const ProfileScreen(key: ValueKey('profile_screen')),
+      ProfileScreen(
+        key: const ValueKey('profile_screen'),
+        isDarkMode: _isDarkMode,
+        onDarkModeChanged: _toggleDarkMode,
+      ),
     ];
-    _loadThemePreference();
   }
 
   Future<void> _loadThemePreference() async {
@@ -154,15 +158,10 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
                     },
                     showNavigation: true,
                     onLogoPressed: () {
-                      _wideScreenScaffoldKey.currentState?.openEndDrawer();
+                      _wideScreenScaffoldKey.currentState?.openDrawer();
                     },
                   ),
-                  drawer: SettingsDrawer(
-                    isLoggedIn: isLoggedIn,
-                    isDarkMode: _isDarkMode,
-                    onDarkModeChanged: _toggleDarkMode,
-                  ),
-                  endDrawer: const InfoDrawer(),
+                  drawer: const InfoDrawer(),
                   body: LayoutBuilder(
                     builder: (context, constraints) {
                       final availableWidth = constraints.maxWidth;
@@ -172,7 +171,7 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
                           width: contentWidth,
                           child: IndexedStack(
                             index: _currentIndex,
-                            children: _screens,
+                            children: _buildScreens(),
                           ),
                         ),
                       );
@@ -187,18 +186,13 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
                     title: currentTitle,
                     showNavigation: false,
                     onLogoPressed: () {
-                      _smallScreenScaffoldKey.currentState?.openEndDrawer();
+                      _smallScreenScaffoldKey.currentState?.openDrawer();
                     },
                   ),
-                  drawer: SettingsDrawer(
-                    isLoggedIn: isLoggedIn,
-                    isDarkMode: _isDarkMode,
-                    onDarkModeChanged: _toggleDarkMode,
-                  ),
-                  endDrawer: const InfoDrawer(),
+                  drawer: const InfoDrawer(),
                   body: IndexedStack(
                     index: _currentIndex,
-                    children: _screens,
+                    children: _buildScreens(),
                   ),
                   bottomNavigationBar: bottomNav,
                 );

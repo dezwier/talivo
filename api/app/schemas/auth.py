@@ -57,6 +57,15 @@ class UpdateDailyGoalRequest(BaseModel):
     daily_goal: int = Field(..., description="Daily training goal in minutes (5, 10, 15, 20, 30, 45, or 60)")
 
 
+class UpdateProfileRequest(BaseModel):
+    """Update user profile request schema."""
+    username: Optional[str] = Field(None, min_length=3, max_length=50, description="Username")
+    email: Optional[EmailStr] = Field(None, description="Email address")
+    current_password: Optional[str] = Field(None, description="Current password (required if password is provided)")
+    password: Optional[str] = Field(None, min_length=6, description="New password (minimum 6 characters)")
+    full_name: Optional[str] = Field(None, max_length=200, description="User's full name")
+
+
 class AuthResponse(BaseModel):
     """Authentication response schema."""
     user: UserResponse

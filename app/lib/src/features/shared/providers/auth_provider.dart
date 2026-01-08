@@ -347,6 +347,75 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Update user profile
+  Future<Map<String, dynamic>> updateUserProfile({
+    String? username,
+    String? email,
+    String? password,
+    String? currentPassword,
+    String? fullName,
+  }) async {
+    if (_currentUser == null) {
+      return {
+        'success': false,
+        'message': 'No user logged in',
+      };
+    }
+
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      final result = await AuthService.updateUserProfile(
+        userId: _currentUser!.id,
+        username: username,
+        email: email,
+        password: password,
+        currentPassword: currentPassword,
+        fullName: fullName,
+      );
+      
+      if (result['success'] == true) {
+        final user = result['user'] as User;
+        _currentUser = user;
+        await _saveUser(user);
+      }
+      
+      _isLoading = false;
+      notifyListeners();
+      return result;
+    } catch (e) {
+      _isLoading = false;
+      notifyListeners();
+      return {
+        'success': false,
+        'message': 'Error updating profile: ${e.toString()}',
+      };
+    }
+  }
+
+  /// Check username availability
+  Future<Map<String, dynamic>> checkUsernameAvailability(String username) async {
+    if (_currentUser == null) {
+      return {
+        'success': false,
+        'available': false,
+        'message': 'No user logged in',
+      };
+    }
+
+    try {
+      final result = await AuthService.checkUsernameAvailability(username);
+      return result;
+    } catch (e) {
+      return {
+        'success': false,
+        'available': false,
+        'message': 'Error checking username: ${e.toString()}',
+      };
+    }
+  }
+
   /// Refresh user data from SharedPreferences
   Future<void> refreshUser() async {
     await _loadSavedUser();
