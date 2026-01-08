@@ -11,11 +11,13 @@ class VisibilityOptionsSheet extends StatefulWidget {
   final Map<String, bool> languageVisibility;
   final bool showDescription;
   final bool showExtraInfo;
+  final bool showConceptInfo; // Controls images, concept info, and action buttons
   final DictionaryController? controller;
   final String? firstVisibleLanguage;
   final ValueChanged<String> onLanguageVisibilityToggled;
   final ValueChanged<bool> onShowDescriptionChanged;
   final ValueChanged<bool> onShowExtraInfoChanged;
+  final ValueChanged<bool> onShowConceptInfoChanged;
 
   const VisibilityOptionsSheet({
     super.key,
@@ -23,11 +25,13 @@ class VisibilityOptionsSheet extends StatefulWidget {
     required this.languageVisibility,
     required this.showDescription,
     required this.showExtraInfo,
+    required this.showConceptInfo,
     required this.controller,
     this.firstVisibleLanguage,
     required this.onLanguageVisibilityToggled,
     required this.onShowDescriptionChanged,
     required this.onShowExtraInfoChanged,
+    required this.onShowConceptInfoChanged,
   });
 
   @override
@@ -38,6 +42,7 @@ class _VisibilityOptionsSheetState extends State<VisibilityOptionsSheet> {
   late Map<String, bool> _localVisibility;
   late bool _localShowDescription;
   late bool _localShowExtraInfo;
+  late bool _localShowConceptInfo;
   SortOption? _pendingSortOption;
 
   @override
@@ -46,6 +51,7 @@ class _VisibilityOptionsSheetState extends State<VisibilityOptionsSheet> {
     _localVisibility = Map<String, bool>.from(widget.languageVisibility);
     _localShowDescription = widget.showDescription;
     _localShowExtraInfo = widget.showExtraInfo;
+    _localShowConceptInfo = widget.showConceptInfo;
     _pendingSortOption = widget.controller?.sortOption;
   }
 
@@ -97,6 +103,13 @@ class _VisibilityOptionsSheetState extends State<VisibilityOptionsSheet> {
       _localShowExtraInfo = value;
     });
     widget.onShowExtraInfoChanged(value);
+  }
+
+  void _toggleConceptInfo(bool value) {
+    setState(() {
+      _localShowConceptInfo = value;
+    });
+    widget.onShowConceptInfoChanged(value);
   }
 
   @override
@@ -373,6 +386,13 @@ class _VisibilityOptionsSheetState extends State<VisibilityOptionsSheet> {
                           .toList(),
                     ),
                   const SizedBox(height: 20),
+                  // Concept info section
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Concept info'),
+                    value: _localShowConceptInfo,
+                    onChanged: _toggleConceptInfo,
+                  ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Extra info'),
@@ -452,11 +472,13 @@ void showVisibilityOptionsSheet({
   required Map<String, bool> languageVisibility,
   required bool showDescription,
   required bool showExtraInfo,
+  required bool showConceptInfo,
   DictionaryController? controller,
   String? firstVisibleLanguage,
   required ValueChanged<String> onLanguageVisibilityToggled,
   required ValueChanged<bool> onShowDescriptionChanged,
   required ValueChanged<bool> onShowExtraInfoChanged,
+  required ValueChanged<bool> onShowConceptInfoChanged,
 }) {
   showModalBottomSheet(
     context: context,
@@ -464,16 +486,18 @@ void showVisibilityOptionsSheet({
     backgroundColor: Colors.transparent,
     isDismissible: true,
     enableDrag: true,
-    builder: (context) => VisibilityOptionsSheet(
+    builder: (sheetContext) => VisibilityOptionsSheet(
       allLanguages: allLanguages,
       languageVisibility: languageVisibility,
       showDescription: showDescription,
       showExtraInfo: showExtraInfo,
+      showConceptInfo: showConceptInfo,
       controller: controller,
       firstVisibleLanguage: firstVisibleLanguage,
       onLanguageVisibilityToggled: onLanguageVisibilityToggled,
       onShowDescriptionChanged: onShowDescriptionChanged,
       onShowExtraInfoChanged: onShowExtraInfoChanged,
+      onShowConceptInfoChanged: onShowConceptInfoChanged,
     ),
   );
 }

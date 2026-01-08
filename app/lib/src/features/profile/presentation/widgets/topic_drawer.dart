@@ -5,9 +5,12 @@ import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_query_service.dart';
+import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
-import 'package:archipelago/src/common_widgets/concept_drawer/concept_drawer.dart';
+import 'package:archipelago/src/features/create/data/flashcard_service.dart';
+import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
+import 'package:archipelago/src/common_widgets/concept_drawer/concept_delete.dart';
 
 class TopicDrawer extends StatefulWidget {
   final Topic topic;
@@ -43,7 +46,11 @@ class _TopicDrawerState extends State<TopicDrawer> {
   final _editIconController = TextEditingController();
   String? _editVisibility;
   bool _isUpdating = false;
+  bool _isDeleting = false;
   Topic? _currentTopic; // Track current topic (may be updated)
+
+  // Track retrieving state per item/language combination
+  final Map<String, bool> _retrievingLemmas = {}; // Key: '${conceptId}_${languageCode}'
 
   @override
   void initState() {
@@ -157,19 +164,134 @@ class _TopicDrawerState extends State<TopicDrawer> {
     }
   }
 
-  void _handleItemTap(PairedDictionaryItem item) {
-    // Open concept drawer - reuse existing functionality
-    showConceptDrawer(
-      context,
-      conceptId: item.conceptId,
-      languageVisibility: _languageVisibility,
-      languagesToShow: _languagesToShow,
-      userId: widget.currentUser.id,
-      onItemUpdated: () {
-        // Refresh the topic drawer when an item is updated
-        _loadDictionaryItems();
-      },
+  Future<void> _handleRegenerateLemma(PairedDictionaryItem item, String languageCode) async {
+    final key = '${item.conceptId}_$languageCode';
+    
+    // Set loading state
+    setState(() {
+      _retrievingLemmas[key] = true;
+    });
+
+    try {
+      // Get concept term, description, and part_of_speech
+      final term = item.conceptTerm ?? item.sourceCard?.translation ?? '';
+      final description = item.conceptDescription;
+      final partOfSpeech = item.partOfSpeech;
+
+      if (term.isEmpty) {
+        if (!mounted) return;
+        setState(() {
+          _retrievingLemmas[key] = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Concept term is missing'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      final result = await FlashcardService.generateLemma(
+        term: term,
+        targetLanguage: languageCode,
+        description: description,
+        partOfSpeech: partOfSpeech,
+        conceptId: item.conceptId,
+      );
+
+      if (!mounted) return;
+
+      // Clear loading state
+      setState(() {
+        _retrievingLemmas[key] = false;
+      });
+
+      if (result['success'] == true) {
+        // Refresh the dictionary items to get updated data
+        await _loadDictionaryItems();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              result['message'] as String? ?? 'Failed to retrieve lemma',
+            ),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      // Clear loading state
+      setState(() {
+        _retrievingLemmas[key] = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error retrieving lemma: ${e.toString()}'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleItemUpdated(PairedDictionaryItem item) async {
+    // Refresh the dictionary items to get updated item
+    await _loadDictionaryItems();
+  }
+
+  Future<void> _handleEdit(PairedDictionaryItem item) async {
+    // Navigate to edit concept screen
+    final result = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (context) => EditConceptScreen(item: item),
+      ),
     );
+
+    if (result == true && mounted) {
+      // Refresh the dictionary items to show updated concept
+      await _loadDictionaryItems();
+    }
+  }
+
+  Future<void> _handleDelete(PairedDictionaryItem item) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => const DeleteDictionaryDialog(),
+    );
+
+    if (confirmed == true && mounted) {
+      // Delete the item by calling the API
+      final result = await DictionaryService.deleteConcept(
+        conceptId: item.conceptId,
+      );
+
+      if (result['success'] == true) {
+        // Refresh the dictionary items
+        await _loadDictionaryItems();
+        
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Translation deleted successfully'),
+            ),
+          );
+        }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                result['message'] as String? ?? 'Failed to delete translation',
+              ),
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+          );
+        }
+      }
+    }
   }
 
   void _handleSettingsTap() {
@@ -260,14 +382,32 @@ class _TopicDrawerState extends State<TopicDrawer> {
           ),
         ),
         actions: [
+          // Delete button
           TextButton(
-            onPressed: _isUpdating ? null : () {
+            onPressed: (_isUpdating || _isDeleting) ? null : () => _handleDeleteTopic(dialogContext),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
+            child: _isDeleting
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                    ),
+                  )
+                : const Text('Delete'),
+          ),
+          // Cancel button
+          TextButton(
+            onPressed: (_isUpdating || _isDeleting) ? null : () {
               Navigator.of(dialogContext).pop();
             },
             child: const Text('Cancel'),
           ),
+          // Save button
           ElevatedButton(
-            onPressed: _isUpdating ? null : () => _handleUpdateTopic(dialogContext),
+            onPressed: (_isUpdating || _isDeleting) ? null : () => _handleUpdateTopic(dialogContext),
             child: _isUpdating
                 ? const SizedBox(
                     height: 20,
@@ -282,6 +422,77 @@ class _TopicDrawerState extends State<TopicDrawer> {
         ],
       ),
     );
+  }
+
+  Future<void> _handleDeleteTopic(BuildContext dialogContext) async {
+    // Confirm deletion
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Topic'),
+        content: const Text('Are you sure you want to delete this topic? This action cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) {
+      return;
+    }
+
+    if (_currentTopic == null) {
+      return;
+    }
+
+    setState(() {
+      _isDeleting = true;
+    });
+
+    final result = await TopicService.deleteTopic(_currentTopic!.id);
+
+    setState(() {
+      _isDeleting = false;
+    });
+
+    if (result['success'] == true) {
+      // Refresh topics provider
+      final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
+      await topicsProvider.refresh();
+      
+      // Close both dialogs and the drawer
+      Navigator.of(dialogContext).pop();
+      if (mounted) {
+        Navigator.of(context).pop();
+      }
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Topic deleted successfully'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } else {
+      final errorMessage = result['error'] as String? ?? 'Failed to delete topic';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(errorMessage),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   Future<void> _handleUpdateTopic(BuildContext dialogContext) async {
@@ -375,116 +586,92 @@ class _TopicDrawerState extends State<TopicDrawer> {
           // Header
           Padding(
             padding: const EdgeInsets.fromLTRB(16.0, 12.0, 8.0, 0.0),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Icon
-                if (_currentTopic!.icon != null)
-                  Text(
-                    _currentTopic!.icon!,
-                    style: const TextStyle(fontSize: 24),
-                  )
-                else
-                  const Icon(Icons.topic, size: 24),
-                const SizedBox(width: 12),
-                // Name and info
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Title with inline public/private icon
-                      Row(
-                        children: [
-                          // Public/Private icon (inline with title)
-                          Icon(
-                            _currentTopic!.visibility == 'public'
-                                ? Icons.public
-                                : Icons.lock_outline,
-                            size: 16,
-                            color: _currentTopic!.visibility == 'public'
-                                ? Colors.green.shade600
-                                : Colors.grey.shade600,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              _toTitleCase(_currentTopic!.name),
-                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                // Icon and title inline with metadata
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    // Topic Icon
+                    Text(
+                      _currentTopic!.icon ?? '📚',
+                      style: const TextStyle(fontSize: 20),
+                    ),
+                    const SizedBox(width: 12),
+                    // Title
+                    Expanded(
+                      child: Text(
+                        _toTitleCase(_currentTopic!.name),
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.bold,
                             ),
-                          ),
-                        ],
                       ),
-                      const SizedBox(height: 4),
-                      // Stats row (cards and likes)
-                      Row(
-                        children: [
-                          // Card count
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Text(
-                                '📚',
-                                style: TextStyle(fontSize: 12),
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                _totalItems.toString(),
-                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      fontSize: 12,
-                                    ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(width: 12),
-                          // Likes
-                          if (_currentTopic!.liked > 0)
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Text(
-                                  '❤️',
-                                  style: TextStyle(fontSize: 12),
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  _currentTopic!.liked.toString(),
-                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                        fontSize: 12,
-                                      ),
-                                ),
-                              ],
-                            ),
-                        ],
-                      ),
-                      // Description
-                      if (_currentTopic!.description != null && _currentTopic!.description!.isNotEmpty) ...[
-                        const SizedBox(height: 8),
+                    ),
+                    // Public/Private icon
+                    Icon(
+                      _currentTopic!.visibility == 'public'
+                          ? Icons.public
+                          : Icons.lock_outline,
+                      size: 14,
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                    ),
+                    const SizedBox(width: 8),
+                    // Card count
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.collections_bookmark,
+                          size: 14,
+                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+                        ),
+                        const SizedBox(width: 4),
                         Text(
-                          _currentTopic!.description!,
+                          _totalItems.toString(),
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                                fontSize: 12,
                               ),
                         ),
                       ],
+                    ),
+                    // Likes
+                    if (_currentTopic!.liked > 0) ...[
+                      const SizedBox(width: 8),
+                      const Text(
+                        '❤️',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        _currentTopic!.liked.toString(),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              fontSize: 12,
+                            ),
+                      ),
                     ],
+                    // Settings icon
+                    const SizedBox(width: 8),
+                    IconButton(
+                      icon: const Icon(Icons.settings, size: 18),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                      onPressed: _handleSettingsTap,
+                      tooltip: 'Topic settings',
+                    ),
+                  ],
+                ),
+                // Description below both (icon and title), aligned to the left
+                if (_currentTopic!.description != null && _currentTopic!.description!.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    _currentTopic!.description!,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                        ),
                   ),
-                ),
-                // Settings button
-                IconButton(
-                  icon: const Icon(Icons.settings),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  onPressed: _handleSettingsTap,
-                  tooltip: 'Topic settings',
-                ),
-                // Close button
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
+                ],
               ],
             ),
           ),
@@ -595,6 +782,12 @@ class _TopicDrawerState extends State<TopicDrawer> {
         }
 
         final item = _items[index];
+        // Build retrieving state map for this item
+        final retrievingMap = <String, bool>{};
+        for (final langCode in _languagesToShow) {
+          final key = '${item.conceptId}_$langCode';
+          retrievingMap[langCode] = _retrievingLemmas[key] ?? false;
+        }
         return DictionaryItemWidget(
           item: item,
           sourceLanguageCode: widget.currentUser.langNative,
@@ -603,8 +796,16 @@ class _TopicDrawerState extends State<TopicDrawer> {
           languagesToShow: _languagesToShow,
           showDescription: true,
           showExtraInfo: true,
+          showImage: true,
+          showConceptInfo: true,
+          showActionButtons: true,
           allItems: _items,
-          onTap: () => _handleItemTap(item),
+          onTap: null, // No longer opening drawer directly
+          onEdit: () => _handleEdit(item),
+          onDelete: () => _handleDelete(item),
+          onRegenerate: (languageCode) => _handleRegenerateLemma(item, languageCode),
+          onItemUpdated: (updatedItem) => _handleItemUpdated(updatedItem),
+          isRetrieving: retrievingMap,
         );
       },
     );

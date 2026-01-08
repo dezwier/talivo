@@ -11,12 +11,15 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/states/
 import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/generate_lemmas_drawer.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/card_generation_state.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/language_visibility_manager.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/sheets/visibility_options_sheet.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
+import 'package:archipelago/src/features/create/data/flashcard_service.dart';
+import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'helpers/dictionary_screen_data_helper.dart';
 import 'helpers/dictionary_screen_export_helper.dart';
 import 'helpers/dictionary_screen_generate_lemma_helper.dart';
@@ -25,8 +28,11 @@ import 'helpers/dictionary_screen_generate_audio_helper.dart';
 import 'helpers/dictionary_screen_handlers_helper.dart';
 
 class DictionaryScreen extends StatefulWidget {
+  final int? topicId; // Optional topic ID to filter by
+
   const DictionaryScreen({
     super.key,
+    this.topicId,
   });
 
   @override
@@ -47,11 +53,15 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   // Filter state
   bool _showDescription = true;
   bool _showExtraInfo = true;
+  bool _showConceptInfo = true; // Controls images, concept info, and action buttons
   List<Language> _allLanguages = [];
   List<Topic> _allTopics = [];
   bool _isLoadingTopics = false;
   bool _isLoadingConcepts = false; // Loading state for the button
   bool _isLoadingExport = false; // Loading state for export
+  
+  // Track retrieving state per item/language combination
+  final Map<String, bool> _retrievingLemmas = {}; // Key: '${conceptId}_${languageCode}'
 
   // Helper instances
   late final DictionaryScreenDataHelper _dataHelper;
@@ -135,14 +145,28 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       getIsLoadingTopics: () => _isLoadingTopics,
       showDescription: _showDescription,
       showExtraInfo: _showExtraInfo,
+      showConceptInfo: _showConceptInfo,
       setShowDescription: (value) => setState(() => _showDescription = value),
       setShowExtraInfo: (value) => setState(() => _showExtraInfo = value),
+      setShowConceptInfo: (value) => setState(() => _showConceptInfo = value),
       context: context,
       mounted: () => mounted,
       setState: () => setState(() {}),
     );
     
     _controller.initialize();
+    
+    // Apply topic filter if topicId is provided
+    if (widget.topicId != null) {
+      // Set topic filter after initialization
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _controller.batchUpdateFilters(
+          topicIds: {widget.topicId!},
+          showLemmasWithoutTopic: false, // Only show items with this topic
+        );
+      });
+    }
+    
     _scrollController.addListener(_onScroll);
     
     // Load initial data from providers
@@ -255,7 +279,115 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   }
   
   void showFilterMenu(BuildContext context) {
-    _handlersHelper.showFilterMenu();
+    // Get the first visible language for alphabetical sorting
+    final firstVisibleLanguage = _languageVisibilityManager.languagesToShow.isNotEmpty 
+        ? _languageVisibilityManager.languagesToShow.first 
+        : null;
+    showVisibilityOptionsSheet(
+      context: context,
+      allLanguages: _allLanguages,
+      languageVisibility: _languageVisibilityManager.languageVisibility,
+      showDescription: _showDescription,
+      showExtraInfo: _showExtraInfo,
+      showConceptInfo: _showConceptInfo,
+      controller: _controller,
+      firstVisibleLanguage: firstVisibleLanguage,
+      onLanguageVisibilityToggled: (languageCode) {
+        setState(() {});
+        _languageVisibilityManager.toggleLanguageVisibility(languageCode);
+        // Update language filter for search (concepts are no longer filtered by visibility)
+        _controller.setLanguageCodes(_languageVisibilityManager.getVisibleLanguageCodes());
+        // Update visible languages - this will refresh dictionary and counts
+        _controller.setVisibleLanguageCodes(_languageVisibilityManager.getVisibleLanguageCodes());
+      },
+      onShowDescriptionChanged: (value) {
+        setState(() => _showDescription = value);
+      },
+      onShowExtraInfoChanged: (value) {
+        setState(() => _showExtraInfo = value);
+      },
+      onShowConceptInfoChanged: (value) {
+        setState(() => _showConceptInfo = value);
+      },
+    );
+  }
+  
+  Future<void> _handleRegenerateLemma(PairedDictionaryItem item, String languageCode) async {
+    final key = '${item.conceptId}_$languageCode';
+    
+    // Set loading state
+    setState(() {
+      _retrievingLemmas[key] = true;
+    });
+
+    try {
+      // Get concept term, description, and part_of_speech
+      final term = item.conceptTerm ?? item.sourceCard?.translation ?? '';
+      final description = item.conceptDescription;
+      final partOfSpeech = item.partOfSpeech;
+
+      if (term.isEmpty) {
+        if (!mounted) return;
+        setState(() {
+          _retrievingLemmas[key] = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Concept term is missing'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      final result = await FlashcardService.generateLemma(
+        term: term,
+        targetLanguage: languageCode,
+        description: description,
+        partOfSpeech: partOfSpeech,
+        conceptId: item.conceptId,
+      );
+
+      if (!mounted) return;
+
+      // Clear loading state
+      setState(() {
+        _retrievingLemmas[key] = false;
+      });
+
+      if (result['success'] == true) {
+        // Refresh the dictionary to get updated data
+        await _controller.refresh();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              result['message'] as String? ?? 'Failed to retrieve lemma',
+            ),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      // Clear loading state
+      setState(() {
+        _retrievingLemmas[key] = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error retrieving lemma: ${e.toString()}'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    }
+  }
+  
+  Future<void> _handleItemUpdated(PairedDictionaryItem item) async {
+    // Refresh the dictionary list to get updated item
+    await _controller.refresh();
   }
   
   void showFilteringMenu(BuildContext context) {
@@ -344,6 +476,12 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                     delegate: SliverChildBuilderDelegate(
                       (context, index) {
                         final item = _controller.filteredItems[index];
+                        // Build retrieving state map for this item
+                        final retrievingMap = <String, bool>{};
+                        for (final langCode in _languageVisibilityManager.languagesToShow) {
+                          final key = '${item.conceptId}_$langCode';
+                          retrievingMap[langCode] = _retrievingLemmas[key] ?? false;
+                        }
                         return DictionaryItemWidget(
                           item: item,
                           sourceLanguageCode: _controller.sourceLanguageCode,
@@ -352,8 +490,16 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                           languagesToShow: _languageVisibilityManager.languagesToShow,
                           showDescription: _showDescription,
                           showExtraInfo: _showExtraInfo,
+                          showImage: _showConceptInfo, // Use showConceptInfo for images
+                          showConceptInfo: _showConceptInfo,
+                          showActionButtons: _showConceptInfo, // Use showConceptInfo for buttons
                           allItems: _controller.filteredItems,
-                          onTap: () => _handlersHelper.handleItemTap(item),
+                          onTap: null, // No longer opening drawer
+                          onEdit: () => _handlersHelper.handleEdit(item),
+                          onDelete: () => _handlersHelper.handleDelete(item),
+                          onRegenerate: (languageCode) => _handleRegenerateLemma(item, languageCode),
+                          onItemUpdated: (updatedItem) => _handleItemUpdated(updatedItem),
+                          isRetrieving: retrievingMap,
                         );
                       },
                       childCount: _controller.filteredItems.length,

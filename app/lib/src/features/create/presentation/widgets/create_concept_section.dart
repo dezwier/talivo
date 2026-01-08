@@ -10,7 +10,6 @@ import 'image_selector_widget.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_drawer.dart';
 import 'package:archipelago/src/common_widgets/language_selection_widget.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
-import 'drawers/topic_drawer.dart';
 
 class CreateConceptSection extends StatefulWidget {
   const CreateConceptSection({
@@ -67,39 +66,6 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   void _onAuthChanged() {
     // Reload topics when auth state changes
     _controller.loadTopics();
-  }
-  
-  void _openTopicDrawer(BuildContext context) {
-    showGeneralDialog(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: 'Create Topic',
-      barrierColor: Colors.black54,
-      transitionDuration: const Duration(milliseconds: 300),
-      pageBuilder: (dialogContext, animation, secondaryAnimation) {
-        return TopicDrawer(
-          topics: _controller.topics,
-          initialSelectedTopics: _controller.selectedTopics,
-          userId: _controller.userId,
-          onTopicsChanged: null, // Don't update selection from drawer - use buttons instead
-          onTopicCreated: () async {
-            await _controller.loadTopics();
-          },
-        );
-      },
-      transitionBuilder: (context, animation, secondaryAnimation, child) {
-        return SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(1.0, 0.0),
-            end: Offset.zero,
-          ).animate(CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeInOut,
-          )),
-          child: child,
-        );
-      },
-    );
   }
 
   @override
@@ -191,14 +157,12 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
 
     final topics = _controller.topics;
     const itemsPerRow = 4;
-    // Total items including the + button
-    final totalItems = topics.length + 1;
-    final int rowCount = (totalItems / itemsPerRow).ceil();
+    final int rowCount = (topics.length / itemsPerRow).ceil();
 
     return Column(
       children: [
         const SizedBox(height: 2),
-        // Topic buttons in grid with + button inline
+        // Topic buttons in grid
         for (int row = 0; row < rowCount; row++)
           Padding(
             padding: EdgeInsets.only(bottom: row < rowCount - 1 ? 8 : 0),
@@ -223,40 +187,12 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   Widget _buildTopicItem(BuildContext context, int row, int col, int itemsPerRow, List<Topic> topics) {
     final index = row * itemsPerRow + col;
     
-    // If this is the last item (after all topics), show the + button
-    if (index == topics.length) {
-      return SizedBox(
-        height: 35,
-        child: OutlinedButton(
-          onPressed: () => _openTopicDrawer(context),
-          style: OutlinedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-            side: BorderSide(
-              color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
-              width: 1,
-            ),
-            backgroundColor: Colors.transparent,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
-          child: Center(
-            child: Icon(
-              Icons.add,
-              size: 20,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-          ),
-        ),
-      );
-    }
-    
     // If this index is beyond the topics list, show empty space
-    if (index > topics.length) {
+    if (index >= topics.length) {
       return const SizedBox.shrink();
     }
     
-    // Otherwise, show the topic button
+    // Show the topic button
     return _buildTopicButton(context, topics[index]);
   }
 

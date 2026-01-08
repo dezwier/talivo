@@ -24,8 +24,10 @@ class DictionaryScreenHandlersHelper {
   final bool Function() _getIsLoadingTopics;
   final bool showDescription;
   final bool showExtraInfo;
+  final bool showConceptInfo;
   final Function(bool) setShowDescription;
   final Function(bool) setShowExtraInfo;
+  final Function(bool) setShowConceptInfo;
   final BuildContext context;
   final bool Function() mounted;
   final VoidCallback setState;
@@ -38,8 +40,10 @@ class DictionaryScreenHandlersHelper {
     required bool Function() getIsLoadingTopics,
     required this.showDescription,
     required this.showExtraInfo,
+    required this.showConceptInfo,
     required this.setShowDescription,
     required this.setShowExtraInfo,
+    required this.setShowConceptInfo,
     required this.context,
     required this.mounted,
     required this.setState,
@@ -142,6 +146,7 @@ class DictionaryScreenHandlersHelper {
       languageVisibility: languageVisibilityManager.languageVisibility,
       showDescription: showDescription,
       showExtraInfo: showExtraInfo,
+      showConceptInfo: showConceptInfo,
       controller: controller,
       firstVisibleLanguage: firstVisibleLanguage,
       onLanguageVisibilityToggled: (languageCode) {
@@ -160,6 +165,10 @@ class DictionaryScreenHandlersHelper {
         setState();
         setShowExtraInfo(value);
       },
+      onShowConceptInfoChanged: (value) {
+        setState();
+        setShowConceptInfo(value);
+      },
     );
   }
 
@@ -174,20 +183,7 @@ class DictionaryScreenHandlersHelper {
     if (result == true && mounted()) {
       // Refresh the dictionary list to show updated concept
       await controller.refresh();
-      
-      // Refresh the detail drawer if it's still open
-      // Find the updated item in the list
-      final updatedItems = controller.filteredItems;
-      final updatedItem = updatedItems.firstWhere(
-        (i) => i.conceptId == item.conceptId,
-        orElse: () => item,
-      );
-      
-      // Close current drawer and reopen with updated item
-      if (mounted()) {
-        Navigator.of(context).pop(); // Close current drawer
-        handleItemTap(updatedItem); // Reopen with updated item
-      }
+      // No need to reopen drawer - item is updated in the list view
     }
   }
 
@@ -201,11 +197,6 @@ class DictionaryScreenHandlersHelper {
       final success = await controller.deleteItem(item);
 
       if (mounted()) {
-        // Close the detail drawer if deletion was successful
-        if (success) {
-          Navigator.of(context).pop();
-        }
-        
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(

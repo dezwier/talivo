@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
-import 'package:archipelago/src/constants/app_typography.dart';
 
 class ConceptInfoWidget extends StatelessWidget {
   final PairedDictionaryItem item;
@@ -13,7 +12,7 @@ class ConceptInfoWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(1),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
         borderRadius: BorderRadius.circular(8),
@@ -37,7 +36,7 @@ class ConceptInfoWidget extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.start,
                   children: [
                     Text(
-                      'Concept: ',
+                      'Concept #${item.conceptId}',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                         fontWeight: FontWeight.w500,
@@ -72,65 +71,7 @@ class ConceptInfoWidget extends StatelessWidget {
             ),
             const SizedBox(height: 6),
           ],
-          // Topic tags
-          if (item.topics.isNotEmpty) ...[
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                Text(
-                  'Topics: ',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                ...item.topics.map((topic) {
-                  return Container(
-                    width: 24,
-                    height: 24,
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      border: Border.all(
-                        color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Center(
-                      child: Text(
-                        topic['icon'] != null && (topic['icon'] as String).isNotEmpty
-                            ? topic['icon'] as String
-                            : '📁',
-                        style: TextStyle(fontSize: AppTypography.scaleFontSize(14)),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ],
-            ),
-            const SizedBox(height: 6),
-          ],
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.start,
-            children: [
-              Text(
-                '#',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              Text(
-                item.conceptId.toString(),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                  fontFamily: 'monospace',
-                ),
-                softWrap: true,
-              ),
-            ],
-          ),
+
         ],
       ),
     );
