@@ -4,12 +4,14 @@ Topics endpoint.
 # pyright: reportAttributeAccessIssue=false
 # pyright: reportCallIssue=false
 # pyright: reportArgumentType=false
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, status, HTTPException
 from sqlmodel import Session, select
 from typing import Optional
 from app.core.database import get_session
 from app.core.security import get_current_user, get_current_user_optional
 from app.models.models import Topic, User
+from app.models.concept_topic import ConceptTopic
+from app.models.user_topic import UserTopic
 from app.schemas.topic import (
     TopicResponse,
     CreateTopicRequest,
@@ -137,4 +139,46 @@ async def update_topic(
     session.refresh(topic)
     
     return TopicResponse.model_validate(topic)
+
+
+@router.delete("/{topic_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_topic(
+    topic_id: int,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session)
+):
+    """Delete a topic by ID. Only the topic creator can delete it."""
+    topic = session.get(Topic, topic_id)
+    if not topic:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Topic not found"
+        )
+    
+    # Verify user owns the topic
+    if topic.created_by_user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Cannot delete another user's topic"
+        )
+    
+    # Delete all ConceptTopic records that reference this topic
+    concept_topics = session.exec(
+        select(ConceptTopic).where(ConceptTopic.topic_id == topic_id)
+    ).all()
+    for concept_topic in concept_topics:
+        session.delete(concept_topic)
+    
+    # Delete all UserTopic records that reference this topic
+    user_topics = session.exec(
+        select(UserTopic).where(UserTopic.topic_id == topic_id)
+    ).all()
+    for user_topic in user_topics:
+        session.delete(user_topic)
+    
+    # Delete the topic itself
+    session.delete(topic)
+    session.commit()
+    
+    return None
 

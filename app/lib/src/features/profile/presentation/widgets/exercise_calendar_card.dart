@@ -14,6 +14,8 @@ class ExerciseCalendarCard extends StatefulWidget {
   final int? maxBins;
   final String? userCreatedAt; // User account creation date (ISO 8601 string)
   final int dailyGoal; // Daily training goal in minutes
+  final int? maxMonthsPerRow; // Optional limit on months per row
+  final double? horizontalMargin; // Horizontal margin for the card
 
   const ExerciseCalendarCard({
     super.key,
@@ -22,6 +24,8 @@ class ExerciseCalendarCard extends StatefulWidget {
     this.maxBins,
     this.userCreatedAt,
     required this.dailyGoal,
+    this.maxMonthsPerRow,
+    this.horizontalMargin,
   });
 
   @override
@@ -181,7 +185,7 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16.0),
+      margin: EdgeInsets.symmetric(horizontal: widget.horizontalMargin ?? 16.0),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
@@ -349,15 +353,23 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
         
         // Determine months per row based on screen width
         int monthsPerRow;
-        if (screenWidth < 768) {
+        if (screenWidth < 400) {
           // Small screens (app): 3 months per row
           monthsPerRow = 3;
-        } else if (screenWidth < 1024) {
+        } else if (screenWidth < 550) {
+          // Medium screens (tablet): 4 months per row
+          monthsPerRow = 4;
+        } else if (screenWidth < 700) {
           // Medium screens: 6 months per row
           monthsPerRow = 6;
         } else {
           // Large screens (1024px and above): 12 months per row
-          monthsPerRow = 12;
+          monthsPerRow = 6;
+        }
+        
+        // Apply maxMonthsPerRow limit if specified
+        if (widget.maxMonthsPerRow != null && monthsPerRow > widget.maxMonthsPerRow!) {
+          monthsPerRow = widget.maxMonthsPerRow!;
         }
         
         // Generate 12 months, arranged in rows

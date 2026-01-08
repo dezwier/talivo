@@ -190,8 +190,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         icon: Icons.person_rounded,
                       ),
                       const SizedBox(height: 16),
-                      if (isWideScreen)
-                        // Wide screen: Summary and day chart side by side with equal height
+                      if (isWideScreen) ...[
+                        // Wide screen: Summary and topic islands side by side
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16.0),
                           child: IntrinsicHeight(
@@ -214,23 +214,57 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 ),
                                 const SizedBox(width: 16),
                                 Expanded(
-                                  child: RepaintBoundary(
-                                    child: ExercisesDailyChartCard(
-                                      key: ValueKey('practice-daily-${_controller.practiceMetricType}-${_controller.isCumulative}'),
-                                      practiceDaily: _controller.practiceDaily,
-                                      languages: _controller.languages,
-                                      initialMetricType: _controller.practiceMetricType,
-                                      onMetricTypeChanged: _controller.setPracticeMetricType,
-                                      isCumulative: _controller.isCumulative,
-                                      onCumulativeChanged: _controller.setCumulative,
-                                      horizontalMargin: 0,
-                                    ),
+                                  child: TopicIslandCard(
+                                    topics: _controller.topics,
+                                    currentUser: currentUser,
+                                    isLoading: _controller.isLoadingTopics,
+                                    horizontalMargin: 0,
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                        )
+                        ),
+                        const SizedBox(height: 16),
+                        // Wide screen: Day chart and calendar side by side (50% each)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: RepaintBoundary(
+                                  child: ExercisesDailyChartCard(
+                                    key: ValueKey('practice-daily-${_controller.practiceMetricType}-${_controller.isCumulative}'),
+                                    practiceDaily: _controller.practiceDaily,
+                                    languages: _controller.languages,
+                                    initialMetricType: _controller.practiceMetricType,
+                                    onMetricTypeChanged: _controller.setPracticeMetricType,
+                                    isCumulative: _controller.isCumulative,
+                                    onCumulativeChanged: _controller.setCumulative,
+                                    horizontalMargin: 0,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: RepaintBoundary(
+                                  child: ExerciseCalendarCard(
+                                    key: ValueKey('calendar-${_controller.practiceDaily?.languageData.length ?? 0}'),
+                                    userId: currentUser.id,
+                                    filterState: _controller.filterState,
+                                    maxBins: currentUser.leitnerMaxBins,
+                                    userCreatedAt: currentUser.createdAt,
+                                    dailyGoal: currentUser.dailyGoal,
+                                    maxMonthsPerRow: 6,
+                                    horizontalMargin: 0,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ]
                       else
                         // Small screen: Summary and day chart stacked
                         Column(
@@ -267,28 +301,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                           ],
                         ),
-                      // Topic island card for wide screen (below header card)
-                      if (isWideScreen) ...[
+                      // Calendar - full width for small screens, responsive months per row
+                      if (!isWideScreen) ...[
                         const SizedBox(height: 16),
-                        TopicIslandCard(
-                          topics: _controller.topics,
-                          currentUser: currentUser,
-                          isLoading: _controller.isLoadingTopics,
-                          horizontalMargin: 16.0,
+                        RepaintBoundary(
+                          child: ExerciseCalendarCard(
+                            key: ValueKey('calendar-${_controller.practiceDaily?.languageData.length ?? 0}'),
+                            userId: currentUser.id,
+                            filterState: _controller.filterState,
+                            maxBins: currentUser.leitnerMaxBins,
+                            userCreatedAt: currentUser.createdAt,
+                            dailyGoal: currentUser.dailyGoal,
+                          ),
                         ),
                       ],
-                      const SizedBox(height: 16),
-                      // Calendar - full width, responsive months per row
-                      RepaintBoundary(
-                        child: ExerciseCalendarCard(
-                          key: ValueKey('calendar-${_controller.practiceDaily?.languageData.length ?? 0}'),
-                          userId: currentUser.id,
-                          filterState: _controller.filterState,
-                          maxBins: currentUser.leitnerMaxBins,
-                          userCreatedAt: currentUser.createdAt,
-                          dailyGoal: currentUser.dailyGoal,
-                        ),
-                      ),
                     ],
                   ),
                 );

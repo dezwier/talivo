@@ -29,7 +29,7 @@ class TopicService {
 
   /// Create a topic or get existing one if it already exists.
   /// Returns a map with 'success' boolean and either 'topic' or 'error' message.
-  static Future<Map<String, dynamic>> createTopic(String name, {required int userId, String? description, String? icon}) async {
+  static Future<Map<String, dynamic>> createTopic(String name, {required int userId, String? description, String? icon, String? visibility}) async {
     final url = Uri.parse('${ApiConfig.apiBaseUrl}/topics');
     
     try {
@@ -38,6 +38,7 @@ class TopicService {
         'user_id': userId,
         if (description != null && description.trim().isNotEmpty) 'description': description.trim(),
         if (icon != null && icon.trim().isNotEmpty) 'icon': icon.trim(),
+        if (visibility != null) 'visibility': visibility,
       };
       
       final headers = await ApiConfig.getAuthHeaders();
@@ -109,6 +110,44 @@ class TopicService {
       } else {
         // Try to parse error message
         String errorMessage = 'Failed to update topic';
+        try {
+          final errorData = jsonDecode(response.body) as Map<String, dynamic>;
+          errorMessage = errorData['detail'] as String? ?? errorMessage;
+        } catch (_) {
+          errorMessage = 'Server returned status ${response.statusCode}';
+        }
+        return {
+          'success': false,
+          'error': errorMessage,
+        };
+      }
+    } catch (e) {
+      return {
+        'success': false,
+        'error': 'Network error: ${e.toString()}',
+      };
+    }
+  }
+
+  /// Delete a topic.
+  /// Returns a map with 'success' boolean and 'error' message if failed.
+  static Future<Map<String, dynamic>> deleteTopic(int topicId) async {
+    final url = Uri.parse('${ApiConfig.apiBaseUrl}/topics/$topicId');
+    
+    try {
+      final headers = await ApiConfig.getAuthHeaders();
+      final response = await http.delete(
+        url,
+        headers: headers,
+      );
+
+      if (response.statusCode == 204 || response.statusCode == 200) {
+        return {
+          'success': true,
+        };
+      } else {
+        // Try to parse error message
+        String errorMessage = 'Failed to delete topic';
         try {
           final errorData = jsonDecode(response.body) as Map<String, dynamic>;
           errorMessage = errorData['detail'] as String? ?? errorMessage;
