@@ -21,7 +21,7 @@ class DictionaryEmptyState extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Generate flashcards to build your dictionary',
+            'Create flashcards to build your dictionary',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
             ),
