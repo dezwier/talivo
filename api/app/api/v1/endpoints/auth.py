@@ -1,10 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile, Query
 from sqlmodel import Session, select
 from sqlalchemy import or_, func
 from app.core.database import get_session
 from app.core.security import create_access_token, get_current_user
 from app.models.models import User, Language
-from app.schemas.auth import LoginRequest, RegisterRequest, AuthResponse, UserResponse, UpdateUserLanguagesRequest, UpdateLeitnerConfigRequest, UpdateDailyGoalRequest
+from app.schemas.auth import LoginRequest, RegisterRequest, AuthResponse, UserResponse, UpdateUserLanguagesRequest, UpdateLeitnerConfigRequest, UpdateDailyGoalRequest, UpdateProfileRequest
 from app.services.user_service import delete_user_data
 from app.services.image_service import process_user_profile_image, save_user_image, delete_user_image_file
 
@@ -410,6 +410,104 @@ async def update_daily_goal(
         ),
         access_token="",  # Token not changed on update
         message="Daily goal updated successfully"
+    )
+
+
+@router.get("/check-username")
+async def check_username(
+    username: str = Query(..., min_length=3, max_length=50, description="Username to check"),
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session)
+):
+    """Check if a username is available (excluding current user's username)."""
+    # If username is the same as current user's username, it's available
+    if username == current_user.username:
+        return {"available": True}
+    
+    # Check if username already exists
+    existing_user = session.exec(select(User).where(User.username == username)).first()
+    return {"available": existing_user is None}
+
+
+@router.patch("/update-profile", response_model=AuthResponse)
+async def update_profile(
+    update_data: UpdateProfileRequest,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session)
+):
+    """Update user's profile information (username, email, password, full_name)."""
+    user = current_user
+    
+    # Validate password update if password is provided
+    if update_data.password is not None:
+        if not update_data.current_password:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Current password is required when updating password"
+            )
+        # Verify current password
+        if not user.verify_password(update_data.current_password):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Current password is incorrect"
+            )
+        # Hash and update password
+        user.password = User.hash_password(update_data.password)
+    
+    # Validate and update username if provided
+    if update_data.username is not None:
+        # Check if username is different from current
+        if update_data.username != user.username:
+            # Check if username already exists
+            existing_user = session.exec(select(User).where(User.username == update_data.username)).first()
+            if existing_user:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Username already exists"
+                )
+            user.username = update_data.username
+    
+    # Validate and update email if provided
+    if update_data.email is not None:
+        # Check if email is different from current
+        if update_data.email.lower() != user.email.lower():
+            # Check if email already exists (case-insensitive)
+            existing_email = session.exec(
+                select(User).where(func.lower(User.email) == update_data.email.lower())
+            ).first()
+            if existing_email:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Email already exists"
+                )
+            user.email = update_data.email
+    
+    # Update full_name if provided
+    if update_data.full_name is not None:
+        user.full_name = update_data.full_name
+    
+    session.add(user)
+    session.commit()
+    session.refresh(user)
+    
+    return AuthResponse(
+        user=UserResponse(
+            id=user.id,
+            username=user.username,
+            email=user.email,
+            lang_native=user.lang_native,
+            lang_learning=user.lang_learning,
+            created_at=user.created_at.isoformat(),
+            full_name=user.full_name,
+            image_url=user.image_url,
+            leitner_max_bins=user.leitner_max_bins,
+            leitner_algorithm=user.leitner_algorithm,
+            leitner_interval_factor=user.leitner_interval_factor,
+            leitner_interval_start=user.leitner_interval_start,
+            daily_goal=user.daily_goal
+        ),
+        access_token="",  # Token not changed on update
+        message="Profile updated successfully"
     )
 
 

@@ -10,10 +10,16 @@ import 'package:archipelago/src/features/profile/presentation/widgets/auth/auth_
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_header_card.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/exercises_daily_chart_card.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/exercise_calendar_card.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/account_settings_sheet.dart';
 
 class ProfileScreen extends StatefulWidget {
+  final bool isDarkMode;
+  final Function(bool) onDarkModeChanged;
+
   const ProfileScreen({
     super.key,
+    required this.isDarkMode,
+    required this.onDarkModeChanged,
   });
 
   @override
@@ -111,6 +117,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  void _showAccountSettings() {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final currentUser = authProvider.currentUser;
+    if (currentUser == null) return;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      isDismissible: true,
+      enableDrag: true,
+      builder: (context) => AccountSettingsSheet(
+        currentUser: currentUser,
+        isDarkMode: widget.isDarkMode,
+        onDarkModeChanged: widget.onDarkModeChanged,
+      ),
+    );
+  }
+
+  Future<void> _handleLogout() async {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    await authProvider.logout();
+  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -176,6 +206,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     isUploadingImage: _controller.isUploadingImage,
                                     onImageTap: _handleImageUpload,
                                     onRetryStats: () => _controller.loadStatistics(),
+                                    onSettingsTap: _showAccountSettings,
+                                    onLogoutTap: _handleLogout,
                                     horizontalMargin: 0,
                                   ),
                                 ),
@@ -211,6 +243,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               isUploadingImage: _controller.isUploadingImage,
                               onImageTap: _handleImageUpload,
                               onRetryStats: () => _controller.loadStatistics(),
+                              onSettingsTap: _showAccountSettings,
+                              onLogoutTap: _handleLogout,
                             ),
                             const SizedBox(height: 16),
                             RepaintBoundary(

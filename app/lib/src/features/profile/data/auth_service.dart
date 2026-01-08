@@ -331,6 +331,98 @@ class AuthService {
     }
   }
 
+  static Future<Map<String, dynamic>> updateUserProfile({
+    int? userId,
+    String? username,
+    String? email,
+    String? password,
+    String? currentPassword,
+    String? fullName,
+  }) async {
+    final url = Uri.parse('${ApiConfig.apiBaseUrl}/auth/update-profile');
+    
+    try {
+      final body = <String, dynamic>{};
+      if (username != null) {
+        body['username'] = username;
+      }
+      if (email != null) {
+        body['email'] = email;
+      }
+      if (password != null) {
+        body['password'] = password;
+      }
+      if (currentPassword != null) {
+        body['current_password'] = currentPassword;
+      }
+      if (fullName != null) {
+        body['full_name'] = fullName;
+      }
+
+      final headers = await ApiConfig.getAuthHeaders();
+      final response = await http.patch(
+        url,
+        headers: headers,
+        body: jsonEncode(body),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        return {
+          'success': true,
+          'user': User.fromJson(data['user'] as Map<String, dynamic>),
+          'message': data['message'] as String,
+        };
+      } else {
+        final error = jsonDecode(response.body) as Map<String, dynamic>;
+        return {
+          'success': false,
+          'message': error['detail'] as String? ?? 'Update failed',
+        };
+      }
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Network error: ${e.toString()}',
+      };
+    }
+  }
+
+  static Future<Map<String, dynamic>> checkUsernameAvailability(String username) async {
+    final url = Uri.parse('${ApiConfig.apiBaseUrl}/auth/check-username').replace(
+      queryParameters: {'username': username},
+    );
+    
+    try {
+      final headers = await ApiConfig.getAuthHeaders();
+      final response = await http.get(
+        url,
+        headers: headers,
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        return {
+          'success': true,
+          'available': data['available'] as bool? ?? false,
+        };
+      } else {
+        final error = jsonDecode(response.body) as Map<String, dynamic>;
+        return {
+          'success': false,
+          'available': false,
+          'message': error['detail'] as String? ?? 'Check failed',
+        };
+      }
+    } catch (e) {
+      return {
+        'success': false,
+        'available': false,
+        'message': 'Network error: ${e.toString()}',
+      };
+    }
+  }
+
   static Future<Map<String, dynamic>> deleteUserData(int userId) async {
     final url = Uri.parse('${ApiConfig.apiBaseUrl}/auth/delete-user-data');
     

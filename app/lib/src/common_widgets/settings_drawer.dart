@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
-import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
-import 'package:archipelago/src/common_widgets/language_button.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 
 class SettingsDrawer extends StatefulWidget {
@@ -23,25 +21,6 @@ class SettingsDrawer extends StatefulWidget {
 }
 
 class _SettingsDrawerState extends State<SettingsDrawer> {
-  Future<void> _updateUserLanguage(String type, String? languageCode, AuthProvider authProvider) async {
-    if (authProvider.currentUser == null) return;
-
-    final result = await authProvider.updateUserLanguages(
-      type == 'native' ? languageCode : null,
-      type == 'learning' ? languageCode : null,
-    );
-
-    if (result['success'] != true) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(result['message'] as String),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
-  }
 
   Future<void> _handleLogout(AuthProvider authProvider) async {
     // Close drawer first to avoid context issues
@@ -67,7 +46,6 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
     final surfaceColor = Theme.of(context).colorScheme.surface;
     
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final currentUser = authProvider.currentUser;
 
     // Responsive drawer width: smaller on big screens, same on mobile
     final screenWidth = MediaQuery.of(context).size.width;
@@ -135,165 +113,6 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                 padding: EdgeInsets.zero,
                 children: [
                   const SizedBox(height: 22),
-                  // Language settings - only show when logged in
-                  if (widget.isLoggedIn && currentUser != null)
-                    Consumer<LanguagesProvider>(
-                      builder: (context, languagesProvider, _) {
-                        final languages = languagesProvider.languages;
-                        final isLoadingLanguages = languagesProvider.isLoading;
-                        return Column(
-                          children: [
-                            const SizedBox(height: 8),
-                            // Native Language
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        'Native Language',
-                                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 12),
-                                  // Language buttons grid - 2 per row
-                                  Column(
-                                    children: [
-                                      for (int i = 0; i < languages.length; i += 2)
-                                        Padding(
-                                          padding: EdgeInsets.only(bottom: i + 2 < languages.length ? 2 : 0),
-                                          child: Row(
-                                            children: [
-                                              Expanded(
-                                                child: LanguageButton(
-                                                  language: languages[i],
-                                                  isSelected: languages[i].code == currentUser.langNative,
-                                                  onPressed: isLoadingLanguages
-                                                      ? null
-                                                      : () {
-                                                          if (languages[i].code != currentUser.langNative) {
-                                                            _updateUserLanguage('native', languages[i].code, authProvider);
-                                                          }
-                                                        },
-                                                ),
-                                              ),
-                                              if (i + 1 < languages.length) ...[
-                                                const SizedBox(width: 8),
-                                                Expanded(
-                                                  child: LanguageButton(
-                                                    language: languages[i + 1],
-                                                    isSelected: languages[i + 1].code == currentUser.langNative,
-                                                    onPressed: isLoadingLanguages
-                                                        ? null
-                                                        : () {
-                                                            if (languages[i + 1].code != currentUser.langNative) {
-                                                              _updateUserLanguage('native', languages[i + 1].code, authProvider);
-                                                            }
-                                                          },
-                                                  ),
-                                                ),
-                                              ] else
-                                                const Spacer(),
-                                            ],
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            // Learning Language
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        'Learning Language',
-                                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 12),
-                                  // Language buttons grid - 2 per row
-                                  Column(
-                                    children: [
-                                      for (int i = 0; i < languages.length; i += 2)
-                                        Padding(
-                                          padding: EdgeInsets.only(bottom: i + 2 < languages.length ? 2 : 0),
-                                          child: Row(
-                                            children: [
-                                              Expanded(
-                                                child: LanguageButton(
-                                                  language: languages[i],
-                                                  isSelected: languages[i].code == currentUser.langLearning,
-                                                  onPressed: isLoadingLanguages
-                                                      ? null
-                                                      : () {
-                                                          _updateUserLanguage('learning', languages[i].code, authProvider);
-                                                        },
-                                                ),
-                                              ),
-                                              if (i + 1 < languages.length) ...[
-                                                const SizedBox(width: 8),
-                                                Expanded(
-                                                  child: LanguageButton(
-                                                    language: languages[i + 1],
-                                                    isSelected: languages[i + 1].code == currentUser.langLearning,
-                                                    onPressed: isLoadingLanguages
-                                                        ? null
-                                                        : () {
-                                                            _updateUserLanguage('learning', languages[i + 1].code, authProvider);
-                                                          },
-                                                  ),
-                                                ),
-                                              ] else
-                                                const Spacer(),
-                                            ],
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-                  const SizedBox(height: 12),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    child: Row(
-                      children: [
-                        const SizedBox(width: 8),
-                        Text(
-                          'Dark theme',
-                          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const Spacer(),
-                        Switch(
-                          value: widget.isDarkMode,
-                          onChanged: widget.onDarkModeChanged,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
                   // Logout button - only show when logged in
                   if (widget.isLoggedIn)
                     Padding(

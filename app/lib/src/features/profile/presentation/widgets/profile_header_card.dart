@@ -13,6 +13,8 @@ class ProfileHeaderCard extends StatelessWidget {
   final bool isUploadingImage;
   final VoidCallback onImageTap;
   final VoidCallback? onRetryStats;
+  final VoidCallback? onSettingsTap;
+  final VoidCallback? onLogoutTap;
   final double? horizontalMargin;
 
   const ProfileHeaderCard({
@@ -24,6 +26,8 @@ class ProfileHeaderCard extends StatelessWidget {
     required this.isUploadingImage,
     required this.onImageTap,
     this.onRetryStats,
+    this.onSettingsTap,
+    this.onLogoutTap,
     this.horizontalMargin,
   });
 
@@ -131,9 +135,36 @@ class ProfileHeaderCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        currentUser.fullName ?? currentUser.username,
-                        style: Theme.of(context).textTheme.headlineSmall,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              currentUser.fullName ?? currentUser.username,
+                              style: Theme.of(context).textTheme.headlineSmall,
+                            ),
+                          ),
+                          if (onSettingsTap != null)
+                            GestureDetector(
+                              onTap: onSettingsTap,
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: 8.0),
+                                child: Icon(
+                                  Icons.settings,
+                                  size: 20,
+                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                                ),
+                              ),
+                            ),
+                          if (onLogoutTap != null)
+                            GestureDetector(
+                              onTap: onLogoutTap,
+                              child: Icon(
+                                Icons.logout,
+                                size: 20,
+                                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                              ),
+                            ),
+                        ],
                       ),
                       const SizedBox(height: 4),
                       Row(

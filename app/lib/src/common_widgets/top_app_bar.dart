@@ -34,13 +34,25 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
         ],
       ),
       child: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.menu),
-          onPressed: () {
-            Scaffold.of(context).openDrawer();
-          },
-          tooltip: 'Menu',
-        ),
+        leading: onLogoPressed != null
+            ? Padding(
+                padding: const EdgeInsets.only(left: 8.0),
+                child: Center(
+                  child: InkWell(
+                    onTap: onLogoPressed,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.all(4.0),
+                      child: Image.asset(
+                        'assets/images/translate_icon.png',
+                        height: 28,
+                        width: 28,
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            : null,
         title: showNavigation
             ? Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -86,25 +98,7 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
                 ),
               ),
         centerTitle: true,
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16.0),
-            child: Center(
-              child: InkWell(
-                onTap: onLogoPressed,
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.all(4.0),
-                  child: Image.asset(
-                    'assets/images/translate_icon.png',
-                    height: 28,
-                    width: 28,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+        actions: const [],
         elevation: 0,
         backgroundColor: Colors.transparent,
         foregroundColor: _topBarTextColor,
