@@ -313,14 +313,41 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
     double maxStackedCount = 1.0;
     
     if (!isEmpty && widget.practiceDaily != null) {
+      // For cumulative mode, pre-process all languages to fill in missing dates
+      // with carried-forward values. This ensures consistent cumulative values.
+      final filledLanguageDateCountMaps = <String, Map<String, int>>{};
+      
+      if (widget.isCumulative) {
+        // Pre-process: fill missing dates with last known cumulative value for each language
+        for (final langData in widget.practiceDaily!.languageData) {
+          final dateCountMap = languageDateCountMaps[langData.languageCode] ?? {};
+          final filledMap = <String, int>{};
+          int lastKnownValue = 0;
+          
+          for (final date in sortedDates) {
+            if (dateCountMap.containsKey(date)) {
+              lastKnownValue = dateCountMap[date]!;
+            }
+            // Always set the value (either from data or carried forward)
+            filledMap[date] = lastKnownValue;
+          }
+          
+          filledLanguageDateCountMaps[langData.languageCode] = filledMap;
+        }
+      }
+      
       for (int i = 0; i < widget.practiceDaily!.languageData.length; i++) {
         final langData = widget.practiceDaily!.languageData[i];
         final actualValues = <int>[];
         
-        // First, collect all actual values for this language
+        // Use filled map for cumulative mode, original map for non-cumulative
+        final dateCountMap = widget.isCumulative
+            ? (filledLanguageDateCountMaps[langData.languageCode] ?? {})
+            : (languageDateCountMaps[langData.languageCode] ?? {});
+        
+        // Collect all actual values for this language
         for (int j = 0; j < sortedDates.length; j++) {
           final date = sortedDates[j];
-          final dateCountMap = languageDateCountMaps[langData.languageCode] ?? {};
           final count = dateCountMap[date] ?? 0;
           actualValues.add(count);
         }
@@ -335,26 +362,35 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
         final segmentSpots = <List<FlSpot>>[];
         
         // Create spots for each segment with stacked values
+        // When cumulative: values are already cumulative per language (from backend),
+        // and we stack them (sum all languages) just like in non-cumulative mode
         for (final segment in segments) {
           final spots = <FlSpot>[];
           for (final j in segment) {
             final date = sortedDates[j];
             
-            // Calculate cumulative value: sum of all previous languages + current language
-            double cumulativeValue = 0.0;
+            // Calculate stacked value: sum of all previous languages + current language
+            // For cumulative mode: this stacks the cumulative values per language
+            // For non-cumulative mode: this stacks the daily values per language
+            double stackedValue = 0.0;
             
             for (int k = 0; k <= i; k++) {
               final prevLangData = widget.practiceDaily!.languageData[k];
-              final prevDateCountMap = languageDateCountMaps[prevLangData.languageCode] ?? {};
+              
+              // Use filled map for cumulative mode, original map for non-cumulative
+              final prevDateCountMap = widget.isCumulative
+                  ? (filledLanguageDateCountMaps[prevLangData.languageCode] ?? {})
+                  : (languageDateCountMaps[prevLangData.languageCode] ?? {});
+              
               final prevCount = prevDateCountMap[date] ?? 0;
-              cumulativeValue += prevCount.toDouble();
+              stackedValue += prevCount.toDouble();
             }
             
-            spots.add(FlSpot(j.toDouble(), cumulativeValue));
+            spots.add(FlSpot(j.toDouble(), stackedValue));
             
             // Update max count for scaling
-            if (cumulativeValue > maxStackedCount) {
-              maxStackedCount = cumulativeValue;
+            if (stackedValue > maxStackedCount) {
+              maxStackedCount = stackedValue;
             }
           }
           segmentSpots.add(spots);
