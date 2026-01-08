@@ -329,7 +329,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
             TextField(
               controller: _iconController,
               decoration: InputDecoration(
-                labelText: 'Icon (optional)',
+                labelText: 'Icon',
                 hintText: 'Enter a single emoji',
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
@@ -502,7 +502,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
               TextField(
                 controller: _editIconController,
                 decoration: InputDecoration(
-                  labelText: 'Icon (optional)',
+                  labelText: 'Icon',
                   hintText: 'Enter a single emoji',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),

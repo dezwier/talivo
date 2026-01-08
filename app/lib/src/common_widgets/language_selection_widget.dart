@@ -94,7 +94,7 @@ class LanguageSelectionWidget extends StatelessWidget {
       child: OutlinedButton(
         onPressed: () => _toggleLanguage(language.code),
         style: OutlinedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
           side: BorderSide(
             color: isSelected
                 ? Theme.of(context).colorScheme.primary
@@ -111,7 +111,7 @@ class LanguageSelectionWidget extends StatelessWidget {
         child: Center(
           child: Text(
             LanguageEmoji.getEmoji(language.code),
-            style: TextStyle(fontSize: AppTypography.scaleFontSize(24), height: 1.0),
+            style: TextStyle(fontSize: AppTypography.scaleFontSize(20), height: 1.0),
           ),
         ),
       ),

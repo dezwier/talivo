@@ -230,7 +230,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         child: OutlinedButton(
           onPressed: () => _openTopicDrawer(context),
           style: OutlinedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
             side: BorderSide(
               color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
               width: 1,
@@ -270,7 +270,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
           _controller.setSelectedTopic(topic);
         },
         style: OutlinedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
           side: BorderSide(
             color: isSelected
                 ? Theme.of(context).colorScheme.primary
@@ -289,7 +289,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
             topic.icon != null && topic.icon!.isNotEmpty
                 ? topic.icon!
                 : '📁',
-            style: TextStyle(fontSize: AppTypography.scaleFontSize(24), height: 1.0),
+            style: TextStyle(fontSize: AppTypography.scaleFontSize(20), height: 1.0),
           ),
         ),
       ),

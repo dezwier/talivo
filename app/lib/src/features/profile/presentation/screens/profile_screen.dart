@@ -11,6 +11,7 @@ import 'package:archipelago/src/features/profile/presentation/widgets/profile_he
 import 'package:archipelago/src/features/profile/presentation/widgets/exercises_daily_chart_card.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/exercise_calendar_card.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/account_settings_sheet.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/topic_island_card.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool isDarkMode;
@@ -247,6 +248,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               onLogoutTap: _handleLogout,
                             ),
                             const SizedBox(height: 16),
+                            TopicIslandCard(
+                              topics: _controller.topics,
+                              currentUser: currentUser,
+                              isLoading: _controller.isLoadingTopics,
+                            ),
+                            const SizedBox(height: 16),
                             RepaintBoundary(
                               child: ExercisesDailyChartCard(
                                 key: ValueKey('practice-daily-${_controller.practiceMetricType}-${_controller.isCumulative}'),
@@ -260,6 +267,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                           ],
                         ),
+                      // Topic island card for wide screen (below header card)
+                      if (isWideScreen) ...[
+                        const SizedBox(height: 16),
+                        TopicIslandCard(
+                          topics: _controller.topics,
+                          currentUser: currentUser,
+                          isLoading: _controller.isLoadingTopics,
+                          horizontalMargin: 16.0,
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       // Calendar - full width, responsive months per row
                       RepaintBoundary(
