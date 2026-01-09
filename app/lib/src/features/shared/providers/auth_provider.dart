@@ -254,7 +254,6 @@ class AuthProvider extends ChangeNotifier {
 
     try {
       final result = await AuthService.uploadUserProfileImage(
-        _currentUser!.id,
         imageFile,
       );
       

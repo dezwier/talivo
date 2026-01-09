@@ -289,8 +289,8 @@ async def update_leitner_config(
 
 @router.post("/upload-profile-image", response_model=AuthResponse)
 async def upload_profile_image(
-    user_id: int,
     file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
 ):
     """
@@ -304,20 +304,14 @@ async def upload_profile_image(
     5. Deletes the old image file if it exists and is different
     
     Args:
-        user_id: The user ID
         file: The image file to upload
+        current_user: The authenticated user (from JWT token)
         session: Database session
         
     Returns:
         Updated user object with new image_url
     """
-    # Find user
-    user = session.get(User, user_id)
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found"
-        )
+    user = current_user
     
     try:
         # Read the file content
