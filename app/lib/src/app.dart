@@ -5,6 +5,7 @@ import 'features/create/presentation/screens/create_screen.dart';
 import 'features/learn/presentation/screens/learn_screen.dart';
 import 'features/dictionary/presentation/screens/dictionary_screen.dart';
 import 'features/profile/presentation/screens/profile_screen.dart';
+import 'features/community/presentation/screens/community_screen.dart';
 import 'features/shared/providers/auth_provider.dart';
 import 'common_widgets/top_app_bar.dart';
 import 'common_widgets/info_drawer.dart';
@@ -40,6 +41,7 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
         isDarkMode: _isDarkMode,
         onDarkModeChanged: _toggleDarkMode,
       ),
+      const CommunityScreen(),
     ];
   }
 
@@ -102,7 +104,7 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
         selector: (context, authProvider) => authProvider.isLoggedIn,
         builder: (context, isLoggedIn, _) {
           // Determine title based on current screen
-          final List<String> screenTitles = ['Create', 'Dictionary', 'Learn', 'Profile'];
+          final List<String> screenTitles = ['Create', 'Dictionary', 'Learn', 'Profile', 'Community'];
           final currentTitle = screenTitles[_currentIndex];
           
           // Create bottom navigation bar
@@ -133,6 +135,11 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
                 icon: Icon(Icons.person_outline),
                 selectedIcon: Icon(Icons.person),
                 label: 'Profile',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.people_outline),
+                selectedIcon: Icon(Icons.people),
+                label: 'Community',
               ),
             ],
           );

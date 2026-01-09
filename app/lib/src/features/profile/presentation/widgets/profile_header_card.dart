@@ -16,6 +16,9 @@ class ProfileHeaderCard extends StatelessWidget {
   final VoidCallback? onSettingsTap;
   final VoidCallback? onLogoutTap;
   final double? horizontalMargin;
+  final bool showSettingsButton;
+  final bool showLogoutButton;
+  final bool isReadOnly;
 
   const ProfileHeaderCard({
     super.key,
@@ -29,6 +32,9 @@ class ProfileHeaderCard extends StatelessWidget {
     this.onSettingsTap,
     this.onLogoutTap,
     this.horizontalMargin,
+    this.showSettingsButton = true,
+    this.showLogoutButton = true,
+    this.isReadOnly = false,
   });
 
   /// Get the full image URL from a relative path
@@ -69,7 +75,7 @@ class ProfileHeaderCard extends StatelessWidget {
             Row(
               children: [
                 GestureDetector(
-                  onTap: isUploadingImage ? null : onImageTap,
+                  onTap: (isReadOnly || isUploadingImage) ? null : onImageTap,
                   child: Container(
                     width: 48,
                     height: 48,
@@ -143,7 +149,7 @@ class ProfileHeaderCard extends StatelessWidget {
                               style: Theme.of(context).textTheme.headlineSmall,
                             ),
                           ),
-                          if (onSettingsTap != null)
+                          if (showSettingsButton && onSettingsTap != null)
                             GestureDetector(
                               onTap: onSettingsTap,
                               child: Padding(
@@ -155,7 +161,7 @@ class ProfileHeaderCard extends StatelessWidget {
                                 ),
                               ),
                             ),
-                          if (onLogoutTap != null)
+                          if (showLogoutButton && onLogoutTap != null)
                             GestureDetector(
                               onTap: onLogoutTap,
                               child: Icon(

@@ -16,6 +16,7 @@ class ExerciseCalendarCard extends StatefulWidget {
   final int dailyGoal; // Daily training goal in minutes
   final int? maxMonthsPerRow; // Optional limit on months per row
   final double? horizontalMargin; // Horizontal margin for the card
+  final bool usePublicEndpoint; // Whether to use public endpoint (for viewing other users' data)
 
   const ExerciseCalendarCard({
     super.key,
@@ -26,6 +27,7 @@ class ExerciseCalendarCard extends StatefulWidget {
     required this.dailyGoal,
     this.maxMonthsPerRow,
     this.horizontalMargin,
+    this.usePublicEndpoint = false, // Default to false (use authenticated endpoint)
   });
 
   @override
@@ -65,10 +67,11 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
   @override
   void didUpdateWidget(ExerciseCalendarCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Reload if filter state, user ID, or daily goal changed
+    // Reload if filter state, user ID, daily goal, or public endpoint flag changed
     if (oldWidget.userId != widget.userId ||
         oldWidget.filterState != widget.filterState ||
-        oldWidget.dailyGoal != widget.dailyGoal) {
+        oldWidget.dailyGoal != widget.dailyGoal ||
+        oldWidget.usePublicEndpoint != widget.usePublicEndpoint) {
       _loadCalendarData();
     }
   }
@@ -94,6 +97,7 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
       
       final practiceDailyResult = await StatisticsService.getPracticeDaily(
         userId: widget.userId,
+        usePublicEndpoint: widget.usePublicEndpoint, // Use public endpoint if viewing other user's data
         metricType: 'time',
         includeLemmas: filterState.includeLemmas,
         includePhrases: filterState.includePhrases,

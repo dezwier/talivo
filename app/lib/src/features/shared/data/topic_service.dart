@@ -166,5 +166,122 @@ class TopicService {
       };
     }
   }
+
+  /// Like or unlike a topic (toggle action).
+  /// Returns a map with 'success' boolean and either 'topic' or 'error' message.
+  static Future<Map<String, dynamic>> likeTopic(int topicId) async {
+    final url = Uri.parse('${ApiConfig.apiBaseUrl}/topics/$topicId/like');
+    
+    try {
+      final headers = await ApiConfig.getAuthHeaders();
+      final response = await http.post(
+        url,
+        headers: headers,
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        return {
+          'success': true,
+          'topic': Topic.fromJson(data),
+        };
+      } else {
+        String errorMessage = 'Failed to like topic';
+        try {
+          final errorData = jsonDecode(response.body) as Map<String, dynamic>;
+          errorMessage = errorData['detail'] as String? ?? errorMessage;
+        } catch (_) {
+          errorMessage = 'Server returned status ${response.statusCode}';
+        }
+        return {
+          'success': false,
+          'error': errorMessage,
+        };
+      }
+    } catch (e) {
+      return {
+        'success': false,
+        'error': 'Network error: ${e.toString()}',
+      };
+    }
+  }
+
+  /// Subscribe or unsubscribe to a topic (toggle action).
+  /// Returns a map with 'success' boolean and either 'topic' or 'error' message.
+  static Future<Map<String, dynamic>> subscribeTopic(int topicId) async {
+    final url = Uri.parse('${ApiConfig.apiBaseUrl}/topics/$topicId/subscribe');
+    
+    try {
+      final headers = await ApiConfig.getAuthHeaders();
+      final response = await http.post(
+        url,
+        headers: headers,
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        return {
+          'success': true,
+          'topic': Topic.fromJson(data),
+        };
+      } else {
+        String errorMessage = 'Failed to subscribe to topic';
+        try {
+          final errorData = jsonDecode(response.body) as Map<String, dynamic>;
+          errorMessage = errorData['detail'] as String? ?? errorMessage;
+        } catch (_) {
+          errorMessage = 'Server returned status ${response.statusCode}';
+        }
+        return {
+          'success': false,
+          'error': errorMessage,
+        };
+      }
+    } catch (e) {
+      return {
+        'success': false,
+        'error': 'Network error: ${e.toString()}',
+      };
+    }
+  }
+
+  /// Share a topic (one-way action).
+  /// Returns a map with 'success' boolean and either 'topic' or 'error' message.
+  static Future<Map<String, dynamic>> shareTopic(int topicId) async {
+    final url = Uri.parse('${ApiConfig.apiBaseUrl}/topics/$topicId/share');
+    
+    try {
+      final headers = await ApiConfig.getAuthHeaders();
+      final response = await http.post(
+        url,
+        headers: headers,
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        return {
+          'success': true,
+          'topic': Topic.fromJson(data),
+        };
+      } else {
+        String errorMessage = 'Failed to share topic';
+        try {
+          final errorData = jsonDecode(response.body) as Map<String, dynamic>;
+          errorMessage = errorData['detail'] as String? ?? errorMessage;
+        } catch (_) {
+          errorMessage = 'Server returned status ${response.statusCode}';
+        }
+        return {
+          'success': false,
+          'error': errorMessage,
+        };
+      }
+    } catch (e) {
+      return {
+        'success': false,
+        'error': 'Network error: ${e.toString()}',
+      };
+    }
+  }
 }
 
