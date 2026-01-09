@@ -13,6 +13,9 @@ class TopicIslandCard extends StatefulWidget {
   final User currentUser;
   final bool isLoading;
   final double? horizontalMargin;
+  final bool showCreateButton;
+  final bool showOnlyPublicTopics;
+  final bool isReadOnly;
 
   const TopicIslandCard({
     super.key,
@@ -20,6 +23,9 @@ class TopicIslandCard extends StatefulWidget {
     required this.currentUser,
     this.isLoading = false,
     this.horizontalMargin,
+    this.showCreateButton = true,
+    this.showOnlyPublicTopics = false,
+    this.isReadOnly = false,
   });
 
   @override
@@ -46,9 +52,15 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
     }
   }
 
-  /// Filter topics to show only user's topics
+  /// Filter topics based on widget configuration
   List<Topic> _getUserTopics() {
-    return widget.topics.where((topic) => topic.createdByUserId == widget.currentUser.id).toList();
+    if (widget.showOnlyPublicTopics) {
+      // Show only public topics
+      return widget.topics.where((topic) => topic.visibility == 'public').toList();
+    } else {
+      // Show only user's topics (default behavior)
+      return widget.topics.where((topic) => topic.createdByUserId == widget.currentUser.id).toList();
+    }
   }
 
   /// Sort topics by likes (desc), then card count (desc)
@@ -56,7 +68,7 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
     final sorted = List<Topic>.from(topics);
     sorted.sort((a, b) {
       // First sort by likes (descending)
-      final likesComparison = b.liked.compareTo(a.liked);
+      final likesComparison = b.likedCount.compareTo(a.likedCount);
       if (likesComparison != 0) return likesComparison;
       
       // Then sort by card count (descending)
@@ -436,11 +448,12 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
                       ),
                   ],
                 ),
-                TextButton.icon(
-                  onPressed: () => _openCreateTopicDialog(context),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Create'),
-                ),
+                if (widget.showCreateButton && !widget.isReadOnly)
+                  TextButton.icon(
+                    onPressed: () => _openCreateTopicDialog(context),
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Create'),
+                  ),
               ],
             ),
           ],
@@ -549,7 +562,7 @@ class _TopicCard extends StatelessWidget {
                       ],
                     ),
                   // Likes
-                  if (topic.liked > 0) ...[
+                  if (topic.likedCount > 0) ...[
                     const SizedBox(width: 8),
                     const Text(
                       '❤️',
@@ -557,7 +570,7 @@ class _TopicCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      topic.liked.toString(),
+                      topic.likedCount.toString(),
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             fontSize: 12,
                           ),

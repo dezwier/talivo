@@ -12,8 +12,11 @@ class StatisticsService {
   /// - 'success': bool
   /// - 'data': SummaryStats (if successful)
   /// - 'message': String (if error)
+  /// 
+  /// If [usePublicEndpoint] is true, uses the public endpoint (no auth required).
   static Future<Map<String, dynamic>> getLanguageSummaryStats({
     required int userId,
+    bool usePublicEndpoint = false,
     List<String>? visibleLanguageCodes,
     bool includeLemmas = true,
     bool includePhrases = true,
@@ -53,16 +56,14 @@ class StatisticsService {
       'filter_config': filterConfig.toJson(),
     };
     
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/user-lemma-stats/summary');
+    final url = usePublicEndpoint
+        ? Uri.parse('${ApiConfig.apiBaseUrl}/user-lemma-stats/public/$userId/summary')
+        : Uri.parse('${ApiConfig.apiBaseUrl}/user-lemma-stats/summary');
     
     try {
-      final headers = await ApiConfig.getAuthHeaders();
-      // Debug: verify Authorization header is present
-      if (!headers.containsKey('Authorization')) {
-        print('DEBUG: WARNING - No Authorization header in statistics request!');
-      } else {
-        print('DEBUG: Authorization header present in statistics request');
-      }
+      final headers = usePublicEndpoint
+          ? ApiConfig.getDefaultHeaders()
+          : await ApiConfig.getAuthHeaders();
       final response = await http.post(
         url,
         headers: headers,
@@ -213,8 +214,12 @@ class StatisticsService {
   /// 
   /// metricType: 'exercises', 'lessons', 'lemmas', 'time', or 'words'
   /// cumulative: If true, show cumulative counts (running totals)
+  /// Get practice daily statistics.
+  /// 
+  /// If [usePublicEndpoint] is true, uses the public endpoint (no auth required).
   static Future<Map<String, dynamic>> getPracticeDaily({
     required int userId,
+    bool usePublicEndpoint = false,
     String metricType = 'exercises',
     bool cumulative = false,
     List<String>? visibleLanguageCodes,
@@ -258,10 +263,14 @@ class StatisticsService {
       'cumulative': cumulative,
     };
     
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/user-lemma-stats/exercises-daily');
+    final url = usePublicEndpoint
+        ? Uri.parse('${ApiConfig.apiBaseUrl}/user-lemma-stats/public/$userId/exercises-daily')
+        : Uri.parse('${ApiConfig.apiBaseUrl}/user-lemma-stats/exercises-daily');
     
     try {
-      final headers = await ApiConfig.getAuthHeaders();
+      final headers = usePublicEndpoint
+          ? ApiConfig.getDefaultHeaders()
+          : await ApiConfig.getAuthHeaders();
       final response = await http.post(
         url,
         headers: headers,

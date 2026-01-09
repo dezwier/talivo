@@ -25,7 +25,6 @@ class Topic(SQLModel, table=True):
         default=TopicVisibility.PRIVATE,
         sa_column=Column(SAString, default=TopicVisibility.PRIVATE.value)
     )  # 'public' or 'private' - stored as string, converted to enum
-    liked: int = Field(default=0)  # Number of likes
     created_at: datetime = Field(default_factory=datetime.utcnow)
     
     # Relationships

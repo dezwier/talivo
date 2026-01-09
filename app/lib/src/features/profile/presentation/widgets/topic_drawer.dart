@@ -118,8 +118,15 @@ class _TopicDrawerState extends State<TopicDrawer> {
     });
 
     try {
+      // For public topics, use the topic creator's user_id to see their concepts
+      // plus any public concepts in the topic
+      // For private topics, show only user's cards
+      final userId = _currentTopic!.visibility == 'public' 
+          ? _currentTopic!.createdByUserId  // Public topics: show topic creator's concepts + public ones
+          : widget.currentUser.id;  // Private topics: show only user's concepts
+      
       final result = await DictionaryQueryService.getDictionary(
-        userId: widget.currentUser.id,
+        userId: userId,
         page: loadMore ? _currentPage + 1 : 1,
         pageSize: _pageSize,
         sortBy: 'alphabetical',
@@ -640,7 +647,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                       ],
                     ),
                     // Likes
-                    if (_currentTopic!.liked > 0) ...[
+                    if (_currentTopic!.likedCount > 0) ...[
                       const SizedBox(width: 8),
                       const Text(
                         '❤️',
@@ -648,7 +655,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        _currentTopic!.liked.toString(),
+                        _currentTopic!.likedCount.toString(),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               fontSize: 12,
                             ),

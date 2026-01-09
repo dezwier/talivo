@@ -22,6 +22,50 @@ from app.schemas.topic import (
 router = APIRouter(prefix="/topics", tags=["topics"])
 
 
+def build_topic_response(topic: Topic, session: Session, current_user: Optional[User] = None) -> TopicResponse:
+    """Build TopicResponse with computed liked_count and user status."""
+    # Count total likes
+    liked_user_topics = session.exec(
+        select(UserTopic).where(
+            UserTopic.topic_id == topic.id,
+            UserTopic.liked == True  # type: ignore
+        )
+    ).all()
+    liked_count = len(liked_user_topics)
+    
+    # Get user's status if authenticated
+    user_liked = None
+    user_subscribed = None
+    user_shared = None
+    
+    if current_user:
+        user_topic = session.exec(
+            select(UserTopic).where(
+                UserTopic.user_id == current_user.id,
+                UserTopic.topic_id == topic.id
+            )
+        ).first()
+        
+        if user_topic:
+            user_liked = user_topic.liked
+            user_subscribed = user_topic.subscribed
+            user_shared = user_topic.shared
+    
+    return TopicResponse(
+        id=topic.id,
+        name=topic.name,
+        description=topic.description,
+        icon=topic.icon,
+        created_by_user_id=topic.created_by_user_id,
+        visibility=topic.visibility,
+        liked_count=liked_count,
+        user_liked=user_liked,
+        user_subscribed=user_subscribed,
+        user_shared=user_shared,
+        created_at=topic.created_at
+    )
+
+
 @router.get("", response_model=TopicsResponse)
 async def get_topics(
     current_user: Optional[User] = Depends(get_current_user_optional),
@@ -48,7 +92,7 @@ async def get_topics(
     query = query.order_by(Topic.created_at.desc())  # type: ignore
     topics = session.exec(query).all()
     return TopicsResponse(
-        topics=[TopicResponse.model_validate(topic) for topic in topics]
+        topics=[build_topic_response(topic, session, current_user) for topic in topics]
     )
 
 
@@ -72,7 +116,7 @@ async def create_topic(
     ).first()
     
     if existing_topic:
-        return TopicResponse.model_validate(existing_topic)
+        return build_topic_response(existing_topic, session, current_user)
     
     # Create new topic
     topic = Topic(
@@ -86,21 +130,21 @@ async def create_topic(
     session.commit()
     session.refresh(topic)
     
-    return TopicResponse.model_validate(topic)
+    return build_topic_response(topic, session, current_user)
 
 
 @router.get("/{topic_id}", response_model=TopicResponse)
 async def get_topic(
     topic_id: int,
+    current_user: Optional[User] = Depends(get_current_user_optional),
     session: Session = Depends(get_session)
 ):
     """Get a topic by ID."""
     topic = session.get(Topic, topic_id)
     if not topic:
-        from fastapi import HTTPException
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
     
-    return TopicResponse.model_validate(topic)
+    return build_topic_response(topic, session, current_user)
 
 
 @router.put("/{topic_id}", response_model=TopicResponse)
@@ -113,12 +157,10 @@ async def update_topic(
     """Update a topic by ID."""
     topic = session.get(Topic, topic_id)
     if not topic:
-        from fastapi import HTTPException
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
     
     # Verify user owns the topic
     if topic.created_by_user_id != current_user.id:
-        from fastapi import HTTPException
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Cannot update another user's topic"
@@ -138,7 +180,136 @@ async def update_topic(
     session.commit()
     session.refresh(topic)
     
-    return TopicResponse.model_validate(topic)
+    return build_topic_response(topic, session, current_user)
+
+
+@router.post("/{topic_id}/like", response_model=TopicResponse)
+async def toggle_like_topic(
+    topic_id: int,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session)
+):
+    """Toggle like status for a topic."""
+    topic = session.get(Topic, topic_id)
+    if not topic:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Topic not found"
+        )
+    
+    # Get or create UserTopic record
+    user_topic = session.exec(
+        select(UserTopic).where(
+            UserTopic.user_id == current_user.id,
+            UserTopic.topic_id == topic_id
+        )
+    ).first()
+    
+    if user_topic:
+        # Toggle liked status
+        user_topic.liked = not user_topic.liked
+        session.add(user_topic)
+    else:
+        # Create new UserTopic with liked=True
+        user_topic = UserTopic(
+            user_id=current_user.id,
+            topic_id=topic_id,
+            liked=True,
+            subscribed=False,
+            shared=False
+        )
+        session.add(user_topic)
+    
+    session.commit()
+    session.refresh(topic)
+    
+    return build_topic_response(topic, session, current_user)
+
+
+@router.post("/{topic_id}/subscribe", response_model=TopicResponse)
+async def toggle_subscribe_topic(
+    topic_id: int,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session)
+):
+    """Toggle subscribe status for a topic."""
+    topic = session.get(Topic, topic_id)
+    if not topic:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Topic not found"
+        )
+    
+    # Get or create UserTopic record
+    user_topic = session.exec(
+        select(UserTopic).where(
+            UserTopic.user_id == current_user.id,
+            UserTopic.topic_id == topic_id
+        )
+    ).first()
+    
+    if user_topic:
+        # Toggle subscribed status
+        user_topic.subscribed = not user_topic.subscribed
+        session.add(user_topic)
+    else:
+        # Create new UserTopic with subscribed=True
+        user_topic = UserTopic(
+            user_id=current_user.id,
+            topic_id=topic_id,
+            liked=False,
+            subscribed=True,
+            shared=False
+        )
+        session.add(user_topic)
+    
+    session.commit()
+    session.refresh(topic)
+    
+    return build_topic_response(topic, session, current_user)
+
+
+@router.post("/{topic_id}/share", response_model=TopicResponse)
+async def share_topic(
+    topic_id: int,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session)
+):
+    """Set shared flag for a topic (one-way action)."""
+    topic = session.get(Topic, topic_id)
+    if not topic:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Topic not found"
+        )
+    
+    # Get or create UserTopic record
+    user_topic = session.exec(
+        select(UserTopic).where(
+            UserTopic.user_id == current_user.id,
+            UserTopic.topic_id == topic_id
+        )
+    ).first()
+    
+    if user_topic:
+        # Set shared to True (one-way, doesn't toggle)
+        user_topic.shared = True
+        session.add(user_topic)
+    else:
+        # Create new UserTopic with shared=True
+        user_topic = UserTopic(
+            user_id=current_user.id,
+            topic_id=topic_id,
+            liked=False,
+            subscribed=False,
+            shared=True
+        )
+        session.add(user_topic)
+    
+    session.commit()
+    session.refresh(topic)
+    
+    return build_topic_response(topic, session, current_user)
 
 
 @router.delete("/{topic_id}", status_code=status.HTTP_204_NO_CONTENT)

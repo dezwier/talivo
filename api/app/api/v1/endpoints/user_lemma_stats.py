@@ -38,6 +38,760 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/user-lemma-stats", tags=["user-lemma-stats"])
 
 
+@router.post("/public/{user_id}/summary", response_model=SummaryStatsResponse)
+async def get_public_user_summary_stats(
+    user_id: int,
+    request: StatsSummaryRequest,
+    session: Session = Depends(get_session)
+):
+    """
+    Get public summary statistics for a specific user (for community features).
+    
+    Returns lemma counts and exercise counts per language, filtered by the same
+    criteria as the dictionary/learn features. This endpoint allows viewing other users' statistics.
+    """
+    # Use the provided user_id (no authentication required for public stats)
+    request.filter_config.user_id = user_id
+    
+    # Get visible language codes for later use
+    visible_language_codes = get_visible_language_codes(request.filter_config)
+    
+    # Build filtered concept query using FilterConfig
+    concept_query = build_filtered_query(request.filter_config)
+    
+    # Get filtered concept IDs
+    filtered_concept_ids_subquery = concept_query.subquery()
+    filtered_concept_ids = select(filtered_concept_ids_subquery.c.id)
+    
+    # Query: Get lemma counts and exercise counts per language
+    # Join: Concept -> Lemma -> UserLemma -> Exercise
+    lemma_alias = aliased(Lemma)
+    user_lemma_alias = aliased(UserLemma)
+    exercise_alias = aliased(Exercise)
+    
+    stats_query = (
+        select(
+            lemma_alias.language_code,
+            func.count(func.distinct(user_lemma_alias.id)).label('lemma_count'),
+            func.count(func.distinct(exercise_alias.id)).label('exercise_count')
+        )
+        .select_from(lemma_alias)
+        .join(
+            user_lemma_alias,
+            and_(
+                user_lemma_alias.lemma_id == lemma_alias.id,
+                user_lemma_alias.user_id == user_id
+            )
+        )
+        .outerjoin(
+            exercise_alias,
+            exercise_alias.user_lemma_id == user_lemma_alias.id
+        )
+        .where(
+            lemma_alias.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
+            lemma_alias.term.isnot(None),
+            lemma_alias.term != ""
+        )
+    )
+    
+    # Apply visible languages filter if provided
+    if visible_language_codes:
+        stats_query = stats_query.where(lemma_alias.language_code.in_(visible_language_codes))  # type: ignore[attr-defined]
+    
+    stats_query = stats_query.group_by(lemma_alias.language_code)
+    
+    # Execute query
+    results = session.exec(stats_query).all()
+    
+    # Query: Get lesson counts per language
+    lesson_alias = aliased(Lesson)
+    language_codes_from_results = [row.language_code for row in results]
+    
+    lesson_counts_map: Dict[str, int] = {}
+    total_time_map: Dict[str, int] = {}
+    if language_codes_from_results:
+        lesson_query = (
+            select(
+                lesson_alias.learning_language,
+                func.count(func.distinct(lesson_alias.id)).label('lesson_count'),
+                func.sum(
+                    func.extract('epoch', lesson_alias.end_time - lesson_alias.start_time)
+                ).label('total_time_seconds')
+            )
+            .select_from(lesson_alias)
+            .where(
+                lesson_alias.user_id == user_id,
+                lesson_alias.learning_language.in_(language_codes_from_results),  # type: ignore[attr-defined]
+                lesson_alias.start_time.isnot(None),
+                lesson_alias.end_time.isnot(None)
+            )
+            .group_by(lesson_alias.learning_language)
+        )
+        
+        lesson_results = session.exec(lesson_query).all()
+        lesson_counts_map = {row.learning_language: row.lesson_count for row in lesson_results}
+        total_time_map = {
+            row.learning_language: int(row.total_time_seconds or 0) 
+            for row in lesson_results
+        }
+    
+    # Query: Get unique words count per language
+    unique_words_map: Dict[str, int] = {}
+    if language_codes_from_results:
+        words_query = (
+            select(
+                lemma_alias.language_code,
+                lemma_alias.term
+            )
+            .select_from(lemma_alias)
+            .join(
+                user_lemma_alias,
+                and_(
+                    user_lemma_alias.lemma_id == lemma_alias.id,
+                    user_lemma_alias.user_id == user_id
+                )
+            )
+            .where(
+                lemma_alias.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
+                lemma_alias.term.isnot(None),
+                lemma_alias.term != ""
+            )
+        )
+        
+        if visible_language_codes:
+            words_query = words_query.where(lemma_alias.language_code.in_(visible_language_codes))  # type: ignore[attr-defined]
+        
+        words_results = session.exec(words_query).all()
+        
+        words_by_language: Dict[str, set] = defaultdict(set)
+        
+        for row in words_results:
+            lang_code = row.language_code
+            term = row.term
+            
+            words = re.split(r"[\s']+", term)
+            
+            for word in words:
+                word_trimmed = word.strip().lower()
+                if word_trimmed:
+                    words_by_language[lang_code].add(word_trimmed)
+        
+        unique_words_map = {
+            lang_code: len(words_set)
+            for lang_code, words_set in words_by_language.items()
+        }
+    
+    # Build response
+    language_stats = [
+        LanguageStat(
+            language_code=row.language_code,
+            lemma_count=row.lemma_count or 0,
+            exercise_count=row.exercise_count or 0,
+            lesson_count=lesson_counts_map.get(row.language_code, 0),
+            total_time_seconds=total_time_map.get(row.language_code, 0),
+            unique_words_count=unique_words_map.get(row.language_code, 0)
+        )
+        for row in results
+    ]
+    
+    return SummaryStatsResponse(language_stats=language_stats)
+
+
+@router.post("/public/{user_id}/exercises-daily", response_model=PracticeDailyResponse)
+async def get_public_user_exercises_daily(
+    user_id: int,
+    request: StatsExercisesDailyRequest,
+    session: Session = Depends(get_session)
+):
+    """
+    Get public practice data per language per day for a specific user (for community features).
+    
+    Returns the count of exercises, lessons, or lemmas practiced per language per day,
+    or minutes spent per language per day. This endpoint allows viewing other users' statistics.
+    
+    metric_type: 'exercises' (default), 'lessons', 'lemmas', 'time', or 'words'
+    """
+    # Use the provided user_id (no authentication required for public stats)
+    request.filter_config.user_id = user_id
+    
+    # Validate metric_type
+    if request.metric_type not in ["exercises", "lessons", "lemmas", "time", "words"]:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="metric_type must be 'exercises', 'lessons', 'lemmas', 'time', or 'words'"
+        )
+    
+    # Get visible language codes for later use
+    visible_language_codes = get_visible_language_codes(request.filter_config)
+    
+    language_data_map: Dict[str, List[PracticeDailyData]] = {}
+    
+    if request.metric_type == "time":
+        # Query: Get total time spent per language per day from lessons
+        lesson_alias = aliased(Lesson)
+        
+        if request.cumulative:
+            # For cumulative: sum seconds up to each date, then round to minutes (matching summary logic)
+            time_query = (
+                select(
+                    lesson_alias.learning_language.label('language_code'),
+                    cast(lesson_alias.end_time, Date).label('practice_date'),
+                    func.extract('epoch', lesson_alias.end_time - lesson_alias.start_time).label('duration_seconds')
+                )
+                .select_from(lesson_alias)
+                .where(
+                    lesson_alias.user_id == user_id,
+                    lesson_alias.end_time.isnot(None),
+                    lesson_alias.start_time.isnot(None)
+                )
+            )
+            
+            if visible_language_codes:
+                time_query = time_query.where(lesson_alias.learning_language.in_(visible_language_codes))  # type: ignore[attr-defined]
+            
+            time_query = time_query.order_by(
+                lesson_alias.learning_language,
+                cast(lesson_alias.end_time, Date)
+            )
+            
+            results = session.exec(time_query).all()
+            
+            time_by_lang_date: Dict[str, Dict[date, float]] = defaultdict(lambda: defaultdict(float))
+            time_all_dates_by_lang: Dict[str, set] = defaultdict(set)
+            
+            for row in results:
+                lang_code = row.language_code
+                practice_date = row.practice_date
+                duration_seconds = float(row.duration_seconds or 0)
+                
+                if isinstance(practice_date, date):
+                    practice_date_obj = practice_date
+                elif isinstance(practice_date, datetime):
+                    practice_date_obj = practice_date.date()
+                else:
+                    continue
+                
+                time_by_lang_date[lang_code][practice_date_obj] += duration_seconds
+                time_all_dates_by_lang[lang_code].add(practice_date_obj)
+            
+            for lang_code, dates_set in time_all_dates_by_lang.items():
+                sorted_dates = sorted(dates_set)
+                cumulative_seconds = 0.0
+                
+                for practice_date_obj in sorted_dates:
+                    cumulative_seconds += time_by_lang_date[lang_code][practice_date_obj]
+                    cumulative_minutes = round(int(cumulative_seconds) / 60.0)
+                    date_str = practice_date_obj.isoformat()
+                    
+                    if lang_code not in language_data_map:
+                        language_data_map[lang_code] = []
+                    
+                    language_data_map[lang_code].append(
+                        PracticeDailyData(date=date_str, count=cumulative_minutes)
+                    )
+        else:
+            time_query = (
+                select(
+                    lesson_alias.learning_language.label('language_code'),
+                    cast(lesson_alias.end_time, Date).label('practice_date'),
+                    func.sum(
+                        func.extract('epoch', lesson_alias.end_time - lesson_alias.start_time) / 60
+                    ).label('count')
+                )
+                .select_from(lesson_alias)
+                .where(
+                    lesson_alias.user_id == user_id,
+                    lesson_alias.end_time.isnot(None),
+                    lesson_alias.start_time.isnot(None)
+                )
+            )
+            
+            if visible_language_codes:
+                time_query = time_query.where(lesson_alias.learning_language.in_(visible_language_codes))  # type: ignore[attr-defined]
+            
+            time_query = time_query.group_by(
+                lesson_alias.learning_language,
+                cast(lesson_alias.end_time, Date)
+            ).order_by(
+                lesson_alias.learning_language,
+                cast(lesson_alias.end_time, Date)
+            )
+            
+            results = session.exec(time_query).all()
+            
+            for row in results:
+                lang_code = row.language_code
+                practice_date = row.practice_date
+                count = int(row.count or 0)
+                
+                if isinstance(practice_date, date):
+                    date_str = practice_date.isoformat()
+                elif isinstance(practice_date, datetime):
+                    date_str = practice_date.date().isoformat()
+                else:
+                    date_str = str(practice_date)
+                
+                if lang_code not in language_data_map:
+                    language_data_map[lang_code] = []
+                
+                language_data_map[lang_code].append(
+                    PracticeDailyData(date=date_str, count=count)
+                )
+    
+    elif request.metric_type == "lessons":
+        lesson_alias = aliased(Lesson)
+        
+        lessons_query = (
+            select(
+                lesson_alias.learning_language.label('language_code'),
+                cast(lesson_alias.end_time, Date).label('practice_date'),
+                func.count(func.distinct(lesson_alias.id)).label('count')
+            )
+            .select_from(lesson_alias)
+            .where(
+                lesson_alias.user_id == user_id,
+                lesson_alias.end_time.isnot(None)
+            )
+        )
+        
+        if visible_language_codes:
+            lessons_query = lessons_query.where(lesson_alias.learning_language.in_(visible_language_codes))  # type: ignore[attr-defined]
+        
+        lessons_query = lessons_query.group_by(
+            lesson_alias.learning_language,
+            cast(lesson_alias.end_time, Date)
+        ).order_by(
+            lesson_alias.learning_language,
+            cast(lesson_alias.end_time, Date)
+        )
+        
+        results = session.exec(lessons_query).all()
+        
+        lessons_daily_data_by_lang: Dict[str, List[tuple]] = defaultdict(list)
+        for row in results:
+            lang_code = row.language_code
+            practice_date = row.practice_date
+            count = row.count
+            
+            if isinstance(practice_date, date):
+                practice_date_obj = practice_date
+            elif isinstance(practice_date, datetime):
+                practice_date_obj = practice_date.date()
+            else:
+                continue
+            
+            lessons_daily_data_by_lang[lang_code].append((practice_date_obj, count))
+        
+        for lang_code, daily_list in lessons_daily_data_by_lang.items():
+            daily_list.sort(key=lambda x: x[0])
+            
+            if request.cumulative:
+                cumulative_sum = 0
+                for practice_date_obj, count in daily_list:
+                    cumulative_sum += count
+                    date_str = practice_date_obj.isoformat()
+                    
+                    if lang_code not in language_data_map:
+                        language_data_map[lang_code] = []
+                    
+                    language_data_map[lang_code].append(
+                        PracticeDailyData(date=date_str, count=cumulative_sum)
+                    )
+            else:
+                for practice_date_obj, count in daily_list:
+                    date_str = practice_date_obj.isoformat()
+                    
+                    if lang_code not in language_data_map:
+                        language_data_map[lang_code] = []
+                    
+                    language_data_map[lang_code].append(
+                        PracticeDailyData(date=date_str, count=count)
+                    )
+    
+    elif request.metric_type == "lemmas":
+        concept_query = build_filtered_query(request.filter_config)
+        filtered_concept_ids_subquery = concept_query.subquery()
+        filtered_concept_ids = select(filtered_concept_ids_subquery.c.id)
+        
+        lemma_alias3 = aliased(Lemma)
+        user_lemma_alias3 = aliased(UserLemma)
+        exercise_alias3 = aliased(Exercise)
+        
+        if request.cumulative:
+            first_exercise_query = (
+                select(
+                    user_lemma_alias3.id.label('user_lemma_id'),
+                    lemma_alias3.language_code,
+                    func.min(cast(exercise_alias3.end_time, Date)).label('first_date')
+                )
+                .select_from(lemma_alias3)
+                .join(
+                    user_lemma_alias3,
+                    and_(
+                        user_lemma_alias3.lemma_id == lemma_alias3.id,
+                        user_lemma_alias3.user_id == user_id
+                    )
+                )
+                .join(
+                    exercise_alias3,
+                    exercise_alias3.user_lemma_id == user_lemma_alias3.id
+                )
+                .where(
+                    lemma_alias3.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
+                    lemma_alias3.term.isnot(None),
+                    lemma_alias3.term != "",
+                    exercise_alias3.end_time.isnot(None)
+                )
+            )
+            
+            if visible_language_codes:
+                first_exercise_query = first_exercise_query.where(lemma_alias3.language_code.in_(visible_language_codes))  # type: ignore[attr-defined]
+            
+            first_exercise_query = first_exercise_query.group_by(
+                user_lemma_alias3.id,
+                lemma_alias3.language_code
+            )
+            
+            first_exercises = session.exec(first_exercise_query).all()
+            
+            dates_query = (
+                select(
+                    lemma_alias3.language_code,
+                    cast(exercise_alias3.end_time, Date).label('practice_date')
+                )
+                .select_from(lemma_alias3)
+                .join(
+                    user_lemma_alias3,
+                    and_(
+                        user_lemma_alias3.lemma_id == lemma_alias3.id,
+                        user_lemma_alias3.user_id == user_id
+                    )
+                )
+                .join(
+                    exercise_alias3,
+                    exercise_alias3.user_lemma_id == user_lemma_alias3.id
+                )
+                .where(
+                    lemma_alias3.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
+                    lemma_alias3.term.isnot(None),
+                    lemma_alias3.term != "",
+                    exercise_alias3.end_time.isnot(None)
+                )
+            )
+            
+            if visible_language_codes:
+                dates_query = dates_query.where(lemma_alias3.language_code.in_(visible_language_codes))  # type: ignore[attr-defined]
+            
+            dates_query = dates_query.distinct().order_by(
+                lemma_alias3.language_code,
+                cast(exercise_alias3.end_time, Date)
+            )
+            
+            all_dates = session.exec(dates_query).all()
+            
+            first_date_map: Dict[int, date] = {}
+            lang_map: Dict[int, str] = {}
+            for row in first_exercises:
+                first_date_map[row.user_lemma_id] = row.first_date
+                lang_map[row.user_lemma_id] = row.language_code
+            
+            for row in all_dates:
+                lang_code = row.language_code
+                practice_date = row.practice_date
+                
+                count = sum(
+                    1 for ul_id, first_d in first_date_map.items()
+                    if lang_map.get(ul_id) == lang_code and first_d <= practice_date
+                )
+                
+                if isinstance(practice_date, date):
+                    date_str = practice_date.isoformat()
+                elif isinstance(practice_date, datetime):
+                    date_str = practice_date.date().isoformat()
+                else:
+                    date_str = str(practice_date)
+                
+                if lang_code not in language_data_map:
+                    language_data_map[lang_code] = []
+                
+                language_data_map[lang_code].append(
+                    PracticeDailyData(date=date_str, count=count)
+                )
+        else:
+            lemmas_query = (
+                select(
+                    lemma_alias3.language_code,
+                    cast(exercise_alias3.end_time, Date).label('practice_date'),
+                    func.count(func.distinct(user_lemma_alias3.id)).label('count')
+                )
+                .select_from(lemma_alias3)
+                .join(
+                    user_lemma_alias3,
+                    and_(
+                        user_lemma_alias3.lemma_id == lemma_alias3.id,
+                        user_lemma_alias3.user_id == user_id
+                    )
+                )
+                .join(
+                    exercise_alias3,
+                    exercise_alias3.user_lemma_id == user_lemma_alias3.id
+                )
+                .where(
+                    lemma_alias3.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
+                    lemma_alias3.term.isnot(None),
+                    lemma_alias3.term != "",
+                    exercise_alias3.end_time.isnot(None)
+                )
+            )
+            
+            if visible_language_codes:
+                lemmas_query = lemmas_query.where(lemma_alias3.language_code.in_(visible_language_codes))  # type: ignore[attr-defined]
+            
+            lemmas_query = lemmas_query.group_by(
+                lemma_alias3.language_code,
+                cast(exercise_alias3.end_time, Date)
+            ).order_by(
+                lemma_alias3.language_code,
+                cast(exercise_alias3.end_time, Date)
+            )
+            
+            results = session.exec(lemmas_query).all()
+            
+            for row in results:
+                lang_code = row.language_code
+                practice_date = row.practice_date
+                count = row.count
+                
+                if isinstance(practice_date, date):
+                    date_str = practice_date.isoformat()
+                elif isinstance(practice_date, datetime):
+                    date_str = practice_date.date().isoformat()
+                else:
+                    date_str = str(practice_date)
+                
+                if lang_code not in language_data_map:
+                    language_data_map[lang_code] = []
+                
+                language_data_map[lang_code].append(
+                    PracticeDailyData(date=date_str, count=count)
+                )
+    
+    elif request.metric_type == "words":
+        concept_query = build_filtered_query(request.filter_config)
+        filtered_concept_ids_subquery = concept_query.subquery()
+        filtered_concept_ids = select(filtered_concept_ids_subquery.c.id)
+        
+        lemma_alias4 = aliased(Lemma)
+        user_lemma_alias4 = aliased(UserLemma)
+        exercise_alias4 = aliased(Exercise)
+        
+        base_query = (
+            select(
+                lemma_alias4.language_code,
+                lemma_alias4.term,
+                cast(exercise_alias4.end_time, Date).label('practice_date')
+            )
+            .select_from(lemma_alias4)
+            .join(
+                user_lemma_alias4,
+                and_(
+                    user_lemma_alias4.lemma_id == lemma_alias4.id,
+                    user_lemma_alias4.user_id == user_id
+                )
+            )
+            .join(
+                exercise_alias4,
+                exercise_alias4.user_lemma_id == user_lemma_alias4.id
+            )
+            .where(
+                lemma_alias4.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
+                lemma_alias4.term.isnot(None),
+                lemma_alias4.term != "",
+                exercise_alias4.end_time.isnot(None)
+            )
+        )
+        
+        if visible_language_codes:
+            base_query = base_query.where(lemma_alias4.language_code.in_(visible_language_codes))  # type: ignore[attr-defined]
+        
+        base_results = session.exec(base_query).all()
+        
+        if request.cumulative:
+            word_first_date: Dict[str, Dict[str, date]] = defaultdict(dict)
+            all_dates_by_lang: Dict[str, set] = defaultdict(set)
+            
+            for row in base_results:
+                lang_code = row.language_code
+                term = row.term
+                practice_date = row.practice_date
+                
+                if isinstance(practice_date, date):
+                    practice_date_obj = practice_date
+                elif isinstance(practice_date, datetime):
+                    practice_date_obj = practice_date.date()
+                else:
+                    continue
+                
+                all_dates_by_lang[lang_code].add(practice_date_obj)
+                
+                words = re.split(r"[\s']+", term)
+                
+                for word in words:
+                    word_trimmed = word.strip().lower()
+                    if word_trimmed:
+                        if word_trimmed not in word_first_date[lang_code]:
+                            word_first_date[lang_code][word_trimmed] = practice_date_obj
+                        else:
+                            if practice_date_obj < word_first_date[lang_code][word_trimmed]:
+                                word_first_date[lang_code][word_trimmed] = practice_date_obj
+            
+            for lang_code, dates_set in all_dates_by_lang.items():
+                sorted_dates = sorted(dates_set)
+                for practice_date_obj in sorted_dates:
+                    count = sum(
+                        1 for _, first_d in word_first_date[lang_code].items()
+                        if first_d <= practice_date_obj
+                    )
+                    
+                    date_str = practice_date_obj.isoformat()
+                    
+                    if lang_code not in language_data_map:
+                        language_data_map[lang_code] = []
+                    
+                    language_data_map[lang_code].append(
+                        PracticeDailyData(date=date_str, count=count)
+                    )
+        else:
+            words_by_lang_date: Dict[str, Dict[str, set]] = defaultdict(lambda: defaultdict(set))
+            
+            for row in base_results:
+                lang_code = row.language_code
+                term = row.term
+                practice_date = row.practice_date
+                
+                if isinstance(practice_date, date):
+                    date_str = practice_date.isoformat()
+                elif isinstance(practice_date, datetime):
+                    date_str = practice_date.date().isoformat()
+                else:
+                    date_str = str(practice_date)
+                
+                words = re.split(r"[\s']+", term)
+                
+                for word in words:
+                    word_trimmed = word.strip().lower()
+                    if word_trimmed:
+                        words_by_lang_date[lang_code][date_str].add(word_trimmed)
+            
+            for lang_code, date_words_map in words_by_lang_date.items():
+                for date_str, words_set in date_words_map.items():
+                    if lang_code not in language_data_map:
+                        language_data_map[lang_code] = []
+                    
+                    language_data_map[lang_code].append(
+                        PracticeDailyData(date=date_str, count=len(words_set))
+                    )
+    
+    else:  # metric_type == "exercises" (default)
+        concept_query = build_filtered_query(request.filter_config)
+        filtered_concept_ids_subquery = concept_query.subquery()
+        filtered_concept_ids = select(filtered_concept_ids_subquery.c.id)
+        
+        lemma_alias3 = aliased(Lemma)
+        user_lemma_alias3 = aliased(UserLemma)
+        exercise_alias3 = aliased(Exercise)
+        
+        exercises_query = (
+            select(
+                lemma_alias3.language_code,
+                cast(exercise_alias3.end_time, Date).label('practice_date'),
+                func.count(exercise_alias3.id).label('count')
+            )
+            .select_from(lemma_alias3)
+            .join(
+                user_lemma_alias3,
+                and_(
+                    user_lemma_alias3.lemma_id == lemma_alias3.id,
+                    user_lemma_alias3.user_id == user_id
+                )
+            )
+            .join(
+                exercise_alias3,
+                exercise_alias3.user_lemma_id == user_lemma_alias3.id
+            )
+            .where(
+                lemma_alias3.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
+                lemma_alias3.term.isnot(None),
+                lemma_alias3.term != "",
+                exercise_alias3.end_time.isnot(None)
+            )
+        )
+        
+        if visible_language_codes:
+            exercises_query = exercises_query.where(lemma_alias3.language_code.in_(visible_language_codes))  # type: ignore[attr-defined]
+        
+        exercises_query = exercises_query.group_by(
+            lemma_alias3.language_code,
+            cast(exercise_alias3.end_time, Date)
+        ).order_by(
+            lemma_alias3.language_code,
+            cast(exercise_alias3.end_time, Date)
+        )
+        
+        results = session.exec(exercises_query).all()
+        
+        exercises_daily_data_by_lang: Dict[str, List[tuple]] = defaultdict(list)
+        for row in results:
+            lang_code = row.language_code
+            practice_date = row.practice_date
+            count = row.count
+            
+            if isinstance(practice_date, date):
+                practice_date_obj = practice_date
+            elif isinstance(practice_date, datetime):
+                practice_date_obj = practice_date.date()
+            else:
+                continue
+            
+            exercises_daily_data_by_lang[lang_code].append((practice_date_obj, count))
+        
+        for lang_code, daily_list in exercises_daily_data_by_lang.items():
+            daily_list.sort(key=lambda x: x[0])
+            
+            if request.cumulative:
+                cumulative_sum = 0
+                for practice_date_obj, count in daily_list:
+                    cumulative_sum += count
+                    date_str = practice_date_obj.isoformat()
+                    
+                    if lang_code not in language_data_map:
+                        language_data_map[lang_code] = []
+                    
+                    language_data_map[lang_code].append(
+                        PracticeDailyData(date=date_str, count=cumulative_sum)
+                    )
+            else:
+                for practice_date_obj, count in daily_list:
+                    date_str = practice_date_obj.isoformat()
+                    
+                    if lang_code not in language_data_map:
+                        language_data_map[lang_code] = []
+                    
+                    language_data_map[lang_code].append(
+                        PracticeDailyData(date=date_str, count=count)
+                    )
+    
+    language_data = [
+        LanguagePracticeData(
+            language_code=lang_code,
+            daily_data=daily_data
+        )
+        for lang_code, daily_data in sorted(language_data_map.items())
+    ]
+    
+    return PracticeDailyResponse(language_data=language_data)
+
+
 @router.post("/summary", response_model=SummaryStatsResponse)
 async def get_language_summary_stats(
     request: StatsSummaryRequest,

@@ -15,7 +15,10 @@ class TopicResponse(BaseModel):
     icon: Optional[str] = None
     created_by_user_id: int
     visibility: TopicVisibility = TopicVisibility.PRIVATE
-    liked: int = 0
+    liked_count: int = 0
+    user_liked: Optional[bool] = None
+    user_subscribed: Optional[bool] = None
+    user_shared: Optional[bool] = None
     created_at: Optional[datetime] = None
     
     class Config:
