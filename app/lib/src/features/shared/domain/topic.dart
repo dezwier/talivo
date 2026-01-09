@@ -6,6 +6,7 @@ class Topic {
   final int createdByUserId;
   final String visibility; // 'public' or 'private'
   final int likedCount;
+  final int subscribedCount;
   final bool? userLiked;
   final bool? userSubscribed;
   final bool? userShared;
@@ -19,6 +20,7 @@ class Topic {
     required this.createdByUserId,
     this.visibility = 'private',
     this.likedCount = 0,
+    this.subscribedCount = 0,
     this.userLiked,
     this.userSubscribed,
     this.userShared,
@@ -34,6 +36,7 @@ class Topic {
       createdByUserId: json['created_by_user_id'] as int,
       visibility: json['visibility'] as String? ?? 'private',
       likedCount: json['liked_count'] as int? ?? 0,
+      subscribedCount: json['subscribed_count'] as int? ?? 0,
       userLiked: json['user_liked'] as bool?,
       userSubscribed: json['user_subscribed'] as bool?,
       userShared: json['user_shared'] as bool?,
