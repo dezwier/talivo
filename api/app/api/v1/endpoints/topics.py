@@ -147,7 +147,15 @@ async def delete_topic(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
 ):
-    """Delete a topic by ID. Only the topic creator can delete it."""
+    """Delete a topic by ID. Only the topic creator can delete it.
+    
+    IMPORTANT: This operation preserves all underlying data:
+    - Concepts are NOT deleted (they remain in the database)
+    - Lemmas are NOT deleted (they remain in the database)
+    - UserLemmas (cards) are NOT deleted (user progress is preserved)
+    
+    Only the topic itself and its associations (ConceptTopic, UserTopic) are removed.
+    """
     topic = session.get(Topic, topic_id)
     if not topic:
         raise HTTPException(
@@ -163,6 +171,7 @@ async def delete_topic(
         )
     
     # Delete all ConceptTopic records that reference this topic
+    # This removes the association between concepts and this topic, but does NOT delete the concepts themselves
     concept_topics = session.exec(
         select(ConceptTopic).where(ConceptTopic.topic_id == topic_id)
     ).all()
@@ -170,6 +179,7 @@ async def delete_topic(
         session.delete(concept_topic)
     
     # Delete all UserTopic records that reference this topic
+    # This removes user subscriptions to this topic, but does NOT delete user data
     user_topics = session.exec(
         select(UserTopic).where(UserTopic.topic_id == topic_id)
     ).all()
@@ -177,6 +187,7 @@ async def delete_topic(
         session.delete(user_topic)
     
     # Delete the topic itself
+    # Note: Concepts, Lemmas, and UserLemmas (cards) remain intact
     session.delete(topic)
     session.commit()
     

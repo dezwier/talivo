@@ -341,6 +341,12 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
     _loadAllCardCounts();
   }
 
+  void _collapse() {
+    setState(() {
+      _visibleCount = 3;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final userTopics = _getUserTopics();
@@ -411,17 +417,25 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
                 );
               }).toList(),
             ),
-            // Show More and Create buttons
+            // Show More/Collapse and Create buttons
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                if (sortedTopics.length > _visibleCount)
-                  TextButton(
-                    onPressed: _showMore,
-                    child: const Text('Show More'),
-                  )
-                else
-                  const SizedBox.shrink(),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (sortedTopics.length > _visibleCount)
+                      TextButton(
+                        onPressed: _showMore,
+                        child: const Text('Show More'),
+                      ),
+                    if (_visibleCount > 3)
+                      TextButton(
+                        onPressed: _collapse,
+                        child: const Text('Collapse'),
+                      ),
+                  ],
+                ),
                 TextButton.icon(
                   onPressed: () => _openCreateTopicDialog(context),
                   icon: const Icon(Icons.add, size: 18),
