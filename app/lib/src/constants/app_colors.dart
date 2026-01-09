@@ -22,17 +22,18 @@ class AppColors {
   static const Color lightOnError = Colors.white;
   static const Color lightErrorContainer = Color(0xFFFFDAD6);
   static const Color lightOnErrorContainer = Color(0xFF410002);
-  static const Color lightSurface = Color(0xFFFFFBFE);
+  static const Color lightSurface = Color.fromARGB(255, 255, 255, 255);
   static const Color lightOnSurface = Color(0xFF1C1B1F);
-  static const Color lightSurfaceVariant = Color(0xFFE7E0EC);
+  static const Color lightSurfaceVariant = Color.fromARGB(255, 234, 234, 234);
   static const Color lightOnSurfaceVariant = Color(0xFF49454F);
   static const Color lightOutline = Color(0xFF79747E);
-  static const Color lightOutlineVariant = Color(0xFFCAC4D0);
+  static const Color lightOutlineVariant = Color.fromARGB(255, 210, 210, 210);
   static const Color lightShadow = Color(0xFF000000);
   static const Color lightScrim = Color(0xFF000000);
   static const Color lightInverseSurface = Color(0xFF313033);
-  static const Color lightOnInverseSurface = Color(0xFFF4EFF4);
+  static const Color lightOnInverseSurface = Color.fromARGB(255, 243, 243, 243);
   static const Color lightInversePrimary = Color(0xFF9E9E9E);
+  static const Color lightBackground = Color.fromARGB(255, 245, 245, 245); // Darker background behind cards
 
   // Grey tones for dark theme
   static const Color darkPrimary = Color(0xFF757575); // Medium grey for dark theme top bars
@@ -62,6 +63,7 @@ class AppColors {
   static const Color darkInverseSurface = Color(0xFFE6E1E5);
   static const Color darkOnInverseSurface = Color(0xFF313033);
   static const Color darkInversePrimary = Color(0xFF616161);
+  static const Color darkBackground = Color(0xFF121212); // Darker background behind cards
 
   /// Light theme color scheme with grey tones
   static ColorScheme lightColorScheme = const ColorScheme(

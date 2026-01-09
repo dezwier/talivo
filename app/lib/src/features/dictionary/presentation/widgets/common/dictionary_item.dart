@@ -57,24 +57,34 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
 
   @override
   Widget build(BuildContext context) {
+    // Check if screen is small (typically phones)
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isSmallScreen = screenWidth < 600;
+    
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6.0),
+      padding: const EdgeInsets.symmetric(vertical: 12.0),
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16.0),
+        margin: isSmallScreen 
+            ? EdgeInsets.zero 
+            : const EdgeInsets.symmetric(horizontal: 16.0),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: isSmallScreen 
+              ? BorderRadius.zero 
+              : BorderRadius.circular(12),
           border: Border.all(
             color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
             width: 1,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          boxShadow: isSmallScreen
+              ? []
+              : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
         ),
         child: Padding(
           padding: const EdgeInsets.all(16.0),
@@ -91,28 +101,6 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
                         return Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Topic icons column on left - same width as language flags
-                            if (widget.item.topics.isNotEmpty)
-                              SizedBox(
-                                width: AppTypography.scaleFontSize(20), // Match language flag width
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.center,
-                                  children: [
-                                    ...widget.item.topics.map((topic) {
-                                      return Padding(
-                                        padding: const EdgeInsets.only(bottom: 6),
-                                        child: Text(
-                                          topic['icon'] != null && (topic['icon'] as String).isNotEmpty
-                                              ? topic['icon'] as String
-                                              : '📁',
-                                          style: TextStyle(fontSize: AppTypography.scaleFontSize(20)),
-                                        ),
-                                      );
-                                    }).toList(),
-                                  ],
-                                ),
-                              ),
-                            if (widget.item.topics.isNotEmpty) const SizedBox(width: 10),
                             // Image - max 50% or 300px, 1:1 aspect ratio
                             ConstrainedBox(
                               constraints: BoxConstraints(
@@ -135,30 +123,30 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // Concept info on top
-                              if (widget.showConceptInfo &&
-                                  (widget.item.conceptTerm != null ||
-                                      widget.item.conceptDescription != null))
-                                ConceptInfoWidget(
-                                  item: widget.item,
-                                ),
-                              if (widget.showConceptInfo &&
-                                  (widget.item.conceptTerm != null ||
-                                      widget.item.conceptDescription != null))
-                                const SizedBox(height: 8),
-                              // Action buttons below
-                              if (widget.showActionButtons &&
-                                  (widget.onEdit != null || widget.onDelete != null))
-                                DictionaryActionButtons(
-                                  isEditing: false,
-                                  onEdit: widget.onEdit ?? () {},
-                                  onSave: () {},
-                                  onCancel: () {},
-                                  onRegenerate: null,
-                                  onDelete: widget.onDelete,
-                                ),
-                            ],
+                                children: [
+                                  // Concept info on top
+                                  if (widget.showConceptInfo &&
+                                      (widget.item.conceptTerm != null ||
+                                          widget.item.conceptDescription != null))
+                                    ConceptInfoWidget(
+                                      item: widget.item,
+                                    ),
+                                  if (widget.showConceptInfo &&
+                                      (widget.item.conceptTerm != null ||
+                                          widget.item.conceptDescription != null))
+                                    const SizedBox(height: 8),
+                                  // Action buttons below
+                                  if (widget.showActionButtons &&
+                                      (widget.onEdit != null || widget.onDelete != null))
+                                    DictionaryActionButtons(
+                                      isEditing: false,
+                                      onEdit: widget.onEdit ?? () {},
+                                      onSave: () {},
+                                      onCancel: () {},
+                                      onRegenerate: null,
+                                      onDelete: widget.onDelete,
+                                    ),
+                                ],
                               ),
                             ),
                           ],
