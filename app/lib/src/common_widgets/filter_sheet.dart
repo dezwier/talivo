@@ -454,6 +454,7 @@ class _FilterSheetState extends State<FilterSheet> {
                         return _buildFilterChip(
                           key: ValueKey('topic_${topic.id}'),
                           label: _capitalizeWords(topic.name),
+                          icon: topic.icon,
                           isSelected: isSelected,
                           onTap: () {
                             setMenuState(() {
@@ -827,6 +828,7 @@ class _FilterSheetState extends State<FilterSheet> {
     required bool isSelected,
     required VoidCallback? onTap,
     bool isEnabled = true,
+    String? icon,
   }) {
     final isDisabled = !isEnabled || onTap == null;
     
@@ -834,7 +836,7 @@ class _FilterSheetState extends State<FilterSheet> {
       onTap: isDisabled ? null : onTap,
       child: Container(
         key: key,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
         decoration: BoxDecoration(
           color: isDisabled
               ? Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5)
@@ -851,16 +853,29 @@ class _FilterSheetState extends State<FilterSheet> {
             width: 1,
           ),
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: isDisabled
-                ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3)
-                : isSelected
-                    ? Theme.of(context).colorScheme.onPrimaryContainer
-                    : Theme.of(context).colorScheme.onSurface,
-          ),
-        ),
+        child: icon != null && icon.isNotEmpty
+            ? Text(
+                icon,
+                style: TextStyle(
+                  fontSize: 16,
+                  height: 1.2,
+                  color: isDisabled
+                      ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3)
+                      : isSelected
+                          ? Theme.of(context).colorScheme.onPrimaryContainer
+                          : Theme.of(context).colorScheme.onSurface,
+                ),
+              )
+            : Text(
+                label,
+                style: TextStyle(
+                  color: isDisabled
+                      ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3)
+                      : isSelected
+                          ? Theme.of(context).colorScheme.onPrimaryContainer
+                          : Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
       ),
     );
   }

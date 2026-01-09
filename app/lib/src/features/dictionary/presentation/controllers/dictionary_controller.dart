@@ -418,9 +418,19 @@ class DictionaryController extends ChangeNotifier with BaseFilterStateMixin impl
       _selectedLeitnerBins = leitnerBins;
       hasChanges = true;
     }
-    if (learningStatus != null && _selectedLearningStatus != learningStatus) {
-      _selectedLearningStatus = learningStatus;
-      hasChanges = true;
+    if (learningStatus != null) {
+      // Compare sets by value - check if they're different
+      // Use a more reliable comparison: check length first, then contents
+      bool setsAreDifferent = _selectedLearningStatus.length != learningStatus.length;
+      if (!setsAreDifferent) {
+        // Same length, check if contents are different
+        setsAreDifferent = !_selectedLearningStatus.containsAll(learningStatus) || 
+                          !learningStatus.containsAll(_selectedLearningStatus);
+      }
+      if (setsAreDifferent) {
+        _selectedLearningStatus = Set<String>.from(learningStatus);
+        hasChanges = true;
+      }
     }
     
     // Update sort option if lemmas/phrases filters changed
