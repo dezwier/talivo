@@ -79,6 +79,7 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
           },
           theme: ThemeData(
             colorScheme: AppColors.lightColorScheme,
+            scaffoldBackgroundColor: AppColors.lightBackground,
             useMaterial3: true,
             textTheme: AppTypography.getScaledTextTheme(
               ThemeData.light(useMaterial3: true).textTheme,
@@ -89,6 +90,7 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
           // Note: For actual app icon, update platform-specific files (ios/Runner/Assets.xcassets, android/app/src/main/res, etc.)
           darkTheme: ThemeData(
             colorScheme: AppColors.darkColorScheme,
+            scaffoldBackgroundColor: AppColors.darkBackground,
             useMaterial3: true,
             textTheme: AppTypography.getScaledTextTheme(
               ThemeData.dark(useMaterial3: true).textTheme,

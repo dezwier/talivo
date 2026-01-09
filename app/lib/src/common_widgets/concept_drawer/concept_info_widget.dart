@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 
 class ConceptInfoWidget extends StatelessWidget {
   final PairedDictionaryItem item;
@@ -70,6 +71,21 @@ class ConceptInfoWidget extends StatelessWidget {
               softWrap: true,
             ),
             const SizedBox(height: 6),
+          ],
+          // Topic icons
+          if (item.topics.isNotEmpty) ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: item.topics.map((topic) {
+                return Text(
+                  topic['icon'] != null && (topic['icon'] as String).isNotEmpty
+                      ? topic['icon'] as String
+                      : '📁',
+                  style: TextStyle(fontSize: AppTypography.scaleFontSize(20)),
+                );
+              }).toList(),
+            ),
           ],
 
         ],

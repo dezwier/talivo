@@ -398,6 +398,53 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     _exportHelper.showExportDrawer();
   }
 
+  void _showSearchBar(BuildContext context) {
+    // Enable focus for the search field
+    _searchFocusNode.canRequestFocus = true;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
+        child: Container(
+          padding: EdgeInsets.only(
+            left: 16,
+            right: 16,
+            top: 6,
+            bottom: MediaQuery.of(context).padding.bottom + 6,
+          ),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+          ),
+          child: DictionarySearchBar(
+            searchController: _searchController,
+            searchFocusNode: _searchFocusNode,
+            searchQuery: _controller.searchQuery,
+            onSearchChanged: (value) => _controller.setSearchQuery(value),
+            onClear: () {
+              _searchController.clear();
+              _controller.setSearchQuery('');
+            },
+          ),
+        ),
+      ),
+    ).whenComplete(() {
+      // Reset focus prevention after modal closes
+      _searchFocusNode.canRequestFocus = false;
+      FocusScope.of(context).unfocus();
+    });
+
+    // Request focus after the modal is shown
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _searchFocusNode.requestFocus();
+    });
+  }
+
   void _onScroll() {
     // Cancel previous timer
     _scrollDebounceTimer?.cancel();
@@ -523,39 +570,24 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                       ),
                     ),
                   ),
-                // Bottom padding for search bar
+                // Bottom padding for FAB buttons
                 SliverToBoxAdapter(
-                  child: SizedBox(height: 80 + MediaQuery.of(context).padding.bottom),
+                  child: SizedBox(height: 16 + MediaQuery.of(context).padding.bottom),
                 ),
               ],
                   ),
                 ),
-              // Fixed bottom search bar
+              // FAB buttons positioned at bottom
               Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: DictionarySearchBar(
-                  searchController: _searchController,
-                  searchFocusNode: _searchFocusNode,
-                  searchQuery: _controller.searchQuery,
-                  onSearchChanged: (value) => _controller.setSearchQuery(value),
-                  onClear: () {
-                    _searchController.clear();
-                    _controller.setSearchQuery('');
-                  },
-                ),
-              ),
-              // FAB buttons positioned above search bar
-              Positioned(
-                right: 16,
-                bottom: MediaQuery.of(context).padding.bottom + 70,
+                right: 12,
+                bottom: MediaQuery.of(context).padding.bottom + 16,
                 child: DictionaryFabButtons(
                   filterButtonKey: _filterButtonKey,
                   onFilterPressed: () => showFilterMenu(context),
                   onFilteringPressed: () => showFilteringMenu(context),
                   onGenerateLemmasPressed: () => openGenerateLemmasDrawer(context),
                   onExportPressed: () => showExportDrawer(context),
+                  onSearchPressed: () => _showSearchBar(context),
                   isLoadingConcepts: _isLoadingConcepts,
                   isLoadingExport: _isLoadingExport,
                 ),
