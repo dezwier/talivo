@@ -204,6 +204,8 @@ class _FilterSheetState extends State<FilterSheet> {
                     const Divider(height: 1),
                     _buildTopicsFilter(),
                     const Divider(height: 1),
+                    _buildBorrowedTopicsFilter(),
+                    const Divider(height: 1),
                     _buildLevelsFilter(),
                     const Divider(height: 1),
                     _buildPartOfSpeechFilter(),
@@ -390,13 +392,18 @@ class _FilterSheetState extends State<FilterSheet> {
   }
 
   Widget _buildTopicsFilter() {
+    // Filter to only show user's own topics
+    final userTopics = widget.topics.where((topic) => 
+      widget.userId != null && topic.createdByUserId == widget.userId
+    ).toList();
+    
     if (widget.isLoadingTopics) {
       return Padding(
         padding: const EdgeInsets.only(top: 12.0, bottom: 12.0),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildVerticalTitle('TOPICS'),
+            _buildVerticalTitle('MY TOPICS'),
             const SizedBox(width: 8),
             const Expanded(
               child: Padding(
@@ -407,13 +414,13 @@ class _FilterSheetState extends State<FilterSheet> {
           ],
         ),
       );
-    } else if (widget.topics.isEmpty) {
+    } else if (userTopics.isEmpty) {
       return Padding(
         padding: const EdgeInsets.only(top: 12.0, bottom: 12.0),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildVerticalTitle('TOPICS'),
+            _buildVerticalTitle('MY TOPICS'),
             const SizedBox(width: 8),
             Expanded(
               child: Padding(
@@ -433,7 +440,7 @@ class _FilterSheetState extends State<FilterSheet> {
       return StatefulBuilder(
         builder: (context, setMenuState) {
           final currentTopicIds = _pendingTopicIds ?? widget.filterState.selectedTopicIds;
-          final allTopicIds = widget.topics.map((t) => t.id).toSet();
+          final allTopicIds = userTopics.map((t) => t.id).toSet();
           final allSelected = allTopicIds.isNotEmpty && 
               currentTopicIds.length == allTopicIds.length &&
               currentTopicIds.containsAll(allTopicIds);
@@ -442,14 +449,14 @@ class _FilterSheetState extends State<FilterSheet> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildVerticalTitle('TOPICS'),
+                _buildVerticalTitle('MY TOPICS'),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      ...widget.topics.map((topic) {
+                      ...userTopics.map((topic) {
                         final isSelected = currentTopicIds.contains(topic.id);
                         return _buildFilterChip(
                           key: ValueKey('topic_${topic.id}'),
@@ -477,6 +484,103 @@ class _FilterSheetState extends State<FilterSheet> {
                               _pendingTopicIds = <int>{};
                             } else {
                               _pendingTopicIds = Set<int>.from(allTopicIds);
+                            }
+                          });
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    }
+  }
+
+  Widget _buildBorrowedTopicsFilter() {
+    // Filter to show borrowed topics (where user has subscribed or shared)
+    final borrowedTopics = widget.topics.where((topic) {
+      if (widget.userId == null) return false;
+      // Topic is borrowed if it's not created by current user AND (user subscribed or shared)
+      return topic.createdByUserId != widget.userId && 
+             (topic.userSubscribed == true || topic.userShared == true);
+    }).toList();
+    
+    if (widget.isLoadingTopics) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 12.0, bottom: 12.0),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildVerticalTitle('BORROWED TOPICS'),
+            const SizedBox(width: 8),
+            const Expanded(
+              child: Padding(
+                padding: EdgeInsets.all(16.0),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            ),
+          ],
+        ),
+      );
+    } else if (borrowedTopics.isEmpty) {
+      // Don't show section if there are no borrowed topics
+      return const SizedBox.shrink();
+    } else {
+      return StatefulBuilder(
+        builder: (context, setMenuState) {
+          final currentTopicIds = _pendingTopicIds ?? widget.filterState.selectedTopicIds;
+          final allBorrowedTopicIds = borrowedTopics.map((t) => t.id).toSet();
+          final allSelected = allBorrowedTopicIds.isNotEmpty && 
+              allBorrowedTopicIds.every((id) => currentTopicIds.contains(id));
+          return Padding(
+            padding: const EdgeInsets.only(top: 12.0, bottom: 12.0),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildVerticalTitle('BORROWED TOPICS'),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ...borrowedTopics.map((topic) {
+                        final isSelected = currentTopicIds.contains(topic.id);
+                        return _buildFilterChip(
+                          key: ValueKey('borrowed_topic_${topic.id}'),
+                          label: _capitalizeWords(topic.name),
+                          icon: topic.icon,
+                          isSelected: isSelected,
+                          onTap: () {
+                            setMenuState(() {
+                              final newSet = Set<int>.from(currentTopicIds);
+                              if (isSelected) {
+                                newSet.remove(topic.id);
+                              } else {
+                                newSet.add(topic.id);
+                              }
+                              _pendingTopicIds = newSet;
+                            });
+                          },
+                        );
+                      }),
+                      _buildAllOnButton(
+                        allSelected: allSelected,
+                        onPressed: () {
+                          setMenuState(() {
+                            if (allSelected) {
+                              // Remove all borrowed topics
+                              final newSet = Set<int>.from(currentTopicIds);
+                              newSet.removeAll(allBorrowedTopicIds);
+                              _pendingTopicIds = newSet;
+                            } else {
+                              // Add all borrowed topics
+                              final newSet = Set<int>.from(currentTopicIds);
+                              newSet.addAll(allBorrowedTopicIds);
+                              _pendingTopicIds = newSet;
                             }
                           });
                         },

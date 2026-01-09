@@ -222,6 +222,9 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   void _onTopicsChanged() {
     // Update topics when provider changes
     _dataHelper.loadTopics();
+    // Reload dictionary to reflect any changes in available topics (e.g., newly followed topics)
+    // Use refresh mode to avoid showing loading spinner, but still update the data
+    _controller.refresh();
   }
   
   void _onLanguagesChanged() {

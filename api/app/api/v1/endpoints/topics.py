@@ -16,7 +16,8 @@ from app.schemas.topic import (
     TopicResponse,
     CreateTopicRequest,
     UpdateTopicRequest,
-    TopicsResponse
+    TopicsResponse,
+    ShareTopicRequest
 )
 
 router = APIRouter(prefix="/topics", tags=["topics"])
@@ -88,7 +89,11 @@ async def get_topics(
 ):
     """Get topics, optionally filtered by user. Sorted by created_at descending (most recent first).
     When user is not authenticated (logged out), returns only public topics.
-    When user is authenticated, returns topics created by that user plus public topics."""
+    When user is authenticated, returns:
+    - Topics created by that user
+    - Public topics
+    - Topics where user has subscribed=True (public topics)
+    - Topics where user has shared=True (private topics)"""
     from app.models.enums import TopicVisibility
     from sqlalchemy import or_
     
@@ -97,13 +102,31 @@ async def get_topics(
         # When logged out, return only public topics
         query = select(Topic).where(Topic.visibility == TopicVisibility.PUBLIC)
     else:
-        # When logged in, return topics created by user OR public topics
-        query = select(Topic).where(
-            or_(
-                Topic.created_by_user_id == user_id,
-                Topic.visibility == TopicVisibility.PUBLIC
+        # Get topic IDs where user has subscribed or shared
+        user_topics = session.exec(
+            select(UserTopic).where(
+                UserTopic.user_id == user_id,
+                or_(
+                    UserTopic.subscribed == True,  # type: ignore
+                    UserTopic.shared == True  # type: ignore
+                )
             )
-        )
+        ).all()
+        borrowed_topic_ids = [ut.topic_id for ut in user_topics]
+        
+        # When logged in, return:
+        # 1. Topics created by user
+        # 2. Public topics
+        # 3. Topics where user has subscribed or shared (borrowed topics)
+        conditions = [
+            Topic.created_by_user_id == user_id,
+            Topic.visibility == TopicVisibility.PUBLIC
+        ]
+        
+        if borrowed_topic_ids:
+            conditions.append(Topic.id.in_(borrowed_topic_ids))  # type: ignore
+        
+        query = select(Topic).where(or_(*conditions))
     query = query.order_by(Topic.created_at.desc())  # type: ignore
     topics = session.exec(query).all()
     return TopicsResponse(
@@ -294,10 +317,17 @@ async def toggle_subscribe_topic(
 @router.post("/{topic_id}/share", response_model=TopicResponse)
 async def share_topic(
     topic_id: int,
+    request: ShareTopicRequest,
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
 ):
-    """Set shared flag for a topic (one-way action)."""
+    """Share a private topic with a specific user (one-way action).
+    
+    Only the topic owner can share a topic.
+    Only private topics can be shared.
+    """
+    from app.models.enums import TopicVisibility
+    
     topic = session.get(Topic, topic_id)
     if not topic:
         raise HTTPException(
@@ -305,10 +335,39 @@ async def share_topic(
             detail="Topic not found"
         )
     
-    # Get or create UserTopic record
+    # Verify user owns the topic
+    if topic.created_by_user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the topic owner can share a topic"
+        )
+    
+    # Verify topic is private
+    if topic.visibility != TopicVisibility.PRIVATE:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only private topics can be shared"
+        )
+    
+    # Verify target user exists
+    target_user = session.get(User, request.target_user_id)
+    if not target_user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Target user not found"
+        )
+    
+    # Prevent sharing with yourself
+    if request.target_user_id == current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot share topic with yourself"
+        )
+    
+    # Get or create UserTopic record for target user
     user_topic = session.exec(
         select(UserTopic).where(
-            UserTopic.user_id == current_user.id,
+            UserTopic.user_id == request.target_user_id,
             UserTopic.topic_id == topic_id
         )
     ).first()
@@ -320,7 +379,7 @@ async def share_topic(
     else:
         # Create new UserTopic with shared=True
         user_topic = UserTopic(
-            user_id=current_user.id,
+            user_id=request.target_user_id,
             topic_id=topic_id,
             liked=False,
             subscribed=False,

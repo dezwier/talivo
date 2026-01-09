@@ -43,6 +43,11 @@ class UpdateTopicRequest(BaseModel):
     visibility: Optional[TopicVisibility] = None
 
 
+class ShareTopicRequest(BaseModel):
+    """Request schema for sharing a topic with a user."""
+    target_user_id: int
+
+
 class TopicsResponse(BaseModel):
     """Response schema for topics list."""
     topics: List[TopicResponse]
