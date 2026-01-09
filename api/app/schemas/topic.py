@@ -16,6 +16,7 @@ class TopicResponse(BaseModel):
     created_by_user_id: int
     visibility: TopicVisibility = TopicVisibility.PRIVATE
     liked_count: int = 0
+    subscribed_count: int = 0
     user_liked: Optional[bool] = None
     user_subscribed: Optional[bool] = None
     user_shared: Optional[bool] = None

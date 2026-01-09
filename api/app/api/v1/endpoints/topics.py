@@ -23,7 +23,7 @@ router = APIRouter(prefix="/topics", tags=["topics"])
 
 
 def build_topic_response(topic: Topic, session: Session, current_user: Optional[User] = None) -> TopicResponse:
-    """Build TopicResponse with computed liked_count and user status."""
+    """Build TopicResponse with computed liked_count, subscribed_count and user status."""
     # Count total likes
     liked_user_topics = session.exec(
         select(UserTopic).where(
@@ -32,6 +32,15 @@ def build_topic_response(topic: Topic, session: Session, current_user: Optional[
         )
     ).all()
     liked_count = len(liked_user_topics)
+    
+    # Count total subscribers
+    subscribed_user_topics = session.exec(
+        select(UserTopic).where(
+            UserTopic.topic_id == topic.id,
+            UserTopic.subscribed == True  # type: ignore
+        )
+    ).all()
+    subscribed_count = len(subscribed_user_topics)
     
     # Get user's status if authenticated
     user_liked = None
@@ -50,6 +59,11 @@ def build_topic_response(topic: Topic, session: Session, current_user: Optional[
             user_liked = user_topic.liked
             user_subscribed = user_topic.subscribed
             user_shared = user_topic.shared
+        else:
+            # Explicitly set to False when no UserTopic record exists
+            user_liked = False
+            user_subscribed = False
+            user_shared = False
     
     return TopicResponse(
         id=topic.id,
@@ -59,6 +73,7 @@ def build_topic_response(topic: Topic, session: Session, current_user: Optional[
         created_by_user_id=topic.created_by_user_id,
         visibility=topic.visibility,
         liked_count=liked_count,
+        subscribed_count=subscribed_count,
         user_liked=user_liked,
         user_subscribed=user_subscribed,
         user_shared=user_shared,
@@ -238,6 +253,13 @@ async def toggle_subscribe_topic(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Topic not found"
+        )
+    
+    # Prevent users from following their own topics
+    if topic.created_by_user_id == current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You cannot follow your own topics"
         )
     
     # Get or create UserTopic record

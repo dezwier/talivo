@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/auth/login_form.dart';
 import 'package:archipelago/src/features/profile/presentation/screens/register_screen.dart';
 
@@ -15,6 +16,31 @@ class AuthView extends StatelessWidget {
     required this.isLoading,
     required this.onLogin,
   });
+
+  void _quickLogin(String username, String password) {
+    usernameController.text = username;
+    passwordController.text = password;
+    onLogin();
+  }
+
+  Widget _buildQuickLoginButton(BuildContext context, String username, String password) {
+    return OutlinedButton(
+      onPressed: isLoading ? null : () => _quickLogin(username, password),
+      style: OutlinedButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        side: BorderSide(
+          color: Theme.of(context).colorScheme.primary.withOpacity(0.5),
+        ),
+      ),
+      child: Text(
+        username,
+        style: TextStyle(
+          fontSize: 12,
+          color: Theme.of(context).colorScheme.primary,
+        ),
+      ),
+    );
+  }
 
   void _showRegisterScreen(BuildContext context) {
     showGeneralDialog(
@@ -117,34 +143,67 @@ class AuthView extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 20),
-                // // Register button
-                // Row(
-                //   mainAxisAlignment: MainAxisAlignment.center,
-                //   children: [
-                //     Text(
-                //       'Don\'t have an account? ',
-                //       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                //             color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-                //           ),
-                //     ),
-                //     TextButton(
-                //       onPressed: isLoading ? null : () => _showRegisterScreen(context),
-                //       style: TextButton.styleFrom(
-                //         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                //         minimumSize: Size.zero,
-                //         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                //       ),
-                //       child: Text(
-                //         'Register',
-                //         style: TextStyle(
-                //           fontWeight: FontWeight.w600,
-                //           color: Theme.of(context).colorScheme.primary,
-                //         ),
-                //       ),
-                //     ),
-                //   ],
-                // ),
-                // const SizedBox(height: 24),
+                // Register button
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Don\'t have an account? ',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                          ),
+                    ),
+                    TextButton(
+                      onPressed: isLoading ? null : () => _showRegisterScreen(context),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Text(
+                        'Register',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                // Debug-only quick login buttons
+                if (kDebugMode) ...[
+                  const SizedBox(height: 24),
+                  Text(
+                    'Debug: Quick Login',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                        ),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.center,
+                    children: [
+                      _buildQuickLoginButton(
+                        context,
+                        'dezwier',
+                        'Jptolboom23',
+                      ),
+                      _buildQuickLoginButton(
+                        context,
+                        'modeshta',
+                        'password123',
+                      ),
+                      _buildQuickLoginButton(
+                        context,
+                        'heleen',
+                        'paswoord123',
+                      ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 24),
               ],
             ),
           ),

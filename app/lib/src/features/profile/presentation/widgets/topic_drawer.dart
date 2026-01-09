@@ -646,16 +646,17 @@ class _TopicDrawerState extends State<TopicDrawer> {
                         ),
                       ],
                     ),
-                    // Likes
-                    if (_currentTopic!.likedCount > 0) ...[
+                    // Followers
+                    if (_currentTopic!.subscribedCount > 0) ...[
                       const SizedBox(width: 8),
-                      const Text(
-                        '❤️',
-                        style: TextStyle(fontSize: 12),
+                      Icon(
+                        Icons.people_outline,
+                        size: 14,
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        _currentTopic!.likedCount.toString(),
+                        _currentTopic!.subscribedCount.toString(),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               fontSize: 12,
                             ),
