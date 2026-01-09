@@ -174,20 +174,6 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
                                 ),
                               ),
                             ],
-                            if (widget.card.formalityRegister != null && 
-                                widget.card.formalityRegister!.isNotEmpty && 
-                                widget.card.formalityRegister!.toLowerCase() != 'neutral') ...[
-                              const TextSpan(text: ' '),
-                              WidgetSpan(
-                                alignment: PlaceholderAlignment.middle,
-                                child: _buildDictionaryTag(
-                                  context,
-                                  widget.card.formalityRegister!,
-                                  const Color(0xFFE0E0E0),
-                                  const Color(0xFF424242),
-                                ),
-                              ),
-                            ],
                           ],
                         ],
                       ),
@@ -233,15 +219,6 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
                       _buildDictionaryTag(
                         context,
                         'pl. ${widget.card.pluralForm}',
-                        const Color(0xFFE0E0E0), // Neutral grey
-                        const Color(0xFF424242),
-                      ),
-                    if (widget.card.formalityRegister != null && 
-                        widget.card.formalityRegister!.isNotEmpty && 
-                        widget.card.formalityRegister!.toLowerCase() != 'neutral')
-                      _buildDictionaryTag(
-                        context,
-                        widget.card.formalityRegister!,
                         const Color(0xFFE0E0E0), // Neutral grey
                         const Color(0xFF424242),
                       ),

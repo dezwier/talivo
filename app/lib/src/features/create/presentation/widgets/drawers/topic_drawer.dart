@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart' show TopicService;
 import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/constants/app_colors.dart';
 
 class TopicDrawer extends StatefulWidget {
   final List<Topic> topics;
@@ -74,7 +75,9 @@ class _TopicDrawerState extends State<TopicDrawer> {
     return Align(
       alignment: Alignment.centerRight,
       child: Material(
-        color: Theme.of(context).colorScheme.surface,
+        color: Theme.of(context).brightness == Brightness.dark
+            ? AppColors.darkBackground
+            : AppColors.lightBackground,
         child: SizedBox(
           width: drawerWidth,
           height: MediaQuery.of(context).size.height,

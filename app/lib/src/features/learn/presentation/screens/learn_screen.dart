@@ -194,8 +194,6 @@ class _LearnScreenState extends State<LearnScreen> {
   }
 
   void _loadTopics(TopicsProvider topicsProvider) {
-    final wasEmpty = _controller.selectedTopicIds.isEmpty;
-    
     setState(() {
       _isLoadingTopics = topicsProvider.isLoading;
       _topics = topicsProvider.topics;
@@ -204,7 +202,7 @@ class _LearnScreenState extends State<LearnScreen> {
     // Initialize all topics as selected by default if no topics are currently selected
     // This ensures all topics are ON by default
     // Check after setState to ensure we have the latest topics
-    if (_topics.isNotEmpty && wasEmpty) {
+    if (_topics.isNotEmpty && _controller.selectedTopicIds.isEmpty) {
       final allTopicIds = _topics.map((t) => t.id).toSet();
       _controller.batchUpdateFilters(topicIds: allTopicIds);
     }
@@ -382,6 +380,13 @@ class _LearnScreenState extends State<LearnScreen> {
     if (_topics.isEmpty && !_isLoadingTopics) {
       final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
       _loadTopics(topicsProvider);
+    }
+    
+    // Ensure all topics are selected by default if none are currently selected
+    // This ensures the filter sheet shows all topics as selected
+    if (_topics.isNotEmpty && _controller.selectedTopicIds.isEmpty) {
+      final allTopicIds = _topics.map((t) => t.id).toSet();
+      _controller.batchUpdateFilters(topicIds: allTopicIds);
     }
     
     showFilterSheet(
