@@ -6,8 +6,9 @@ from sqlmodel import select, func, or_
 from sqlalchemy import and_
 from typing import Optional, List
 from datetime import datetime
-from app.models.models import Concept, Lemma, CEFRLevel, ConceptTopic
+from app.models.models import Concept, Lemma, CEFRLevel, ConceptTopic, Topic, UserTopic
 from app.models.user_lemma import UserLemma
+from app.models.enums import TopicVisibility
 from app.schemas.filter import FilterConfig
 from app.schemas.utils import normalize_part_of_speech
 
@@ -132,13 +133,67 @@ def parse_filter_config(filter_config: FilterConfig) -> dict:
 # ============================================================================
 
 def apply_user_id_filter(query, user_id: Optional[int]):
-    """Apply user_id filter to concept query."""
+    """Apply user_id filter to concept query.
+    
+    Includes:
+    1. Public concepts (user_id IS NULL)
+    2. Concepts belonging to this user (Concept.user_id == user_id)
+    3. Concepts from public topics where user has subscribed=True
+    4. Concepts from private topics where user has shared=True
+    """
     if user_id is not None:
-        # Show public concepts (user_id IS NULL) OR concepts belonging to this user
+        # Build subquery for concepts in topics where user has subscribed (public topics only)
+        # Include concepts that are in the topic AND (are public OR belong to topic owner)
+        subscribed_topics_subquery = (
+            select(ConceptTopic.concept_id)
+            .join(Topic, ConceptTopic.topic_id == Topic.id)
+            .join(UserTopic, and_(
+                UserTopic.topic_id == Topic.id,
+                UserTopic.user_id == user_id,
+                UserTopic.subscribed == True  # type: ignore
+            ))
+            .join(Concept, Concept.id == ConceptTopic.concept_id)
+            .where(
+                and_(
+                    Topic.visibility == TopicVisibility.PUBLIC,
+                    or_(
+                        Concept.user_id.is_(None),
+                        Concept.user_id == Topic.created_by_user_id
+                    )
+                )
+            )
+            .distinct()
+            .subquery()
+        )
+        
+        # Build subquery for concepts in topics where user has shared (private topics only)
+        # Include concepts that are in the topic AND belong to topic owner (private topics only show owner's concepts)
+        shared_topics_subquery = (
+            select(ConceptTopic.concept_id)
+            .join(Topic, ConceptTopic.topic_id == Topic.id)
+            .join(UserTopic, and_(
+                UserTopic.topic_id == Topic.id,
+                UserTopic.user_id == user_id,
+                UserTopic.shared == True  # type: ignore
+            ))
+            .join(Concept, Concept.id == ConceptTopic.concept_id)
+            .where(
+                and_(
+                    Topic.visibility == TopicVisibility.PRIVATE,
+                    Concept.user_id == Topic.created_by_user_id
+                )
+            )
+            .distinct()
+            .subquery()
+        )
+        
+        # Show public concepts OR concepts belonging to this user OR concepts from subscribed/shared topics
         return query.where(
             or_(
                 Concept.user_id.is_(None),
-                Concept.user_id == user_id
+                Concept.user_id == user_id,
+                Concept.id.in_(select(subscribed_topics_subquery.c.concept_id)),
+                Concept.id.in_(select(shared_topics_subquery.c.concept_id))
             )
         )
     else:

@@ -59,14 +59,33 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
   Set<String> _selectedLearningStatus = {'new', 'due', 'learned'}; // All enabled by default
   List<int> _availableBins = []; // Available bins from Leitner distribution
   
+  // Track previous user ID to detect login
+  int? _previousUserId;
+  
   LearnController(this._authProvider) {
+    // Initialize previous user ID
+    _previousUserId = _authProvider.currentUser?.id;
     // Listen to auth provider changes
     _authProvider.addListener(_onAuthChanged);
   }
   
   void _onAuthChanged() {
+    // Track previous user ID to detect login
+    final previousUserId = _previousUserId;
+    final currentUser = _authProvider.currentUser;
+    final currentUserId = currentUser?.id;
+    
     // Update user-dependent state when auth changes
     _updateUserDependentState();
+    
+    // If user just logged in (was null, now not null), reset filters to default
+    if (previousUserId == null && currentUserId != null) {
+      resetFiltersToDefault();
+    }
+    
+    // Update previous user ID for next change
+    _previousUserId = currentUserId;
+    
     notifyListeners();
   }
   
@@ -85,6 +104,47 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
       _learningLanguage = null;
       _nativeLanguage = null;
     }
+  }
+  
+  /// Reset all filters to default values (everything on except lemmas)
+  void resetFiltersToDefault() {
+    // Reset lemmas/phrases: lemmas off, phrases on
+    _includeLemmas = false;
+    _includePhrases = true;
+    
+    // Reset include with filters: all on
+    _hasImages = true;
+    _hasNoImages = true;
+    _hasAudio = true;
+    _hasNoAudio = true;
+    _isComplete = true;
+    _isIncomplete = true;
+    
+    // Reset topic filter: all topics (empty set means all)
+    _selectedTopicIds = {};
+    _showLemmasWithoutTopic = true;
+    
+    // Reset level filter: all levels
+    _selectedLevels = {'A1', 'A2', 'B1', 'B2', 'C1', 'C2'};
+    
+    // Reset part of speech filter: all POS
+    _selectedPartOfSpeech = {
+      'Noun', 'Verb', 'Adjective', 'Adverb', 'Pronoun', 'Preposition', 
+      'Conjunction', 'Determiner / Article', 'Interjection', 'Numeral'
+    };
+    
+    // Reset leitner bins: all bins (will be set based on user's maxBins)
+    final user = _authProvider.currentUser;
+    if (user != null) {
+      final maxBins = user.leitnerMaxBins;
+      _selectedLeitnerBins = Set<int>.from(List.generate(maxBins, (index) => index + 1));
+    }
+    
+    // Reset learning status: all statuses
+    _selectedLearningStatus = {'new', 'due', 'learned'};
+    
+    // Notify listeners (don't reload cards automatically - user needs to press Generate Workout)
+    notifyListeners();
   }
   
   @override

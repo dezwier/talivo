@@ -245,16 +245,21 @@ class TopicService {
     }
   }
 
-  /// Share a topic (one-way action).
+  /// Share a topic with a specific user (one-way action).
   /// Returns a map with 'success' boolean and either 'topic' or 'error' message.
-  static Future<Map<String, dynamic>> shareTopic(int topicId) async {
+  static Future<Map<String, dynamic>> shareTopic(int topicId, {required int targetUserId}) async {
     final url = Uri.parse('${ApiConfig.apiBaseUrl}/topics/$topicId/share');
     
     try {
+      final body = {
+        'target_user_id': targetUserId,
+      };
+      
       final headers = await ApiConfig.getAuthHeaders();
       final response = await http.post(
         url,
         headers: headers,
+        body: jsonEncode(body),
       );
 
       if (response.statusCode == 200) {

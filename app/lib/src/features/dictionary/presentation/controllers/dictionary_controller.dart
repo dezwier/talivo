@@ -4,7 +4,6 @@ import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
-import 'package:archipelago/src/common_widgets/filter_sheet.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/domain/base_filter_state.dart';
 
@@ -78,14 +77,33 @@ class DictionaryController extends ChangeNotifier with BaseFilterStateMixin impl
   // Concept counts - fetched separately and not affected by search
   int? _totalConceptCount; // Total count of all concepts (doesn't change during search)
   
+  // Track previous user ID to detect login
+  int? _previousUserId;
+  
   DictionaryController(this._authProvider) {
+    // Initialize previous user ID
+    _previousUserId = _authProvider.currentUser?.id;
     // Listen to auth provider changes
     _authProvider.addListener(_onAuthChanged);
   }
   
   void _onAuthChanged() {
+    // Track previous user ID to detect login
+    final previousUserId = _previousUserId;
+    final currentUser = _authProvider.currentUser;
+    final currentUserId = currentUser?.id;
+    
     // Update user-dependent state when auth changes
     _updateUserDependentState();
+    
+    // If user just logged in (was null, now not null), reset filters to default
+    if (previousUserId == null && currentUserId != null) {
+      resetFiltersToDefault();
+    }
+    
+    // Update previous user ID for next change
+    _previousUserId = currentUserId;
+    
     notifyListeners();
   }
   
@@ -97,7 +115,7 @@ class DictionaryController extends ChangeNotifier with BaseFilterStateMixin impl
       
       // Initialize all bins by default if empty
       if (_selectedLeitnerBins.isEmpty) {
-        final maxBins = user.leitnerMaxBins ?? 7;
+        final maxBins = user.leitnerMaxBins;
         _selectedLeitnerBins = Set<int>.from(List.generate(maxBins, (index) => index + 1));
       }
     } else {
@@ -105,6 +123,51 @@ class DictionaryController extends ChangeNotifier with BaseFilterStateMixin impl
       _sourceLanguageCode = 'en';
       _targetLanguageCode = null;
     }
+  }
+  
+  /// Reset all filters to default values (everything on except lemmas)
+  void resetFiltersToDefault() {
+    // Reset lemmas/phrases: lemmas off, phrases on
+    _includeLemmas = false;
+    _includePhrases = true;
+    
+    // Reset include with filters: all on
+    _hasImages = true;
+    _hasNoImages = true;
+    _hasAudio = true;
+    _hasNoAudio = true;
+    _isComplete = true;
+    _isIncomplete = true;
+    
+    // Reset topic filter: all topics (empty set means all)
+    _selectedTopicIds = {};
+    _showLemmasWithoutTopic = true;
+    
+    // Reset level filter: all levels
+    _selectedLevels = {'A1', 'A2', 'B1', 'B2', 'C1', 'C2'};
+    
+    // Reset part of speech filter: all POS
+    _selectedPartOfSpeech = {
+      'Noun', 'Verb', 'Adjective', 'Adverb', 'Pronoun', 'Preposition', 
+      'Conjunction', 'Determiner / Article', 'Interjection', 'Numeral'
+    };
+    
+    // Reset leitner bins: all bins (will be set based on user's maxBins)
+    final user = _authProvider.currentUser;
+    if (user != null) {
+      final maxBins = user.leitnerMaxBins;
+      _selectedLeitnerBins = Set<int>.from(List.generate(maxBins, (index) => index + 1));
+    }
+    
+    // Reset learning status: all statuses
+    _selectedLearningStatus = {'new', 'due', 'learned'};
+    
+    // Update sort option based on lemmas/phrases
+    _updateSortOptionBasedOnLemmasPhrases(skipReload: true);
+    
+    // Notify listeners and reload dictionary
+    notifyListeners();
+    _loadUserAndDictionary(reset: true, showLoading: false);
   }
   
   @override

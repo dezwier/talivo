@@ -4,6 +4,7 @@ import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_query_service.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer.dart';
 
 class TopicIslandsTab extends StatefulWidget {
@@ -19,7 +20,6 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> {
   bool _isLoading = true;
   bool _isLoadingCounts = false;
   String? _errorMessage;
-  int _visibleCount = 10; // Number of topics to show initially
   bool _hasLoadedOnce = false;
 
   @override
@@ -85,16 +85,13 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> {
     });
 
     try {
-      // Load all topics and filter to public ones
+      // Load all topics (public and private shared ones)
       // This will include user-specific like/subscribe status if authenticated
       final allTopics = await TopicService.getTopics();
-      final publicTopics = allTopics
-          .where((topic) => topic.visibility == 'public')
-          .toList();
 
       if (mounted) {
         setState(() {
-          _topics = publicTopics;
+          _topics = allTopics;
         });
         // Load card counts before showing the list (to avoid re-sorting)
         await _loadAllCardCounts();
@@ -133,8 +130,9 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> {
   }
 
   Future<void> _loadAllCardCounts() async {
-    final publicTopics = _topics.where((topic) => topic.visibility == 'public').toList();
-    if (publicTopics.isEmpty) {
+    // Load counts for all topics (public and shared private ones)
+    final topicsToLoad = _topics.toList();
+    if (topicsToLoad.isEmpty) {
       if (mounted) {
         setState(() {
           _isLoadingCounts = false;
@@ -163,14 +161,14 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> {
         languagesToShow.add('en');
       }
 
-      // Load counts for visible topics
-      final visibleTopics = publicTopics.take(_visibleCount);
-      final futures = visibleTopics.map((topic) async {
+      // Load counts for all topics
+      final futures = topicsToLoad.map((topic) async {
         try {
-          // For public topics, use the topic creator's user_id to see their concepts
-          // plus any public concepts in the topic
+          // Use the topic creator's user_id to see their concepts
+          // For public topics: shows creator's concepts + public concepts
+          // For private topics: shows creator's concepts (if shared with user)
           final result = await DictionaryQueryService.getDictionary(
-            userId: topic.createdByUserId, // Use topic creator's ID to see their concepts + public ones
+            userId: topic.createdByUserId, // Use topic creator's ID to see their concepts
             page: 1,
             pageSize: 1, // We only need the total count
             sortBy: 'alphabetical',
@@ -228,11 +226,34 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> {
     );
   }
 
-  void _showMore() {
-    setState(() {
-      _visibleCount += 10;
-    });
-    _loadAllCardCounts();
+  /// Categorize topics into three sections
+  Map<String, List<Topic>> _categorizeTopics(List<Topic> topics) {
+    final followedTopics = <Topic>[];
+    final sharedTopics = <Topic>[];
+    final publicTopics = <Topic>[];
+
+    for (final topic in topics) {
+      // Section 1: Topics the user followed (any visibility)
+      if (topic.userSubscribed == true) {
+        followedTopics.add(topic);
+      }
+      
+      // Section 2: Topics other users shared (userShared == true, typically private topics)
+      if (topic.userShared == true) {
+        sharedTopics.add(topic);
+      }
+      
+      // Section 3: All public topics (even if subscribed - show all public ones)
+      if (topic.visibility == 'public') {
+        publicTopics.add(topic);
+      }
+    }
+
+    return {
+      'followed': _getSortedTopics(followedTopics),
+      'shared': _getSortedTopics(sharedTopics),
+      'public': _getSortedTopics(publicTopics),
+    };
   }
 
   @override
@@ -278,12 +299,18 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> {
       );
     }
 
-    final publicTopics = _topics.where((topic) => topic.visibility == 'public').toList();
-    final sortedTopics = _getSortedTopics(publicTopics);
+    final categorized = _categorizeTopics(_topics);
+    final followedTopics = categorized['followed']!;
+    final sharedTopics = categorized['shared']!;
+    final allPublicTopics = categorized['public']!;
+
+    final hasAnyTopics = followedTopics.isNotEmpty || 
+                        sharedTopics.isNotEmpty || 
+                        allPublicTopics.isNotEmpty;
 
     return RefreshIndicator(
       onRefresh: _loadTopics,
-      child: sortedTopics.isEmpty
+      child: !hasAnyTopics
           ? ListView(
               padding: const EdgeInsets.all(12.0),
               children: [
@@ -293,38 +320,150 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> {
           : ListView(
               padding: const EdgeInsets.all(12.0),
               children: [
-                ...sortedTopics.take(_visibleCount).map((topic) {
-                  return Padding(
-                    key: ValueKey('topic_${topic.id}_${topic.userSubscribed}'),
-                    padding: const EdgeInsets.only(bottom: 6.0),
-                    child: _TopicCard(
-                      topic: topic,
-                      cardCount: _topicCardCounts[topic.id],
-                      isLoadingCount: _isLoadingCounts,
-                      onTap: () => _openTopicDrawer(context, topic),
-                      onTopicUpdated: (updatedTopic) {
-                        setState(() {
-                          final index = _topics.indexWhere((t) => t.id == updatedTopic.id);
-                          if (index != -1) {
-                            _topics[index] = updatedTopic;
-                          }
-                        });
-                      },
-                    ),
-                  );
-                }).toList(),
-                if (sortedTopics.length > _visibleCount)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8.0),
-                    child: Center(
-                      child: TextButton(
-                        onPressed: _showMore,
-                        child: const Text('Show More'),
-                      ),
-                    ),
+                // Section 1: Topics the user followed
+                if (followedTopics.isNotEmpty)
+                  _TopicSectionCard(
+                    title: 'Topics You Follow',
+                    icon: Icons.bookmark,
+                    topics: followedTopics,
+                    topicCardCounts: _topicCardCounts,
+                    isLoadingCount: _isLoadingCounts,
+                    onTopicTap: (topic) => _openTopicDrawer(context, topic),
+                    onTopicUpdated: (updatedTopic) {
+                      setState(() {
+                        final index = _topics.indexWhere((t) => t.id == updatedTopic.id);
+                        if (index != -1) {
+                          _topics[index] = updatedTopic;
+                        }
+                      });
+                      final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
+                      topicsProvider.refresh();
+                    },
+                  ),
+                // Section 2: Topics other users shared
+                if (sharedTopics.isNotEmpty)
+                  _TopicSectionCard(
+                    title: 'Topics Other Users Shared',
+                    icon: Icons.share,
+                    topics: sharedTopics,
+                    topicCardCounts: _topicCardCounts,
+                    isLoadingCount: _isLoadingCounts,
+                    onTopicTap: (topic) => _openTopicDrawer(context, topic),
+                    onTopicUpdated: (updatedTopic) {
+                      setState(() {
+                        final index = _topics.indexWhere((t) => t.id == updatedTopic.id);
+                        if (index != -1) {
+                          _topics[index] = updatedTopic;
+                        }
+                      });
+                      final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
+                      topicsProvider.refresh();
+                    },
+                  ),
+                // Section 3: Public topics
+                if (allPublicTopics.isNotEmpty)
+                  _TopicSectionCard(
+                    title: 'Public Topics',
+                    icon: Icons.public,
+                    topics: allPublicTopics,
+                    topicCardCounts: _topicCardCounts,
+                    isLoadingCount: _isLoadingCounts,
+                    onTopicTap: (topic) => _openTopicDrawer(context, topic),
+                    onTopicUpdated: (updatedTopic) {
+                      setState(() {
+                        final index = _topics.indexWhere((t) => t.id == updatedTopic.id);
+                        if (index != -1) {
+                          _topics[index] = updatedTopic;
+                        }
+                      });
+                      final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
+                      topicsProvider.refresh();
+                    },
                   ),
               ],
             ),
+    );
+  }
+}
+
+class _TopicSectionCard extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final List<Topic> topics;
+  final Map<int, int> topicCardCounts;
+  final bool isLoadingCount;
+  final ValueChanged<Topic> onTopicTap;
+  final ValueChanged<Topic> onTopicUpdated;
+
+  const _TopicSectionCard({
+    required this.title,
+    required this.icon,
+    required this.topics,
+    required this.topicCardCounts,
+    required this.isLoadingCount,
+    required this.onTopicTap,
+    required this.onTopicUpdated,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Section header
+          Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Row(
+              children: [
+                Icon(
+                  icon,
+                  size: 20,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '(${topics.length})',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                      ),
+                ),
+              ],
+            ),
+          ),
+          // Topics list with dividers
+          ...topics.asMap().entries.map((entry) {
+            final index = entry.key;
+            final topic = entry.value;
+            return Column(
+              children: [
+                if (index > 0)
+                  Divider(
+                    height: 1,
+                    thickness: 1,
+                    indent: 16,
+                    endIndent: 16,
+                  ),
+                _TopicListItem(
+                  topic: topic,
+                  cardCount: topicCardCounts[topic.id],
+                  isLoadingCount: isLoadingCount,
+                  onTap: () => onTopicTap(topic),
+                  onTopicUpdated: onTopicUpdated,
+                ),
+              ],
+            );
+          }).toList(),
+        ],
+      ),
     );
   }
 }
@@ -423,14 +562,14 @@ class _EmptyTopicCard extends StatelessWidget {
   }
 }
 
-class _TopicCard extends StatefulWidget {
+class _TopicListItem extends StatefulWidget {
   final Topic topic;
   final int? cardCount;
   final bool isLoadingCount;
   final VoidCallback onTap;
   final ValueChanged<Topic> onTopicUpdated;
 
-  const _TopicCard({
+  const _TopicListItem({
     required this.topic,
     this.cardCount,
     this.isLoadingCount = false,
@@ -439,10 +578,10 @@ class _TopicCard extends StatefulWidget {
   });
 
   @override
-  State<_TopicCard> createState() => _TopicCardState();
+  State<_TopicListItem> createState() => _TopicListItemState();
 }
 
-class _TopicCardState extends State<_TopicCard> {
+class _TopicListItemState extends State<_TopicListItem> {
   late Topic _currentTopic;
   bool _isSubscribing = false;
 
@@ -453,7 +592,7 @@ class _TopicCardState extends State<_TopicCard> {
   }
 
   @override
-  void didUpdateWidget(_TopicCard oldWidget) {
+  void didUpdateWidget(_TopicListItem oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.topic.id != widget.topic.id || 
         oldWidget.topic.userSubscribed != widget.topic.userSubscribed ||
@@ -536,126 +675,123 @@ class _TopicCardState extends State<_TopicCard> {
     final currentUser = authProvider.currentUser;
     final isOwnTopic = currentUser != null && _currentTopic.createdByUserId == currentUser.id;
 
-    return Card(
-      child: InkWell(
-        onTap: widget.onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Icon and title inline
-              Row(
-                mainAxisAlignment: MainAxisAlignment.start,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  // Topic Icon
-                  Text(
-                    _currentTopic.icon ?? '📚',
-                    style: const TextStyle(fontSize: 20),
+    return InkWell(
+      onTap: widget.onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Icon and title inline
+            Row(
+              mainAxisAlignment: MainAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // Topic Icon
+                Text(
+                  _currentTopic.icon ?? '📚',
+                  style: const TextStyle(fontSize: 20),
+                ),
+                const SizedBox(width: 12),
+                // Title
+                Expanded(
+                  child: Text(
+                    _toTitleCase(_currentTopic.name),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                   ),
-                  const SizedBox(width: 12),
-                  // Title
-                  Expanded(
-                    child: Text(
-                      _toTitleCase(_currentTopic.name),
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                    ),
+                ),
+                // Public icon
+                Icon(
+                  Icons.public,
+                  size: 16,
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                ),
+                const SizedBox(width: 8),
+                // Card count
+                if (widget.isLoadingCount)
+                  const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                else
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.collections_bookmark,
+                        size: 14,
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        widget.cardCount?.toString() ?? '0',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              fontSize: 12,
+                            ),
+                      ),
+                    ],
                   ),
-                  // Public icon
-                  Icon(
-                    Icons.public,
-                    size: 16,
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                  ),
-                  const SizedBox(width: 8),
-                  // Card count
-                  if (widget.isLoadingCount)
-                    const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  else
-                    Row(
+                // Followers count with status (clickable if logged in and not own topic)
+                const SizedBox(width: 8),
+                InkWell(
+                  onTap: isLoggedIn && !_isSubscribing && !isOwnTopic ? _handleSubscribe : null,
+                  borderRadius: BorderRadius.circular(4),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          Icons.collections_bookmark,
+                          _currentTopic.userSubscribed == true
+                              ? Icons.people
+                              : Icons.people_outline,
                           size: 14,
-                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+                          color: isOwnTopic
+                              ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3)
+                              : _currentTopic.userSubscribed == true
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          widget.cardCount?.toString() ?? '0',
+                          _currentTopic.subscribedCount.toString(),
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                 fontSize: 12,
+                                color: isOwnTopic
+                                    ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5)
+                                    : null,
                               ),
                         ),
+                        if (_isSubscribing) ...[
+                          const SizedBox(width: 4),
+                          const SizedBox(
+                            width: 10,
+                            height: 10,
+                            child: CircularProgressIndicator(strokeWidth: 1.5),
+                          ),
+                        ],
                       ],
                     ),
-                  // Followers count with status (clickable if logged in and not own topic)
-                  const SizedBox(width: 8),
-                  InkWell(
-                    onTap: isLoggedIn && !_isSubscribing && !isOwnTopic ? _handleSubscribe : null,
-                    borderRadius: BorderRadius.circular(4),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            _currentTopic.userSubscribed == true
-                                ? Icons.people
-                                : Icons.people_outline,
-                            size: 14,
-                            color: isOwnTopic
-                                ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3)
-                                : _currentTopic.userSubscribed == true
-                                    ? Theme.of(context).colorScheme.primary
-                                    : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            _currentTopic.subscribedCount.toString(),
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  fontSize: 12,
-                                  color: isOwnTopic
-                                      ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5)
-                                      : null,
-                                ),
-                          ),
-                          if (_isSubscribing) ...[
-                            const SizedBox(width: 4),
-                            const SizedBox(
-                              width: 10,
-                              height: 10,
-                              child: CircularProgressIndicator(strokeWidth: 1.5),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
                   ),
-                ],
-              ),
-              // Description below
-              if (_currentTopic.description != null && _currentTopic.description!.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(
-                  _currentTopic.description!,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                      ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ],
+            ),
+            // Description below
+            if (_currentTopic.description != null && _currentTopic.description!.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                _currentTopic.description!,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                    ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );
