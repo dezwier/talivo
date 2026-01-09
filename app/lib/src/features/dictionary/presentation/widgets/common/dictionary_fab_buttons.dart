@@ -45,7 +45,7 @@ class DictionaryFabButtons extends StatelessWidget {
               : const Icon(Icons.auto_awesome),
           tooltip: 'Generate Lemmas',
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         // Export button
         FloatingActionButton.small(
           heroTag: 'export_fab',
@@ -64,7 +64,7 @@ class DictionaryFabButtons extends StatelessWidget {
               : const Icon(Icons.file_download),
           tooltip: 'Export Flashcards',
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         // Visibility button
         FloatingActionButton.small(
           key: filterButtonKey,
@@ -75,7 +75,7 @@ class DictionaryFabButtons extends StatelessWidget {
           child: const Icon(Icons.visibility),
           tooltip: 'Show/Hide',
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         // Filtering button
         FloatingActionButton.small(
           heroTag: 'filtering_fab',
@@ -85,7 +85,7 @@ class DictionaryFabButtons extends StatelessWidget {
           child: const Icon(Icons.filter_list),
           tooltip: 'Filter',
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         // Search button
         FloatingActionButton.small(
           heroTag: 'search_fab',

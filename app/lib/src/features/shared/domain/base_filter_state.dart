@@ -135,11 +135,15 @@ mixin BaseFilterStateMixin implements FilterState {
   /// Optimization: Returns null if all statuses are selected to skip backend joins
   String? getEffectiveLearningStatus() {
     const allStatuses = {'new', 'due', 'learned'};
-    if (selectedLearningStatus.isEmpty) return null; // All statuses selected (empty set means all)
+    // Empty set means all statuses selected (no filter)
+    if (selectedLearningStatus.isEmpty) return null;
+    // If all statuses are selected, return null (no filter needed)
     if (selectedLearningStatus.length == allStatuses.length &&
-        selectedLearningStatus.containsAll(allStatuses)) {
+        selectedLearningStatus.containsAll(allStatuses) &&
+        allStatuses.containsAll(selectedLearningStatus)) {
       return null; // All statuses selected
     }
+    // Otherwise, return comma-separated list of selected statuses
     final sortedStatuses = selectedLearningStatus.toList()..sort();
     return sortedStatuses.join(',');
   }

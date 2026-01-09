@@ -580,7 +580,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
               // FAB buttons positioned at bottom
               Positioned(
                 right: 12,
-                bottom: MediaQuery.of(context).padding.bottom + 16,
+                bottom: MediaQuery.of(context).padding.bottom + 12,
                 child: DictionaryFabButtons(
                   filterButtonKey: _filterButtonKey,
                   onFilterPressed: () => showFilterMenu(context),
