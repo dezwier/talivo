@@ -235,7 +235,6 @@ class AuthService {
   }
 
   static Future<Map<String, dynamic>> uploadUserProfileImage(
-    int userId,
     File imageFile,
   ) async {
     final url = Uri.parse('${ApiConfig.apiBaseUrl}/auth/upload-profile-image');

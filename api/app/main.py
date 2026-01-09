@@ -35,13 +35,23 @@ app = FastAPI(title="Archipelago API", version="1.0.0")
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
     """Log validation errors with full details for debugging."""
-    body = await request.body()
+    # Don't try to read body for multipart/form-data requests (file uploads)
+    # as it will cause issues
+    body_content = None
+    content_type = request.headers.get("content-type", "")
+    if "multipart/form-data" not in content_type:
+        try:
+            body = await request.body()
+            body_content = body.decode('utf-8') if body else None
+        except Exception:
+            body_content = None
+    
     logger.error(f"Validation error on {request.method} {request.url.path}")
-    logger.error(f"Request body: {body.decode('utf-8') if body else 'empty'}")
+    logger.error(f"Request body: {body_content if body_content else 'empty or multipart'}")
     logger.error(f"Validation errors: {exc.errors()}")
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-        content={"detail": exc.errors(), "body": body.decode('utf-8') if body else None},
+        content={"detail": exc.errors(), "body": body_content},
     )
 
 # Add exception handler for custom application exceptions

@@ -529,8 +529,8 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                   height: 200,
                   child: RepaintBoundary(
                     child: LineChart(
-                      LineChartData(
-                      gridData: FlGridData(
+                        LineChartData(
+                          gridData: FlGridData(
                         show: true,
                         drawVerticalLine: false,
                         getDrawingHorizontalLine: (value) {
