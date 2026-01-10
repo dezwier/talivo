@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/dictionary/data/dictionary_query_servic
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer.dart';
+import 'package:archipelago/src/common_widgets/topic_pagination_widget.dart';
 
 class TopicIslandsTab extends StatefulWidget {
   const TopicIslandsTab({super.key});
@@ -405,7 +406,7 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
   }
 }
 
-class _TopicSectionCard extends StatelessWidget {
+class _TopicSectionCard extends StatefulWidget {
   final String title;
   final List<Topic> topics;
   final Map<int, int> topicCardCounts;
@@ -421,6 +422,48 @@ class _TopicSectionCard extends StatelessWidget {
     required this.onTopicTap,
     required this.onTopicUpdated,
   });
+
+  @override
+  State<_TopicSectionCard> createState() => _TopicSectionCardState();
+}
+
+class _TopicSectionCardState extends State<_TopicSectionCard> {
+  int _currentPage = 1; // Current page (1-indexed)
+
+  @override
+  void didUpdateWidget(_TopicSectionCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Reset to page 1 if topics list changed significantly
+    if (oldWidget.topics.length != widget.topics.length) {
+      final validatedPage = TopicPaginationHelper.validatePage(_currentPage, widget.topics.length);
+      if (validatedPage != _currentPage) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            setState(() {
+              _currentPage = validatedPage;
+            });
+          }
+        });
+      }
+    }
+  }
+
+  void _previousPage() {
+    if (_currentPage > 1) {
+      setState(() {
+        _currentPage--;
+      });
+    }
+  }
+
+  void _nextPage() {
+    final totalPages = TopicPaginationHelper.calculateTotalPages(widget.topics.length);
+    if (_currentPage < totalPages) {
+      setState(() {
+        _currentPage++;
+      });
+    }
+  }
 
   Widget _buildVerticalTitle(BuildContext context, String title) {
     return RotatedBox(
@@ -438,6 +481,21 @@ class _TopicSectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Calculate pagination using helper
+    final paginatedTopics = TopicPaginationHelper.getPaginatedItems(widget.topics, _currentPage);
+    
+    // Ensure current page is valid
+    final validatedPage = TopicPaginationHelper.validatePage(_currentPage, widget.topics.length);
+    if (validatedPage != _currentPage) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          setState(() {
+            _currentPage = validatedPage;
+          });
+        }
+      });
+    }
+
     return Card(
       margin: const EdgeInsets.only(bottom: 12.0),
       child: Row(
@@ -448,7 +506,7 @@ class _TopicSectionCard extends StatelessWidget {
             padding: const EdgeInsets.only(left: 16.0, top: 16.0, bottom: 16.0),
             child: SizedBox(
               width: 20,
-              child: _buildVerticalTitle(context, title),
+              child: _buildVerticalTitle(context, widget.title),
             ),
           ),
           // Topics list with dividers on the right
@@ -456,7 +514,7 @@ class _TopicSectionCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ...topics.asMap().entries.map((entry) {
+                ...paginatedTopics.asMap().entries.map((entry) {
                   final index = entry.key;
                   final topic = entry.value;
                   return Column(
@@ -470,14 +528,27 @@ class _TopicSectionCard extends StatelessWidget {
                         ),
                       _TopicListItem(
                         topic: topic,
-                        cardCount: topicCardCounts[topic.id],
-                        isLoadingCount: isLoadingCount,
-                        onTap: () => onTopicTap(topic),
-                        onTopicUpdated: onTopicUpdated,
+                        cardCount: widget.topicCardCounts[topic.id],
+                        isLoadingCount: widget.isLoadingCount,
+                        onTap: () => widget.onTopicTap(topic),
+                        onTopicUpdated: widget.onTopicUpdated,
                       ),
                     ],
                   );
                 }).toList(),
+                // Pagination controls
+                if (paginatedTopics.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    child: TopicPaginationWidget(
+                      currentPage: _currentPage,
+                      totalItems: widget.topics.length,
+                      onPrevious: _previousPage,
+                      onNext: _nextPage,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
