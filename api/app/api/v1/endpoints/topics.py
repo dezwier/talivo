@@ -285,6 +285,13 @@ async def toggle_subscribe_topic(
             detail="You cannot follow your own topics"
         )
     
+    # Prevent users from following private topics
+    if topic.visibility == 'private':
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You cannot follow private topics"
+        )
+    
     # Get or create UserTopic record
     user_topic = session.exec(
         select(UserTopic).where(
