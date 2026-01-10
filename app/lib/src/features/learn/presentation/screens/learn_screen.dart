@@ -94,6 +94,11 @@ class _LearnScreenState extends State<LearnScreen> {
     if (authProvider.isLoggedIn) {
       // User logged in - refresh controller's user state and re-initialize
       await _controller.refreshUser();
+      
+      // Reload topics to ensure they're set correctly after filter reset
+      final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
+      _loadTopics(topicsProvider);
+      
       _initializeController();
     } else {
       // User logged out - clear Leitner distribution and update UI
@@ -202,9 +207,25 @@ class _LearnScreenState extends State<LearnScreen> {
     // Initialize all topics as selected by default if no topics are currently selected
     // This ensures all topics are ON by default
     // Check after setState to ensure we have the latest topics
-    if (_topics.isNotEmpty && _controller.selectedTopicIds.isEmpty) {
+    // Note: Empty set means "all topics" in the controller, but we want to explicitly
+    // set all topic IDs so the filter sheet shows them as selected
+    if (_topics.isNotEmpty) {
       final allTopicIds = _topics.map((t) => t.id).toSet();
-      _controller.batchUpdateFilters(topicIds: allTopicIds);
+      // If no topics are selected (empty set means all), set all topic IDs explicitly
+      // This ensures the filter sheet shows all topics as selected
+      if (_controller.selectedTopicIds.isEmpty) {
+        _controller.batchUpdateFilters(topicIds: allTopicIds);
+      } else {
+        // If some topics are selected, ensure we include any new topics that were added
+        // (e.g., after following a topic)
+        final currentSelected = _controller.selectedTopicIds;
+        final newTopics = allTopicIds.difference(currentSelected);
+        if (newTopics.isNotEmpty) {
+          // Add new topics to the selection
+          final updatedSelection = currentSelected.union(newTopics);
+          _controller.batchUpdateFilters(topicIds: updatedSelection);
+        }
+      }
     }
   }
 
@@ -219,6 +240,14 @@ class _LearnScreenState extends State<LearnScreen> {
   void _onTopicsChanged() {
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
     _loadTopics(topicsProvider);
+    // Refresh cards when topics change (e.g., after following/unfollowing a topic)
+    // This ensures the filter sheet and card counts reflect the updated topic list
+    if (_controller.currentUser != null && !_controller.isLoading) {
+      // Only refresh if we have cards loaded (not on initial load)
+      if (_controller.concepts.isNotEmpty || _controller.totalConceptsCount > 0) {
+        _controller.refresh();
+      }
+    }
   }
   
   void _onLanguagesChanged() {
