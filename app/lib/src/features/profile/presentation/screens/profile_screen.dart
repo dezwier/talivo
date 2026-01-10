@@ -252,7 +252,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   child: ExerciseCalendarCard(
                                     key: ValueKey('calendar-${_controller.practiceDaily?.languageData.length ?? 0}'),
                                     userId: currentUser.id,
-                                    filterState: _controller.filterState,
                                     maxBins: currentUser.leitnerMaxBins,
                                     userCreatedAt: currentUser.createdAt,
                                     dailyGoal: currentUser.dailyGoal,
@@ -308,7 +307,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: ExerciseCalendarCard(
                             key: ValueKey('calendar-${_controller.practiceDaily?.languageData.length ?? 0}'),
                             userId: currentUser.id,
-                            filterState: _controller.filterState,
                             maxBins: currentUser.leitnerMaxBins,
                             userCreatedAt: currentUser.createdAt,
                             dailyGoal: currentUser.dailyGoal,

@@ -123,5 +123,39 @@ class ProfileFilterState with BaseFilterStateMixin implements FilterState {
   String? getLearningStatusParam() {
     return getEffectiveLearningStatus();
   }
+
+  /// Reset all filters to default values (everything on except lemmas)
+  void resetFiltersToDefault(int maxBins) {
+    // Reset lemmas/phrases: lemmas off, phrases on
+    _includeLemmas = false;
+    _includePhrases = true;
+    
+    // Reset include with filters: all on
+    _hasImages = true;
+    _hasNoImages = true;
+    _hasAudio = true;
+    _hasNoAudio = true;
+    _isComplete = true;
+    _isIncomplete = true;
+    
+    // Reset topic filter: all topics (empty set means all)
+    _selectedTopicIds = {};
+    _showLemmasWithoutTopic = true;
+    
+    // Reset level filter: all levels
+    _selectedLevels = {'A1', 'A2', 'B1', 'B2', 'C1', 'C2'};
+    
+    // Reset part of speech filter: all POS
+    _selectedPartOfSpeech = {
+      'Noun', 'Verb', 'Adjective', 'Adverb', 'Pronoun', 'Preposition', 
+      'Conjunction', 'Determiner / Article', 'Interjection', 'Numeral'
+    };
+    
+    // Reset leitner bins: all bins (will be set based on user's maxBins)
+    _selectedLeitnerBins = Set<int>.from(List.generate(maxBins, (index) => index + 1));
+    
+    // Reset learning status: all statuses
+    _selectedLearningStatus = {'new', 'due', 'learned'};
+  }
 }
 

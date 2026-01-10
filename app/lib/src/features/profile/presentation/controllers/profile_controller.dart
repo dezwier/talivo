@@ -37,11 +37,16 @@ class ProfileController extends ChangeNotifier {
   final ImagePicker _imagePicker = ImagePicker();
   bool _isUploadingImage = false;
 
+  // Track previous user ID to detect login
+  int? _previousUserId;
+
   ProfileController(
     this._authProvider,
     this._topicsProvider,
     this._languagesProvider,
   ) {
+    // Initialize previous user ID
+    _previousUserId = _authProvider.currentUser?.id;
     // Listen to provider changes
     _authProvider.addListener(_onAuthChanged);
     _topicsProvider.addListener(_onTopicsChanged);
@@ -80,10 +85,37 @@ class ProfileController extends ChangeNotifier {
   bool get isUploadingImage => _isUploadingImage;
 
   void _onAuthChanged() {
+    // Track previous user ID to detect login
+    final previousUserId = _previousUserId;
+    final currentUser = _authProvider.currentUser;
+    final currentUserId = currentUser?.id;
+    
     if (_authProvider.isLoggedIn) {
+      // If user changed (different user ID), reset filters to default
+      if (previousUserId != currentUserId) {
+        final maxBins = currentUser?.leitnerMaxBins ?? 7;
+        _filterState.resetFiltersToDefault(maxBins);
+      }
+      
+      // Load topics first, then wait for them to be available before loading statistics
       _loadTopics(_topicsProvider);
-      // Delay statistics load slightly to ensure token is fully saved
-      Future.delayed(const Duration(milliseconds: 100), () {
+      
+      // Wait for topics to load, then load statistics
+      // This ensures all data is available when statistics are loaded
+      Future.delayed(const Duration(milliseconds: 200), () async {
+        if (!_authProvider.isLoggedIn) return;
+        
+        // Wait for topics to be loaded if they're still loading
+        int retries = 0;
+        while (_topicsProvider.isLoading && retries < 10 && _authProvider.isLoggedIn) {
+          await Future.delayed(const Duration(milliseconds: 100));
+          retries++;
+        }
+        
+        // Reload topics to ensure we have the latest list
+        _loadTopics(_topicsProvider);
+        
+        // Now load statistics with the correct topic list
         if (_authProvider.isLoggedIn) {
           loadStatistics();
         }
@@ -95,10 +127,18 @@ class ProfileController extends ChangeNotifier {
       _practiceDaily = null;
       notifyListeners();
     }
+    
+    // Update previous user ID for next change
+    _previousUserId = currentUserId;
   }
 
   void _onTopicsChanged() {
     _loadTopics(_topicsProvider);
+    // Reload statistics when topics change (e.g., after following/unfollowing a topic)
+    // This ensures the profile cards reflect the updated topic list
+    if (_authProvider.currentUser != null) {
+      loadStatistics();
+    }
   }
 
   void _onLanguagesChanged() {
@@ -169,28 +209,15 @@ class ProfileController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // Get maxBins from user
-      final maxBins = currentUser.leitnerMaxBins;
-
-      // Load summary stats with current filter state
+      // Load summary stats - always show everything (no filters, use defaults)
       final summaryResult = await StatisticsService.getLanguageSummaryStats(
         userId: currentUser.id,
-        includeLemmas: _filterState.includeLemmas,
-        includePhrases: _filterState.includePhrases,
-        topicIds: _filterState.topicIdsParam,
-        includeWithoutTopic: _filterState.showLemmasWithoutTopic,
-        levels: _filterState.levelsParam,
-        partOfSpeech: _filterState.partOfSpeechParam,
-        hasImages: _filterState.hasImagesParam,
-        hasAudio: _filterState.hasAudioParam,
-        isComplete: _filterState.isCompleteParam,
-        leitnerBins: _filterState.getLeitnerBinsParam(maxBins),
-        learningStatus: _filterState.getLearningStatusParam(),
       );
 
-      // Load Leitner distribution for learning language
+      // Load Leitner distribution for learning language - keep filters for bins
       LeitnerDistribution? leitnerDist;
       if (currentUser.langLearning != null && currentUser.langLearning!.isNotEmpty) {
+        final maxBins = currentUser.leitnerMaxBins;
         final leitnerResult = await StatisticsService.getLeitnerDistribution(
           userId: currentUser.id,
           languageCode: currentUser.langLearning!,
@@ -212,22 +239,11 @@ class ProfileController extends ChangeNotifier {
         }
       }
 
-      // Load practice daily data
+      // Load practice daily data - always show everything (no filters, use defaults)
       final practiceDailyResult = await StatisticsService.getPracticeDaily(
         userId: currentUser.id,
         metricType: _practiceMetricType,
         cumulative: _isCumulative,
-        includeLemmas: _filterState.includeLemmas,
-        includePhrases: _filterState.includePhrases,
-        topicIds: _filterState.topicIdsParam,
-        includeWithoutTopic: _filterState.showLemmasWithoutTopic,
-        levels: _filterState.levelsParam,
-        partOfSpeech: _filterState.partOfSpeechParam,
-        hasImages: _filterState.hasImagesParam,
-        hasAudio: _filterState.hasAudioParam,
-        isComplete: _filterState.isCompleteParam,
-        leitnerBins: _filterState.getLeitnerBinsParam(maxBins),
-        learningStatus: _filterState.getLearningStatusParam(),
       );
 
       PracticeDaily? practiceDaily;
@@ -272,20 +288,11 @@ class ProfileController extends ChangeNotifier {
     if (currentUser == null) return;
 
     try {
-      // Load only practice daily data
+      // Load only practice daily data - always show everything (no filters, use defaults)
       final practiceDailyResult = await StatisticsService.getPracticeDaily(
         userId: currentUser.id,
         metricType: _practiceMetricType,
         cumulative: _isCumulative,
-        includeLemmas: _filterState.includeLemmas,
-        includePhrases: _filterState.includePhrases,
-        topicIds: _filterState.topicIdsParam,
-        includeWithoutTopic: _filterState.showLemmasWithoutTopic,
-        levels: _filterState.levelsParam,
-        partOfSpeech: _filterState.partOfSpeechParam,
-        hasImages: _filterState.hasImagesParam,
-        hasAudio: _filterState.hasAudioParam,
-        isComplete: _filterState.isCompleteParam,
       );
 
       PracticeDaily? practiceDaily;

@@ -67,9 +67,8 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
   @override
   void didUpdateWidget(ExerciseCalendarCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Reload if filter state, user ID, daily goal, or public endpoint flag changed
+    // Reload if user ID, daily goal, or public endpoint flag changed
     if (oldWidget.userId != widget.userId ||
-        oldWidget.filterState != widget.filterState ||
         oldWidget.dailyGoal != widget.dailyGoal ||
         oldWidget.usePublicEndpoint != widget.usePublicEndpoint) {
       _loadCalendarData();
@@ -93,25 +92,11 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
     }
 
     try {
-      final filterState = widget.filterState ?? ProfileFilterState();
-      
+      // Always show everything (no filters, use defaults) in profile page
       final practiceDailyResult = await StatisticsService.getPracticeDaily(
         userId: widget.userId,
         usePublicEndpoint: widget.usePublicEndpoint, // Use public endpoint if viewing other user's data
         metricType: 'time',
-        includeLemmas: filterState.includeLemmas,
-        includePhrases: filterState.includePhrases,
-        topicIds: filterState.topicIdsParam,
-        includeWithoutTopic: filterState.showLemmasWithoutTopic,
-        levels: filterState.levelsParam,
-        partOfSpeech: filterState.partOfSpeechParam,
-        hasImages: filterState.hasImagesParam,
-        hasAudio: filterState.hasAudioParam,
-        isComplete: filterState.isCompleteParam,
-        leitnerBins: widget.maxBins != null 
-            ? filterState.getLeitnerBinsParam(widget.maxBins!)
-            : null,
-        learningStatus: filterState.getLearningStatusParam(),
       );
 
       if (practiceDailyResult['success'] == true) {
