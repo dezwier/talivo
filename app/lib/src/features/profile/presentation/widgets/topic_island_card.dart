@@ -7,6 +7,7 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer.dart';
+import 'package:archipelago/src/common_widgets/topic_pagination_widget.dart';
 
 class TopicIslandCard extends StatefulWidget {
   final List<Topic> topics;
@@ -35,7 +36,7 @@ class TopicIslandCard extends StatefulWidget {
 class _TopicIslandCardState extends State<TopicIslandCard> {
   Map<int, int> _topicCardCounts = {}; // topicId -> cardCount
   bool _isLoadingCounts = false;
-  int _visibleCount = 3; // Number of topics to show initially
+  int _currentPage = 1; // Current page (1-indexed)
 
   @override
   void initState() {
@@ -291,9 +292,9 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
                   
                   if (mounted) {
                     Navigator.of(dialogContext).pop();
-                    // Reset visible count to show new topic if needed
+                    // Reset to first page to show new topic if needed
                     setState(() {
-                      _visibleCount = 3;
+                      _currentPage = 1;
                     });
                     // Reload card counts for all topics
                     _loadAllCardCounts();
@@ -345,18 +346,24 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
     );
   }
 
-  void _showMore() {
-    setState(() {
-      _visibleCount += 3;
-    });
-    // Load counts for newly visible topics
-    _loadAllCardCounts();
+  void _previousPage() {
+    if (_currentPage > 1) {
+      setState(() {
+        _currentPage--;
+      });
+    }
   }
 
-  void _collapse() {
-    setState(() {
-      _visibleCount = 3;
-    });
+  void _nextPage() {
+    final userTopics = _getUserTopics();
+    final sortedTopics = _getSortedTopics(userTopics);
+    final totalPages = TopicPaginationHelper.calculateTotalPages(sortedTopics.length);
+    
+    if (_currentPage < totalPages) {
+      setState(() {
+        _currentPage++;
+      });
+    }
   }
 
   @override
@@ -380,6 +387,21 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
           child: CircularProgressIndicator(),
         ),
       );
+    }
+
+    // Calculate pagination using helper
+    final paginatedTopics = TopicPaginationHelper.getPaginatedItems(sortedTopics, _currentPage);
+    
+    // Ensure current page is valid
+    final validatedPage = TopicPaginationHelper.validatePage(_currentPage, sortedTopics.length);
+    if (validatedPage != _currentPage) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          setState(() {
+            _currentPage = validatedPage;
+          });
+        }
+      });
     }
 
     return Container(
@@ -416,7 +438,7 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
                   ? [
                       _EmptyTopicCard(),
                     ]
-                  : sortedTopics.take(_visibleCount).toList().asMap().entries.map((entry) {
+                  : paginatedTopics.asMap().entries.map((entry) {
                       final index = entry.key;
                       final topic = entry.value;
                       return Column(
@@ -439,25 +461,17 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
                       );
                     }).toList(),
             ),
-            // Show More/Collapse and Create buttons
+            // Pagination and Create buttons
             const SizedBox(height: 12),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (sortedTopics.length > _visibleCount)
-                      TextButton(
-                        onPressed: _showMore,
-                        child: const Text('Show More'),
-                      ),
-                    if (_visibleCount > 3)
-                      TextButton(
-                        onPressed: _collapse,
-                        child: const Text('Collapse'),
-                      ),
-                  ],
+                // Pagination controls
+                TopicPaginationWidget(
+                  currentPage: _currentPage,
+                  totalItems: sortedTopics.length,
+                  onPrevious: _previousPage,
+                  onNext: _nextPage,
                 ),
                 if (widget.showCreateButton && !widget.isReadOnly)
                   TextButton.icon(
