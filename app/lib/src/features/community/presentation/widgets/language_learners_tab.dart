@@ -13,7 +13,7 @@ class LanguageLearnersTab extends StatefulWidget {
   State<LanguageLearnersTab> createState() => _LanguageLearnersTabState();
 }
 
-class _LanguageLearnersTabState extends State<LanguageLearnersTab> {
+class _LanguageLearnersTabState extends State<LanguageLearnersTab> with AutomaticKeepAliveClientMixin {
   List<UserWithStats> _users = [];
   bool _isLoading = true;
   String? _errorMessage;
@@ -89,7 +89,11 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> {
   }
 
   @override
+  bool get wantKeepAlive => true;
+
+  @override
   Widget build(BuildContext context) {
+    super.build(context); // Required for AutomaticKeepAliveClientMixin
     if (_isLoading) {
       return const Center(
         child: Padding(
@@ -172,30 +176,16 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> {
               onTap: () => _openUserProfile(userWithStats),
               borderRadius: BorderRadius.circular(12),
               child: Padding(
-                padding: const EdgeInsets.all(16.0),
+                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
                 child: Row(
                   children: [
                     // Rank
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: rank <= 3
-                            ? Theme.of(context).colorScheme.primaryContainer
-                            : Theme.of(context).colorScheme.surfaceContainerHighest,
-                      ),
-                      child: Center(
-                        child: Text(
-                          '#$rank',
-                          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: rank <= 3
-                                    ? Theme.of(context).colorScheme.onPrimaryContainer
-                                    : Theme.of(context).colorScheme.onSurface,
-                              ),
-                        ),
-                      ),
+                    Text(
+                      '#$rank',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
+                          ),
                     ),
                     const SizedBox(width: 16),
                     // Avatar

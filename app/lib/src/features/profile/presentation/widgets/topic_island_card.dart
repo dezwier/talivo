@@ -416,20 +416,31 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
                   ? [
                       _EmptyTopicCard(),
                     ]
-                  : sortedTopics.take(_visibleCount).map((topic) {
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 8.0),
-                        child: _TopicCard(
-                          topic: topic,
-                          currentUser: widget.currentUser,
-                          cardCount: _topicCardCounts[topic.id],
-                          isLoadingCount: _isLoadingCounts,
-                          onTap: () => _openTopicDrawer(context, topic),
-                        ),
+                  : sortedTopics.take(_visibleCount).toList().asMap().entries.map((entry) {
+                      final index = entry.key;
+                      final topic = entry.value;
+                      return Column(
+                        children: [
+                          if (index > 0)
+                            Divider(
+                              height: 1,
+                              thickness: 1,
+                              indent: 0,
+                              endIndent: 0,
+                            ),
+                          _TopicListItem(
+                            topic: topic,
+                            currentUser: widget.currentUser,
+                            cardCount: _topicCardCounts[topic.id],
+                            isLoadingCount: _isLoadingCounts,
+                            onTap: () => _openTopicDrawer(context, topic),
+                          ),
+                        ],
                       );
                     }).toList(),
             ),
             // Show More/Collapse and Create buttons
+            const SizedBox(height: 12),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -463,14 +474,14 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
   }
 }
 
-class _TopicCard extends StatelessWidget {
+class _TopicListItem extends StatelessWidget {
   final Topic topic;
   final User currentUser;
   final int? cardCount;
   final bool isLoadingCount;
   final VoidCallback onTap;
 
-  const _TopicCard({
+  const _TopicListItem({
     required this.topic,
     required this.currentUser,
     this.cardCount,
@@ -492,107 +503,96 @@ class _TopicCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.1),
-            width: 1,
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Icon and title inline
-              Row(
-                mainAxisAlignment: MainAxisAlignment.start,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  // Topic Icon
-                  Text(
-                    topic.icon ?? '📚',
-                    style: const TextStyle(fontSize: 16),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Icon and title inline
+            Row(
+              mainAxisAlignment: MainAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // Topic Icon
+                Text(
+                  topic.icon ?? '📚',
+                  style: const TextStyle(fontSize: 20),
+                ),
+                const SizedBox(width: 12),
+                // Title
+                Expanded(
+                  child: Text(
+                    _toTitleCase(topic.name),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                   ),
-                  const SizedBox(width: 5),
-                  // Title
-                  Expanded(
-                    child: Text(
-                      _toTitleCase(topic.name),
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                    ),
+                ),
+                // Public/Private icon
+                Icon(
+                  topic.visibility == 'public'
+                      ? Icons.public
+                      : Icons.lock_outline,
+                  size: 16,
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                ),
+                const SizedBox(width: 8),
+                // Card count
+                if (isLoadingCount)
+                  const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                else
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.collections_bookmark,
+                        size: 14,
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        cardCount?.toString() ?? '0',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              fontSize: 12,
+                            ),
+                      ),
+                    ],
                   ),
-                  // Public/Private icon
+                // Followers
+                if (topic.subscribedCount > 0) ...[
+                  const SizedBox(width: 8),
                   Icon(
-                    topic.visibility == 'public'
-                        ? Icons.public
-                        : Icons.lock_outline,
+                    Icons.people_outline,
                     size: 14,
                     color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                   ),
-                  const SizedBox(width: 8),
-                  // Card count
-                  if (isLoadingCount)
-                    const SizedBox(
-                      width: 12,
-                      height: 12,
-                      child: CircularProgressIndicator(strokeWidth: 1.5),
-                    )
-                  else
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.collections_bookmark,
-                          size: 14,
-                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+                  const SizedBox(width: 4),
+                  Text(
+                    topic.subscribedCount.toString(),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          fontSize: 12,
                         ),
-                        const SizedBox(width: 4),
-                        Text(
-                          cardCount?.toString() ?? '0',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                fontSize: 12,
-                              ),
-                        ),
-                      ],
-                    ),
-                  // Followers
-                  if (topic.subscribedCount > 0) ...[
-                    const SizedBox(width: 8),
-                    Icon(
-                      Icons.people_outline,
-                      size: 14,
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      topic.subscribedCount.toString(),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            fontSize: 12,
-                          ),
-                    ),
-                  ],
+                  ),
                 ],
-              ),
-              // Description below both (icon and title), aligned to the left
-              if (topic.description != null && topic.description!.isNotEmpty) ...[
-                const SizedBox(height: 2),
-                Text(
-                  topic.description!,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                      ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
               ],
+            ),
+            // Description below
+            if (topic.description != null && topic.description!.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                topic.description!,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                    ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );
@@ -604,84 +604,71 @@ class _EmptyTopicCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.1),
-            width: 1,
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Icon and title inline
+          Row(
+            mainAxisAlignment: MainAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // Icon and title inline
+              // Topic Icon
+              Text(
+                '📚',
+                style: const TextStyle(fontSize: 20),
+              ),
+              const SizedBox(width: 12),
+              // Title
+              Expanded(
+                child: Text(
+                  'No topics created yet',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                      ),
+                ),
+              ),
+              // Public icon
+              Icon(
+                Icons.public,
+                size: 16,
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+              ),
+              const SizedBox(width: 8),
+              // Card count (0)
               Row(
-                mainAxisAlignment: MainAxisAlignment.start,
-                crossAxisAlignment: CrossAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Topic Icon
-                  Text(
-                    '📚',
-                    style: const TextStyle(fontSize: 16),
-                  ),
-                  const SizedBox(width: 5),
-                  // Title
-                  Expanded(
-                    child: Text(
-                      'No topics created yet',
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                          ),
-                    ),
-                  ),
-                  // Public icon (disabled)
                   Icon(
-                    Icons.public,
+                    Icons.collections_bookmark,
                     size: 14,
                     color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
                   ),
-                  const SizedBox(width: 8),
-                  // Card count (0)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.collections_bookmark,
-                        size: 14,
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '0',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              fontSize: 12,
-                              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
-                            ),
-                      ),
-                    ],
+                  const SizedBox(width: 4),
+                  Text(
+                    '0',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+                        ),
                   ),
                 ],
               ),
-              // Description below
-              const SizedBox(height: 2),
-              Text(
-                'Create your first topic island to organize your learning content.',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
-                    ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
             ],
           ),
-        ),
+          // Description below
+          const SizedBox(height: 8),
+          Text(
+            'Create your first topic island to organize your learning content.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+                ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ),
     );
   }

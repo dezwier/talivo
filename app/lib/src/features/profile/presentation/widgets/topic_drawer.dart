@@ -776,8 +776,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
                         ),
                       ],
                     ),
-                    // Followers
-                    if (_currentTopic!.subscribedCount > 0) ...[
+                    // Followers (only shown for public topics)
+                    if (_currentTopic!.visibility == 'public' && _currentTopic!.subscribedCount > 0) ...[
                       const SizedBox(width: 8),
                       Icon(
                         Icons.people_outline,
