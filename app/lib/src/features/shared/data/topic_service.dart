@@ -31,6 +31,29 @@ class TopicService {
     }
   }
 
+  /// Get topics created by the current user that have been shared with other users.
+  /// Requires authentication.
+  static Future<List<Topic>> getSharedTopics() async {
+    final uri = Uri.parse('${ApiConfig.apiBaseUrl}/topics/shared-by-me');
+    
+    try {
+      final headers = await ApiConfig.getAuthHeaders();
+      final response = await http.get(uri, headers: headers);
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        final topicsList = data['topics'] as List<dynamic>;
+        return topicsList
+            .map((topic) => Topic.fromJson(topic as Map<String, dynamic>))
+            .toList();
+      } else {
+        return [];
+      }
+    } catch (e) {
+      return [];
+    }
+  }
+
   /// Create a topic or get existing one if it already exists.
   /// Returns a map with 'success' boolean and either 'topic' or 'error' message.
   static Future<Map<String, dynamic>> createTopic(String name, {required int userId, String? description, String? icon, String? visibility}) async {
