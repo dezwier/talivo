@@ -24,8 +24,9 @@ class LanguageVisibilityManager {
   void initializeForLoggedInUser(
     List<Language> allLanguages,
     String? sourceCode,
-    String? targetCode,
-  ) {
+    String? targetCode, {
+    bool forceReset = false,
+  }) {
     // Initialize all languages to false, then enable native and learning languages
     _languageVisibility = {
       for (var lang in allLanguages) 
@@ -52,7 +53,10 @@ class LanguageVisibilityManager {
     }
     
     // Mark as initialized on startup (for logged in user)
-    _hasInitializedOnStartup = true;
+    // If forceReset is true, allow resetting even if already initialized (for login scenarios)
+    if (forceReset || !_hasInitializedOnStartup) {
+      _hasInitializedOnStartup = true;
+    }
     _initializedForLoggedOutUser = false; // Clear logged out flag
   }
 

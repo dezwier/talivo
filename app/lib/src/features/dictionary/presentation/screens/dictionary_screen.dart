@@ -62,6 +62,12 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   
   // Track retrieving state per item/language combination
   final Map<String, bool> _retrievingLemmas = {}; // Key: '${conceptId}_${languageCode}'
+  
+  // Track previous user ID to detect login
+  int? _previousUserId;
+  
+  // Track if we need to reset visibility on login (in case languages load after login)
+  bool _needsResetOnLogin = false;
 
   // Helper instances
   late final DictionaryScreenDataHelper _dataHelper;
@@ -156,6 +162,9 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     
     _controller.initialize();
     
+    // Initialize previous user ID
+    _previousUserId = authProvider.currentUser?.id;
+    
     // Apply topic filter if topicId is provided
     if (widget.topicId != null) {
       // Set topic filter after initialization
@@ -210,13 +219,64 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   }
 
   void _onControllerChanged() {
-    _dataHelper.handleControllerChanged(_allLanguages);
+    _dataHelper.handleControllerChanged(_allLanguages, _needsResetOnLogin);
+    // Clear the flag after handling
+    if (_needsResetOnLogin) {
+      _needsResetOnLogin = false;
+    }
   }
   
   void _onAuthChanged() {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final currentUser = authProvider.currentUser;
+    final currentUserId = currentUser?.id;
+    
+    // Detect login (was null, now not null)
+    final wasLoggedOut = _previousUserId == null;
+    final isNowLoggedIn = currentUserId != null;
+    
+    // If user just logged in, reset language visibility settings
+    if (wasLoggedOut && isNowLoggedIn) {
+      if (_allLanguages.isNotEmpty) {
+        // Reset visibility settings with native and learning languages enabled
+        // Use forceReset=true to allow resetting even if already initialized
+        final sourceCode = currentUser?.langNative;
+        final targetCode = currentUser?.langLearning;
+        
+        _languageVisibilityManager.initializeForLoggedInUser(
+          _allLanguages,
+          sourceCode,
+          targetCode,
+          forceReset: true,
+        );
+        
+        // Update controller's visible language codes to reflect the change
+        final visibleCodes = _languageVisibilityManager.getVisibleLanguageCodes();
+        _controller.setVisibleLanguageCodes(visibleCodes);
+        _controller.setLanguageCodes(visibleCodes);
+        
+        // Clear the flag since we've reset
+        _needsResetOnLogin = false;
+      } else {
+        // Languages aren't loaded yet, set flag to reset when they load
+        _needsResetOnLogin = true;
+      }
+    } else if (!isNowLoggedIn) {
+      // User logged out, clear the flag
+      _needsResetOnLogin = false;
+    }
+    
+    // Update previous user ID for next change
+    _previousUserId = currentUserId;
+    
     // Reload topics and refresh dictionary when auth state changes
     _dataHelper.loadTopics();
     _controller.refresh();
+    
+    // Trigger UI update
+    if (mounted) {
+      setState(() {});
+    }
   }
   
   void _onTopicsChanged() {
