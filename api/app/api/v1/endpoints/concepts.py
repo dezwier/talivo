@@ -110,6 +110,21 @@ async def create_concept_only(
             detail="Term cannot be empty"
         )
     
+    # Validate that user owns all provided topics
+    if request.topic_ids:
+        for topic_id in request.topic_ids:
+            topic = session.get(Topic, topic_id)
+            if not topic:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail=f"Topic with ID {topic_id} not found"
+                )
+            if topic.created_by_user_id != current_user.id:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail=f"Cannot assign concept to topic {topic_id} - you are not the creator of this topic"
+                )
+    
     # Use authenticated user's ID
     is_phrase = True  # Always True when created from app
     concept = Concept(
@@ -256,6 +271,21 @@ async def update_concept(
     
     # Handle topic_ids update
     if request.topic_ids is not None:
+        # Validate that user owns all provided topics
+        if request.topic_ids:
+            for topic_id in request.topic_ids:
+                topic = session.get(Topic, topic_id)
+                if not topic:
+                    raise HTTPException(
+                        status_code=status.HTTP_404_NOT_FOUND,
+                        detail=f"Topic with ID {topic_id} not found"
+                    )
+                if topic.created_by_user_id != current_user.id:
+                    raise HTTPException(
+                        status_code=status.HTTP_403_FORBIDDEN,
+                        detail=f"Cannot assign concept to topic {topic_id} - you are not the creator of this topic"
+                    )
+        
         # Delete existing ConceptTopic entries for this concept
         existing_concept_topics = session.exec(
             select(ConceptTopic).where(ConceptTopic.concept_id == concept_id)

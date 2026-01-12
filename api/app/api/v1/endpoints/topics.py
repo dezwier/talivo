@@ -84,21 +84,38 @@ def build_topic_response(topic: Topic, session: Session, current_user: Optional[
 
 @router.get("", response_model=TopicsResponse)
 async def get_topics(
+    only_own: bool = False,
     current_user: Optional[User] = Depends(get_current_user_optional),
     session: Session = Depends(get_session)
 ):
     """Get topics, optionally filtered by user. Sorted by created_at descending (most recent first).
-    When user is not authenticated (logged out), returns only public topics.
-    When user is authenticated, returns:
-    - Topics created by that user
-    - Public topics
-    - Topics where user has subscribed=True (public topics)
-    - Topics where user has shared=True (private topics)"""
+    
+    Args:
+        only_own: If True, only return topics created by the current user (requires authentication)
+        current_user: The authenticated user (optional)
+    
+    When only_own=True and user is authenticated:
+    - Returns only topics created by that user
+    
+    When only_own=False:
+    - When user is not authenticated (logged out), returns only public topics
+    - When user is authenticated, returns:
+      - Topics created by that user
+      - Public topics
+      - Topics where user has subscribed=True (public topics)
+      - Topics where user has shared=True (private topics)"""
     from app.models.enums import TopicVisibility
     from sqlalchemy import or_
     
     user_id = current_user.id if current_user else None
-    if user_id is None:
+    
+    # If only_own is True, require authentication and return only user's topics
+    if only_own:
+        if user_id is None:
+            # Return empty list if not authenticated
+            return TopicsResponse(topics=[])
+        query = select(Topic).where(Topic.created_by_user_id == user_id)
+    elif user_id is None:
         # When logged out, return only public topics
         query = select(Topic).where(Topic.visibility == TopicVisibility.PUBLIC)
     else:
