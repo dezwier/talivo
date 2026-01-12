@@ -141,14 +141,49 @@ async def get_topics(
         ]
         
         if borrowed_topic_ids:
-            conditions.append(Topic.id.in_(borrowed_topic_ids))  # type: ignore
+            conditions.append(Topic.id.in_(borrowed_topic_ids))  # type: ignore[attr-defined]
         
         query = select(Topic).where(or_(*conditions))
-    query = query.order_by(Topic.created_at.desc())  # type: ignore
+    query = query.order_by(Topic.created_at.desc())  # type: ignore[attr-defined]
     topics = session.exec(query).all()
     return TopicsResponse(
         topics=[build_topic_response(topic, session, current_user) for topic in topics]
     )
+
+
+@router.get("/shared-by-me", response_model=TopicsResponse)
+async def get_shared_topics(
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session)
+):
+    """Get topics created by the current user that have been shared with other users."""
+    from datetime import datetime
+    
+    # Find topics created by user that have UserTopic records with shared=True for other users
+    shared_topics = session.exec(
+        select(Topic)
+        .join(UserTopic, Topic.id == UserTopic.topic_id)
+        .where(
+            Topic.created_by_user_id == current_user.id,
+            UserTopic.shared == True,  # type: ignore
+            UserTopic.user_id != current_user.id
+        )
+        .distinct()
+    ).all()
+    
+    # Build responses with user status
+    topic_responses = [
+        build_topic_response(topic, session, current_user) 
+        for topic in shared_topics
+    ]
+    
+    # Sort by created_at descending (most recent first)
+    topic_responses.sort(
+        key=lambda t: t.created_at or datetime.min, 
+        reverse=True
+    )
+    
+    return TopicsResponse(topics=topic_responses)
 
 
 @router.post("", response_model=TopicResponse, status_code=status.HTTP_201_CREATED)

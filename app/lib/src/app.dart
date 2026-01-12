@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'features/create/presentation/screens/create_screen.dart';
 import 'features/learn/presentation/screens/learn_screen.dart';
 import 'features/dictionary/presentation/screens/dictionary_screen.dart';
+import 'features/topics/presentation/screens/topics_screen.dart';
 import 'features/profile/presentation/screens/profile_screen.dart';
 import 'features/community/presentation/screens/community_screen.dart';
 import 'features/shared/providers/auth_provider.dart';
@@ -35,6 +36,7 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
     return [
       const GenerateFlashcardsScreen(),
       const DictionaryScreen(),
+      const TopicsScreen(),
       const LearnScreen(),
       ProfileScreen(
         key: const ValueKey('profile_screen'),
@@ -104,7 +106,7 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
         selector: (context, authProvider) => authProvider.isLoggedIn,
         builder: (context, isLoggedIn, _) {
           // Determine title based on current screen
-          final List<String> screenTitles = ['Create', 'Dictionary', 'Learn', 'Profile', 'Community'];
+          final List<String> screenTitles = ['Create', 'Dictionary', 'Topic Islands', 'Learn', 'Profile', 'Community'];
           final currentTitle = screenTitles[_currentIndex];
           
           // Create bottom navigation bar
@@ -125,6 +127,11 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
                 icon: Icon(Icons.menu_book_outlined),
                 selectedIcon: Icon(Icons.menu_book),
                 label: 'Dictionary',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.folder_outlined),
+                selectedIcon: Icon(Icons.folder),
+                label: 'Topics',
               ),
               NavigationDestination(
                 icon: Icon(Icons.school_outlined),

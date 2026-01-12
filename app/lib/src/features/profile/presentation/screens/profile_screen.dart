@@ -11,7 +11,6 @@ import 'package:archipelago/src/features/profile/presentation/widgets/profile_he
 import 'package:archipelago/src/features/profile/presentation/widgets/exercises_daily_chart_card.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/exercise_calendar_card.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/account_settings_sheet.dart';
-import 'package:archipelago/src/features/profile/presentation/widgets/topic_island_card.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool isDarkMode;
@@ -191,38 +190,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       const SizedBox(height: 16),
                       if (isWideScreen) ...[
-                        // Wide screen: Summary and topic islands side by side
+                        // Wide screen: Summary card
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                          child: IntrinsicHeight(
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Expanded(
-                                  child: ProfileHeaderCard(
-                                    currentUser: currentUser,
-                                    summaryStats: _controller.summaryStats,
-                                    statsError: _controller.statsError,
-                                    isRefreshingStats: _controller.isRefreshingStats,
-                                    isUploadingImage: _controller.isUploadingImage,
-                                    onImageTap: _handleImageUpload,
-                                    onRetryStats: () => _controller.loadStatistics(),
-                                    onSettingsTap: _showAccountSettings,
-                                    onLogoutTap: _handleLogout,
-                                    horizontalMargin: 0,
-                                  ),
-                                ),
-                                const SizedBox(width: 16),
-                                Expanded(
-                                  child: TopicIslandCard(
-                                    topics: _controller.topics,
-                                    currentUser: currentUser,
-                                    isLoading: _controller.isLoadingTopics,
-                                    horizontalMargin: 0,
-                                  ),
-                                ),
-                              ],
-                            ),
+                          child: ProfileHeaderCard(
+                            currentUser: currentUser,
+                            summaryStats: _controller.summaryStats,
+                            statsError: _controller.statsError,
+                            isRefreshingStats: _controller.isRefreshingStats,
+                            isUploadingImage: _controller.isUploadingImage,
+                            onImageTap: _handleImageUpload,
+                            onRetryStats: () => _controller.loadStatistics(),
+                            onSettingsTap: _showAccountSettings,
+                            onLogoutTap: _handleLogout,
+                            horizontalMargin: 0,
                           ),
                         ),
                         const SizedBox(height: 16),
@@ -279,12 +260,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               onRetryStats: () => _controller.loadStatistics(),
                               onSettingsTap: _showAccountSettings,
                               onLogoutTap: _handleLogout,
-                            ),
-                            const SizedBox(height: 16),
-                            TopicIslandCard(
-                              topics: _controller.topics,
-                              currentUser: currentUser,
-                              isLoading: _controller.isLoadingTopics,
                             ),
                             const SizedBox(height: 16),
                             RepaintBoundary(
