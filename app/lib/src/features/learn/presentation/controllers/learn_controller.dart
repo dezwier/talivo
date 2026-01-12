@@ -469,11 +469,14 @@ class LearnController extends ChangeNotifier with BaseFilterStateMixin implement
         effectiveMode = requestedMode;
         _cardMode = requestedMode;
         
+        // New cards should always be 4, learned cards should use _cardsToLearn (10)
+        final maxN = includeNewCards ? 4 : _cardsToLearn;
+        
         result = await LearnService.getNewCards(
           userId: _authProvider.currentUser!.id,
           language: _learningLanguage!,
           nativeLanguage: _authProvider.currentUser!.langNative,
-          maxN: _cardsToLearn,
+          maxN: maxN,
           includeLemmas: _includeLemmas,
           includePhrases: _includePhrases,
           topicIds: getEffectiveTopicIds(),

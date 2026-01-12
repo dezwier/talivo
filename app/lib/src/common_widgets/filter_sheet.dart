@@ -77,16 +77,36 @@ class _FilterSheetState extends State<FilterSheet> {
   @override
   void initState() {
     super.initState();
+    _initializePendingState();
+  }
+
+  void _initializePendingState() {
     // Initialize pending changes with current filter state
-    // Initialize topics - if empty, select all available topics by default
-    final allTopicIds = widget.topics.map((t) => t.id).toSet();
-    if (widget.filterState.selectedTopicIds.isEmpty && widget.topics.isNotEmpty) {
-      // If no topics selected, select all
-      _pendingTopicIds = allTopicIds;
+    // Get MY TOPICS and BORROWED TOPICS separately
+    final userTopics = widget.topics.where((topic) => 
+      widget.userId != null && topic.createdByUserId == widget.userId
+    ).toList();
+    final borrowedTopics = widget.topics.where((topic) {
+      if (widget.userId == null) return false;
+      return topic.createdByUserId != widget.userId && 
+             (topic.userSubscribed == true || topic.userShared == true);
+    }).toList();
+    
+    final allMyTopicIds = userTopics.map((t) => t.id).toSet();
+    final allBorrowedTopicIds = borrowedTopics.map((t) => t.id).toSet();
+    final allRelevantTopicIds = allMyTopicIds.union(allBorrowedTopicIds);
+    
+    // Initialize topics - if empty, select all MY TOPICS and BORROWED TOPICS by default
+    if (widget.filterState.selectedTopicIds.isEmpty && allRelevantTopicIds.isNotEmpty) {
+      // If no topics selected, select all MY TOPICS and BORROWED TOPICS (default "all on")
+      _pendingTopicIds = allRelevantTopicIds;
     } else {
-      // Use current selection (preserve user's filter choice)
+      // Use current selection exactly as-is (preserve user's explicit filter choice)
+      // Only add new topics if the selection was empty (default "all" mode)
+      // If user has explicitly disabled some topics, preserve that choice
       _pendingTopicIds = Set<int>.from(widget.filterState.selectedTopicIds);
     }
+    
     _pendingShowLemmasWithoutTopic = widget.filterState.showLemmasWithoutTopic;
     _pendingLevels = Set<String>.from(widget.filterState.selectedLevels);
     _pendingPartOfSpeech = Set<String>.from(widget.filterState.selectedPartOfSpeech);
@@ -111,6 +131,19 @@ class _FilterSheetState extends State<FilterSheet> {
       _pendingLearningStatus = {'new', 'due', 'learned'};
     } else {
       _pendingLearningStatus = Set<String>.from(widget.filterState.selectedLearningStatus);
+    }
+  }
+
+  @override
+  void didUpdateWidget(FilterSheet oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // If topics changed (e.g., after login), re-initialize pending state
+    if (oldWidget.topics != widget.topics || oldWidget.userId != widget.userId) {
+      _initializePendingState();
+      // Trigger rebuild to show updated state
+      if (mounted) {
+        setState(() {});
+      }
     }
   }
 
@@ -442,8 +475,7 @@ class _FilterSheetState extends State<FilterSheet> {
           final currentTopicIds = _pendingTopicIds ?? widget.filterState.selectedTopicIds;
           final allTopicIds = userTopics.map((t) => t.id).toSet();
           final allSelected = allTopicIds.isNotEmpty && 
-              currentTopicIds.length == allTopicIds.length &&
-              currentTopicIds.containsAll(allTopicIds);
+              allTopicIds.every((id) => currentTopicIds.contains(id));
           return Padding(
             padding: const EdgeInsets.only(top: 12.0, bottom: 12.0),
             child: Row(
@@ -480,10 +512,15 @@ class _FilterSheetState extends State<FilterSheet> {
                         allSelected: allSelected,
                         onPressed: () {
                           setMenuState(() {
+                            final currentSet = Set<int>.from(currentTopicIds);
                             if (allSelected) {
-                              _pendingTopicIds = <int>{};
+                              // Remove only MY TOPICS, preserve BORROWED TOPICS
+                              currentSet.removeAll(allTopicIds);
+                              _pendingTopicIds = currentSet;
                             } else {
-                              _pendingTopicIds = Set<int>.from(allTopicIds);
+                              // Add all MY TOPICS, preserve existing BORROWED TOPICS
+                              currentSet.addAll(allTopicIds);
+                              _pendingTopicIds = currentSet;
                             }
                           });
                         },
