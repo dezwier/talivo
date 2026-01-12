@@ -3,10 +3,12 @@ import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 
 class EditConceptController extends ChangeNotifier {
   final PairedDictionaryItem item;
   final TopicsProvider topicsProvider;
+  final AuthProvider authProvider;
   final TextEditingController termController;
   final TextEditingController descriptionController;
   List<Topic> selectedTopics = [];
@@ -16,25 +18,45 @@ class EditConceptController extends ChangeNotifier {
   EditConceptController({
     required this.item,
     required this.topicsProvider,
+    required this.authProvider,
   }) : termController = TextEditingController(text: item.conceptTerm ?? ''),
         descriptionController = TextEditingController(text: item.conceptDescription ?? '') {
     // Initialize selected topics from item.topics
     _initializeSelectedTopics();
     topicsProvider.addListener(_onTopicsChanged);
+    authProvider.addListener(_onAuthChanged);
     _updateTopics();
   }
   
   void _initializeSelectedTopics() {
     // Get topic IDs from item.topics (list of maps with id, name, icon)
     final topicIds = item.topics.map((topicMap) => topicMap['id'] as int).toList();
-    // Find matching topics from topicsProvider
-    selectedTopics = topicsProvider.topics.where((topic) => topicIds.contains(topic.id)).toList();
+    // Find matching topics from filtered topics (only user's topics)
+    final userTopics = _getUserTopics();
+    selectedTopics = userTopics.where((topic) => topicIds.contains(topic.id)).toList();
   }
   
-  List<Topic> get topics => topicsProvider.topics;
+  void _onAuthChanged() {
+    // Re-initialize selected topics when auth changes
+    _initializeSelectedTopics();
+    _updateTopics();
+  }
+  
+  List<Topic> _getUserTopics() {
+    final userId = authProvider.currentUser?.id;
+    if (userId == null) return [];
+    return topicsProvider.topics.where((topic) => topic.createdByUserId == userId).toList();
+  }
+  
+  // Only show topics created by the current user
+  List<Topic> get topics => _getUserTopics();
   bool get isLoadingTopics => topicsProvider.isLoading;
   
   void _onTopicsChanged() {
+    // Re-initialize selected topics to ensure they're still valid
+    // (remove any that are no longer in the available topics)
+    final userTopics = _getUserTopics();
+    selectedTopics.removeWhere((selected) => !userTopics.any((t) => t.id == selected.id));
     _updateTopics();
   }
   
@@ -106,6 +128,7 @@ class EditConceptController extends ChangeNotifier {
   @override
   void dispose() {
     topicsProvider.removeListener(_onTopicsChanged);
+    authProvider.removeListener(_onAuthChanged);
     termController.dispose();
     descriptionController.dispose();
     super.dispose();

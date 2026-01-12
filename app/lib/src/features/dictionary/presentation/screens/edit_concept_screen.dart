@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/edit_concept_controller.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 
@@ -25,7 +26,12 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
   void initState() {
     super.initState();
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
-    _controller = EditConceptController(item: widget.item, topicsProvider: topicsProvider);
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    _controller = EditConceptController(
+      item: widget.item,
+      topicsProvider: topicsProvider,
+      authProvider: authProvider,
+    );
     _controller.addListener(_onControllerChanged);
   }
 
@@ -141,112 +147,158 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
     if (!mounted) return;
 
     if (success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Concept updated successfully'),
-        ),
-      );
       Navigator.of(context).pop(true); // Return true to indicate success
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _controller.errorMessage ?? 'Failed to update concept',
+      // Show success message after dialog closes
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Concept updated successfully'),
           ),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        ),
-      );
+        );
+      }
+    } else {
+      // Error message is already shown in the dialog
+      // No need to close the dialog on error
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Edit Concept'),
-        actions: [
-          if (_controller.isLoading)
-            const Padding(
-              padding: EdgeInsets.all(16.0),
-              child: SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            )
-          else
-            IconButton(
-              icon: const Icon(Icons.check),
-              onPressed: _handleSave,
-              tooltip: 'Save',
-            ),
-        ],
-      ),
-      body: ListenableBuilder(
-        listenable: _controller,
-        builder: (context, _) {
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Term field
-                TextField(
-                  controller: _controller.termController,
-                  decoration: const InputDecoration(
-                    labelText: 'Term',
-                    hintText: 'Enter concept term',
-                    border: OutlineInputBorder(),
-                  ),
-                  enabled: !_controller.isLoading,
-                ),
-                const SizedBox(height: 16),
-                
-                // Description field
-                TextField(
-                  controller: _controller.descriptionController,
-                  decoration: const InputDecoration(
-                    labelText: 'Description',
-                    hintText: 'Enter concept description',
-                    border: OutlineInputBorder(),
-                  ),
-                  maxLines: 5,
-                  enabled: !_controller.isLoading,
-                ),
-                const SizedBox(height: 16),
-                
-                // Topic selection
-                Text(
-                  'Topic Islands',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                // Topic buttons in grid layout
-                _buildTopicButtons(context),
-                
-                // Error message
-                if (_controller.errorMessage != null) ...[
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.errorContainer,
-                      borderRadius: BorderRadius.circular(8),
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.9,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Header
+            Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Edit Concept',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
                     ),
-                    child: Text(
-                      _controller.errorMessage!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onErrorContainer,
-                      ),
-                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(context).pop(false),
+                    tooltip: 'Close',
                   ),
                 ],
-              ],
+              ),
             ),
-          );
-        },
+            const Divider(height: 1),
+            // Content
+            Flexible(
+              child: ListenableBuilder(
+                listenable: _controller,
+                builder: (context, _) {
+                  return SingleChildScrollView(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Term field
+                        TextField(
+                          controller: _controller.termController,
+                          decoration: const InputDecoration(
+                            labelText: 'Term',
+                            hintText: 'Enter concept term',
+                            border: OutlineInputBorder(),
+                          ),
+                          enabled: !_controller.isLoading,
+                        ),
+                        const SizedBox(height: 16),
+                        
+                        // Description field
+                        TextField(
+                          controller: _controller.descriptionController,
+                          decoration: const InputDecoration(
+                            labelText: 'Description',
+                            hintText: 'Enter concept description',
+                            border: OutlineInputBorder(),
+                          ),
+                          maxLines: 5,
+                          enabled: !_controller.isLoading,
+                        ),
+                        const SizedBox(height: 16),
+                        
+                        // Topic selection
+                        Text(
+                          'Topic Islands',
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        // Topic buttons in grid layout
+                        _buildTopicButtons(context),
+                        
+                        // Error message
+                        if (_controller.errorMessage != null) ...[
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.errorContainer,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              _controller.errorMessage!,
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.onErrorContainer,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+            // Footer with save button
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(false),
+                    child: const Text('Cancel'),
+                  ),
+                  const SizedBox(width: 8),
+                  ListenableBuilder(
+                    listenable: _controller,
+                    builder: (context, _) {
+                      if (_controller.isLoading) {
+                        return const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 16.0),
+                          child: SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        );
+                      }
+                      return ElevatedButton(
+                        onPressed: _handleSave,
+                        child: const Text('Save'),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
