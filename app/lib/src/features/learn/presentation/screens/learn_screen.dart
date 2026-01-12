@@ -216,16 +216,23 @@ class _LearnScreenState extends State<LearnScreen> {
       if (_controller.selectedTopicIds.isEmpty) {
         _controller.batchUpdateFilters(topicIds: allTopicIds);
       } else {
-        // If user has made an explicit selection, preserve it BUT add any new topics
-        // that appeared (e.g., after login, following a topic, etc.)
-        // This ensures new topics are automatically enabled while preserving user's choices
+        // Only add new topics if ALL currently available topics are selected
+        // This means user wants everything, so new topics should be auto-enabled
+        // If user has disabled some topics, preserve exact selection
         final currentSelected = _controller.selectedTopicIds;
-        final newTopics = allTopicIds.difference(currentSelected);
-        if (newTopics.isNotEmpty) {
-          // Add new topics to the selection (preserve existing + add new)
-          final updatedSelection = currentSelected.union(newTopics);
-          _controller.batchUpdateFilters(topicIds: updatedSelection);
+        final allCurrentlySelected = allTopicIds.isNotEmpty && 
+                                     currentSelected.length >= allTopicIds.length &&
+                                     allTopicIds.every((id) => currentSelected.contains(id));
+        
+        if (allCurrentlySelected) {
+          // All available topics are selected, so add any new ones that appeared
+          final newTopics = allTopicIds.difference(currentSelected);
+          if (newTopics.isNotEmpty) {
+            final updatedSelection = currentSelected.union(newTopics);
+            _controller.batchUpdateFilters(topicIds: updatedSelection);
+          }
         }
+        // If user has disabled topics, preserve exact selection (don't add new ones)
       }
     }
   }
