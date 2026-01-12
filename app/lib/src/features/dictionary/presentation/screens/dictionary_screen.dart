@@ -610,6 +610,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                           onRegenerate: (languageCode) => _handleRegenerateLemma(item, languageCode),
                           onItemUpdated: (updatedItem) => _handleItemUpdated(updatedItem),
                           isRetrieving: retrievingMap,
+                          currentUserId: _controller.currentUser?.id,
                         );
                       },
                       childCount: _controller.filteredItems.length,

@@ -227,8 +227,8 @@ async def update_concept(
             detail="Concept not found"
         )
     
-    # Verify user owns the concept (unless it's public)
-    if concept.user_id is not None and concept.user_id != current_user.id:
+    # Verify user owns the concept - only the creator can edit
+    if concept.user_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Cannot update another user's concept"
@@ -298,7 +298,7 @@ async def delete_concept(
     - The concept's image file (if it exists)
     - The Concept itself
     """
-    # Verify concept exists and user owns it (unless it's public)
+    # Verify concept exists and user owns it - only the creator can delete
     concept = session.get(Concept, concept_id)
     if not concept:
         raise HTTPException(
@@ -306,7 +306,7 @@ async def delete_concept(
             detail="Concept not found"
         )
     
-    if concept.user_id is not None and concept.user_id != current_user.id:
+    if concept.user_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Cannot delete another user's concept"

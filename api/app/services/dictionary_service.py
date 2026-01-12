@@ -250,6 +250,7 @@ def build_paired_dictionary_items(
         paired_items.append(
             PairedDictionaryItem(
                 concept_id=concept.id,
+                user_id=concept.user_id,
                 lemmas=visible_lemmas_list,
                 source_lemma=source_lemma_response,
                 target_lemma=target_lemma_response,

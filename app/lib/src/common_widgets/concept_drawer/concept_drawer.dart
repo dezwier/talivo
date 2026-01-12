@@ -293,6 +293,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
       // Use empty list for lemmas if not loaded yet
       final itemData = <String, dynamic>{
         'concept_id': widget.conceptId,
+        'user_id': _conceptData!['user_id'],
         'lemmas': _lemmasData ?? [],
         'concept_term': _conceptData!['term'],
         'concept_description': _conceptData!['description'],
@@ -461,19 +462,20 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                           onEditButtonsChanged: () {},
                                         ),
                                         const SizedBox(height: 12),
-                                        // Action buttons horizontally below
-                                        DictionaryActionButtons(
-                                          isEditing: _isEditing,
-                                          onEdit: () {
-                                            widget.onEdit?.call();
-                                          },
-                                          onSave: _handleSave,
-                                          onCancel: _handleCancel,
-                                          onRegenerate: null,
-                                          onDelete: () {
-                                            widget.onDelete?.call();
-                                          },
-                                        ),
+                                        // Action buttons horizontally below - only show if user owns the concept
+                                        if (_item != null && _item!.userId == _userId)
+                                          DictionaryActionButtons(
+                                            isEditing: _isEditing,
+                                            onEdit: () {
+                                              widget.onEdit?.call();
+                                            },
+                                            onSave: _handleSave,
+                                            onCancel: _handleCancel,
+                                            onRegenerate: null,
+                                            onDelete: () {
+                                              widget.onDelete?.call();
+                                            },
+                                          ),
                                       ],
                                     )
                                   : Row(
@@ -512,19 +514,20 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                                   _item!.conceptDescription != null ||
                                                   _item!.topics.isNotEmpty)
                                                 const SizedBox(height: 12),
-                                              // Action buttons below
-                                              DictionaryActionButtons(
-                                                isEditing: _isEditing,
-                                                onEdit: () {
-                                                  widget.onEdit?.call();
-                                                },
-                                                onSave: _handleSave,
-                                                onCancel: _handleCancel,
-                                                onRegenerate: null,
-                                                onDelete: () {
-                                                  widget.onDelete?.call();
-                                                },
-                                              ),
+                                              // Action buttons below - only show if user owns the concept
+                                              if (_item!.userId == _userId)
+                                                DictionaryActionButtons(
+                                                  isEditing: _isEditing,
+                                                  onEdit: () {
+                                                    widget.onEdit?.call();
+                                                  },
+                                                  onSave: _handleSave,
+                                                  onCancel: _handleCancel,
+                                                  onRegenerate: null,
+                                                  onDelete: () {
+                                                    widget.onDelete?.call();
+                                                  },
+                                                ),
                                             ],
                                           ),
                                         ),

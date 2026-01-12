@@ -228,6 +228,7 @@ class CreateConceptResponse(BaseModel):
 class PairedDictionaryItem(BaseModel):
     """Paired dictionary item - groups lemmas by concept."""
     concept_id: int
+    user_id: Optional[int] = Field(None, description="User ID who created the concept")
     lemmas: List[LemmaResponse] = Field(default=[], description="All lemmas for this concept")
     source_lemma: Optional[LemmaResponse] = None
     target_lemma: Optional[LemmaResponse] = None

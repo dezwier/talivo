@@ -2,6 +2,7 @@ import 'dictionary_card.dart';
 
 class PairedDictionaryItem {
   final int conceptId;
+  final int? userId; // User ID who created the concept
   final List<DictionaryCard> cards;
   final DictionaryCard? sourceCard;
   final DictionaryCard? targetCard;
@@ -19,6 +20,7 @@ class PairedDictionaryItem {
 
   PairedDictionaryItem({
     required this.conceptId,
+    this.userId,
     List<DictionaryCard>? cards,
     this.sourceCard,
     this.targetCard,
@@ -71,6 +73,7 @@ class PairedDictionaryItem {
     
     return PairedDictionaryItem(
       conceptId: json['concept_id'] as int,
+      userId: json['user_id'] as int?,
       cards: cardsList,
       sourceCard: json['source_lemma'] != null
           ? DictionaryCard.fromJson(json['source_lemma'] as Map<String, dynamic>)

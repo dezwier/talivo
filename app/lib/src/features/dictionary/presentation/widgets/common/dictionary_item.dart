@@ -27,6 +27,7 @@ class DictionaryItemWidget extends StatefulWidget {
   final Function(String)? onRegenerate;
   final Function(PairedDictionaryItem)? onItemUpdated;
   final Map<String, bool>? isRetrieving; // Map of languageCode -> isRetrieving
+  final int? currentUserId; // Current logged-in user ID
 
   const DictionaryItemWidget({
     super.key,
@@ -47,6 +48,7 @@ class DictionaryItemWidget extends StatefulWidget {
     this.onRegenerate,
     this.onItemUpdated,
     this.isRetrieving,
+    this.currentUserId,
   });
 
   @override
@@ -135,8 +137,9 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
                                       (widget.item.conceptTerm != null ||
                                           widget.item.conceptDescription != null))
                                     const SizedBox(height: 8),
-                                  // Action buttons below
+                                  // Action buttons below - only show if user owns the concept
                                   if (widget.showActionButtons &&
+                                      widget.item.userId == widget.currentUserId &&
                                       (widget.onEdit != null || widget.onDelete != null))
                                     DictionaryActionButtons(
                                       isEditing: false,
@@ -174,8 +177,9 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
                         (widget.item.conceptTerm != null ||
                             widget.item.conceptDescription != null))
                       const SizedBox(height: 12),
-                    // Action buttons below concept info
+                    // Action buttons below concept info - only show if user owns the concept
                     if (widget.showActionButtons &&
+                        widget.item.userId == widget.currentUserId &&
                         (widget.onEdit != null || widget.onDelete != null))
                       DictionaryActionButtons(
                         isEditing: false,
