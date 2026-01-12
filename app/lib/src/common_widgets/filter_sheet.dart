@@ -101,10 +101,19 @@ class _FilterSheetState extends State<FilterSheet> {
       // If no topics selected, select all MY TOPICS and BORROWED TOPICS (default "all on")
       _pendingTopicIds = allRelevantTopicIds;
     } else {
-      // Use current selection exactly as-is (preserve user's explicit filter choice)
-      // Only add new topics if the selection was empty (default "all" mode)
-      // If user has explicitly disabled some topics, preserve that choice
-      _pendingTopicIds = Set<int>.from(widget.filterState.selectedTopicIds);
+      // Preserve user's explicit filter choice, BUT add any new topics that appeared
+      // (e.g., after login, following a topic, etc.)
+      // This ensures new topics are automatically enabled while preserving user's choices
+      final currentSelected = Set<int>.from(widget.filterState.selectedTopicIds);
+      final newMyTopics = allMyTopicIds.difference(currentSelected);
+      final newBorrowedTopics = allBorrowedTopicIds.difference(currentSelected);
+      
+      // Add new topics to the selection (preserve existing + add new)
+      if (newMyTopics.isNotEmpty || newBorrowedTopics.isNotEmpty) {
+        _pendingTopicIds = currentSelected.union(newMyTopics).union(newBorrowedTopics);
+      } else {
+        _pendingTopicIds = currentSelected;
+      }
     }
     
     _pendingShowLemmasWithoutTopic = widget.filterState.showLemmasWithoutTopic;

@@ -213,12 +213,20 @@ class _LearnScreenState extends State<LearnScreen> {
       final allTopicIds = _topics.map((t) => t.id).toSet();
       // If no topics are selected (empty set means all), set all topic IDs explicitly
       // This ensures the filter sheet shows all topics as selected
-      // If user has explicitly selected/deselected topics, preserve that choice
       if (_controller.selectedTopicIds.isEmpty) {
         _controller.batchUpdateFilters(topicIds: allTopicIds);
+      } else {
+        // If user has made an explicit selection, preserve it BUT add any new topics
+        // that appeared (e.g., after login, following a topic, etc.)
+        // This ensures new topics are automatically enabled while preserving user's choices
+        final currentSelected = _controller.selectedTopicIds;
+        final newTopics = allTopicIds.difference(currentSelected);
+        if (newTopics.isNotEmpty) {
+          // Add new topics to the selection (preserve existing + add new)
+          final updatedSelection = currentSelected.union(newTopics);
+          _controller.batchUpdateFilters(topicIds: updatedSelection);
+        }
       }
-      // Don't auto-add new topics if user has made an explicit selection
-      // This preserves the user's filter choices
     }
   }
 
