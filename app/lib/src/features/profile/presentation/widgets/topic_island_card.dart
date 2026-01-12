@@ -434,34 +434,31 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
                   ),
             ),
             const SizedBox(height: 12),
-            Column(
-              children: sortedTopics.isEmpty
-                  ? [
-                      _EmptyTopicCard(),
-                    ]
-                  : paginatedTopics.asMap().entries.map((entry) {
-                      final index = entry.key;
-                      final topic = entry.value;
-                      return Column(
-                        children: [
-                          if (index > 0)
-                            Divider(
-                              height: 1,
-                              thickness: 1,
-                              indent: 0,
-                              endIndent: 0,
-                            ),
-                          _TopicListItem(
-                            topic: topic,
-                            currentUser: widget.currentUser,
-                            cardCount: _topicCardCounts[topic.id],
-                            isLoadingCount: _isLoadingCounts,
-                            onTap: () => _openTopicDrawer(context, topic),
-                          ),
-                        ],
-                      );
-                    }).toList(),
-            ),
+            if (sortedTopics.isNotEmpty)
+              Column(
+                children: paginatedTopics.asMap().entries.map((entry) {
+                  final index = entry.key;
+                  final topic = entry.value;
+                  return Column(
+                    children: [
+                      if (index > 0)
+                        Divider(
+                          height: 1,
+                          thickness: 1,
+                          indent: 0,
+                          endIndent: 0,
+                        ),
+                      _TopicListItem(
+                        topic: topic,
+                        currentUser: widget.currentUser,
+                        cardCount: _topicCardCounts[topic.id],
+                        isLoadingCount: _isLoadingCounts,
+                        onTap: () => _openTopicDrawer(context, topic),
+                      ),
+                    ],
+                  );
+                }).toList(),
+              ),
             // Pagination and Create buttons
             const SizedBox(height: 12),
             Row(
@@ -609,81 +606,6 @@ class _TopicListItem extends StatelessWidget {
             ],
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _EmptyTopicCard extends StatelessWidget {
-  const _EmptyTopicCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Icon and title inline
-          Row(
-            mainAxisAlignment: MainAxisAlignment.start,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // Topic Icon
-              Text(
-                '📚',
-                style: const TextStyle(fontSize: 20),
-              ),
-              const SizedBox(width: 12),
-              // Title
-              Expanded(
-                child: Text(
-                  'No topics created yet',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                      ),
-                ),
-              ),
-              // Public icon
-              Icon(
-                Icons.public,
-                size: 16,
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-              ),
-              const SizedBox(width: 8),
-              // Card count (0)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.collections_bookmark,
-                    size: 14,
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '0',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          fontSize: 12,
-                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
-                        ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          // Description below
-          const SizedBox(height: 8),
-          Text(
-            'Create your first topic island to organize your learning content.',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
-                ),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
       ),
     );
   }

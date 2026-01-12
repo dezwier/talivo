@@ -157,18 +157,20 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
                       isReadOnly: true,
                       horizontalMargin: 0,
                     ),
-                    const SizedBox(height: 16),
-                    // Topic islands card (read-only, public only)
-                    TopicIslandCard(
-                      topics: _topics,
-                      currentUser: widget.currentUser,
-                      isLoading: _isLoadingTopics,
-                      showCreateButton: false,
-                      showOnlyPublicTopics: true,
-                      isReadOnly: true,
-                      horizontalMargin: 0,
-                    ),
-                    const SizedBox(height: 16),
+                    // Topic islands card (read-only, public only) - only show if there are topics
+                    if (_isLoadingTopics || _topics.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      TopicIslandCard(
+                        topics: _topics,
+                        currentUser: widget.currentUser,
+                        isLoading: _isLoadingTopics,
+                        showCreateButton: false,
+                        showOnlyPublicTopics: true,
+                        isReadOnly: true,
+                        horizontalMargin: 0,
+                      ),
+                      const SizedBox(height: 16),
+                    ],
                     // Calendar (read-only, showing viewed user's data)
                     ExerciseCalendarCard(
                       key: ValueKey('calendar-${widget.viewedUser.id}'),
