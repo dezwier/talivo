@@ -159,38 +159,26 @@ class _TopicsTabContentState extends State<TopicsTabContent>
               message: 'Empty',
               onCreateTopic: () => showCreateTopicDialog(context),
             ),
-          // Shared with me section (only when logged in)
-          if (isLoggedIn) ...[
-            if (sharedWithMe.isNotEmpty)
-              TopicSectionCard(
-                title: 'shared',
-                topics: sharedWithMe,
-                topicCardCounts: _controller.topicCardCounts,
-                isLoadingCount: _controller.isLoadingCounts,
-                onTopicTap: (topic) => _openTopicDrawer(context, topic),
-                onTopicUpdated: _controller.updateTopicInState,
-              )
-            else
-              const EmptySectionPlaceholder(
-                title: 'shared',
-                message: 'Empty',
-              ),
-            // Followed section
-            if (followed.isNotEmpty)
-              TopicSectionCard(
-                title: 'followed',
-                topics: followed,
-                topicCardCounts: _controller.topicCardCounts,
-                isLoadingCount: _controller.isLoadingCounts,
-                onTopicTap: (topic) => _openTopicDrawer(context, topic),
-                onTopicUpdated: _controller.updateTopicInState,
-              )
-            else
-              const EmptySectionPlaceholder(
-                title: 'followed',
-                message: 'Empty',
-              ),
-          ],
+          // Shared with me section (only when logged in and has topics)
+          if (isLoggedIn && sharedWithMe.isNotEmpty)
+            TopicSectionCard(
+              title: 'shared',
+              topics: sharedWithMe,
+              topicCardCounts: _controller.topicCardCounts,
+              isLoadingCount: _controller.isLoadingCounts,
+              onTopicTap: (topic) => _openTopicDrawer(context, topic),
+              onTopicUpdated: _controller.updateTopicInState,
+            ),
+          // Followed section (only when logged in and has topics)
+          if (isLoggedIn && followed.isNotEmpty)
+            TopicSectionCard(
+              title: 'followed',
+              topics: followed,
+              topicCardCounts: _controller.topicCardCounts,
+              isLoadingCount: _controller.isLoadingCounts,
+              onTopicTap: (topic) => _openTopicDrawer(context, topic),
+              onTopicUpdated: _controller.updateTopicInState,
+            ),
           // Fineprint for public topics section
           Padding(
             padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 8.0),
