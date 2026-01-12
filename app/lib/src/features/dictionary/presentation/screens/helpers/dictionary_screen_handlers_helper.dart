@@ -173,11 +173,10 @@ class DictionaryScreenHandlersHelper {
   }
 
   Future<void> handleEdit(PairedDictionaryItem item) async {
-    // Navigate to edit concept screen
-    final result = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (context) => EditConceptScreen(item: item),
-      ),
+    // Show edit concept dialog
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => EditConceptScreen(item: item),
     );
 
     if (result == true && mounted()) {

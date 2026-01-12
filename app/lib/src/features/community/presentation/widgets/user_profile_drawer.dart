@@ -1,15 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
-import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
-import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/profile/data/statistics_service.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_header_card.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_island_card.dart';
-import 'package:archipelago/src/features/profile/presentation/widgets/exercises_daily_chart_card.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/exercise_calendar_card.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 
@@ -29,14 +25,10 @@ class UserProfileDrawer extends StatefulWidget {
 
 class _UserProfileDrawerState extends State<UserProfileDrawer> {
   SummaryStats? _summaryStats;
-  PracticeDaily? _practiceDaily;
-  String _practiceMetricType = 'exercises';
-  bool _isCumulative = false;
   bool _isLoadingStats = true;
   bool _isLoadingTopics = true;
   String? _statsError;
   List<Topic> _topics = [];
-  List<Language> _languages = [];
 
   @override
   void initState() {
@@ -48,7 +40,6 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
     await Future.wait([
       _loadStatistics(),
       _loadTopics(),
-      _loadLanguages(),
     ]);
   }
 
@@ -69,28 +60,12 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
         includeWithoutTopic: true,
       );
 
-      // Load practice daily data (using public endpoint)
-      final practiceDailyResult = await StatisticsService.getPracticeDaily(
-        userId: widget.viewedUser.id,
-        usePublicEndpoint: true, // Use public endpoint to view other user's stats
-        metricType: _practiceMetricType,
-        cumulative: _isCumulative,
-        includeLemmas: true,
-        includePhrases: true,
-        topicIds: null,
-        includeWithoutTopic: true,
-      );
-
       if (mounted) {
         setState(() {
           if (summaryResult['success'] == true) {
             _summaryStats = summaryResult['data'] as SummaryStats;
           } else {
             _statsError = summaryResult['message'] as String? ?? 'Failed to load statistics';
-          }
-
-          if (practiceDailyResult['success'] == true) {
-            _practiceDaily = practiceDailyResult['data'] as PracticeDaily;
           }
 
           _isLoadingStats = false;
@@ -133,29 +108,6 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
         });
       }
     }
-  }
-
-  Future<void> _loadLanguages() async {
-    final languagesProvider = Provider.of<LanguagesProvider>(context, listen: false);
-    if (mounted) {
-      setState(() {
-        _languages = languagesProvider.languages;
-      });
-    }
-  }
-
-  void _onPracticeMetricTypeChanged(String newMetricType) {
-    setState(() {
-      _practiceMetricType = newMetricType;
-    });
-    _loadStatistics();
-  }
-
-  void _onCumulativeChanged(bool cumulative) {
-    setState(() {
-      _isCumulative = cumulative;
-    });
-    _loadStatistics();
   }
 
   @override
@@ -209,23 +161,11 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
                     // Topic islands card (read-only, public only)
                     TopicIslandCard(
                       topics: _topics,
-                      currentUser: widget.viewedUser,
+                      currentUser: widget.currentUser,
                       isLoading: _isLoadingTopics,
                       showCreateButton: false,
                       showOnlyPublicTopics: true,
                       isReadOnly: true,
-                      horizontalMargin: 0,
-                    ),
-                    const SizedBox(height: 16),
-                    // Daily chart (read-only)
-                    ExercisesDailyChartCard(
-                      key: ValueKey('practice-daily-${_practiceMetricType}-${_isCumulative}'),
-                      practiceDaily: _practiceDaily,
-                      languages: _languages,
-                      initialMetricType: _practiceMetricType,
-                      onMetricTypeChanged: _onPracticeMetricTypeChanged,
-                      isCumulative: _isCumulative,
-                      onCumulativeChanged: _onCumulativeChanged,
                       horizontalMargin: 0,
                     ),
                     const SizedBox(height: 16),
@@ -240,6 +180,7 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
                       dailyGoal: widget.viewedUser.dailyGoal,
                       maxMonthsPerRow: 6,
                       horizontalMargin: 0,
+                      showDailyGoalSelector: false, // Hide dropdown in community profile drawer
                     ),
                   ],
                 ),

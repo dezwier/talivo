@@ -17,6 +17,7 @@ class ExerciseCalendarCard extends StatefulWidget {
   final int? maxMonthsPerRow; // Optional limit on months per row
   final double? horizontalMargin; // Horizontal margin for the card
   final bool usePublicEndpoint; // Whether to use public endpoint (for viewing other users' data)
+  final bool showDailyGoalSelector; // Whether to show the daily goal dropdown selector
 
   const ExerciseCalendarCard({
     super.key,
@@ -28,6 +29,7 @@ class ExerciseCalendarCard extends StatefulWidget {
     this.maxMonthsPerRow,
     this.horizontalMargin,
     this.usePublicEndpoint = false, // Default to false (use authenticated endpoint)
+    this.showDailyGoalSelector = true, // Default to true (show dropdown in profile screen)
   });
 
   @override
@@ -206,8 +208,10 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
                 ),
                 Row(
                   children: [
-                    _buildDailyGoalSelector(),
-                    const SizedBox(width: 8),
+                    if (widget.showDailyGoalSelector) ...[
+                      _buildDailyGoalSelector(),
+                      const SizedBox(width: 8),
+                    ],
                     _buildYearSelector(),
                   ],
                 ),

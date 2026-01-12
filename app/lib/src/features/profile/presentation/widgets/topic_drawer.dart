@@ -253,11 +253,10 @@ class _TopicDrawerState extends State<TopicDrawer> {
   }
 
   Future<void> _handleEdit(PairedDictionaryItem item) async {
-    // Navigate to edit concept screen
-    final result = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (context) => EditConceptScreen(item: item),
-      ),
+    // Show edit concept dialog
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => EditConceptScreen(item: item),
     );
 
     if (result == true && mounted) {
@@ -804,15 +803,17 @@ class _TopicDrawerState extends State<TopicDrawer> {
                         tooltip: 'Share topic',
                       ),
                     ],
-                    // Settings icon
-                    const SizedBox(width: 8),
-                    IconButton(
-                      icon: const Icon(Icons.settings, size: 18),
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
-                      onPressed: _handleSettingsTap,
-                      tooltip: 'Topic settings',
-                    ),
+                    // Settings icon (only for topics created by the logged in user)
+                    if (_currentTopic!.createdByUserId == widget.currentUser.id) ...[
+                      const SizedBox(width: 8),
+                      IconButton(
+                        icon: const Icon(Icons.settings, size: 18),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        onPressed: _handleSettingsTap,
+                        tooltip: 'Topic settings',
+                      ),
+                    ],
                   ],
                 ),
                 // Description below both (icon and title), aligned to the left
