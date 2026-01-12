@@ -144,9 +144,20 @@ class ProfileHeaderCard extends StatelessWidget {
                       Row(
                         children: [
                           Expanded(
-                            child: Text(
-                              currentUser.fullName ?? currentUser.username,
-                              style: Theme.of(context).textTheme.headlineSmall,
+                            child: Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    currentUser.fullName ?? currentUser.username,
+                                    style: Theme.of(context).textTheme.headlineSmall,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  LanguageEmoji.getEmoji(currentUser.langNative),
+                                  style: Theme.of(context).textTheme.headlineSmall,
+                                ),
+                              ],
                             ),
                           ),
                           if (showSettingsButton && onSettingsTap != null)
@@ -173,18 +184,9 @@ class ProfileHeaderCard extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Text(
-                            '@${currentUser.username}',
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            LanguageEmoji.getEmoji(currentUser.langNative),
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                        ],
+                      Text(
+                        '@${currentUser.username}',
+                        style: Theme.of(context).textTheme.bodyMedium,
                       ),
                     ],
                   ),
