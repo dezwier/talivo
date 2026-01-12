@@ -101,17 +101,26 @@ class _FilterSheetState extends State<FilterSheet> {
       // If no topics selected, select all MY TOPICS and BORROWED TOPICS (default "all on")
       _pendingTopicIds = allRelevantTopicIds;
     } else {
-      // Preserve user's explicit filter choice, BUT add any new topics that appeared
-      // (e.g., after login, following a topic, etc.)
-      // This ensures new topics are automatically enabled while preserving user's choices
+      // Preserve user's explicit filter choice
       final currentSelected = Set<int>.from(widget.filterState.selectedTopicIds);
-      final newMyTopics = allMyTopicIds.difference(currentSelected);
-      final newBorrowedTopics = allBorrowedTopicIds.difference(currentSelected);
       
-      // Add new topics to the selection (preserve existing + add new)
-      if (newMyTopics.isNotEmpty || newBorrowedTopics.isNotEmpty) {
-        _pendingTopicIds = currentSelected.union(newMyTopics).union(newBorrowedTopics);
+      // Only add new topics if ALL currently available topics are selected
+      // This means user wants everything, so new topics should be auto-enabled
+      // If user has disabled some topics, preserve exact selection
+      final allCurrentlySelected = allRelevantTopicIds.isNotEmpty && 
+                                    currentSelected.length >= allRelevantTopicIds.length &&
+                                    allRelevantTopicIds.every((id) => currentSelected.contains(id));
+      
+      if (allCurrentlySelected) {
+        // All available topics are selected, so add any new ones that appeared
+        final newTopics = allRelevantTopicIds.difference(currentSelected);
+        if (newTopics.isNotEmpty) {
+          _pendingTopicIds = currentSelected.union(newTopics);
+        } else {
+          _pendingTopicIds = currentSelected;
+        }
       } else {
+        // User has explicitly disabled some topics - preserve exact selection
         _pendingTopicIds = currentSelected;
       }
     }
