@@ -104,7 +104,7 @@ class DictionaryScreenDataHelper {
     });
   }
 
-  void handleControllerChanged(List<Language> allLanguages) {
+  void handleControllerChanged(List<Language> allLanguages, [bool needsResetOnLogin = false]) {
     // Update language visibility defaults when user data is loaded
     // Only initialize on app startup - don't override user's visibility selection
     if (controller.currentUser != null && allLanguages.isNotEmpty) {
@@ -114,13 +114,15 @@ class DictionaryScreenDataHelper {
       // Always initialize on app startup for logged in users with native/learning languages
       // This ensures both native and learning languages are visible by default
       // Allow re-initialization if we previously initialized for logged out user
-      if (languageVisibilityManager.shouldInitializeOnStartup(allowReinitForLoggedIn: true)) {
+      // Or if we need to reset on login (languages loaded after login)
+      if (needsResetOnLogin || languageVisibilityManager.shouldInitializeOnStartup(allowReinitForLoggedIn: true)) {
         // Initialize even if only one language is available (but prefer both)
         if (sourceCode != null || targetCode != null) {
           languageVisibilityManager.initializeForLoggedInUser(
             allLanguages,
             sourceCode,
             targetCode,
+            forceReset: needsResetOnLogin,
           );
           // Defer controller updates to avoid calling notifyListeners() during build
           WidgetsBinding.instance.addPostFrameCallback((_) {
