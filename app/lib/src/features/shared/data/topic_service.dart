@@ -6,8 +6,12 @@ import 'package:archipelago/src/features/shared/domain/topic.dart';
 class TopicService {
   /// Get topics for a user, sorted by created_at descending (most recent first).
   /// The API uses authentication headers to identify the user, not query parameters.
-  static Future<List<Topic>> getTopics({int? userId}) async {
-    final uri = Uri.parse('${ApiConfig.apiBaseUrl}/topics');
+  /// 
+  /// [onlyOwn] If true, only returns topics created by the current user (requires authentication).
+  static Future<List<Topic>> getTopics({int? userId, bool onlyOwn = false}) async {
+    final uri = Uri.parse('${ApiConfig.apiBaseUrl}/topics').replace(
+      queryParameters: onlyOwn ? {'only_own': 'true'} : {},
+    );
     
     try {
       final headers = await ApiConfig.getAuthHeaders();

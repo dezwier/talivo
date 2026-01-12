@@ -109,7 +109,12 @@ class CreateConceptController extends ChangeNotifier {
   bool get isCreatingConcept => _isCreatingConcept;
   bool get isLoadingTopics => _topicsProvider.isLoading;
   bool get isLoadingLanguages => _languagesProvider.isLoading;
-  List<Topic> get topics => _topicsProvider.topics;
+  // Only show topics created by the current user in the create page
+  List<Topic> get topics {
+    final userId = _authProvider.currentUser?.id;
+    if (userId == null) return [];
+    return _topicsProvider.topics.where((topic) => topic.createdByUserId == userId).toList();
+  }
   List<Language> get languages => _languagesProvider.languages;
   int? get userId => _authProvider.currentUser?.id;
   User? get currentUser => _authProvider.currentUser;
