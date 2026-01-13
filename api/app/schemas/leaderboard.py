@@ -1,0 +1,30 @@
+"""
+Leaderboard schemas for community page.
+"""
+from pydantic import BaseModel
+from typing import List, Optional
+from enum import Enum
+from app.schemas.auth import UserResponse
+
+
+class TimeFrame(str, Enum):
+    """Time frame for leaderboard filtering."""
+    WEEK = "week"
+    MONTH = "month"
+    ALL_TIME = "all_time"
+
+
+class LeaderboardEntry(BaseModel):
+    """A single entry in the leaderboard."""
+    user: UserResponse
+    count: int  # Number of cards made or words learned
+    rank: int  # Rank in the leaderboard (1-based)
+
+
+class LeaderboardResponse(BaseModel):
+    """Response for leaderboard endpoints."""
+    entries: List[LeaderboardEntry]
+    total: int  # Total number of users in leaderboard
+    page: int  # Current page (1-based)
+    page_size: int  # Items per page
+    total_pages: int  # Total number of pages

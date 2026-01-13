@@ -115,6 +115,28 @@ class _TopicsTabContentState extends State<TopicsTabContent>
     return _buildTopicsView();
   }
 
+  Widget _buildSectionTitle(String title, IconData icon) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0.0, 16.0, 0.0, 12.0),
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            size: 20,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+          const SizedBox(width: 8),
+          Text(
+            title,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildTopicsView() {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final isLoggedIn = authProvider.isLoggedIn;
@@ -127,83 +149,95 @@ class _TopicsTabContentState extends State<TopicsTabContent>
     final followed = categorizedCommunity['followed'] ?? [];
     final publicTopics = categorizedCommunity['public'] ?? [];
 
+    final hasOwnTopics = createdTopics.isNotEmpty || 
+                        (isLoggedIn && sharedWithMe.isNotEmpty) ||
+                        (isLoggedIn && followed.isNotEmpty);
+
     return RefreshIndicator(
       onRefresh: () => _controller.loadTopics(),
       child: ListView(
-        padding: const EdgeInsets.all(12.0),
+        padding: const EdgeInsets.all(16.0),
         children: [
-          // Fineprint for owned topics section
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16.0, 0, 16.0, 8.0),
-            child: Text(
-              'These are your owned topics: created, shared with me, and followed by me. They show up in dictionary and lessons.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                  ),
+          // Own Topics section (created + shared + followed)
+          if (hasOwnTopics) ...[
+            _buildSectionTitle('Own Topics', Icons.folder_outlined),
+            // Fineprint for owned topics section
+            Padding(
+              padding: const EdgeInsets.fromLTRB(0.0, 0.0, 0.0, 8.0),
+              child: Text(
+                'These are your owned topics: created, shared with you, and followed by you. They show up in dictionary and lessons.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                    ),
+              ),
             ),
-          ),
-          // Created section
-          if (createdTopics.isNotEmpty)
-            TopicSectionCard(
-              title: 'created',
-              topics: createdTopics,
-              topicCardCounts: _controller.topicCardCounts,
-              isLoadingCount: _controller.isLoadingCounts,
-              onTopicTap: (topic) => _openTopicDrawer(context, topic),
-              onTopicUpdated: _controller.updateTopicInState,
-              onCreateTopic: () => showCreateTopicDialog(context),
-            )
-          else
-            EmptySectionPlaceholder(
-              title: 'created',
-              message: 'Empty',
-              onCreateTopic: () => showCreateTopicDialog(context),
+            // Created section
+            if (createdTopics.isNotEmpty)
+              TopicSectionCard(
+                title: 'created',
+                topics: createdTopics,
+                topicCardCounts: _controller.topicCardCounts,
+                isLoadingCount: _controller.isLoadingCounts,
+                onTopicTap: (topic) => _openTopicDrawer(context, topic),
+                onTopicUpdated: _controller.updateTopicInState,
+                onCreateTopic: () => showCreateTopicDialog(context),
+              )
+            else
+              EmptySectionPlaceholder(
+                title: 'created',
+                message: 'Empty',
+                onCreateTopic: () => showCreateTopicDialog(context),
+              ),
+            // Shared with me section (only when logged in and has topics)
+            if (isLoggedIn && sharedWithMe.isNotEmpty)
+              TopicSectionCard(
+                title: 'shared',
+                topics: sharedWithMe,
+                topicCardCounts: _controller.topicCardCounts,
+                isLoadingCount: _controller.isLoadingCounts,
+                onTopicTap: (topic) => _openTopicDrawer(context, topic),
+                onTopicUpdated: _controller.updateTopicInState,
+              ),
+            // Followed section (only when logged in and has topics)
+            if (isLoggedIn && followed.isNotEmpty)
+              TopicSectionCard(
+                title: 'followed',
+                topics: followed,
+                topicCardCounts: _controller.topicCardCounts,
+                isLoadingCount: _controller.isLoadingCounts,
+                onTopicTap: (topic) => _openTopicDrawer(context, topic),
+                onTopicUpdated: _controller.updateTopicInState,
+              ),
+          ],
+          // Public Topics section
+          if (publicTopics.isNotEmpty || !hasOwnTopics) ...[
+            _buildSectionTitle('Public Topics', Icons.public_outlined),
+            // Fineprint for public topics section
+            Padding(
+              padding: const EdgeInsets.fromLTRB(0.0, 0.0, 0.0, 8.0),
+              child: Text(
+                'These are public topics made by the community. You can follow them to add them to your lessons and dictionary.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                    ),
+              ),
             ),
-          // Shared with me section (only when logged in and has topics)
-          if (isLoggedIn && sharedWithMe.isNotEmpty)
-            TopicSectionCard(
-              title: 'shared',
-              topics: sharedWithMe,
-              topicCardCounts: _controller.topicCardCounts,
-              isLoadingCount: _controller.isLoadingCounts,
-              onTopicTap: (topic) => _openTopicDrawer(context, topic),
-              onTopicUpdated: _controller.updateTopicInState,
-            ),
-          // Followed section (only when logged in and has topics)
-          if (isLoggedIn && followed.isNotEmpty)
-            TopicSectionCard(
-              title: 'followed',
-              topics: followed,
-              topicCardCounts: _controller.topicCardCounts,
-              isLoadingCount: _controller.isLoadingCounts,
-              onTopicTap: (topic) => _openTopicDrawer(context, topic),
-              onTopicUpdated: _controller.updateTopicInState,
-            ),
-          // Fineprint for public topics section
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 8.0),
-            child: Text(
-              'These are public topics. You can follow them to add them to your lessons and dictionary.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                  ),
-            ),
-          ),
-          // Public section (at the bottom)
-          if (publicTopics.isNotEmpty)
-            TopicSectionCard(
-              title: 'public',
-              topics: publicTopics,
-              topicCardCounts: _controller.topicCardCounts,
-              isLoadingCount: _controller.isLoadingCounts,
-              onTopicTap: (topic) => _openTopicDrawer(context, topic),
-              onTopicUpdated: _controller.updateTopicInState,
-            )
-          else
-            const EmptySectionPlaceholder(
-              title: 'public',
-              message: 'No public topics available',
-            ),
+            // Public section (at the bottom)
+            if (publicTopics.isNotEmpty)
+              TopicSectionCard(
+                title: 'public',
+                topics: publicTopics,
+                topicCardCounts: _controller.topicCardCounts,
+                isLoadingCount: _controller.isLoadingCounts,
+                onTopicTap: (topic) => _openTopicDrawer(context, topic),
+                onTopicUpdated: _controller.updateTopicInState,
+              )
+            else
+              const EmptySectionPlaceholder(
+                title: 'public',
+                message: 'No public topics available',
+              ),
+          ],
         ],
       ),
     );
