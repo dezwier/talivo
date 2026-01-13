@@ -4,21 +4,42 @@ Users endpoint for community features.
 # pyright: reportAttributeAccessIssue=false
 # pyright: reportCallIssue=false
 # pyright: reportArgumentType=false
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlmodel import Session, select, func
-from sqlalchemy import and_
+from sqlalchemy import and_, or_
 from sqlalchemy.orm import aliased
 from typing import List, Optional
 from collections import defaultdict
 import re
+from datetime import datetime, timezone, timedelta
 
 from app.core.database import get_session
-from app.models.models import User, Lemma, UserLemma
+from app.models.models import User, Lemma, UserLemma, Concept
 from app.schemas.auth import UserResponse
+from app.schemas.leaderboard import TimeFrame, LeaderboardEntry, LeaderboardResponse
 from pydantic import BaseModel
 
 
 router = APIRouter(prefix="/users", tags=["users"])
+
+
+def get_time_frame_start(time_frame: TimeFrame) -> Optional[datetime]:
+    """Get the start datetime for a given time frame."""
+    now = datetime.now(timezone.utc)
+    
+    if time_frame == TimeFrame.ALL_TIME:
+        return None
+    elif time_frame == TimeFrame.WEEK:
+        # Get Monday 00:00:00 of current week
+        days_since_monday = now.weekday()  # Monday is 0
+        monday = now.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=days_since_monday)
+        return monday
+    elif time_frame == TimeFrame.MONTH:
+        # Get 1st day of current month 00:00:00
+        first_day = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        return first_day
+    else:
+        return None
 
 
 class UserLanguageStat(BaseModel):
@@ -197,4 +218,338 @@ async def get_all_users(
     users_with_stats.sort(key=lambda x: x.total_words_learned, reverse=True)
     
     return UsersResponse(users=users_with_stats)
+
+
+@router.get("/list", response_model=LeaderboardResponse)
+async def get_all_users_list(
+    page: int = Query(1, ge=1, description="Page number (1-based)"),
+    page_size: int = Query(5, ge=1, le=100, description="Items per page"),
+    session: Session = Depends(get_session)
+):
+    """
+    Get a paginated list of all users, sorted by username.
+    
+    Returns all users with pagination support.
+    """
+    # Get all users, sorted by username
+    all_users = session.exec(select(User).order_by(User.username)).all()  # type: ignore[attr-defined]
+    
+    # Calculate pagination
+    total = len(all_users)
+    total_pages = (total + page_size - 1) // page_size if total > 0 else 0
+    
+    # Apply pagination
+    start_idx = (page - 1) * page_size
+    end_idx = start_idx + page_size
+    paginated_users = all_users[start_idx:end_idx]
+    
+    # Create leaderboard entries (using rank as index)
+    leaderboard_entries = []
+    for idx, user in enumerate(paginated_users, start=start_idx + 1):
+        user_response = UserResponse(
+            id=user.id,
+            username=user.username,
+            email=user.email,
+            lang_native=user.lang_native,
+            lang_learning=user.lang_learning,
+            created_at=user.created_at.isoformat(),
+            full_name=user.full_name,
+            image_url=user.image_url,
+            leitner_max_bins=user.leitner_max_bins,
+            leitner_algorithm=user.leitner_algorithm,
+            leitner_interval_factor=user.leitner_interval_factor,
+            leitner_interval_start=user.leitner_interval_start,
+            daily_goal=user.daily_goal,
+        )
+        leaderboard_entries.append(
+            LeaderboardEntry(
+                user=user_response,
+                count=0,  # No count for simple user list
+                rank=idx
+            )
+        )
+    
+    return LeaderboardResponse(
+        entries=leaderboard_entries,
+        total=total,
+        page=page,
+        page_size=page_size,
+        total_pages=total_pages
+    )
+
+
+@router.get("/leaderboard/cards-made", response_model=LeaderboardResponse)
+async def get_cards_made_leaderboard(
+    time_frame: TimeFrame = Query(TimeFrame.ALL_TIME, description="Time frame filter"),
+    language_codes: Optional[str] = Query(None, description="Comma-separated language codes to filter by"),
+    page: int = Query(1, ge=1, description="Page number (1-based)"),
+    page_size: int = Query(5, ge=1, le=100, description="Items per page"),
+    session: Session = Depends(get_session)
+):
+    """
+    Get leaderboard of users sorted by number of concepts (cards) created.
+    
+    Returns users sorted by number of concepts created within the specified time frame.
+    If language_codes is provided, only counts concepts that have at least one lemma in those languages.
+    """
+    # Get time frame start date
+    time_frame_start = get_time_frame_start(time_frame)
+    
+    # Parse language codes if provided
+    language_filter = None
+    if language_codes:
+        lang_list = [lang.strip() for lang in language_codes.split(',') if lang.strip()]
+        if lang_list:
+            language_filter = lang_list
+    
+    # Build query to count concepts per user
+    # If language filter is provided, we need to join with Lemma to filter by language
+    if language_filter:
+        lemma_alias = aliased(Lemma)
+        query = (
+            select(
+                Concept.user_id,
+                func.count(func.distinct(Concept.id)).label('count')
+            )
+            .join(lemma_alias, Concept.id == lemma_alias.concept_id)  # type: ignore[attr-defined]
+            .where(
+                Concept.user_id.isnot(None),  # type: ignore[attr-defined]
+                lemma_alias.language_code.in_(language_filter)  # type: ignore[attr-defined]
+            )
+            .group_by(Concept.user_id)
+        )
+    else:
+        query = (
+            select(
+                Concept.user_id,
+                func.count(Concept.id).label('count')
+            )
+            .where(Concept.user_id.isnot(None))  # type: ignore[attr-defined]
+            .group_by(Concept.user_id)
+        )
+    
+    # Apply time frame filter if not all_time
+    if time_frame_start is not None:
+        query = query.where(Concept.created_at >= time_frame_start)  # type: ignore[attr-defined]
+    
+    # Execute query to get counts
+    results = session.exec(query).all()
+    
+    # Create a map of user_id -> count
+    user_counts = {row.user_id: row.count for row in results}
+    
+    # Get all users that have created concepts
+    user_ids = list(user_counts.keys())
+    if not user_ids:
+        return LeaderboardResponse(
+            entries=[],
+            total=0,
+            page=page,
+            page_size=page_size,
+            total_pages=0
+        )
+    
+    # Get user objects
+    users = session.exec(select(User).where(User.id.in_(user_ids))).all()  # type: ignore[attr-defined]
+    
+    # Create leaderboard entries
+    entries = []
+    for user in users:
+        count = user_counts.get(user.id, 0)
+        if count > 0:
+            user_response = UserResponse(
+                id=user.id,
+                username=user.username,
+                email=user.email,
+                lang_native=user.lang_native,
+                lang_learning=user.lang_learning,
+                created_at=user.created_at.isoformat(),
+                full_name=user.full_name,
+                image_url=user.image_url,
+                leitner_max_bins=user.leitner_max_bins,
+                leitner_algorithm=user.leitner_algorithm,
+                leitner_interval_factor=user.leitner_interval_factor,
+                leitner_interval_start=user.leitner_interval_start,
+                daily_goal=user.daily_goal,
+            )
+            entries.append({
+                'user': user_response,
+                'count': count
+            })
+    
+    # Sort by count descending
+    entries.sort(key=lambda x: x['count'], reverse=True)
+    
+    # Calculate pagination
+    total = len(entries)
+    total_pages = (total + page_size - 1) // page_size if total > 0 else 0
+    
+    # Apply pagination
+    start_idx = (page - 1) * page_size
+    end_idx = start_idx + page_size
+    paginated_entries = entries[start_idx:end_idx]
+    
+    # Add rank to entries
+    leaderboard_entries = []
+    for idx, entry in enumerate(paginated_entries, start=start_idx + 1):
+        leaderboard_entries.append(
+            LeaderboardEntry(
+                user=entry['user'],
+                count=entry['count'],
+                rank=idx
+            )
+        )
+    
+    return LeaderboardResponse(
+        entries=leaderboard_entries,
+        total=total,
+        page=page,
+        page_size=page_size,
+        total_pages=total_pages
+    )
+
+
+@router.get("/leaderboard/words-learned", response_model=LeaderboardResponse)
+async def get_words_learned_leaderboard(
+    time_frame: TimeFrame = Query(TimeFrame.ALL_TIME, description="Time frame filter"),
+    language_codes: Optional[str] = Query(None, description="Comma-separated language codes to filter by"),
+    page: int = Query(1, ge=1, description="Page number (1-based)"),
+    page_size: int = Query(5, ge=1, le=100, description="Items per page"),
+    session: Session = Depends(get_session)
+):
+    """
+    Get leaderboard of users sorted by number of unique words learned.
+    
+    Returns users sorted by number of unique words (split from lemma terms) learned within the specified time frame.
+    If language_codes is provided, only counts words from lemmas in those languages.
+    """
+    # Get time frame start date
+    time_frame_start = get_time_frame_start(time_frame)
+    
+    # Parse language codes if provided
+    language_filter = None
+    if language_codes:
+        lang_list = [lang.strip() for lang in language_codes.split(',') if lang.strip()]
+        if lang_list:
+            language_filter = lang_list
+    
+    # Get all UserLemma entries with their lemma terms, filtered by time frame and language
+    lemma_alias = aliased(Lemma)
+    user_lemma_alias = aliased(UserLemma)
+    
+    words_query = (
+        select(
+            user_lemma_alias.user_id,
+            lemma_alias.language_code,
+            lemma_alias.term
+        )
+        .select_from(user_lemma_alias)
+        .join(lemma_alias, user_lemma_alias.lemma_id == lemma_alias.id)  # type: ignore[attr-defined]
+        .where(
+            lemma_alias.term.isnot(None),
+            lemma_alias.term != ""
+        )
+    )
+    
+    # Apply language filter if provided
+    if language_filter:
+        words_query = words_query.where(lemma_alias.language_code.in_(language_filter))  # type: ignore[attr-defined]
+    
+    # Apply time frame filter if not all_time
+    if time_frame_start is not None:
+        words_query = words_query.where(user_lemma_alias.created_time >= time_frame_start)  # type: ignore[attr-defined]
+    
+    words_results = session.exec(words_query).all()
+    
+    # Process words: split terms and count distinct words per user
+    words_by_user: dict[int, set] = defaultdict(set)
+    
+    for row in words_results:
+        user_id = row.user_id
+        term = row.term
+        
+        # Split term by spaces and apostrophes
+        words = re.split(r"[\s']+", term)
+        
+        # Add non-empty words (lowercased) to the set for this user
+        for word in words:
+            word_trimmed = word.strip().lower()
+            if word_trimmed:
+                words_by_user[user_id].add(word_trimmed)
+    
+    # Count unique words per user
+    user_counts = {
+        user_id: len(words_set)
+        for user_id, words_set in words_by_user.items()
+    }
+    
+    # Get all users that have learned words
+    user_ids = list(user_counts.keys())
+    if not user_ids:
+        return LeaderboardResponse(
+            entries=[],
+            total=0,
+            page=page,
+            page_size=page_size,
+            total_pages=0
+        )
+    
+    # Get user objects
+    users = session.exec(select(User).where(User.id.in_(user_ids))).all()  # type: ignore[attr-defined]
+    
+    # Create leaderboard entries
+    entries = []
+    for user in users:
+        count = user_counts.get(user.id, 0)
+        if count > 0:
+            user_response = UserResponse(
+                id=user.id,
+                username=user.username,
+                email=user.email,
+                lang_native=user.lang_native,
+                lang_learning=user.lang_learning,
+                created_at=user.created_at.isoformat(),
+                full_name=user.full_name,
+                image_url=user.image_url,
+                leitner_max_bins=user.leitner_max_bins,
+                leitner_algorithm=user.leitner_algorithm,
+                leitner_interval_factor=user.leitner_interval_factor,
+                leitner_interval_start=user.leitner_interval_start,
+                daily_goal=user.daily_goal,
+            )
+            entries.append({
+                'user': user_response,
+                'count': count
+            })
+    
+    # Sort by count descending
+    entries.sort(key=lambda x: x['count'], reverse=True)
+    
+    # Calculate pagination
+    total = len(entries)
+    total_pages = (total + page_size - 1) // page_size if total > 0 else 0
+    
+    # Apply pagination
+    start_idx = (page - 1) * page_size
+    end_idx = start_idx + page_size
+    paginated_entries = entries[start_idx:end_idx]
+    
+    # Add rank to entries
+    leaderboard_entries = []
+    for idx, entry in enumerate(paginated_entries, start=start_idx + 1):
+        leaderboard_entries.append(
+            LeaderboardEntry(
+                user=entry['user'],
+                count=entry['count'],
+                rank=idx
+            )
+        )
+    
+    return LeaderboardResponse(
+        entries=leaderboard_entries,
+        total=total,
+        page=page,
+        page_size=page_size,
+        total_pages=total_pages
+    )
 

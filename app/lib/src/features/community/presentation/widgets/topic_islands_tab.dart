@@ -322,20 +322,93 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
                         sharedTopics.isNotEmpty || 
                         allPublicTopics.isNotEmpty;
 
+    final hasOwnTopics = followedTopics.isNotEmpty || sharedTopics.isNotEmpty;
+
+    Widget _buildSectionTitle(String title, IconData icon) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(0.0, 16.0, 0.0, 12.0),
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              size: 20,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              title,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return RefreshIndicator(
       onRefresh: _loadTopics,
       child: !hasAnyTopics
           ? ListView(
-              padding: const EdgeInsets.all(12.0),
+              padding: const EdgeInsets.all(16.0),
               children: [
                 _EmptyTopicCard(),
               ],
             )
           : ListView(
-              padding: const EdgeInsets.all(12.0),
+              padding: const EdgeInsets.all(16.0),
               children: [
-                // Section 1: Public topics
-                if (allPublicTopics.isNotEmpty)
+                // Own Topics section (followed + shared)
+                if (hasOwnTopics) ...[
+                  _buildSectionTitle('Own Topics', Icons.folder_outlined),
+                  // Section: Topics the user followed
+                  if (followedTopics.isNotEmpty)
+                    _TopicSectionCard(
+                      title: 'followed',
+                      topics: followedTopics,
+                      topicCardCounts: _topicCardCounts,
+                      isLoadingCount: _isLoadingCounts,
+                      onTopicTap: (topic) => _openTopicDrawer(context, topic),
+                      onTopicUpdated: (updatedTopic) async {
+                        // Update the specific topic in local state
+                        setState(() {
+                          final index = _topics.indexWhere((t) => t.id == updatedTopic.id);
+                          if (index != -1) {
+                            _topics[index] = updatedTopic;
+                          }
+                        });
+                        // Refresh topics provider to notify dictionary and learn pages
+                        // This ensures they update their topic lists when topics are followed/unfollowed
+                        final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
+                        await topicsProvider.refresh();
+                      },
+                    ),
+                  // Section: Topics other users shared
+                  if (sharedTopics.isNotEmpty)
+                    _TopicSectionCard(
+                      title: 'shared',
+                      topics: sharedTopics,
+                      topicCardCounts: _topicCardCounts,
+                      isLoadingCount: _isLoadingCounts,
+                      onTopicTap: (topic) => _openTopicDrawer(context, topic),
+                      onTopicUpdated: (updatedTopic) async {
+                        // Update the specific topic in local state
+                        setState(() {
+                          final index = _topics.indexWhere((t) => t.id == updatedTopic.id);
+                          if (index != -1) {
+                            _topics[index] = updatedTopic;
+                          }
+                        });
+                        // Refresh topics provider to notify dictionary and learn pages
+                        // This ensures they update their topic lists when topics are followed/unfollowed
+                        final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
+                        await topicsProvider.refresh();
+                      },
+                    ),
+                ],
+                // Public Topics section
+                if (allPublicTopics.isNotEmpty) ...[
+                  _buildSectionTitle('Public Topics', Icons.public_outlined),
                   _TopicSectionCard(
                     title: 'public',
                     topics: allPublicTopics,
@@ -356,50 +429,7 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
                       await topicsProvider.refresh();
                     },
                   ),
-                // Section 2: Topics other users shared
-                if (sharedTopics.isNotEmpty)
-                  _TopicSectionCard(
-                    title: 'shared',
-                    topics: sharedTopics,
-                    topicCardCounts: _topicCardCounts,
-                    isLoadingCount: _isLoadingCounts,
-                    onTopicTap: (topic) => _openTopicDrawer(context, topic),
-                    onTopicUpdated: (updatedTopic) async {
-                      // Update the specific topic in local state
-                      setState(() {
-                        final index = _topics.indexWhere((t) => t.id == updatedTopic.id);
-                        if (index != -1) {
-                          _topics[index] = updatedTopic;
-                        }
-                      });
-                      // Refresh topics provider to notify dictionary and learn pages
-                      // This ensures they update their topic lists when topics are followed/unfollowed
-                      final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
-                      await topicsProvider.refresh();
-                    },
-                  ),
-                // Section 3: Topics the user followed
-                if (followedTopics.isNotEmpty)
-                  _TopicSectionCard(
-                    title: 'followed',
-                    topics: followedTopics,
-                    topicCardCounts: _topicCardCounts,
-                    isLoadingCount: _isLoadingCounts,
-                    onTopicTap: (topic) => _openTopicDrawer(context, topic),
-                    onTopicUpdated: (updatedTopic) async {
-                      // Update the specific topic in local state
-                      setState(() {
-                        final index = _topics.indexWhere((t) => t.id == updatedTopic.id);
-                        if (index != -1) {
-                          _topics[index] = updatedTopic;
-                        }
-                      });
-                      // Refresh topics provider to notify dictionary and learn pages
-                      // This ensures they update their topic lists when topics are followed/unfollowed
-                      final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
-                      await topicsProvider.refresh();
-                    },
-                  ),
+                ],
               ],
             ),
     );
@@ -638,6 +668,23 @@ class _EmptyTopicCard extends StatelessWidget {
               ],
             ),
             // Description below
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Icon(
+                  Icons.info_outline,
+                  size: 20,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Description',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                ),
+              ],
+            ),
             const SizedBox(height: 8),
             Text(
               'Topics will appear here once they are created by users.',
@@ -884,17 +931,38 @@ class _TopicListItemState extends State<_TopicListItem> {
               ],
             ),
             // Description below
-            if (_currentTopic.description != null && _currentTopic.description!.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                _currentTopic.description!,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                    ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Icon(
+                  Icons.info_outline,
+                  size: 20,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Description',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _currentTopic.description != null && _currentTopic.description!.isNotEmpty
+                  ? _currentTopic.description!
+                  : 'No description available.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface.withValues(
+                          alpha: _currentTopic.description != null && _currentTopic.description!.isNotEmpty
+                              ? 0.7
+                              : 0.5,
+                        ),
+                  ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
           ],
         ),
       ),
