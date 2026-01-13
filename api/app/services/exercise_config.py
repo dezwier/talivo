@@ -104,7 +104,7 @@ LEARNED_CARDS_EXERCISE_CONFIG: List[Dict[str, Any]] = [
         'types': [ExerciseType.CLOSE_EXERCISE.value],
         'per_concept': True,
         'parameters': {
-            'blankPercentage': 0.66
+            'blankPercentage': 1.0
         }
     },
 ]
