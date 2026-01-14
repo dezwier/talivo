@@ -15,7 +15,7 @@ from datetime import datetime, timezone, timedelta
 
 from app.core.database import get_session
 from app.models.models import User, Lemma, UserLemma, Concept
-from app.schemas.leaderboard import LeaderboardEntry, LeaderboardResponse
+from app.schemas.leaderboard import LeaderboardEntry, LeaderboardResponse, TimeFrame
 from app.api.v1.endpoints.user_endpoint_helpers import (
     get_time_frame_start,
     UserLanguageStat,
