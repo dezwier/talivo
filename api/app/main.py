@@ -115,7 +115,7 @@ app.add_middleware(
 
 # Rate limiting middleware (add before CORS to catch rate limit errors)
 from app.core.rate_limit import RateLimitMiddleware
-app.add_middleware(RateLimitMiddleware, default_limit=100, default_window=60)
+app.add_middleware(RateLimitMiddleware, default_limit=300, default_window=60)
 
 
 @app.on_event("startup")
