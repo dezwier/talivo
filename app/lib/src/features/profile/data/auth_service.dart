@@ -1,53 +1,41 @@
-import 'dart:convert';
 import 'dart:io';
-import 'package:http/http.dart' as http;
+import 'package:archipelago/src/core/api/api_client.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/data/token_storage.dart';
 
 class AuthService {
   static Future<Map<String, dynamic>> login(String username, String password) async {
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/auth/login');
-    
     try {
-      final response = await http.post(
-        url,
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
+      final data = await ApiClient().post(
+        '/auth/login',
+        body: {
           'username': username,
           'password': password,
-        }),
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        // Store JWT token
-        final accessToken = data['access_token'] as String?;
-        if (accessToken != null) {
-          await TokenStorage.saveToken(accessToken);
-          // Debug: verify token was saved
-          final savedToken = await TokenStorage.getToken();
-          print('DEBUG: Token saved successfully (length: ${savedToken?.length ?? 0})');
-        } else {
-          print('DEBUG: No access_token in login response');
-        }
-        return {
-          'success': true,
-          'user': User.fromJson(data['user'] as Map<String, dynamic>),
-          'message': data['message'] as String,
-          'access_token': accessToken,
-        };
-      } else {
-        final error = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': false,
-          'message': error['detail'] as String? ?? 'Login failed',
-        };
-      }
-    } catch (e) {
-      String errorMessage = 'Network error: ${e.toString()}';
+        },
+        skipAuth: true, // Don't add auth token for login
+      ) as Map<String, dynamic>;
       
-      // Provide more helpful error messages for common connection issues
+      // Store JWT token
+      final accessToken = data['access_token'] as String?;
+      if (accessToken != null) {
+        await TokenStorage.saveToken(accessToken);
+        // Debug: verify token was saved
+        final savedToken = await TokenStorage.getToken();
+        print('DEBUG: Token saved successfully (length: ${savedToken?.length ?? 0})');
+      } else {
+        print('DEBUG: No access_token in login response');
+      }
+      
+      return {
+        'success': true,
+        'user': User.fromJson(data['user'] as Map<String, dynamic>),
+        'message': data['message'] as String,
+        'access_token': accessToken,
+      };
+    } on NetworkException catch (e) {
+      String errorMessage = e.message;
       final errorStr = e.toString();
       if (errorStr.contains('Connection refused') || 
           errorStr.contains('Failed host lookup') ||
@@ -59,10 +47,19 @@ class AuthService {
             '• You are using the correct API URL for your platform\n'
             '• For physical devices, set hostIp in api_config.dart';
       }
-      
       return {
         'success': false,
         'message': errorMessage,
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Network error: ${e.toString()}',
       };
     }
   }
@@ -74,8 +71,6 @@ class AuthService {
     String nativeLanguage,
     String? learningLanguage,
   ) async {
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/auth/register');
-    
     try {
       final body = {
         'username': username,
@@ -87,36 +82,26 @@ class AuthService {
         body['learning_language'] = learningLanguage;
       }
       
-      final response = await http.post(
-        url,
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode(body),
-      );
-
-      if (response.statusCode == 201) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        // Store JWT token
-        final accessToken = data['access_token'] as String?;
-        if (accessToken != null) {
-          await TokenStorage.saveToken(accessToken);
-        }
-        return {
-          'success': true,
-          'user': User.fromJson(data['user'] as Map<String, dynamic>),
-          'message': data['message'] as String,
-          'access_token': accessToken,
-        };
-      } else {
-        final error = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': false,
-          'message': error['detail'] as String? ?? 'Registration failed',
-        };
-      }
-    } catch (e) {
-      String errorMessage = 'Network error: ${e.toString()}';
+      final data = await ApiClient().post(
+        '/auth/register',
+        body: body,
+        skipAuth: true, // Don't add auth token for register
+      ) as Map<String, dynamic>;
       
-      // Provide more helpful error messages for common connection issues
+      // Store JWT token
+      final accessToken = data['access_token'] as String?;
+      if (accessToken != null) {
+        await TokenStorage.saveToken(accessToken);
+      }
+      
+      return {
+        'success': true,
+        'user': User.fromJson(data['user'] as Map<String, dynamic>),
+        'message': data['message'] as String,
+        'access_token': accessToken,
+      };
+    } on NetworkException catch (e) {
+      String errorMessage = e.message;
       final errorStr = e.toString();
       if (errorStr.contains('Connection refused') || 
           errorStr.contains('Failed host lookup') ||
@@ -128,10 +113,19 @@ class AuthService {
             '• You are using the correct API URL for your platform\n'
             '• For physical devices, set hostIp in api_config.dart';
       }
-      
       return {
         'success': false,
         'message': errorMessage,
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Network error: ${e.toString()}',
       };
     }
   }
@@ -141,8 +135,6 @@ class AuthService {
     String? langNative,
     String? langLearning,
   ) async {
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/auth/update-languages');
-    
     try {
       final body = <String, dynamic>{};
       if (langNative != null) {
@@ -152,27 +144,17 @@ class AuthService {
         body['lang_learning'] = langLearning;
       }
 
-      final headers = await ApiConfig.getAuthHeaders();
-      final response = await http.patch(
-        url,
-        headers: headers,
-        body: jsonEncode(body),
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': true,
-          'user': User.fromJson(data['user'] as Map<String, dynamic>),
-          'message': data['message'] as String,
-        };
-      } else {
-        final error = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': false,
-          'message': error['detail'] as String? ?? 'Update failed',
-        };
-      }
+      final data = await ApiClient().patch('/auth/update-languages', body: body) as Map<String, dynamic>;
+      return {
+        'success': true,
+        'user': User.fromJson(data['user'] as Map<String, dynamic>),
+        'message': data['message'] as String,
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
     } catch (e) {
       return {
         'success': false,
@@ -188,8 +170,6 @@ class AuthService {
     int? intervalStartHours,
     double? intervalFactor,
   ) async {
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/auth/update-leitner-config');
-    
     try {
       final body = <String, dynamic>{};
       if (maxBins != null) {
@@ -205,27 +185,17 @@ class AuthService {
         body['leitner_interval_factor'] = intervalFactor;
       }
 
-      final headers = await ApiConfig.getAuthHeaders();
-      final response = await http.patch(
-        url,
-        headers: headers,
-        body: jsonEncode(body),
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': true,
-          'user': User.fromJson(data['user'] as Map<String, dynamic>),
-          'message': data['message'] as String,
-        };
-      } else {
-        final error = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': false,
-          'message': error['detail'] as String? ?? 'Update failed',
-        };
-      }
+      final data = await ApiClient().patch('/auth/update-leitner-config', body: body) as Map<String, dynamic>;
+      return {
+        'success': true,
+        'user': User.fromJson(data['user'] as Map<String, dynamic>),
+        'message': data['message'] as String,
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
     } catch (e) {
       return {
         'success': false,
@@ -237,40 +207,19 @@ class AuthService {
   static Future<Map<String, dynamic>> uploadUserProfileImage(
     File imageFile,
   ) async {
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/auth/upload-profile-image');
-    
     try {
-      final request = http.MultipartRequest('POST', url);
-      request.files.add(
-        await http.MultipartFile.fromPath('file', imageFile.path),
-      );
+      final data = await ApiClient().postMultipart(
+        '/auth/upload-profile-image',
+        files: {'file': imageFile},
+      ) as Map<String, dynamic>;
       
-      // Add auth token to headers
-      final token = await TokenStorage.getToken();
-      if (token != null && token.isNotEmpty) {
-        request.headers['Authorization'] = 'Bearer $token';
-      }
-      
-      final streamedResponse = await request.send();
-      final response = await http.Response.fromStream(streamedResponse);
-      
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': true,
-          'user': User.fromJson(data['user'] as Map<String, dynamic>),
-          'message': data['message'] as String? ?? 'Profile image uploaded successfully',
-        };
-      } else {
-        final error = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': false,
-          'message': error['detail'] as String? ?? 'Failed to upload profile image',
-        };
-      }
-    } catch (e) {
-      String errorMessage = 'Network error: ${e.toString()}';
-      
+      return {
+        'success': true,
+        'user': User.fromJson(data['user'] as Map<String, dynamic>),
+        'message': data['message'] as String? ?? 'Profile image uploaded successfully',
+      };
+    } on NetworkException catch (e) {
+      String errorMessage = e.message;
       final errorStr = e.toString();
       if (errorStr.contains('Connection refused') || 
           errorStr.contains('Failed host lookup') ||
@@ -282,10 +231,19 @@ class AuthService {
             '• You are using the correct API URL for your platform\n'
             '• For physical devices, set hostIp in api_config.dart';
       }
-      
       return {
         'success': false,
         'message': errorMessage,
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Network error: ${e.toString()}',
       };
     }
   }
@@ -294,34 +252,21 @@ class AuthService {
     int userId,
     int dailyGoal,
   ) async {
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/auth/update-daily-goal');
-    
     try {
-      final body = <String, dynamic>{
-        'daily_goal': dailyGoal,
+      final data = await ApiClient().patch(
+        '/auth/update-daily-goal',
+        body: {'daily_goal': dailyGoal},
+      ) as Map<String, dynamic>;
+      return {
+        'success': true,
+        'user': User.fromJson(data['user'] as Map<String, dynamic>),
+        'message': data['message'] as String,
       };
-
-      final headers = await ApiConfig.getAuthHeaders();
-      final response = await http.patch(
-        url,
-        headers: headers,
-        body: jsonEncode(body),
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': true,
-          'user': User.fromJson(data['user'] as Map<String, dynamic>),
-          'message': data['message'] as String,
-        };
-      } else {
-        final error = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': false,
-          'message': error['detail'] as String? ?? 'Update failed',
-        };
-      }
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
     } catch (e) {
       return {
         'success': false,
@@ -338,8 +283,6 @@ class AuthService {
     String? currentPassword,
     String? fullName,
   }) async {
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/auth/update-profile');
-    
     try {
       final body = <String, dynamic>{};
       if (username != null) {
@@ -358,27 +301,17 @@ class AuthService {
         body['full_name'] = fullName;
       }
 
-      final headers = await ApiConfig.getAuthHeaders();
-      final response = await http.patch(
-        url,
-        headers: headers,
-        body: jsonEncode(body),
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': true,
-          'user': User.fromJson(data['user'] as Map<String, dynamic>),
-          'message': data['message'] as String,
-        };
-      } else {
-        final error = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': false,
-          'message': error['detail'] as String? ?? 'Update failed',
-        };
-      }
+      final data = await ApiClient().patch('/auth/update-profile', body: body) as Map<String, dynamic>;
+      return {
+        'success': true,
+        'user': User.fromJson(data['user'] as Map<String, dynamic>),
+        'message': data['message'] as String,
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
     } catch (e) {
       return {
         'success': false,
@@ -388,31 +321,21 @@ class AuthService {
   }
 
   static Future<Map<String, dynamic>> checkUsernameAvailability(String username) async {
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/auth/check-username').replace(
-      queryParameters: {'username': username},
-    );
-    
     try {
-      final headers = await ApiConfig.getAuthHeaders();
-      final response = await http.get(
-        url,
-        headers: headers,
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': true,
-          'available': data['available'] as bool? ?? false,
-        };
-      } else {
-        final error = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': false,
-          'available': false,
-          'message': error['detail'] as String? ?? 'Check failed',
-        };
-      }
+      final data = await ApiClient().get(
+        '/auth/check-username',
+        queryParameters: {'username': username},
+      ) as Map<String, dynamic>;
+      return {
+        'success': true,
+        'available': data['available'] as bool? ?? false,
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'available': false,
+        'message': e.message,
+      };
     } catch (e) {
       return {
         'success': false,
@@ -423,17 +346,9 @@ class AuthService {
   }
 
   static Future<Map<String, dynamic>> deleteUserData(int userId) async {
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/auth/delete-user-data');
-    
     try {
-      final headers = await ApiConfig.getAuthHeaders();
-      final response = await http.delete(
-        url,
-        headers: headers,
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
+      final data = await ApiClient().delete('/auth/delete-user-data') as Map<String, dynamic>?;
+      if (data != null) {
         return {
           'success': true,
           'message': data['message'] as String? ?? 'User data deleted successfully',
@@ -442,15 +357,16 @@ class AuthService {
           'lessons_deleted': data['lessons_deleted'] as int? ?? 0,
         };
       } else {
-        final error = jsonDecode(response.body) as Map<String, dynamic>;
         return {
-          'success': false,
-          'message': error['detail'] as String? ?? 'Failed to delete user data',
+          'success': true,
+          'message': 'User data deleted successfully',
+          'exercises_deleted': 0,
+          'user_lemmas_deleted': 0,
+          'lessons_deleted': 0,
         };
       }
-    } catch (e) {
-      String errorMessage = 'Network error: ${e.toString()}';
-      
+    } on NetworkException catch (e) {
+      String errorMessage = e.message;
       final errorStr = e.toString();
       if (errorStr.contains('Connection refused') || 
           errorStr.contains('Failed host lookup') ||
@@ -462,10 +378,19 @@ class AuthService {
             '• You are using the correct API URL for your platform\n'
             '• For physical devices, set hostIp in api_config.dart';
       }
-      
       return {
         'success': false,
         'message': errorMessage,
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Network error: ${e.toString()}',
       };
     }
   }

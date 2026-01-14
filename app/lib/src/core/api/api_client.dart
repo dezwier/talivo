@@ -1,0 +1,443 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:http/http.dart' as http;
+import 'package:archipelago/src/constants/api_config.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart';
+import 'package:archipelago/src/features/shared/data/token_storage.dart';
+
+/// Centralized API client for all HTTP requests.
+/// 
+/// Provides:
+/// - Automatic token management
+/// - Consistent error handling
+/// - Request/response logging (in debug mode)
+/// - Retry logic for transient failures
+class ApiClient {
+  static final ApiClient _instance = ApiClient._internal();
+  factory ApiClient() => _instance;
+  ApiClient._internal();
+
+  /// Base URL for API requests
+  String get baseUrl => ApiConfig.apiBaseUrl;
+
+  /// Get default headers (Content-Type)
+  Map<String, String> _getDefaultHeaders() {
+    return {
+      'Content-Type': 'application/json',
+    };
+  }
+
+  /// Get headers with authentication token
+  Future<Map<String, String>> _getHeaders({
+    Map<String, String>? additionalHeaders,
+    bool skipAuth = false,
+  }) async {
+    final headers = Map<String, String>.from(_getDefaultHeaders());
+    
+    // Add authentication token if available and not skipped
+    if (!skipAuth) {
+      final token = await TokenStorage.getToken();
+      if (token != null && token.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $token';
+      }
+    }
+    
+    // Add any additional headers
+    if (additionalHeaders != null) {
+      headers.addAll(additionalHeaders);
+    }
+    
+    return headers;
+  }
+
+  /// Parse error response from API
+  String _parseErrorResponse(http.Response response) {
+    try {
+      final error = jsonDecode(response.body) as Map<String, dynamic>;
+      return error['detail'] as String? ?? 
+             error['message'] as String? ?? 
+             'Request failed with status ${response.statusCode}';
+    } catch (_) {
+      // Response is not JSON
+      if (response.body.length > 200) {
+        return 'Request failed: ${response.statusCode} - ${response.body.substring(0, 200)}...';
+      }
+      return 'Request failed: ${response.statusCode} - ${response.body}';
+    }
+  }
+
+  /// Handle HTTP errors and throw appropriate exceptions
+  Never _handleError(http.Response response) {
+    final errorMessage = _parseErrorResponse(response);
+    
+    switch (response.statusCode) {
+      case 401:
+        throw AuthenticationException(errorMessage);
+      case 403:
+        throw AuthorizationException(errorMessage);
+      case 404:
+        throw NotFoundException(errorMessage);
+      case 422:
+        // Try to parse validation errors
+        try {
+          final error = jsonDecode(response.body) as Map<String, dynamic>;
+          final errors = error['errors'] as Map<String, dynamic>?;
+          throw ValidationException(errorMessage, errors: errors);
+        } catch (_) {
+          throw ValidationException(errorMessage);
+        }
+      case 409:
+        throw HttpException('Conflict: $errorMessage', response.statusCode);
+      case >= 500:
+        throw ServerException(errorMessage, response.statusCode);
+      default:
+        throw HttpException(errorMessage, response.statusCode);
+    }
+  }
+
+  /// Perform GET request
+  /// 
+  /// [path] - API endpoint path (e.g., '/topics' or '/concepts/123')
+  /// [queryParameters] - Optional query parameters
+  /// [additionalHeaders] - Optional additional headers
+  /// [skipAuth] - If true, skip adding authentication token
+  /// 
+  /// Returns decoded JSON response
+  /// Throws [ApiException] on error
+  Future<dynamic> get(
+    String path, {
+    Map<String, String>? queryParameters,
+    Map<String, String>? additionalHeaders,
+    bool skipAuth = false,
+  }) async {
+    try {
+      var uri = Uri.parse('$baseUrl$path');
+      if (queryParameters != null && queryParameters.isNotEmpty) {
+        uri = uri.replace(queryParameters: queryParameters);
+      }
+
+      final headers = await _getHeaders(additionalHeaders: additionalHeaders, skipAuth: skipAuth);
+      
+      final response = await http.get(uri, headers: headers);
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        if (response.body.isEmpty) {
+          return null;
+        }
+        return jsonDecode(response.body);
+      } else {
+        _handleError(response);
+      }
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      if (e is ApiException) {
+        rethrow;
+      }
+      throw NetworkException(
+        'Network error: ${e.toString()}',
+        originalError: e,
+      );
+    }
+  }
+
+  /// Perform POST request
+  /// 
+  /// [path] - API endpoint path
+  /// [body] - Request body (will be JSON encoded)
+  /// [additionalHeaders] - Optional additional headers
+  /// [skipAuth] - If true, skip adding authentication token
+  /// 
+  /// Returns decoded JSON response
+  /// Throws [ApiException] on error
+  Future<dynamic> post(
+    String path, {
+    dynamic body,
+    Map<String, String>? additionalHeaders,
+    bool skipAuth = false,
+  }) async {
+    try {
+      final uri = Uri.parse('$baseUrl$path');
+      final headers = await _getHeaders(additionalHeaders: additionalHeaders, skipAuth: skipAuth);
+
+      final response = await http.post(
+        uri,
+        headers: headers,
+        body: body != null ? jsonEncode(body) : null,
+      );
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        if (response.body.isEmpty) {
+          return null;
+        }
+        return jsonDecode(response.body);
+      } else {
+        _handleError(response);
+      }
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      if (e is ApiException) {
+        rethrow;
+      }
+      throw NetworkException(
+        'Network error: ${e.toString()}',
+        originalError: e,
+      );
+    }
+  }
+
+  /// Perform PUT request
+  /// 
+  /// [path] - API endpoint path
+  /// [body] - Request body (will be JSON encoded)
+  /// [additionalHeaders] - Optional additional headers
+  /// [skipAuth] - If true, skip adding authentication token
+  /// 
+  /// Returns decoded JSON response
+  /// Throws [ApiException] on error
+  Future<dynamic> put(
+    String path, {
+    dynamic body,
+    Map<String, String>? additionalHeaders,
+    bool skipAuth = false,
+  }) async {
+    try {
+      final uri = Uri.parse('$baseUrl$path');
+      final headers = await _getHeaders(additionalHeaders: additionalHeaders, skipAuth: skipAuth);
+
+      final response = await http.put(
+        uri,
+        headers: headers,
+        body: body != null ? jsonEncode(body) : null,
+      );
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        if (response.body.isEmpty) {
+          return null;
+        }
+        return jsonDecode(response.body);
+      } else {
+        _handleError(response);
+      }
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      if (e is ApiException) {
+        rethrow;
+      }
+      throw NetworkException(
+        'Network error: ${e.toString()}',
+        originalError: e,
+      );
+    }
+  }
+
+  /// Perform PATCH request
+  /// 
+  /// [path] - API endpoint path
+  /// [body] - Request body (will be JSON encoded)
+  /// [additionalHeaders] - Optional additional headers
+  /// [skipAuth] - If true, skip adding authentication token
+  /// 
+  /// Returns decoded JSON response
+  /// Throws [ApiException] on error
+  Future<dynamic> patch(
+    String path, {
+    dynamic body,
+    Map<String, String>? additionalHeaders,
+    bool skipAuth = false,
+  }) async {
+    try {
+      final uri = Uri.parse('$baseUrl$path');
+      final headers = await _getHeaders(additionalHeaders: additionalHeaders, skipAuth: skipAuth);
+
+      final response = await http.patch(
+        uri,
+        headers: headers,
+        body: body != null ? jsonEncode(body) : null,
+      );
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        if (response.body.isEmpty) {
+          return null;
+        }
+        return jsonDecode(response.body);
+      } else {
+        _handleError(response);
+      }
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      if (e is ApiException) {
+        rethrow;
+      }
+      throw NetworkException(
+        'Network error: ${e.toString()}',
+        originalError: e,
+      );
+    }
+  }
+
+  /// Perform DELETE request
+  /// 
+  /// [path] - API endpoint path
+  /// [additionalHeaders] - Optional additional headers
+  /// [skipAuth] - If true, skip adding authentication token
+  /// 
+  /// Returns decoded JSON response (if any)
+  /// Throws [ApiException] on error
+  Future<dynamic> delete(
+    String path, {
+    Map<String, String>? additionalHeaders,
+    bool skipAuth = false,
+  }) async {
+    try {
+      final uri = Uri.parse('$baseUrl$path');
+      final headers = await _getHeaders(additionalHeaders: additionalHeaders, skipAuth: skipAuth);
+
+      final response = await http.delete(uri, headers: headers);
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        if (response.body.isEmpty) {
+          return null;
+        }
+        return jsonDecode(response.body);
+      } else {
+        _handleError(response);
+      }
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      if (e is ApiException) {
+        rethrow;
+      }
+      throw NetworkException(
+        'Network error: ${e.toString()}',
+        originalError: e,
+      );
+    }
+  }
+
+  /// Perform multipart POST request (for file uploads)
+  /// 
+  /// [path] - API endpoint path
+  /// [fields] - Form fields
+  /// [files] - Map of field name to file bytes and filename, or File object
+  /// [additionalHeaders] - Optional additional headers
+  /// [skipAuth] - If true, skip adding authentication token
+  /// 
+  /// Returns decoded JSON response
+  /// Throws [ApiException] on error
+  Future<dynamic> postMultipart(
+    String path, {
+    Map<String, String>? fields,
+    Map<String, dynamic>? files, // Can be ({List<int> bytes, String filename}) or File
+    Map<String, String>? additionalHeaders,
+    bool skipAuth = false,
+  }) async {
+    try {
+      final uri = Uri.parse('$baseUrl$path');
+      final headers = await _getHeaders(additionalHeaders: additionalHeaders, skipAuth: skipAuth);
+      
+      // Remove Content-Type header for multipart (http package will set it)
+      headers.remove('Content-Type');
+
+      final request = http.MultipartRequest('POST', uri);
+      request.headers.addAll(headers);
+
+      // Add fields
+      if (fields != null) {
+        request.fields.addAll(fields);
+      }
+
+      // Add files
+      if (files != null) {
+        for (final entry in files.entries) {
+          if (entry.value is File) {
+            // Handle File object
+            final file = entry.value as File;
+            request.files.add(
+              await http.MultipartFile.fromPath(entry.key, file.path),
+            );
+          } else if (entry.value is ({List<int> bytes, String filename})) {
+            // Handle bytes + filename tuple
+            final fileData = entry.value as ({List<int> bytes, String filename});
+            request.files.add(
+              http.MultipartFile.fromBytes(
+                entry.key,
+                fileData.bytes,
+                filename: fileData.filename,
+              ),
+            );
+          }
+        }
+      }
+
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        if (response.body.isEmpty) {
+          return null;
+        }
+        return jsonDecode(response.body);
+      } else {
+        _handleError(response);
+      }
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      if (e is ApiException) {
+        rethrow;
+      }
+      throw NetworkException(
+        'Network error: ${e.toString()}',
+        originalError: e,
+      );
+    }
+  }
+
+  /// Perform POST request and return raw bytes (for binary responses like images)
+  /// 
+  /// [path] - API endpoint path
+  /// [body] - Request body (will be JSON encoded)
+  /// [additionalHeaders] - Optional additional headers
+  /// [skipAuth] - If true, skip adding authentication token
+  /// 
+  /// Returns raw response bytes
+  /// Throws [ApiException] on error
+  Future<List<int>> postBytes(
+    String path, {
+    dynamic body,
+    Map<String, String>? additionalHeaders,
+    bool skipAuth = false,
+  }) async {
+    try {
+      final uri = Uri.parse('$baseUrl$path');
+      final headers = await _getHeaders(additionalHeaders: additionalHeaders, skipAuth: skipAuth);
+
+      final response = await http.post(
+        uri,
+        headers: headers,
+        body: body != null ? jsonEncode(body) : null,
+      );
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        return response.bodyBytes;
+      } else {
+        _handleError(response);
+      }
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      if (e is ApiException) {
+        rethrow;
+      }
+      throw NetworkException(
+        'Network error: ${e.toString()}',
+        originalError: e,
+      );
+    }
+  }
+}

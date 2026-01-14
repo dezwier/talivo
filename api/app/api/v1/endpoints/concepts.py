@@ -26,38 +26,18 @@ from app.services.filter_service import (
     parse_part_of_speech,
     build_base_filtered_query,
 )
-from app.services.concept_service import delete_concept_and_associated_resources
+from app.services.concept_service import (
+    delete_concept_and_associated_resources,
+    create_concept_with_topics,
+)
+from app.api.v1.endpoints.concept_endpoint_helpers import (
+    create_concept_response,
+)
 from typing import List, Optional
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/concepts", tags=["concepts"])
-
-
-def populate_concept_topic_ids(concept: Concept, session: Session) -> List[int]:
-    """Helper function to get topic_ids for a concept from ConceptTopic table."""
-    concept_topics = session.exec(
-        select(ConceptTopic).where(ConceptTopic.concept_id == concept.id)
-    ).all()
-    return [ct.topic_id for ct in concept_topics]
-
-
-def create_concept_response(concept: Concept, session: Session, topic_ids: Optional[List[int]] = None) -> ConceptResponse:
-    """Helper function to create ConceptResponse with populated topic_ids.
-    
-    Args:
-        concept: The concept object
-        session: Database session (only used if topic_ids not provided)
-        topic_ids: Optional list of topic IDs to use directly (avoids database query)
-    """
-    # Use provided topic_ids if available, otherwise query from database
-    if topic_ids is None:
-        topic_ids = populate_concept_topic_ids(concept, session)
-    concept_dict = ConceptResponse.model_validate(concept).model_dump()
-    concept_dict['topic_ids'] = topic_ids
-    # Note: topics list is not included in ConceptResponse, only topic_ids
-    # The frontend will need to fetch topic details separately if needed
-    return ConceptResponse(**concept_dict)
 
 
 @router.get("", response_model=List[ConceptResponse])
@@ -102,59 +82,28 @@ async def create_concept_only(
     Returns:
         The created concept
     """
-    # Validate term is not empty
-    term_stripped = request.term.strip()
-    if not term_stripped:
+    try:
+        concept = create_concept_with_topics(
+            session=session,
+            term=request.term,
+            user_id=current_user.id,
+            description=request.description,
+            topic_ids=request.topic_ids,
+            is_phrase=True,  # Always True when created from app
+        )
+        # Use topic_ids from request to avoid extra database query
+        return create_concept_response(concept, session, topic_ids=request.topic_ids or [])
+    except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Term cannot be empty"
-        )
-    
-    # Validate that user owns all provided topics
-    if request.topic_ids:
-        for topic_id in request.topic_ids:
-            topic = session.get(Topic, topic_id)
-            if not topic:
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    detail=f"Topic with ID {topic_id} not found"
-                )
-            if topic.created_by_user_id != current_user.id:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail=f"Cannot assign concept to topic {topic_id} - you are not the creator of this topic"
-                )
-    
-    # Use authenticated user's ID
-    is_phrase = True  # Always True when created from app
-    concept = Concept(
-        term=term_stripped,
-        description=request.description.strip() if request.description else None,
-        user_id=current_user.id,
-        is_phrase=is_phrase,
-        created_at=datetime.now(timezone.utc)
-    )
-    
-    try:
-        session.add(concept)
-        session.commit()
-        session.refresh(concept)
-        
-        # Create ConceptTopic entries if topic_ids provided
-        if request.topic_ids:
-            for topic_id in request.topic_ids:
-                concept_topic = ConceptTopic(concept_id=concept.id, topic_id=topic_id)
-                session.add(concept_topic)
-            session.commit()
+            detail=str(e)
+        ) from e
     except IntegrityError as e:
         session.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Failed to create concept: constraint violation"
         ) from e
-    
-    # Use topic_ids from request to avoid extra database query
-    return create_concept_response(concept, session, topic_ids=request.topic_ids or [])
 
 
 @router.get("/by-term", response_model=List[ConceptResponse])

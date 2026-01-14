@@ -1,6 +1,5 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:archipelago/src/constants/api_config.dart';
+import 'package:archipelago/src/core/api/api_client.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart' show ApiException, AuthenticationException;
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/shared/domain/filter_config.dart';
 
@@ -56,57 +55,30 @@ class StatisticsService {
       'filter_config': filterConfig.toJson(),
     };
     
-    final url = usePublicEndpoint
-        ? Uri.parse('${ApiConfig.apiBaseUrl}/user-lemma-stats/public/$userId/summary')
-        : Uri.parse('${ApiConfig.apiBaseUrl}/user-lemma-stats/summary');
+    final path = usePublicEndpoint
+        ? '/user-lemma-stats/public/$userId/summary'
+        : '/user-lemma-stats/summary';
     
     try {
-      final headers = usePublicEndpoint
-          ? ApiConfig.getDefaultHeaders()
-          : await ApiConfig.getAuthHeaders();
-      final response = await http.post(
-        url,
-        headers: headers,
-        body: jsonEncode(requestBody),
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': true,
-          'data': SummaryStats.fromJson(data),
-        };
-      } else if (response.statusCode == 401) {
-        // Authentication error - token might be missing or invalid
-        print('DEBUG: Received 401 Unauthorized from statistics endpoint');
-        print('DEBUG: Response body: ${response.body}');
-        try {
-          final errorData = jsonDecode(response.body) as Map<String, dynamic>;
-          final detail = errorData['detail'] as String?;
-          if (detail != null) {
-            print('DEBUG: Error detail from backend: $detail');
-          }
-        } catch (_) {
-          // Ignore JSON parse errors
-        }
-        return {
-          'success': false,
-          'message': 'Authentication required. Please log in again.',
-        };
-      } else {
-        try {
-          final error = jsonDecode(response.body) as Map<String, dynamic>;
-          return {
-            'success': false,
-            'message': error['detail'] as String? ?? 'Failed to fetch summary statistics',
-          };
-        } catch (_) {
-          return {
-            'success': false,
-            'message': 'Failed to fetch summary statistics: ${response.statusCode}',
-          };
-        }
-      }
+      final data = await ApiClient().post(
+        path,
+        body: requestBody,
+        skipAuth: usePublicEndpoint,
+      ) as Map<String, dynamic>;
+      return {
+        'success': true,
+        'data': SummaryStats.fromJson(data),
+      };
+    } on AuthenticationException {
+      return {
+        'success': false,
+        'message': 'Authentication required. Please log in again.',
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
     } catch (e) {
       return {
         'success': false,
@@ -161,42 +133,22 @@ class StatisticsService {
       'language_code': languageCode,
     };
     
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/user-lemma-stats/leitner-distribution');
-    
     try {
-      final headers = await ApiConfig.getAuthHeaders();
-      final response = await http.post(
-        url,
-        headers: headers,
-        body: jsonEncode(requestBody),
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': true,
-          'data': LeitnerDistribution.fromJson(data),
-        };
-      } else if (response.statusCode == 401) {
-        // Authentication error - token might be missing or invalid
-        return {
-          'success': false,
-          'message': 'Authentication required. Please log in again.',
-        };
-      } else {
-        try {
-          final error = jsonDecode(response.body) as Map<String, dynamic>;
-          return {
-            'success': false,
-            'message': error['detail'] as String? ?? 'Failed to fetch Leitner distribution',
-          };
-        } catch (_) {
-          return {
-            'success': false,
-            'message': 'Failed to fetch Leitner distribution: ${response.statusCode}',
-          };
-        }
-      }
+      final data = await ApiClient().post('/user-lemma-stats/leitner-distribution', body: requestBody) as Map<String, dynamic>;
+      return {
+        'success': true,
+        'data': LeitnerDistribution.fromJson(data),
+      };
+    } on AuthenticationException {
+      return {
+        'success': false,
+        'message': 'Authentication required. Please log in again.',
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
     } catch (e) {
       return {
         'success': false,
@@ -263,46 +215,30 @@ class StatisticsService {
       'cumulative': cumulative,
     };
     
-    final url = usePublicEndpoint
-        ? Uri.parse('${ApiConfig.apiBaseUrl}/user-lemma-stats/public/$userId/exercises-daily')
-        : Uri.parse('${ApiConfig.apiBaseUrl}/user-lemma-stats/exercises-daily');
+    final path = usePublicEndpoint
+        ? '/user-lemma-stats/public/$userId/exercises-daily'
+        : '/user-lemma-stats/exercises-daily';
     
     try {
-      final headers = usePublicEndpoint
-          ? ApiConfig.getDefaultHeaders()
-          : await ApiConfig.getAuthHeaders();
-      final response = await http.post(
-        url,
-        headers: headers,
-        body: jsonEncode(requestBody),
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': true,
-          'data': PracticeDaily.fromJson(data),
-        };
-      } else if (response.statusCode == 401) {
-        // Authentication error - token might be missing or invalid
-        return {
-          'success': false,
-          'message': 'Authentication required. Please log in again.',
-        };
-      } else {
-        try {
-          final error = jsonDecode(response.body) as Map<String, dynamic>;
-          return {
-            'success': false,
-            'message': error['detail'] as String? ?? 'Failed to fetch practice daily',
-          };
-        } catch (_) {
-          return {
-            'success': false,
-            'message': 'Failed to fetch practice daily: ${response.statusCode}',
-          };
-        }
-      }
+      final data = await ApiClient().post(
+        path,
+        body: requestBody,
+        skipAuth: usePublicEndpoint,
+      ) as Map<String, dynamic>;
+      return {
+        'success': true,
+        'data': PracticeDaily.fromJson(data),
+      };
+    } on AuthenticationException {
+      return {
+        'success': false,
+        'message': 'Authentication required. Please log in again.',
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
     } catch (e) {
       return {
         'success': false,
@@ -359,36 +295,20 @@ class StatisticsService {
     required int userId,
     int? lemmaId,
   }) async {
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/lessons/recompute-srs?user_id=$userId${lemmaId != null ? '&lemma_id=$lemmaId' : ''}');
+    final path = '/lessons/recompute-srs?user_id=$userId${lemmaId != null ? '&lemma_id=$lemmaId' : ''}';
     
     try {
-      final headers = await ApiConfig.getAuthHeaders();
-      final response = await http.post(
-        url,
-        headers: headers,
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': true,
-          'message': data['message'] as String? ?? 'Successfully recomputed SRS',
-          'updated_count': data['updated_count'] as int? ?? 0,
-        };
-      } else {
-        try {
-          final error = jsonDecode(response.body) as Map<String, dynamic>;
-          return {
-            'success': false,
-            'message': error['detail'] as String? ?? 'Failed to recompute SRS',
-          };
-        } catch (_) {
-          return {
-            'success': false,
-            'message': 'Failed to recompute SRS: ${response.statusCode}',
-          };
-        }
-      }
+      final data = await ApiClient().post(path) as Map<String, dynamic>;
+      return {
+        'success': true,
+        'message': data['message'] as String? ?? 'Successfully recomputed SRS',
+        'updated_count': data['updated_count'] as int? ?? 0,
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
     } catch (e) {
       return {
         'success': false,

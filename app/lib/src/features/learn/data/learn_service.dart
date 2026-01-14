@@ -1,6 +1,5 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:archipelago/src/constants/api_config.dart';
+import 'package:archipelago/src/core/api/api_client.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/shared/domain/filter_config.dart';
 
 /// Service for learning feature - retrieving new cards for learning
@@ -66,44 +65,32 @@ class LearnService {
       'include_without_user_lemma': includeWithoutUserLemma,
     };
     
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/lessons/generate');
-    
     try {
-      final headers = await ApiConfig.getAuthHeaders();
-      final response = await http.post(
-        url,
-        headers: headers,
-        body: jsonEncode(requestBody),
-      );
-      
-      if (response.statusCode == 200) {
-        final responseData = jsonDecode(response.body) as Map<String, dynamic>;
-        final conceptsList = responseData['concepts'] as List<dynamic>;
-        final nativeLanguage = responseData['native_language'] as String?;
-        final totalConceptsCount = responseData['total_concepts_count'] as int? ?? 0;
-        final filteredConceptsCount = responseData['filtered_concepts_count'] as int? ?? 0;
-        final conceptsWithBothLanguagesCount = responseData['concepts_with_both_languages_count'] as int? ?? 0;
-        final conceptsWithoutCardsCount = responseData['concepts_without_cards_count'] as int? ?? 0;
-        final dueConceptIds = responseData['due_concept_ids'] as List<dynamic>?;
-        final dueCardsCount = responseData['due_cards_count'] as int? ?? 0;
-        return {
-          'success': true,
-          'concepts': conceptsList.map((concept) => concept as Map<String, dynamic>).toList(),
-          'native_language': nativeLanguage,
-          'total_concepts_count': totalConceptsCount,
-          'filtered_concepts_count': filteredConceptsCount,
-          'concepts_with_both_languages_count': conceptsWithBothLanguagesCount,
-          'concepts_without_cards_count': conceptsWithoutCardsCount,
-          'due_concept_ids': dueConceptIds?.map((id) => id as int).toList(),
-          'due_cards_count': dueCardsCount,
-        };
-      } else {
-        final error = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': false,
-          'message': error['detail'] as String? ?? 'Failed to get new cards',
-        };
-      }
+      final responseData = await ApiClient().post('/lessons/generate', body: requestBody) as Map<String, dynamic>;
+      final conceptsList = responseData['concepts'] as List<dynamic>;
+      final nativeLanguage = responseData['native_language'] as String?;
+      final totalConceptsCount = responseData['total_concepts_count'] as int? ?? 0;
+      final filteredConceptsCount = responseData['filtered_concepts_count'] as int? ?? 0;
+      final conceptsWithBothLanguagesCount = responseData['concepts_with_both_languages_count'] as int? ?? 0;
+      final conceptsWithoutCardsCount = responseData['concepts_without_cards_count'] as int? ?? 0;
+      final dueConceptIds = responseData['due_concept_ids'] as List<dynamic>?;
+      final dueCardsCount = responseData['due_cards_count'] as int? ?? 0;
+      return {
+        'success': true,
+        'concepts': conceptsList.map((concept) => concept as Map<String, dynamic>).toList(),
+        'native_language': nativeLanguage,
+        'total_concepts_count': totalConceptsCount,
+        'filtered_concepts_count': filteredConceptsCount,
+        'concepts_with_both_languages_count': conceptsWithBothLanguagesCount,
+        'concepts_without_cards_count': conceptsWithoutCardsCount,
+        'due_concept_ids': dueConceptIds?.map((id) => id as int).toList(),
+        'due_cards_count': dueCardsCount,
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
     } catch (e) {
       return {
         'success': false,
@@ -129,37 +116,18 @@ class LearnService {
       if (dueConceptIds != null) 'due_concept_ids': dueConceptIds,
     };
     
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/lessons/generate-exercises');
-    
     try {
-      final headers = await ApiConfig.getAuthHeaders();
-      final response = await http.post(
-        url,
-        headers: headers,
-        body: jsonEncode(requestBody),
-      );
-      
-      if (response.statusCode == 200) {
-        final responseData = jsonDecode(response.body) as Map<String, dynamic>;
-        final exercisesList = responseData['exercises'] as List<dynamic>;
-        return {
-          'success': true,
-          'exercises': exercisesList.map((exercise) => exercise as Map<String, dynamic>).toList(),
-        };
-      } else {
-        try {
-          final error = jsonDecode(response.body) as Map<String, dynamic>;
-          return {
-            'success': false,
-            'message': error['detail'] as String? ?? 'Failed to generate exercises',
-          };
-        } catch (_) {
-          return {
-            'success': false,
-            'message': 'Failed to generate exercises: ${response.statusCode}',
-          };
-        }
-      }
+      final responseData = await ApiClient().post('/lessons/generate-exercises', body: requestBody) as Map<String, dynamic>;
+      final exercisesList = responseData['exercises'] as List<dynamic>;
+      return {
+        'success': true,
+        'exercises': exercisesList.map((exercise) => exercise as Map<String, dynamic>).toList(),
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
     } catch (e) {
       return {
         'success': false,
