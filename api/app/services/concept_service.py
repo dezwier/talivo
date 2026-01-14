@@ -5,11 +5,12 @@ import logging
 from sqlmodel import Session, select
 from typing import Optional, List
 from datetime import datetime, timezone
+from sqlalchemy.exc import IntegrityError
 
 from app.models.models import Concept, Lemma, UserLemma, Topic
 from app.models.concept_topic import ConceptTopic
-from app.utils.assets_utils import get_assets_directory
 from app.services.image_service import delete_concept_image_file
+from app.schemas.utils import normalize_part_of_speech
 
 logger = logging.getLogger(__name__)
 
@@ -151,5 +152,104 @@ def create_concept_with_topics(
         session.commit()
     
     logger.info(f"Created concept {concept.id} with {len(topic_ids) if topic_ids else 0} topics")
+    return concept
+
+
+def update_concept_logic(
+    session: Session,
+    concept_id: int,
+    user_id: int,
+    term: Optional[str] = None,
+    description: Optional[str] = None,
+    part_of_speech: Optional[str] = None,
+    topic_ids: Optional[List[int]] = None,
+) -> Concept:
+    """
+    Update a concept with validation and topic management.
+    
+    Args:
+        session: Database session
+        concept_id: The concept ID to update
+        user_id: User ID of the user making the update (must own the concept)
+        term: Optional new term (cannot be empty if provided)
+        description: Optional new description
+        part_of_speech: Optional new part of speech
+        topic_ids: Optional list of topic IDs to associate (replaces existing)
+        
+    Returns:
+        The updated Concept
+        
+    Raises:
+        ValueError: If validation fails (concept not found, user doesn't own it, etc.)
+        IntegrityError: If database constraint violation occurs
+    """
+    # Get the concept
+    concept = session.get(Concept, concept_id)
+    if not concept:
+        raise ValueError(f"Concept with id {concept_id} not found")
+    
+    # Verify user owns the concept - only the creator can edit
+    if concept.user_id != user_id:
+        raise ValueError("Cannot update another user's concept")
+    
+    # Track if any updates were made
+    updated = False
+    
+    # Update fields if provided
+    if term is not None:
+        term_stripped = term.strip()
+        if not term_stripped:
+            raise ValueError("Term cannot be empty")
+        concept.term = term_stripped
+        concept.updated_at = datetime.now(timezone.utc)
+        updated = True
+    
+    if description is not None:
+        concept.description = description.strip() if description else None
+        concept.updated_at = datetime.now(timezone.utc)
+        updated = True
+    
+    if part_of_speech is not None:
+        # Normalize part_of_speech (converts deprecated 'Saying'/'Sentence' to None)
+        concept.part_of_speech = normalize_part_of_speech(part_of_speech)
+        concept.updated_at = datetime.now(timezone.utc)
+        updated = True
+    
+    # Handle topic_ids update
+    if topic_ids is not None:
+        # Validate that user owns all provided topics
+        if topic_ids:
+            validate_user_owns_topics(session, topic_ids, user_id)
+        
+        # Delete existing ConceptTopic entries for this concept
+        existing_concept_topics = session.exec(
+            select(ConceptTopic).where(ConceptTopic.concept_id == concept_id)
+        ).all()
+        for ct in existing_concept_topics:
+            session.delete(ct)
+        
+        # Create new ConceptTopic entries
+        if topic_ids:
+            for topic_id in topic_ids:
+                concept_topic = ConceptTopic(concept_id=concept.id, topic_id=topic_id)
+                session.add(concept_topic)
+        concept.updated_at = datetime.now(timezone.utc)
+        updated = True
+    
+    # Only commit if there were actual updates
+    if updated:
+        try:
+            session.add(concept)
+            session.commit()
+            session.refresh(concept)
+            logger.info(f"Updated concept {concept_id}")
+        except IntegrityError as e:
+            session.rollback()
+            raise IntegrityError(
+                statement=e.statement,
+                params=e.params,
+                orig=e.orig
+            ) from e
+    
     return concept
 
