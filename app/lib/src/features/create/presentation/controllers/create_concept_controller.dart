@@ -1,7 +1,5 @@
 import 'dart:io';
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
@@ -9,7 +7,8 @@ import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
-import 'package:archipelago/src/constants/api_config.dart';
+import 'package:archipelago/src/core/api/api_client.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart';
 
 /// Result of concept creation operation
 class CreateConceptResult {
@@ -285,7 +284,6 @@ class CreateConceptController extends ChangeNotifier {
 
   /// Poll for lemma generation completion in the background
   void _pollForLemmaCompletion(List<String> jobIds, {required int conceptId}) {
-    final batchStatusUrl = Uri.parse('${ApiConfig.apiBaseUrl}/lemmas/batch-status');
     const pollInterval = Duration(milliseconds: 500);
     const maxAttempts = 240; // 2 minutes max
     
@@ -302,46 +300,41 @@ class CreateConceptController extends ChangeNotifier {
       attempt++;
       
       try {
-        final headers = await ApiConfig.getAuthHeaders();
-        final response = await http.post(
-          batchStatusUrl,
-          headers: headers,
-          body: jsonEncode({'job_ids': jobIds}),
-        );
+        final statusData = await ApiClient().post(
+          '/lemmas/status-batch',
+          body: {'job_ids': jobIds},
+        ) as Map<String, dynamic>;
         
-        if (response.statusCode == 200) {
-          final statusData = jsonDecode(response.body) as Map<String, dynamic>;
-          final jobs = statusData['jobs'] as List<dynamic>? ?? [];
+        final jobs = statusData['jobs'] as List<dynamic>? ?? [];
+        
+        int completed = 0;
+        int failed = 0;
+        
+        for (final job in jobs) {
+          final jobMap = job as Map<String, dynamic>;
+          final status = jobMap['status'] as String?;
           
-          int completed = 0;
-          int failed = 0;
-          
-          for (final job in jobs) {
-            final jobMap = job as Map<String, dynamic>;
-            final status = jobMap['status'] as String?;
-            
-            if (status == 'completed') {
-              completed++;
-            } else if (status == 'failed') {
-              failed++;
-            }
+          if (status == 'completed') {
+            completed++;
+          } else if (status == 'failed') {
+            failed++;
           }
-          
-          // If all jobs are done
-          if (completed + failed == jobIds.length) {
-            // All jobs completed (success or failure) - notify completion
-            _notifyLemmaGenerationComplete(conceptId);
-            return;
-          }
-          
-          // Continue polling
-          poll();
-        } else {
-          // Error - continue polling
-          poll();
         }
+        
+        // If all jobs are done
+        if (completed + failed == jobIds.length) {
+          // All jobs completed (success or failure) - notify completion
+          _notifyLemmaGenerationComplete(conceptId);
+          return;
+        }
+        
+        // Continue polling
+        poll();
+      } on ApiException {
+        // On API error, continue polling (might be temporary network issue)
+        poll();
       } catch (e) {
-        // Error - continue polling
+        // On other errors, continue polling
         poll();
       }
     }

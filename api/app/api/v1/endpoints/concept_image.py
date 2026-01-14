@@ -3,18 +3,15 @@ Endpoint for generating images for concepts.
 """
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
 from fastapi.responses import FileResponse
-from sqlmodel import Session, select
+from sqlmodel import Session
 from typing import Optional
 import logging
-from datetime import datetime, timezone
 
 from app.core.database import get_session
 from app.core.config import settings
-from app.models.models import Concept, Topic
 from app.schemas.concept import GenerateImageRequest, GenerateImagePreviewRequest
 from app.services.image_service import (
-    build_image_prompt,
-    generate_image_with_gemini,
+    generate_concept_image_logic,
     process_uploaded_image,
     save_concept_image,
     delete_concept_image_file,
@@ -48,101 +45,32 @@ async def generate_concept_image(
     Returns:
         The generated image file
     """
-    # Verify concept exists and get concept data
-    concept = session.get(Concept, request.concept_id)
-    if not concept:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Concept with ID {request.concept_id} not found"
-        )
-    
-    # Use provided term or fall back to concept.term
-    term = request.term if request.term else (concept.term or "")
-    if not term:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Term is required (either in request or concept)"
-        )
-    
-    # Use provided description or fall back to concept.description
-    description = request.description if request.description else concept.description
-    
-    # Get topic information
-    topic_description = request.topic_description
-    # Get first topic_id from ConceptTopic if not provided in request
-    topic_id = request.topic_id
-    if not topic_id:
-        from app.models.concept_topic import ConceptTopic
-        concept_topic = session.exec(
-            select(ConceptTopic).where(ConceptTopic.concept_id == concept.id).limit(1)
-        ).first()
-        if concept_topic:
-            topic_id = concept_topic.topic_id
-    
-    if topic_id:
-        topic = session.get(Topic, topic_id)
-        if topic:
-            # Use provided topic_description or fall back to topic.description
-            if not topic_description and topic.description:
-                topic_description = topic.description
-    
-    # Build the prompt
-    prompt = build_image_prompt(
-        term=term,
-        description=description,
-        topic_description=topic_description
-    )
-    
-    logger.info(f"Generating image for concept {request.concept_id} with prompt: {prompt[:200]}...")
-    
-    # Generate the image using Gemini
-    image_bytes = None
     try:
-        # Try Gemini first (preferred)
-        if settings.google_gemini_api_key:
-            image_bytes = generate_image_with_gemini(prompt)
+        image_path = generate_concept_image_logic(
+            session=session,
+            request=request,
+        )
+        image_filename = image_path.name
+        
+        # Return the image file
+        return FileResponse(
+            path=str(image_path),
+            media_type="image/jpeg",
+            filename=image_filename
+        )
+    except ValueError as e:
+        # Handle validation errors
+        error_message = str(e)
+        if "not found" in error_message.lower():
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=error_message
+            ) from e
         else:
             raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="No image generation API key configured. Please set GOOGLE_GEMINI_API_KEY environment variable."
-            )
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Failed to generate image: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to generate image: {str(e)}"
-        )
-    
-    if not image_bytes:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Image generation returned no data"
-        )
-    
-    # Save image to assets folder
-    image_path = save_concept_image(request.concept_id, image_bytes)
-    image_filename = image_path.name
-    image_url = f"/assets/{image_filename}"
-    
-    # Delete existing image file if it exists (different filename)
-    if concept.image_url and concept.image_url != image_url:
-        delete_concept_image_file(concept.image_url)
-    
-    # Update concept with new image URL
-    concept.image_url = image_url
-    concept.updated_at = datetime.now(timezone.utc)
-    session.add(concept)
-    session.commit()
-    session.refresh(concept)
-    
-    # Return the image file
-    return FileResponse(
-        path=str(image_path),
-        media_type="image/jpeg",
-        filename=image_filename
-    )
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=error_message
+            ) from e
 
 
 @router.post("/upload")

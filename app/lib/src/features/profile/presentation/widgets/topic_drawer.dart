@@ -127,7 +127,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
           ? _currentTopic!.createdByUserId  // Public topics: show topic creator's concepts + public ones
           : widget.currentUser.id;  // Private topics: show only user's concepts
       
-      final result = await DictionaryQueryService.getDictionary(
+      final result = await DictionaryService.getDictionary(
         userId: userId,
         page: loadMore ? _currentPage + 1 : 1,
         pageSize: _pageSize,
@@ -139,32 +139,24 @@ class _TopicDrawerState extends State<TopicDrawer> {
         includeWithoutTopic: false,
       );
 
-      if (result['success'] == true) {
-        final List<dynamic> itemsData = result['items'] as List<dynamic>;
-        final newItems = itemsData
+      final List<dynamic> itemsData = result['items'] as List<dynamic>;
+      final newItems = itemsData
             .map((json) => PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
             .toList();
 
-        setState(() {
-          if (loadMore) {
-            _items.addAll(newItems);
-            _currentPage++;
-          } else {
-            _items = newItems;
-            _currentPage = 1;
-            _totalItems = result['total'] as int? ?? 0;
-          }
-          _hasNextPage = result['has_next'] as bool? ?? false;
-          _isLoading = false;
-          _isLoadingMore = false;
-        });
-      } else {
-        setState(() {
-          _errorMessage = result['message'] as String? ?? 'Failed to load dictionary items';
-          _isLoading = false;
-          _isLoadingMore = false;
-        });
-      }
+      setState(() {
+        if (loadMore) {
+          _items.addAll(newItems);
+          _currentPage++;
+        } else {
+          _items = newItems;
+          _currentPage = 1;
+          _totalItems = result['total'] as int? ?? 0;
+        }
+        _hasNextPage = result['has_next'] as bool? ?? false;
+        _isLoading = false;
+        _isLoadingMore = false;
+      });
     } catch (e) {
       setState(() {
         _errorMessage = 'Error loading dictionary items: ${e.toString()}';

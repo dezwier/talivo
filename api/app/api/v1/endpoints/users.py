@@ -43,85 +43,80 @@ async def get_all_users(
     """
     # Get all users
     users = session.exec(select(User)).all()
+    user_dict = {user.id: user for user in users}
     
+    # Get all stats for all users in a single query to avoid N+1
+    lemma_alias = aliased(Lemma)
+    user_lemma_alias = aliased(UserLemma)
+    
+    # Query: Get lemma counts per user and language
+    stats_query = (
+        select(
+            user_lemma_alias.user_id,
+            lemma_alias.language_code,
+            func.count(func.distinct(user_lemma_alias.id)).label('lemma_count')
+        )
+        .select_from(lemma_alias)
+        .join(
+            user_lemma_alias,
+            user_lemma_alias.lemma_id == lemma_alias.id
+        )
+        .where(
+            lemma_alias.term.isnot(None),
+            lemma_alias.term != ""
+        )
+        .group_by(user_lemma_alias.user_id, lemma_alias.language_code)
+    )
+    
+    stats_results = session.exec(stats_query).all()
+    
+    # Get all lemma terms for all users in a single query
+    words_query = (
+        select(
+            user_lemma_alias.user_id,
+            lemma_alias.language_code,
+            lemma_alias.term
+        )
+        .select_from(lemma_alias)
+        .join(
+            user_lemma_alias,
+            user_lemma_alias.lemma_id == lemma_alias.id
+        )
+        .where(
+            lemma_alias.term.isnot(None),
+            lemma_alias.term != ""
+        )
+    )
+    
+    words_results = session.exec(words_query).all()
+    
+    # Process words: split terms and count distinct words per user and language
+    words_by_user_language: dict[tuple[int, str], set] = defaultdict(set)
+    
+    for row in words_results:
+        user_id = row.user_id
+        lang_code = row.language_code
+        term = row.term
+        
+        # Split term by spaces and apostrophes
+        words = re.split(r"[\s']+", term)
+        
+        # Add non-empty words (lowercased) to the set for this user/language
+        for word in words:
+            word_trimmed = word.strip().lower()
+            if word_trimmed:
+                words_by_user_language[(user_id, lang_code)].add(word_trimmed)
+    
+    # Group stats by user
+    stats_by_user: dict[int, list] = defaultdict(list)
+    for row in stats_results:
+        stats_by_user[row.user_id].append(row)
+    
+    # Build responses for all users
     users_with_stats = []
     
     for user in users:
-        # Get all lemmas for this user
-        lemma_alias = aliased(Lemma)
-        user_lemma_alias = aliased(UserLemma)
-        
-        # Query: Get lemma counts per language
-        stats_query = (
-            select(
-                lemma_alias.language_code,
-                func.count(func.distinct(user_lemma_alias.id)).label('lemma_count')
-            )
-            .select_from(lemma_alias)
-            .join(
-                user_lemma_alias,
-                and_(
-                    user_lemma_alias.lemma_id == lemma_alias.id,
-                    user_lemma_alias.user_id == user.id
-                )
-            )
-            .where(
-                lemma_alias.term.isnot(None),
-                lemma_alias.term != ""
-            )
-            .group_by(lemma_alias.language_code)
-        )
-        
-        stats_results = session.exec(stats_query).all()
-        
-        # Get unique words count per language
-        language_codes = [row.language_code for row in stats_results]
-        unique_words_map: dict[str, int] = {}
-        
-        if language_codes:
-            # Get all lemma terms for the user
-            words_query = (
-                select(
-                    lemma_alias.language_code,
-                    lemma_alias.term
-                )
-                .select_from(lemma_alias)
-                .join(
-                    user_lemma_alias,
-                    and_(
-                        user_lemma_alias.lemma_id == lemma_alias.id,
-                        user_lemma_alias.user_id == user.id
-                    )
-                )
-                .where(
-                    lemma_alias.term.isnot(None),
-                    lemma_alias.term != ""
-                )
-            )
-            
-            words_results = session.exec(words_query).all()
-            
-            # Process words: split terms and count distinct words per language
-            words_by_language: dict[str, set] = defaultdict(set)
-            
-            for row in words_results:
-                lang_code = row.language_code
-                term = row.term
-                
-                # Split term by spaces and apostrophes
-                words = re.split(r"[\s']+", term)
-                
-                # Add non-empty words (lowercased) to the set for this language
-                for word in words:
-                    word_trimmed = word.strip().lower()
-                    if word_trimmed:
-                        words_by_language[lang_code].add(word_trimmed)
-            
-            # Count unique words per language
-            unique_words_map = {
-                lang_code: len(words_set)
-                for lang_code, words_set in words_by_language.items()
-            }
+        stats_results_for_user = stats_by_user.get(user.id, [])
         
         # Build language stats
         language_stats = []
@@ -130,10 +125,10 @@ async def get_all_users(
         top_language_words = 0
         top_language_lemmas = 0
         
-        for row in stats_results:
+        for row in stats_results_for_user:
             lang_code = row.language_code
             lemma_count = row.lemma_count or 0
-            words_count = unique_words_map.get(lang_code, 0)
+            words_count = len(words_by_user_language.get((user.id, lang_code), set()))
             total_words += words_count
             
             language_stats.append(

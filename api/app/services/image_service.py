@@ -10,9 +10,13 @@ from typing import Optional
 
 from fastapi import HTTPException, status
 from PIL import Image as PILImage, ImageOps
+from sqlmodel import Session, select
+from datetime import datetime, timezone
 
 from app.core.config import settings
 from app.utils.assets_utils import ensure_assets_directory
+from app.models.models import Concept, Topic
+from app.schemas.concept import GenerateImageRequest
 
 logger = logging.getLogger(__name__)
 
@@ -477,4 +481,117 @@ def delete_user_image_file(image_url: Optional[str]) -> bool:
             return False
     
     return False
+
+
+def generate_concept_image_logic(
+    session: Session,
+    request: GenerateImageRequest,
+) -> Path:
+    """
+    Generate an image for a concept.
+    
+    This function:
+    1. Validates concept exists
+    2. Resolves term, description, topic_id, topic_description (with fallbacks)
+    3. Builds prompt using build_image_prompt()
+    4. Generates image using generate_image_with_gemini()
+    5. Saves image using save_concept_image()
+    6. Updates concept in database
+    7. Returns image path
+    
+    Args:
+        session: Database session
+        request: GenerateImageRequest with concept_id, term, description, topic_id, topic_description
+        
+    Returns:
+        Path to the generated image file
+        
+    Raises:
+        ValueError: For validation errors (concept not found, term missing, etc.)
+        HTTPException: For image generation failures
+    """
+    # Verify concept exists and get concept data
+    concept = session.get(Concept, request.concept_id)
+    if not concept:
+        raise ValueError(f"Concept with ID {request.concept_id} not found")
+    
+    # Use provided term or fall back to concept.term
+    term = request.term if request.term else (concept.term or "")
+    if not term:
+        raise ValueError("Term is required (either in request or concept)")
+    
+    # Use provided description or fall back to concept.description
+    description = request.description if request.description else concept.description
+    
+    # Get topic information
+    topic_description = request.topic_description
+    # Get first topic_id from ConceptTopic if not provided in request
+    topic_id = request.topic_id
+    if not topic_id:
+        from app.models.concept_topic import ConceptTopic
+        concept_topic = session.exec(
+            select(ConceptTopic).where(ConceptTopic.concept_id == concept.id).limit(1)
+        ).first()
+        if concept_topic:
+            topic_id = concept_topic.topic_id
+    
+    if topic_id:
+        topic = session.get(Topic, topic_id)
+        if topic:
+            # Use provided topic_description or fall back to topic.description
+            if not topic_description and topic.description:
+                topic_description = topic.description
+    
+    # Build the prompt
+    prompt = build_image_prompt(
+        term=term,
+        description=description,
+        topic_description=topic_description
+    )
+    
+    logger.info(f"Generating image for concept {request.concept_id} with prompt: {prompt[:200]}...")
+    
+    # Generate the image using Gemini
+    image_bytes = None
+    try:
+        # Try Gemini first (preferred)
+        if settings.google_gemini_api_key:
+            image_bytes = generate_image_with_gemini(prompt)
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="No image generation API key configured. Please set GOOGLE_GEMINI_API_KEY environment variable."
+            )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Failed to generate image: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to generate image: {str(e)}"
+        )
+    
+    if not image_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Image generation returned no data"
+        )
+    
+    # Save image to assets folder
+    image_path = save_concept_image(request.concept_id, image_bytes)
+    image_filename = image_path.name
+    image_url = f"/assets/{image_filename}"
+    
+    # Delete existing image file if it exists (different filename)
+    if concept.image_url and concept.image_url != image_url:
+        delete_concept_image_file(concept.image_url)
+    
+    # Update concept with new image URL
+    concept.image_url = image_url
+    concept.updated_at = datetime.now(timezone.utc)
+    session.add(concept)
+    session.commit()
+    session.refresh(concept)
+    
+    return image_path
 

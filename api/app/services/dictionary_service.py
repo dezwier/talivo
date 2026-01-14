@@ -205,9 +205,15 @@ def get_topic_info(concept: Concept, session) -> tuple[Optional[str], List[int],
     if concept_topics:
         topic_ids = [ct.topic_id for ct in concept_topics]
         
-        # Load all topics
-        for ct in concept_topics:
-            topic = session.get(Topic, ct.topic_id)
+        # Load all topics in a single query to avoid N+1
+        topics = session.exec(
+            select(Topic).where(Topic.id.in_(topic_ids))
+        ).all()
+        
+        # Build topics_list from loaded topics
+        topic_dict = {topic.id: topic for topic in topics}
+        for topic_id in topic_ids:
+            topic = topic_dict.get(topic_id)
             if topic:
                 topics_list.append({
                     'id': topic.id,

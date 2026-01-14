@@ -38,7 +38,7 @@ class ConceptFilterService {
       }
       
       while (hasMorePages) {
-        final result = await DictionaryQueryService.getDictionary(
+        final result = await DictionaryService.getDictionary(
           userId: userId,
           page: currentPage,
           pageSize: 100, // Maximum allowed page size
@@ -55,12 +55,6 @@ class ConceptFilterService {
           isComplete: isComplete,
         );
         
-        if (result['success'] != true) {
-          return {
-            'success': false,
-            'message': result['message'] as String? ?? 'Failed to get filtered concepts',
-          };
-        }
         
         final items = result['items'] as List<dynamic>? ?? [];
         

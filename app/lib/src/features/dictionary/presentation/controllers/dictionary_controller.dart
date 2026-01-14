@@ -671,31 +671,22 @@ class DictionaryController extends ChangeNotifier with BaseFilterStateMixin impl
         learningStatus: getEffectiveLearningStatus(), // Pass learning_status filter
       );
 
-      if (result['success'] == true) {
-        final List<dynamic> itemsData = result['items'] as List<dynamic>;
-        final items = itemsData
-            .map((json) => PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
-            .toList();
-        
-        _pairedItems = items;
-        _applySorting();
-        _currentPage = result['page'] as int;
-        _totalItems = result['total'] as int;
-        _hasNextPage = result['has_next'] as bool;
-        if (isRefresh) {
-          _isRefreshing = false;
-        } else if (showLoading) {
-          _isLoading = false;
-        }
-        _errorMessage = null;
-      } else {
-        _errorMessage = result['message'] as String? ?? 'Failed to load dictionary';
-        if (isRefresh) {
-          _isRefreshing = false;
-        } else if (showLoading) {
-          _isLoading = false;
-        }
+      final List<dynamic> itemsData = result['items'] as List<dynamic>;
+      final items = itemsData
+          .map((json) => PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
+          .toList();
+      
+      _pairedItems = items;
+      _applySorting();
+      _currentPage = result['page'] as int;
+      _totalItems = result['total'] as int;
+      _hasNextPage = result['has_next'] as bool;
+      if (isRefresh) {
+        _isRefreshing = false;
+      } else if (showLoading) {
+        _isLoading = false;
       }
+      _errorMessage = null;
     } catch (e) {
       _errorMessage = 'Error loading dictionary: ${e.toString()}';
       if (isRefresh) {
@@ -737,22 +728,17 @@ class DictionaryController extends ChangeNotifier with BaseFilterStateMixin impl
         learningStatus: getEffectiveLearningStatus(), // Pass learning_status filter
       );
 
-      if (result['success'] == true) {
-        final List<dynamic> itemsData = result['items'] as List<dynamic>;
-        final newItems = itemsData
-            .map((json) => PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
-            .toList();
-        
+      final List<dynamic> itemsData = result['items'] as List<dynamic>;
+      final newItems = itemsData
+          .map((json) => PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
+          .toList();
+      
         _pairedItems.addAll(newItems);
         _applySorting();
         _currentPage = result['page'] as int;
         _totalItems = result['total'] as int;
         _hasNextPage = result['has_next'] as bool;
         _isLoadingMore = false;
-      } else {
-        _isLoadingMore = false;
-        _errorMessage = result['message'] as String? ?? 'Failed to load more dictionary';
-      }
     } catch (e) {
       _isLoadingMore = false;
       _errorMessage = 'Error loading more dictionary: ${e.toString()}';
@@ -762,19 +748,13 @@ class DictionaryController extends ChangeNotifier with BaseFilterStateMixin impl
 
   Future<bool> deleteItem(PairedDictionaryItem item) async {
     try {
-      final result = await DictionaryService.deleteConcept(
+      await DictionaryService.deleteConcept(
         conceptId: item.conceptId,
       );
 
-      if (result['success'] == true) {
-        // Reload dictionary to reflect deletion
-        await _loadUserAndDictionary(reset: true);
-        return true;
-      } else {
-        _errorMessage = result['message'] as String? ?? 'Failed to delete translation';
-        notifyListeners();
-        return false;
-      }
+      // Reload dictionary to reflect deletion
+      await _loadUserAndDictionary(reset: true);
+      return true;
     } catch (e) {
       _errorMessage = 'Error deleting translation: ${e.toString()}';
       notifyListeners();
@@ -801,11 +781,8 @@ class DictionaryController extends ChangeNotifier with BaseFilterStateMixin impl
   /// Load total concept count (doesn't change during search)
   Future<void> _loadConceptCountTotal() async {
     try {
-      final result = await DictionaryService.getConceptCountTotal(userId: _authProvider.currentUser?.id);
-      if (result['success'] == true) {
-        _totalConceptCount = result['count'] as int;
-        notifyListeners();
-      }
+      _totalConceptCount = await DictionaryService.getConceptCountTotal(userId: _authProvider.currentUser?.id);
+      notifyListeners();
     } catch (e) {
       // Silently fail - don't show error for count
       print('Error loading total concept count: $e');
@@ -829,25 +806,18 @@ class DictionaryController extends ChangeNotifier with BaseFilterStateMixin impl
         userId: _authProvider.currentUser!.id,
       );
 
-      if (result['success'] == true) {
-        _descriptionTaskId = result['task_id'] as String;
-        _descriptionStatus = 'running';
-        _descriptionProgress = {
-          'total_concepts': result['total_concepts'] as int,
-          'processed': 0,
-          'cards_updated': 0,
-        };
-        
-        // Start polling for status
-        _startPollingStatus();
-        notifyListeners();
-        return true;
-      } else {
-        _errorMessage = result['message'] as String? ?? 'Failed to start description generation';
-        _isGeneratingDescriptions = false;
-        notifyListeners();
-        return false;
-      }
+      _descriptionTaskId = result['task_id'] as String;
+      _descriptionStatus = 'running';
+      _descriptionProgress = {
+        'total_concepts': result['total_concepts'] as int,
+        'processed': 0,
+        'cards_updated': 0,
+      };
+      
+      // Start polling for status
+      _startPollingStatus();
+      notifyListeners();
+      return true;
     } catch (e) {
       _errorMessage = 'Error starting description generation: ${e.toString()}';
       _isGeneratingDescriptions = false;
@@ -870,31 +840,22 @@ class DictionaryController extends ChangeNotifier with BaseFilterStateMixin impl
           taskId: _descriptionTaskId!,
         );
 
-        if (result['success'] == true) {
-          _descriptionStatus = result['status'] as String;
-          _descriptionProgress = result['progress'] as Map<String, dynamic>;
+        _descriptionStatus = result['status'] as String;
+        _descriptionProgress = result['progress'] as Map<String, dynamic>;
 
-          // Check if task is complete, cancelled, or failed
-          if (_descriptionStatus == 'completed' || 
-              _descriptionStatus == 'cancelled' || 
-              _descriptionStatus == 'failed') {
-            timer.cancel();
-            _isGeneratingDescriptions = false;
-            
-            // Reload dictionary to show updated descriptions
-            if (_descriptionStatus == 'completed') {
-              await _loadUserAndDictionary(reset: true);
-            }
-          }
-          notifyListeners();
-        } else {
-          // If we can't get status, assume task failed
+        // Check if task is complete, cancelled, or failed
+        if (_descriptionStatus == 'completed' || 
+            _descriptionStatus == 'cancelled' || 
+            _descriptionStatus == 'failed') {
           timer.cancel();
           _isGeneratingDescriptions = false;
-          _descriptionStatus = 'failed';
-          _errorMessage = result['message'] as String? ?? 'Failed to get task status';
-          notifyListeners();
+          
+          // Reload dictionary to show updated descriptions
+          if (_descriptionStatus == 'completed') {
+            await _loadUserAndDictionary(reset: true);
+          }
         }
+        notifyListeners();
       } catch (e) {
         // Continue polling on error, but log it
         print('Error polling task status: $e');
@@ -950,22 +911,17 @@ class DictionaryController extends ChangeNotifier with BaseFilterStateMixin impl
         learningStatus: getEffectiveLearningStatus(), // Pass learning_status filter
       );
       
-      if (result['success'] == true) {
-        final List<dynamic> itemsData = result['items'] as List<dynamic>;
-        final items = itemsData
-            .map((json) => PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
-            .toList();
-        
-        _pairedItems = items;
-        _applySorting();
-        _currentPage = result['page'] as int;
-        _totalItems = result['total'] as int;
-        _hasNextPage = result['has_next'] as bool;
-        _errorMessage = null;
-      } else {
-        // On error, keep previous items visible
-        _errorMessage = result['message'] as String? ?? 'Failed to search dictionary';
-      }
+      final List<dynamic> itemsData = result['items'] as List<dynamic>;
+      final items = itemsData
+          .map((json) => PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
+          .toList();
+      
+      _pairedItems = items;
+      _applySorting();
+      _currentPage = result['page'] as int;
+      _totalItems = result['total'] as int;
+      _hasNextPage = result['has_next'] as bool;
+      _errorMessage = null;
     } catch (e) {
       // On error, keep previous items visible
       _errorMessage = 'Error searching dictionary: ${e.toString()}';

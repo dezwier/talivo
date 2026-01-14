@@ -4,9 +4,8 @@ import 'package:archipelago/src/features/dictionary/presentation/controllers/dic
 import 'package:archipelago/src/features/dictionary/presentation/controllers/card_generation_state.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
-import 'package:archipelago/src/constants/api_config.dart';
+import 'package:archipelago/src/core/api/api_client.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart';
 
 /// Helper class for generate images functionality in DictionaryScreen
 class DictionaryScreenGenerateImageHelper {
@@ -198,8 +197,6 @@ class DictionaryScreenGenerateImageHelper {
         print('🟢 [Generate Images] Generating image ${i + 1}/${conceptsWithoutImages.length} for concept ${item.conceptId} ($term)');
         
         try {
-          final url = Uri.parse('${ApiConfig.apiBaseUrl}/concept-image/generate');
-          
           final requestBody = <String, dynamic>{
             'concept_id': item.conceptId,
             'term': term,
@@ -217,48 +214,36 @@ class DictionaryScreenGenerateImageHelper {
             requestBody['topic_description'] = item.topicDescription;
           }
           
-          final headers = await ApiConfig.getAuthHeaders();
-          final response = await http.post(
-            url,
-            headers: headers,
-            body: jsonEncode(requestBody),
-          );
+          // The endpoint returns binary image data, but we just need to know it succeeded
+          await ApiClient().postBytes('/concept-image/generate', body: requestBody);
           
-          if (response.statusCode == 200) {
-            successCount++;
-            print('✅ [Generate Images] Successfully generated image for concept ${item.conceptId}');
-            
-            // Update progress with success
-            cardGenerationState.updateImageGenerationProgress(
-              currentIndex: i + 1,
-              currentTerm: i + 1 < conceptsWithoutImages.length 
-                  ? (conceptsWithoutImages[i + 1].conceptTerm ?? 'Unknown')
-                  : null,
-              imagesCreated: successCount,
-              errors: errors,
-            );
-          } else {
-            errorCount++;
-            String errorMessage = 'Failed to generate image';
-            try {
-              final error = jsonDecode(response.body) as Map<String, dynamic>;
-              errorMessage = error['detail'] as String? ?? errorMessage;
-            } catch (_) {
-              errorMessage = 'Failed to generate image: ${response.statusCode}';
-            }
-            errors.add('Concept ${item.conceptId} ($term): $errorMessage');
-            print('❌ [Generate Images] Failed to generate image for concept ${item.conceptId}: $errorMessage');
-            
-            // Update progress with error
-            cardGenerationState.updateImageGenerationProgress(
-              currentIndex: i + 1,
-              currentTerm: i + 1 < conceptsWithoutImages.length 
-                  ? (conceptsWithoutImages[i + 1].conceptTerm ?? 'Unknown')
-                  : null,
-              imagesCreated: successCount,
-              errors: errors,
-            );
-          }
+          successCount++;
+          print('✅ [Generate Images] Successfully generated image for concept ${item.conceptId}');
+          
+          // Update progress with success
+          cardGenerationState.updateImageGenerationProgress(
+            currentIndex: i + 1,
+            currentTerm: i + 1 < conceptsWithoutImages.length 
+                ? (conceptsWithoutImages[i + 1].conceptTerm ?? 'Unknown')
+                : null,
+            imagesCreated: successCount,
+            errors: errors,
+          );
+        } on ApiException catch (e) {
+          errorCount++;
+          final errorMessage = e.message;
+          errors.add('Concept ${item.conceptId} ($term): $errorMessage');
+          print('❌ [Generate Images] Failed to generate image for concept ${item.conceptId}: $errorMessage');
+          
+          // Update progress with error
+          cardGenerationState.updateImageGenerationProgress(
+            currentIndex: i + 1,
+            currentTerm: i + 1 < conceptsWithoutImages.length 
+                ? (conceptsWithoutImages[i + 1].conceptTerm ?? 'Unknown')
+                : null,
+            imagesCreated: successCount,
+            errors: errors,
+          );
         } catch (e) {
           errorCount++;
           final errorMsg = 'Error: ${e.toString()}';

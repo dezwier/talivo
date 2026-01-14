@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'dart:convert';
 import 'dart:io';
-import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/core/api/api_client.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
 
@@ -110,9 +110,6 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
       final topicId = widget.item.topicId;
       final topicDescription = widget.item.topicDescription;
 
-      // Call the image generation endpoint
-      final url = Uri.parse('${ApiConfig.apiBaseUrl}/concept-image/generate');
-      
       final requestBody = <String, dynamic>{
         'concept_id': widget.item.conceptId,
         'term': term,
@@ -130,15 +127,13 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
         requestBody['topic_description'] = topicDescription;
       }
 
-      final response = await http.post(
-        url,
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode(requestBody),
-      );
+      try {
+        // The endpoint returns binary image data, but we just need to know it succeeded
+        // The image will be available at the concept's image_url after generation
+        await ApiClient().postBytes('/concept-image/generate', body: requestBody);
 
-      if (!mounted) return;
+        if (!mounted) return;
 
-      if (response.statusCode == 200) {
         // Force image reload by updating the key and cache-bust timestamp
         if (mounted) {
           setState(() {
@@ -156,19 +151,12 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
             backgroundColor: Colors.green,
           ),
         );
-      } else {
-        // Parse error response
-        String errorMessage = 'Failed to generate image';
-        try {
-          final error = jsonDecode(response.body) as Map<String, dynamic>;
-          errorMessage = error['detail'] as String? ?? errorMessage;
-        } catch (_) {
-          errorMessage = 'Failed to generate image: ${response.statusCode}';
-        }
+      } on ApiException catch (e) {
+        if (!mounted) return;
         
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(errorMessage),
+            content: Text('Error generating image: ${e.message}'),
             backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );

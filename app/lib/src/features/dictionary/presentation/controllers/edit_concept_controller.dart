@@ -98,7 +98,7 @@ class EditConceptController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await DictionaryService.updateConcept(
+      await DictionaryService.updateConcept(
         conceptId: item.conceptId,
         term: termController.text.trim(),
         description: descriptionController.text.trim().isEmpty 
@@ -108,15 +108,8 @@ class EditConceptController extends ChangeNotifier {
       );
 
       isLoading = false;
-
-      if (result['success'] == true) {
-        notifyListeners();
-        return true;
-      } else {
-        errorMessage = result['message'] as String? ?? 'Failed to update concept';
-        notifyListeners();
-        return false;
-      }
+      notifyListeners();
+      return true;
     } catch (e) {
       isLoading = false;
       errorMessage = 'Error updating concept: ${e.toString()}';
