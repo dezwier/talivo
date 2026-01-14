@@ -153,7 +153,7 @@ class TopicsController extends ChangeNotifier {
 
       final futures = topicsToLoad.map((topic) async {
         try {
-          final result = await DictionaryQueryService.getDictionary(
+          final result = await DictionaryService.getDictionary(
             userId: topic.createdByUserId,
             page: 1,
             pageSize: 1,
@@ -165,9 +165,7 @@ class TopicsController extends ChangeNotifier {
             includeWithoutTopic: false,
           );
 
-          if (result['success'] == true) {
-            return MapEntry(topic.id, result['total'] as int? ?? 0);
-          }
+          return MapEntry(topic.id, result['total'] as int? ?? 0);
           return MapEntry(topic.id, 0);
         } catch (e) {
           return MapEntry(topic.id, 0);
