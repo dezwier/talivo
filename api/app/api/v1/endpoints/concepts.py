@@ -8,18 +8,15 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy import func, or_
-from datetime import datetime, timezone
 import logging
 from app.core.database import get_session
 from app.core.security import get_current_user, get_current_user_optional
-from app.models.models import Concept, Lemma, Topic, User
-from app.models.concept_topic import ConceptTopic
+from app.models.models import Concept, Lemma, User
 from app.schemas.concept import (
     ConceptResponse, ConceptCountResponse, CreateConceptOnlyRequest,
     GetConceptsWithMissingLanguagesRequest, ConceptsWithMissingLanguagesResponse,
     ConceptWithMissingLanguages, UpdateConceptRequest
 )
-from app.schemas.utils import normalize_part_of_speech
 from app.services.filter_service import (
     parse_topic_ids,
     parse_levels,
@@ -29,6 +26,7 @@ from app.services.filter_service import (
 from app.services.concept_service import (
     delete_concept_and_associated_resources,
     create_concept_with_topics,
+    update_concept_logic,
 )
 from app.api.v1.endpoints.concept_endpoint_helpers import (
     create_concept_response,
@@ -184,83 +182,41 @@ async def update_concept(
     Returns:
         The updated concept
     """
-    concept = session.get(Concept, concept_id)
-    if not concept:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Concept not found"
+    try:
+        concept = update_concept_logic(
+            session=session,
+            concept_id=concept_id,
+            user_id=current_user.id,
+            term=request.term,
+            description=request.description,
+            part_of_speech=request.part_of_speech,
+            topic_ids=request.topic_ids,
         )
-    
-    # Verify user owns the concept - only the creator can edit
-    if concept.user_id != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Cannot update another user's concept"
-        )
-    
-    # Update fields if provided
-    if request.term is not None:
-        term_stripped = request.term.strip()
-        if not term_stripped:
+        return create_concept_response(concept, session, topic_ids=request.topic_ids)
+    except ValueError as e:
+        # Handle validation errors
+        error_message = str(e)
+        if "not found" in error_message.lower():
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=error_message
+            ) from e
+        elif "cannot update" in error_message.lower() or "cannot assign" in error_message.lower():
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=error_message
+            ) from e
+        else:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Term cannot be empty"
-            )
-        concept.term = term_stripped
-        concept.updated_at = datetime.now(timezone.utc)
-    
-    if request.description is not None:
-        concept.description = request.description.strip() if request.description else None
-        concept.updated_at = datetime.now(timezone.utc)
-    
-    if request.part_of_speech is not None:
-        # Normalize part_of_speech (converts deprecated 'Saying'/'Sentence' to None)
-        concept.part_of_speech = normalize_part_of_speech(request.part_of_speech)
-        concept.updated_at = datetime.now(timezone.utc)
-    
-    # Handle topic_ids update
-    if request.topic_ids is not None:
-        # Validate that user owns all provided topics
-        if request.topic_ids:
-            for topic_id in request.topic_ids:
-                topic = session.get(Topic, topic_id)
-                if not topic:
-                    raise HTTPException(
-                        status_code=status.HTTP_404_NOT_FOUND,
-                        detail=f"Topic with ID {topic_id} not found"
-                    )
-                if topic.created_by_user_id != current_user.id:
-                    raise HTTPException(
-                        status_code=status.HTTP_403_FORBIDDEN,
-                        detail=f"Cannot assign concept to topic {topic_id} - you are not the creator of this topic"
-                    )
-        
-        # Delete existing ConceptTopic entries for this concept
-        existing_concept_topics = session.exec(
-            select(ConceptTopic).where(ConceptTopic.concept_id == concept_id)
-        ).all()
-        for ct in existing_concept_topics:
-            session.delete(ct)
-        
-        # Create new ConceptTopic entries
-        if request.topic_ids:
-            for topic_id in request.topic_ids:
-                concept_topic = ConceptTopic(concept_id=concept.id, topic_id=topic_id)
-                session.add(concept_topic)
-        concept.updated_at = datetime.now(timezone.utc)
-    
-    try:
-        session.add(concept)
-        session.commit()
-        session.refresh(concept)
+                detail=error_message
+            ) from e
     except IntegrityError as e:
         session.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Failed to update concept: constraint violation"
         ) from e
-    
-    return create_concept_response(concept, session)
 
 
 @router.delete("/{concept_id}", status_code=status.HTTP_204_NO_CONTENT)
