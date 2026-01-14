@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:archipelago/src/constants/api_config.dart';
+import 'package:archipelago/src/core/api/api_client.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/create/data/network_utils.dart';
 
@@ -30,8 +30,6 @@ class ConceptService {
       };
     }
     
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/concepts/preview');
-    
     try {
       final body = {
         'term': trimmedTerm,
@@ -58,27 +56,17 @@ class ConceptService {
         body['excluded_senses'] = excludedSenses.map((sense) => sense.trim()).toList();
       }
       
-      final headers = await ApiConfig.getAuthHeaders();
-      final response = await http.post(
-        url,
-        headers: headers,
-        body: jsonEncode(body),
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': true,
-          'message': 'Preview generated successfully',
-          'data': data,
-        };
-      } else {
-        final error = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': false,
-          'message': error['detail'] as String? ?? 'Failed to generate preview',
-        };
-      }
+      final data = await ApiClient().post('/concepts/preview', body: body) as Map<String, dynamic>;
+      return {
+        'success': true,
+        'message': 'Preview generated successfully',
+        'data': data,
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
     } catch (e) {
       return {
         'success': false,
@@ -109,8 +97,6 @@ class ConceptService {
         'message': 'Term cannot be empty',
       };
     }
-    
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/concepts/confirm');
     
     try {
       // Ensure conceptData only contains valid fields and types
@@ -217,34 +203,23 @@ class ConceptService {
         body['user_id'] = userId;
       }
       
-      final headers = await ApiConfig.getAuthHeaders();
-      final response = await http.post(
-        url,
-        headers: headers,
-        body: jsonEncode(body),
-      );
-
-      if (response.statusCode == 201) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
+      try {
+        final data = await ApiClient().post('/concepts/confirm', body: body) as Map<String, dynamic>;
         return {
           'success': true,
           'message': 'Concept created successfully',
           'data': data,
         };
-      } else {
-        // Handle error response - detail might be a string or a list
-        try {
-          final error = jsonDecode(response.body) as Map<String, dynamic>;
-          return {
-            'success': false,
-            'message': NetworkUtils.parseErrorResponse(error),
-          };
-        } catch (e) {
-          return {
-            'success': false,
-            'message': 'Failed to confirm concept: ${response.statusCode} - ${response.body}',
-          };
-        }
+      } on ApiException catch (e) {
+        return {
+          'success': false,
+          'message': e.message,
+        };
+      } catch (e) {
+        return {
+          'success': false,
+          'message': NetworkUtils.formatNetworkError(e),
+        };
       }
     } catch (e) {
       return {
@@ -278,8 +253,6 @@ class ConceptService {
       };
     }
     
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/lemmas/generate');
-    
     try {
       final body = {
         'term': trimmedTerm,
@@ -311,52 +284,34 @@ class ConceptService {
         body['excluded_senses'] = excludedSenses.map((sense) => sense.trim()).toList();
       }
       
-      final headers = await ApiConfig.getAuthHeaders();
-      final response = await http.post(
-        url,
-        headers: headers,
-        body: jsonEncode(body),
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        
-        // Check if this is a job response (new async format)
-        final jobIds = data['job_ids'] as List<dynamic>?;
-        if (jobIds != null && jobIds.isNotEmpty) {
-          // Return immediately with job IDs - don't block on polling
-          return {
-            'success': true,
-            'message': 'Concept found and lemma generation queued',
-            'data': {
-              'concept': data['concept'],
-              'job_ids': jobIds.cast<String>(),
-              'total_jobs': jobIds.length,
-            },
-          };
-        }
-        
-        // Fallback: if no job_ids, assume it's the old synchronous response
+      final data = await ApiClient().post('/lemmas/generate', body: body) as Map<String, dynamic>;
+      
+      // Check if this is a job response (new async format)
+      final jobIds = data['job_ids'] as List<dynamic>?;
+      if (jobIds != null && jobIds.isNotEmpty) {
+        // Return immediately with job IDs - don't block on polling
         return {
           'success': true,
-          'message': 'Concept created successfully',
-          'data': data,
-        };
-      } else if (response.statusCode == 201) {
-        // Legacy 201 response (shouldn't happen with new async flow)
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': true,
-          'message': 'Concept created successfully',
-          'data': data,
-        };
-      } else {
-        final error = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': false,
-          'message': error['detail'] as String? ?? 'Failed to create concept',
+          'message': 'Concept found and lemma generation queued',
+          'data': {
+            'concept': data['concept'],
+            'job_ids': jobIds.cast<String>(),
+            'total_jobs': jobIds.length,
+          },
         };
       }
+      
+      // Fallback: if no job_ids, assume it's the old synchronous response
+      return {
+        'success': true,
+        'message': 'Concept created successfully',
+        'data': data,
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
     } catch (e) {
       return {
         'success': false,
@@ -388,8 +343,6 @@ class ConceptService {
       };
     }
     
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/concepts/generate-only');
-    
     try {
       final body = <String, dynamic>{
         'term': trimmedTerm,
@@ -412,25 +365,22 @@ class ConceptService {
         body['user_id'] = userId;
       }
       
-      final headers = await ApiConfig.getAuthHeaders();
-      final response = await http.post(
-        url,
-        headers: headers,
-        body: jsonEncode(body),
-      );
-
-      if (response.statusCode == 201) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
+      try {
+        final data = await ApiClient().post('/concepts/generate-only', body: body) as Map<String, dynamic>;
         return {
           'success': true,
           'message': 'Concept created successfully',
           'data': data,
         };
-      } else {
-        final error = jsonDecode(response.body) as Map<String, dynamic>;
+      } on ApiException catch (e) {
         return {
           'success': false,
-          'message': error['detail'] as String? ?? 'Failed to create concept',
+          'message': e.message,
+        };
+      } catch (e) {
+        return {
+          'success': false,
+          'message': NetworkUtils.formatNetworkError(e),
         };
       }
     } catch (e) {
@@ -478,8 +428,6 @@ class ConceptService {
       // If loading user fails, continue without user_id
     }
     
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/concepts/missing-languages');
-    
     try {
       final body = <String, dynamic>{
         'languages': languages.map((lang) => lang.toLowerCase()).toList(),
@@ -525,25 +473,22 @@ class ConceptService {
         body['search'] = search.trim();
       }
       
-      final headers = await ApiConfig.getAuthHeaders();
-      final response = await http.post(
-        url,
-        headers: headers,
-        body: jsonEncode(body),
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
+      try {
+        final data = await ApiClient().post('/concepts/missing-languages', body: body) as Map<String, dynamic>;
         return {
           'success': true,
           'message': 'Concepts retrieved successfully',
           'data': data,
         };
-      } else {
-        final error = jsonDecode(response.body) as Map<String, dynamic>;
+      } on ApiException catch (e) {
         return {
           'success': false,
-          'message': error['detail'] as String? ?? 'Failed to get concepts',
+          'message': e.message,
+        };
+      } catch (e) {
+        return {
+          'success': false,
+          'message': NetworkUtils.formatNetworkError(e),
         };
       }
     } catch (e) {

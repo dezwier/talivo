@@ -1,5 +1,5 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
+import 'package:archipelago/src/core/api/api_client.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 
 /// Service for generating and retrieving lemma audio recordings.
@@ -16,8 +16,6 @@ class LemmaAudioService {
     String? description,
     String? languageCode,
   }) async {
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/lemma-audio/generate');
-    
     try {
       final body = <String, dynamic>{
         'lemma_id': lemmaId,
@@ -32,37 +30,21 @@ class LemmaAudioService {
         body['language_code'] = languageCode;
       }
 
-      final headers = await ApiConfig.getAuthHeaders();
-      final response = await http.post(
-        url,
-        headers: headers,
-        body: jsonEncode(body),
-      );
-
-      if (response.statusCode == 200) {
-        // The endpoint returns a FileResponse, but we need to extract the audio_url
-        // from the lemma. We'll need to fetch the lemma again to get the updated audio_url
-        // For now, we'll construct the expected URL based on the lemma_id
-        final audioUrl = '/assets/audio/$lemmaId.mp3';
-        return {
-          'success': true,
-          'audioUrl': audioUrl,
-        };
-      } else {
-        // Try to parse error response as JSON
-        try {
-          final error = jsonDecode(response.body) as Map<String, dynamic>;
-          return {
-            'success': false,
-            'message': error['detail'] as String? ?? 'Failed to generate audio',
-          };
-        } catch (_) {
-          return {
-            'success': false,
-            'message': 'Failed to generate audio: ${response.statusCode}',
-          };
-        }
-      }
+      await ApiClient().post('/lemma-audio/generate', body: body);
+      
+      // The endpoint returns a FileResponse, but we need to extract the audio_url
+      // from the lemma. We'll need to fetch the lemma again to get the updated audio_url
+      // For now, we'll construct the expected URL based on the lemma_id
+      final audioUrl = '/assets/audio/$lemmaId.mp3';
+      return {
+        'success': true,
+        'audioUrl': audioUrl,
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
     } catch (e) {
       return {
         'success': false,

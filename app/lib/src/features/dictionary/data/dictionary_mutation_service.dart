@@ -1,6 +1,5 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:archipelago/src/constants/api_config.dart';
+import 'package:archipelago/src/core/api/api_client.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart';
 
 /// Service for updating and deleting dictionary data.
 class DictionaryMutationService {
@@ -15,8 +14,6 @@ class DictionaryMutationService {
     String? translation,
     String? description,
   }) async {
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/lemmas/$cardId');
-    
     try {
       final body = <String, dynamic>{};
       if (translation != null) {
@@ -26,35 +23,16 @@ class DictionaryMutationService {
         body['description'] = description;
       }
 
-      final headers = await ApiConfig.getAuthHeaders();
-      final response = await http.put(
-        url,
-        headers: headers,
-        body: jsonEncode(body),
-      );
-
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> card = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': true,
-          'card': card,
-        };
-      } else {
-        // Try to parse error response as JSON, but handle non-JSON responses
-        try {
-          final error = jsonDecode(response.body) as Map<String, dynamic>;
-          return {
-            'success': false,
-            'message': error['detail'] as String? ?? 'Failed to update lemma',
-          };
-        } catch (_) {
-          // Response is not JSON (might be HTML error page)
-          return {
-            'success': false,
-            'message': 'Failed to update lemma: ${response.statusCode} - ${response.body.length > 200 ? response.body.substring(0, 200) : response.body}',
-          };
-        }
-      }
+      final card = await ApiClient().put('/lemmas/$cardId', body: body) as Map<String, dynamic>;
+      return {
+        'success': true,
+        'card': card,
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
     } catch (e) {
       return {
         'success': false,
@@ -71,35 +49,16 @@ class DictionaryMutationService {
   static Future<Map<String, dynamic>> deleteConcept({
     required int conceptId,
   }) async {
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/concepts/$conceptId');
-    
     try {
-      final headers = await ApiConfig.getAuthHeaders();
-      final response = await http.delete(
-        url,
-        headers: headers,
-      );
-
-      if (response.statusCode == 204) {
-        return {
-          'success': true,
-        };
-      } else {
-        // Try to parse error response as JSON, but handle non-JSON responses
-        try {
-          final error = jsonDecode(response.body) as Map<String, dynamic>;
-          return {
-            'success': false,
-            'message': error['detail'] as String? ?? 'Failed to delete concept',
-          };
-        } catch (_) {
-          // Response is not JSON (might be HTML error page)
-          return {
-            'success': false,
-            'message': 'Failed to delete concept: ${response.statusCode} - ${response.body.length > 200 ? response.body.substring(0, 200) : response.body}',
-          };
-        }
-      }
+      await ApiClient().delete('/concepts/$conceptId');
+      return {
+        'success': true,
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
     } catch (e) {
       return {
         'success': false,
@@ -121,8 +80,6 @@ class DictionaryMutationService {
     int? topicId, // Deprecated, use topicIds instead
     List<int>? topicIds,
   }) async {
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/concepts/$conceptId');
-    
     try {
       final body = <String, dynamic>{};
       // Always send term if provided (it's required for the update)
@@ -141,35 +98,16 @@ class DictionaryMutationService {
         body['topic_ids'] = [topicId];
       }
 
-      final headers = await ApiConfig.getAuthHeaders();
-      final response = await http.put(
-        url,
-        headers: headers,
-        body: jsonEncode(body),
-      );
-
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> concept = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': true,
-          'concept': concept,
-        };
-      } else {
-        // Try to parse error response as JSON, but handle non-JSON responses
-        try {
-          final error = jsonDecode(response.body) as Map<String, dynamic>;
-          return {
-            'success': false,
-            'message': error['detail'] as String? ?? 'Failed to update concept',
-          };
-        } catch (_) {
-          // Response is not JSON (might be HTML error page)
-          return {
-            'success': false,
-            'message': 'Failed to update concept: ${response.statusCode} - ${response.body.length > 200 ? response.body.substring(0, 200) : response.body}',
-          };
-        }
-      }
+      final concept = await ApiClient().put('/concepts/$conceptId', body: body) as Map<String, dynamic>;
+      return {
+        'success': true,
+        'concept': concept,
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
     } catch (e) {
       return {
         'success': false,

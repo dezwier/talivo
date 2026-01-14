@@ -1,6 +1,5 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:archipelago/src/constants/api_config.dart';
+import 'package:archipelago/src/core/api/api_client.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
 
@@ -72,31 +71,19 @@ class LessonService {
       'user_lemmas': [], // Empty - backend calculates everything from exercises
     };
 
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/lessons/complete');
-
     try {
-      final headers = await ApiConfig.getAuthHeaders();
-      final response = await http.post(
-        url,
-        headers: headers,
-        body: jsonEncode(requestBody),
-      );
-
-      if (response.statusCode == 200) {
-        final responseData = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': true,
-          'message': (responseData['message'] as String?) ?? 'Lesson completed successfully',
-          'created_exercises_count': responseData['created_exercises_count'] as int? ?? 0,
-          'updated_user_lemmas_count': responseData['updated_user_lemmas_count'] as int? ?? 0,
-        };
-      } else {
-        final error = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': false,
-          'message': error['detail'] as String? ?? 'Failed to complete lesson',
-        };
-      }
+      final responseData = await ApiClient().post('/lessons/complete', body: requestBody) as Map<String, dynamic>;
+      return {
+        'success': true,
+        'message': (responseData['message'] as String?) ?? 'Lesson completed successfully',
+        'created_exercises_count': responseData['created_exercises_count'] as int? ?? 0,
+        'updated_user_lemmas_count': responseData['updated_user_lemmas_count'] as int? ?? 0,
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
     } catch (e) {
       return {
         'success': false,

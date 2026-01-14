@@ -1,6 +1,5 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import '../../../constants/api_config.dart';
+import 'package:archipelago/src/core/api/api_client.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 
@@ -35,8 +34,6 @@ class FlashcardExportService {
     bool includeDescriptionBack = true,
   }) async {
     try {
-      final url = Uri.parse('${ApiConfig.apiBaseUrl}/flashcard-export/pdf');
-      
       final requestBody = {
         'concept_ids': conceptIds,
         'languages_front': languagesFront,
@@ -53,15 +50,7 @@ class FlashcardExportService {
         'include_description_back': includeDescriptionBack,
       };
       
-      final headers = await ApiConfig.getAuthHeaders();
-      final response = await http.post(
-        url,
-        headers: headers,
-        body: jsonEncode(requestBody),
-      );
-      
-      if (response.statusCode == 200) {
-        final bytes = response.bodyBytes;
+      final bytes = await ApiClient().postBytes('/flashcard-export/pdf', body: requestBody);
         
         if (kIsWeb) {
           // Web platform: download file directly
@@ -111,13 +100,11 @@ class FlashcardExportService {
             };
           }
         }
-      } else {
-        final errorBody = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': false,
-          'message': errorBody['detail'] as String? ?? 'Failed to export flashcards',
-        };
-      }
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
     } on MissingPluginException {
       return {
         'success': false,

@@ -1,9 +1,8 @@
-import 'dart:convert';
 import 'dart:io';
-import 'package:http/http.dart' as http;
+import 'package:archipelago/src/core/api/api_client.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/create/data/network_utils.dart';
-import 'package:archipelago/src/features/shared/data/token_storage.dart';
 
 class ImageService {
   /// Upload an image for a concept.
@@ -15,38 +14,17 @@ class ImageService {
     required int conceptId,
     required File imageFile,
   }) async {
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/concept-image/upload/$conceptId');
-    
     try {
-      final request = http.MultipartRequest('POST', url);
-      request.files.add(
-        await http.MultipartFile.fromPath('file', imageFile.path),
+      await ApiClient().postMultipart(
+        '/concept-image/upload/$conceptId',
+        files: {'file': imageFile},
       );
-      
-      // Add auth token to headers
-      final token = await TokenStorage.getToken();
-      if (token != null && token.isNotEmpty) {
-        request.headers['Authorization'] = 'Bearer $token';
-      }
-      
-      final streamedResponse = await request.send();
-      final response = await http.Response.fromStream(streamedResponse);
-      
-      if (response.statusCode == 200) {
-        return {
-          'success': true,
-          'message': 'Image uploaded successfully',
-        };
-      } else {
-        final error = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': false,
-          'message': error['detail'] as String? ?? 'Failed to upload image',
-        };
-      }
-    } catch (e) {
-      String errorMessage = NetworkUtils.formatNetworkError(e);
-      
+      return {
+        'success': true,
+        'message': 'Image uploaded successfully',
+      };
+    } on NetworkException catch (e) {
+      String errorMessage = e.message;
       final errorStr = e.toString();
       if (errorStr.contains('Failed host lookup') ||
           errorStr.contains('SocketException')) {
@@ -56,10 +34,19 @@ class ImageService {
             '• The API server is running\n'
             '• You are using the correct API URL for your platform';
       }
-      
       return {
         'success': false,
         'message': errorMessage,
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': NetworkUtils.formatNetworkError(e),
       };
     }
   }
@@ -84,8 +71,6 @@ class ImageService {
       };
     }
     
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/concept-image/generate-preview');
-    
     try {
       final body = <String, dynamic>{
         'term': trimmedTerm,
@@ -99,37 +84,23 @@ class ImageService {
         body['topic_description'] = topicDescription.trim();
       }
       
-      final response = await http.post(
-        url,
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode(body),
-      );
-
-      if (response.statusCode == 200) {
+      try {
+        final imageBytes = await ApiClient().postBytes(
+          '/concept-image/generate-preview',
+          body: body,
+          skipAuth: true, // Image generation doesn't require auth
+        );
+        
         // Check if response actually contains image data
-        if (response.bodyBytes.isEmpty) {
+        if (imageBytes.isEmpty) {
           return {
             'success': false,
             'message': 'Failed to generate image, no image in data response',
           };
         }
         
-        // Check if response is JSON error instead of image
-        final contentType = response.headers['content-type'] ?? '';
-        if (contentType.contains('application/json')) {
-          try {
-            final error = jsonDecode(response.body) as Map<String, dynamic>;
-            return {
-              'success': false,
-              'message': error['detail'] as String? ?? 'Failed to generate image',
-            };
-          } catch (_) {
-            // If JSON decode fails, continue to treat as image
-          }
-        }
-        
         // Validate that we have actual image data (at least some bytes)
-        if (response.bodyBytes.length < 100) {
+        if (imageBytes.length < 100) {
           // Very small response is likely not a valid image
           return {
             'success': false,
@@ -141,27 +112,18 @@ class ImageService {
         final tempDir = Directory.systemTemp;
         final timestamp = DateTime.now().millisecondsSinceEpoch;
         final tempFile = File('${tempDir.path}/generated_image_$timestamp.jpg');
-        await tempFile.writeAsBytes(response.bodyBytes);
+        await tempFile.writeAsBytes(imageBytes);
         
         return {
           'success': true,
           'message': 'Image generated successfully',
           'data': tempFile,
         };
-      } else {
-        // Try to parse error response
-        try {
-          final error = jsonDecode(response.body) as Map<String, dynamic>;
-          return {
-            'success': false,
-            'message': error['detail'] as String? ?? 'Failed to generate image',
-          };
-        } catch (_) {
-          return {
-            'success': false,
-            'message': 'Failed to generate image: ${response.statusCode} ${response.reasonPhrase}',
-          };
-        }
+      } on ApiException catch (e) {
+        return {
+          'success': false,
+          'message': e.message,
+        };
       }
     } catch (e) {
       return {

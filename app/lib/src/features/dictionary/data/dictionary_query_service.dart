@@ -1,6 +1,5 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:archipelago/src/constants/api_config.dart';
+import 'package:archipelago/src/core/api/api_client.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/shared/domain/filter_config.dart';
 
 /// Service for querying and fetching dictionary data.
@@ -62,45 +61,24 @@ class DictionaryQueryService {
       'sort_by': sortBy,
     };
     
-    final url = Uri.parse('${ApiConfig.apiBaseUrl}/dictionary');
-    
     try {
-      final headers = await ApiConfig.getAuthHeaders();
-      final response = await http.post(
-        url,
-        headers: headers,
-        body: jsonEncode(requestBody),
-      );
-
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> data = jsonDecode(response.body) as Map<String, dynamic>;
-        final List<dynamic> items = data['items'] as List<dynamic>;
-        return {
-          'success': true,
-          'items': items,
-          'total': data['total'] as int,
-          'page': data['page'] as int,
-          'page_size': data['page_size'] as int,
-          'has_next': data['has_next'] as bool,
-          'has_previous': data['has_previous'] as bool,
-          'total_concepts_with_term': data['total_concepts_with_term'] as int?,
-        };
-      } else {
-        // Try to parse error response as JSON, but handle non-JSON responses
-        try {
-          final error = jsonDecode(response.body) as Map<String, dynamic>;
-          return {
-            'success': false,
-            'message': error['detail'] as String? ?? 'Failed to fetch dictionary',
-          };
-        } catch (_) {
-          // Response is not JSON (might be HTML error page)
-          return {
-            'success': false,
-            'message': 'Failed to fetch dictionary: ${response.statusCode} - ${response.body.length > 200 ? response.body.substring(0, 200) : response.body}',
-          };
-        }
-      }
+      final data = await ApiClient().post('/dictionary', body: requestBody) as Map<String, dynamic>;
+      final List<dynamic> items = data['items'] as List<dynamic>;
+      return {
+        'success': true,
+        'items': items,
+        'total': data['total'] as int,
+        'page': data['page'] as int,
+        'page_size': data['page_size'] as int,
+        'has_next': data['has_next'] as bool,
+        'has_previous': data['has_previous'] as bool,
+        'total_concepts_with_term': data['total_concepts_with_term'] as int?,
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
     } catch (e) {
       return {
         'success': false,
@@ -116,40 +94,21 @@ class DictionaryQueryService {
   /// - 'count': int (if successful) - total count of concepts visible to the user
   /// - 'message': String (if error)
   static Future<Map<String, dynamic>> getConceptCountTotal({int? userId}) async {
-    final uri = Uri.parse('${ApiConfig.apiBaseUrl}/concepts/count/total');
-    final url = userId != null 
-        ? uri.replace(queryParameters: {'user_id': userId.toString()})
-        : uri;
+    final path = userId != null 
+        ? '/concepts/count/total?user_id=$userId'
+        : '/concepts/count/total';
     
     try {
-      final headers = await ApiConfig.getAuthHeaders();
-      final response = await http.get(
-        url,
-        headers: headers,
-      );
-
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> data = jsonDecode(response.body) as Map<String, dynamic>;
-        return {
-          'success': true,
-          'count': data['count'] as int,
-        };
-      } else {
-        // Try to parse error response as JSON, but handle non-JSON responses
-        try {
-          final error = jsonDecode(response.body) as Map<String, dynamic>;
-          return {
-            'success': false,
-            'message': error['detail'] as String? ?? 'Failed to get concept count',
-          };
-        } catch (_) {
-          // Response is not JSON (might be HTML error page)
-          return {
-            'success': false,
-            'message': 'Failed to get concept count: ${response.statusCode} - ${response.body.length > 200 ? response.body.substring(0, 200) : response.body}',
-          };
-        }
-      }
+      final data = await ApiClient().get(path) as Map<String, dynamic>;
+      return {
+        'success': true,
+        'count': data['count'] as int,
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
     } catch (e) {
       return {
         'success': false,
@@ -240,28 +199,11 @@ class DictionaryQueryService {
   }
 
   /// Fetch concept data by ID
-  static Future<Map<String, dynamic>> _fetchConceptData(int conceptId) async {
-    try {
-      final conceptUrl = Uri.parse('${ApiConfig.apiBaseUrl}/concepts/$conceptId');
-      final conceptResponse = await http.get(
-        conceptUrl,
-        headers: {'Content-Type': 'application/json'},
-      );
-
-      if (conceptResponse.statusCode != 200) {
-        try {
-          final error = jsonDecode(conceptResponse.body) as Map<String, dynamic>;
-          throw Exception(error['detail'] as String? ?? 'Failed to fetch concept');
-        } catch (e) {
-          if (e is Exception) rethrow;
-          throw Exception('Failed to fetch concept: ${conceptResponse.statusCode}');
-        }
-      }
-
-      return jsonDecode(conceptResponse.body) as Map<String, dynamic>;
-    } catch (e) {
-      rethrow;
-    }
+  static Future<Map<String, dynamic>> _fetchConceptData(int conceptId, {int? userId}) async {
+    final path = userId != null
+        ? '/concepts/$conceptId?user_id=$userId'
+        : '/concepts/$conceptId';
+    return await ApiClient().get(path, skipAuth: true) as Map<String, dynamic>;
   }
 
   /// Fetch lemmas for a concept
@@ -271,26 +213,10 @@ class DictionaryQueryService {
     int? userId,
   }) async {
     try {
-      final uri = Uri.parse('${ApiConfig.apiBaseUrl}/lemmas/concept/$conceptId');
-      final lemmasUrl = userId != null
-          ? uri.replace(queryParameters: {'user_id': userId.toString()})
-          : uri;
-      final lemmasResponse = await http.get(
-        lemmasUrl,
-        headers: {'Content-Type': 'application/json'},
-      );
-
-      if (lemmasResponse.statusCode != 200) {
-        try {
-          final error = jsonDecode(lemmasResponse.body) as Map<String, dynamic>;
-          throw Exception(error['detail'] as String? ?? 'Failed to fetch lemmas');
-        } catch (e) {
-          if (e is Exception) rethrow;
-          throw Exception('Failed to fetch lemmas: ${lemmasResponse.statusCode}');
-        }
-      }
-
-      final lemmasData = jsonDecode(lemmasResponse.body) as List<dynamic>;
+      final path = userId != null
+          ? '/lemmas/concept/$conceptId?user_id=$userId'
+          : '/lemmas/concept/$conceptId';
+      final lemmasData = await ApiClient().get(path, skipAuth: true) as List<dynamic>;
       
       // Filter lemmas by visible languages if provided
       if (visibleLanguageCodes.isNotEmpty) {
@@ -301,6 +227,8 @@ class DictionaryQueryService {
       }
       
       return lemmasData;
+    } on ApiException {
+      rethrow;
     } catch (e) {
       rethrow;
     }
@@ -311,15 +239,8 @@ class DictionaryQueryService {
     if (topicId == null) return null;
     
     try {
-      final topicUrl = Uri.parse('${ApiConfig.apiBaseUrl}/topics/$topicId');
-      final topicResponse = await http.get(
-        topicUrl,
-        headers: {'Content-Type': 'application/json'},
-      );
-      
-      if (topicResponse.statusCode == 200) {
-        return jsonDecode(topicResponse.body) as Map<String, dynamic>;
-      }
+      return await ApiClient().get('/topics/$topicId', skipAuth: true) as Map<String, dynamic>;
+    } on ApiException {
       return null;
     } catch (e) {
       // If topic fetch fails, return null (not critical)
@@ -336,7 +257,7 @@ class DictionaryQueryService {
   }) async {
     try {
       // Start all API calls in parallel
-      final conceptFuture = _fetchConceptData(conceptId);
+      final conceptFuture = _fetchConceptData(conceptId, userId: userId);
       final lemmasFuture = _fetchLemmas(conceptId, visibleLanguageCodes, userId: userId);
       
       // Wait for concept data first (needed to check for topic_id)
