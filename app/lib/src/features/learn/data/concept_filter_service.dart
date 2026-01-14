@@ -1,4 +1,4 @@
-import 'package:archipelago/src/features/dictionary/data/dictionary_query_service.dart';
+import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 
 /// Service for filtering concepts and getting related lemmas
 class ConceptFilterService {
