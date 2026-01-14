@@ -145,71 +145,62 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
     );
     
     // Handle concept data (needed first to check for topic_id)
-    conceptFuture.then((result) {
+    conceptFuture.then((conceptData) {
       if (!mounted) return;
       
-      if (result['success'] == true) {
-        final conceptData = result['data'] as Map<String, dynamic>;
+      setState(() {
+        _conceptData = conceptData;
+      });
+      
+      // Build partial item immediately with concept data
+      _tryBuildItem();
+      
+      // Fetch all topics for this concept
+      final topicIds = (conceptData['topic_ids'] as List<dynamic>?)?.cast<int>() ?? [];
+      if (topicIds.isNotEmpty) {
         setState(() {
-          _conceptData = conceptData;
+          _isLoadingTopic = true;
         });
         
-        // Build partial item immediately with concept data
-        _tryBuildItem();
+        // Fetch all topics in parallel
+        final topicFutures = topicIds.map((topicId) => 
+          DictionaryService.getTopicDataOnly(topicId)
+        ).toList();
         
-        // Fetch all topics for this concept
-        final topicIds = (conceptData['topic_ids'] as List<dynamic>?)?.cast<int>() ?? [];
-        if (topicIds.isNotEmpty) {
-          setState(() {
-            _isLoadingTopic = true;
-          });
+        Future.wait(topicFutures).then((topicResults) {
+          if (!mounted) return;
           
-          // Fetch all topics in parallel
-          final topicFutures = topicIds.map((topicId) => 
-            DictionaryService.getTopicDataOnly(topicId)
-          ).toList();
-          
-          Future.wait(topicFutures).then((topicResults) {
-            if (!mounted) return;
-            
-            final topicsList = <Map<String, dynamic>>[];
-            for (final topicResult in topicResults) {
-              if (topicResult['success'] == true && topicResult['data'] != null) {
-                final topicData = topicResult['data'] as Map<String, dynamic>;
-                topicsList.add({
-                  'id': topicData['id'] as int,
-                  'name': topicData['name'] as String? ?? '',
-                  'icon': topicData['icon'] as String?,
-                });
-              }
+          final topicsList = <Map<String, dynamic>>[];
+          for (final topicResult in topicResults) {
+            if (topicResult != null) {
+              topicsList.add({
+                'id': topicResult['id'] as int,
+                'name': topicResult['name'] as String? ?? '',
+                'icon': topicResult['icon'] as String?,
+              });
             }
-            
-            setState(() {
-              _topicsList = topicsList;
-              // Set first topic for backward compatibility
-              _topicData = topicsList.isNotEmpty ? topicsList[0] : null;
-              _isLoadingTopic = false;
-            });
-            
-            // Update item with topic data
-            _tryBuildItem();
-          }).catchError((e) {
-            if (!mounted) return;
-            setState(() {
-              _isLoadingTopic = false;
-              // Topic data failed to load, but still try to build item (topic fields will be null)
-              _tryBuildItem();
-            });
-          });
-        } else {
+          }
+          
           setState(() {
+            _topicsList = topicsList;
+            // Set first topic for backward compatibility
+            _topicData = topicsList.isNotEmpty ? topicsList[0] : null;
             _isLoadingTopic = false;
           });
-        }
+          
+          // Update item with topic data
+          _tryBuildItem();
+        }).catchError((e) {
+          if (!mounted) return;
+          setState(() {
+            _isLoadingTopic = false;
+            // Topic data failed to load, but still try to build item (topic fields will be null)
+            _tryBuildItem();
+          });
+        });
       } else {
         setState(() {
-          _errorMessage = result['message'] as String? ?? 'Failed to load concept';
-          _isLoading = false;
+          _isLoadingTopic = false;
         });
       }
     }).catchError((e) {
@@ -221,26 +212,14 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
     });
     
     // Handle lemmas data
-    lemmasFuture.then((result) {
+    lemmasFuture.then((lemmasData) {
       if (!mounted) return;
       
-      if (result['success'] == true) {
-        setState(() {
-          _lemmasData = result['data'] as List<dynamic>;
-          _isLoadingLemmas = false;
-        });
-        _tryBuildItem();
-      } else {
-        setState(() {
-          _isLoadingLemmas = false;
-          // Don't set error here - concept might still be loading
-          // Only set error if concept also failed
-          if (_conceptData == null) {
-            _errorMessage = result['message'] as String? ?? 'Failed to load lemmas';
-            _isLoading = false;
-          }
-        });
-      }
+      setState(() {
+        _lemmasData = lemmasData;
+        _isLoadingLemmas = false;
+      });
+      _tryBuildItem();
     }).catchError((e) {
       if (!mounted) return;
       setState(() {

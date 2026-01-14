@@ -5,7 +5,6 @@ import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/shared/data/user_service.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:archipelago/src/features/dictionary/data/dictionary_query_service.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
@@ -264,12 +263,12 @@ class _TopicDrawerState extends State<TopicDrawer> {
     );
 
     if (confirmed == true && mounted) {
-      // Delete the item by calling the API
-      final result = await DictionaryService.deleteConcept(
-        conceptId: item.conceptId,
-      );
+      try {
+        // Delete the item by calling the API
+        await DictionaryService.deleteConcept(
+          conceptId: item.conceptId,
+        );
 
-      if (result['success'] == true) {
         // Refresh the dictionary items
         await _loadDictionaryItems();
         
@@ -280,12 +279,12 @@ class _TopicDrawerState extends State<TopicDrawer> {
             ),
           );
         }
-      } else {
+      } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                result['message'] as String? ?? 'Failed to delete translation',
+                'Failed to delete translation: ${e.toString()}',
               ),
               backgroundColor: Theme.of(context).colorScheme.error,
             ),

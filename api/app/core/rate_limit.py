@@ -107,7 +107,7 @@ def get_rate_limit_key(request: Request) -> str:
 class RateLimitMiddleware(BaseHTTPMiddleware):
     """Rate limiting middleware for FastAPI."""
     
-    def __init__(self, app, default_limit: int = 100, default_window: int = 60):
+    def __init__(self, app, default_limit: int = 300, default_window: int = 60):
         """
         Initialize rate limiting middleware.
         
@@ -129,6 +129,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             "/api/v1/concept-image/upload": (30, 60),  # 30 requests per minute
             "/api/v1/lemma/audio/generate": (30, 60),  # 30 requests per minute
             "/api/v1/flashcards/export": (10, 60),  # 10 requests per minute
+            "/api/v1/dictionary": (300, 60),  # 300 requests per minute (read-only, paginated, users may scroll through many pages)
         }
     
     def _get_limit_for_path(self, path: str) -> Tuple[int, int]:
