@@ -125,8 +125,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self.rules = {
             "/api/v1/lemma/generate": (10, 60),  # 10 requests per minute
             "/api/v1/lemma/generate-batch": (5, 60),  # 5 requests per minute
-            "/api/v1/concept-image/generate": (20, 60),  # 20 requests per minute
-            "/api/v1/concept-image/upload": (30, 60),  # 30 requests per minute
+            "/api/v1/concept-image/generate": (100, 60),  # 100 requests per minute (increased for image generation)
+            "/api/v1/concept-image/upload": (100, 60),  # 100 requests per minute (increased for image uploads)
             "/api/v1/lemma/audio/generate": (30, 60),  # 30 requests per minute
             "/api/v1/flashcards/export": (10, 60),  # 10 requests per minute
             "/api/v1/dictionary": (300, 60),  # 300 requests per minute (read-only, paginated, users may scroll through many pages)
