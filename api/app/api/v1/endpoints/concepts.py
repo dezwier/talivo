@@ -29,7 +29,7 @@ from app.services.concept_service import (
     get_concepts_paginated,
     get_concept_by_id,
     get_concepts_by_term,
-    get_total_concept_count,
+    get_total_concept_count as get_total_concept_count_service,
     get_concept_count_with_lemmas_for_languages,
     get_concepts_with_missing_languages_data,
 )
@@ -267,7 +267,7 @@ async def get_total_concept_count(
         Total count of concepts visible to the user
     """
     user_id = current_user.id if current_user else None
-    count = get_total_concept_count(session, user_id=user_id)
+    count = get_total_concept_count_service(session, user_id=user_id)
     return ConceptCountResponse(count=count)
 
 
