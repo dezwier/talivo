@@ -177,7 +177,7 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
           // Use the topic creator's user_id to see their concepts
           // For public topics: shows creator's concepts + public concepts
           // For private topics: shows creator's concepts (if shared with user)
-          final result = await DictionaryService.getDictionary(
+          final result = await DictionaryService.instance.getDictionary(
             userId: topic.createdByUserId, // Use topic creator's ID to see their concepts
             page: 1,
             pageSize: 1, // We only need the total count

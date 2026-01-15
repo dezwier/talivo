@@ -2,11 +2,20 @@
 User service for business logic related to user operations.
 """
 import logging
-from sqlmodel import Session, select
-from typing import Dict, Any
-from sqlalchemy import and_
+import re
+from sqlmodel import Session, select, func
+from typing import Dict, Any, List, Optional, Tuple
+from sqlalchemy import and_, or_
+from sqlalchemy.orm import aliased
+from collections import defaultdict
+from datetime import datetime, timezone, timedelta
 
-from app.models.models import User, UserLemma, Exercise, Lesson
+from app.models.models import User, UserLemma, Exercise, Lesson, Lemma, Concept
+from app.api.v1.endpoints.user_endpoint_helpers import (
+    get_time_frame_start,
+    UserLanguageStat,
+    UserWithStatsResponse,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -87,5 +96,345 @@ def delete_user_data(
         'exercises_deleted': exercises_deleted,
         'user_lemmas_deleted': user_lemmas_deleted,
         'lessons_deleted': lessons_deleted
+    }
+
+
+def get_all_users(session: Session) -> List[User]:
+    """
+    Get all users.
+    
+    Args:
+        session: Database session
+    
+    Returns:
+        List of all users
+    """
+    return session.exec(select(User)).all()
+
+
+def get_all_users_sorted_by_username(session: Session) -> List[User]:
+    """
+    Get all users sorted by username.
+    
+    Args:
+        session: Database session
+    
+    Returns:
+        List of all users sorted by username
+    """
+    return session.exec(select(User).order_by(User.username)).all()  # type: ignore[attr-defined]
+
+
+def get_users_by_ids(session: Session, user_ids: List[int]) -> List[User]:
+    """
+    Get users by their IDs.
+    
+    Args:
+        session: Database session
+        user_ids: List of user IDs
+    
+    Returns:
+        List of users
+    """
+    if not user_ids:
+        return []
+    return session.exec(select(User).where(User.id.in_(user_ids))).all()  # type: ignore[attr-defined]
+
+
+def get_user_stats_data(session: Session) -> Tuple[List, List]:
+    """
+    Get user statistics data (lemma counts and words) for all users.
+    
+    Args:
+        session: Database session
+    
+    Returns:
+        Tuple of (stats_results, words_results) where:
+        - stats_results: List of (user_id, language_code, lemma_count) tuples
+        - words_results: List of (user_id, language_code, term) tuples
+    """
+    lemma_alias = aliased(Lemma)
+    user_lemma_alias = aliased(UserLemma)
+    
+    # Query: Get lemma counts per user and language
+    stats_query = (
+        select(
+            user_lemma_alias.user_id,
+            lemma_alias.language_code,
+            func.count(func.distinct(user_lemma_alias.id)).label('lemma_count')
+        )
+        .select_from(lemma_alias)
+        .join(
+            user_lemma_alias,
+            user_lemma_alias.lemma_id == lemma_alias.id
+        )
+        .where(
+            lemma_alias.term.isnot(None),
+            lemma_alias.term != ""
+        )
+        .group_by(user_lemma_alias.user_id, lemma_alias.language_code)
+    )
+    
+    stats_results = session.exec(stats_query).all()
+    
+    # Get all lemma terms for all users in a single query
+    words_query = (
+        select(
+            user_lemma_alias.user_id,
+            lemma_alias.language_code,
+            lemma_alias.term
+        )
+        .select_from(lemma_alias)
+        .join(
+            user_lemma_alias,
+            user_lemma_alias.lemma_id == lemma_alias.id
+        )
+        .where(
+            lemma_alias.term.isnot(None),
+            lemma_alias.term != ""
+        )
+    )
+    
+    words_results = session.exec(words_query).all()
+    
+    return list(stats_results), list(words_results)
+
+
+def process_user_stats(
+    users: List[User],
+    stats_results: List,
+    words_results: List
+) -> List[UserWithStatsResponse]:
+    """
+    Process user statistics and build UserWithStatsResponse objects.
+    
+    Args:
+        users: List of User objects
+        stats_results: List of (user_id, language_code, lemma_count) tuples
+        words_results: List of (user_id, language_code, term) tuples
+    
+    Returns:
+        List of UserWithStatsResponse objects
+    """
+    from app.schemas.auth import UserResponse
+    
+    # Process words: split terms and count distinct words per user and language
+    words_by_user_language: dict[tuple[int, str], set] = defaultdict(set)
+    
+    for row in words_results:
+        user_id = row.user_id
+        lang_code = row.language_code
+        term = row.term
+        
+        # Split term by spaces and apostrophes
+        words = re.split(r"[\s']+", term)
+        
+        # Add non-empty words (lowercased) to the set for this user/language
+        for word in words:
+            word_trimmed = word.strip().lower()
+            if word_trimmed:
+                words_by_user_language[(user_id, lang_code)].add(word_trimmed)
+    
+    # Group stats by user
+    stats_by_user: dict[int, list] = defaultdict(list)
+    for row in stats_results:
+        stats_by_user[row.user_id].append(row)
+    
+    # Build responses for all users
+    users_with_stats = []
+    
+    for user in users:
+        stats_results_for_user = stats_by_user.get(user.id, [])
+        
+        # Build language stats
+        language_stats = []
+        total_words = 0
+        top_language: Optional[str] = None
+        top_language_words = 0
+        top_language_lemmas = 0
+        
+        for row in stats_results_for_user:
+            lang_code = row.language_code
+            lemma_count = row.lemma_count or 0
+            words_count = len(words_by_user_language.get((user.id, lang_code), set()))
+            total_words += words_count
+            
+            language_stats.append(
+                UserLanguageStat(
+                    language_code=lang_code,
+                    lemma_count=lemma_count,
+                    unique_words_count=words_count
+                )
+            )
+            
+            # Track top language (language with most words)
+            if words_count > top_language_words:
+                top_language = lang_code
+                top_language_words = words_count
+                top_language_lemmas = lemma_count
+        
+        # Create user response
+        user_response = UserResponse(
+            id=user.id,
+            username=user.username,
+            email=user.email,
+            lang_native=user.lang_native,
+            lang_learning=user.lang_learning,
+            created_at=user.created_at.isoformat(),
+            full_name=user.full_name,
+            image_url=user.image_url,
+            leitner_max_bins=user.leitner_max_bins,
+            leitner_algorithm=user.leitner_algorithm,
+            leitner_interval_factor=user.leitner_interval_factor,
+            leitner_interval_start=user.leitner_interval_start,
+            daily_goal=user.daily_goal,
+        )
+        
+        users_with_stats.append(
+            UserWithStatsResponse(
+                user=user_response,
+                top_language=top_language,
+                top_language_lemma_count=top_language_lemmas,
+                top_language_words_count=top_language_words,
+                total_words_learned=total_words,
+                language_stats=language_stats
+            )
+        )
+    
+    # Sort by total words learned (descending)
+    users_with_stats.sort(key=lambda x: x.total_words_learned, reverse=True)
+    
+    return users_with_stats
+
+
+def get_cards_made_leaderboard_data(
+    session: Session,
+    time_frame_start: Optional[datetime],
+    language_filter: Optional[List[str]]
+) -> List[Tuple[int, int]]:
+    """
+    Get leaderboard data for cards made (concepts created).
+    
+    Args:
+        session: Database session
+        time_frame_start: Optional start datetime for time frame filter
+        language_filter: Optional list of language codes to filter by
+    
+    Returns:
+        List of (user_id, count) tuples
+    """
+    # Build query to count concepts per user
+    # If language filter is provided, we need to join with Lemma to filter by language
+    if language_filter:
+        lemma_alias = aliased(Lemma)
+        query = (
+            select(
+                Concept.user_id,
+                func.count(func.distinct(Concept.id)).label('count')
+            )
+            .join(lemma_alias, Concept.id == lemma_alias.concept_id)  # type: ignore[attr-defined]
+            .where(
+                Concept.user_id.isnot(None),  # type: ignore[attr-defined]
+                lemma_alias.language_code.in_(language_filter)  # type: ignore[attr-defined]
+            )
+            .group_by(Concept.user_id)
+        )
+    else:
+        query = (
+            select(
+                Concept.user_id,
+                func.count(Concept.id).label('count')
+            )
+            .where(Concept.user_id.isnot(None))  # type: ignore[attr-defined]
+            .group_by(Concept.user_id)
+        )
+    
+    # Apply time frame filter if not all_time
+    if time_frame_start is not None:
+        query = query.where(Concept.created_at >= time_frame_start)  # type: ignore[attr-defined]
+    
+    # Execute query to get counts
+    results = session.exec(query).all()
+    
+    # Return as list of tuples
+    return [(row.user_id, row.count) for row in results]
+
+
+def get_words_learned_leaderboard_data(
+    session: Session,
+    time_frame_start: Optional[datetime],
+    language_filter: Optional[List[str]]
+) -> List[Tuple[int, str, str]]:
+    """
+    Get leaderboard data for words learned.
+    
+    Args:
+        session: Database session
+        time_frame_start: Optional start datetime for time frame filter
+        language_filter: Optional list of language codes to filter by
+    
+    Returns:
+        List of (user_id, language_code, term) tuples
+    """
+    # Get all UserLemma entries with their lemma terms, filtered by time frame and language
+    lemma_alias = aliased(Lemma)
+    user_lemma_alias = aliased(UserLemma)
+    
+    words_query = (
+        select(
+            user_lemma_alias.user_id,
+            lemma_alias.language_code,
+            lemma_alias.term
+        )
+        .select_from(user_lemma_alias)
+        .join(lemma_alias, user_lemma_alias.lemma_id == lemma_alias.id)  # type: ignore[attr-defined]
+        .where(
+            lemma_alias.term.isnot(None),
+            lemma_alias.term != ""
+        )
+    )
+    
+    # Apply language filter if provided
+    if language_filter:
+        words_query = words_query.where(lemma_alias.language_code.in_(language_filter))  # type: ignore[attr-defined]
+    
+    # Apply time frame filter if not all_time
+    if time_frame_start is not None:
+        words_query = words_query.where(user_lemma_alias.created_time >= time_frame_start)  # type: ignore[attr-defined]
+    
+    words_results = session.exec(words_query).all()
+    
+    return [(row.user_id, row.language_code, row.term) for row in words_results]
+
+
+def process_words_learned_data(
+    words_data: List[Tuple[int, str, str]]
+) -> Dict[int, int]:
+    """
+    Process words learned data and count unique words per user.
+    
+    Args:
+        words_data: List of (user_id, language_code, term) tuples
+    
+    Returns:
+        Dict mapping user_id to count of unique words
+    """
+    # Process words: split terms and count distinct words per user
+    words_by_user: dict[int, set] = defaultdict(set)
+    
+    for user_id, lang_code, term in words_data:
+        # Split term by spaces and apostrophes
+        words = re.split(r"[\s']+", term)
+        
+        # Add non-empty words (lowercased) to the set for this user
+        for word in words:
+            word_trimmed = word.strip().lower()
+            if word_trimmed:
+                words_by_user[user_id].add(word_trimmed)
+    
+    # Count unique words per user
+    return {
+        user_id: len(words_set)
+        for user_id, words_set in words_by_user.items()
     }
 

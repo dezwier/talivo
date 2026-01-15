@@ -137,8 +137,8 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
     }
 
     // Start all API calls in parallel for faster loading
-    final conceptFuture = DictionaryService.getConceptDataOnly(widget.conceptId);
-    final lemmasFuture = DictionaryService.getLemmasOnly(
+    final conceptFuture = DictionaryService.instance.getConceptDataOnly(widget.conceptId);
+    final lemmasFuture = DictionaryService.instance.getLemmasOnly(
       widget.conceptId,
       visibleLanguageCodes,
       userId: _userId,
@@ -164,7 +164,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
         
         // Fetch all topics in parallel
         final topicFutures = topicIds.map((topicId) => 
-          DictionaryService.getTopicDataOnly(topicId)
+          DictionaryService.instance.getTopicDataOnly(topicId)
         ).toList();
         
         Future.wait(topicFutures).then((topicResults) {

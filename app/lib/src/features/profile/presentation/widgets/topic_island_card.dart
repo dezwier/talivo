@@ -107,7 +107,7 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
       // Use topic creator's user ID to get the correct count for each topic
       final futures = userTopics.map((topic) async {
         try {
-          final result = await DictionaryService.getDictionary(
+          final result = await DictionaryService.instance.getDictionary(
             userId: topic.createdByUserId, // Use topic creator's ID to see their concepts
             page: 1,
             pageSize: 1, // We only need the total count

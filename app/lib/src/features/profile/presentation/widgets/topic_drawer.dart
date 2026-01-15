@@ -126,7 +126,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
           ? _currentTopic!.createdByUserId  // Public topics: show topic creator's concepts + public ones
           : widget.currentUser.id;  // Private topics: show only user's concepts
       
-      final result = await DictionaryService.getDictionary(
+      final result = await DictionaryService.instance.getDictionary(
         userId: userId,
         page: loadMore ? _currentPage + 1 : 1,
         pageSize: _pageSize,
@@ -265,7 +265,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
     if (confirmed == true && mounted) {
       try {
         // Delete the item by calling the API
-        await DictionaryService.deleteConcept(
+        await DictionaryService.instance.deleteConcept(
           conceptId: item.conceptId,
         );
 

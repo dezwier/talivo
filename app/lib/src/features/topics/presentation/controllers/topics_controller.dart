@@ -153,7 +153,7 @@ class TopicsController extends ChangeNotifier {
 
       final futures = topicsToLoad.map((topic) async {
         try {
-          final result = await DictionaryService.getDictionary(
+          final result = await DictionaryService.instance.getDictionary(
             userId: topic.createdByUserId,
             page: 1,
             pageSize: 1,

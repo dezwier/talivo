@@ -98,7 +98,7 @@ class EditConceptController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await DictionaryService.updateConcept(
+      await DictionaryService.instance.updateConcept(
         conceptId: item.conceptId,
         term: termController.text.trim(),
         description: descriptionController.text.trim().isEmpty 

@@ -10,7 +10,6 @@ from datetime import datetime, timezone
 
 from app.core.database import get_session
 from app.core.config import settings
-from app.models.models import Concept
 from app.schemas.concept import GenerateImageRequest, GenerateImagePreviewRequest
 from app.services.image_service import (
     generate_concept_image_logic,
@@ -20,6 +19,7 @@ from app.services.image_service import (
     build_image_prompt,
     generate_image_with_gemini,
 )
+from app.services.concept_service import get_concept_by_id
 
 logger = logging.getLogger(__name__)
 
@@ -113,7 +113,7 @@ async def upload_concept_image(
         # If concept_id is provided, use it; otherwise use the original filename
         if concept_id:
             # Verify concept exists
-            concept = session.get(Concept, concept_id)
+            concept = get_concept_by_id(session, concept_id)
             if not concept:
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
@@ -192,7 +192,7 @@ async def upload_concept_image_with_id(
         The uploaded image file
     """
     # Verify concept exists
-    concept = session.get(Concept, concept_id)
+    concept = get_concept_by_id(session, concept_id)
     if not concept:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -320,7 +320,7 @@ async def delete_concept_images(
         Dict with success status and message
     """
     # Verify concept exists
-    concept = session.get(Concept, concept_id)
+    concept = get_concept_by_id(session, concept_id)
     if not concept:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
