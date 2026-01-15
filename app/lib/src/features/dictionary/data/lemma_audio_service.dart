@@ -30,8 +30,10 @@ class LemmaAudioService {
         body['language_code'] = languageCode;
       }
 
+      // The endpoint returns a FileResponse (binary), not JSON
+      // ApiClient now returns null for non-JSON responses, which is expected for binary files
       await ApiClient().post('/lemma-audio/generate', body: body);
-      
+      // Response will be null for binary FileResponse, which indicates success
       // The endpoint returns a FileResponse, but we need to extract the audio_url
       // from the lemma. We'll need to fetch the lemma again to get the updated audio_url
       // For now, we'll construct the expected URL based on the lemma_id
