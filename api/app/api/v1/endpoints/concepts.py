@@ -32,8 +32,6 @@ from app.services.concept_service import (
     get_total_concept_count as get_total_concept_count_service,
     get_concept_count_with_lemmas_for_languages,
     get_concepts_with_missing_languages_data,
-)
-from app.api.v1.endpoints.concept_endpoint_helpers import (
     create_concept_response,
 )
 from typing import List, Optional

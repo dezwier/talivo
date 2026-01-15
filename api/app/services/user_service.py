@@ -11,13 +11,39 @@ from collections import defaultdict
 from datetime import datetime, timezone, timedelta
 
 from app.models.models import User, UserLemma, Exercise, Lesson, Lemma, Concept
-from app.api.v1.endpoints.user_endpoint_helpers import (
-    get_time_frame_start,
+from app.schemas.leaderboard import (
     UserLanguageStat,
     UserWithStatsResponse,
+    TimeFrame,
 )
 
 logger = logging.getLogger(__name__)
+
+
+def get_time_frame_start(time_frame: TimeFrame) -> Optional[datetime]:
+    """Get the start datetime for a given time frame.
+    
+    Args:
+        time_frame: TimeFrame enum value
+        
+    Returns:
+        Start datetime for the time frame, or None for ALL_TIME
+    """
+    now = datetime.now(timezone.utc)
+    
+    if time_frame == TimeFrame.ALL_TIME:
+        return None
+    elif time_frame == TimeFrame.WEEK:
+        # Get Monday 00:00:00 of current week
+        days_since_monday = now.weekday()  # Monday is 0
+        monday = now.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=days_since_monday)
+        return monday
+    elif time_frame == TimeFrame.MONTH:
+        # Get 1st day of current month 00:00:00
+        first_day = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        return first_day
+    else:
+        return None
 
 
 def delete_user_data(

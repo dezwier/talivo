@@ -11,6 +11,7 @@ from app.models.models import Concept, Lemma, UserLemma, Topic
 from app.models.concept_topic import ConceptTopic
 from app.services.image_service import delete_concept_image_file
 from app.schemas.utils import normalize_part_of_speech
+from app.schemas.concept import ConceptResponse
 
 logger = logging.getLogger(__name__)
 
@@ -434,4 +435,41 @@ def get_concepts_with_missing_languages_data(
         concept_lemmas_map[lemma.concept_id][lemma.language_code.lower()] = lemma
     
     return all_concepts, concept_lemmas_map
+
+
+def populate_concept_topic_ids(concept: Concept, session: Session) -> List[int]:
+    """Helper function to get topic_ids for a concept from ConceptTopic table.
+    
+    Args:
+        concept: The concept object
+        session: Database session
+        
+    Returns:
+        List of topic IDs associated with the concept
+    """
+    concept_topics = session.exec(
+        select(ConceptTopic).where(ConceptTopic.concept_id == concept.id)
+    ).all()
+    return [ct.topic_id for ct in concept_topics]
+
+
+def create_concept_response(concept: Concept, session: Session, topic_ids: Optional[List[int]] = None) -> ConceptResponse:
+    """Create ConceptResponse with populated topic_ids.
+    
+    Args:
+        concept: The concept object
+        session: Database session (only used if topic_ids not provided)
+        topic_ids: Optional list of topic IDs to use directly (avoids database query)
+        
+    Returns:
+        ConceptResponse with topic_ids populated
+    """
+    # Use provided topic_ids if available, otherwise query from database
+    if topic_ids is None:
+        topic_ids = populate_concept_topic_ids(concept, session)
+    concept_dict = ConceptResponse.model_validate(concept).model_dump()
+    concept_dict['topic_ids'] = topic_ids
+    # Note: topics list is not included in ConceptResponse, only topic_ids
+    # The frontend will need to fetch topic details separately if needed
+    return ConceptResponse(**concept_dict)
 
