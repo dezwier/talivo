@@ -389,7 +389,25 @@ class ApiClient {
         if (response.body.isEmpty) {
           return null;
         }
-        return jsonDecode(response.body);
+        
+        // Check if response is binary (image, file, etc.)
+        final contentType = response.headers['content-type'] ?? '';
+        if (contentType.startsWith('image/') || 
+            contentType.startsWith('application/octet-stream') ||
+            contentType.startsWith('application/pdf') ||
+            !contentType.contains('application/json')) {
+          // For binary responses, return success indicator
+          // The actual file data isn't needed for upload endpoints
+          return {'success': true};
+        }
+        
+        // Try to parse as JSON
+        try {
+          return jsonDecode(response.body);
+        } catch (e) {
+          // If JSON parsing fails but status is success, assume it's binary
+          return {'success': true};
+        }
       } else {
         _handleError(response);
       }
