@@ -134,16 +134,39 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
 
         if (!mounted) return;
 
+        // Update the item with the new image URL
+        // The image URL follows the pattern: /assets/{concept_id}.jpg
+        final updatedItem = PairedDictionaryItem(
+          conceptId: widget.item.conceptId,
+          userId: widget.item.userId,
+          cards: widget.item.cards,
+          sourceCard: widget.item.sourceCard,
+          targetCard: widget.item.targetCard,
+          imagePath1: widget.item.imagePath1,
+          imageUrl: '/assets/${widget.item.conceptId}.jpg',
+          partOfSpeech: widget.item.partOfSpeech,
+          conceptTerm: widget.item.conceptTerm,
+          conceptDescription: widget.item.conceptDescription,
+          conceptLevel: widget.item.conceptLevel,
+          topicName: widget.item.topicName,
+          topicId: widget.item.topicId,
+          topicDescription: widget.item.topicDescription,
+          topicIcon: widget.item.topicIcon,
+          topics: widget.item.topics,
+        );
+        
+        // Notify parent that item was updated
+        widget.onItemUpdated?.call(updatedItem);
+
         // Force image reload by updating the key and cache-bust timestamp
         if (mounted) {
           setState(() {
             _imageReloadKey++;
             _cacheBustTimestamp = DateTime.now().millisecondsSinceEpoch.toString();
             _showButtons = false;
+            _previousImageUrl = updatedItem.imageUrl;
           });
         }
-        // Don't trigger full drawer reload - just update the image URL locally
-        // The image will reload automatically due to the key change and cache-busting
         
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -207,16 +230,39 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
       if (!mounted) return;
 
       if (uploadResult['success'] == true) {
+        // Update the item with the new image URL
+        // The image URL follows the pattern: /assets/{concept_id}.jpg
+        final updatedItem = PairedDictionaryItem(
+          conceptId: widget.item.conceptId,
+          userId: widget.item.userId,
+          cards: widget.item.cards,
+          sourceCard: widget.item.sourceCard,
+          targetCard: widget.item.targetCard,
+          imagePath1: widget.item.imagePath1,
+          imageUrl: '/assets/${widget.item.conceptId}.jpg',
+          partOfSpeech: widget.item.partOfSpeech,
+          conceptTerm: widget.item.conceptTerm,
+          conceptDescription: widget.item.conceptDescription,
+          conceptLevel: widget.item.conceptLevel,
+          topicName: widget.item.topicName,
+          topicId: widget.item.topicId,
+          topicDescription: widget.item.topicDescription,
+          topicIcon: widget.item.topicIcon,
+          topics: widget.item.topics,
+        );
+        
+        // Notify parent that item was updated
+        widget.onItemUpdated?.call(updatedItem);
+        
         // Force image reload by updating the key and cache-bust timestamp
         if (mounted) {
           setState(() {
             _imageReloadKey++;
             _cacheBustTimestamp = DateTime.now().millisecondsSinceEpoch.toString();
             _showButtons = false;
+            _previousImageUrl = updatedItem.imageUrl;
           });
         }
-        // Don't trigger full drawer reload - just update the image URL locally
-        // The image will reload automatically due to the key change and cache-busting
         
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -279,16 +325,39 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
       if (!mounted) return;
 
       if (uploadResult['success'] == true) {
+        // Update the item with the new image URL
+        // The image URL follows the pattern: /assets/{concept_id}.jpg
+        final updatedItem = PairedDictionaryItem(
+          conceptId: widget.item.conceptId,
+          userId: widget.item.userId,
+          cards: widget.item.cards,
+          sourceCard: widget.item.sourceCard,
+          targetCard: widget.item.targetCard,
+          imagePath1: widget.item.imagePath1,
+          imageUrl: '/assets/${widget.item.conceptId}.jpg',
+          partOfSpeech: widget.item.partOfSpeech,
+          conceptTerm: widget.item.conceptTerm,
+          conceptDescription: widget.item.conceptDescription,
+          conceptLevel: widget.item.conceptLevel,
+          topicName: widget.item.topicName,
+          topicId: widget.item.topicId,
+          topicDescription: widget.item.topicDescription,
+          topicIcon: widget.item.topicIcon,
+          topics: widget.item.topics,
+        );
+        
+        // Notify parent that item was updated
+        widget.onItemUpdated?.call(updatedItem);
+        
         // Force image reload by updating the key and cache-bust timestamp
         if (mounted) {
           setState(() {
             _imageReloadKey++;
             _cacheBustTimestamp = DateTime.now().millisecondsSinceEpoch.toString();
             _showButtons = false;
+            _previousImageUrl = updatedItem.imageUrl;
           });
         }
-        // Don't trigger full drawer reload - just update the image URL locally
-        // The image will reload automatically due to the key change and cache-busting
         
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
