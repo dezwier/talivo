@@ -9,6 +9,7 @@ from sqlmodel import Session, select
 from sqlalchemy import func, or_
 from app.core.database import get_session
 from app.models.models import Concept, Lemma
+from app.models.user_lemma import UserLemma
 from app.schemas.concept import DictionaryResponse
 from app.schemas.filter import DictionaryFilterRequest
 from app.services.dictionary_service import (
@@ -142,12 +143,29 @@ async def get_dictionary(
             concept_lemmas_map[lemma.concept_id] = {}
         concept_lemmas_map[lemma.concept_id][lemma.language_code] = lemma
     
+    # Load UserLemma data if user_id is provided
+    user_lemma_map = {}
+    user_id = request.filter_config.user_id
+    if user_id is not None:
+        lemma_ids = [lemma.id for lemma in lemmas]
+        if lemma_ids:
+            user_lemmas = session.exec(
+                select(UserLemma)
+                .where(
+                    UserLemma.user_id == user_id,
+                    UserLemma.lemma_id.in_(lemma_ids)
+                )
+            ).all()
+            # Create map of lemma_id -> UserLemma
+            user_lemma_map = {ul.lemma_id: ul for ul in user_lemmas}
+    
     # Build response items
     paired_items = build_paired_dictionary_items(
         concepts,
         concept_lemmas_map,
         visible_language_codes,
-        session
+        session,
+        user_lemma_map
     )
 
     # Calculate pagination metadata
