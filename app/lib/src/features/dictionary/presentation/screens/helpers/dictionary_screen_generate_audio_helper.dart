@@ -84,10 +84,11 @@ class DictionaryScreenGenerateAudioHelper {
           isComplete: controller.getEffectiveIsComplete(),
         );
         
-        print('🔊 [Generate Audio] Page $currentPage result - success: ${result['success']}, items: ${(result['items'] as List?)?.length ?? 0}');
+        // DictionaryService.getDictionary() returns items directly, not wrapped in success
+        final List<dynamic>? itemsData = result['items'] as List<dynamic>?;
+        print('🔊 [Generate Audio] Page $currentPage result - items: ${itemsData?.length ?? 0}');
         
-        if (result['success'] == true) {
-          final List<dynamic> itemsData = result['items'] as List<dynamic>;
+        if (itemsData != null) {
           print('🔊 [Generate Audio] Page $currentPage has ${itemsData.length} items');
           
           // Convert to PairedDictionaryItem
@@ -104,7 +105,7 @@ class DictionaryScreenGenerateAudioHelper {
           print('🔊 [Generate Audio] Has more pages: $hasMorePages');
         } else {
           // Error occurred, break the loop
-          final errorMsg = result['message'] as String? ?? 'Failed to load concepts for audio generation';
+          final errorMsg = 'Failed to load concepts for audio generation';
           print('🔴 [Generate Audio] Error on page $currentPage: $errorMsg');
           setState();
           setIsLoadingConcepts(false);

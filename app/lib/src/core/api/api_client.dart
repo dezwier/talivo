@@ -170,7 +170,15 @@ class ApiClient {
         if (response.body.isEmpty) {
           return null;
         }
-        return jsonDecode(response.body);
+        // Check Content-Type header - only parse as JSON if it's application/json
+        final contentType = response.headers['content-type']?.toLowerCase() ?? '';
+        if (contentType.contains('application/json')) {
+          return jsonDecode(response.body);
+        } else {
+          // For non-JSON responses (like binary files), return null
+          // The caller should handle binary responses differently
+          return null;
+        }
       } else {
         _handleError(response);
       }
