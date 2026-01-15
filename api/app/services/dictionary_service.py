@@ -7,7 +7,8 @@ from sqlalchemy.orm import aliased
 from typing import Optional, List
 from app.models.models import Concept, Lemma, Topic
 from app.models.concept_topic import ConceptTopic
-from app.schemas.lemma import LemmaResponse
+from app.models.user_lemma import UserLemma
+from app.schemas.lemma import LemmaResponse, LemmaWithUserDataResponse
 from app.schemas.concept import PairedDictionaryItem
 from app.utils.text_utils import ensure_capitalized
 from app.services.filter_service import (
@@ -138,32 +139,55 @@ def apply_sorting(query, sort_by: str, visible_language_codes: Optional[List[str
 # Response Building Helpers
 # ============================================================================
 
-def build_lemma_response(lemma: Lemma) -> LemmaResponse:
-    """Build a LemmaResponse from a Lemma model."""
-    return LemmaResponse(
-        id=lemma.id,
-        concept_id=lemma.concept_id,
-        language_code=lemma.language_code,
-        translation=ensure_capitalized(lemma.term),
-        description=lemma.description,
-        ipa=lemma.ipa,
-        audio_path=lemma.audio_url,
-        gender=lemma.gender,
-        article=lemma.article,
-        plural_form=lemma.plural_form,
-        verb_type=lemma.verb_type,
-        auxiliary_verb=lemma.auxiliary_verb,
-        formality_register=lemma.formality_register,
-        notes=lemma.notes
-    )
+def build_lemma_response(lemma: Lemma, user_lemma: Optional[UserLemma] = None) -> LemmaResponse | LemmaWithUserDataResponse:
+    """Build a LemmaResponse or LemmaWithUserDataResponse from a Lemma model.
+    
+    If user_lemma is provided, returns LemmaWithUserDataResponse with user data.
+    Otherwise, returns LemmaResponse without user data.
+    """
+    base_data = {
+        "id": lemma.id,
+        "concept_id": lemma.concept_id,
+        "language_code": lemma.language_code,
+        "translation": ensure_capitalized(lemma.term),
+        "description": lemma.description,
+        "ipa": lemma.ipa,
+        "audio_path": lemma.audio_url,
+        "gender": lemma.gender,
+        "article": lemma.article,
+        "plural_form": lemma.plural_form,
+        "verb_type": lemma.verb_type,
+        "auxiliary_verb": lemma.auxiliary_verb,
+        "formality_register": lemma.formality_register,
+        "notes": lemma.notes
+    }
+    
+    if user_lemma is not None:
+        return LemmaWithUserDataResponse(
+            **base_data,
+            user_lemma_id=user_lemma.id,
+            leitner_bin=user_lemma.leitner_bin,
+            last_review_time=user_lemma.last_review_time,
+            next_review_at=user_lemma.next_review_at
+        )
+    else:
+        return LemmaResponse(**base_data)
 
 
 def build_visible_lemmas_list(
     concept_id: int,
     concept_lemmas_map: dict,
-    visible_language_codes: Optional[List[str]]
-) -> List[LemmaResponse]:
-    """Build list of lemmas for visible languages only (in order)."""
+    visible_language_codes: Optional[List[str]],
+    user_lemma_map: Optional[dict] = None
+) -> List[LemmaResponse | LemmaWithUserDataResponse]:
+    """Build list of lemmas for visible languages only (in order).
+    
+    Args:
+        concept_id: The concept ID
+        concept_lemmas_map: Map of concept_id -> {language_code -> Lemma}
+        visible_language_codes: List of visible language codes
+        user_lemma_map: Optional map of lemma_id -> UserLemma for the current user
+    """
     lang_lemmas = concept_lemmas_map.get(concept_id, {})
     visible_lemmas_list = []
     
@@ -171,11 +195,13 @@ def build_visible_lemmas_list(
         for lang_code in visible_language_codes:
             lemma = lang_lemmas.get(lang_code)
             if lemma and lemma.term and lemma.term.strip():
-                visible_lemmas_list.append(build_lemma_response(lemma))
+                user_lemma = user_lemma_map.get(lemma.id) if user_lemma_map else None
+                visible_lemmas_list.append(build_lemma_response(lemma, user_lemma))
     else:
         for lemma in lang_lemmas.values():
             if lemma.term and lemma.term.strip():
-                visible_lemmas_list.append(build_lemma_response(lemma))
+                user_lemma = user_lemma_map.get(lemma.id) if user_lemma_map else None
+                visible_lemmas_list.append(build_lemma_response(lemma, user_lemma))
     
     return visible_lemmas_list
 
@@ -235,15 +261,25 @@ def build_paired_dictionary_items(
     concepts: List[Concept],
     concept_lemmas_map: dict,
     visible_language_codes: Optional[List[str]],
-    session
+    session,
+    user_lemma_map: Optional[dict] = None
 ) -> List[PairedDictionaryItem]:
-    """Build list of PairedDictionaryItem from concepts and lemmas."""
+    """Build list of PairedDictionaryItem from concepts and lemmas.
+    
+    Args:
+        concepts: List of Concept objects
+        concept_lemmas_map: Map of concept_id -> {language_code -> Lemma}
+        visible_language_codes: List of visible language codes
+        session: Database session
+        user_lemma_map: Optional map of lemma_id -> UserLemma for the current user
+    """
     paired_items = []
     for concept in concepts:
         visible_lemmas_list = build_visible_lemmas_list(
             concept.id,
             concept_lemmas_map,
-            visible_language_codes
+            visible_language_codes,
+            user_lemma_map
         )
         
         source_lemma_response = visible_lemmas_list[0] if len(visible_lemmas_list) > 0 else None
