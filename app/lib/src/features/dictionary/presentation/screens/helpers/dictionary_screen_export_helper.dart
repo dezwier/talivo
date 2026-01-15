@@ -68,7 +68,7 @@ class DictionaryScreenExportHelper {
       
       while (hasMorePages) {
         print('🔵 [Export] Fetching page $currentPage...');
-        final result = await DictionaryService.getDictionary(
+        final result = await DictionaryService.instance.getDictionary(
           userId: controller.currentUser?.id,
           page: currentPage,
           pageSize: 100, // Maximum allowed page size

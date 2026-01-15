@@ -3,7 +3,7 @@ Concept service for business logic related to concept operations.
 """
 import logging
 from sqlmodel import Session, select
-from typing import Optional, List
+from typing import Optional, List, Tuple
 from datetime import datetime, timezone
 from sqlalchemy.exc import IntegrityError
 
@@ -252,4 +252,186 @@ def update_concept_logic(
             ) from e
     
     return concept
+
+
+def get_concepts_paginated(
+    session: Session,
+    skip: int = 0,
+    limit: int = 100
+) -> List[Concept]:
+    """
+    Get all concepts with pagination.
+    
+    Args:
+        session: Database session
+        skip: Number of concepts to skip
+        limit: Maximum number of concepts to return
+    
+    Returns:
+        List of concepts ordered by created_at descending
+    """
+    return session.exec(
+        select(Concept).offset(skip).limit(limit).order_by(Concept.created_at.desc())  # type: ignore[attr-defined]
+    ).all()
+
+
+def get_concept_by_id(
+    session: Session,
+    concept_id: int
+) -> Optional[Concept]:
+    """
+    Get a concept by ID.
+    
+    Args:
+        session: Database session
+        concept_id: The concept ID
+    
+    Returns:
+        The concept if found, None otherwise
+    """
+    return session.get(Concept, concept_id)
+
+
+def get_concepts_by_term(
+    session: Session,
+    term: str
+) -> List[Concept]:
+    """
+    Get all concepts that match the given term (case-insensitive partial matching).
+    
+    Args:
+        session: Database session
+        term: The term to search for
+    
+    Returns:
+        List of concepts matching the term, ordered by created_at descending
+    """
+    search_term = term.strip()
+    return session.exec(
+        select(Concept).where(
+            Concept.term.isnot(None),  # type: ignore[attr-defined]
+            Concept.term.ilike(f"%{search_term}%")  # type: ignore[attr-defined]
+        ).order_by(Concept.created_at.desc())  # type: ignore[attr-defined]
+    ).all()
+
+
+def get_total_concept_count(
+    session: Session,
+    user_id: Optional[int] = None
+) -> int:
+    """
+    Get the total count of concepts visible to the user.
+    - If user_id is provided: counts public concepts (user_id IS NULL) AND user's concepts
+    - If user_id is None: counts only public concepts (user_id IS NULL)
+    
+    Args:
+        session: Database session
+        user_id: Optional user ID
+    
+    Returns:
+        Total count of concepts visible to the user
+    """
+    from sqlalchemy import func, or_
+    query = select(func.count(Concept.id))
+    
+    if user_id is not None:
+        # Count public concepts (user_id IS NULL) OR concepts belonging to this user
+        query = query.where(
+            or_(
+                Concept.user_id.is_(None),
+                Concept.user_id == user_id
+            )
+        )
+    else:
+        # When logged out, count only public concepts (user_id IS NULL)
+        query = query.where(Concept.user_id.is_(None))
+    
+    return session.exec(query).one()
+
+
+def get_concept_count_with_lemmas_for_languages(
+    session: Session,
+    language_codes: List[str]
+) -> int:
+    """
+    Get the count of concepts that have lemmas with terms for all of the given languages.
+    
+    Args:
+        session: Database session
+        language_codes: List of language codes (e.g., ["en", "fr", "es"])
+    
+    Returns:
+        Count of concepts that have lemmas with terms for all specified languages
+    """
+    # Get all lemmas with terms, filtered by the specified languages
+    all_lemmas = session.exec(
+        select(Lemma).where(
+            Lemma.language_code.in_(language_codes),
+            Lemma.term.isnot(None),
+            Lemma.term != ""
+        )
+    ).all()
+    
+    # Group lemmas by concept_id and language_code
+    concept_lemmas_map = {}
+    for lemma in all_lemmas:
+        if lemma.concept_id not in concept_lemmas_map:
+            concept_lemmas_map[lemma.concept_id] = {}
+        concept_lemmas_map[lemma.concept_id][lemma.language_code] = lemma
+    
+    # Count concepts that have lemmas for all specified languages
+    count = 0
+    for concept_id, lang_lemmas in concept_lemmas_map.items():
+        # Check if this concept has lemmas for all specified languages
+        has_all_lemmas = True
+        for lang_code in language_codes:
+            if lang_code not in lang_lemmas:
+                has_all_lemmas = False
+                break
+            lemma = lang_lemmas[lang_code]
+            if not lemma.term or not lemma.term.strip():
+                has_all_lemmas = False
+                break
+        if has_all_lemmas:
+            count += 1
+    
+    return count
+
+
+def get_concepts_with_missing_languages_data(
+    session: Session,
+    concept_query,
+    language_codes: List[str]
+) -> Tuple[List[Concept], dict]:
+    """
+    Get concepts and their lemmas for missing languages analysis.
+    
+    Args:
+        session: Database session
+        concept_query: Pre-built query for concepts (with filters applied)
+        language_codes: List of language codes to check
+    
+    Returns:
+        Tuple of (list of concepts, dict mapping concept_id to dict of language_code to lemma)
+    """
+    from sqlalchemy import func
+    
+    # Get all concepts with filters applied (no pagination)
+    all_concepts = session.exec(
+        concept_query.order_by(func.lower(Concept.term).asc())
+    ).all()
+    
+    # Get all lemmas for the specified languages
+    lemmas = session.exec(
+        select(Lemma).where(Lemma.language_code.in_(language_codes))
+    ).all()
+    
+    # Group lemmas by concept_id and language_code, storing the full lemma object
+    concept_lemmas_map = {}
+    for lemma in lemmas:
+        if lemma.concept_id not in concept_lemmas_map:
+            concept_lemmas_map[lemma.concept_id] = {}
+        concept_lemmas_map[lemma.concept_id][lemma.language_code.lower()] = lemma
+    
+    return all_concepts, concept_lemmas_map
 

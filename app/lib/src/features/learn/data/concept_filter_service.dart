@@ -38,7 +38,7 @@ class ConceptFilterService {
       }
       
       while (hasMorePages) {
-        final result = await DictionaryService.getDictionary(
+        final result = await DictionaryService.instance.getDictionary(
           userId: userId,
           page: currentPage,
           pageSize: 100, // Maximum allowed page size

@@ -1,0 +1,144 @@
+import 'package:flutter/material.dart';
+import 'package:archipelago/src/features/learn/domain/exercise.dart';
+import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
+import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
+import 'package:archipelago/src/constants/api_config.dart';
+
+/// Controller for managing lesson flow, exercise tracking, and performance.
+class LearnLessonController extends ChangeNotifier {
+  // Performance tracking
+  List<ExercisePerformance> _exercisePerformances = [];
+  Map<String, DateTime> _exerciseStartTimes = {}; // Map exercise ID to start time
+  
+  // Track DB update future so we can wait for it when user clicks "Done"
+  Future<void>? _dbUpdateFuture;
+  
+  // Getters
+  List<ExercisePerformance> get exercisePerformances => List.unmodifiable(_exercisePerformances);
+  Future<void>? get dbUpdateFuture => _dbUpdateFuture;
+  
+  /// Clear all performance tracking data
+  void clearPerformance() {
+    _exercisePerformances.clear();
+    _exerciseStartTimes.clear();
+    _dbUpdateFuture = null;
+    notifyListeners();
+  }
+  
+  /// Start tracking an exercise
+  void startExerciseTracking(Exercise exercise) {
+    // Only track interactive exercises (not discovery or summary)
+    if (exercise.type == ExerciseType.discovery || exercise.type == ExerciseType.summary) {
+      return;
+    }
+    
+    // Don't track if already started
+    if (_exerciseStartTimes.containsKey(exercise.id)) {
+      return;
+    }
+    
+    _exerciseStartTimes[exercise.id] = DateTime.now();
+  }
+  
+  /// Get the full image URL from a relative path
+  String? _getImageUrl(String? imageUrl) {
+    if (imageUrl == null || imageUrl.isEmpty) {
+      return null;
+    }
+    
+    // Build base URL
+    if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+      return imageUrl;
+    } else {
+      // Otherwise, prepend the API base URL
+      final cleanUrl = imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
+      return '${ApiConfig.baseUrl}/$cleanUrl';
+    }
+  }
+  
+  /// Complete tracking an exercise
+  void completeExerciseTracking(
+    Exercise exercise,
+    ExerciseOutcome outcome, {
+    int? hintCount,
+    String? failureReason,
+  }) {
+    // Only track interactive exercises (not discovery or summary)
+    if (exercise.type == ExerciseType.discovery || exercise.type == ExerciseType.summary) {
+      return;
+    }
+    
+    final startTime = _exerciseStartTimes[exercise.id];
+    // Clear the start time so if the exercise is done again, it gets a fresh start time
+    _exerciseStartTimes.remove(exercise.id);
+    
+    final endTime = DateTime.now();
+    final actualStartTime = startTime ?? endTime;
+    final conceptId = exercise.concept['id'] ?? exercise.concept['concept_id'];
+    
+    // Get concept term/translation from learning_lemma
+    String? conceptTerm;
+    int? learningLemmaId;
+    String? learningAudioPath;
+    String? learningLanguageCode;
+    String? learningTerm;
+    
+    final learningLemma = exercise.concept['learning_lemma'] as Map<String, dynamic>?;
+    if (learningLemma != null) {
+      conceptTerm = learningLemma['translation'] as String?;
+      learningLemmaId = learningLemma['id'] as int?;
+      learningAudioPath = learningLemma['audio_path'] as String?;
+      learningLanguageCode = learningLemma['language_code'] as String?;
+      learningTerm = learningLemma['translation'] as String?;
+    }
+    // Fallback to concept term if translation not available
+    if (conceptTerm == null || conceptTerm.isEmpty) {
+      conceptTerm = exercise.concept['term'] as String?;
+    }
+    
+    // Get concept image URL
+    final imageUrl = exercise.concept['image_url'] as String?;
+    final conceptImageUrl = _getImageUrl(imageUrl);
+    
+    // Always add a new performance entry to track each completion separately
+    // This allows tracking multiple completions of the same exercise
+    final performance = ExercisePerformance(
+      exerciseId: exercise.id,
+      conceptId: conceptId,
+      exerciseType: exercise.type,
+      conceptTerm: conceptTerm,
+      conceptImageUrl: conceptImageUrl,
+      learningLemmaId: learningLemmaId,
+      learningAudioPath: learningAudioPath,
+      learningLanguageCode: learningLanguageCode,
+      learningTerm: learningTerm,
+      startTime: actualStartTime,
+      endTime: endTime,
+      outcome: outcome,
+      hintCount: hintCount ?? 0,
+      failureReason: failureReason,
+    );
+    
+    // Add new performance (don't update existing, track each completion separately)
+    _exercisePerformances.add(performance);
+    
+    notifyListeners();
+  }
+  
+  /// Set the DB update future (used when syncing lesson to backend)
+  void setDbUpdateFuture(Future<void> future) {
+    _dbUpdateFuture = future;
+  }
+  
+  /// Clear the DB update future
+  void clearDbUpdateFuture() {
+    _dbUpdateFuture = null;
+  }
+  
+  /// Wait for DB update to complete if it's in progress
+  Future<void> waitForDbUpdate() async {
+    if (_dbUpdateFuture != null) {
+      await _dbUpdateFuture;
+    }
+  }
+}

@@ -26,7 +26,8 @@ from app.schemas.exercise import (
     CalculateClozeBlanksResponse,
 )
 from app.services.srs_service import recompute_user_lemma_srs
-from app.services.lesson_service import generate_lesson_concepts, complete_lesson_logic
+from app.services.lesson_generation_service import generate_lesson_concepts
+from app.services.lesson_completion_service import complete_lesson_logic
 from app.services.exercise_service import generate_exercises, calculate_cloze_blanks
 
 logger = logging.getLogger(__name__)

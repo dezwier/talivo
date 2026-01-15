@@ -5,105 +5,65 @@ import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
-import 'package:archipelago/src/features/shared/domain/base_filter_state.dart';
+import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_state_controller.dart';
+import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_filter_controller.dart';
+import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_search_controller.dart';
+import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_description_controller.dart';
 
-enum SortOption {
-  alphabetical,
-  timeCreatedRecentFirst,
-  random,
-}
-class DictionaryController extends ChangeNotifier with BaseFilterStateMixin implements FilterState {
+// Re-export SortOption for backward compatibility
+export 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_state_controller.dart' show SortOption;
+
+/// Main dictionary controller that coordinates between focused sub-controllers.
+/// Maintains backward compatibility with existing DictionaryScreen.
+class DictionaryController extends ChangeNotifier implements FilterState {
   final AuthProvider _authProvider;
-  List<PairedDictionaryItem> _pairedItems = [];
-  bool _isLoading = true;
-  bool _isRefreshing = false;
-  bool _isLoadingMore = false;
-  String? _errorMessage;
+  late final DictionaryStateController _stateController;
+  late final DictionaryFilterController _filterController;
+  final DictionarySearchController _searchController;
+  final DictionaryDescriptionController _descriptionController;
+  final DictionaryService _dictionaryService;
+  
   String? _sourceLanguageCode;
   String? _targetLanguageCode;
-  
-  // Pagination state
-  int _currentPage = 1;
-  int _totalItems = 0;
-  bool _hasNextPage = false;
-  static const int _pageSize = 20;
-  
-  // Sort state
-  SortOption _sortOption = SortOption.alphabetical;
-  String? _alphabeticalSortLanguageCode; // Language code to sort by when alphabetical is selected
-  
-  // Description generation state
-  String? _descriptionTaskId;
-  String? _descriptionStatus; // 'running', 'completed', 'cancelled', 'failed', 'cancelling'
-  Map<String, dynamic>? _descriptionProgress;
-  Timer? _descriptionPollingTimer;
-  bool _isGeneratingDescriptions = false;
-  
-  // Search state
-  String _searchQuery = '';
-  Timer? _searchDebounceTimer;
-  
-  // Language filter state - used only for limiting search (does not filter which concepts are shown)
-  List<String> _languageCodes = []; // Languages to limit search to (does not filter which concepts are shown)
-  List<String> _visibleLanguageCodes = []; // Visible languages
-  
-  // Own lemmas filter state
-  bool _ownLemmasFilter = false; // Filter for own user id cards
-  
-  // Lemmas/Phrases filter state
-  bool _includeLemmas = false; // Include lemmas (is_phrase is false)
-  bool _includePhrases = true; // Include phrases (is_phrase is true)
-  
-  // Include with filter state
-  bool _hasImages = true; // Show concepts with images (default: true, means exclude missing images)
-  bool _hasNoImages = true; // Show concepts without images
-  bool _hasAudio = true; // Show concepts with audio (default: true, means exclude missing audio)
-  bool _hasNoAudio = true; // Show concepts without audio
-  bool _isComplete = true; // Show complete concepts (default: true, means exclude incomplete)
-  bool _isIncomplete = true; // Show incomplete concepts
-  
-  // Topic, level, and POS filter state
-  Set<int> _selectedTopicIds = {}; // Selected topic IDs (empty means all topics) - will be set to all topics when loaded
-  Set<int>? _allAvailableTopicIds; // All available topic IDs (used to determine if all are selected)
-  bool _showLemmasWithoutTopic = true; // Show concepts without a topic (topic_id is null) - default: true
-  Set<String> _selectedLevels = {'A1', 'A2', 'B1', 'B2', 'C1', 'C2'}; // Selected CEFR levels (default: all selected)
-  Set<String> _selectedPartOfSpeech = {
-    'Noun', 'Verb', 'Adjective', 'Adverb', 'Pronoun', 'Preposition', 
-    'Conjunction', 'Determiner / Article', 'Interjection', 'Numeral'
-  }; // Selected part of speech values (default: all selected)
-  Set<int> _selectedLeitnerBins = {}; // Will be populated with available bins
-  Set<String> _selectedLearningStatus = {'new', 'due', 'learned'}; // All enabled by default
-  
-  // Concept counts - fetched separately and not affected by search
-  int? _totalConceptCount; // Total count of all concepts (doesn't change during search)
-  
-  // Track previous user ID to detect login
   int? _previousUserId;
   
-  DictionaryController(this._authProvider) {
-    // Initialize previous user ID
+  DictionaryController(this._authProvider) 
+    : _searchController = DictionarySearchController(),
+      _descriptionController = DictionaryDescriptionController(),
+      _dictionaryService = DictionaryService.instance {
+    
+    // Initialize state controller first
+    _stateController = DictionaryStateController();
+    
+    // Then initialize filter controller with the same state controller instance
+    _filterController = DictionaryFilterController(_authProvider, _stateController);
+    
+    // Set up filter controller callback
+    _filterController.onFiltersChanged = () => _loadUserAndDictionary(reset: true, showLoading: false);
+    
+    // Listen to all sub-controllers
+    _stateController.addListener(notifyListeners);
+    _filterController.addListener(notifyListeners);
+    _searchController.addListener(notifyListeners);
+    _descriptionController.addListener(notifyListeners);
+    
+    // Initialize
     _previousUserId = _authProvider.currentUser?.id;
-    // Listen to auth provider changes
     _authProvider.addListener(_onAuthChanged);
+    _updateUserDependentState();
   }
   
   void _onAuthChanged() {
-    // Track previous user ID to detect login
     final previousUserId = _previousUserId;
-    final currentUser = _authProvider.currentUser;
-    final currentUserId = currentUser?.id;
+    final currentUserId = _authProvider.currentUser?.id;
     
-    // Update user-dependent state when auth changes
     _updateUserDependentState();
     
-    // If user just logged in (was null, now not null), reset filters to default
     if (previousUserId == null && currentUserId != null) {
       resetFiltersToDefault();
     }
     
-    // Update previous user ID for next change
     _previousUserId = currentUserId;
-    
     notifyListeners();
   }
   
@@ -112,305 +72,122 @@ class DictionaryController extends ChangeNotifier with BaseFilterStateMixin impl
     if (user != null) {
       _sourceLanguageCode = user.langNative;
       _targetLanguageCode = user.langLearning;
-      
-      // Initialize all bins by default if empty
-      if (_selectedLeitnerBins.isEmpty) {
-        final maxBins = user.leitnerMaxBins;
-        _selectedLeitnerBins = Set<int>.from(List.generate(maxBins, (index) => index + 1));
-      }
     } else {
-      // When logged out, default to English
       _sourceLanguageCode = 'en';
       _targetLanguageCode = null;
     }
   }
   
-  /// Reset all filters to default values (everything on except lemmas)
-  void resetFiltersToDefault() {
-    // Reset lemmas/phrases: lemmas off, phrases on
-    _includeLemmas = false;
-    _includePhrases = true;
-    
-    // Reset include with filters: all on
-    _hasImages = true;
-    _hasNoImages = true;
-    _hasAudio = true;
-    _hasNoAudio = true;
-    _isComplete = true;
-    _isIncomplete = true;
-    
-    // Reset topic filter: all topics (empty set means all)
-    _selectedTopicIds = {};
-    _showLemmasWithoutTopic = true;
-    
-    // Reset level filter: all levels
-    _selectedLevels = {'A1', 'A2', 'B1', 'B2', 'C1', 'C2'};
-    
-    // Reset part of speech filter: all POS
-    _selectedPartOfSpeech = {
-      'Noun', 'Verb', 'Adjective', 'Adverb', 'Pronoun', 'Preposition', 
-      'Conjunction', 'Determiner / Article', 'Interjection', 'Numeral'
-    };
-    
-    // Reset leitner bins: all bins (will be set based on user's maxBins)
-    final user = _authProvider.currentUser;
-    if (user != null) {
-      final maxBins = user.leitnerMaxBins;
-      _selectedLeitnerBins = Set<int>.from(List.generate(maxBins, (index) => index + 1));
-    }
-    
-    // Reset learning status: all statuses
-    _selectedLearningStatus = {'new', 'due', 'learned'};
-    
-    // Update sort option based on lemmas/phrases
-    _updateSortOptionBasedOnLemmasPhrases(skipReload: true);
-    
-    // Notify listeners and reload dictionary
-    notifyListeners();
-    _loadUserAndDictionary(reset: true, showLoading: false);
-  }
-  
   @override
   void dispose() {
     _authProvider.removeListener(_onAuthChanged);
-    _descriptionPollingTimer?.cancel();
-    _searchDebounceTimer?.cancel();
+    _stateController.removeListener(notifyListeners);
+    _filterController.removeListener(notifyListeners);
+    _searchController.removeListener(notifyListeners);
+    _descriptionController.removeListener(notifyListeners);
+    _stateController.dispose();
+    _filterController.dispose();
+    _searchController.dispose();
+    _descriptionController.dispose();
     super.dispose();
   }
   
-  // Getters
+  // ============================================================================
+  // Getters - delegate to sub-controllers
+  // ============================================================================
+  
   User? get currentUser => _authProvider.currentUser;
-  List<PairedDictionaryItem> get pairedItems => _pairedItems;
-  bool get isLoading => _isLoading;
-  bool get isRefreshing => _isRefreshing;
-  bool get isLoadingMore => _isLoadingMore;
-  String? get errorMessage => _errorMessage;
+  List<PairedDictionaryItem> get pairedItems => _stateController.pairedItems;
+  bool get isLoading => _stateController.isLoading;
+  bool get isRefreshing => _stateController.isRefreshing;
+  bool get isLoadingMore => _stateController.isLoadingMore;
+  String? get errorMessage => _stateController.errorMessage;
   String? get sourceLanguageCode => _sourceLanguageCode;
   String? get targetLanguageCode => _targetLanguageCode;
-  int get totalItems => _totalItems > 0 ? _totalItems : _pairedItems.length;
-  SortOption get sortOption => _sortOption;
-  bool get hasNextPage => _hasNextPage;
+  int get totalItems => _stateController.totalItems;
+  SortOption get sortOption => _stateController.sortOption;
+  bool get hasNextPage => _stateController.hasNextPage;
   
   // Description generation getters
-  bool get isGeneratingDescriptions => _isGeneratingDescriptions;
-  String? get descriptionStatus => _descriptionStatus;
-  Map<String, dynamic>? get descriptionProgress => _descriptionProgress;
-  String? get descriptionTaskId => _descriptionTaskId;
+  bool get isGeneratingDescriptions => _descriptionController.isGeneratingDescriptions;
+  String? get descriptionStatus => _descriptionController.descriptionStatus;
+  Map<String, dynamic>? get descriptionProgress => _descriptionController.descriptionProgress;
+  String? get descriptionTaskId => _descriptionController.descriptionTaskId;
   
   // Search getters
-  String get searchQuery => _searchQuery;
+  String get searchQuery => _searchController.searchQuery;
   
   // Language filter getters
-  List<String> get languageCodes => _languageCodes;
-  List<String> get visibleLanguageCodes => _visibleLanguageCodes;
-  int? get totalConceptCount => _totalConceptCount;
+  List<String> get languageCodes => _filterController.languageCodes;
+  List<String> get visibleLanguageCodes => _filterController.visibleLanguageCodes;
+  int? get totalConceptCount => _filterController.totalConceptCount;
+  bool get ownLemmasFilter => _filterController.ownLemmasFilter;
   
-  // Own lemmas filter getter
-  bool get ownLemmasFilter => _ownLemmasFilter;
-  
-  // Lemmas/Phrases filter getters
-  bool get includeLemmas => _includeLemmas;
-  bool get includePhrases => _includePhrases;
-  
-  // Include with filter getters
-  bool get hasImages => _hasImages;
-  bool get hasNoImages => _hasNoImages;
-  bool get hasAudio => _hasAudio;
-  bool get hasNoAudio => _hasNoAudio;
-  bool get isComplete => _isComplete;
-  bool get isIncomplete => _isIncomplete;
-  
-  // Topic, level, and POS filter getters
-  Set<int> get selectedTopicIds => _selectedTopicIds;
-  Set<int>? get allAvailableTopicIds => _allAvailableTopicIds;
-  bool get showLemmasWithoutTopic => _showLemmasWithoutTopic;
-  Set<String> get selectedLevels => _selectedLevels;
-  Set<String> get selectedPartOfSpeech => _selectedPartOfSpeech;
-
+  // Filter getters - delegate to filter controller
   @override
-  Set<int> get selectedLeitnerBins => _selectedLeitnerBins;
-
+  bool get includeLemmas => _filterController.includeLemmas;
   @override
-  Set<String> get selectedLearningStatus => _selectedLearningStatus;
+  bool get includePhrases => _filterController.includePhrases;
+  @override
+  bool get hasImages => _filterController.hasImages;
+  @override
+  bool get hasNoImages => _filterController.hasNoImages;
+  @override
+  bool get hasAudio => _filterController.hasAudio;
+  @override
+  bool get hasNoAudio => _filterController.hasNoAudio;
+  @override
+  bool get isComplete => _filterController.isComplete;
+  @override
+  bool get isIncomplete => _filterController.isIncomplete;
+  @override
+  Set<int> get selectedTopicIds => _filterController.selectedTopicIds;
+  Set<int>? get allAvailableTopicIds => _filterController.allAvailableTopicIds;
+  @override
+  bool get showLemmasWithoutTopic => _filterController.showLemmasWithoutTopic;
+  @override
+  Set<String> get selectedLevels => _filterController.selectedLevels;
+  @override
+  Set<String> get selectedPartOfSpeech => _filterController.selectedPartOfSpeech;
+  @override
+  Set<int> get selectedLeitnerBins => _filterController.selectedLeitnerBins;
+  @override
+  Set<String> get selectedLearningStatus => _filterController.selectedLearningStatus;
   
-  // Set language filter (used for limiting search only, not for filtering concepts)
+  // Filtered items
+  List<PairedDictionaryItem> get filteredItems => _stateController.pairedItems;
+  
+  // ============================================================================
+  // Setters - delegate to sub-controllers
+  // ============================================================================
+  
   void setLanguageCodes(List<String> languageCodes) {
-    // Compare by value, not by reference, to avoid infinite loops
-    final currentSet = _languageCodes.toSet();
-    final newSet = languageCodes.toSet();
-    if (currentSet != newSet) {
-      _languageCodes = languageCodes;
-      // Only reload if there's a search query, otherwise just update the filter for future searches
-      if (_searchQuery.trim().isNotEmpty) {
-        _loadUserAndDictionary(reset: true, showLoading: false);
-      }
+    _filterController.setLanguageCodes(languageCodes);
+    if (_searchController.searchQuery.trim().isNotEmpty) {
+      _loadUserAndDictionary(reset: true, showLoading: false);
     }
   }
   
-  // Set visible languages
   void setVisibleLanguageCodes(List<String> visibleLanguageCodes) {
-    // Compare by value, not by reference, to avoid infinite loops
-    final currentSet = _visibleLanguageCodes.toSet();
-    final newSet = visibleLanguageCodes.toSet();
-    if (currentSet != newSet) {
-      _visibleLanguageCodes = visibleLanguageCodes;
-      // Always reload dictionary when visible languages change
-      // This updates the cards shown
-      _loadUserAndDictionary(reset: true, showLoading: false);
-    }
+    _filterController.setVisibleLanguageCodes(visibleLanguageCodes);
   }
   
-  // Set lemmas filter
-  void setIncludeLemmas(bool include) {
-    if (_includeLemmas != include) {
-      _includeLemmas = include;
-      _updateSortOptionBasedOnLemmasPhrases();
-      notifyListeners(); // Notify listeners immediately for UI update
-      // Reload dictionary when filter changes
-      _loadUserAndDictionary(reset: true, showLoading: false);
-    }
-  }
+  void setIncludeLemmas(bool include) => _filterController.setIncludeLemmas(include);
+  void setIncludePhrases(bool include) => _filterController.setIncludePhrases(include);
+  void setTopicFilter(Set<int> topicIds) => _filterController.setTopicFilter(topicIds);
+  void setLevelFilter(Set<String> levels) => _filterController.setLevelFilter(levels);
+  void setPartOfSpeechFilter(Set<String> partOfSpeech) => _filterController.setPartOfSpeechFilter(partOfSpeech);
+  void setShowLemmasWithoutTopic(bool show) => _filterController.setShowLemmasWithoutTopic(show);
+  void setHasImages(bool has) => _filterController.setHasImages(has);
+  void setHasNoImages(bool has) => _filterController.setHasNoImages(has);
+  void setHasAudio(bool has) => _filterController.setHasAudio(has);
+  void setHasNoAudio(bool has) => _filterController.setHasNoAudio(has);
+  void setIsComplete(bool isComplete) => _filterController.setIsComplete(isComplete);
+  void setIsIncomplete(bool isIncomplete) => _filterController.setIsIncomplete(isIncomplete);
   
-  // Set phrases filter
-  void setIncludePhrases(bool include) {
-    if (_includePhrases != include) {
-      _includePhrases = include;
-      _updateSortOptionBasedOnLemmasPhrases();
-      notifyListeners(); // Notify listeners immediately for UI update
-      // Reload dictionary when filter changes
-      _loadUserAndDictionary(reset: true, showLoading: false);
-    }
-  }
+  void setAllAvailableTopicIds(Set<int> topicIds) => _filterController.setAllAvailableTopicIds(topicIds);
+  void setAvailableBins(List<int> bins) => _filterController.setAvailableBins(bins);
   
-  // Update sort option based on lemmas/phrases selection
-  void _updateSortOptionBasedOnLemmasPhrases({bool skipReload = false}) {
-    // Only lemmas selected -> alphabetical
-    if (_includeLemmas && !_includePhrases) {
-      final firstVisibleLanguage = _visibleLanguageCodes.isNotEmpty 
-          ? _visibleLanguageCodes.first 
-          : null;
-      if (skipReload) {
-        _sortOption = SortOption.alphabetical;
-        _alphabeticalSortLanguageCode = firstVisibleLanguage;
-      } else {
-        setSortOption(SortOption.alphabetical, firstVisibleLanguage: firstVisibleLanguage);
-      }
-    }
-    // Only phrases selected OR both selected -> recent
-    else if (_includePhrases) {
-      if (skipReload) {
-        _sortOption = SortOption.timeCreatedRecentFirst;
-        _alphabeticalSortLanguageCode = null;
-      } else {
-        setSortOption(SortOption.timeCreatedRecentFirst);
-      }
-    }
-  }
-  
-  // Set topic filter
-  void setTopicFilter(Set<int> topicIds) {
-    if (_selectedTopicIds != topicIds) {
-      _selectedTopicIds = topicIds;
-      notifyListeners(); // Notify listeners immediately for UI update
-      // Reload dictionary when filter changes
-      _loadUserAndDictionary(reset: true, showLoading: false);
-    }
-  }
-  
-  // Set level filter
-  void setLevelFilter(Set<String> levels) {
-    if (_selectedLevels != levels) {
-      _selectedLevels = levels;
-      notifyListeners(); // Notify listeners immediately for UI update
-      // Reload dictionary when filter changes
-      _loadUserAndDictionary(reset: true, showLoading: false);
-    }
-  }
-  
-  // Set part of speech filter
-  void setPartOfSpeechFilter(Set<String> partOfSpeech) {
-    if (_selectedPartOfSpeech != partOfSpeech) {
-      _selectedPartOfSpeech = partOfSpeech;
-      notifyListeners(); // Notify listeners immediately for UI update
-      // Reload dictionary when filter changes
-      _loadUserAndDictionary(reset: true, showLoading: false);
-    }
-  }
-  
-  // Set show lemmas without topic filter
-  void setShowLemmasWithoutTopic(bool show) {
-    if (_showLemmasWithoutTopic != show) {
-      _showLemmasWithoutTopic = show;
-      notifyListeners(); // Notify listeners immediately for UI update
-      // Reload dictionary when filter changes
-      _loadUserAndDictionary(reset: true, showLoading: false);
-    }
-  }
-  
-  // Set has images filter
-  void setHasImages(bool has) {
-    if (_hasImages != has) {
-      _hasImages = has;
-      notifyListeners(); // Notify listeners immediately for UI update
-      // Reload dictionary when filter changes
-      _loadUserAndDictionary(reset: true, showLoading: false);
-    }
-  }
-  
-  // Set has no images filter
-  void setHasNoImages(bool has) {
-    if (_hasNoImages != has) {
-      _hasNoImages = has;
-      notifyListeners(); // Notify listeners immediately for UI update
-      // Reload dictionary when filter changes
-      _loadUserAndDictionary(reset: true, showLoading: false);
-    }
-  }
-  
-  // Set has audio filter
-  void setHasAudio(bool has) {
-    if (_hasAudio != has) {
-      _hasAudio = has;
-      notifyListeners(); // Notify listeners immediately for UI update
-      // Reload dictionary when filter changes
-      _loadUserAndDictionary(reset: true, showLoading: false);
-    }
-  }
-  
-  // Set has no audio filter
-  void setHasNoAudio(bool has) {
-    if (_hasNoAudio != has) {
-      _hasNoAudio = has;
-      notifyListeners(); // Notify listeners immediately for UI update
-      // Reload dictionary when filter changes
-      _loadUserAndDictionary(reset: true, showLoading: false);
-    }
-  }
-  
-  // Set is complete filter
-  void setIsComplete(bool isComplete) {
-    if (_isComplete != isComplete) {
-      _isComplete = isComplete;
-      notifyListeners(); // Notify listeners immediately for UI update
-      // Reload dictionary when filter changes
-      _loadUserAndDictionary(reset: true, showLoading: false);
-    }
-  }
-  
-  // Set is incomplete filter
-  void setIsIncomplete(bool isIncomplete) {
-    if (_isIncomplete != isIncomplete) {
-      _isIncomplete = isIncomplete;
-      notifyListeners(); // Notify listeners immediately for UI update
-      // Reload dictionary when filter changes
-      _loadUserAndDictionary(reset: true, showLoading: false);
-    }
-  }
-  
-  // getEffectiveHasImages, getEffectiveHasAudio, getEffectiveIsComplete are now provided by BaseFilterStateMixin
-  
-  // Batch update multiple filters at once (used when filter drawer closes)
-  // This prevents multiple API calls when multiple filters change simultaneously
   void batchUpdateFilters({
     Set<int>? topicIds,
     bool? showLemmasWithoutTopic,
@@ -426,249 +203,109 @@ class DictionaryController extends ChangeNotifier with BaseFilterStateMixin impl
     bool? isIncomplete,
     Set<int>? leitnerBins,
     Set<String>? learningStatus,
-  }) {
-    bool hasChanges = false;
-    
-    if (topicIds != null && _selectedTopicIds != topicIds) {
-      _selectedTopicIds = topicIds;
-      hasChanges = true;
-    }
-    if (showLemmasWithoutTopic != null && _showLemmasWithoutTopic != showLemmasWithoutTopic) {
-      _showLemmasWithoutTopic = showLemmasWithoutTopic;
-      hasChanges = true;
-    }
-    if (levels != null && _selectedLevels != levels) {
-      _selectedLevels = levels;
-      hasChanges = true;
-    }
-    if (partOfSpeech != null && _selectedPartOfSpeech != partOfSpeech) {
-      _selectedPartOfSpeech = partOfSpeech;
-      hasChanges = true;
-    }
-    if (includeLemmas != null && _includeLemmas != includeLemmas) {
-      _includeLemmas = includeLemmas;
-      hasChanges = true;
-    }
-    if (includePhrases != null && _includePhrases != includePhrases) {
-      _includePhrases = includePhrases;
-      hasChanges = true;
-    }
-    if (hasImages != null && _hasImages != hasImages) {
-      _hasImages = hasImages;
-      hasChanges = true;
-    }
-    if (hasNoImages != null && _hasNoImages != hasNoImages) {
-      _hasNoImages = hasNoImages;
-      hasChanges = true;
-    }
-    if (hasAudio != null && _hasAudio != hasAudio) {
-      _hasAudio = hasAudio;
-      hasChanges = true;
-    }
-    if (hasNoAudio != null && _hasNoAudio != hasNoAudio) {
-      _hasNoAudio = hasNoAudio;
-      hasChanges = true;
-    }
-    if (isComplete != null && _isComplete != isComplete) {
-      _isComplete = isComplete;
-      hasChanges = true;
-    }
-    if (isIncomplete != null && _isIncomplete != isIncomplete) {
-      _isIncomplete = isIncomplete;
-      hasChanges = true;
-    }
-    if (leitnerBins != null && _selectedLeitnerBins != leitnerBins) {
-      _selectedLeitnerBins = leitnerBins;
-      hasChanges = true;
-    }
-    if (learningStatus != null) {
-      // Compare sets by value - check if they're different
-      // Use a more reliable comparison: check length first, then contents
-      bool setsAreDifferent = _selectedLearningStatus.length != learningStatus.length;
-      if (!setsAreDifferent) {
-        // Same length, check if contents are different
-        setsAreDifferent = !_selectedLearningStatus.containsAll(learningStatus) || 
-                          !learningStatus.containsAll(_selectedLearningStatus);
+  }) => _filterController.batchUpdateFilters(
+    topicIds: topicIds,
+    showLemmasWithoutTopic: showLemmasWithoutTopic,
+    levels: levels,
+    partOfSpeech: partOfSpeech,
+    includeLemmas: includeLemmas,
+    includePhrases: includePhrases,
+    hasImages: hasImages,
+    hasNoImages: hasNoImages,
+    hasAudio: hasAudio,
+    hasNoAudio: hasNoAudio,
+    isComplete: isComplete,
+    isIncomplete: isIncomplete,
+    leitnerBins: leitnerBins,
+    learningStatus: learningStatus,
+  );
+  
+  void resetFiltersToDefault() => _filterController.resetFiltersToDefault();
+  
+  void setSortOption(SortOption option, {String? firstVisibleLanguage}) {
+    _stateController.setSortOption(option, firstVisibleLanguage: firstVisibleLanguage);
+    _loadUserAndDictionary(reset: true);
+  }
+  
+  void setSearchQuery(String query) {
+    _searchController.setSearchQuery(query, onSearch: () {
+      if (query.trim().isEmpty) {
+        _loadUserAndDictionary(reset: true, showLoading: false);
+      } else {
+        _performSearch();
       }
-      if (setsAreDifferent) {
-        _selectedLearningStatus = Set<String>.from(learningStatus);
-        hasChanges = true;
-      }
-    }
-    
-    // Update sort option if lemmas/phrases filters changed
-    if ((includeLemmas != null && _includeLemmas != includeLemmas) ||
-        (includePhrases != null && _includePhrases != includePhrases)) {
-      _updateSortOptionBasedOnLemmasPhrases(skipReload: true);
-    }
-    
-    if (hasChanges) {
-      notifyListeners(); // Notify listeners immediately for UI update
-      // Reload dictionary once with all filter changes
-      _loadUserAndDictionary(reset: true, showLoading: false);
-    }
-  }
-  
-  // Set all available topic IDs (called when topics are loaded)
-  void setAllAvailableTopicIds(Set<int> topicIds) {
-    _allAvailableTopicIds = topicIds;
-  }
-  
-  // Get effective topic IDs to pass to API
-  // Returns null if all topics are selected (no filter needed)
-  List<int>? getEffectiveTopicIds() {
-    // If no topics selected, return null (show all)
-    if (_selectedTopicIds.isEmpty) {
-      return null;
-    }
-    // If all available topics are selected, return null (show all, more efficient)
-    // Only check this if we know what all available topics are
-    if (_allAvailableTopicIds != null && 
-        _allAvailableTopicIds!.isNotEmpty &&
-        _selectedTopicIds.length == _allAvailableTopicIds!.length &&
-        _selectedTopicIds.containsAll(_allAvailableTopicIds!) &&
-        _allAvailableTopicIds!.containsAll(_selectedTopicIds)) {
-      return null;
-    }
-    // Otherwise return the selected topic IDs (this is a filter - only show these topics)
-    return _selectedTopicIds.toList();
-  }
-  
-  // getEffectiveLevels and getEffectivePartOfSpeech are now provided by BaseFilterStateMixin
-
-  List<int> _availableBins = []; // Available bins from Leitner distribution
-
-  /// Set available bins from Leitner distribution
-  void setAvailableBins(List<int> bins) {
-    _availableBins = bins;
-    // If selected bins is empty, initialize with all bins (1 to maxBins)
-    if (_selectedLeitnerBins.isEmpty) {
-      final maxBins = _authProvider.currentUser?.leitnerMaxBins ?? 7;
-      _selectedLeitnerBins = Set<int>.from(List.generate(maxBins, (index) => index + 1));
-    }
-  }
-
-  /// Get effective leitner_bins filter (comma-separated string, or null if all bins selected)
-  /// Convenience method that gets maxBins from auth provider
-  String? getEffectiveLeitnerBinsForUser() {
-    final maxBins = _authProvider.currentUser?.leitnerMaxBins ?? 7;
-    return getEffectiveLeitnerBins(maxBins);
-  }
-
-  // getEffectiveLearningStatus is now provided by BaseFilterStateMixin
-  
-  // Filtered items - when searching, items are already filtered by API
-  List<PairedDictionaryItem> get filteredItems {
-    return _pairedItems;
-  }
-
-  String _getSortByParameter() {
-    switch (_sortOption) {
-      case SortOption.alphabetical:
-        return 'alphabetical';
-      case SortOption.timeCreatedRecentFirst:
-        return 'recent';
-      case SortOption.random:
-        return 'random';
-    }
-  }
-
-  void _applySorting() {
-    // Only apply client-side sorting for alphabetical sorts
-    // Recent and random sorts are handled server-side
-    switch (_sortOption) {
-      case SortOption.alphabetical:
-        if (_alphabeticalSortLanguageCode != null) {
-          _pairedItems.sort((a, b) {
-            // Get lemma for the first visible language
-            final aCard = a.getCardByLanguage(_alphabeticalSortLanguageCode!);
-            final bCard = b.getCardByLanguage(_alphabeticalSortLanguageCode!);
-            
-            // Get translation text, fallback to empty string if lemma not found
-            final aText = aCard?.translation.toLowerCase().trim() ?? '';
-            final bText = bCard?.translation.toLowerCase().trim() ?? '';
-            
-            return aText.compareTo(bText);
-          });
-        }
-        break;
-      case SortOption.timeCreatedRecentFirst:
-        // Server-side sorting - no client-side sorting needed
-        break;
-      case SortOption.random:
-        // Server-side sorting - no client-side sorting needed
-        break;
-    }
+    });
     notifyListeners();
   }
-
-  void setSortOption(SortOption option, {String? firstVisibleLanguage}) {
-    if (_sortOption != option || 
-        (option == SortOption.alphabetical && _alphabeticalSortLanguageCode != firstVisibleLanguage)) {
-      _sortOption = option;
-      if (option == SortOption.alphabetical) {
-        _alphabeticalSortLanguageCode = firstVisibleLanguage;
-      } else {
-        _alphabeticalSortLanguageCode = null;
-      }
-      _loadUserAndDictionary(reset: true);
-    }
-  }
-
+  
+  // ============================================================================
+  // Effective filter methods - delegate to filter controller
+  // ============================================================================
+  
+  List<int>? getEffectiveTopicIds() => _filterController.getEffectiveTopicIds();
+  String? getEffectiveLeitnerBinsForUser() => _filterController.getEffectiveLeitnerBinsForUser();
+  List<String>? getEffectiveLevels() => _filterController.getEffectiveLevels();
+  List<String>? getEffectivePartOfSpeech() => _filterController.getEffectivePartOfSpeech();
+  int? getEffectiveHasImages() => _filterController.getEffectiveHasImages();
+  int? getEffectiveHasAudio() => _filterController.getEffectiveHasAudio();
+  int? getEffectiveIsComplete() => _filterController.getEffectiveIsComplete();
+  String? getEffectiveLearningStatus() => _filterController.getEffectiveLearningStatus();
+  
+  // ============================================================================
+  // Dictionary loading methods
+  // ============================================================================
+  
   Future<void> _loadUserAndDictionary({bool reset = false, bool showLoading = true, bool isRefresh = false}) async {
     if (isRefresh) {
-      _isRefreshing = true;
-      _errorMessage = null;
-      _currentPage = 1;
+      _stateController.setRefreshing(true);
+      _stateController.setErrorMessage(null);
+      _stateController.resetPagination();
       notifyListeners();
     } else if (reset) {
       if (showLoading) {
-        _isLoading = true;
+        _stateController.setLoading(true);
       }
-      _errorMessage = null;
-      _currentPage = 1;
+      _stateController.setErrorMessage(null);
+      _stateController.resetPagination();
       if (showLoading) {
-        _pairedItems = [];
+        _stateController.clearItems();
       }
       notifyListeners();
     } else {
       if (showLoading) {
-        _isLoading = true;
+        _stateController.setLoading(true);
       }
-      _errorMessage = null;
+      _stateController.setErrorMessage(null);
       notifyListeners();
     }
 
     try {
-      // Get user from auth provider
       final previousUserId = _authProvider.currentUser?.id;
       _updateUserDependentState();
       
-      // Reload concept count if user state changed (login/logout)
       final currentUserId = _authProvider.currentUser?.id;
       if (previousUserId != currentUserId) {
         _loadConceptCountTotal();
       }
 
-      // Load dictionary - pass visible languages to get cards for those languages only
-      final result = await DictionaryService.getDictionary(
+      final result = await _dictionaryService.getDictionary(
         userId: _authProvider.currentUser?.id,
         page: 1,
-        pageSize: _pageSize,
-        sortBy: _getSortByParameter(),
-        search: _searchQuery.trim().isNotEmpty ? _searchQuery.trim() : null,
-        visibleLanguageCodes: _visibleLanguageCodes, // Pass visible languages to filter cards
-        includeLemmas: _includeLemmas, // Pass lemmas filter
-        includePhrases: _includePhrases, // Pass phrases filter
-        topicIds: getEffectiveTopicIds(), // Pass topic filter (null if all topics selected)
-        includeWithoutTopic: _showLemmasWithoutTopic, // Pass filter for concepts without topic
-        levels: getEffectiveLevels(), // Pass level filter (null if all levels selected)
-        partOfSpeech: getEffectivePartOfSpeech(), // Pass POS filter (null if all POS selected)
-        hasImages: getEffectiveHasImages(), // Pass has_images filter (1, 0, or null)
-        hasAudio: getEffectiveHasAudio(), // Pass has_audio filter (1, 0, or null)
-        isComplete: getEffectiveIsComplete(), // Pass is_complete filter (1, 0, or null)
-        leitnerBins: getEffectiveLeitnerBinsForUser(), // Pass leitner_bins filter
-        learningStatus: getEffectiveLearningStatus(), // Pass learning_status filter
+        pageSize: DictionaryStateController.pageSize,
+        sortBy: _stateController.getSortByParameter(),
+        search: _searchController.searchQuery.trim().isNotEmpty ? _searchController.searchQuery.trim() : null,
+        visibleLanguageCodes: _filterController.visibleLanguageCodes,
+        includeLemmas: _filterController.includeLemmas,
+        includePhrases: _filterController.includePhrases,
+        topicIds: _filterController.getEffectiveTopicIds(),
+        includeWithoutTopic: _filterController.showLemmasWithoutTopic,
+        levels: _filterController.getEffectiveLevels(),
+        partOfSpeech: _filterController.getEffectivePartOfSpeech(),
+        hasImages: _filterController.getEffectiveHasImages(),
+        hasAudio: _filterController.getEffectiveHasAudio(),
+        isComplete: _filterController.getEffectiveIsComplete(),
+        leitnerBins: _filterController.getEffectiveLeitnerBinsForUser(),
+        learningStatus: _filterController.getEffectiveLearningStatus(),
       );
 
       final List<dynamic> itemsData = result['items'] as List<dynamic>;
@@ -676,56 +313,59 @@ class DictionaryController extends ChangeNotifier with BaseFilterStateMixin impl
           .map((json) => PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
           .toList();
       
-      _pairedItems = items;
-      _applySorting();
-      _currentPage = result['page'] as int;
-      _totalItems = result['total'] as int;
-      _hasNextPage = result['has_next'] as bool;
+      _stateController.setItems(items);
+      _stateController.applySorting(_filterController.visibleLanguageCodes);
+      _stateController.setPagination(
+        result['page'] as int,
+        result['total'] as int,
+        result['has_next'] as bool,
+      );
+      
       if (isRefresh) {
-        _isRefreshing = false;
+        _stateController.setRefreshing(false);
       } else if (showLoading) {
-        _isLoading = false;
+        _stateController.setLoading(false);
       }
-      _errorMessage = null;
+      _stateController.setErrorMessage(null);
     } catch (e) {
-      _errorMessage = 'Error loading dictionary: ${e.toString()}';
+      _stateController.setErrorMessage('Error loading dictionary: ${e.toString()}');
       if (isRefresh) {
-        _isRefreshing = false;
+        _stateController.setRefreshing(false);
       } else if (showLoading) {
-        _isLoading = false;
+        _stateController.setLoading(false);
       }
     }
     notifyListeners();
   }
 
   Future<void> loadMoreDictionary() async {
-    if (_isLoadingMore || !_hasNextPage) {
+    if (_stateController.isLoadingMore || !_stateController.hasNextPage) {
       return;
     }
 
-    _isLoadingMore = true;
+    _stateController.setLoadingMore(true);
     notifyListeners();
 
     try {
-      final nextPage = _currentPage + 1;
-      final result = await DictionaryService.getDictionary(
+      final nextPage = _stateController.currentPage + 1;
+      final result = await _dictionaryService.getDictionary(
         userId: _authProvider.currentUser?.id,
         page: nextPage,
-        pageSize: _pageSize,
-        sortBy: _getSortByParameter(),
-        search: _searchQuery.trim().isNotEmpty ? _searchQuery.trim() : null,
-        visibleLanguageCodes: _visibleLanguageCodes, // Pass visible languages to filter cards
-        includeLemmas: _includeLemmas, // Pass lemmas filter
-        includePhrases: _includePhrases, // Pass phrases filter
-        topicIds: getEffectiveTopicIds(), // Pass topic filter (null if all topics selected)
-        includeWithoutTopic: _showLemmasWithoutTopic, // Pass filter for concepts without topic
-        levels: getEffectiveLevels(), // Pass level filter (null if all levels selected)
-        partOfSpeech: getEffectivePartOfSpeech(), // Pass POS filter (null if all POS selected)
-        hasImages: getEffectiveHasImages(), // Pass has_images filter (1, 0, or null)
-        hasAudio: getEffectiveHasAudio(), // Pass has_audio filter (1, 0, or null)
-        isComplete: getEffectiveIsComplete(), // Pass is_complete filter (1, 0, or null)
-        leitnerBins: getEffectiveLeitnerBinsForUser(), // Pass leitner_bins filter
-        learningStatus: getEffectiveLearningStatus(), // Pass learning_status filter
+        pageSize: DictionaryStateController.pageSize,
+        sortBy: _stateController.getSortByParameter(),
+        search: _searchController.searchQuery.trim().isNotEmpty ? _searchController.searchQuery.trim() : null,
+        visibleLanguageCodes: _filterController.visibleLanguageCodes,
+        includeLemmas: _filterController.includeLemmas,
+        includePhrases: _filterController.includePhrases,
+        topicIds: _filterController.getEffectiveTopicIds(),
+        includeWithoutTopic: _filterController.showLemmasWithoutTopic,
+        levels: _filterController.getEffectiveLevels(),
+        partOfSpeech: _filterController.getEffectivePartOfSpeech(),
+        hasImages: _filterController.getEffectiveHasImages(),
+        hasAudio: _filterController.getEffectiveHasAudio(),
+        isComplete: _filterController.getEffectiveIsComplete(),
+        leitnerBins: _filterController.getEffectiveLeitnerBinsForUser(),
+        learningStatus: _filterController.getEffectiveLearningStatus(),
       );
 
       final List<dynamic> itemsData = result['items'] as List<dynamic>;
@@ -733,182 +373,124 @@ class DictionaryController extends ChangeNotifier with BaseFilterStateMixin impl
           .map((json) => PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
           .toList();
       
-        _pairedItems.addAll(newItems);
-        _applySorting();
-        _currentPage = result['page'] as int;
-        _totalItems = result['total'] as int;
-        _hasNextPage = result['has_next'] as bool;
-        _isLoadingMore = false;
+      _stateController.addItems(newItems);
+      _stateController.applySorting(_filterController.visibleLanguageCodes);
+      _stateController.setPagination(
+        result['page'] as int,
+        result['total'] as int,
+        result['has_next'] as bool,
+      );
+      _stateController.setLoadingMore(false);
     } catch (e) {
-      _isLoadingMore = false;
-      _errorMessage = 'Error loading more dictionary: ${e.toString()}';
+      _stateController.setLoadingMore(false);
+      _stateController.setErrorMessage('Error loading more dictionary: ${e.toString()}');
     }
     notifyListeners();
   }
 
   Future<bool> deleteItem(PairedDictionaryItem item) async {
     try {
-      await DictionaryService.deleteConcept(
-        conceptId: item.conceptId,
-      );
-
-      // Reload dictionary to reflect deletion
+      await _dictionaryService.deleteConcept(conceptId: item.conceptId);
       await _loadUserAndDictionary(reset: true);
       return true;
     } catch (e) {
-      _errorMessage = 'Error deleting translation: ${e.toString()}';
+      _stateController.setErrorMessage('Error deleting translation: ${e.toString()}');
       notifyListeners();
       return false;
     }
   }
 
   Future<void> refresh() async {
-    // Load concept count first to ensure it's updated on refresh
     await _loadConceptCountTotal();
-    // Load user and dictionary (this will update user state and reload concept count if user changed)
     return _loadUserAndDictionary(reset: true, isRefresh: true);
   }
 
   void initialize() {
     // Set initial sort option based on lemmas/phrases selection
-    _updateSortOptionBasedOnLemmasPhrases(skipReload: true);
-    // Load concept counts separately (not affected by search)
+    if (_filterController.includeLemmas && !_filterController.includePhrases) {
+      final firstVisibleLanguage = _filterController.visibleLanguageCodes.isNotEmpty 
+          ? _filterController.visibleLanguageCodes.first 
+          : null;
+      _stateController.setSortOption(SortOption.alphabetical, firstVisibleLanguage: firstVisibleLanguage);
+    } else if (_filterController.includePhrases) {
+      _stateController.setSortOption(SortOption.timeCreatedRecentFirst);
+    }
     _loadConceptCountTotal();
-    // Load dictionary
     _loadUserAndDictionary();
   }
   
-  /// Load total concept count (doesn't change during search)
   Future<void> _loadConceptCountTotal() async {
     try {
-      _totalConceptCount = await DictionaryService.getConceptCountTotal(userId: _authProvider.currentUser?.id);
-      notifyListeners();
+      final count = await _dictionaryService.getConceptCountTotal(userId: _authProvider.currentUser?.id);
+      _filterController.setTotalConceptCount(count);
     } catch (e) {
-      // Silently fail - don't show error for count
       print('Error loading total concept count: $e');
     }
   }
-  
 
-  /// Start generating descriptions for cards that don't have them
   Future<bool> startGenerateDescriptions() async {
-    if (_isGeneratingDescriptions || _authProvider.currentUser == null) {
+    if (_descriptionController.isGeneratingDescriptions || _authProvider.currentUser == null) {
       return false;
     }
 
-    _isGeneratingDescriptions = true;
-    _descriptionStatus = null;
-    _descriptionProgress = null;
-    notifyListeners();
-
     try {
-      final result = await DictionaryService.startGenerateDescriptions(
+      final result = await _dictionaryService.startGenerateDescriptions(
         userId: _authProvider.currentUser!.id,
       );
 
-      _descriptionTaskId = result['task_id'] as String;
-      _descriptionStatus = 'running';
-      _descriptionProgress = {
-        'total_concepts': result['total_concepts'] as int,
-        'processed': 0,
-        'cards_updated': 0,
-      };
+      _descriptionController.startGeneration(
+        result['task_id'] as String,
+        {
+          'total_concepts': result['total_concepts'] as int,
+          'processed': 0,
+          'cards_updated': 0,
+        },
+      );
       
       // Start polling for status
-      _startPollingStatus();
-      notifyListeners();
+      _descriptionController.startPolling(
+        pollFunction: () async {
+          if (_descriptionController.descriptionTaskId == null) {
+            return {'status': 'failed', 'progress': null};
+          }
+          return await _dictionaryService.getDescriptionGenerationStatus(
+            taskId: _descriptionController.descriptionTaskId!,
+          );
+        },
+        onComplete: () => _loadUserAndDictionary(reset: true),
+      );
+      
       return true;
     } catch (e) {
-      _errorMessage = 'Error starting description generation: ${e.toString()}';
-      _isGeneratingDescriptions = false;
+      _stateController.setErrorMessage('Error starting description generation: ${e.toString()}');
       notifyListeners();
       return false;
-    }
-  }
-
-  /// Start polling for task status
-  void _startPollingStatus() {
-    _descriptionPollingTimer?.cancel();
-    _descriptionPollingTimer = Timer.periodic(const Duration(seconds: 2), (timer) async {
-      if (_descriptionTaskId == null) {
-        timer.cancel();
-        return;
-      }
-
-      try {
-        final result = await DictionaryService.getDescriptionGenerationStatus(
-          taskId: _descriptionTaskId!,
-        );
-
-        _descriptionStatus = result['status'] as String;
-        _descriptionProgress = result['progress'] as Map<String, dynamic>;
-
-        // Check if task is complete, cancelled, or failed
-        if (_descriptionStatus == 'completed' || 
-            _descriptionStatus == 'cancelled' || 
-            _descriptionStatus == 'failed') {
-          timer.cancel();
-          _isGeneratingDescriptions = false;
-          
-          // Reload dictionary to show updated descriptions
-          if (_descriptionStatus == 'completed') {
-            await _loadUserAndDictionary(reset: true);
-          }
-        }
-        notifyListeners();
-      } catch (e) {
-        // Continue polling on error, but log it
-        print('Error polling task status: $e');
-      }
-    });
-  }
-
-  // Search methods
-  void setSearchQuery(String query) {
-    if (_searchQuery != query) {
-      _searchQuery = query;
-      
-      // Cancel previous debounce timer
-      _searchDebounceTimer?.cancel();
-      
-      // Debounce search API calls (wait 300ms after user stops typing)
-      if (query.trim().isEmpty) {
-        // If search is cleared, reload all dictionary without showing loader
-        _loadUserAndDictionary(reset: true, showLoading: false);
-      } else {
-        _searchDebounceTimer = Timer(const Duration(milliseconds: 300), () {
-          _performSearch();
-        });
-      }
-      
-      notifyListeners();
     }
   }
   
   Future<void> _performSearch() async {
-    // Don't show loading indicator - keep old content visible
-    _errorMessage = null;
+    _stateController.setErrorMessage(null);
     notifyListeners();
     
     try {
-      final result = await DictionaryService.getDictionary(
+      final result = await _dictionaryService.getDictionary(
         userId: _authProvider.currentUser?.id,
         page: 1,
-        pageSize: _pageSize,
-        sortBy: _getSortByParameter(),
-        search: _searchQuery.trim(),
-        visibleLanguageCodes: _visibleLanguageCodes, // Pass visible languages to filter cards
-        includeLemmas: _includeLemmas, // Pass lemmas filter
-        includePhrases: _includePhrases, // Pass phrases filter
-        topicIds: getEffectiveTopicIds(), // Pass topic filter (null if all topics selected)
-        includeWithoutTopic: _showLemmasWithoutTopic, // Pass filter for concepts without topic
-        levels: getEffectiveLevels(), // Pass level filter (null if all levels selected)
-        partOfSpeech: getEffectivePartOfSpeech(), // Pass POS filter (null if all POS selected)
-        hasImages: getEffectiveHasImages(), // Pass has_images filter (1, 0, or null)
-        hasAudio: getEffectiveHasAudio(), // Pass has_audio filter (1, 0, or null)
-        isComplete: getEffectiveIsComplete(), // Pass is_complete filter (1, 0, or null)
-        leitnerBins: getEffectiveLeitnerBinsForUser(), // Pass leitner_bins filter
-        learningStatus: getEffectiveLearningStatus(), // Pass learning_status filter
+        pageSize: DictionaryStateController.pageSize,
+        sortBy: _stateController.getSortByParameter(),
+        search: _searchController.searchQuery.trim(),
+        visibleLanguageCodes: _filterController.visibleLanguageCodes,
+        includeLemmas: _filterController.includeLemmas,
+        includePhrases: _filterController.includePhrases,
+        topicIds: _filterController.getEffectiveTopicIds(),
+        includeWithoutTopic: _filterController.showLemmasWithoutTopic,
+        levels: _filterController.getEffectiveLevels(),
+        partOfSpeech: _filterController.getEffectivePartOfSpeech(),
+        hasImages: _filterController.getEffectiveHasImages(),
+        hasAudio: _filterController.getEffectiveHasAudio(),
+        isComplete: _filterController.getEffectiveIsComplete(),
+        leitnerBins: _filterController.getEffectiveLeitnerBinsForUser(),
+        learningStatus: _filterController.getEffectiveLearningStatus(),
       );
       
       final List<dynamic> itemsData = result['items'] as List<dynamic>;
@@ -916,18 +498,17 @@ class DictionaryController extends ChangeNotifier with BaseFilterStateMixin impl
           .map((json) => PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
           .toList();
       
-      _pairedItems = items;
-      _applySorting();
-      _currentPage = result['page'] as int;
-      _totalItems = result['total'] as int;
-      _hasNextPage = result['has_next'] as bool;
-      _errorMessage = null;
+      _stateController.setItems(items);
+      _stateController.applySorting(_filterController.visibleLanguageCodes);
+      _stateController.setPagination(
+        result['page'] as int,
+        result['total'] as int,
+        result['has_next'] as bool,
+      );
+      _stateController.setErrorMessage(null);
     } catch (e) {
-      // On error, keep previous items visible
-      _errorMessage = 'Error searching dictionary: ${e.toString()}';
+      _stateController.setErrorMessage('Error searching dictionary: ${e.toString()}');
     }
     notifyListeners();
   }
-
 }
-

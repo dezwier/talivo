@@ -5,9 +5,8 @@ Concept CRUD endpoints.
 # pyright: reportCallIssue=false
 # pyright: reportArgumentType=false
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlmodel import Session, select
+from sqlmodel import Session
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy import func, or_
 import logging
 from app.core.database import get_session
 from app.core.security import get_current_user, get_current_user_optional
@@ -27,6 +26,12 @@ from app.services.concept_service import (
     delete_concept_and_associated_resources,
     create_concept_with_topics,
     update_concept_logic,
+    get_concepts_paginated,
+    get_concept_by_id,
+    get_concepts_by_term,
+    get_total_concept_count,
+    get_concept_count_with_lemmas_for_languages,
+    get_concepts_with_missing_languages_data,
 )
 from app.api.v1.endpoints.concept_endpoint_helpers import (
     create_concept_response,
@@ -54,10 +59,7 @@ async def get_concepts(
     Returns:
         List of concepts
     """
-    concepts = session.exec(
-        select(Concept).offset(skip).limit(limit).order_by(Concept.created_at.desc())  # type: ignore[attr-defined]
-    ).all()
-    
+    concepts = get_concepts_paginated(session, skip=skip, limit=limit)
     return [create_concept_response(concept, session) for concept in concepts]
 
 
@@ -127,17 +129,7 @@ async def get_concepts_by_term(
             detail="Term parameter cannot be empty"
         )
     
-    # Use case-insensitive partial matching
-    # Filter out concepts where term is None and use case-insensitive matching
-    search_term = term.strip()
-    # Use ilike for PostgreSQL case-insensitive pattern matching with wildcards
-    concepts = session.exec(
-        select(Concept).where(
-            Concept.term.isnot(None),  # type: ignore[attr-defined]
-            Concept.term.ilike(f"%{search_term}%")  # type: ignore[attr-defined]
-        ).order_by(Concept.created_at.desc())  # type: ignore[attr-defined]
-    ).all()
-    
+    concepts = get_concepts_by_term(session, term)
     return [create_concept_response(concept, session) for concept in concepts]
 
 @router.get("/{concept_id}", response_model=ConceptResponse)
@@ -154,7 +146,7 @@ async def get_concept(
     Returns:
         The concept
     """
-    concept = session.get(Concept, concept_id)
+    concept = get_concept_by_id(session, concept_id)
     if not concept:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -234,7 +226,7 @@ async def delete_concept(
     - The Concept itself
     """
     # Verify concept exists and user owns it - only the creator can delete
-    concept = session.get(Concept, concept_id)
+    concept = get_concept_by_id(session, concept_id)
     if not concept:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -274,23 +266,8 @@ async def get_total_concept_count(
     Returns:
         Total count of concepts visible to the user
     """
-    query = select(func.count(Concept.id))
-    
-    # Filter by user: if authenticated, show public concepts (user_id IS NULL) AND that user's concepts; if not authenticated, show only public concepts
     user_id = current_user.id if current_user else None
-    if user_id is not None:
-        # Count public concepts (user_id IS NULL) OR concepts belonging to this user
-        query = query.where(
-            or_(
-                Concept.user_id.is_(None),
-                Concept.user_id == user_id
-            )
-        )
-    else:
-        # When logged out, count only public concepts (user_id IS NULL)
-        query = query.where(Concept.user_id.is_(None))
-    
-    count = session.exec(query).one()
+    count = get_total_concept_count(session, user_id=user_id)
     return ConceptCountResponse(count=count)
 
 
@@ -323,38 +300,7 @@ async def get_concept_count_with_lemmas_for_languages(
             detail="At least one valid language code must be provided"
         )
     
-    # Get all lemmas with terms, filtered by the specified languages
-    all_lemmas = session.exec(
-        select(Lemma).where(
-            Lemma.language_code.in_(language_codes),
-            Lemma.term.isnot(None),
-            Lemma.term != ""
-        )
-    ).all()
-    
-    # Group lemmas by concept_id and language_code
-    concept_lemmas_map = {}
-    for lemma in all_lemmas:
-        if lemma.concept_id not in concept_lemmas_map:
-            concept_lemmas_map[lemma.concept_id] = {}
-        concept_lemmas_map[lemma.concept_id][lemma.language_code] = lemma
-    
-    # Count concepts that have lemmas for all specified languages
-    count = 0
-    for concept_id, lang_lemmas in concept_lemmas_map.items():
-        # Check if this concept has lemmas for all specified languages
-        has_all_lemmas = True
-        for lang_code in language_codes:
-            if lang_code not in lang_lemmas:
-                has_all_lemmas = False
-                break
-            lemma = lang_lemmas[lang_code]
-            if not lemma.term or not lemma.term.strip():
-                has_all_lemmas = False
-                break
-        if has_all_lemmas:
-            count += 1
-    
+    count = get_concept_count_with_lemmas_for_languages(session, language_codes)
     return ConceptCountResponse(count=count)
 
 
@@ -409,22 +355,10 @@ async def get_concepts_with_missing_languages(
         search=request.search
     )
     
-    # Get all concepts with filters applied (no pagination)
-    all_concepts = session.exec(
-        concept_query.order_by(func.lower(Concept.term).asc())
-    ).all()
-    
-    # Get all lemmas for the specified languages
-    lemmas = session.exec(
-        select(Lemma).where(Lemma.language_code.in_(language_codes))
-    ).all()
-    
-    # Group lemmas by concept_id and language_code, storing the full lemma object
-    concept_lemmas_map = {}
-    for lemma in lemmas:
-        if lemma.concept_id not in concept_lemmas_map:
-            concept_lemmas_map[lemma.concept_id] = {}
-        concept_lemmas_map[lemma.concept_id][lemma.language_code.lower()] = lemma
+    # Get all concepts and lemmas using service function
+    all_concepts, concept_lemmas_map = get_concepts_with_missing_languages_data(
+        session, concept_query, language_codes
+    )
     
     # Find concepts with missing or incomplete lemmas
     result_concepts = []
