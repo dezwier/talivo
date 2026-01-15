@@ -6,15 +6,19 @@ from fastapi.responses import FileResponse
 from sqlmodel import Session
 from typing import Optional
 import logging
+from datetime import datetime, timezone
 
 from app.core.database import get_session
 from app.core.config import settings
+from app.models.models import Concept
 from app.schemas.concept import GenerateImageRequest, GenerateImagePreviewRequest
 from app.services.image_service import (
     generate_concept_image_logic,
     process_uploaded_image,
     save_concept_image,
     delete_concept_image_file,
+    build_image_prompt,
+    generate_image_with_gemini,
 )
 
 logger = logging.getLogger(__name__)
