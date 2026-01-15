@@ -171,6 +171,9 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
                       ),
                       const SizedBox(height: 16),
                     ],
+                    // Add spacing before calendar when there are no topics
+                    if (!_isLoadingTopics && _topics.isEmpty)
+                      const SizedBox(height: 16),
                     // Calendar (read-only, showing viewed user's data)
                     ExerciseCalendarCard(
                       key: ValueKey('calendar-${widget.viewedUser.id}'),

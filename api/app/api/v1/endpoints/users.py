@@ -11,11 +11,7 @@ from typing import Optional
 from app.core.database import get_session
 from app.models.models import User
 from app.schemas.auth import UserResponse
-from app.schemas.leaderboard import LeaderboardEntry, LeaderboardResponse, TimeFrame
-from app.api.v1.endpoints.user_endpoint_helpers import (
-    get_time_frame_start,
-    UsersResponse,
-)
+from app.schemas.leaderboard import LeaderboardEntry, LeaderboardResponse, TimeFrame, UsersResponse
 from app.services.user_service import (
     get_all_users,
     get_all_users_sorted_by_username,
@@ -25,6 +21,7 @@ from app.services.user_service import (
     get_cards_made_leaderboard_data,
     get_words_learned_leaderboard_data,
     process_words_learned_data,
+    get_time_frame_start,
 )
 
 

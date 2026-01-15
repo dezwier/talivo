@@ -28,3 +28,25 @@ class LeaderboardResponse(BaseModel):
     page: int  # Current page (1-based)
     page_size: int  # Items per page
     total_pages: int  # Total number of pages
+
+
+class UserLanguageStat(BaseModel):
+    """Statistics for a user's language."""
+    language_code: str
+    lemma_count: int
+    unique_words_count: int
+
+
+class UserWithStatsResponse(BaseModel):
+    """User with statistics for leaderboard."""
+    user: UserResponse
+    top_language: Optional[str] = None  # Language code with most words
+    top_language_lemma_count: int = 0
+    top_language_words_count: int = 0
+    total_words_learned: int = 0  # Sum of all unique words across all languages
+    language_stats: List[UserLanguageStat] = []
+
+
+class UsersResponse(BaseModel):
+    """Response for users list."""
+    users: List[UserWithStatsResponse]
