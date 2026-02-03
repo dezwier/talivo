@@ -76,8 +76,8 @@ class UserLeaderboardItem extends StatelessWidget {
               ),
             // Avatar
             Container(
-              width: 40,
-              height: 40,
+              width: 35,
+              height: 35,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: Theme.of(context).colorScheme.primaryContainer,
@@ -136,14 +136,13 @@ class UserLeaderboardItem extends StatelessWidget {
                         child: Text(
                           user.fullName ?? user.username,
                           style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w500,
                               ),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
                   Row(
                     children: [
                       Text(

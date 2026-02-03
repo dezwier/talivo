@@ -109,7 +109,6 @@ class _TopicSectionCardState extends State<TopicSectionCard> {
             );
           }).toList(),
           if (paginatedTopics.isNotEmpty) ...[
-            const SizedBox(height: 2),
             Padding(
               padding: const EdgeInsets.fromLTRB(16.0, 0, 12.0, 8.0),
               child: Row(

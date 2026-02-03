@@ -179,7 +179,7 @@ class _TopicListItemState extends State<TopicListItem> {
                   _currentTopic.icon ?? '📚',
                   style: const TextStyle(fontSize: 20),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     _toTitleCase(_currentTopic.name),
@@ -287,7 +287,6 @@ class _TopicListItemState extends State<TopicListItem> {
             ),
             if (_currentTopic.description != null &&
                 _currentTopic.description!.isNotEmpty) ...[
-              const SizedBox(height: 8),
               Text(
                 _currentTopic.description!,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
