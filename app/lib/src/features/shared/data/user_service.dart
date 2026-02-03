@@ -92,14 +92,15 @@ class UserService {
   /// Get paginated list of all users.
   /// Returns a map with 'success' boolean and either 'entries' list with pagination info or 'message' error.
   static Future<Map<String, dynamic>> getAllUsersList(
-    int page,
-  ) async {
+    int page, {
+    int pageSize = 5,
+  }) async {
     try {
       final data = await ApiClient().get(
         '/users/list',
         queryParameters: {
           'page': page.toString(),
-          'page_size': '5',
+          'page_size': pageSize.toString(),
         },
       ) as Map<String, dynamic>;
       final entriesList = data['entries'] as List<dynamic>;
@@ -112,7 +113,7 @@ class UserService {
         'entries': entries,
         'total': data['total'] as int? ?? 0,
         'page': data['page'] as int? ?? 1,
-        'page_size': data['page_size'] as int? ?? 5,
+        'page_size': data['page_size'] as int? ?? pageSize,
         'total_pages': data['total_pages'] as int? ?? 0,
       };
     } on ApiException catch (e) {
@@ -139,7 +140,7 @@ class UserService {
       final queryParams = {
         'time_frame': timeFrame.apiValue,
         'page': page.toString(),
-        'page_size': '5',
+        'page_size': '3',
       };
       if (languageCodes != null && languageCodes.isNotEmpty) {
         queryParams['language_codes'] = languageCodes.join(',');
@@ -186,7 +187,7 @@ class UserService {
       final queryParams = {
         'time_frame': timeFrame.apiValue,
         'page': page.toString(),
-        'page_size': '5',
+        'page_size': '3',
       };
       if (languageCodes != null && languageCodes.isNotEmpty) {
         queryParams['language_codes'] = languageCodes.join(',');
@@ -207,6 +208,100 @@ class UserService {
         'total': data['total'] as int? ?? 0,
         'page': data['page'] as int? ?? 1,
         'page_size': data['page_size'] as int? ?? 5,
+        'total_pages': data['total_pages'] as int? ?? 0,
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Network error: ${e.toString()}',
+      };
+    }
+  }
+
+  /// Get leaderboard for cards learned.
+  /// Returns a map with 'success' boolean and either 'entries' list with pagination info or 'message' error.
+  static Future<Map<String, dynamic>> getCardsLearnedLeaderboard(
+    TimeFrame timeFrame,
+    int page, {
+    List<String>? languageCodes,
+  }) async {
+    try {
+      final queryParams = {
+        'time_frame': timeFrame.apiValue,
+        'page': page.toString(),
+        'page_size': '3',
+      };
+      if (languageCodes != null && languageCodes.isNotEmpty) {
+        queryParams['language_codes'] = languageCodes.join(',');
+      }
+
+      final data = await ApiClient().get(
+        '/users/leaderboard/cards-learned',
+        queryParameters: queryParams,
+      ) as Map<String, dynamic>;
+      final entriesList = data['entries'] as List<dynamic>;
+      final entries = entriesList
+          .map((entryJson) => LeaderboardEntry.fromJson(entryJson as Map<String, dynamic>))
+          .toList();
+
+      return {
+        'success': true,
+        'entries': entries,
+        'total': data['total'] as int? ?? 0,
+        'page': data['page'] as int? ?? 1,
+        'page_size': data['page_size'] as int? ?? 3,
+        'total_pages': data['total_pages'] as int? ?? 0,
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Network error: ${e.toString()}',
+      };
+    }
+  }
+
+  /// Get leaderboard for time spent (count in seconds).
+  /// Returns a map with 'success' boolean and either 'entries' list with pagination info or 'message' error.
+  static Future<Map<String, dynamic>> getTimeSpentLeaderboard(
+    TimeFrame timeFrame,
+    int page, {
+    List<String>? languageCodes,
+  }) async {
+    try {
+      final queryParams = {
+        'time_frame': timeFrame.apiValue,
+        'page': page.toString(),
+        'page_size': '3',
+      };
+      if (languageCodes != null && languageCodes.isNotEmpty) {
+        queryParams['language_codes'] = languageCodes.join(',');
+      }
+
+      final data = await ApiClient().get(
+        '/users/leaderboard/time-spent',
+        queryParameters: queryParams,
+      ) as Map<String, dynamic>;
+      final entriesList = data['entries'] as List<dynamic>;
+      final entries = entriesList
+          .map((entryJson) => LeaderboardEntry.fromJson(entryJson as Map<String, dynamic>))
+          .toList();
+
+      return {
+        'success': true,
+        'entries': entries,
+        'total': data['total'] as int? ?? 0,
+        'page': data['page'] as int? ?? 1,
+        'page_size': data['page_size'] as int? ?? 3,
         'total_pages': data['total_pages'] as int? ?? 0,
       };
     } on ApiException catch (e) {

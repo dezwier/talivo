@@ -30,6 +30,8 @@ class UserLeaderboardItem extends StatelessWidget {
   final String countLabel; // e.g., "cards" or "words"
   final VoidCallback onTap;
   final bool showRank; // Whether to show the rank (# counts)
+  /// When set, used to format the count (e.g. seconds to "X min" / "X h"). Otherwise uses count + countLabel.
+  final String Function(int count)? formatCount;
 
   const UserLeaderboardItem({
     super.key,
@@ -37,6 +39,7 @@ class UserLeaderboardItem extends StatelessWidget {
     required this.countLabel,
     required this.onTap,
     this.showRank = true,
+    this.formatCount,
   });
 
   /// Get the full image URL from a relative path
@@ -175,8 +178,15 @@ class UserLeaderboardItem extends StatelessWidget {
                 ],
               ),
             ),
-            // Count (only show if countLabel is provided)
-            if (countLabel.isNotEmpty)
+            // Count (show if countLabel is provided or formatCount is set)
+            if (formatCount != null)
+              Text(
+                formatCount!(entry.count),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+              )
+            else if (countLabel.isNotEmpty)
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
