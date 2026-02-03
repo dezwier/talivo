@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
+import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer.dart';
 import 'package:archipelago/src/common_widgets/topic_pagination_widget.dart';
 
@@ -17,6 +18,8 @@ class TopicIslandCard extends StatefulWidget {
   final bool showCreateButton;
   final bool showOnlyPublicTopics;
   final bool isReadOnly;
+  /// When true (e.g. user drawer in community), hide avatar and public/private icon.
+  final bool hideAvatarAndVisibilityIcon;
 
   const TopicIslandCard({
     super.key,
@@ -27,6 +30,7 @@ class TopicIslandCard extends StatefulWidget {
     this.showCreateButton = true,
     this.showOnlyPublicTopics = false,
     this.isReadOnly = false,
+    this.hideAvatarAndVisibilityIcon = false,
   });
 
   @override
@@ -449,6 +453,7 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
                         cardCount: _topicCardCounts[topic.id],
                         isLoadingCount: _isLoadingCounts,
                         onTap: () => _openTopicDrawer(context, topic),
+                        hideAvatarAndVisibilityIcon: widget.hideAvatarAndVisibilityIcon,
                       ),
                     ],
                   );
@@ -487,6 +492,7 @@ class _TopicListItem extends StatelessWidget {
   final int? cardCount;
   final bool isLoadingCount;
   final VoidCallback onTap;
+  final bool hideAvatarAndVisibilityIcon;
 
   const _TopicListItem({
     required this.topic,
@@ -494,6 +500,7 @@ class _TopicListItem extends StatelessWidget {
     this.cardCount,
     this.isLoadingCount = false,
     required this.onTap,
+    this.hideAvatarAndVisibilityIcon = false,
   });
 
   String _toTitleCase(String text) {
@@ -506,6 +513,41 @@ class _TopicListItem extends StatelessWidget {
         .join(' ');
   }
 
+  String? _getCreatorImageUrl(String? imageUrl) {
+    if (imageUrl == null || imageUrl.isEmpty) return null;
+    if (imageUrl.startsWith('file://')) return null;
+    if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+      return imageUrl;
+    }
+    final cleanUrl = imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
+    return '${ApiConfig.baseUrl}/$cleanUrl';
+  }
+
+  Widget _buildCreatorAvatar(BuildContext context) {
+    final username = topic.createdByUsername;
+    final imageUrl = _getCreatorImageUrl(topic.createdByImageUrl);
+    return SizedBox(
+      width: 20,
+      height: 20,
+      child: CircleAvatar(
+        radius: 10,
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+        backgroundImage: imageUrl != null ? NetworkImage(imageUrl) : null,
+        child: imageUrl != null
+            ? null
+            : Text(
+                username != null && username.isNotEmpty
+                    ? username[0].toUpperCase()
+                    : '?',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      fontSize: 10,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+              ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return InkWell(
@@ -515,63 +557,53 @@ class _TopicListItem extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Icon and title inline
             Row(
               mainAxisAlignment: MainAxisAlignment.start,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // Topic Icon
                 Text(
                   topic.icon ?? '📚',
                   style: const TextStyle(fontSize: 20),
                 ),
-                const SizedBox(width: 12),
-                // Title
-                Expanded(
-                  child: Text(
-                    _toTitleCase(topic.name),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                  ),
-                ),
-                // Public/Private icon
-                Icon(
-                  topic.visibility == 'public'
-                      ? Icons.public
-                      : Icons.lock_outline,
-                  size: 16,
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                ),
                 const SizedBox(width: 8),
-                // Card count
-                if (isLoadingCount)
-                  const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                else
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+                Expanded(
+                  child: Row(
                     children: [
-                      Icon(
-                        Icons.collections_bookmark,
-                        size: 14,
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+                      Flexible(
+                        child: Text(
+                          _toTitleCase(topic.name),
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                      const SizedBox(width: 4),
-                      Text(
-                        cardCount?.toString() ?? '0',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              fontSize: 12,
-                            ),
-                      ),
+                      const SizedBox(width: 6),
+                      if (isLoadingCount)
+                        const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      else
+                        Text(
+                          cardCount?.toString() ?? '0',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                fontSize: 12,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withValues(alpha: 0.5),
+                              ),
+                        ),
                     ],
                   ),
-                // Followers
-                if (topic.subscribedCount > 0) ...[
+                ),
+                if (!hideAvatarAndVisibilityIcon) ...[
+                  _buildCreatorAvatar(context),
                   const SizedBox(width: 8),
+                ],
+                if (topic.visibility == 'public') ...[
                   Icon(
                     Icons.people_outline,
                     size: 14,
@@ -583,6 +615,29 @@ class _TopicListItem extends StatelessWidget {
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           fontSize: 12,
                         ),
+                  ),
+                ] else if (!hideAvatarAndVisibilityIcon) ...[
+                  Icon(
+                    Icons.share_outlined,
+                    size: 14,
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    topic.sharedCount.toString(),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          fontSize: 12,
+                        ),
+                  ),
+                ],
+                if (!hideAvatarAndVisibilityIcon) ...[
+                  const SizedBox(width: 8),
+                  Icon(
+                    topic.visibility == 'public'
+                        ? Icons.public
+                        : Icons.lock_outline,
+                    size: 16,
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                   ),
                 ],
               ],

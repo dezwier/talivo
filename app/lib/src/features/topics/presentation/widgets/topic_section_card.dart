@@ -10,6 +10,9 @@ class TopicSectionCard extends StatefulWidget {
   final ValueChanged<Topic> onTopicTap;
   final ValueChanged<Topic> onTopicUpdated;
   final VoidCallback? onCreateTopic;
+  /// When true (Your Topics): show visibility icon at end; show shared count for private.
+  /// When false (Public Topics): hide visibility icon in items.
+  final bool isOwnTopicsSection;
 
   const TopicSectionCard({
     super.key,
@@ -19,6 +22,7 @@ class TopicSectionCard extends StatefulWidget {
     required this.onTopicTap,
     required this.onTopicUpdated,
     this.onCreateTopic,
+    this.isOwnTopicsSection = false,
   });
 
   @override
@@ -104,6 +108,7 @@ class _TopicSectionCardState extends State<TopicSectionCard> {
                   isLoadingCount: widget.isLoadingCount,
                   onTap: () => widget.onTopicTap(topic),
                   onTopicUpdated: widget.onTopicUpdated,
+                  isOwnTopicsSection: widget.isOwnTopicsSection,
                 ),
               ],
             );

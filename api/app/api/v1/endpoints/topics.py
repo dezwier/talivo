@@ -43,6 +43,15 @@ def build_topic_response(topic: Topic, session: Session, current_user: Optional[
     ).all()
     subscribed_count = len(subscribed_user_topics)
     
+    # Count users this topic is shared with (for private topics)
+    shared_user_topics = session.exec(
+        select(UserTopic).where(
+            UserTopic.topic_id == topic.id,
+            UserTopic.shared == True  # type: ignore
+        )
+    ).all()
+    shared_count = len(shared_user_topics)
+    
     # Get user's status if authenticated
     user_liked = None
     user_subscribed = None
@@ -82,6 +91,7 @@ def build_topic_response(topic: Topic, session: Session, current_user: Optional[
         visibility=topic.visibility,
         liked_count=liked_count,
         subscribed_count=subscribed_count,
+        shared_count=shared_count,
         user_liked=user_liked,
         user_subscribed=user_subscribed,
         user_shared=user_shared,

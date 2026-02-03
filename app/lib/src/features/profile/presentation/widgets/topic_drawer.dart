@@ -11,6 +11,7 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_delete.dart';
+import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 
 class TopicDrawer extends StatefulWidget {
@@ -79,6 +80,41 @@ class _TopicDrawerState extends State<TopicDrawer> {
             ? word
             : word[0].toUpperCase() + word.substring(1).toLowerCase())
         .join(' ');
+  }
+
+  String? _getCreatorImageUrl(String? imageUrl) {
+    if (imageUrl == null || imageUrl.isEmpty) return null;
+    if (imageUrl.startsWith('file://')) return null;
+    if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+      return imageUrl;
+    }
+    final cleanUrl = imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
+    return '${ApiConfig.baseUrl}/$cleanUrl';
+  }
+
+  Widget _buildCreatorAvatar(BuildContext context) {
+    final username = _currentTopic?.createdByUsername;
+    final imageUrl = _getCreatorImageUrl(_currentTopic?.createdByImageUrl);
+    return SizedBox(
+      width: 20,
+      height: 20,
+      child: CircleAvatar(
+        radius: 10,
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+        backgroundImage: imageUrl != null ? NetworkImage(imageUrl) : null,
+        child: imageUrl != null
+            ? null
+            : Text(
+                username != null && username.isNotEmpty
+                    ? username[0].toUpperCase()
+                    : '?',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      fontSize: 10,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+              ),
+      ),
+    );
   }
 
   void _setupLanguages() {
@@ -715,56 +751,46 @@ class _TopicDrawerState extends State<TopicDrawer> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Icon and title inline with metadata
+                // Icon, title + count, avatar, follow/share count, public/private icon, cog & share on right
                 Row(
                   mainAxisAlignment: MainAxisAlignment.start,
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    // Topic Icon
                     Text(
                       _currentTopic!.icon ?? '📚',
                       style: const TextStyle(fontSize: 20),
                     ),
                     const SizedBox(width: 12),
-                    // Title
                     Expanded(
-                      child: Text(
-                        _toTitleCase(_currentTopic!.name),
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              _toTitleCase(_currentTopic!.name),
+                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                              overflow: TextOverflow.ellipsis,
                             ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            _totalItems.toString(),
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  fontSize: 12,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withValues(alpha: 0.5),
+                                ),
+                          ),
+                        ],
                       ),
                     ),
-                    // Public/Private icon
-                    Icon(
-                      _currentTopic!.visibility == 'public'
-                          ? Icons.public
-                          : Icons.lock_outline,
-                      size: 14,
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                    ),
                     const SizedBox(width: 8),
-                    // Card count
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.collections_bookmark,
-                          size: 14,
-                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          _totalItems.toString(),
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                fontSize: 12,
-                              ),
-                        ),
-                      ],
-                    ),
-                    // Followers (only shown for public topics)
-                    if (_currentTopic!.visibility == 'public' && _currentTopic!.subscribedCount > 0) ...[
-                      const SizedBox(width: 8),
+                    _buildCreatorAvatar(context),
+                    const SizedBox(width: 8),
+                    if (_currentTopic!.visibility == 'public') ...[
                       Icon(
                         Icons.people_outline,
                         size: 14,
@@ -777,9 +803,29 @@ class _TopicDrawerState extends State<TopicDrawer> {
                               fontSize: 12,
                             ),
                       ),
+                    ] else ...[
+                      Icon(
+                        Icons.share_outlined,
+                        size: 14,
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        _currentTopic!.sharedCount.toString(),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              fontSize: 12,
+                            ),
+                      ),
                     ],
-                    // Share button (only for private topics owned by user)
-                    if (_currentTopic!.visibility == 'private' && 
+                    const SizedBox(width: 8),
+                    Icon(
+                      _currentTopic!.visibility == 'public'
+                          ? Icons.public
+                          : Icons.lock_outline,
+                      size: 14,
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                    ),
+                    if (_currentTopic!.visibility == 'private' &&
                         _currentTopic!.createdByUserId == widget.currentUser.id) ...[
                       const SizedBox(width: 8),
                       IconButton(
@@ -790,7 +836,6 @@ class _TopicDrawerState extends State<TopicDrawer> {
                         tooltip: 'Share topic',
                       ),
                     ],
-                    // Settings icon (only for topics created by the logged in user)
                     if (_currentTopic!.createdByUserId == widget.currentUser.id) ...[
                       const SizedBox(width: 8),
                       IconButton(

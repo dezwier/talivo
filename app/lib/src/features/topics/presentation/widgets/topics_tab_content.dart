@@ -158,6 +158,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
               onTopicTap: (topic) => _openTopicDrawer(context, topic),
               onTopicUpdated: _controller.updateTopicInState,
               onCreateTopic: () => showCreateTopicDialog(context),
+              isOwnTopicsSection: true,
             ),
           ] else ...[
             _buildSectionTitle('Your Topics', Icons.folder_outlined),
@@ -184,6 +185,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
               isLoadingCount: _controller.isLoadingCounts,
               onTopicTap: (topic) => _openTopicDrawer(context, topic),
               onTopicUpdated: _controller.updateTopicInState,
+              isOwnTopicsSection: false,
             )
           else
             const EmptySectionPlaceholder(

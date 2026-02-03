@@ -11,6 +11,9 @@ class TopicListItem extends StatefulWidget {
   final bool isLoadingCount;
   final VoidCallback onTap;
   final ValueChanged<Topic> onTopicUpdated;
+  /// When true (own topics section): show visibility icon at end of row; show shared count for private topics.
+  /// When false (public topics section): hide visibility icon.
+  final bool isOwnTopicsSection;
 
   const TopicListItem({
     super.key,
@@ -19,6 +22,7 @@ class TopicListItem extends StatefulWidget {
     this.isLoadingCount = false,
     required this.onTap,
     required this.onTopicUpdated,
+    this.isOwnTopicsSection = false,
   });
 
   @override
@@ -40,7 +44,8 @@ class _TopicListItemState extends State<TopicListItem> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.topic.id != widget.topic.id ||
         oldWidget.topic.userSubscribed != widget.topic.userSubscribed ||
-        oldWidget.topic.subscribedCount != widget.topic.subscribedCount) {
+        oldWidget.topic.subscribedCount != widget.topic.subscribedCount ||
+        oldWidget.topic.sharedCount != widget.topic.sharedCount) {
       _currentTopic = widget.topic;
     }
   }
@@ -181,62 +186,50 @@ class _TopicListItemState extends State<TopicListItem> {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
-                    _toTitleCase(_currentTopic.name),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          _toTitleCase(_currentTopic.name),
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                          overflow: TextOverflow.ellipsis,
                         ),
+                      ),
+                      const SizedBox(width: 6),
+                      if (widget.isLoadingCount)
+                        const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      else
+                        Text(
+                          widget.cardCount?.toString() ?? '0',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                fontSize: 12,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withValues(alpha: 0.5),
+                              ),
+                        ),
+                    ],
                   ),
                 ),
                 _buildCreatorAvatar(context),
                 const SizedBox(width: 8),
-                Icon(
-                  _currentTopic.visibility == 'public'
-                      ? Icons.public
-                      : Icons.lock_outline,
-                  size: 16,
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.6),
-                ),
-                const SizedBox(width: 8),
-                if (widget.isLoadingCount)
-                  const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                else
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.collections_bookmark,
-                        size: 14,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withValues(alpha: 0.5),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        widget.cardCount?.toString() ?? '0',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              fontSize: 12,
-                            ),
-                      ),
-                    ],
-                  ),
+                // Follower count: subscribed for public, shared for private (own section only for private)
                 if (_currentTopic.visibility == 'public') ...[
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 3),
                   InkWell(
                     onTap: isLoggedIn && !_isSubscribing && !isOwnTopic
                         ? _handleSubscribe
                         : null,
                     borderRadius: BorderRadius.circular(4),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -281,6 +274,42 @@ class _TopicListItemState extends State<TopicListItem> {
                         ],
                       ),
                     ),
+                  ),
+                ] else if (widget.isOwnTopicsSection) ...[
+                  // Private topic in own section: show shared count
+                  const SizedBox(width: 8),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.share_outlined,
+                        size: 14,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.6),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        _currentTopic.sharedCount.toString(),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              fontSize: 12,
+                            ),
+                      ),
+                    ],
+                  ),
+                ],
+                if (widget.isOwnTopicsSection) ...[
+                  const SizedBox(width: 8),
+                  Icon(
+                    _currentTopic.visibility == 'public'
+                        ? Icons.public
+                        : Icons.lock_outline,
+                    size: 16,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.6),
                   ),
                 ],
               ],
