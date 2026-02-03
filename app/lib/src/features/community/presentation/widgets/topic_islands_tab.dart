@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
@@ -231,32 +232,32 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
     );
   }
 
-  /// Categorize topics into three sections
-  Map<String, List<Topic>> _categorizeTopics(List<Topic> topics) {
-    final followedTopics = <Topic>[];
-    final sharedTopics = <Topic>[];
+  /// Categorize topics: own (created + followed + shared, merged) and public.
+  Map<String, List<Topic>> _categorizeTopics(List<Topic> topics, int? currentUserId) {
+    final ownTopicIds = <int>{};
+    final ownTopics = <Topic>[];
     final publicTopics = <Topic>[];
 
     for (final topic in topics) {
-      // Section 1: Topics the user followed (any visibility)
-      if (topic.userSubscribed == true) {
-        followedTopics.add(topic);
+      // Own: created by me, or followed, or shared with me (single merged list)
+      final isCreated = currentUserId != null && topic.createdByUserId == currentUserId;
+      final isFollowed = topic.userSubscribed == true;
+      final isShared = topic.userShared == true;
+      if (isCreated || isFollowed || isShared) {
+        if (!ownTopicIds.contains(topic.id)) {
+          ownTopicIds.add(topic.id);
+          ownTopics.add(topic);
+        }
       }
-      
-      // Section 2: Topics other users shared (userShared == true, typically private topics)
-      if (topic.userShared == true) {
-        sharedTopics.add(topic);
-      }
-      
-      // Section 3: All public topics (even if subscribed - show all public ones)
+
+      // Public: all public topics
       if (topic.visibility == 'public') {
         publicTopics.add(topic);
       }
     }
 
     return {
-      'followed': _getSortedTopics(followedTopics),
-      'shared': _getSortedTopics(sharedTopics),
+      'own': _getSortedTopics(ownTopics),
       'public': _getSortedTopics(publicTopics),
     };
   }
@@ -308,16 +309,13 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
       );
     }
 
-    final categorized = _categorizeTopics(_topics);
-    final followedTopics = categorized['followed']!;
-    final sharedTopics = categorized['shared']!;
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final currentUserId = authProvider.currentUser?.id;
+    final categorized = _categorizeTopics(_topics, currentUserId);
+    final ownTopics = categorized['own']!;
     final allPublicTopics = categorized['public']!;
 
-    final hasAnyTopics = followedTopics.isNotEmpty || 
-                        sharedTopics.isNotEmpty || 
-                        allPublicTopics.isNotEmpty;
-
-    final hasOwnTopics = followedTopics.isNotEmpty || sharedTopics.isNotEmpty;
+    final hasAnyTopics = ownTopics.isNotEmpty || allPublicTopics.isNotEmpty;
 
     Widget _buildSectionTitle(String title, IconData icon) {
       return Padding(
@@ -341,6 +339,17 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
       );
     }
 
+    void onTopicUpdated(Topic updatedTopic) async {
+      setState(() {
+        final index = _topics.indexWhere((t) => t.id == updatedTopic.id);
+        if (index != -1) {
+          _topics[index] = updatedTopic;
+        }
+      });
+      final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
+      await topicsProvider.refresh();
+    }
+
     return RefreshIndicator(
       onRefresh: _loadTopics,
       child: !hasAnyTopics
@@ -353,76 +362,26 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
           : ListView(
               padding: const EdgeInsets.all(16.0),
               children: [
-                // Own Topics section (followed + shared)
-                if (hasOwnTopics) ...[
-                  _buildSectionTitle('Own Topics', Icons.folder_outlined),
-                  // Section: Topics the user followed
-                  if (followedTopics.isNotEmpty)
-                    _TopicSectionCard(
-                      title: 'followed',
-                      topics: followedTopics,
-                      topicCardCounts: _topicCardCounts,
-                      isLoadingCount: _isLoadingCounts,
-                      onTopicTap: (topic) => _openTopicDrawer(context, topic),
-                      onTopicUpdated: (updatedTopic) async {
-                        // Update the specific topic in local state
-                        setState(() {
-                          final index = _topics.indexWhere((t) => t.id == updatedTopic.id);
-                          if (index != -1) {
-                            _topics[index] = updatedTopic;
-                          }
-                        });
-                        // Refresh topics provider to notify dictionary and learn pages
-                        // This ensures they update their topic lists when topics are followed/unfollowed
-                        final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
-                        await topicsProvider.refresh();
-                      },
-                    ),
-                  // Section: Topics other users shared
-                  if (sharedTopics.isNotEmpty)
-                    _TopicSectionCard(
-                      title: 'shared',
-                      topics: sharedTopics,
-                      topicCardCounts: _topicCardCounts,
-                      isLoadingCount: _isLoadingCounts,
-                      onTopicTap: (topic) => _openTopicDrawer(context, topic),
-                      onTopicUpdated: (updatedTopic) async {
-                        // Update the specific topic in local state
-                        setState(() {
-                          final index = _topics.indexWhere((t) => t.id == updatedTopic.id);
-                          if (index != -1) {
-                            _topics[index] = updatedTopic;
-                          }
-                        });
-                        // Refresh topics provider to notify dictionary and learn pages
-                        // This ensures they update their topic lists when topics are followed/unfollowed
-                        final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
-                        await topicsProvider.refresh();
-                      },
-                    ),
+                // Own Topics (created + followed + shared as one list)
+                if (ownTopics.isNotEmpty) ...[
+                  _buildSectionTitle('Your Topics', Icons.folder_outlined),
+                  _TopicSectionCard(
+                    topics: ownTopics,
+                    topicCardCounts: _topicCardCounts,
+                    isLoadingCount: _isLoadingCounts,
+                    onTopicTap: (topic) => _openTopicDrawer(context, topic),
+                    onTopicUpdated: onTopicUpdated,
+                  ),
                 ],
-                // Public Topics section
+                // Public Topics
                 if (allPublicTopics.isNotEmpty) ...[
                   _buildSectionTitle('Public Topics', Icons.public_outlined),
                   _TopicSectionCard(
-                    title: 'public',
                     topics: allPublicTopics,
                     topicCardCounts: _topicCardCounts,
                     isLoadingCount: _isLoadingCounts,
                     onTopicTap: (topic) => _openTopicDrawer(context, topic),
-                    onTopicUpdated: (updatedTopic) async {
-                      // Update the specific topic in local state
-                      setState(() {
-                        final index = _topics.indexWhere((t) => t.id == updatedTopic.id);
-                        if (index != -1) {
-                          _topics[index] = updatedTopic;
-                        }
-                      });
-                      // Refresh topics provider to notify dictionary and learn pages
-                      // This ensures they update their topic lists when topics are followed/unfollowed
-                      final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
-                      await topicsProvider.refresh();
-                    },
+                    onTopicUpdated: onTopicUpdated,
                   ),
                 ],
               ],
@@ -432,7 +391,6 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
 }
 
 class _TopicSectionCard extends StatefulWidget {
-  final String title;
   final List<Topic> topics;
   final Map<int, int> topicCardCounts;
   final bool isLoadingCount;
@@ -440,7 +398,6 @@ class _TopicSectionCard extends StatefulWidget {
   final ValueChanged<Topic> onTopicUpdated;
 
   const _TopicSectionCard({
-    required this.title,
     required this.topics,
     required this.topicCardCounts,
     required this.isLoadingCount,
@@ -490,20 +447,6 @@ class _TopicSectionCardState extends State<_TopicSectionCard> {
     }
   }
 
-  Widget _buildVerticalTitle(BuildContext context, String title) {
-    return RotatedBox(
-      quarterTurns: -1, // 90 degrees counter-clockwise for vertical text reading top to bottom
-      child: Text(
-        title.toUpperCase(),
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-          fontWeight: FontWeight.w500,
-          letterSpacing: 0.5,
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     // Calculate pagination using helper
@@ -523,60 +466,44 @@ class _TopicSectionCardState extends State<_TopicSectionCard> {
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12.0),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Vertical title on the left
-          Padding(
-            padding: const EdgeInsets.only(left: 16.0, top: 16.0, bottom: 16.0),
-            child: SizedBox(
-              width: 20,
-              child: _buildVerticalTitle(context, widget.title),
-            ),
-          ),
-          // Topics list with dividers on the right
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          ...paginatedTopics.asMap().entries.map((entry) {
+            final index = entry.key;
+            final topic = entry.value;
+            return Column(
               children: [
-                ...paginatedTopics.asMap().entries.map((entry) {
-                  final index = entry.key;
-                  final topic = entry.value;
-                  return Column(
-                    children: [
-                      if (index > 0)
-                        Divider(
-                          height: 1,
-                          thickness: 1,
-                          indent: 16,
-                          endIndent: 16,
-                        ),
-                      _TopicListItem(
-                        topic: topic,
-                        cardCount: widget.topicCardCounts[topic.id],
-                        isLoadingCount: widget.isLoadingCount,
-                        onTap: () => widget.onTopicTap(topic),
-                        onTopicUpdated: widget.onTopicUpdated,
-                      ),
-                    ],
-                  );
-                }).toList(),
-                // Pagination controls
-                if (paginatedTopics.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    child: TopicPaginationWidget(
-                      currentPage: _currentPage,
-                      totalItems: widget.topics.length,
-                      onPrevious: _previousPage,
-                      onNext: _nextPage,
-                    ),
+                if (index > 0)
+                  Divider(
+                    height: 1,
+                    thickness: 1,
+                    indent: 16,
+                    endIndent: 16,
                   ),
-                ],
+                _TopicListItem(
+                  topic: topic,
+                  cardCount: widget.topicCardCounts[topic.id],
+                  isLoadingCount: widget.isLoadingCount,
+                  onTap: () => widget.onTopicTap(topic),
+                  onTopicUpdated: widget.onTopicUpdated,
+                ),
               ],
+            );
+          }).toList(),
+          // Pagination controls
+          if (paginatedTopics.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              child: TopicPaginationWidget(
+                currentPage: _currentPage,
+                totalItems: widget.topics.length,
+                onPrevious: _previousPage,
+                onNext: _nextPage,
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -810,6 +737,42 @@ class _TopicListItemState extends State<_TopicListItem> {
         .join(' ');
   }
 
+  /// Resolve image URL for NetworkImage: full http(s) or baseUrl + path. Returns null for file:// or invalid.
+  String? _getCreatorImageUrl(String? imageUrl) {
+    if (imageUrl == null || imageUrl.isEmpty) return null;
+    if (imageUrl.startsWith('file://')) return null;
+    if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+      return imageUrl;
+    }
+    final cleanUrl = imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
+    return '${ApiConfig.baseUrl}/$cleanUrl';
+  }
+
+  Widget _buildCreatorAvatar(BuildContext context) {
+    final username = _currentTopic.createdByUsername;
+    final imageUrl = _getCreatorImageUrl(_currentTopic.createdByImageUrl);
+    return SizedBox(
+      width: 20,
+      height: 20,
+      child: CircleAvatar(
+        radius: 10,
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+        backgroundImage: imageUrl != null ? NetworkImage(imageUrl) : null,
+        child: imageUrl != null
+            ? null
+            : Text(
+                username != null && username.isNotEmpty
+                    ? username[0].toUpperCase()
+                    : '?',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      fontSize: 10,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+              ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
@@ -844,6 +807,9 @@ class _TopicListItemState extends State<_TopicListItem> {
                         ),
                   ),
                 ),
+                // Creator avatar (small, right of title)
+                _buildCreatorAvatar(context),
+                const SizedBox(width: 8),
                 // Public/Private icon
                 Icon(
                   _currentTopic.visibility == 'public'

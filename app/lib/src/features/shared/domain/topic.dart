@@ -4,6 +4,8 @@ class Topic {
   final String? description;
   final String? icon;
   final int createdByUserId;
+  final String? createdByUsername;
+  final String? createdByImageUrl;
   final String visibility; // 'public' or 'private'
   final int likedCount;
   final int subscribedCount;
@@ -18,6 +20,8 @@ class Topic {
     this.description,
     this.icon,
     required this.createdByUserId,
+    this.createdByUsername,
+    this.createdByImageUrl,
     this.visibility = 'private',
     this.likedCount = 0,
     this.subscribedCount = 0,
@@ -34,13 +38,15 @@ class Topic {
       description: json['description'] as String?,
       icon: json['icon'] as String?,
       createdByUserId: json['created_by_user_id'] as int,
+      createdByUsername: json['created_by_username'] as String?,
+      createdByImageUrl: json['created_by_image_url'] as String?,
       visibility: json['visibility'] as String? ?? 'private',
       likedCount: json['liked_count'] as int? ?? 0,
       subscribedCount: json['subscribed_count'] as int? ?? 0,
       userLiked: json['user_liked'] as bool?,
       userSubscribed: json['user_subscribed'] as bool?,
       userShared: json['user_shared'] as bool?,
-      createdAt: json['created_at'] != null 
+      createdAt: json['created_at'] != null
           ? DateTime.parse(json['created_at'] as String)
           : null,
     );

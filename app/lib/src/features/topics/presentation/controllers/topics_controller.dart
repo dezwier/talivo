@@ -247,6 +247,27 @@ class TopicsController extends ChangeNotifier {
     };
   }
 
+  /// Single merged list: created + shared with me + followed (deduplicated by id).
+  List<Topic> getMergedOwnTopics() {
+    final currentUser = _authProvider.currentUser;
+    if (currentUser == null) return [];
+
+    final seenIds = <int>{};
+    final merged = <Topic>[];
+
+    for (final topic in _allTopics) {
+      final isCreated = topic.createdByUserId == currentUser.id;
+      final isSharedWithMe = topic.userShared == true;
+      final isFollowed = topic.userSubscribed == true;
+      if ((isCreated || isSharedWithMe || isFollowed) && !seenIds.contains(topic.id)) {
+        seenIds.add(topic.id);
+        merged.add(topic);
+      }
+    }
+
+    return getSortedTopics(merged);
+  }
+
   Map<String, List<Topic>> categorizeCommunityTopics() {
     final isLoggedIn = _authProvider.isLoggedIn;
 

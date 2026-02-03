@@ -28,6 +28,9 @@ class SlidableLemmaWidget extends StatelessWidget {
     final now = DateTime.now();
     final difference = now.difference(date);
     
+    if (difference.isNegative) {
+      return 'Just now';
+    }
     if (difference.inDays == 0) {
       if (difference.inHours == 0) {
         if (difference.inMinutes == 0) {
@@ -35,7 +38,13 @@ class SlidableLemmaWidget extends StatelessWidget {
         }
         return '${difference.inMinutes}m ago';
       }
-      return '${difference.inHours}h ago';
+      // Two-level: hours and minutes (e.g. "1h 30m ago")
+      final hours = difference.inHours;
+      final minutes = difference.inMinutes.remainder(60);
+      if (minutes == 0) {
+        return '${hours}h ago';
+      }
+      return '${hours}h ${minutes}m ago';
     } else if (difference.inDays == 1) {
       return 'Yesterday';
     } else if (difference.inDays < 7) {
@@ -69,7 +78,13 @@ class SlidableLemmaWidget extends StatelessWidget {
         }
         return 'in ${difference.inMinutes}m';
       }
-      return 'in ${difference.inHours}h';
+      // Two-level: hours and minutes (e.g. "in 4h 59m")
+      final hours = difference.inHours;
+      final minutes = difference.inMinutes.remainder(60);
+      if (minutes == 0) {
+        return 'in ${hours}h';
+      }
+      return 'in ${hours}h ${minutes}m';
     } else if (difference.inDays == 1) {
       return 'Tomorrow';
     } else if (difference.inDays < 7) {

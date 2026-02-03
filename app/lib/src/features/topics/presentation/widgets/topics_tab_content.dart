@@ -138,30 +138,29 @@ class _TopicsTabContentState extends State<TopicsTabContent>
   }
 
   Widget _buildTopicsView() {
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final isLoggedIn = authProvider.isLoggedIn;
-    
-    final categorizedOwn = _controller.categorizeOwnTopics();
-    final createdTopics = categorizedOwn['created'] ?? [];
-    
+    final ownTopics = _controller.getMergedOwnTopics();
     final categorizedCommunity = _controller.categorizeCommunityTopics();
-    final sharedWithMe = categorizedCommunity['sharedWithMe'] ?? [];
-    final followed = categorizedCommunity['followed'] ?? [];
     final publicTopics = categorizedCommunity['public'] ?? [];
-
-    final hasOwnTopics = createdTopics.isNotEmpty || 
-                        (isLoggedIn && sharedWithMe.isNotEmpty) ||
-                        (isLoggedIn && followed.isNotEmpty);
+    final hasOwnTopics = ownTopics.isNotEmpty;
 
     return RefreshIndicator(
       onRefresh: () => _controller.loadTopics(),
       child: ListView(
         padding: const EdgeInsets.all(16.0),
         children: [
-          // Own Topics section (created + shared + followed)
+          // Own Topics (created + shared with you + followed as one list)
           if (hasOwnTopics) ...[
-            _buildSectionTitle('Own Topics', Icons.folder_outlined),
-            // Fineprint for owned topics section
+            _buildSectionTitle('Your Topics', Icons.folder_outlined),
+            TopicSectionCard(
+              topics: ownTopics,
+              topicCardCounts: _controller.topicCardCounts,
+              isLoadingCount: _controller.isLoadingCounts,
+              onTopicTap: (topic) => _openTopicDrawer(context, topic),
+              onTopicUpdated: _controller.updateTopicInState,
+              onCreateTopic: () => showCreateTopicDialog(context),
+            ),
+          ] else ...[
+            _buildSectionTitle('Your Topics', Icons.folder_outlined),
             Padding(
               padding: const EdgeInsets.fromLTRB(0.0, 0.0, 0.0, 8.0),
               child: Text(
@@ -171,73 +170,25 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                     ),
               ),
             ),
-            // Created section
-            if (createdTopics.isNotEmpty)
-              TopicSectionCard(
-                title: 'created',
-                topics: createdTopics,
-                topicCardCounts: _controller.topicCardCounts,
-                isLoadingCount: _controller.isLoadingCounts,
-                onTopicTap: (topic) => _openTopicDrawer(context, topic),
-                onTopicUpdated: _controller.updateTopicInState,
-                onCreateTopic: () => showCreateTopicDialog(context),
-              )
-            else
-              EmptySectionPlaceholder(
-                title: 'created',
-                message: 'Empty',
-                onCreateTopic: () => showCreateTopicDialog(context),
-              ),
-            // Shared with me section (only when logged in and has topics)
-            if (isLoggedIn && sharedWithMe.isNotEmpty)
-              TopicSectionCard(
-                title: 'shared',
-                topics: sharedWithMe,
-                topicCardCounts: _controller.topicCardCounts,
-                isLoadingCount: _controller.isLoadingCounts,
-                onTopicTap: (topic) => _openTopicDrawer(context, topic),
-                onTopicUpdated: _controller.updateTopicInState,
-              ),
-            // Followed section (only when logged in and has topics)
-            if (isLoggedIn && followed.isNotEmpty)
-              TopicSectionCard(
-                title: 'followed',
-                topics: followed,
-                topicCardCounts: _controller.topicCardCounts,
-                isLoadingCount: _controller.isLoadingCounts,
-                onTopicTap: (topic) => _openTopicDrawer(context, topic),
-                onTopicUpdated: _controller.updateTopicInState,
-              ),
+            EmptySectionPlaceholder(
+              message: 'Empty',
+              onCreateTopic: () => showCreateTopicDialog(context),
+            ),
           ],
           // Public Topics section
-          if (publicTopics.isNotEmpty || !hasOwnTopics) ...[
-            _buildSectionTitle('Public Topics', Icons.public_outlined),
-            // Fineprint for public topics section
-            Padding(
-              padding: const EdgeInsets.fromLTRB(0.0, 0.0, 0.0, 8.0),
-              child: Text(
-                'These are public topics made by the community. You can follow them to add them to your lessons and dictionary.',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                    ),
-              ),
+          _buildSectionTitle('Public Topics', Icons.public_outlined),
+          if (publicTopics.isNotEmpty)
+            TopicSectionCard(
+              topics: publicTopics,
+              topicCardCounts: _controller.topicCardCounts,
+              isLoadingCount: _controller.isLoadingCounts,
+              onTopicTap: (topic) => _openTopicDrawer(context, topic),
+              onTopicUpdated: _controller.updateTopicInState,
+            )
+          else
+            const EmptySectionPlaceholder(
+              message: 'No public topics available',
             ),
-            // Public section (at the bottom)
-            if (publicTopics.isNotEmpty)
-              TopicSectionCard(
-                title: 'public',
-                topics: publicTopics,
-                topicCardCounts: _controller.topicCardCounts,
-                isLoadingCount: _controller.isLoadingCounts,
-                onTopicTap: (topic) => _openTopicDrawer(context, topic),
-                onTopicUpdated: _controller.updateTopicInState,
-              )
-            else
-              const EmptySectionPlaceholder(
-                title: 'public',
-                message: 'No public topics available',
-              ),
-          ],
         ],
       ),
     );

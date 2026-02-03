@@ -158,12 +158,18 @@ async def get_lemmas_by_concept_id(
             'notes': lemma.notes,
         }
         
-        # Add user lemma data if available
+        # Add user lemma data if available (serialize as UTC so clients show correct "ago" / "in X")
         if user_lemma:
+            last_review = user_lemma.last_review_time
+            next_review = user_lemma.next_review_at
+            if last_review is not None and last_review.tzinfo is None:
+                last_review = last_review.replace(tzinfo=timezone.utc)
+            if next_review is not None and next_review.tzinfo is None:
+                next_review = next_review.replace(tzinfo=timezone.utc)
             lemma_data['user_lemma_id'] = user_lemma.id
             lemma_data['leitner_bin'] = user_lemma.leitner_bin
-            lemma_data['last_review_time'] = user_lemma.last_review_time
-            lemma_data['next_review_at'] = user_lemma.next_review_at
+            lemma_data['last_review_time'] = last_review
+            lemma_data['next_review_at'] = next_review
         
         result.append(LemmaWithUserDataResponse(**lemma_data))
     

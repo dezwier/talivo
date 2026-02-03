@@ -8,7 +8,8 @@ from fastapi import APIRouter, Depends
 from sqlmodel import Session, select
 from sqlalchemy import func, or_
 from app.core.database import get_session
-from app.models.models import Concept, Lemma
+from app.core.security import get_current_user_optional
+from app.models.models import Concept, Lemma, User
 from app.models.user_lemma import UserLemma
 from app.schemas.concept import DictionaryResponse
 from app.schemas.filter import DictionaryFilterRequest
@@ -32,14 +33,17 @@ router = APIRouter(prefix="/dictionary", tags=["dictionary"])
 @router.post("", response_model=DictionaryResponse)
 async def get_dictionary(
     request: DictionaryFilterRequest,
+    current_user: User | None = Depends(get_current_user_optional),
     session: Session = Depends(get_session)
 ):
     """
     Get all concepts with lemmas for visible languages, with search and pagination.
     Optimized to do filtering, sorting, and pagination at the database level.
+    User lemma data (bin, last review, next review) is always for the logged-in user when authenticated.
     
     Args:
         request: DictionaryFilterRequest containing filter_config, page, page_size, and sort_by
+        current_user: Optional authenticated user; when set, user_lemma data uses this user's ID
     """
     # Validate and parse parameters
     validate_request_parameters(request.sort_by, request.page, request.page_size)
@@ -143,9 +147,9 @@ async def get_dictionary(
             concept_lemmas_map[lemma.concept_id] = {}
         concept_lemmas_map[lemma.concept_id][lemma.language_code] = lemma
     
-    # Load UserLemma data if user_id is provided
+    # Load UserLemma data for the logged-in user (so swipe info shows their bin/review, not concept owner's)
     user_lemma_map = {}
-    user_id = request.filter_config.user_id
+    user_id = current_user.id if current_user is not None else request.filter_config.user_id
     if user_id is not None:
         lemma_ids = [lemma.id for lemma in lemmas]
         if lemma_ids:

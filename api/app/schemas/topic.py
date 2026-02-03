@@ -14,6 +14,8 @@ class TopicResponse(BaseModel):
     description: Optional[str] = None
     icon: Optional[str] = None
     created_by_user_id: int
+    created_by_username: Optional[str] = None  # Creator display name for avatar/UI
+    created_by_image_url: Optional[str] = None  # Creator avatar URL
     visibility: TopicVisibility = TopicVisibility.PRIVATE
     liked_count: int = 0
     subscribed_count: int = 0
@@ -21,7 +23,7 @@ class TopicResponse(BaseModel):
     user_subscribed: Optional[bool] = None
     user_shared: Optional[bool] = None
     created_at: Optional[datetime] = None
-    
+
     class Config:
         from_attributes = True
 
