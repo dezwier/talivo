@@ -324,7 +324,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
     final screenHeight = MediaQuery.of(context).size.height;
 
     return Container(
-      height: screenHeight * 0.9,
+      height: screenHeight * 0.865,
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: const BorderRadius.only(
