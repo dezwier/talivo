@@ -1,9 +1,8 @@
 from __future__ import annotations
 
-from pydantic import BaseModel, Field, computed_field, field_validator
+from pydantic import BaseModel, Field, computed_field
 from typing import Optional, List, TYPE_CHECKING, Any
 from datetime import datetime
-from app.schemas.utils import normalize_part_of_speech
 
 if TYPE_CHECKING:
     from app.schemas.lemma import LemmaResponse
@@ -30,24 +29,13 @@ class ConceptResponse(BaseModel):
     """Concept response schema."""
     id: int
     topic_ids: List[int] = Field(default_factory=list)  # List of topic IDs this concept belongs to
-    user_id: Optional[int] = None
+    user_id: int
     term: Optional[str] = None
     description: Optional[str] = None
-    part_of_speech: Optional[str] = None
-    level: Optional[str] = None  # CEFR level (A1, A2, B1, B2, C1, C2)
-    frequency_bucket: Optional[str] = None
-    status: Optional[str] = None
     image_url: Optional[str] = None  # URL of the concept's image
-    is_phrase: bool = False  # True if concept is a phrase (user-created), False if it's a word (script-created)
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
-    
-    @field_validator('part_of_speech')
-    @classmethod
-    def validate_part_of_speech(cls, v):
-        """Validate and normalize part_of_speech field, converting deprecated values to None."""
-        return normalize_part_of_speech(v)
-    
+
     # Backward compatibility: computed field for image_path_1
     @computed_field
     @property
@@ -88,14 +76,7 @@ class UpdateConceptRequest(BaseModel):
     """Request schema for updating a concept."""
     term: Optional[str] = Field(None, min_length=1, description="The term (cannot be empty if provided)")
     description: Optional[str] = None
-    part_of_speech: Optional[str] = None
     topic_ids: Optional[List[int]] = Field(None, description="List of topic IDs for the concept")
-    
-    @field_validator('part_of_speech')
-    @classmethod
-    def validate_part_of_speech(cls, v):
-        """Validate and normalize part_of_speech field, converting deprecated values to None."""
-        return normalize_part_of_speech(v)
 
 
 class GenerateImageRequest(BaseModel):
@@ -119,31 +100,9 @@ class CreateConceptRequest(BaseModel):
     term: str = Field(..., min_length=1, description="The term to create a concept for")
     topic_ids: Optional[List[int]] = Field(None, description="List of topic IDs for the concept")
     user_id: Optional[int] = Field(None, description="User ID who created the concept")
-    part_of_speech: Optional[str] = Field(None, description="Part of speech. Must be one of: Noun, Verb, Adjective, Adverb, Pronoun, Preposition, Conjunction, Determiner / Article, Interjection, Numeral. If not provided, will be inferred from the term.")
     core_meaning_en: Optional[str] = Field(None, description="Core meaning in English")
     excluded_senses: Optional[List[str]] = Field(default=[], description="List of excluded senses")
     languages: List[str] = Field(..., min_items=1, description="List of language codes to generate lemmas for")
-    
-    @field_validator('part_of_speech')
-    @classmethod
-    def validate_part_of_speech(cls, v):
-        """Validate and normalize part_of_speech field if provided."""
-        return normalize_part_of_speech(v)
-
-
-class LLMConceptData(BaseModel):
-    """Pydantic model for concept-level data from LLM."""
-    description: str
-    frequency_bucket: str
-    
-    @field_validator('frequency_bucket')
-    @classmethod
-    def validate_frequency_bucket(cls, v):
-        """Validate frequency_bucket field."""
-        valid_values = ['very high', 'high', 'medium', 'low', 'very low']
-        if v not in valid_values:
-            raise ValueError(f"frequency_bucket must be one of: {', '.join(valid_values)}. Got: {v}")
-        return v
 
 
 class CreateConceptOnlyRequest(BaseModel):
@@ -151,7 +110,7 @@ class CreateConceptOnlyRequest(BaseModel):
     term: str = Field(..., min_length=1, description="The term")
     description: Optional[str] = Field(None, description="Description of the concept")
     topic_ids: Optional[List[int]] = Field(None, description="List of topic IDs for the concept")
-    user_id: Optional[int] = Field(None, description="User ID who created the concept")
+    user_id: Optional[int] = Field(None, description="User ID who created the concept (server uses authenticated user)")
 
 
 class ConceptWithMissingLanguages(BaseModel):
@@ -169,12 +128,8 @@ class GetConceptsWithMissingLanguagesRequest(BaseModel):
     """Request schema for getting concepts with missing languages."""
     languages: List[str] = Field(..., min_items=1, description="List of language codes to check for missing lemmas")
     user_id: Optional[int] = Field(None, description="Optional user ID for prioritizing user's concepts in sorting")
-    levels: Optional[List[str]] = Field(None, description="Optional list of CEFR levels (A1, A2, B1, B2, C1, C2) to filter by")
-    part_of_speech: Optional[List[str]] = Field(None, description="Optional list of part of speech values to filter by")
     topic_ids: Optional[List[int]] = Field(None, description="Optional list of topic IDs to filter by")
     include_without_topic: bool = Field(False, description="Include concepts without a topic (topic_id is null)")
-    include_lemmas: bool = Field(False, description="Include lemmas (is_phrase is False)")
-    include_phrases: bool = Field(True, description="Include phrases (is_phrase is True)")
     search: Optional[str] = Field(None, description="Optional search query to filter by concept.term and lemma.term")
     has_images: Optional[int] = Field(None, description="1 = include only concepts with images, 0 = include only concepts without images, null = include all")
     is_complete: Optional[int] = Field(None, description="1 = include only complete concepts, 0 = include only incomplete concepts, null = include all")
@@ -233,10 +188,8 @@ class PairedDictionaryItem(BaseModel):
     source_lemma: Optional[LemmaResponse] = None
     target_lemma: Optional[LemmaResponse] = None
     image_url: Optional[str] = None  # URL of the concept's image
-    part_of_speech: Optional[str] = None
     concept_term: Optional[str] = None
     concept_description: Optional[str] = None
-    concept_level: Optional[str] = None
     topic_name: Optional[str] = None
     topic_ids: List[int] = Field(default_factory=list)  # List of topic IDs this concept belongs to
     topic_description: Optional[str] = None

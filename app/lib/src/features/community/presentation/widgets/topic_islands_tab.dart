@@ -183,16 +183,11 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
             pageSize: 1, // We only need the total count
             sortBy: 'alphabetical',
             visibleLanguageCodes: languagesToShow,
-            includeLemmas: false, // Topics only apply to phrases
-            includePhrases: true,
             topicIds: [topic.id],
             includeWithoutTopic: false,
           );
 
-          if (result['success'] == true) {
-            return MapEntry(topic.id, result['total'] as int? ?? 0);
-          }
-          return MapEntry(topic.id, 0);
+          return MapEntry(topic.id, result['total'] as int? ?? 0);
         } catch (e) {
           return MapEntry(topic.id, 0);
         }

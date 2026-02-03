@@ -10,7 +10,6 @@ from sqlalchemy.exc import IntegrityError
 from app.models.models import Concept, Lemma, UserLemma, Topic
 from app.models.concept_topic import ConceptTopic
 from app.services.image_service import delete_concept_image_file
-from app.schemas.utils import normalize_part_of_speech
 from app.schemas.concept import ConceptResponse
 
 logger = logging.getLogger(__name__)
@@ -103,22 +102,20 @@ def create_concept_with_topics(
     user_id: int,
     description: Optional[str] = None,
     topic_ids: Optional[List[int]] = None,
-    is_phrase: bool = True,
 ) -> Concept:
     """
     Create a concept and associate it with topics.
-    
+
     Args:
         session: Database session
         term: Concept term
         user_id: User ID creating the concept
         description: Optional concept description
         topic_ids: Optional list of topic IDs to associate
-        is_phrase: Whether this is a phrase (default: True)
-        
+
     Returns:
         The created Concept
-        
+
     Raises:
         ValueError: If validation fails
         IntegrityError: If database constraint violation occurs
@@ -127,17 +124,16 @@ def create_concept_with_topics(
     term_stripped = term.strip()
     if not term_stripped:
         raise ValueError("Term cannot be empty")
-    
+
     # Validate that user owns all provided topics
     if topic_ids:
         validate_user_owns_topics(session, topic_ids, user_id)
-    
+
     # Create concept
     concept = Concept(
         term=term_stripped,
         description=description.strip() if description else None,
         user_id=user_id,
-        is_phrase=is_phrase,
         created_at=datetime.now(timezone.utc)
     )
     
@@ -162,24 +158,22 @@ def update_concept_logic(
     user_id: int,
     term: Optional[str] = None,
     description: Optional[str] = None,
-    part_of_speech: Optional[str] = None,
     topic_ids: Optional[List[int]] = None,
 ) -> Concept:
     """
     Update a concept with validation and topic management.
-    
+
     Args:
         session: Database session
         concept_id: The concept ID to update
         user_id: User ID of the user making the update (must own the concept)
         term: Optional new term (cannot be empty if provided)
         description: Optional new description
-        part_of_speech: Optional new part of speech
         topic_ids: Optional list of topic IDs to associate (replaces existing)
-        
+
     Returns:
         The updated Concept
-        
+
     Raises:
         ValueError: If validation fails (concept not found, user doesn't own it, etc.)
         IntegrityError: If database constraint violation occurs
@@ -209,13 +203,7 @@ def update_concept_logic(
         concept.description = description.strip() if description else None
         concept.updated_at = datetime.now(timezone.utc)
         updated = True
-    
-    if part_of_speech is not None:
-        # Normalize part_of_speech (converts deprecated 'Saying'/'Sentence' to None)
-        concept.part_of_speech = normalize_part_of_speech(part_of_speech)
-        concept.updated_at = datetime.now(timezone.utc)
-        updated = True
-    
+
     # Handle topic_ids update
     if topic_ids is not None:
         # Validate that user owns all provided topics

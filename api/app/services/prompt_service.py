@@ -7,26 +7,20 @@ from typing import Optional
 def generate_lemma_system_instruction(
     term: str,
     description: Optional[str] = None,
-    part_of_speech: Optional[str] = None
 ) -> str:
     """
     Generate the system instruction for lemma generation.
     This provides reusable context that can be sent once and reused for multiple languages.
+    Part of speech is always inferred from the term.
     
     Args:
         term: The term to translate (can be a single word, phrase, or full sentence)
         description: Optional description/context for the term
-        part_of_speech: Optional part of speech (will be inferred if not provided)
         
     Returns:
         The system instruction string
     """
-    # Handle part of speech
-    part_of_speech_text = ""
-    if part_of_speech:
-        part_of_speech_text = f"\nPart of speech: {part_of_speech}"
-    else:
-        part_of_speech_text = "\nPart of speech: NOT PROVIDED - You must infer the part of speech from the term itself. The term can be a single word, a phrase, or a full sentence. For single words, determine if it's a noun, verb, adjective, adverb, etc. For phrases or sentences, infer the most appropriate grammatical part of speech based on the primary word or structure."
+    part_of_speech_text = "\nPart of speech: NOT PROVIDED - You must infer the part of speech from the term itself. The term can be a single word, a phrase, or a full sentence. For single words, determine if it's a noun, verb, adjective, adverb, etc. For phrases or sentences, infer the most appropriate grammatical part of speech based on the primary word or structure."
     
     # Handle description/context
     description_text = ""
@@ -111,7 +105,6 @@ def generate_lemma_prompt(
     term: str,
     target_language: str,
     description: Optional[str] = None,
-    part_of_speech: Optional[str] = None
 ) -> tuple[str, str]:
     """
     Generate both system instruction and user prompt for lemma generation.
@@ -121,7 +114,6 @@ def generate_lemma_prompt(
         term: The term to translate (can be a single word, phrase, or full sentence)
         target_language: Target language code to translate to
         description: Optional description/context for the term
-        part_of_speech: Optional part of speech (will be inferred if not provided)
         
     Returns:
         Tuple of (system_instruction, user_prompt)
@@ -129,7 +121,6 @@ def generate_lemma_prompt(
     system_instruction = generate_lemma_system_instruction(
         term=term,
         description=description,
-        part_of_speech=part_of_speech
     )
     
     user_prompt = generate_lemma_user_prompt(target_language=target_language)

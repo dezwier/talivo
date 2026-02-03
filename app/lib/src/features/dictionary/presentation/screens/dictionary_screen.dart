@@ -384,10 +384,9 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     });
 
     try {
-      // Get concept term, description, and part_of_speech
+      // Get concept term and description
       final term = item.conceptTerm ?? item.sourceCard?.translation ?? '';
       final description = item.conceptDescription;
-      final partOfSpeech = item.partOfSpeech;
 
       if (term.isEmpty) {
         if (!mounted) return;
@@ -407,7 +406,6 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
         term: term,
         targetLanguage: languageCode,
         description: description,
-        partOfSpeech: partOfSpeech,
         conceptId: item.conceptId,
       );
 

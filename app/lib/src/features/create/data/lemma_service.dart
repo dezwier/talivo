@@ -15,7 +15,6 @@ class LemmaService {
     required String term,
     required String targetLanguage,
     String? description,
-    String? partOfSpeech,
     int? conceptId,
   }) async {
     try {
@@ -27,11 +26,6 @@ class LemmaService {
       // Only include description if provided
       if (description != null && description.trim().isNotEmpty) {
         body['description'] = description.trim();
-      }
-      
-      // Only include part_of_speech if provided
-      if (partOfSpeech != null && partOfSpeech.trim().isNotEmpty) {
-        body['part_of_speech'] = partOfSpeech.trim();
       }
       
       // Only include concept_id if provided (will save lemma to database)
@@ -78,7 +72,6 @@ class LemmaService {
     required String term,
     required List<String> targetLanguages,
     String? description,
-    String? partOfSpeech,
     int? conceptId,
   }) async {
     if (targetLanguages.isEmpty) {
@@ -97,11 +90,6 @@ class LemmaService {
       // Only include description if provided
       if (description != null && description.trim().isNotEmpty) {
         body['description'] = description.trim();
-      }
-      
-      // Only include part_of_speech if provided
-      if (partOfSpeech != null && partOfSpeech.trim().isNotEmpty) {
-        body['part_of_speech'] = partOfSpeech.trim();
       }
       
       // Only include concept_id if provided (will save cards to database)
@@ -155,7 +143,7 @@ class LemmaService {
       };
     }
     
-    // First, get the concept to get term, description, and part_of_speech
+    // First, get the concept to get term and description
     Map<String, dynamic>? conceptData;
     
     try {
@@ -174,7 +162,6 @@ class LemmaService {
     
     final term = conceptData['term'] as String?;
     final description = conceptData['description'] as String?;
-    final partOfSpeech = conceptData['part_of_speech'] as String?;
     
     if (term == null || term.isEmpty) {
       return {
@@ -188,7 +175,6 @@ class LemmaService {
       term: term,
       targetLanguages: languages,
       description: description,
-      partOfSpeech: partOfSpeech,
       conceptId: conceptId,
     );
   }

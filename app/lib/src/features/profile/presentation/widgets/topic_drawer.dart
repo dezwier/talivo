@@ -132,8 +132,6 @@ class _TopicDrawerState extends State<TopicDrawer> {
         pageSize: _pageSize,
         sortBy: 'alphabetical',
         visibleLanguageCodes: _languagesToShow,
-        includeLemmas: false, // Topics only apply to phrases, not lemmas
-        includePhrases: true,
         topicIds: [_currentTopic!.id],
         includeWithoutTopic: false,
       );
@@ -174,10 +172,9 @@ class _TopicDrawerState extends State<TopicDrawer> {
     });
 
     try {
-      // Get concept term, description, and part_of_speech
+      // Get concept term and description
       final term = item.conceptTerm ?? item.sourceCard?.translation ?? '';
       final description = item.conceptDescription;
-      final partOfSpeech = item.partOfSpeech;
 
       if (term.isEmpty) {
         if (!mounted) return;
@@ -197,7 +194,6 @@ class _TopicDrawerState extends State<TopicDrawer> {
         term: term,
         targetLanguage: languageCode,
         description: description,
-        partOfSpeech: partOfSpeech,
         conceptId: item.conceptId,
       );
 

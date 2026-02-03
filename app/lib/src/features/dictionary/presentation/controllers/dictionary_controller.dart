@@ -125,10 +125,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   
   // Filter getters - delegate to filter controller
   @override
-  bool get includeLemmas => _filterController.includeLemmas;
-  @override
-  bool get includePhrases => _filterController.includePhrases;
-  @override
   bool get hasImages => _filterController.hasImages;
   @override
   bool get hasNoImages => _filterController.hasNoImages;
@@ -145,10 +141,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   Set<int>? get allAvailableTopicIds => _filterController.allAvailableTopicIds;
   @override
   bool get showLemmasWithoutTopic => _filterController.showLemmasWithoutTopic;
-  @override
-  Set<String> get selectedLevels => _filterController.selectedLevels;
-  @override
-  Set<String> get selectedPartOfSpeech => _filterController.selectedPartOfSpeech;
   @override
   Set<int> get selectedLeitnerBins => _filterController.selectedLeitnerBins;
   @override
@@ -172,11 +164,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     _filterController.setVisibleLanguageCodes(visibleLanguageCodes);
   }
   
-  void setIncludeLemmas(bool include) => _filterController.setIncludeLemmas(include);
-  void setIncludePhrases(bool include) => _filterController.setIncludePhrases(include);
   void setTopicFilter(Set<int> topicIds) => _filterController.setTopicFilter(topicIds);
-  void setLevelFilter(Set<String> levels) => _filterController.setLevelFilter(levels);
-  void setPartOfSpeechFilter(Set<String> partOfSpeech) => _filterController.setPartOfSpeechFilter(partOfSpeech);
   void setShowLemmasWithoutTopic(bool show) => _filterController.setShowLemmasWithoutTopic(show);
   void setHasImages(bool has) => _filterController.setHasImages(has);
   void setHasNoImages(bool has) => _filterController.setHasNoImages(has);
@@ -191,10 +179,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   void batchUpdateFilters({
     Set<int>? topicIds,
     bool? showLemmasWithoutTopic,
-    Set<String>? levels,
-    Set<String>? partOfSpeech,
-    bool? includeLemmas,
-    bool? includePhrases,
     bool? hasImages,
     bool? hasNoImages,
     bool? hasAudio,
@@ -206,10 +190,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   }) => _filterController.batchUpdateFilters(
     topicIds: topicIds,
     showLemmasWithoutTopic: showLemmasWithoutTopic,
-    levels: levels,
-    partOfSpeech: partOfSpeech,
-    includeLemmas: includeLemmas,
-    includePhrases: includePhrases,
     hasImages: hasImages,
     hasNoImages: hasNoImages,
     hasAudio: hasAudio,
@@ -244,8 +224,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   
   List<int>? getEffectiveTopicIds() => _filterController.getEffectiveTopicIds();
   String? getEffectiveLeitnerBinsForUser() => _filterController.getEffectiveLeitnerBinsForUser();
-  List<String>? getEffectiveLevels() => _filterController.getEffectiveLevels();
-  List<String>? getEffectivePartOfSpeech() => _filterController.getEffectivePartOfSpeech();
   int? getEffectiveHasImages() => _filterController.getEffectiveHasImages();
   int? getEffectiveHasAudio() => _filterController.getEffectiveHasAudio();
   int? getEffectiveIsComplete() => _filterController.getEffectiveIsComplete();
@@ -295,12 +273,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         sortBy: _stateController.getSortByParameter(),
         search: _searchController.searchQuery.trim().isNotEmpty ? _searchController.searchQuery.trim() : null,
         visibleLanguageCodes: _filterController.visibleLanguageCodes,
-        includeLemmas: _filterController.includeLemmas,
-        includePhrases: _filterController.includePhrases,
         topicIds: _filterController.getEffectiveTopicIds(),
         includeWithoutTopic: _filterController.showLemmasWithoutTopic,
-        levels: _filterController.getEffectiveLevels(),
-        partOfSpeech: _filterController.getEffectivePartOfSpeech(),
         hasImages: _filterController.getEffectiveHasImages(),
         hasAudio: _filterController.getEffectiveHasAudio(),
         isComplete: _filterController.getEffectiveIsComplete(),
@@ -355,12 +329,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         sortBy: _stateController.getSortByParameter(),
         search: _searchController.searchQuery.trim().isNotEmpty ? _searchController.searchQuery.trim() : null,
         visibleLanguageCodes: _filterController.visibleLanguageCodes,
-        includeLemmas: _filterController.includeLemmas,
-        includePhrases: _filterController.includePhrases,
         topicIds: _filterController.getEffectiveTopicIds(),
         includeWithoutTopic: _filterController.showLemmasWithoutTopic,
-        levels: _filterController.getEffectiveLevels(),
-        partOfSpeech: _filterController.getEffectivePartOfSpeech(),
         hasImages: _filterController.getEffectiveHasImages(),
         hasAudio: _filterController.getEffectiveHasAudio(),
         isComplete: _filterController.getEffectiveIsComplete(),
@@ -406,15 +376,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   }
 
   void initialize() {
-    // Set initial sort option based on lemmas/phrases selection
-    if (_filterController.includeLemmas && !_filterController.includePhrases) {
-      final firstVisibleLanguage = _filterController.visibleLanguageCodes.isNotEmpty 
-          ? _filterController.visibleLanguageCodes.first 
-          : null;
-      _stateController.setSortOption(SortOption.alphabetical, firstVisibleLanguage: firstVisibleLanguage);
-    } else if (_filterController.includePhrases) {
-      _stateController.setSortOption(SortOption.timeCreatedRecentFirst);
-    }
+    _stateController.setSortOption(SortOption.timeCreatedRecentFirst);
     _loadConceptCountTotal();
     _loadUserAndDictionary();
   }
@@ -480,12 +442,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         sortBy: _stateController.getSortByParameter(),
         search: _searchController.searchQuery.trim(),
         visibleLanguageCodes: _filterController.visibleLanguageCodes,
-        includeLemmas: _filterController.includeLemmas,
-        includePhrases: _filterController.includePhrases,
         topicIds: _filterController.getEffectiveTopicIds(),
         includeWithoutTopic: _filterController.showLemmasWithoutTopic,
-        levels: _filterController.getEffectiveLevels(),
-        partOfSpeech: _filterController.getEffectivePartOfSpeech(),
         hasImages: _filterController.getEffectiveHasImages(),
         hasAudio: _filterController.getEffectiveHasAudio(),
         isComplete: _filterController.getEffectiveIsComplete(),

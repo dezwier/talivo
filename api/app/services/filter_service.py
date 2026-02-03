@@ -6,11 +6,10 @@ from sqlmodel import select, func, or_
 from sqlalchemy import and_
 from typing import Optional, List
 from datetime import datetime
-from app.models.models import Concept, Lemma, CEFRLevel, ConceptTopic, Topic, UserTopic
+from app.models.models import Concept, Lemma, ConceptTopic, Topic, UserTopic
 from app.models.user_lemma import UserLemma
 from app.models.enums import TopicVisibility
 from app.schemas.filter import FilterConfig
-from app.schemas.utils import normalize_part_of_speech
 
 
 # ============================================================================
@@ -35,42 +34,6 @@ def parse_topic_ids(topic_ids: Optional[str]) -> Optional[List[int]]:
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="topic_ids must be comma-separated integers"
         ) from exc
-
-
-def parse_levels(levels: Optional[str]) -> Optional[List[CEFRLevel]]:
-    """Parse levels parameter into a list of CEFRLevel enums."""
-    if not levels:
-        return None
-    level_strs = [level.strip().upper() for level in levels.split(',') if level.strip()]
-    level_list = []
-    for level_str in level_strs:
-        try:
-            level_list.append(CEFRLevel(level_str))
-        except ValueError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid CEFR level: {level_str}. Must be one of: A1, A2, B1, B2, C1, C2"
-            ) from exc
-    return level_list
-
-
-def parse_part_of_speech(part_of_speech: Optional[str]) -> Optional[List[str]]:
-    """Parse part_of_speech parameter into a list of normalized POS values."""
-    if not part_of_speech:
-        return None
-    pos_list = []
-    for pos in part_of_speech.split(','):
-        pos_stripped = pos.strip()
-        if pos_stripped:
-            # Normalize POS value to proper case for comparison
-            try:
-                normalized_pos = normalize_part_of_speech(pos_stripped)
-                pos_list.append(normalized_pos)
-            except ValueError:
-                # If normalization fails, try lowercase comparison as fallback
-                # Database might have lowercase values
-                pos_list.append(pos_stripped)
-    return pos_list
 
 
 def parse_leitner_bins(leitner_bins: Optional[str]) -> Optional[List[int]]:
@@ -103,22 +66,14 @@ def parse_learning_status(learning_status: Optional[str]) -> Optional[List[str]]
 
 def parse_filter_config(filter_config: FilterConfig) -> dict:
     """Parse FilterConfig into internal representation with parsed values.
-    
-    Returns a dictionary with parsed filter values:
-    - visible_language_codes: Optional[List[str]]
-    - topic_id_list: Optional[List[int]]
-    - level_list: Optional[List[CEFRLevel]]
-    - pos_list: Optional[List[str]]
+
+    Returns a dictionary with parsed filter values.
     """
     return {
         "user_id": filter_config.user_id,
         "visible_language_codes": parse_visible_languages(filter_config.visible_languages),
-        "include_lemmas": filter_config.include_lemmas,
-        "include_phrases": filter_config.include_phrases,
         "topic_id_list": parse_topic_ids(filter_config.topic_ids),
         "include_without_topic": filter_config.include_without_topic,
-        "level_list": parse_levels(filter_config.levels),
-        "pos_list": parse_part_of_speech(filter_config.part_of_speech),
         "has_images": filter_config.has_images,
         "has_audio": filter_config.has_audio,
         "is_complete": filter_config.is_complete,
@@ -134,149 +89,83 @@ def parse_filter_config(filter_config: FilterConfig) -> dict:
 
 def apply_user_id_filter(query, user_id: Optional[int]):
     """Apply user_id filter to concept query.
-    
-    Includes:
-    1. Public concepts (user_id IS NULL)
-    2. Concepts belonging to this user (Concept.user_id == user_id)
-    3. Concepts from public topics where user has subscribed=True
-    4. Concepts from private topics where user has shared=True
+
+    All concepts have a required user_id. When user_id is set, show:
+    1. Concepts belonging to this user (Concept.user_id == user_id)
+    2. Concepts from public topics where user has subscribed=True (concept belongs to topic owner)
+    3. Concepts from private topics where user has shared=True (concept belongs to topic owner)
+    When user_id is None (logged out), show no concepts.
     """
-    if user_id is not None:
-        # Build subquery for concepts in topics where user has subscribed (public topics only)
-        # Include concepts that are in the topic AND (are public OR belong to topic owner)
-        subscribed_topics_subquery = (
-            select(ConceptTopic.concept_id)
-            .join(Topic, ConceptTopic.topic_id == Topic.id)
-            .join(UserTopic, and_(
-                UserTopic.topic_id == Topic.id,
-                UserTopic.user_id == user_id,
-                UserTopic.subscribed == True  # type: ignore
-            ))
-            .join(Concept, Concept.id == ConceptTopic.concept_id)
-            .where(
-                and_(
-                    Topic.visibility == TopicVisibility.PUBLIC,
-                    or_(
-                        Concept.user_id.is_(None),
-                        Concept.user_id == Topic.created_by_user_id
-                    )
-                )
-            )
-            .distinct()
-            .subquery()
-        )
-        
-        # Build subquery for concepts in topics where user has shared (private topics only)
-        # Include concepts that are in the topic AND belong to topic owner (private topics only show owner's concepts)
-        shared_topics_subquery = (
-            select(ConceptTopic.concept_id)
-            .join(Topic, ConceptTopic.topic_id == Topic.id)
-            .join(UserTopic, and_(
-                UserTopic.topic_id == Topic.id,
-                UserTopic.user_id == user_id,
-                UserTopic.shared == True  # type: ignore
-            ))
-            .join(Concept, Concept.id == ConceptTopic.concept_id)
-            .where(
-                and_(
-                    Topic.visibility == TopicVisibility.PRIVATE,
-                    Concept.user_id == Topic.created_by_user_id
-                )
-            )
-            .distinct()
-            .subquery()
-        )
-        
-        # Show public concepts OR concepts belonging to this user OR concepts from subscribed/shared topics
-        return query.where(
-            or_(
-                Concept.user_id.is_(None),
-                Concept.user_id == user_id,
-                Concept.id.in_(select(subscribed_topics_subquery.c.concept_id)),
-                Concept.id.in_(select(shared_topics_subquery.c.concept_id))
-            )
-        )
-    else:
-        # When logged out, show only public concepts (user_id IS NULL)
-        return query.where(Concept.user_id.is_(None))
+    if user_id is None:
+        return query.where(False)  # Logged out: no concepts
 
+    # Build subquery for concepts in topics where user has subscribed (public topics only)
+    subscribed_topics_subquery = (
+        select(ConceptTopic.concept_id)
+        .join(Topic, ConceptTopic.topic_id == Topic.id)
+        .join(UserTopic, and_(
+            UserTopic.topic_id == Topic.id,
+            UserTopic.user_id == user_id,
+            UserTopic.subscribed == True  # type: ignore
+        ))
+        .join(Concept, Concept.id == ConceptTopic.concept_id)
+        .where(
+            and_(
+                Topic.visibility == TopicVisibility.PUBLIC,
+                Concept.user_id == Topic.created_by_user_id
+            )
+        )
+        .distinct()
+        .subquery()
+    )
 
-def apply_lemmas_phrases_filter(query, include_lemmas: bool, include_phrases: bool):
-    """Apply lemmas/phrases filter using is_phrase field."""
-    if not include_lemmas and not include_phrases:
-        # Both filters are False - return empty result
-        return query.where(False)  # This will return no results
-    elif include_lemmas and include_phrases:
-        # Both filters are True - show all concepts (no is_phrase filter)
-        return query
-    elif include_lemmas and not include_phrases:
-        # Only lemmas - concepts where is_phrase is False
-        return query.where(Concept.is_phrase == False)
-    elif not include_lemmas and include_phrases:
-        # Only phrases - concepts where is_phrase is True
-        return query.where(Concept.is_phrase == True)
-    return query
+    # Build subquery for concepts in topics where user has shared (private topics only)
+    shared_topics_subquery = (
+        select(ConceptTopic.concept_id)
+        .join(Topic, ConceptTopic.topic_id == Topic.id)
+        .join(UserTopic, and_(
+            UserTopic.topic_id == Topic.id,
+            UserTopic.user_id == user_id,
+            UserTopic.shared == True  # type: ignore
+        ))
+        .join(Concept, Concept.id == ConceptTopic.concept_id)
+        .where(
+            and_(
+                Topic.visibility == TopicVisibility.PRIVATE,
+                Concept.user_id == Topic.created_by_user_id
+            )
+        )
+        .distinct()
+        .subquery()
+    )
+
+    return query.where(
+        or_(
+            Concept.user_id == user_id,
+            Concept.id.in_(select(subscribed_topics_subquery.c.concept_id)),
+            Concept.id.in_(select(shared_topics_subquery.c.concept_id))
+        )
+    )
 
 
 def apply_topic_filter(query, topic_id_list: Optional[List[int]], include_without_topic: bool):
     """Apply topic_ids filter to concept query.
-    
-    IMPORTANT: Topics filter only applies to phrases (is_phrase == True), not to lemmas.
-    Lemmas are topic-agnostic and should not be filtered by topics.
-    
+
     Uses ConceptTopic junction table to filter concepts by topic(s).
-    Since Concept has a many-to-many relationship with Topic through ConceptTopic,
-    we use a subquery to find concepts that have ConceptTopic entries matching the criteria.
     """
     if topic_id_list is not None and len(topic_id_list) > 0:
-        # When filtering by topic(s), only show phrases with those topic IDs
-        # Lemmas (is_phrase == False) are not affected by topic filtering
         topic_subquery = (
             select(ConceptTopic.concept_id)
             .where(ConceptTopic.topic_id.in_(topic_id_list))
             .distinct()
         )
-        # Only apply topic filter to phrases; lemmas pass through
-        return query.where(
-            or_(
-                Concept.is_phrase == False,  # Lemmas are not filtered by topics
-                Concept.id.in_(topic_subquery)  # Phrases are filtered by topics
-            )
+        return query.where(Concept.id.in_(topic_subquery))
+    if not include_without_topic:
+        concepts_with_topics_subquery = (
+            select(ConceptTopic.concept_id)
+            .distinct()
         )
-    else:
-        # topic_id_list is None/empty (all topics selected in frontend)
-        if not include_without_topic:
-            # Exclude phrases without a topic (only show phrases with a topic)
-            # Lemmas are not affected
-            concepts_with_topics_subquery = (
-                select(ConceptTopic.concept_id)
-                .distinct()
-            )
-            # Only apply to phrases; lemmas pass through
-            return query.where(
-                or_(
-                    Concept.is_phrase == False,  # Lemmas are not filtered by topics
-                    Concept.id.in_(concepts_with_topics_subquery)  # Phrases must have a topic
-                )
-            )
-        # If include_without_topic is True, show ALL concepts (no topic filter)
-        return query
-
-
-def apply_levels_filter(query, level_list: Optional[List[CEFRLevel]]):
-    """Apply levels filter to concept query."""
-    if level_list is not None and len(level_list) > 0:
-        return query.where(Concept.level.in_(level_list))
-    return query
-
-
-def apply_part_of_speech_filter(query, pos_list: Optional[List[str]]):
-    """Apply part_of_speech filter to concept query."""
-    if pos_list is not None and len(pos_list) > 0:
-        # Convert all POS values to lowercase for case-insensitive comparison
-        # Database stores lowercase ('noun', 'verb') but API receives proper case ('Noun', 'Verb')
-        pos_list_lower = [pos.lower() for pos in pos_list]
-        return query.where(func.lower(Concept.part_of_speech).in_(pos_list_lower))
+        return query.where(Concept.id.in_(concepts_with_topics_subquery))
     return query
 
 
@@ -640,13 +529,10 @@ def build_filtered_query(filter_config: FilterConfig):
         SQLModel query with all filters applied
     """
     parsed = parse_filter_config(filter_config)
-    
+
     query = select(Concept)
     query = apply_user_id_filter(query, parsed["user_id"])
-    query = apply_lemmas_phrases_filter(query, parsed["include_lemmas"], parsed["include_phrases"])
     query = apply_topic_filter(query, parsed["topic_id_list"], parsed["include_without_topic"])
-    query = apply_levels_filter(query, parsed["level_list"])
-    query = apply_part_of_speech_filter(query, parsed["pos_list"])
     query = apply_has_images_filter(query, parsed["has_images"])
     query = apply_has_audio_filter(query, parsed["has_audio"], parsed["visible_language_codes"])
     query = apply_is_complete_filter(query, parsed["is_complete"], parsed["visible_language_codes"])
@@ -672,28 +558,21 @@ def get_visible_language_codes(filter_config: FilterConfig) -> Optional[List[str
 # Backward compatibility: keep the old function name that takes individual parameters
 def build_base_filtered_query(
     user_id: Optional[int],
-    include_lemmas: bool,
-    include_phrases: bool,
     topic_id_list: Optional[List[int]],
     include_without_topic: bool,
-    level_list: Optional[List[CEFRLevel]],
-    pos_list: Optional[List[str]],
     has_images: Optional[int],
     has_audio: Optional[int],
     is_complete: Optional[int],
     visible_language_codes: Optional[List[str]],
-    search: Optional[str]
+    search: Optional[str],
 ):
     """Build base filtered concept query with all filters applied.
-    
+
     This function is kept for backward compatibility. New code should use build_filtered_query() with FilterConfig.
     """
     query = select(Concept)
     query = apply_user_id_filter(query, user_id)
-    query = apply_lemmas_phrases_filter(query, include_lemmas, include_phrases)
     query = apply_topic_filter(query, topic_id_list, include_without_topic)
-    query = apply_levels_filter(query, level_list)
-    query = apply_part_of_speech_filter(query, pos_list)
     query = apply_has_images_filter(query, has_images)
     query = apply_has_audio_filter(query, has_audio, visible_language_codes)
     query = apply_is_complete_filter(query, is_complete, visible_language_codes)

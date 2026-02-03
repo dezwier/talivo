@@ -7,18 +7,14 @@ from typing import Optional
 
 class FilterConfig(BaseModel):
     """Filter configuration for concept queries.
-    
+
     This config groups all filter parameters used across dictionary,
     lesson generation, and statistics endpoints.
     """
     user_id: Optional[int] = None
     visible_languages: Optional[str] = None  # Comma-separated list of visible language codes
-    include_lemmas: bool = False  # Include lemmas (concept.is_phrase is False)
-    include_phrases: bool = True  # Include phrases (concept.is_phrase is True)
     topic_ids: Optional[str] = None  # Comma-separated list of topic IDs to filter by
     include_without_topic: bool = True  # Include concepts without a topic (topic_id is null)
-    levels: Optional[str] = None  # Comma-separated list of CEFR levels (A1, A2, B1, B2, C1, C2) to filter by
-    part_of_speech: Optional[str] = None  # Comma-separated list of part of speech values to filter by
     has_images: Optional[int] = None  # 1 = include only concepts with images, 0 = include only concepts without images, null = include all
     has_audio: Optional[int] = None  # 1 = include only concepts with audio, 0 = include only concepts without audio, null = include all
     is_complete: Optional[int] = None  # 1 = include only complete concepts, 0 = include only incomplete concepts, null = include all
@@ -32,12 +28,8 @@ class FilterConfig(BaseModel):
             "example": {
                 "user_id": 1,
                 "visible_languages": "en,es",
-                "include_lemmas": False,
-                "include_phrases": True,
                 "topic_ids": "1,2,3",
                 "include_without_topic": True,
-                "levels": "A1,A2",
-                "part_of_speech": "noun,verb",
                 "has_images": 1,
                 "has_audio": 0,
                 "is_complete": 1,

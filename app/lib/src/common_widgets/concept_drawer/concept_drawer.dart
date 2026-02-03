@@ -270,14 +270,13 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
 
       // Construct PairedDictionaryItem format
       // Use empty list for lemmas if not loaded yet
+      // Concept no longer has part_of_speech or level from backend
       final itemData = <String, dynamic>{
         'concept_id': widget.conceptId,
         'user_id': _conceptData!['user_id'],
         'lemmas': _lemmasData ?? [],
         'concept_term': _conceptData!['term'],
         'concept_description': _conceptData!['description'],
-        'part_of_speech': _conceptData!['part_of_speech'],
-        'concept_level': _conceptData!['level'],
         'image_url': _conceptData!['image_url'],
         'image_path_1': _conceptData!['image_path_1'],
         'topic_id': topicId,
@@ -621,7 +620,6 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
           languageCode: languageCode,
           showDescription: true,
           showExtraInfo: true,
-          partOfSpeech: _item?.partOfSpeech,
           onRegenerate: () => _handleRetrieveLemma(languageCode),
           isRetrieving: _retrievingLanguages.contains(languageCode),
         ),
@@ -752,10 +750,9 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
     });
 
     try {
-      // Get concept term, description, and part_of_speech
+      // Get concept term and description
       final term = _item!.conceptTerm ?? _item!.sourceCard?.translation ?? '';
       final description = _item!.conceptDescription;
-      final partOfSpeech = _item!.partOfSpeech;
 
       if (term.isEmpty) {
         if (!mounted) return;
@@ -775,7 +772,6 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
         term: term,
         targetLanguage: languageCode,
         description: description,
-        partOfSpeech: partOfSpeech,
         conceptId: _item!.conceptId,
       );
 

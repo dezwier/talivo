@@ -5,13 +5,6 @@ import 'package:archipelago/src/features/shared/domain/base_filter_state.dart';
 class ProfileFilterState with BaseFilterStateMixin implements FilterState {
   Set<int> _selectedTopicIds = {};
   bool _showLemmasWithoutTopic = true;
-  Set<String> _selectedLevels = {'A1', 'A2', 'B1', 'B2', 'C1', 'C2'};
-  Set<String> _selectedPartOfSpeech = {
-    'Noun', 'Verb', 'Adjective', 'Adverb', 'Pronoun', 'Preposition',
-    'Conjunction', 'Determiner / Article', 'Interjection', 'Numeral'
-  };
-  bool _includeLemmas = false;
-  bool _includePhrases = true;
   bool _hasImages = true;
   bool _hasNoImages = true;
   bool _hasAudio = true;
@@ -27,18 +20,6 @@ class ProfileFilterState with BaseFilterStateMixin implements FilterState {
 
   @override
   bool get showLemmasWithoutTopic => _showLemmasWithoutTopic;
-
-  @override
-  Set<String> get selectedLevels => _selectedLevels;
-
-  @override
-  Set<String> get selectedPartOfSpeech => _selectedPartOfSpeech;
-
-  @override
-  bool get includeLemmas => _includeLemmas;
-
-  @override
-  bool get includePhrases => _includePhrases;
 
   @override
   bool get hasImages => _hasImages;
@@ -68,10 +49,6 @@ class ProfileFilterState with BaseFilterStateMixin implements FilterState {
   void updateFilters({
     Set<int>? topicIds,
     bool? showLemmasWithoutTopic,
-    Set<String>? levels,
-    Set<String>? partOfSpeech,
-    bool? includeLemmas,
-    bool? includePhrases,
     bool? hasImages,
     bool? hasNoImages,
     bool? hasAudio,
@@ -83,10 +60,6 @@ class ProfileFilterState with BaseFilterStateMixin implements FilterState {
   }) {
     if (topicIds != null) _selectedTopicIds = topicIds;
     if (showLemmasWithoutTopic != null) _showLemmasWithoutTopic = showLemmasWithoutTopic;
-    if (levels != null) _selectedLevels = levels;
-    if (partOfSpeech != null) _selectedPartOfSpeech = partOfSpeech;
-    if (includeLemmas != null) _includeLemmas = includeLemmas;
-    if (includePhrases != null) _includePhrases = includePhrases;
     if (hasImages != null) _hasImages = hasImages;
     if (hasNoImages != null) _hasNoImages = hasNoImages;
     if (hasAudio != null) _hasAudio = hasAudio;
@@ -102,8 +75,6 @@ class ProfileFilterState with BaseFilterStateMixin implements FilterState {
   int? get hasAudioParam => getEffectiveHasAudio();
   int? get isCompleteParam => getEffectiveIsComplete();
   List<int>? get topicIdsParam => _selectedTopicIds.isEmpty ? null : _selectedTopicIds.toList();
-  List<String>? get levelsParam => getEffectiveLevels();
-  List<String>? get partOfSpeechParam => getEffectivePartOfSpeech();
 
   /// Get effective leitner_bins filter (comma-separated string, or null if all bins selected)
   /// Uses the mixin method
@@ -124,12 +95,8 @@ class ProfileFilterState with BaseFilterStateMixin implements FilterState {
     return getEffectiveLearningStatus();
   }
 
-  /// Reset all filters to default values (everything on except lemmas)
+  /// Reset all filters to default values
   void resetFiltersToDefault(int maxBins) {
-    // Reset lemmas/phrases: lemmas off, phrases on
-    _includeLemmas = false;
-    _includePhrases = true;
-    
     // Reset include with filters: all on
     _hasImages = true;
     _hasNoImages = true;
@@ -137,23 +104,14 @@ class ProfileFilterState with BaseFilterStateMixin implements FilterState {
     _hasNoAudio = true;
     _isComplete = true;
     _isIncomplete = true;
-    
+
     // Reset topic filter: all topics (empty set means all)
     _selectedTopicIds = {};
     _showLemmasWithoutTopic = true;
-    
-    // Reset level filter: all levels
-    _selectedLevels = {'A1', 'A2', 'B1', 'B2', 'C1', 'C2'};
-    
-    // Reset part of speech filter: all POS
-    _selectedPartOfSpeech = {
-      'Noun', 'Verb', 'Adjective', 'Adverb', 'Pronoun', 'Preposition', 
-      'Conjunction', 'Determiner / Article', 'Interjection', 'Numeral'
-    };
-    
+
     // Reset leitner bins: all bins (will be set based on user's maxBins)
     _selectedLeitnerBins = Set<int>.from(List.generate(maxBins, (index) => index + 1));
-    
+
     // Reset learning status: all statuses
     _selectedLearningStatus = {'new', 'due', 'learned'};
   }

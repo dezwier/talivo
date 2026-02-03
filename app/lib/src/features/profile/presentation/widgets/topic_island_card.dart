@@ -113,14 +113,11 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
             pageSize: 1, // We only need the total count
             sortBy: 'alphabetical',
             visibleLanguageCodes: languagesToShow,
-            includeLemmas: false, // Topics only apply to phrases
-            includePhrases: true,
             topicIds: [topic.id],
             includeWithoutTopic: false,
           );
 
           return MapEntry(topic.id, result['total'] as int? ?? 0);
-          return MapEntry(topic.id, 0);
         } catch (e) {
           return MapEntry(topic.id, 0);
         }

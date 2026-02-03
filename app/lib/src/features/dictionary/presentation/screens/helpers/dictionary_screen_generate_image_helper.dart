@@ -40,8 +40,6 @@ class DictionaryScreenGenerateImageHelper {
       bool hasMorePages = true;
       
       // Get effective filters (same logic as controller)
-      final effectiveLevels = controller.getEffectiveLevels();
-      final effectivePOS = controller.getEffectivePartOfSpeech();
       final effectiveTopicIds = controller.getEffectiveTopicIds();
       
       // Get visible languages - use controller's visible language codes to ensure consistency
@@ -51,13 +49,9 @@ class DictionaryScreenGenerateImageHelper {
       print('🟢 [Generate Images] Using same parameters as controller:');
       print('  - userId: ${controller.currentUser?.id}');
       print('  - visibleLanguageCodes: $visibleLanguages');
-      print('  - includeLemmas: ${controller.includeLemmas}');
-      print('  - includePhrases: ${controller.includePhrases}');
       print('  - search: ${controller.searchQuery.trim().isNotEmpty ? controller.searchQuery.trim() : null}');
       print('  - topicIds: $effectiveTopicIds');
       print('  - includeWithoutTopic: ${controller.showLemmasWithoutTopic}');
-      print('  - levels: $effectiveLevels');
-      print('  - partOfSpeech: $effectivePOS');
       print('  - hasImages: ${controller.getEffectiveHasImages()}');
       print('  - hasAudio: ${controller.getEffectiveHasAudio()}');
       print('  - isComplete: ${controller.getEffectiveIsComplete()}');
@@ -73,21 +67,19 @@ class DictionaryScreenGenerateImageHelper {
               : (controller.sortOption == SortOption.timeCreatedRecentFirst ? 'recent' : 'random'),
           search: controller.searchQuery.trim().isNotEmpty ? controller.searchQuery.trim() : null,
           visibleLanguageCodes: visibleLanguages,
-          includeLemmas: controller.includeLemmas,
-          includePhrases: controller.includePhrases,
           topicIds: effectiveTopicIds,
           includeWithoutTopic: controller.showLemmasWithoutTopic,
-          levels: effectiveLevels,
-          partOfSpeech: effectivePOS,
           hasImages: controller.getEffectiveHasImages(),
           hasAudio: controller.getEffectiveHasAudio(),
           isComplete: controller.getEffectiveIsComplete(),
+          leitnerBins: controller.getEffectiveLeitnerBinsForUser(),
+          learningStatus: controller.getEffectiveLearningStatus(),
         );
         
-        print('🟢 [Generate Images] Page $currentPage result - success: ${result['success']}, items: ${(result['items'] as List?)?.length ?? 0}');
+        final List<dynamic>? itemsData = result['items'] as List<dynamic>?;
+        print('🟢 [Generate Images] Page $currentPage result - items: ${itemsData?.length ?? 0}');
         
-        if (result['success'] == true) {
-          final List<dynamic> itemsData = result['items'] as List<dynamic>;
+        if (itemsData != null) {
           print('🟢 [Generate Images] Page $currentPage has ${itemsData.length} items');
           
           // Convert to PairedDictionaryItem
@@ -103,15 +95,13 @@ class DictionaryScreenGenerateImageHelper {
           
           print('🟢 [Generate Images] Has more pages: $hasMorePages');
         } else {
-          // Error occurred, break the loop
-          final errorMsg = result['message'] as String? ?? 'Failed to load concepts for image generation';
-          print('🔴 [Generate Images] Error on page $currentPage: $errorMsg');
+          // Error or empty response, break the loop
           setState();
           setIsLoadingConcepts(false);
           if (mounted()) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(errorMsg),
+              const SnackBar(
+                content: Text('Failed to load concepts for image generation'),
                 backgroundColor: Colors.red,
               ),
             );

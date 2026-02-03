@@ -233,9 +233,6 @@ async def generate_lemmas_for_concept(
     # Use concept's description if available, otherwise use core_meaning_en from request
     description_for_llm = concept.description if concept.description and concept.description.strip() else request.core_meaning_en
     
-    # Use concept's part_of_speech if available, otherwise use from request
-    part_of_speech_for_llm = concept.part_of_speech if concept.part_of_speech else request.part_of_speech
-    
     # Enqueue jobs for each language immediately (no LLM calls here)
     queue = get_lemma_queue()
     job_ids = []
@@ -247,7 +244,6 @@ async def generate_lemmas_for_concept(
                 term=term_stripped,
                 target_language=lang_code,
                 description=description_for_llm,
-                part_of_speech=part_of_speech_for_llm,
                 concept_id=concept.id,
             )
             job_ids.append(job_id)
@@ -324,11 +320,9 @@ async def _generate_lemmas_for_concepts_list(
     job_ids = []
     
     for concept in concepts:
-        # Get concept data
         term = concept.term
         description = concept.description
-        part_of_speech = concept.part_of_speech
-        
+
         if not term or not term.strip():
             logger.warning(f"Concept {concept.id} has no term, skipping")
             continue
@@ -341,7 +335,6 @@ async def _generate_lemmas_for_concepts_list(
                     term=term.strip(),
                     target_language=lang_code,
                     description=description,
-                    part_of_speech=part_of_speech,
                     concept_id=concept.id,
                 )
                 job_ids.append(job_id)

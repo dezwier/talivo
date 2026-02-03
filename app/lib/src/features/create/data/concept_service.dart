@@ -16,7 +16,6 @@ class ConceptService {
   static Future<Map<String, dynamic>> previewConcept({
     required String term,
     int? topicId,
-    String? partOfSpeech,
     String? coreMeaningEn,
     required List<String> languages,
     List<String>? excludedSenses,
@@ -35,11 +34,6 @@ class ConceptService {
         'term': trimmedTerm,
         'languages': languages.map((lang) => lang.toLowerCase()).toList(),
       };
-      
-      // Only include part_of_speech if provided
-      if (partOfSpeech != null && partOfSpeech.trim().isNotEmpty) {
-        body['part_of_speech'] = partOfSpeech.trim();
-      }
       
       // Only include topic_id if provided
       if (topicId != null) {
@@ -85,7 +79,6 @@ class ConceptService {
     required String term,
     int? topicId,
     int? userId,
-    String? partOfSpeech,
     required Map<String, dynamic> conceptData,
     required List<Map<String, dynamic>> cardsData,
   }) async {
@@ -188,11 +181,6 @@ class ConceptService {
         'cards': cleanCardsData,
       };
       
-      // Only include part_of_speech if provided
-      if (partOfSpeech != null && partOfSpeech.trim().isNotEmpty) {
-        body['part_of_speech'] = partOfSpeech.trim();
-      }
-      
       // Only include topic_id if provided
       if (topicId != null) {
         body['topic_id'] = topicId;
@@ -239,7 +227,6 @@ class ConceptService {
     required String term,
     int? topicId,
     int? userId,
-    String? partOfSpeech,
     String? coreMeaningEn,
     required List<String> languages,
     List<String>? excludedSenses,
@@ -258,11 +245,6 @@ class ConceptService {
         'term': trimmedTerm,
         'languages': languages.map((lang) => lang.toLowerCase()).toList(),
       };
-      
-      // Only include part_of_speech if provided
-      if (partOfSpeech != null && partOfSpeech.trim().isNotEmpty) {
-        body['part_of_speech'] = partOfSpeech.trim();
-      }
       
       // Only include topic_id if provided
       if (topicId != null) {
@@ -399,12 +381,8 @@ class ConceptService {
   /// - 'data': Map<String, dynamic> (if successful)
   static Future<Map<String, dynamic>> getConceptsWithMissingLanguages({
     required List<String> languages,
-    List<String>? levels,
-    List<String>? partOfSpeech,
     List<int>? topicIds,
     bool includeWithoutTopic = false,
-    bool includeLemmas = true,
-    bool includePhrases = true,
     String? search,
   }) async {
     if (languages.isEmpty) {
@@ -438,16 +416,6 @@ class ConceptService {
         body['user_id'] = userId;
       }
       
-      // Add levels filter if provided
-      if (levels != null && levels.isNotEmpty) {
-        body['levels'] = levels;
-      }
-      
-      // Add part_of_speech filter if provided
-      if (partOfSpeech != null && partOfSpeech.isNotEmpty) {
-        body['part_of_speech'] = partOfSpeech;
-      }
-      
       // Add topic_ids filter if provided
       if (topicIds != null && topicIds.isNotEmpty) {
         body['topic_ids'] = topicIds;
@@ -456,16 +424,6 @@ class ConceptService {
       // Add include_without_topic filter
       if (includeWithoutTopic) {
         body['include_without_topic'] = true;
-      }
-      
-      // Add include_lemmas filter
-      if (!includeLemmas) {
-        body['include_lemmas'] = false;
-      }
-      
-      // Add include_phrases filter
-      if (!includePhrases) {
-        body['include_phrases'] = false;
       }
       
       // Add search filter if provided

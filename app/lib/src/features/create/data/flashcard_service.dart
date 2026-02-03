@@ -10,7 +10,6 @@ class FlashcardService {
   static Future<Map<String, dynamic>> previewConcept({
     required String term,
     int? topicId,
-    String? partOfSpeech,
     String? coreMeaningEn,
     required List<String> languages,
     List<String>? excludedSenses,
@@ -18,7 +17,6 @@ class FlashcardService {
       ConceptService.previewConcept(
         term: term,
         topicId: topicId,
-        partOfSpeech: partOfSpeech,
         coreMeaningEn: coreMeaningEn,
         languages: languages,
         excludedSenses: excludedSenses,
@@ -28,7 +26,6 @@ class FlashcardService {
     required String term,
     int? topicId,
     int? userId,
-    String? partOfSpeech,
     required Map<String, dynamic> conceptData,
     required List<Map<String, dynamic>> cardsData,
   }) =>
@@ -36,7 +33,6 @@ class FlashcardService {
         term: term,
         topicId: topicId,
         userId: userId,
-        partOfSpeech: partOfSpeech,
         conceptData: conceptData,
         cardsData: cardsData,
       );
@@ -45,7 +41,6 @@ class FlashcardService {
     required String term,
     int? topicId,
     int? userId,
-    String? partOfSpeech,
     String? coreMeaningEn,
     required List<String> languages,
     List<String>? excludedSenses,
@@ -54,7 +49,6 @@ class FlashcardService {
         term: term,
         topicId: topicId,
         userId: userId,
-        partOfSpeech: partOfSpeech,
         coreMeaningEn: coreMeaningEn,
         languages: languages,
         excludedSenses: excludedSenses,
@@ -77,22 +71,14 @@ class FlashcardService {
 
   static Future<Map<String, dynamic>> getConceptsWithMissingLanguages({
     required List<String> languages,
-    List<String>? levels,
-    List<String>? partOfSpeech,
     List<int>? topicIds,
     bool includeWithoutTopic = false,
-    bool includeLemmas = true,
-    bool includePhrases = true,
     String? search,
   }) =>
       ConceptService.getConceptsWithMissingLanguages(
         languages: languages,
-        levels: levels,
-        partOfSpeech: partOfSpeech,
         topicIds: topicIds,
         includeWithoutTopic: includeWithoutTopic,
-        includeLemmas: includeLemmas,
-        includePhrases: includePhrases,
         search: search,
       );
 
@@ -101,14 +87,12 @@ class FlashcardService {
     required String term,
     required String targetLanguage,
     String? description,
-    String? partOfSpeech,
     int? conceptId,
   }) =>
       LemmaService.generateLemma(
         term: term,
         targetLanguage: targetLanguage,
         description: description,
-        partOfSpeech: partOfSpeech,
         conceptId: conceptId,
       );
 
@@ -116,14 +100,12 @@ class FlashcardService {
     required String term,
     required List<String> targetLanguages,
     String? description,
-    String? partOfSpeech,
     int? conceptId,
   }) =>
       LemmaService.generateLemmasBatch(
         term: term,
         targetLanguages: targetLanguages,
         description: description,
-        partOfSpeech: partOfSpeech,
         conceptId: conceptId,
       );
 

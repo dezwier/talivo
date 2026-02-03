@@ -17,8 +17,8 @@ from app.utils.text_utils import ensure_capitalized
 from app.services.lemma_service import validate_language_codes
 from app.schemas.filter import FilterConfig
 from app.services.filter_service import (
-    build_base_filtered_query,
-    parse_filter_config,
+    build_filtered_query,
+    apply_user_id_filter,
 )
 
 logger = logging.getLogger(__name__)
@@ -90,50 +90,30 @@ def generate_lesson_concepts(
             detail="At least one of include_with_user_lemma or include_without_user_lemma must be True"
         )
     
-    # Count 0: Total concepts visible to user (before any filtering)
-    # Count public concepts (user_id IS NULL) OR concepts belonging to this user
-    total_concepts_query = select(func.count(Concept.id)).where(
-        or_(
-            Concept.user_id.is_(None),
-            Concept.user_id == user_id
-        )
-    )
-    total_concepts_count = session.exec(total_concepts_query).one()
-    
     # Set visible_languages to [native_language, learning_language] for filtering
     visible_language_codes = [native_language_code, learning_language_code]
-    
+
     # Update filter_config with visible_languages if provided
     if filter_config is None:
         filter_config = FilterConfig(user_id=user_id)
-    
+
     # Override visible_languages in filter_config to use native and learning languages
     filter_config.visible_languages = ",".join(visible_language_codes)
-    
-    # Parse filter config to get parsed values
-    parsed_filters = parse_filter_config(filter_config)
-    
+
+    # Count 0: Total concepts visible to user (before topic/other filtering)
+    base_visibility_query = apply_user_id_filter(select(Concept), user_id)
+    total_concepts_count = session.exec(
+        select(func.count()).select_from(base_visibility_query.subquery())
+    ).one()
+
     # Log filter parameters for debugging
     logger.info(
-        "generate_lesson_concepts: user_id=%s, language=%s, include_lemmas=%s, include_phrases=%s, topic_ids=%s, include_without_topic=%s, include_with_user_lemma=%s, include_without_user_lemma=%s",
-        user_id, learning_language_code, parsed_filters["include_lemmas"], parsed_filters["include_phrases"], filter_config.topic_ids, parsed_filters["include_without_topic"], include_with_user_lemma, include_without_user_lemma
+        "generate_lesson_concepts: user_id=%s, language=%s, topic_ids=%s, include_without_topic=%s, include_with_user_lemma=%s, include_without_user_lemma=%s",
+        user_id, learning_language_code, filter_config.topic_ids, filter_config.include_without_topic, include_with_user_lemma, include_without_user_lemma
     )
-    
-    # Build base filtered query using filter service
-    concept_query = build_base_filtered_query(
-        user_id=parsed_filters["user_id"],
-        include_lemmas=parsed_filters["include_lemmas"],
-        include_phrases=parsed_filters["include_phrases"],
-        topic_id_list=parsed_filters["topic_id_list"],
-        include_without_topic=parsed_filters["include_without_topic"],
-        level_list=parsed_filters["level_list"],
-        pos_list=parsed_filters["pos_list"],
-        has_images=parsed_filters["has_images"],
-        has_audio=parsed_filters["has_audio"],
-        is_complete=parsed_filters["is_complete"],
-        visible_language_codes=visible_language_codes,
-        search=parsed_filters["search"]
-    )
+
+    # Build filtered query using filter service
+    concept_query = build_filtered_query(filter_config)
     
     # Execute query to get filtered concepts
     filtered_concepts = session.exec(concept_query).all()

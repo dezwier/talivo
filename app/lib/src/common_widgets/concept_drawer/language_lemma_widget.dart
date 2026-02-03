@@ -13,7 +13,6 @@ class LanguageLemmaWidget extends StatefulWidget {
   final TextEditingController? translationController;
   final bool isEditing;
   final VoidCallback? onTranslationChanged;
-  final String? partOfSpeech;
 
   const LanguageLemmaWidget({
     super.key,
@@ -24,7 +23,6 @@ class LanguageLemmaWidget extends StatefulWidget {
     this.translationController,
     this.isEditing = false,
     this.onTranslationChanged,
-    this.partOfSpeech,
   });
 
   @override
@@ -138,18 +136,6 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
                                   color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                                 ),
                               ),
-                            if (widget.partOfSpeech != null && widget.partOfSpeech!.isNotEmpty) ...[
-                              const TextSpan(text: ' '),
-                              WidgetSpan(
-                                alignment: PlaceholderAlignment.middle,
-                                child: _buildDictionaryTag(
-                                  context,
-                                  widget.partOfSpeech!,
-                                  const Color(0xFFE0E0E0),
-                                  const Color(0xFF424242),
-                                ),
-                              ),
-                            ],
                             if (widget.card.article != null && widget.card.article!.isNotEmpty) ...[
                               const TextSpan(text: ' '),
                               WidgetSpan(
@@ -201,13 +187,6 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
                       runSpacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                    if (widget.partOfSpeech != null && widget.partOfSpeech!.isNotEmpty)
-                      _buildDictionaryTag(
-                        context,
-                        widget.partOfSpeech!,
-                        const Color(0xFFE0E0E0), // Neutral grey
-                        const Color(0xFF424242),
-                      ),
                     if (widget.card.article != null && widget.card.article!.isNotEmpty)
                       _buildDictionaryTag(
                         context,

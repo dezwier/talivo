@@ -47,7 +47,7 @@ async def generate_lemma(
     Use the /status endpoint to check job progress.
     
     Args:
-        request: Request containing term, target_language, optional description, and optional part_of_speech
+        request: Request containing term, target_language, optional description, optional concept_id
     
     Returns:
         Job ID and status information
@@ -62,7 +62,6 @@ async def generate_lemma(
         term=request.term,
         target_language=target_language_code,
         description=request.description,
-        part_of_speech=request.part_of_speech,
         concept_id=request.concept_id,
     )
     
@@ -132,14 +131,14 @@ async def generate_lemmas_batch(
     """
     Generate lemmas for a term in multiple languages.
     This endpoint optimizes for batch generation by:
-    1. Generating the system instruction once (with term, description, part_of_speech)
+    1. Generating the system instruction once (with term, description)
     2. Looping through languages with just the language-specific user prompt
     
     This is more efficient than calling /generate multiple times because the system
     instruction (which contains the term context) is only sent once.
     
     Args:
-        request: Request containing term, target_languages list, optional description, optional part_of_speech, and optional concept_id
+        request: Request containing term, target_languages list, optional description, optional concept_id
     
     Returns:
         List of generated lemmas, one per target language
@@ -152,10 +151,9 @@ async def generate_lemmas_batch(
     system_instruction = generate_lemma_system_instruction(
         term=request.term,
         description=request.description,
-        part_of_speech=request.part_of_speech
     )
     
-    logger.info(f"Calling Gemini API for batch lemma generation: term='{request.term}', languages={target_language_codes}, has_description={request.description is not None}, has_pos={request.part_of_speech is not None}")
+    logger.info(f"Calling Gemini API for batch lemma generation: term='{request.term}', languages={target_language_codes}, has_description={request.description is not None}")
     
     # Verify concept exists if concept_id is provided
     concept = None
