@@ -4,7 +4,8 @@ import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:intl/intl.dart';
 
-/// Widget displaying practice data per language per day as an area line chart.
+/// Widget displaying practice data per language per day.
+/// Non-cumulative mode uses a bar chart; cumulative mode uses an area line chart.
 class ExercisesDailyChartCard extends StatefulWidget {
   final PracticeDaily? practiceDaily;
   final List<Language> languages;
@@ -74,8 +75,14 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
     return language.name;
   }
 
+  /// Pastel dark green used for Created/cards_made and in other profile charts.
+  static const Color _pastelDarkGreen = Color(0xFF6B8E5A);
+
   Color _getLanguageColor(String languageCode) {
     switch (languageCode.toLowerCase()) {
+      case 'total':
+        // Cards Made / Created: same green as in other charts (calendar, leitner)
+        return _pastelDarkGreen;
       case 'it':
         // Italian pastel dark green
         return const Color(0xFF6B8E5A);
@@ -220,8 +227,9 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
     if (!isEmpty && widget.practiceDaily != null) {
       for (final langData in widget.practiceDaily!.languageData) {
         if (!languageColorMap.containsKey(langData.languageCode)) {
-          // Use specific colors for Italian and French, otherwise use default colors
-          if (langData.languageCode.toLowerCase() == 'it' || 
+          // Use specific colors for total (Created), Italian and French, otherwise default
+          if (langData.languageCode.toLowerCase() == 'total' ||
+              langData.languageCode.toLowerCase() == 'it' || 
               langData.languageCode.toLowerCase() == 'fr') {
             languageColorMap[langData.languageCode] = _getLanguageColor(langData.languageCode);
           } else {
@@ -493,202 +501,325 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                   }
                 }
                 
-                return SizedBox(
-                  height: 200,
-                  child: RepaintBoundary(
-                    child: LineChart(
-                        LineChartData(
-                          gridData: FlGridData(
-                        show: true,
-                        drawVerticalLine: false,
-                        getDrawingHorizontalLine: (value) {
-                          return FlLine(
-                            color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
-                            strokeWidth: 1,
-                          );
-                        },
-                      ),
-                      titlesData: FlTitlesData(
-                        show: true,
-                        bottomTitles: AxisTitles(
-                          sideTitles: SideTitles(
-                            showTitles: true,
-                            reservedSize: 25,
-                            getTitlesWidget: (value, meta) {
-                              // Only show labels at exact integer positions that match our calculated indices
-                              // Check if value is exactly an integer (or very close due to floating point)
-                              final index = value.round();
-                              if ((value - index).abs() > 0.001) {
-                                // Not an integer position, don't show label
-                                return const SizedBox.shrink();
-                              }
-                              
-                              // Only show if:
-                              // 1. Index is in our valid indices set (the ones we calculated)
-                              // 2. Index is in our label map (has a label assigned)
-                              // 3. Index is within bounds
-                              if (index >= 0 && 
-                                  index < sortedDates.length && 
-                                  validIndices.contains(index) &&
-                                  labelMap.containsKey(index)) {
-                                return Padding(
-                                  padding: const EdgeInsets.only(top: 8.0),
-                                  child: Text(
-                                    labelMap[index]!,
-                                    style: Theme.of(context).textTheme.bodySmall,
-                                  ),
-                                );
-                              }
-                              // Return empty widget for all other positions
-                              return const SizedBox.shrink();
-                            },
-                          ),
-                        ),
-                    leftTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        reservedSize: 35,
-                        getTitlesWidget: (value, meta) {
-                          if (value == meta.min || value == meta.max) {
-                            return const SizedBox.shrink();
-                          }
-                          if (_selectedMetricType == 'time') {
-                            // Format as hours if >= 60 minutes, otherwise minutes
-                            final minutes = value.toInt();
-                            if (minutes >= 60) {
-                              final hours = (minutes / 60).round();
-                              return Text(
-                                '${hours}h',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              );
-                            } else {
-                              return Text(
-                                '${minutes}m',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              );
-                            }
-                          } else {
-                            return Text(
-                              value.toInt().toString(),
-                              style: Theme.of(context).textTheme.bodySmall,
-                            );
-                          }
-                        },
-                      ),
-                    ),
-                    topTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false),
-                    ),
-                    rightTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false),
-                    ),
-                  ),
-                  borderData: FlBorderData(
-                    show: true,
-                    border: Border(
-                      bottom: BorderSide(
-                        color: Theme.of(context).colorScheme.outline.withOpacity(0.3),
-                        width: 1,
-                      ),
-                      left: BorderSide(
-                        color: Theme.of(context).colorScheme.outline.withOpacity(0.3),
-                        width: 1,
-                      ),
-                    ),
-                  ),
-                  minX: 0,
-                  maxX: (sortedDates.length - 1).toDouble(),
-                  minY: 0,
-                  maxY: maxStackedCount > 0 ? maxStackedCount * 1.1 : 1.0, // Add 10% padding, or 1.0 if empty
-                  lineTouchData: LineTouchData(
-                    enabled: !isEmpty,
-                    touchTooltipData: LineTouchTooltipData(
-                      getTooltipColor: (_) => Theme.of(context).colorScheme.surfaceContainerHighest,
-                      getTooltipItems: (List<LineBarSpot> touchedSpots) {
-                        if (isEmpty || widget.practiceDaily == null) return [];
-                        
-                        // Build mapping from barIndex to language index
-                        // Since each language can have multiple segments, we need to map barIndex to language
-                        final barIndexToLanguageIndex = <int, int>{};
-                        int currentBarIndex = 0;
-                        for (int langIndex = 0; langIndex < widget.practiceDaily!.languageData.length; langIndex++) {
-                          final langData = widget.practiceDaily!.languageData[langIndex];
-                          final segments = languageSegments[langData.languageCode] ?? [];
-                          for (final _ in segments) {
-                            barIndexToLanguageIndex[currentBarIndex] = langIndex;
-                            currentBarIndex++;
-                          }
+                final sharedTitlesData = FlTitlesData(
+                  show: true,
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 25,
+                      getTitlesWidget: (value, meta) {
+                        final index = value.round();
+                        if ((value - index).abs() > 0.001) {
+                          return const SizedBox.shrink();
                         }
-                        
-                        return touchedSpots.map((LineBarSpot touchedSpot) {
-                          // Use barIndex to find the language
-                          final languageIndex = barIndexToLanguageIndex[touchedSpot.barIndex];
-                          if (languageIndex != null && 
-                              languageIndex >= 0 && 
-                              languageIndex < widget.practiceDaily!.languageData.length) {
-                            final langData = widget.practiceDaily!.languageData[languageIndex];
-                            final languageCode = langData.languageCode;
-                            final languageName = _getLanguageName(languageCode);
-                            
-                            // Get the actual value (not the stacked/cumulative value)
-                            final dateIndex = touchedSpot.x.round();
-                            final actualValues = languageActualValues[languageCode] ?? [];
-                            final actualValue = (dateIndex >= 0 && dateIndex < actualValues.length)
-                                ? actualValues[dateIndex]
-                                : touchedSpot.y.toInt();
-                            
-                            // Format value based on metric type
-                            String formattedValue;
-                            if (_selectedMetricType == 'time') {
-                              // Format as hours if >= 60 minutes, otherwise minutes
-                              final minutes = actualValue;
-                              if (minutes >= 60) {
-                                final hours = (minutes / 60).round();
-                                formattedValue = '${hours}h';
-                              } else {
-                                formattedValue = '${minutes}m';
-                              }
-                            } else {
-                              formattedValue = actualValue.toString();
-                            }
-                            
-                            return LineTooltipItem(
-                              '$languageName: $formattedValue',
-                              TextStyle(
-                                color: languageColorMap[languageCode] ?? Colors.black,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            );
-                          }
-                          return null;
-                        }).toList();
+                        if (index >= 0 &&
+                            index < sortedDates.length &&
+                            validIndices.contains(index) &&
+                            labelMap.containsKey(index)) {
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 8.0),
+                            child: Text(
+                              labelMap[index]!,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          );
+                        }
+                        return const SizedBox.shrink();
                       },
                     ),
                   ),
-                  lineBarsData: isEmpty || widget.practiceDaily == null
-                      ? [] // Empty list means no lines will be drawn, but chart structure remains
-                      : widget.practiceDaily!.languageData.expand((langData) {
-                          // For each language, create one LineChartBarData per segment
-                          final segments = languageSegments[langData.languageCode] ?? [];
-                          final color = languageColorMap[langData.languageCode] ?? Theme.of(context).colorScheme.primary;
-                          
-                          return segments.map((spots) {
-                            return LineChartBarData(
-                              spots: spots,
-                              isCurved: true,
-                              color: color,
-                              barWidth: 2,
-                              isStrokeCapRound: true,
-                              dotData: const FlDotData(show: false),
-                              belowBarData: BarAreaData(
-                                show: true,
-                                color: color.withOpacity(0.2),
-                              ),
+                  leftTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 35,
+                      getTitlesWidget: (value, meta) {
+                        if (value == meta.min || value == meta.max) {
+                          return const SizedBox.shrink();
+                        }
+                        if (_selectedMetricType == 'time') {
+                          final minutes = value.toInt();
+                          if (minutes >= 60) {
+                            final hours = (minutes / 60).round();
+                            return Text(
+                              '${hours}h',
+                              style: Theme.of(context).textTheme.bodySmall,
                             );
-                          });
-                        }).toList(),
-                      ),
+                          } else {
+                            return Text(
+                              '${minutes}m',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            );
+                          }
+                        } else {
+                          return Text(
+                            value.toInt().toString(),
+                            style: Theme.of(context).textTheme.bodySmall,
+                          );
+                        }
+                      },
                     ),
+                  ),
+                  topTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  rightTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                );
+
+                final sharedGridData = FlGridData(
+                  show: true,
+                  drawVerticalLine: false,
+                  getDrawingHorizontalLine: (value) {
+                    return FlLine(
+                      color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
+                      strokeWidth: 1,
+                    );
+                  },
+                );
+
+                final sharedBorderData = FlBorderData(
+                  show: true,
+                  border: Border(
+                    bottom: BorderSide(
+                      color: Theme.of(context).colorScheme.outline.withOpacity(0.3),
+                      width: 1,
+                    ),
+                    left: BorderSide(
+                      color: Theme.of(context).colorScheme.outline.withOpacity(0.3),
+                      width: 1,
+                    ),
+                  ),
+                );
+
+                final maxY = maxStackedCount > 0 ? maxStackedCount * 1.1 : 1.0;
+
+                return SizedBox(
+                  height: 200,
+                  child: RepaintBoundary(
+                    child: widget.isCumulative
+                        ? LineChart(
+                            LineChartData(
+                              gridData: sharedGridData,
+                              titlesData: sharedTitlesData,
+                              borderData: sharedBorderData,
+                              minX: 0,
+                              maxX: (sortedDates.length - 1).toDouble(),
+                              minY: 0,
+                              maxY: maxY,
+                              lineTouchData: LineTouchData(
+                                enabled: !isEmpty,
+                                touchTooltipData: LineTouchTooltipData(
+                                  getTooltipColor: (_) =>
+                                      Theme.of(context).colorScheme.surfaceContainerHighest,
+                                  getTooltipItems: (List<LineBarSpot> touchedSpots) {
+                                    if (isEmpty || widget.practiceDaily == null) return [];
+                                    final barIndexToLanguageIndex = <int, int>{};
+                                    int currentBarIndex = 0;
+                                    for (int langIndex = 0;
+                                        langIndex < widget.practiceDaily!.languageData.length;
+                                        langIndex++) {
+                                      final langData =
+                                          widget.practiceDaily!.languageData[langIndex];
+                                      final segments =
+                                          languageSegments[langData.languageCode] ?? [];
+                                      for (final _ in segments) {
+                                        barIndexToLanguageIndex[currentBarIndex] = langIndex;
+                                        currentBarIndex++;
+                                      }
+                                    }
+                                    return touchedSpots.map((LineBarSpot touchedSpot) {
+                                      final languageIndex =
+                                          barIndexToLanguageIndex[touchedSpot.barIndex];
+                                      if (languageIndex != null &&
+                                          languageIndex >= 0 &&
+                                          languageIndex <
+                                              widget.practiceDaily!.languageData.length) {
+                                        final langData =
+                                            widget.practiceDaily!.languageData[languageIndex];
+                                        final languageCode = langData.languageCode;
+                                        final languageName = _getLanguageName(languageCode);
+                                        final dateIndex = touchedSpot.x.round();
+                                        final actualValues =
+                                            languageActualValues[languageCode] ?? [];
+                                        final actualValue =
+                                            (dateIndex >= 0 && dateIndex < actualValues.length)
+                                                ? actualValues[dateIndex]
+                                                : touchedSpot.y.toInt();
+                                        String formattedValue;
+                                        if (_selectedMetricType == 'time') {
+                                          final minutes = actualValue;
+                                          if (minutes >= 60) {
+                                            formattedValue =
+                                                '${(minutes / 60).round()}h';
+                                          } else {
+                                            formattedValue = '${minutes}m';
+                                          }
+                                        } else {
+                                          formattedValue = actualValue.toString();
+                                        }
+                                        return LineTooltipItem(
+                                          '$languageName: $formattedValue',
+                                          TextStyle(
+                                            color: languageColorMap[languageCode] ?? Colors.black,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        );
+                                      }
+                                      return null;
+                                    }).toList();
+                                  },
+                                ),
+                              ),
+                              lineBarsData: isEmpty || widget.practiceDaily == null
+                                  ? []
+                                  : widget.practiceDaily!.languageData.expand((langData) {
+                                      final segments =
+                                          languageSegments[langData.languageCode] ?? [];
+                                      final color = languageColorMap[langData.languageCode] ??
+                                          Theme.of(context).colorScheme.primary;
+                                      return segments.map((spots) {
+                                        return LineChartBarData(
+                                          spots: spots,
+                                          isCurved: true,
+                                          color: color,
+                                          barWidth: 2,
+                                          isStrokeCapRound: true,
+                                          dotData: const FlDotData(show: false),
+                                          belowBarData: BarAreaData(
+                                            show: true,
+                                            color: color.withOpacity(0.2),
+                                          ),
+                                        );
+                                      });
+                                    }).toList(),
+                            ),
+                          )
+                        : BarChart(
+                            BarChartData(
+                              alignment: BarChartAlignment.spaceAround,
+                              maxY: maxY,
+                              minY: 0,
+                              groupsSpace: 2,
+                              gridData: sharedGridData,
+                              titlesData: sharedTitlesData,
+                              borderData: sharedBorderData,
+                              barTouchData: BarTouchData(
+                                enabled: !isEmpty,
+                                touchTooltipData: BarTouchTooltipData(
+                                  getTooltipColor: (_) =>
+                                      Theme.of(context).colorScheme.surfaceContainerHighest,
+                                  tooltipRoundedRadius: 8,
+                                  tooltipPadding: const EdgeInsets.all(8),
+                                  tooltipMargin: 8,
+                                  getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                                    if (isEmpty || widget.practiceDaily == null) {
+                                      return null;
+                                    }
+                                    final dayIndex = group.x.toInt();
+                                    final dateStr = dayIndex >= 0 && dayIndex < sortedDates.length
+                                        ? sortedDates[dayIndex]
+                                        : '';
+                                    String dateLabel = dateStr;
+                                    try {
+                                      final date = DateTime.parse(dateStr);
+                                      dateLabel = DateFormat('dd/MM').format(date);
+                                    } catch (_) {}
+                                    final parts = <String>[dateLabel];
+                                    for (int i = 0;
+                                        i < widget.practiceDaily!.languageData.length;
+                                        i++) {
+                                      final langData =
+                                          widget.practiceDaily!.languageData[i];
+                                      final actualValues =
+                                          languageActualValues[langData.languageCode] ?? [];
+                                      final value = (dayIndex >= 0 &&
+                                              dayIndex < actualValues.length)
+                                          ? actualValues[dayIndex]
+                                          : 0;
+                                      if (value > 0) {
+                                        String formatted;
+                                        if (_selectedMetricType == 'time') {
+                                          if (value >= 60) {
+                                            formatted = '${(value / 60).round()}h';
+                                          } else {
+                                            formatted = '${value}m';
+                                          }
+                                        } else {
+                                          formatted = value.toString();
+                                        }
+                                        parts.add(
+                                            '${_getLanguageName(langData.languageCode)}: $formatted');
+                                      }
+                                    }
+                                    return BarTooltipItem(
+                                      parts.join('\n'),
+                                      TextStyle(
+                                        color: Theme.of(context).colorScheme.onSurface,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                              barGroups: isEmpty || widget.practiceDaily == null
+                                  ? List.generate(
+                                      sortedDates.length,
+                                      (j) => BarChartGroupData(
+                                        x: j,
+                                        barRods: [
+                                          BarChartRodData(
+                                            toY: 0,
+                                            fromY: 0,
+                                            width: 8,
+                                            borderRadius: const BorderRadius.vertical(
+                                                top: Radius.circular(4)),
+                                          ),
+                                        ],
+                                      ),
+                                    )
+                                  : List.generate(sortedDates.length, (j) {
+                                      final date = sortedDates[j];
+                                      double fromY = 0;
+                                      final rodStackItems = <BarChartRodStackItem>[];
+                                      for (final langData
+                                          in widget.practiceDaily!.languageData) {
+                                        final count = (languageDateCountMaps[
+                                                    langData.languageCode]
+                                                ?[date] ??
+                                            0)
+                                            .toDouble();
+                                        if (count > 0) {
+                                          rodStackItems.add(
+                                            BarChartRodStackItem(
+                                              fromY,
+                                              fromY + count,
+                                              languageColorMap[langData.languageCode] ??
+                                                  Theme.of(context).colorScheme.primary,
+                                            ),
+                                          );
+                                          fromY += count;
+                                        }
+                                      }
+                                      final barWidth = (32.0 - sortedDates.length.clamp(0, 28))
+                                          .clamp(6.0, 24.0)
+                                          .toDouble();
+                                      return BarChartGroupData(
+                                        x: j,
+                                        barRods: [
+                                          BarChartRodData(
+                                            fromY: 0,
+                                            toY: fromY > 0 ? fromY : 0,
+                                            width: barWidth,
+                                            borderRadius: const BorderRadius.vertical(
+                                                top: Radius.circular(4)),
+                                            rodStackItems: rodStackItems,
+                                          ),
+                                        ],
+                                      );
+                                    }),
+                            ),
+                          ),
                   ),
                 );
               },
