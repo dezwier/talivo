@@ -18,7 +18,7 @@ class ExercisesDailyChartCard extends StatefulWidget {
     super.key,
     this.practiceDaily,
     required this.languages,
-    this.initialMetricType = 'exercises',
+    this.initialMetricType = 'lemmas',
     this.onMetricTypeChanged,
     this.isCumulative = false,
     this.onCumulativeChanged,
@@ -49,11 +49,11 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
 
   String _getTitle() {
     final baseTitle = switch (_selectedMetricType) {
-      'lessons' => 'Lessons',
-      'lemmas' => 'Lemmas',
+      'lemmas' => 'Learned',
+      'cards_made' => 'Created',
       'time' => 'Time',
       'words' => 'Words',
-      _ => 'Exercises',
+      _ => 'Learned',
     };
     
     if (widget.isCumulative) {
@@ -65,6 +65,8 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
 
 
   String _getLanguageName(String code) {
+    // Single aggregate series for Cards Made
+    if (code == 'total') return 'Cards Made';
     final language = widget.languages.firstWhere(
       (lang) => lang.code == code,
       orElse: () => Language(code: code, name: code.toUpperCase()),
@@ -171,7 +173,20 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
         }
       }
     }
-    final sortedDates = allDates.toList()..sort();
+    List<String> sortedDates = allDates.toList()..sort();
+    
+    // Fill in every day in the range so days with 0 value are shown
+    if (sortedDates.isNotEmpty) {
+      final minDate = DateTime.parse(sortedDates.first);
+      final maxDate = DateTime.parse(sortedDates.last);
+      final fullRange = <String>[];
+      for (var d = DateTime(minDate.year, minDate.month, minDate.day);
+          !d.isAfter(DateTime(maxDate.year, maxDate.month, maxDate.day));
+          d = d.add(const Duration(days: 1))) {
+        fullRange.add(d.toIso8601String().split('T')[0]);
+      }
+      sortedDates = fullRange;
+    }
     
     // If no data, create empty chart with default date range (last 7 days)
     final bool isEmpty = widget.practiceDaily == null || 
@@ -229,57 +244,12 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
       }
     }
 
-    // Helper function to determine visible indices for non-zero segments
-    // Returns a set of indices that should be shown (non-zero values + one point before/after each segment)
+    // Helper function to determine visible indices - include all dates so zeros are shown
     Set<int> _getVisibleIndices(List<int> values) {
       final visibleIndices = <int>{};
-      
-      // Find all non-zero indices
-      final nonZeroIndices = <int>[];
       for (int i = 0; i < values.length; i++) {
-        if (values[i] > 0) {
-          nonZeroIndices.add(i);
-        }
+        visibleIndices.add(i);
       }
-      
-      if (nonZeroIndices.isEmpty) {
-        return visibleIndices; // No non-zero values, return empty
-      }
-      
-      // Group consecutive indices together
-      final segments = <List<int>>[];
-      List<int>? currentSegment;
-      
-      for (final index in nonZeroIndices) {
-        if (currentSegment == null || index != currentSegment.last + 1) {
-          // Start a new segment
-          currentSegment = [index];
-          segments.add(currentSegment);
-        } else {
-          // Continue current segment
-          currentSegment.add(index);
-        }
-      }
-      
-      // For each segment, include one point before and after
-      for (final segment in segments) {
-        final segmentStart = segment.first;
-        final segmentEnd = segment.last;
-        
-        // Add one point before (if exists)
-        if (segmentStart > 0) {
-          visibleIndices.add(segmentStart - 1);
-        }
-        
-        // Add all points in the segment
-        visibleIndices.addAll(segment);
-        
-        // Add one point after (if exists)
-        if (segmentEnd < values.length - 1) {
-          visibleIndices.add(segmentEnd + 1);
-        }
-      }
-      
       return visibleIndices;
     }
     
@@ -425,11 +395,15 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  _getTitle(),
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                Expanded(
+                  child: Text(
+                    _getTitle(),
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
+                  ),
                 ),
                 Row(
                   mainAxisSize: MainAxisSize.min,
@@ -437,31 +411,25 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                   children: [
                     // Cumulative toggle on the left
                     _buildCumulativeIconButton(),
-                    const SizedBox(width: 24),
+                    const SizedBox(width: 18),
+                    _buildMetricIconButton(
+                      'cards_made',
+                      Icons.edit_outlined,
+                      'Cards Made',
+                    ),
+                    const SizedBox(width: 3),
                     _buildMetricIconButton(
                       'lemmas',
-                      Icons.text_fields,
-                      'Lemmas',
+                      Icons.school,
+                      'Cards Learned',
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: 3),
                     _buildMetricIconButton(
                       'words',
                       Icons.abc,
                       'Words',
                     ),
-                    const SizedBox(width: 4),
-                    _buildMetricIconButton(
-                      'lessons',
-                      Icons.school,
-                      'Lessons',
-                    ),
-                    const SizedBox(width: 4),
-                    _buildMetricIconButton(
-                      'exercises',
-                      Icons.quiz,
-                      'Exercises',
-                    ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: 3),
                     _buildMetricIconButton(
                       'time',
                       Icons.access_time,
@@ -711,17 +679,7 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                               color: color,
                               barWidth: 2,
                               isStrokeCapRound: true,
-                              dotData: FlDotData(
-                                show: true,
-                                getDotPainter: (spot, percent, barData, index) {
-                                  return FlDotCirclePainter(
-                                    radius: 2.5,
-                                    color: color,
-                                    strokeWidth: 1,
-                                    strokeColor: Colors.white,
-                                  );
-                                },
-                              ),
+                              dotData: const FlDotData(show: false),
                               belowBarData: BarAreaData(
                                 show: true,
                                 color: color.withOpacity(0.2),
