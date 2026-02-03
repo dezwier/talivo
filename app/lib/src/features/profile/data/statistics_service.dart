@@ -164,7 +164,7 @@ class StatisticsService {
   /// - 'data': PracticeDaily (if successful)
   /// - 'message': String (if error)
   /// 
-  /// metricType: 'exercises', 'lessons', 'lemmas', 'time', or 'words'
+  /// metricType: 'lemmas', 'cards_made', 'time', or 'words'
   /// cumulative: If true, show cumulative counts (running totals)
   /// Get practice daily statistics.
   /// 
@@ -172,7 +172,7 @@ class StatisticsService {
   static Future<Map<String, dynamic>> getPracticeDaily({
     required int userId,
     bool usePublicEndpoint = false,
-    String metricType = 'exercises',
+    String metricType = 'lemmas',
     bool cumulative = false,
     List<String>? visibleLanguageCodes,
     bool includeLemmas = true,
@@ -245,44 +245,6 @@ class StatisticsService {
         'message': 'Error fetching practice daily: ${e.toString()}',
       };
     }
-  }
-
-  /// Get exercises per language per day (backward compatibility).
-  /// 
-  /// Returns a map with:
-  /// - 'success': bool
-  /// - 'data': ExercisesDaily (if successful)
-  /// - 'message': String (if error)
-  @Deprecated('Use getPracticeDaily with metricType: "exercises" instead')
-  static Future<Map<String, dynamic>> getExercisesDaily({
-    required int userId,
-    List<String>? visibleLanguageCodes,
-    bool includeLemmas = true,
-    bool includePhrases = true,
-    List<int>? topicIds,
-    bool includeWithoutTopic = true,
-    List<String>? levels,
-    List<String>? partOfSpeech,
-    int? hasImages,
-    int? hasAudio,
-    int? isComplete,
-    String? search,
-  }) async {
-    return getPracticeDaily(
-      userId: userId,
-      metricType: 'exercises',
-      visibleLanguageCodes: visibleLanguageCodes,
-      includeLemmas: includeLemmas,
-      includePhrases: includePhrases,
-      topicIds: topicIds,
-      includeWithoutTopic: includeWithoutTopic,
-      levels: levels,
-      partOfSpeech: partOfSpeech,
-      hasImages: hasImages,
-      hasAudio: hasAudio,
-      isComplete: isComplete,
-      search: search,
-    );
   }
 
   /// Recompute SRS for all user lemmas or a specific lemma.

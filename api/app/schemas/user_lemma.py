@@ -13,6 +13,7 @@ class LanguageStat(BaseModel):
     lesson_count: int
     total_time_seconds: int
     unique_words_count: int = 0
+    cards_made: int = 0  # Total user_lemmas (cards in deck) for this language
 
 
 class SummaryStatsResponse(BaseModel):
