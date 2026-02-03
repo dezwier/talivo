@@ -23,12 +23,8 @@ class LearnService {
     String? nativeLanguage, // Native language (optional)
     int? maxN,
     String? search,
-    bool includeLemmas = true,
-    bool includePhrases = true,
     List<int>? topicIds,
     bool includeWithoutTopic = true,
-    List<String>? levels,
-    List<String>? partOfSpeech,
     int? hasImages,
     int? hasAudio,
     int? isComplete,
@@ -41,12 +37,8 @@ class LearnService {
     final filterConfig = FilterConfig(
       userId: userId,
       visibleLanguages: null, // Will be set in backend based on native/learning languages
-      includeLemmas: includeLemmas,
-      includePhrases: includePhrases,
       topicIds: topicIds != null && topicIds.isNotEmpty ? topicIds.join(',') : null,
       includeWithoutTopic: includeWithoutTopic,
-      levels: levels != null && levels.isNotEmpty ? levels.join(',') : null,
-      partOfSpeech: partOfSpeech != null && partOfSpeech.isNotEmpty ? partOfSpeech.join(',') : null,
       hasImages: hasImages,
       hasAudio: hasAudio,
       isComplete: isComplete,

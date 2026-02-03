@@ -51,20 +51,14 @@ class DictionaryScreenExportHelper {
       
       // Use the same helper methods as the controller
       final effectiveTopicIds = controller.getEffectiveTopicIds();
-      final effectiveLevels = controller.getEffectiveLevels();
-      final effectivePartOfSpeech = controller.getEffectivePartOfSpeech();
       
       print('🔵 [Export] Starting to fetch pages with filters...');
       print('🔵 [Export] Using same parameters as controller:');
       print('  - userId: ${controller.currentUser?.id}');
       print('  - visibleLanguageCodes: $visibleLanguageCodes');
-      print('  - includeLemmas: ${controller.includeLemmas}');
-      print('  - includePhrases: ${controller.includePhrases}');
       print('  - search: ${controller.searchQuery.trim().isNotEmpty ? controller.searchQuery.trim() : null}');
       print('  - topicIds: $effectiveTopicIds');
       print('  - includeWithoutTopic: ${controller.showLemmasWithoutTopic}');
-      print('  - levels: $effectiveLevels');
-      print('  - partOfSpeech: $effectivePartOfSpeech');
       
       while (hasMorePages) {
         print('🔵 [Export] Fetching page $currentPage...');
@@ -77,18 +71,19 @@ class DictionaryScreenExportHelper {
               : (controller.sortOption == SortOption.timeCreatedRecentFirst ? 'recent' : 'random'),
           search: controller.searchQuery.trim().isNotEmpty ? controller.searchQuery.trim() : null,
           visibleLanguageCodes: visibleLanguageCodes,
-          includeLemmas: controller.includeLemmas,
-          includePhrases: controller.includePhrases,
-          topicIds: effectiveTopicIds, // Use helper method
+          topicIds: effectiveTopicIds,
           includeWithoutTopic: controller.showLemmasWithoutTopic,
-          levels: effectiveLevels, // Use helper method
-          partOfSpeech: effectivePartOfSpeech, // Use helper method
+          hasImages: controller.getEffectiveHasImages(),
+          hasAudio: controller.getEffectiveHasAudio(),
+          isComplete: controller.getEffectiveIsComplete(),
+          leitnerBins: controller.getEffectiveLeitnerBinsForUser(),
+          learningStatus: controller.getEffectiveLearningStatus(),
         );
         
-        print('🔵 [Export] Page $currentPage result - success: ${result['success']}, items: ${(result['items'] as List?)?.length ?? 0}');
+        final List<dynamic>? itemsData = result['items'] as List<dynamic>?;
+        print('🔵 [Export] Page $currentPage result - items: ${itemsData?.length ?? 0}');
         
-        if (result['success'] == true) {
-          final List<dynamic> itemsData = result['items'] as List<dynamic>;
+        if (itemsData != null) {
           print('🔵 [Export] Page $currentPage has ${itemsData.length} items');
           
           // Extract unique concept IDs from items
@@ -108,13 +103,11 @@ class DictionaryScreenExportHelper {
           
           print('🔵 [Export] Has more pages: $hasMorePages');
         } else {
-          // Error occurred, break the loop
-          final errorMsg = result['message'] as String? ?? 'Failed to load concepts for export';
-          print('🔴 [Export] Error on page $currentPage: $errorMsg');
+          // Error or empty response, break the loop
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(errorMsg),
+              const SnackBar(
+                content: Text('Failed to load concepts for export'),
                 backgroundColor: Colors.red,
               ),
             );

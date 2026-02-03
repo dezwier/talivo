@@ -9,7 +9,6 @@ class SlidableLemmaWidget extends StatelessWidget {
   final String languageCode;
   final bool showDescription;
   final bool showExtraInfo;
-  final String? partOfSpeech;
   final VoidCallback? onRegenerate;
   final bool isRetrieving;
 
@@ -19,7 +18,6 @@ class SlidableLemmaWidget extends StatelessWidget {
     required this.languageCode,
     this.showDescription = true,
     this.showExtraInfo = true,
-    this.partOfSpeech,
     this.onRegenerate,
     this.isRetrieving = false,
   });
@@ -176,7 +174,6 @@ class SlidableLemmaWidget extends StatelessWidget {
         languageCode: languageCode,
         showDescription: showDescription,
         showExtraInfo: showExtraInfo,
-        partOfSpeech: partOfSpeech,
       ),
     );
   }

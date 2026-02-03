@@ -54,8 +54,6 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
       final summaryResult = await StatisticsService.getLanguageSummaryStats(
         userId: widget.viewedUser.id,
         usePublicEndpoint: true, // Use public endpoint to view other user's stats
-        includeLemmas: true,
-        includePhrases: true,
         topicIds: null, // Show all topics
         includeWithoutTopic: true,
       );

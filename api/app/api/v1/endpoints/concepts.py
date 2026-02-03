@@ -18,8 +18,6 @@ from app.schemas.concept import (
 )
 from app.services.filter_service import (
     parse_topic_ids,
-    parse_levels,
-    parse_part_of_speech,
     build_base_filtered_query,
 )
 from app.services.concept_service import (
@@ -87,7 +85,6 @@ async def create_concept_only(
             user_id=current_user.id,
             description=request.description,
             topic_ids=request.topic_ids,
-            is_phrase=True,  # Always True when created from app
         )
         # Use topic_ids from request to avoid extra database query
         return create_concept_response(concept, session, topic_ids=request.topic_ids or [])
@@ -179,7 +176,6 @@ async def update_concept(
             user_id=current_user.id,
             term=request.term,
             description=request.description,
-            part_of_speech=request.part_of_speech,
             topic_ids=request.topic_ids,
         )
         return create_concept_response(concept, session, topic_ids=request.topic_ids)
@@ -335,22 +331,17 @@ async def get_concepts_with_missing_languages(
     
     # Parse filters using the same helper functions as dictionary endpoint
     topic_id_list = parse_topic_ids(','.join(map(str, request.topic_ids)) if request.topic_ids else None)
-    level_list = parse_levels(','.join(request.levels) if request.levels else None)
-    pos_list = parse_part_of_speech(','.join(request.part_of_speech) if request.part_of_speech else None)
-    
+
     # Build base filtered query using the exact same function as dictionary endpoint
     concept_query = build_base_filtered_query(
         user_id=request.user_id,
-        include_lemmas=request.include_lemmas,
-        include_phrases=request.include_phrases,
         topic_id_list=topic_id_list,
         include_without_topic=request.include_without_topic,
-        level_list=level_list,
-        pos_list=pos_list,
         has_images=request.has_images,
+        has_audio=None,
         is_complete=request.is_complete,
         visible_language_codes=language_codes,
-        search=request.search
+        search=request.search,
     )
     
     # Get all concepts and lemmas using service function

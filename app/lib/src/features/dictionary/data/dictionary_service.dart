@@ -27,12 +27,8 @@ class DictionaryService {
     String sortBy = 'alphabetical', // Options: 'alphabetical', 'recent'
     String? search,
     List<String> visibleLanguageCodes = const [],
-    bool includeLemmas = true, // Include lemmas (is_phrase is false)
-    bool includePhrases = true, // Include phrases (is_phrase is true)
     List<int>? topicIds, // Filter by topic IDs
     bool includeWithoutTopic = false, // Include concepts without a topic (topic_id is null)
-    List<String>? levels, // Filter by CEFR levels (A1, A2, B1, B2, C1, C2)
-    List<String>? partOfSpeech, // Filter by part of speech values
     int? hasImages, // 1 = include only concepts with images, 0 = include only concepts without images, null = include all
     int? hasAudio, // 1 = include only concepts with audio, 0 = include only concepts without audio, null = include all
     int? isComplete, // 1 = include only complete concepts, 0 = include only incomplete concepts, null = include all
@@ -43,12 +39,8 @@ class DictionaryService {
     final filterConfig = FilterConfig(
       userId: userId,
       visibleLanguages: visibleLanguageCodes.isNotEmpty ? visibleLanguageCodes.join(',') : null,
-      includeLemmas: includeLemmas,
-      includePhrases: includePhrases,
       topicIds: topicIds != null && topicIds.isNotEmpty ? topicIds.join(',') : null,
       includeWithoutTopic: includeWithoutTopic,
-      levels: levels != null && levels.isNotEmpty ? levels.join(',') : null,
-      partOfSpeech: partOfSpeech != null && partOfSpeech.isNotEmpty ? partOfSpeech.join(',') : null,
       hasImages: hasImages,
       hasAudio: hasAudio,
       isComplete: isComplete,
@@ -302,14 +294,12 @@ class DictionaryService {
       topicIcon = topicData['icon'] as String?;
     }
 
-    // Construct PairedDictionaryItem format
+    // Construct PairedDictionaryItem format (concept no longer has part_of_speech or level)
     final item = <String, dynamic>{
       'concept_id': conceptId,
       'lemmas': lemmasData,
       'concept_term': conceptData['term'],
       'concept_description': conceptData['description'],
-      'part_of_speech': conceptData['part_of_speech'],
-      'concept_level': conceptData['level'],
       'image_url': conceptData['image_url'],
       'image_path_1': conceptData['image_path_1'],
       'topic_id': topicId,

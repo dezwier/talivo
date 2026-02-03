@@ -113,14 +113,6 @@ class LearnController extends ChangeNotifier implements FilterState {
   @override
   bool get showLemmasWithoutTopic => _filterController.showLemmasWithoutTopic;
   @override
-  Set<String> get selectedLevels => _filterController.selectedLevels;
-  @override
-  Set<String> get selectedPartOfSpeech => _filterController.selectedPartOfSpeech;
-  @override
-  bool get includeLemmas => _filterController.includeLemmas;
-  @override
-  bool get includePhrases => _filterController.includePhrases;
-  @override
   bool get hasImages => _filterController.hasImages;
   @override
   bool get hasNoImages => _filterController.hasNoImages;
@@ -146,10 +138,6 @@ class LearnController extends ChangeNotifier implements FilterState {
   void batchUpdateFilters({
     Set<int>? topicIds,
     bool? showLemmasWithoutTopic,
-    Set<String>? levels,
-    Set<String>? partOfSpeech,
-    bool? includeLemmas,
-    bool? includePhrases,
     bool? hasImages,
     bool? hasNoImages,
     bool? hasAudio,
@@ -161,10 +149,6 @@ class LearnController extends ChangeNotifier implements FilterState {
   }) => _filterController.batchUpdateFilters(
     topicIds: topicIds,
     showLemmasWithoutTopic: showLemmasWithoutTopic,
-    levels: levels,
-    partOfSpeech: partOfSpeech,
-    includeLemmas: includeLemmas,
-    includePhrases: includePhrases,
     hasImages: hasImages,
     hasNoImages: hasNoImages,
     hasAudio: hasAudio,
@@ -183,8 +167,6 @@ class LearnController extends ChangeNotifier implements FilterState {
   
   List<int>? getEffectiveTopicIds() => _filterController.getEffectiveTopicIds();
   String? getEffectiveLeitnerBinsForUser() => _filterController.getEffectiveLeitnerBinsForUser();
-  List<String>? getEffectiveLevels() => _filterController.getEffectiveLevels();
-  List<String>? getEffectivePartOfSpeech() => _filterController.getEffectivePartOfSpeech();
   int? getEffectiveHasImages() => _filterController.getEffectiveHasImages();
   int? getEffectiveHasAudio() => _filterController.getEffectiveHasAudio();
   int? getEffectiveIsComplete() => _filterController.getEffectiveIsComplete();
@@ -353,12 +335,8 @@ class LearnController extends ChangeNotifier implements FilterState {
           language: _stateController.learningLanguage!,
           nativeLanguage: _authProvider.currentUser!.langNative,
           maxN: _stateController.cardsToLearn,
-          includeLemmas: _filterController.includeLemmas,
-          includePhrases: _filterController.includePhrases,
           topicIds: getEffectiveTopicIds(),
           includeWithoutTopic: _filterController.showLemmasWithoutTopic,
-          levels: getEffectiveLevels(),
-          partOfSpeech: getEffectivePartOfSpeech(),
           hasImages: getEffectiveHasImages(),
           hasAudio: getEffectiveHasAudio(),
           isComplete: getEffectiveIsComplete(),
@@ -385,12 +363,8 @@ class LearnController extends ChangeNotifier implements FilterState {
             language: _stateController.learningLanguage!,
             nativeLanguage: _authProvider.currentUser!.langNative,
             maxN: 4, // 4 lemmas for new cards
-            includeLemmas: _filterController.includeLemmas,
-            includePhrases: _filterController.includePhrases,
             topicIds: getEffectiveTopicIds(),
             includeWithoutTopic: _filterController.showLemmasWithoutTopic,
-            levels: getEffectiveLevels(),
-            partOfSpeech: getEffectivePartOfSpeech(),
             hasImages: getEffectiveHasImages(),
             hasAudio: getEffectiveHasAudio(),
             isComplete: getEffectiveIsComplete(),
@@ -417,12 +391,8 @@ class LearnController extends ChangeNotifier implements FilterState {
           language: _stateController.learningLanguage!,
           nativeLanguage: _authProvider.currentUser!.langNative,
           maxN: maxN,
-          includeLemmas: _filterController.includeLemmas,
-          includePhrases: _filterController.includePhrases,
           topicIds: getEffectiveTopicIds(),
           includeWithoutTopic: _filterController.showLemmasWithoutTopic,
-          levels: getEffectiveLevels(),
-          partOfSpeech: getEffectivePartOfSpeech(),
           hasImages: getEffectiveHasImages(),
           hasAudio: getEffectiveHasAudio(),
           isComplete: getEffectiveIsComplete(),

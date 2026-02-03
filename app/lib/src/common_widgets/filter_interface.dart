@@ -2,10 +2,6 @@
 abstract class FilterState {
   Set<int> get selectedTopicIds;
   bool get showLemmasWithoutTopic;
-  Set<String> get selectedLevels;
-  Set<String> get selectedPartOfSpeech;
-  bool get includeLemmas;
-  bool get includePhrases;
   bool get hasImages;
   bool get hasNoImages;
   bool get hasAudio;
@@ -20,10 +16,6 @@ abstract class FilterState {
 typedef FilterUpdateCallback = void Function({
   Set<int>? topicIds,
   bool? showLemmasWithoutTopic,
-  Set<String>? levels,
-  Set<String>? partOfSpeech,
-  bool? includeLemmas,
-  bool? includePhrases,
   bool? hasImages,
   bool? hasNoImages,
   bool? hasAudio,

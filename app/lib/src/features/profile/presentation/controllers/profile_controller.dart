@@ -221,12 +221,8 @@ class ProfileController extends ChangeNotifier {
         final leitnerResult = await StatisticsService.getLeitnerDistribution(
           userId: currentUser.id,
           languageCode: currentUser.langLearning!,
-          includeLemmas: _filterState.includeLemmas,
-          includePhrases: _filterState.includePhrases,
           topicIds: _filterState.topicIdsParam,
           includeWithoutTopic: _filterState.showLemmasWithoutTopic,
-          levels: _filterState.levelsParam,
-          partOfSpeech: _filterState.partOfSpeechParam,
           hasImages: _filterState.hasImagesParam,
           hasAudio: _filterState.hasAudioParam,
           isComplete: _filterState.isCompleteParam,

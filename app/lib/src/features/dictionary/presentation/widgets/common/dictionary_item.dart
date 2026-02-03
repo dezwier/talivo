@@ -271,7 +271,6 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
           languageCode: languageCode,
           showDescription: widget.showDescription,
           showExtraInfo: widget.showExtraInfo,
-          partOfSpeech: widget.item.partOfSpeech,
           onRegenerate: widget.onRegenerate != null
               ? () => widget.onRegenerate!(languageCode)
               : null,

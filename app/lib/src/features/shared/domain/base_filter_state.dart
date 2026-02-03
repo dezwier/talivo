@@ -8,43 +8,31 @@ mixin BaseFilterStateMixin implements FilterState {
   // These should be implemented by subclasses
   @override
   Set<int> get selectedTopicIds;
-  
+
   @override
   bool get showLemmasWithoutTopic;
-  
-  @override
-  Set<String> get selectedLevels;
-  
-  @override
-  Set<String> get selectedPartOfSpeech;
-  
-  @override
-  bool get includeLemmas;
-  
-  @override
-  bool get includePhrases;
-  
+
   @override
   bool get hasImages;
-  
+
   @override
   bool get hasNoImages;
-  
+
   @override
   bool get hasAudio;
-  
+
   @override
   bool get hasNoAudio;
-  
+
   @override
   bool get isComplete;
-  
+
   @override
   bool get isIncomplete;
-  
+
   @override
   Set<int> get selectedLeitnerBins;
-  
+
   @override
   Set<String> get selectedLearningStatus;
 
@@ -82,33 +70,6 @@ mixin BaseFilterStateMixin implements FilterState {
     }
     // Both selected or neither selected -> include all
     return null;
-  }
-
-  /// Get effective levels filter (list of level strings, or null if all selected)
-  /// Optimization: Returns null if all levels are selected to skip backend filtering
-  List<String>? getEffectiveLevels() {
-    const allLevels = {'A1', 'A2', 'B1', 'B2', 'C1', 'C2'};
-    if (selectedLevels.isEmpty || 
-        (selectedLevels.length == allLevels.length && 
-         selectedLevels.containsAll(allLevels))) {
-      return null; // All levels selected
-    }
-    return selectedLevels.toList();
-  }
-
-  /// Get effective part of speech filter (list of POS strings, or null if all selected)
-  /// Optimization: Returns null if all POS are selected to skip backend filtering
-  List<String>? getEffectivePartOfSpeech() {
-    const allPOS = {
-      'Noun', 'Verb', 'Adjective', 'Adverb', 'Pronoun', 'Preposition', 
-      'Conjunction', 'Determiner / Article', 'Interjection', 'Numeral'
-    };
-    if (selectedPartOfSpeech.isEmpty || 
-        (selectedPartOfSpeech.length == allPOS.length && 
-         selectedPartOfSpeech.containsAll(allPOS))) {
-      return null; // All POS selected
-    }
-    return selectedPartOfSpeech.toList();
   }
 
   /// Get effective leitner_bins filter (comma-separated string, or null if all bins selected)

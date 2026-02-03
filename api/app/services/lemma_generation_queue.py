@@ -42,14 +42,12 @@ class LemmaGenerationJob:
         term: str,
         target_language: str,
         description: Optional[str] = None,
-        part_of_speech: Optional[str] = None,
         concept_id: Optional[int] = None,
     ):
         self.job_id = job_id
         self.term = term
         self.target_language = target_language
         self.description = description
-        self.part_of_speech = part_of_speech
         self.concept_id = concept_id
         self.status = JobStatus.PENDING
         self.created_at = datetime.utcnow()
@@ -195,7 +193,6 @@ class LemmaGenerationQueue:
             system_instruction = generate_lemma_system_instruction(
                 term=job.term,
                 description=job.description,
-                part_of_speech=job.part_of_speech
             )
             
             user_prompt = generate_lemma_user_prompt(target_language=target_language_code)
@@ -259,7 +256,6 @@ class LemmaGenerationQueue:
         term: str,
         target_language: str,
         description: Optional[str] = None,
-        part_of_speech: Optional[str] = None,
         concept_id: Optional[int] = None,
     ) -> str:
         """Enqueue a lemma generation job and return the job ID."""
@@ -269,7 +265,6 @@ class LemmaGenerationQueue:
             term=term,
             target_language=target_language,
             description=description,
-            part_of_speech=part_of_speech,
             concept_id=concept_id,
         )
         

@@ -43,21 +43,15 @@ class DictionaryScreenGenerateAudioHelper {
       final visibleLanguages = controller.visibleLanguageCodes;
       
       // Get effective filters (same logic as controller)
-      final effectiveLevels = controller.getEffectiveLevels();
-      final effectivePOS = controller.getEffectivePartOfSpeech();
       final effectiveTopicIds = controller.getEffectiveTopicIds();
       
       print('🔊 [Generate Audio] Starting to fetch all pages with filters...');
       print('🔊 [Generate Audio] Using same parameters as controller:');
       print('  - userId: ${controller.currentUser?.id}');
       print('  - visibleLanguageCodes: $visibleLanguages');
-      print('  - includeLemmas: ${controller.includeLemmas}');
-      print('  - includePhrases: ${controller.includePhrases}');
       print('  - search: ${controller.searchQuery.trim().isNotEmpty ? controller.searchQuery.trim() : null}');
       print('  - topicIds: $effectiveTopicIds');
       print('  - includeWithoutTopic: ${controller.showLemmasWithoutTopic}');
-      print('  - levels: $effectiveLevels');
-      print('  - partOfSpeech: $effectivePOS');
       print('  - hasImages: ${controller.getEffectiveHasImages()}');
       print('  - hasAudio: ${controller.getEffectiveHasAudio()}');
       print('  - isComplete: ${controller.getEffectiveIsComplete()}');
@@ -73,15 +67,13 @@ class DictionaryScreenGenerateAudioHelper {
               : (controller.sortOption == SortOption.timeCreatedRecentFirst ? 'recent' : 'random'),
           search: controller.searchQuery.trim().isNotEmpty ? controller.searchQuery.trim() : null,
           visibleLanguageCodes: visibleLanguages,
-          includeLemmas: controller.includeLemmas,
-          includePhrases: controller.includePhrases,
           topicIds: effectiveTopicIds,
           includeWithoutTopic: controller.showLemmasWithoutTopic,
-          levels: effectiveLevels,
-          partOfSpeech: effectivePOS,
           hasImages: controller.getEffectiveHasImages(),
           hasAudio: controller.getEffectiveHasAudio(),
           isComplete: controller.getEffectiveIsComplete(),
+          leitnerBins: controller.getEffectiveLeitnerBinsForUser(),
+          learningStatus: controller.getEffectiveLearningStatus(),
         );
         
         // DictionaryService.getDictionary() returns items directly, not wrapped in success

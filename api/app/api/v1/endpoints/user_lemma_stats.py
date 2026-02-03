@@ -129,9 +129,11 @@ async def get_public_user_summary_stats(
         )
         
         lesson_results = session.exec(lesson_query).all()
-        lesson_counts_map = {row.learning_language: row.lesson_count for row in lesson_results}
+        lesson_counts_map = {
+            row.learning_language: int(row.lesson_count or 0) for row in lesson_results
+        }
         total_time_map = {
-            row.learning_language: int(row.total_time_seconds or 0) 
+            row.learning_language: int(row.total_time_seconds or 0)
             for row in lesson_results
         }
     
@@ -192,14 +194,16 @@ async def get_public_user_summary_stats(
         )
     )
     cards_made_row = session.exec(cards_made_count_query).first()
-    cards_made_total_val = cards_made_row[0] if cards_made_row is not None else 0
+    cards_made_total_val = (
+        int(cards_made_row) if isinstance(cards_made_row, (int, float)) else (int(cards_made_row[0]) if cards_made_row is not None else 0)
+    )
     
-    # Build response
+    # Build response (coerce all numerics to int for JSON serialization)
     language_stats = [
         LanguageStat(
             language_code=row.language_code,
-            lemma_count=row.lemma_count or 0,
-            exercise_count=row.exercise_count or 0,
+            lemma_count=int(row.lemma_count or 0),
+            exercise_count=int(row.exercise_count or 0),
             lesson_count=lesson_counts_map.get(row.language_code, 0),
             total_time_seconds=total_time_map.get(row.language_code, 0),
             unique_words_count=unique_words_map.get(row.language_code, 0),
@@ -799,9 +803,11 @@ async def get_language_summary_stats(
         )
         
         lesson_results = session.exec(lesson_query).all()
-        lesson_counts_map = {row.learning_language: row.lesson_count for row in lesson_results}
+        lesson_counts_map = {
+            row.learning_language: int(row.lesson_count or 0) for row in lesson_results
+        }
         total_time_map = {
-            row.learning_language: int(row.total_time_seconds or 0) 
+            row.learning_language: int(row.total_time_seconds or 0)
             for row in lesson_results
         }
     
@@ -869,14 +875,16 @@ async def get_language_summary_stats(
         )
     )
     cards_made_row_auth = session.exec(cards_made_count_query_auth).first()
-    cards_made_total_auth = cards_made_row_auth[0] if cards_made_row_auth is not None else 0
+    cards_made_total_auth = (
+        int(cards_made_row_auth) if isinstance(cards_made_row_auth, (int, float)) else (int(cards_made_row_auth[0]) if cards_made_row_auth is not None else 0)
+    )
     
-    # Build response
+    # Build response (coerce all numerics to int for JSON serialization)
     language_stats = [
         LanguageStat(
             language_code=row.language_code,
-            lemma_count=row.lemma_count or 0,
-            exercise_count=row.exercise_count or 0,
+            lemma_count=int(row.lemma_count or 0),
+            exercise_count=int(row.exercise_count or 0),
             lesson_count=lesson_counts_map.get(row.language_code, 0),
             total_time_seconds=total_time_map.get(row.language_code, 0),
             unique_words_count=unique_words_map.get(row.language_code, 0),

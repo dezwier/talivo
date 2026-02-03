@@ -8,10 +8,8 @@ class PairedDictionaryItem {
   final DictionaryCard? targetCard;
   final String? imagePath1;
   final String? imageUrl; // Direct image URL from API
-  final String? partOfSpeech;
   final String? conceptTerm;
   final String? conceptDescription;
-  final String? conceptLevel;
   final String? topicName;
   final int? topicId; // Topic ID for image generation (deprecated, use topics)
   final String? topicDescription; // Topic description for image generation
@@ -26,10 +24,8 @@ class PairedDictionaryItem {
     this.targetCard,
     this.imagePath1,
     this.imageUrl,
-    this.partOfSpeech,
     this.conceptTerm,
     this.conceptDescription,
-    this.conceptLevel,
     this.topicName,
     this.topicId,
     this.topicDescription,
@@ -87,10 +83,8 @@ class PairedDictionaryItem {
               : null,
       imagePath1: json['image_path_1'] as String?,
       imageUrl: json['image_url'] as String?,
-      partOfSpeech: json['part_of_speech'] as String?,
       conceptTerm: json['concept_term'] as String?,
       conceptDescription: json['concept_description'] as String?,
-      conceptLevel: json['concept_level'] as String?,
       topicName: json['topic_name'] as String?,
       topicId: json['topic_id'] as int?,
       topicDescription: json['topic_description'] as String?,

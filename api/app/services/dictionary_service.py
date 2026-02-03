@@ -11,10 +11,7 @@ from app.models.user_lemma import UserLemma
 from app.schemas.lemma import LemmaResponse, LemmaWithUserDataResponse
 from app.schemas.concept import PairedDictionaryItem
 from app.utils.text_utils import ensure_capitalized
-from app.services.filter_service import (
-    build_base_filtered_query,
-    build_filtered_query,
-)
+from app.services.filter_service import build_filtered_query
 from app.schemas.filter import FilterConfig
 
 
@@ -297,10 +294,8 @@ def build_paired_dictionary_items(
                 source_lemma=source_lemma_response,
                 target_lemma=target_lemma_response,
                 image_url=concept.image_url,
-                part_of_speech=concept.part_of_speech,
                 concept_term=concept.term if concept.term and concept.term.strip() else None,
                 concept_description=concept.description if concept.description and concept.description.strip() else None,
-                concept_level=concept.level.value if concept.level else None,
                 topic_name=topic_name,
                 topic_ids=topic_ids,
                 topic_description=topic_description,

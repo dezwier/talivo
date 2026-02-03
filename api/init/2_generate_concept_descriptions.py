@@ -1,7 +1,8 @@
 """
 Script to generate lemma definitions/descriptions for concepts using Gemini API in batches.
-Retrieves concepts without descriptions and with missing user_id, then generates definitions for them.
-If a term+PoS combination has multiple distinct meanings, creates duplicate records.
+DEPRECATED: Concept table no longer has part_of_speech, user_id (nullable), frequency_bucket,
+level, status, or is_phrase. All concepts are user-created (user_id required).
+This script exits without modifying data.
 """
 import sys
 import json
@@ -378,10 +379,14 @@ def update_concepts_with_descriptions(definitions_map: Dict[int, List[str]]):
 
 
 def main():
-    """Main function to generate descriptions for all concepts without descriptions."""
-    logger.info("Starting concept description generation...")
-    
-    # Get concepts without descriptions
+    """Main function. Deprecated - concept schema no longer supports script targets."""
+    logger.warning(
+        "This script is deprecated. Concept table no longer has part_of_speech, "
+        "frequency_bucket, level, status, or is_phrase; user_id is required. Exiting without changes."
+    )
+    sys.exit(0)
+
+    # Legacy: get concepts without descriptions (unreachable after schema change)
     concepts = get_concepts_without_descriptions()
     
     if not concepts:

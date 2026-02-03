@@ -7,10 +7,6 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin implements FilterState {
   final AuthProvider _authProvider;
   
-  // Lemmas/Phrases filter state
-  bool _includeLemmas = false; // Include lemmas (is_phrase is false)
-  bool _includePhrases = true; // Include phrases (is_phrase is true)
-  
   // Include with filter state
   bool _hasImages = true; // Show concepts with images (default: true, means exclude missing images)
   bool _hasNoImages = true; // Show concepts without images
@@ -18,24 +14,15 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
   bool _hasNoAudio = true; // Show concepts without audio
   bool _isComplete = true; // Show complete concepts (default: true, means exclude incomplete)
   bool _isIncomplete = true; // Show incomplete concepts
-  
-  // Topic, level, and POS filter state
+
+  // Topic filter state
   Set<int> _selectedTopicIds = {}; // Selected topic IDs (empty means all topics) - will be set to all topics when loaded
   bool _showLemmasWithoutTopic = true; // Show concepts without a topic (topic_id is null) - default: true
-  Set<String> _selectedLevels = {'A1', 'A2', 'B1', 'B2', 'C1', 'C2'}; // Selected CEFR levels (default: all selected)
-  Set<String> _selectedPartOfSpeech = {
-    'Noun', 'Verb', 'Adjective', 'Adverb', 'Pronoun', 'Preposition', 
-    'Conjunction', 'Determiner / Article', 'Interjection', 'Numeral'
-  }; // Selected part of speech values (default: all selected)
   Set<int> _selectedLeitnerBins = {}; // Will be populated with available bins
   Set<String> _selectedLearningStatus = {'new', 'due', 'learned'}; // All enabled by default
   List<int> _availableBins = []; // Available bins from Leitner distribution
-  
+
   // Implement FilterState interface getters
-  @override
-  bool get includeLemmas => _includeLemmas;
-  @override
-  bool get includePhrases => _includePhrases;
   @override
   bool get hasImages => _hasImages;
   @override
@@ -52,10 +39,6 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
   Set<int> get selectedTopicIds => _selectedTopicIds;
   @override
   bool get showLemmasWithoutTopic => _showLemmasWithoutTopic;
-  @override
-  Set<String> get selectedLevels => _selectedLevels;
-  @override
-  Set<String> get selectedPartOfSpeech => _selectedPartOfSpeech;
   @override
   Set<int> get selectedLeitnerBins => _selectedLeitnerBins;
   @override
@@ -89,37 +72,9 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
   }
   
   // Setters
-  void setIncludeLemmas(bool include) {
-    if (_includeLemmas != include) {
-      _includeLemmas = include;
-      notifyListeners();
-    }
-  }
-  
-  void setIncludePhrases(bool include) {
-    if (_includePhrases != include) {
-      _includePhrases = include;
-      notifyListeners();
-    }
-  }
-  
   void setTopicFilter(Set<int> topicIds) {
     if (_selectedTopicIds != topicIds) {
       _selectedTopicIds = topicIds;
-      notifyListeners();
-    }
-  }
-  
-  void setLevelFilter(Set<String> levels) {
-    if (_selectedLevels != levels) {
-      _selectedLevels = levels;
-      notifyListeners();
-    }
-  }
-  
-  void setPartOfSpeechFilter(Set<String> partOfSpeech) {
-    if (_selectedPartOfSpeech != partOfSpeech) {
-      _selectedPartOfSpeech = partOfSpeech;
       notifyListeners();
     }
   }
@@ -185,10 +140,6 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
   void batchUpdateFilters({
     Set<int>? topicIds,
     bool? showLemmasWithoutTopic,
-    Set<String>? levels,
-    Set<String>? partOfSpeech,
-    bool? includeLemmas,
-    bool? includePhrases,
     bool? hasImages,
     bool? hasNoImages,
     bool? hasAudio,
@@ -199,29 +150,13 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
     Set<String>? learningStatus,
   }) {
     bool hasChanges = false;
-    
+
     if (topicIds != null && _selectedTopicIds != topicIds) {
       _selectedTopicIds = topicIds;
       hasChanges = true;
     }
     if (showLemmasWithoutTopic != null && _showLemmasWithoutTopic != showLemmasWithoutTopic) {
       _showLemmasWithoutTopic = showLemmasWithoutTopic;
-      hasChanges = true;
-    }
-    if (levels != null && _selectedLevels != levels) {
-      _selectedLevels = levels;
-      hasChanges = true;
-    }
-    if (partOfSpeech != null && _selectedPartOfSpeech != partOfSpeech) {
-      _selectedPartOfSpeech = partOfSpeech;
-      hasChanges = true;
-    }
-    if (includeLemmas != null && _includeLemmas != includeLemmas) {
-      _includeLemmas = includeLemmas;
-      hasChanges = true;
-    }
-    if (includePhrases != null && _includePhrases != includePhrases) {
-      _includePhrases = includePhrases;
       hasChanges = true;
     }
     if (hasImages != null && _hasImages != hasImages) {
@@ -270,10 +205,6 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
   }
   
   void resetFiltersToDefault() {
-    // Reset lemmas/phrases: lemmas off, phrases on
-    _includeLemmas = false;
-    _includePhrases = true;
-    
     // Reset include with filters: all on
     _hasImages = true;
     _hasNoImages = true;
@@ -281,30 +212,21 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
     _hasNoAudio = true;
     _isComplete = true;
     _isIncomplete = true;
-    
+
     // Reset topic filter: all topics (empty set means all)
     _selectedTopicIds = {};
     _showLemmasWithoutTopic = true;
-    
-    // Reset level filter: all levels
-    _selectedLevels = {'A1', 'A2', 'B1', 'B2', 'C1', 'C2'};
-    
-    // Reset part of speech filter: all POS
-    _selectedPartOfSpeech = {
-      'Noun', 'Verb', 'Adjective', 'Adverb', 'Pronoun', 'Preposition', 
-      'Conjunction', 'Determiner / Article', 'Interjection', 'Numeral'
-    };
-    
+
     // Reset leitner bins: all bins (will be set based on user's maxBins)
     final user = _authProvider.currentUser;
     if (user != null) {
       final maxBins = user.leitnerMaxBins;
       _selectedLeitnerBins = Set<int>.from(List.generate(maxBins, (index) => index + 1));
     }
-    
+
     // Reset learning status: all statuses
     _selectedLearningStatus = {'new', 'due', 'learned'};
-    
+
     notifyListeners();
   }
   

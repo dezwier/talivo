@@ -159,14 +159,11 @@ class TopicsController extends ChangeNotifier {
             pageSize: 1,
             sortBy: 'alphabetical',
             visibleLanguageCodes: languagesToShow,
-            includeLemmas: false,
-            includePhrases: true,
             topicIds: [topic.id],
             includeWithoutTopic: false,
           );
 
           return MapEntry(topic.id, result['total'] as int? ?? 0);
-          return MapEntry(topic.id, 0);
         } catch (e) {
           return MapEntry(topic.id, 0);
         }
