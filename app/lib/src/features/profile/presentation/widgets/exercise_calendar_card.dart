@@ -162,7 +162,7 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
 
   Color _getColorForMinutes(int minutes) {
     // Use same dark green as leitner bin chart
-    const pastelDarkGreen = Color(0xFF7CB342); // Pastel dark green
+    const pastelDarkGreen = Color(0xFF6B8E5A); // Pastel dark green
     final opacity = _getOpacityForMinutes(minutes);
     return pastelDarkGreen.withOpacity(opacity);
   }
