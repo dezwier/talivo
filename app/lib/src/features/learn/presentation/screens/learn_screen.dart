@@ -94,11 +94,9 @@ class _LearnScreenState extends State<LearnScreen> {
     if (authProvider.isLoggedIn) {
       // User logged in - refresh controller's user state and re-initialize
       await _controller.refreshUser();
-      
-      // Reload topics to ensure they're set correctly after filter reset
-      final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
-      _loadTopics(topicsProvider);
-      
+      // Do NOT call _loadTopics here: TopicsProvider reloads asynchronously on login,
+      // so it may still have public-only topics. Let _onTopicsChanged run when the
+      // provider finishes loading (with all topics); then we set all topic IDs.
       _initializeController();
     } else {
       // User logged out - clear Leitner distribution and update UI
