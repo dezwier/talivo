@@ -24,10 +24,7 @@ class LessonStartWidget extends StatefulWidget {
   final int? userId;
   final VoidCallback? onRefreshLeitner;
   final bool isLoadingLeitner;
-  final int? maxBins;
-  final String? algorithm;
   final int? intervalStartHours;
-  final double? intervalFactor;
   final VoidCallback? onConfigUpdated;
 
   const LessonStartWidget({
@@ -50,10 +47,7 @@ class LessonStartWidget extends StatefulWidget {
     this.userId,
     this.onRefreshLeitner,
     this.isLoadingLeitner = false,
-    this.maxBins,
-    this.algorithm,
     this.intervalStartHours,
-    this.intervalFactor,
     this.onConfigUpdated,
   });
 
@@ -306,12 +300,9 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                     ? LeitnerDistributionCard(
                         distribution: widget.leitnerDistribution!,
                         languages: widget.languages,
-                        userId: widget.userId ?? 0, // Use 0 as placeholder when logged out
+                        userId: widget.userId ?? 0,
                         onRefresh: widget.onRefreshLeitner,
-                        maxBins: widget.maxBins ?? 7,
-                        algorithm: widget.algorithm ?? 'fibonacci',
                         intervalStartHours: widget.intervalStartHours ?? 23,
-                        intervalFactor: widget.intervalFactor,
                         onConfigUpdated: widget.onConfigUpdated,
                       )
                     : widget.isLoadingLeitner

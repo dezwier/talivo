@@ -178,7 +178,7 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
                       userId: widget.viewedUser.id,
                       usePublicEndpoint: true, // Use public endpoint to view other user's calendar
                       filterState: null, // No filters for read-only view
-                      maxBins: widget.viewedUser.leitnerMaxBins,
+                      maxBins: 20, // Effective max for filter UI (Fibonacci has no cap)
                       userCreatedAt: widget.viewedUser.createdAt,
                       dailyGoal: widget.viewedUser.dailyGoal,
                       maxMonthsPerRow: 6,

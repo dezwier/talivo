@@ -93,7 +93,7 @@ class ProfileController extends ChangeNotifier {
     if (_authProvider.isLoggedIn) {
       // If user changed (different user ID), reset filters to default
       if (previousUserId != currentUserId) {
-        final maxBins = currentUser?.leitnerMaxBins ?? 7;
+        const maxBins = 20; // Effective max for filter UI (Fibonacci has no cap)
         _filterState.resetFiltersToDefault(maxBins);
       }
       
@@ -217,7 +217,7 @@ class ProfileController extends ChangeNotifier {
       // Load Leitner distribution for learning language - keep filters for bins
       LeitnerDistribution? leitnerDist;
       if (currentUser.langLearning != null && currentUser.langLearning!.isNotEmpty) {
-        final maxBins = currentUser.leitnerMaxBins;
+        const maxBins = 20; // Effective max for filter (Fibonacci has no cap)
         final leitnerResult = await StatisticsService.getLeitnerDistribution(
           userId: currentUser.id,
           languageCode: currentUser.langLearning!,

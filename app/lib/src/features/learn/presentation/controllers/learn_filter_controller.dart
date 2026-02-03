@@ -54,13 +54,14 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
     notifyListeners();
   }
   
+  /// Default max bins for filter UI when no distribution data (Fibonacci has no cap).
+  static const int defaultMaxBinsForFilter = 20;
+
   void _updateUserDependentState() {
     final user = _authProvider.currentUser;
     if (user != null) {
-      // Initialize all bins by default if empty
       if (_selectedLeitnerBins.isEmpty) {
-        final maxBins = user.leitnerMaxBins;
-        _selectedLeitnerBins = Set<int>.from(List.generate(maxBins, (index) => index + 1));
+        _selectedLeitnerBins = Set<int>.from(List.generate(defaultMaxBinsForFilter, (index) => index + 1));
       }
     }
   }
@@ -130,9 +131,8 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
   
   void setAvailableBins(List<int> bins) {
     _availableBins = bins;
-    // If selected bins is empty, initialize with all bins (1 to maxBins)
     if (_selectedLeitnerBins.isEmpty) {
-      final maxBins = _authProvider.currentUser?.leitnerMaxBins ?? 7;
+      final maxBins = bins.isEmpty ? defaultMaxBinsForFilter : (bins.reduce((a, b) => a > b ? a : b).clamp(10, 50));
       _selectedLeitnerBins = Set<int>.from(List.generate(maxBins, (index) => index + 1));
     }
   }
@@ -217,11 +217,10 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
     _selectedTopicIds = {};
     _showLemmasWithoutTopic = true;
 
-    // Reset leitner bins: all bins (will be set based on user's maxBins)
+    // Reset leitner bins: all bins (default range 1 to defaultMaxBinsForFilter)
     final user = _authProvider.currentUser;
     if (user != null) {
-      final maxBins = user.leitnerMaxBins;
-      _selectedLeitnerBins = Set<int>.from(List.generate(maxBins, (index) => index + 1));
+      _selectedLeitnerBins = Set<int>.from(List.generate(defaultMaxBinsForFilter, (index) => index + 1));
     }
 
     // Reset learning status: all statuses
@@ -238,7 +237,6 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
   }
   
   String? getEffectiveLeitnerBinsForUser() {
-    final maxBins = _authProvider.currentUser?.leitnerMaxBins ?? 7;
-    return getEffectiveLeitnerBins(maxBins);
+    return getEffectiveLeitnerBins(defaultMaxBinsForFilter);
   }
 }

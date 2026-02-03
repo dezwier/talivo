@@ -309,9 +309,6 @@ def process_user_stats(
             created_at=user.created_at.isoformat(),
             full_name=user.full_name,
             image_url=user.image_url,
-            leitner_max_bins=user.leitner_max_bins,
-            leitner_algorithm=user.leitner_algorithm,
-            leitner_interval_factor=user.leitner_interval_factor,
             leitner_interval_start=user.leitner_interval_start,
             daily_goal=user.daily_goal,
         )

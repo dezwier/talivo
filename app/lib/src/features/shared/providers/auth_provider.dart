@@ -195,12 +195,9 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Update Leitner configuration
+  /// Update Leitner configuration (Fibonacci only, no bin cap)
   Future<Map<String, dynamic>> updateLeitnerConfig({
-    int? maxBins,
-    String? algorithm,
     int? intervalStartHours,
-    double? intervalFactor,
   }) async {
     if (_currentUser == null) {
       return {
@@ -215,10 +212,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       final result = await AuthService.updateLeitnerConfig(
         _currentUser!.id,
-        maxBins,
-        algorithm,
         intervalStartHours,
-        intervalFactor,
       );
       
       if (result['success'] == true) {

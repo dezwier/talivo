@@ -75,13 +75,13 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
     notifyListeners();
   }
   
+  static const int _defaultMaxBinsForFilter = 20;
+
   void _updateUserDependentState() {
     final user = _authProvider.currentUser;
     if (user != null) {
-      // Initialize all bins by default if empty
       if (_selectedLeitnerBins.isEmpty) {
-        final maxBins = user.leitnerMaxBins;
-        _selectedLeitnerBins = Set<int>.from(List.generate(maxBins, (index) => index + 1));
+        _selectedLeitnerBins = Set<int>.from(List.generate(_defaultMaxBinsForFilter, (index) => index + 1));
       }
     }
   }
@@ -194,10 +194,8 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
   }
   
   void setAvailableBins(List<int> bins) {
-    // If selected bins is empty, initialize with all bins (1 to maxBins)
     if (_selectedLeitnerBins.isEmpty) {
-      final maxBins = _authProvider.currentUser?.leitnerMaxBins ?? 7;
-      _selectedLeitnerBins = Set<int>.from(List.generate(maxBins, (index) => index + 1));
+      _selectedLeitnerBins = Set<int>.from(List.generate(_defaultMaxBinsForFilter, (index) => index + 1));
     }
   }
   
@@ -282,11 +280,9 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
     _selectedTopicIds = {};
     _showLemmasWithoutTopic = true;
 
-    // Reset leitner bins: all bins (will be set based on user's maxBins)
     final user = _authProvider.currentUser;
     if (user != null) {
-      final maxBins = user.leitnerMaxBins;
-      _selectedLeitnerBins = Set<int>.from(List.generate(maxBins, (index) => index + 1));
+      _selectedLeitnerBins = Set<int>.from(List.generate(_defaultMaxBinsForFilter, (index) => index + 1));
     }
 
     // Reset learning status: all statuses
@@ -314,8 +310,7 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
   }
   
   String? getEffectiveLeitnerBinsForUser() {
-    final maxBins = _authProvider.currentUser?.leitnerMaxBins ?? 7;
-    return getEffectiveLeitnerBins(maxBins);
+    return getEffectiveLeitnerBins(_defaultMaxBinsForFilter);
   }
   
   void _triggerReload() {
