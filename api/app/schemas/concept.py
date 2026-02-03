@@ -5,7 +5,7 @@ from typing import Optional, List, TYPE_CHECKING, Any
 from datetime import datetime
 
 if TYPE_CHECKING:
-    from app.schemas.lemma import LemmaResponse
+    from app.schemas.lemma import LemmaResponse, LemmaWithUserDataResponse
 
 
 class ImageResponse(BaseModel):
@@ -184,9 +184,9 @@ class PairedDictionaryItem(BaseModel):
     """Paired dictionary item - groups lemmas by concept."""
     concept_id: int
     user_id: Optional[int] = Field(None, description="User ID who created the concept")
-    lemmas: List[LemmaResponse] = Field(default=[], description="All lemmas for this concept")
-    source_lemma: Optional[LemmaResponse] = None
-    target_lemma: Optional[LemmaResponse] = None
+    lemmas: List["LemmaWithUserDataResponse"] = Field(default=[], description="All lemmas for this concept (includes user_lemma_id, leitner_bin when user has a bin)")
+    source_lemma: Optional["LemmaWithUserDataResponse"] = None
+    target_lemma: Optional["LemmaWithUserDataResponse"] = None
     image_url: Optional[str] = None  # URL of the concept's image
     concept_term: Optional[str] = None
     concept_description: Optional[str] = None
@@ -227,4 +227,4 @@ class DictionaryResponse(BaseModel):
 
 
 # Import at the end to resolve forward references at runtime
-from app.schemas.lemma import LemmaResponse  # noqa: E402
+from app.schemas.lemma import LemmaResponse, LemmaWithUserDataResponse  # noqa: E402

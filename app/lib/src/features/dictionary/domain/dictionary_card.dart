@@ -40,11 +40,18 @@ class DictionaryCard {
   });
 
   factory DictionaryCard.fromJson(Map<String, dynamic> json) {
+    /// Parse API datetime so "last review" / "next review" are correct in any timezone.
+    /// - Values with timezone (Z or +00:00): parse as-is, then to local.
+    /// - Values without timezone (naive UTC from server): treat as UTC by appending Z.
     DateTime? parseDateTime(dynamic value) {
       if (value == null) return null;
       if (value is String) {
         try {
-          return DateTime.parse(value);
+          final s = value.trim();
+          if (s.isEmpty) return null;
+          final hasOffset = s.endsWith('Z') || s.contains('+') || RegExp(r'-\d{2}:?\d{2}$').hasMatch(s);
+          final iso = hasOffset ? s : '${s}Z';
+          return DateTime.parse(iso).toLocal();
         } catch (e) {
           return null;
         }

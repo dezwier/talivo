@@ -65,13 +65,20 @@ def build_topic_response(topic: Topic, session: Session, current_user: Optional[
             user_liked = False
             user_subscribed = False
             user_shared = False
-    
+
+    # Load creator for avatar/display
+    creator = session.get(User, topic.created_by_user_id)
+    created_by_username = creator.username if creator else None
+    created_by_image_url = getattr(creator, "image_url", None) if creator else None
+
     return TopicResponse(
         id=topic.id,
         name=topic.name,
         description=topic.description,
         icon=topic.icon,
         created_by_user_id=topic.created_by_user_id,
+        created_by_username=created_by_username,
+        created_by_image_url=created_by_image_url,
         visibility=topic.visibility,
         liked_count=liked_count,
         subscribed_count=subscribed_count,

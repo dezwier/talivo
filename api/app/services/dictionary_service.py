@@ -1,6 +1,7 @@
 """
 Dictionary service for querying and filtering concepts and lemmas.
 """
+from datetime import timezone
 from fastapi import HTTPException, status
 from sqlmodel import select, func
 from sqlalchemy.orm import aliased
@@ -8,7 +9,7 @@ from typing import Optional, List
 from app.models.models import Concept, Lemma, Topic
 from app.models.concept_topic import ConceptTopic
 from app.models.user_lemma import UserLemma
-from app.schemas.lemma import LemmaResponse, LemmaWithUserDataResponse
+from app.schemas.lemma import LemmaWithUserDataResponse
 from app.schemas.concept import PairedDictionaryItem
 from app.utils.text_utils import ensure_capitalized
 from app.services.filter_service import build_filtered_query
@@ -136,11 +137,11 @@ def apply_sorting(query, sort_by: str, visible_language_codes: Optional[List[str
 # Response Building Helpers
 # ============================================================================
 
-def build_lemma_response(lemma: Lemma, user_lemma: Optional[UserLemma] = None) -> LemmaResponse | LemmaWithUserDataResponse:
-    """Build a LemmaResponse or LemmaWithUserDataResponse from a Lemma model.
+def build_lemma_response(lemma: Lemma, user_lemma: Optional[UserLemma] = None) -> LemmaWithUserDataResponse:
+    """Build a LemmaWithUserDataResponse from a Lemma model.
     
-    If user_lemma is provided, returns LemmaWithUserDataResponse with user data.
-    Otherwise, returns LemmaResponse without user data.
+    If user_lemma is provided, includes user_lemma_id, leitner_bin, last_review_time, next_review_at.
+    Otherwise those fields are None (so dictionary swipe info shows real data when user has a bin).
     """
     base_data = {
         "id": lemma.id,
@@ -158,17 +159,22 @@ def build_lemma_response(lemma: Lemma, user_lemma: Optional[UserLemma] = None) -
         "formality_register": lemma.formality_register,
         "notes": lemma.notes
     }
-    
     if user_lemma is not None:
+        # Serialize as UTC with timezone so clients get correct "ago" / "in X" (Belgium G+1, etc.)
+        last_review = user_lemma.last_review_time
+        next_review = user_lemma.next_review_at
+        if last_review is not None and last_review.tzinfo is None:
+            last_review = last_review.replace(tzinfo=timezone.utc)
+        if next_review is not None and next_review.tzinfo is None:
+            next_review = next_review.replace(tzinfo=timezone.utc)
         return LemmaWithUserDataResponse(
             **base_data,
             user_lemma_id=user_lemma.id,
             leitner_bin=user_lemma.leitner_bin,
-            last_review_time=user_lemma.last_review_time,
-            next_review_at=user_lemma.next_review_at
+            last_review_time=last_review,
+            next_review_at=next_review
         )
-    else:
-        return LemmaResponse(**base_data)
+    return LemmaWithUserDataResponse(**base_data)
 
 
 def build_visible_lemmas_list(
@@ -176,7 +182,7 @@ def build_visible_lemmas_list(
     concept_lemmas_map: dict,
     visible_language_codes: Optional[List[str]],
     user_lemma_map: Optional[dict] = None
-) -> List[LemmaResponse | LemmaWithUserDataResponse]:
+) -> List[LemmaWithUserDataResponse]:
     """Build list of lemmas for visible languages only (in order).
     
     Args:
