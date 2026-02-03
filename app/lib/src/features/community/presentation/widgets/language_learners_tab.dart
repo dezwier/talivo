@@ -614,9 +614,9 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         ]);
       },
       child: ListView(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 16.0),
         children: [
-          _buildHeader(),
+          // _buildHeader(),
           _buildFiltersSection(),
           _buildCardsMadeSection(),
           _buildCardsLearnedSection(),
