@@ -32,9 +32,6 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
   // Layout selection: 'a6' or 'a8'
   String _layout = 'a6';
   
-  // Fit to A4 toggle (only enabled for A6 and A8)
-  bool _fitToA4 = true;
-  
   // Front side options
   bool _includeImageFront = true;
   bool _includePhraseFront = true;
@@ -61,7 +58,6 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
       final savedLayout = prefs.getString('export_layout') ?? 'a6';
       // Migrate old 'a4' selections to 'a6'
       _layout = savedLayout == 'a4' ? 'a6' : savedLayout;
-      _fitToA4 = prefs.getBool('export_fit_to_a4') ?? true;
       
       // Load front side options
       _includeImageFront = prefs.getBool('export_include_image_front') ?? true;
@@ -128,7 +124,6 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
       
       // Save layout
       await prefs.setString('export_layout', _layout);
-      await prefs.setBool('export_fit_to_a4', _fitToA4);
       
       // Save front side options
       await prefs.setBool('export_include_image_front', _includeImageFront);
@@ -212,7 +207,6 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
         languagesFront: _frontLanguageCodes,
         languagesBack: _backLanguageCodes,
         layout: _layout,
-        fitToA4: _fitToA4,
         includeImageFront: _includeImageFront,
         includePhraseFront: _includePhraseFront,
         includeIpaFront: _includeIpaFront,
@@ -414,44 +408,6 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  // Fit to A4 toggle (always shown, disabled for A4)
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Builder(
-                          builder: (context) {
-                            String gridSize;
-                            switch (_layout) {
-                              case 'a6':
-                                gridSize = '2x2';
-                                break;
-                              case 'a8':
-                                gridSize = '4x4';
-                                break;
-                              default:
-                                gridSize = '2x2';
-                            }
-                            return Text(
-                              'Fit to A4 page ($gridSize)',
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w500,
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                      Switch(
-                        value: _fitToA4,
-                        onChanged: (value) {
-                          setState(() {
-                            _fitToA4 = value;
-                            _saveSettings();
-                          });
-                        },
                       ),
                     ],
                   ),
