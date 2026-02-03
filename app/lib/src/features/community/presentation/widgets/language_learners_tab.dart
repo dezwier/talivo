@@ -19,7 +19,7 @@ class LanguageLearnersTab extends StatefulWidget {
 
 class _LanguageLearnersTabState extends State<LanguageLearnersTab> with AutomaticKeepAliveClientMixin {
   // Shared filters
-  TimeFrame _timeFrame = TimeFrame.week;
+  TimeFrame _timeFrame = TimeFrame.allTime;
   List<String> _selectedLanguages = []; // Empty means all languages
 
   // Cards Made section state
@@ -36,7 +36,21 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
   String? _wordsLearnedError;
   int _wordsLearnedTotal = 0;
 
-  // Language Learners section state
+  // Cards Learned section state
+  List<LeaderboardEntry> _cardsLearnedEntries = [];
+  int _cardsLearnedPage = 1;
+  bool _isLoadingCardsLearned = true;
+  String? _cardsLearnedError;
+  int _cardsLearnedTotal = 0;
+
+  // Time Spent section state
+  List<LeaderboardEntry> _timeSpentEntries = [];
+  int _timeSpentPage = 1;
+  bool _isLoadingTimeSpent = true;
+  String? _timeSpentError;
+  int _timeSpentTotal = 0;
+
+  // Language Learners section state (all users list)
   List<LeaderboardEntry> _languageLearnersEntries = [];
   int _languageLearnersPage = 1;
   bool _isLoadingLanguageLearners = true;
@@ -47,6 +61,8 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
     super.initState();
     _loadCardsMade(showLoading: true);
     _loadWordsLearned(showLoading: true);
+    _loadCardsLearned(showLoading: true);
+    _loadTimeSpent(showLoading: true);
     _loadLanguageLearners(showLoading: true);
   }
 
@@ -143,9 +159,13 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
       _timeFrame = timeFrame;
       _cardsMadePage = 1;
       _wordsLearnedPage = 1;
+      _cardsLearnedPage = 1;
+      _timeSpentPage = 1;
     });
     _loadCardsMade();
     _loadWordsLearned();
+    _loadCardsLearned();
+    _loadTimeSpent();
   }
 
   void _onLanguageSelectionChanged(List<String> selectedLanguages) {
@@ -153,9 +173,13 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
       _selectedLanguages = selectedLanguages;
       _cardsMadePage = 1;
       _wordsLearnedPage = 1;
+      _cardsLearnedPage = 1;
+      _timeSpentPage = 1;
     });
     _loadCardsMade();
     _loadWordsLearned();
+    _loadCardsLearned();
+    _loadTimeSpent();
   }
 
   void _onCardsMadePageChanged(int newPage) {
@@ -172,6 +196,106 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
     _loadWordsLearned();
   }
 
+  Future<void> _loadCardsLearned({bool showLoading = false}) async {
+    if (showLoading) {
+      setState(() {
+        _isLoadingCardsLearned = true;
+        _cardsLearnedError = null;
+      });
+    } else {
+      setState(() {
+        _cardsLearnedError = null;
+      });
+    }
+
+    try {
+      final result = await UserService.getCardsLearnedLeaderboard(
+        _timeFrame,
+        _cardsLearnedPage,
+        languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
+      );
+
+      if (mounted) {
+        if (result['success'] == true) {
+          setState(() {
+            _cardsLearnedEntries = result['entries'] as List<LeaderboardEntry>;
+            _cardsLearnedTotal = result['total'] as int? ?? 0;
+            _isLoadingCardsLearned = false;
+          });
+        } else {
+          setState(() {
+            _cardsLearnedError = result['message'] as String? ?? 'Failed to load cards learned leaderboard';
+            _isLoadingCardsLearned = false;
+          });
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _cardsLearnedError = 'Error loading cards learned: ${e.toString()}';
+          _isLoadingCardsLearned = false;
+        });
+      }
+    }
+  }
+
+  void _onCardsLearnedPageChanged(int newPage) {
+    setState(() {
+      _cardsLearnedPage = newPage;
+    });
+    _loadCardsLearned();
+  }
+
+  Future<void> _loadTimeSpent({bool showLoading = false}) async {
+    if (showLoading) {
+      setState(() {
+        _isLoadingTimeSpent = true;
+        _timeSpentError = null;
+      });
+    } else {
+      setState(() {
+        _timeSpentError = null;
+      });
+    }
+
+    try {
+      final result = await UserService.getTimeSpentLeaderboard(
+        _timeFrame,
+        _timeSpentPage,
+        languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
+      );
+
+      if (mounted) {
+        if (result['success'] == true) {
+          setState(() {
+            _timeSpentEntries = result['entries'] as List<LeaderboardEntry>;
+            _timeSpentTotal = result['total'] as int? ?? 0;
+            _isLoadingTimeSpent = false;
+          });
+        } else {
+          setState(() {
+            _timeSpentError = result['message'] as String? ?? 'Failed to load time spent leaderboard';
+            _isLoadingTimeSpent = false;
+          });
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _timeSpentError = 'Error loading time spent: ${e.toString()}';
+          _isLoadingTimeSpent = false;
+        });
+      }
+    }
+  }
+
+  void _onTimeSpentPageChanged(int newPage) {
+    setState(() {
+      _timeSpentPage = newPage;
+    });
+    _loadTimeSpent();
+  }
+
   Future<void> _loadLanguageLearners({bool showLoading = false}) async {
     if (showLoading) {
       setState(() {
@@ -180,7 +304,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
     }
 
     try {
-      final result = await UserService.getAllUsersList(_languageLearnersPage);
+      final result = await UserService.getAllUsersList(_languageLearnersPage, pageSize: 5);
 
       if (mounted) {
         if (result['success'] == true) {
@@ -320,12 +444,14 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
 
   Widget _buildCardsMadeSection() {
     return SectionCard<LeaderboardEntry>(
-      title: 'Cards Made',
+      title: 'Created',
+      titleIcon: Icons.edit_outlined,
       items: _cardsMadeEntries,
-      isLoading: _isLoadingCardsMade, // Only show loading on initial load
+      isLoading: _isLoadingCardsMade,
       currentPage: _cardsMadePage,
       totalItems: _cardsMadeTotal,
       onPageChanged: _onCardsMadePageChanged,
+      itemsPerPage: 3,
       itemBuilder: (context, entry, index) {
         return UserLeaderboardItem(
           entry: entry,
@@ -338,17 +464,62 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
 
   Widget _buildWordsLearnedSection() {
     return SectionCard<LeaderboardEntry>(
-      title: 'Words Learned',
+      title: 'Words',
+      titleIcon: Icons.abc,
       items: _wordsLearnedEntries,
-      isLoading: _isLoadingWordsLearned, // Only show loading on initial load
+      isLoading: _isLoadingWordsLearned,
       currentPage: _wordsLearnedPage,
       totalItems: _wordsLearnedTotal,
       onPageChanged: _onWordsLearnedPageChanged,
+      itemsPerPage: 3,
       itemBuilder: (context, entry, index) {
         return UserLeaderboardItem(
           entry: entry,
           countLabel: 'words',
           onTap: () => _openUserProfile(entry),
+        );
+      },
+    );
+  }
+
+  Widget _buildCardsLearnedSection() {
+    return SectionCard<LeaderboardEntry>(
+      title: 'Learned',
+      titleIcon: Icons.school,
+      items: _cardsLearnedEntries,
+      isLoading: _isLoadingCardsLearned,
+      currentPage: _cardsLearnedPage,
+      totalItems: _cardsLearnedTotal,
+      onPageChanged: _onCardsLearnedPageChanged,
+      itemsPerPage: 3,
+      itemBuilder: (context, entry, index) {
+        return UserLeaderboardItem(
+          entry: entry,
+          countLabel: 'cards',
+          onTap: () => _openUserProfile(entry),
+        );
+      },
+    );
+  }
+
+  Widget _buildTimeSpentSection() {
+    return SectionCard<LeaderboardEntry>(
+      title: 'Time',
+      titleIcon: Icons.access_time,
+      items: _timeSpentEntries,
+      isLoading: _isLoadingTimeSpent,
+      currentPage: _timeSpentPage,
+      totalItems: _timeSpentTotal,
+      onPageChanged: _onTimeSpentPageChanged,
+      itemsPerPage: 3,
+      itemBuilder: (context, entry, index) {
+        return UserLeaderboardItem(
+          entry: entry,
+          countLabel: '',
+          onTap: () => _openUserProfile(entry),
+          formatCount: (c) => c >= 3600
+              ? '${(c / 3600).round()} h'
+              : '${(c / 60).round()} min',
         );
       },
     );
@@ -361,18 +532,20 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         _buildSectionTitle('Language Learners', Icons.people_outline),
         SectionCard<LeaderboardEntry>(
           title: 'Language Learners',
+          titleIcon: Icons.people_outline,
           items: _languageLearnersEntries,
-          isLoading: _isLoadingLanguageLearners, // Only show loading on initial load
+          isLoading: _isLoadingLanguageLearners,
           currentPage: _languageLearnersPage,
           totalItems: _languageLearnersTotal,
           onPageChanged: _onLanguageLearnersPageChanged,
-          showVerticalTitle: false, // Hide vertical title column
+          itemsPerPage: 5,
+          showVerticalTitle: false,
           itemBuilder: (context, entry, index) {
             return UserLeaderboardItem(
               entry: entry,
-              countLabel: '', // No count for simple user list
+              countLabel: '',
               onTap: () => _openUserProfile(entry),
-              showRank: false, // Hide # counts
+              showRank: false,
             );
           },
         ),
@@ -384,8 +557,12 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
   Widget build(BuildContext context) {
     super.build(context); // Required for AutomaticKeepAliveClientMixin
 
-    // Handle errors
-    if (_cardsMadeError != null && _wordsLearnedError != null) {
+    // Handle errors (show retry if all four leaderboards failed)
+    final hasError = _cardsMadeError != null &&
+        _wordsLearnedError != null &&
+        _cardsLearnedError != null &&
+        _timeSpentError != null;
+    if (hasError) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(32.0),
@@ -400,7 +577,11 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
               ),
               const SizedBox(height: 8),
               Text(
-                _cardsMadeError ?? _wordsLearnedError ?? 'Unknown error',
+                _cardsMadeError ??
+                    _wordsLearnedError ??
+                    _cardsLearnedError ??
+                    _timeSpentError ??
+                    'Unknown error',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: Theme.of(context).colorScheme.error,
                     ),
@@ -411,6 +592,8 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
                 onPressed: () {
                   _loadCardsMade(showLoading: true);
                   _loadWordsLearned(showLoading: true);
+                  _loadCardsLearned(showLoading: true);
+                  _loadTimeSpent(showLoading: true);
                 },
                 child: const Text('Retry'),
               ),
@@ -425,6 +608,8 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         await Future.wait([
           _loadCardsMade(),
           _loadWordsLearned(),
+          _loadCardsLearned(),
+          _loadTimeSpent(),
           _loadLanguageLearners(),
         ]);
       },
@@ -434,7 +619,9 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
           _buildHeader(),
           _buildFiltersSection(),
           _buildCardsMadeSection(),
+          _buildCardsLearnedSection(),
           _buildWordsLearnedSection(),
+          _buildTimeSpentSection(),
           _buildLanguageLearnersSection(),
         ],
       ),

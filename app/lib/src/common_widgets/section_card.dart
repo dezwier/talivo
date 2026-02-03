@@ -12,11 +12,14 @@ class SectionCard<T> extends StatefulWidget {
   final Widget? headerWidget; // Optional widget to show above items (e.g., time frame selector)
   final VoidCallback? onCreateAction; // Optional action button (e.g., "Create" button)
   final bool showVerticalTitle; // Whether to show the vertical title column
-  
+  /// Optional icon shown in the vertical title (e.g. same as day chart metric buttons).
+  final IconData? titleIcon;
+
   // Server-side pagination support
   final int? currentPage; // If provided, uses server-side pagination
   final int? totalItems; // Total items for server-side pagination
   final ValueChanged<int>? onPageChanged; // Callback when page changes (for server-side)
+  final int itemsPerPage; // Items per page for pagination display (default 5)
 
   const SectionCard({
     super.key,
@@ -27,9 +30,11 @@ class SectionCard<T> extends StatefulWidget {
     this.headerWidget,
     this.onCreateAction,
     this.showVerticalTitle = true,
+    this.titleIcon,
     this.currentPage,
     this.totalItems,
     this.onPageChanged,
+    this.itemsPerPage = 5,
   });
 
   @override
@@ -42,6 +47,9 @@ class _SectionCardState<T> extends State<SectionCard<T>> {
   bool get _isServerSidePagination => widget.currentPage != null && widget.totalItems != null;
   int get _currentPage => _isServerSidePagination ? widget.currentPage! : _clientPage;
   int get _totalItems => _isServerSidePagination ? widget.totalItems! : widget.items.length;
+  int get _totalPages => _totalItems <= widget.itemsPerPage
+      ? 0
+      : (_totalItems / widget.itemsPerPage).ceil();
 
   @override
   void didUpdateWidget(SectionCard<T> oldWidget) {
@@ -74,7 +82,7 @@ class _SectionCardState<T> extends State<SectionCard<T>> {
   }
 
   void _nextPage() {
-    final totalPages = SectionPaginationHelper.calculateTotalPages(_totalItems);
+    final totalPages = _totalPages;
     if (_currentPage < totalPages) {
       if (_isServerSidePagination) {
         widget.onPageChanged?.call(_currentPage + 1);
@@ -87,7 +95,7 @@ class _SectionCardState<T> extends State<SectionCard<T>> {
   }
 
   Widget _buildVerticalTitle(BuildContext context, String title) {
-    return RotatedBox(
+    final textWidget = RotatedBox(
       quarterTurns: -1,
       child: Text(
         title.toUpperCase(),
@@ -98,6 +106,19 @@ class _SectionCardState<T> extends State<SectionCard<T>> {
             ),
       ),
     );
+    final iconColor = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6);
+    if (widget.titleIcon != null) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(widget.titleIcon!, size: 16, color: iconColor),
+          const SizedBox(height: 4),
+          textWidget,
+        ],
+      );
+    }
+    return textWidget;
   }
 
   @override
@@ -187,6 +208,7 @@ class _SectionCardState<T> extends State<SectionCard<T>> {
                           child: SectionPaginationWidget(
                             currentPage: _currentPage,
                             totalItems: _totalItems,
+                            itemsPerPage: widget.itemsPerPage,
                             onPrevious: _previousPage,
                             onNext: _nextPage,
                           ),

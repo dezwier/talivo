@@ -321,7 +321,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                   ),
                   barGroups: completeDistribution.map((binData) {
                     // Pastel dark green for not due (next_review_at after current time)
-                    const pastelDarkGreen = Color(0xFF7CB342); // Pastel dark green
+                    const pastelDarkGreen = Color(0xFF6B8E5A); // Pastel dark green
                     // Pastel dark orange for due (next_review_at before current time)
                     const pastelDarkOrange = Color(0xFFF57C00); // Pastel dark orange
                     
@@ -368,17 +368,25 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                       );
                     }
                     
+                    final barHeight = effectiveCountNotDue + effectiveCountDue;
                     return BarChartGroupData(
                       x: binData.bin, // Use actual bin number as x value
                       barRods: [
                         BarChartRodData(
-                          toY: effectiveCountNotDue + effectiveCountDue,
+                          toY: barHeight,
                           fromY: 0,
                           width: barWidth,
+
+                          // No rounded top: avoids faint green pixels at top of very short bars (anti-aliasing artifact)
                           borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(4),
+                            top: Radius.circular(2),
                           ),
                           rodStackItems: rodStackItems,
+                          // Use same green for outline so short green bars don't show a different color at the top
+                          borderSide: BorderSide(
+                            color: pastelDarkGreen,
+                            width: 1,
+                          ),
                         ),
                       ],
                     );

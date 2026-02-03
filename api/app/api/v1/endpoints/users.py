@@ -19,8 +19,10 @@ from app.services.user_service import (
     get_user_stats_data,
     process_user_stats,
     get_cards_made_leaderboard_data,
+    get_cards_learned_leaderboard_data,
     get_words_learned_leaderboard_data,
     process_words_learned_data,
+    get_time_spent_leaderboard_data,
     get_time_frame_start,
 )
 
@@ -311,4 +313,103 @@ async def get_words_learned_leaderboard(
         page_size=page_size,
         total_pages=total_pages
     )
+
+
+def _build_leaderboard_response(
+    session: Session,
+    results: list,
+    page: int,
+    page_size: int,
+) -> LeaderboardResponse:
+    """Build LeaderboardResponse from (user_id, count) or (user_id, total_seconds) results."""
+    user_counts = {user_id: count for user_id, count in results}
+    user_ids = list(user_counts.keys())
+    if not user_ids:
+        return LeaderboardResponse(
+            entries=[],
+            total=0,
+            page=page,
+            page_size=page_size,
+            total_pages=0,
+        )
+    users = get_users_by_ids(session, user_ids)
+    entries = []
+    for user in users:
+        count = user_counts.get(user.id, 0)
+        if count > 0:
+            user_response = UserResponse(
+                id=user.id,
+                username=user.username,
+                email=user.email,
+                lang_native=user.lang_native,
+                lang_learning=user.lang_learning,
+                created_at=user.created_at.isoformat(),
+                full_name=user.full_name,
+                image_url=user.image_url,
+                leitner_max_bins=user.leitner_max_bins,
+                leitner_algorithm=user.leitner_algorithm,
+                leitner_interval_factor=user.leitner_interval_factor,
+                leitner_interval_start=user.leitner_interval_start,
+                daily_goal=user.daily_goal,
+            )
+            entries.append({"user": user_response, "count": count})
+    entries.sort(key=lambda x: x["count"], reverse=True)
+    total = len(entries)
+    total_pages = (total + page_size - 1) // page_size if total > 0 else 0
+    start_idx = (page - 1) * page_size
+    end_idx = start_idx + page_size
+    paginated_entries = entries[start_idx:end_idx]
+    leaderboard_entries = [
+        LeaderboardEntry(user=e["user"], count=e["count"], rank=start_idx + i + 1)
+        for i, e in enumerate(paginated_entries)
+    ]
+    return LeaderboardResponse(
+        entries=leaderboard_entries,
+        total=total,
+        page=page,
+        page_size=page_size,
+        total_pages=total_pages,
+    )
+
+
+@router.get("/leaderboard/cards-learned", response_model=LeaderboardResponse)
+async def get_cards_learned_leaderboard(
+    time_frame: TimeFrame = Query(TimeFrame.ALL_TIME, description="Time frame filter"),
+    language_codes: Optional[str] = Query(None, description="Comma-separated language codes to filter by"),
+    page: int = Query(1, ge=1, description="Page number (1-based)"),
+    page_size: int = Query(5, ge=1, le=100, description="Items per page"),
+    session: Session = Depends(get_session),
+):
+    """
+    Get leaderboard of users sorted by number of cards learned (exercises completed), all languages summed.
+    """
+    time_frame_start = get_time_frame_start(time_frame)
+    language_filter = None
+    if language_codes:
+        lang_list = [lang.strip() for lang in language_codes.split(",") if lang.strip()]
+        if lang_list:
+            language_filter = lang_list
+    results = get_cards_learned_leaderboard_data(session, time_frame_start, language_filter)
+    return _build_leaderboard_response(session, results, page, page_size)
+
+
+@router.get("/leaderboard/time-spent", response_model=LeaderboardResponse)
+async def get_time_spent_leaderboard(
+    time_frame: TimeFrame = Query(TimeFrame.ALL_TIME, description="Time frame filter"),
+    language_codes: Optional[str] = Query(None, description="Comma-separated language codes to filter by"),
+    page: int = Query(1, ge=1, description="Page number (1-based)"),
+    page_size: int = Query(5, ge=1, le=100, description="Items per page"),
+    session: Session = Depends(get_session),
+):
+    """
+    Get leaderboard of users sorted by total time spent (lesson duration in seconds), all languages summed.
+    """
+    time_frame_start = get_time_frame_start(time_frame)
+    language_filter = None
+    if language_codes:
+        lang_list = [lang.strip() for lang in language_codes.split(",") if lang.strip()]
+        if lang_list:
+            language_filter = lang_list
+    results = get_time_spent_leaderboard_data(session, time_frame_start, language_filter)
+    return _build_leaderboard_response(session, results, page, page_size)
 
