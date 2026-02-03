@@ -457,13 +457,9 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                     : (sortedDates.length / maxLabels).ceil();  // Space out if more
                 
                 final indicesToShow = <int>{};
-                // Add indices at intervals
-                for (int i = 0; i < sortedDates.length; i += interval) {
+                // Add indices at intervals (exclude last index to avoid overlap on the right)
+                for (int i = 0; i < sortedDates.length - 1; i += interval) {
                   indicesToShow.add(i);
-                }
-                // Always include the last index if not already included
-                if (!indicesToShow.contains(sortedDates.length - 1)) {
-                  indicesToShow.add(sortedDates.length - 1);
                 }
                 
                 // Pre-calculate label text for each index, ensuring no duplicate formatted dates
