@@ -28,9 +28,6 @@ class UserResponse(BaseModel):
     created_at: str
     full_name: Optional[str] = None
     image_url: Optional[str] = None
-    leitner_max_bins: int = 7
-    leitner_algorithm: str = 'fibonacci'
-    leitner_interval_factor: Optional[float] = None
     leitner_interval_start: int = 23
     daily_goal: int = 15
 
@@ -45,11 +42,8 @@ class UpdateUserLanguagesRequest(BaseModel):
 
 
 class UpdateLeitnerConfigRequest(BaseModel):
-    """Update Leitner configuration request schema."""
-    leitner_max_bins: Optional[int] = Field(None, ge=5, le=20, description="Maximum bins for Leitner algorithm (5-20)")
-    leitner_algorithm: Optional[str] = Field(None, description="Algorithm type ('fibonacci' or 'exponential')")
+    """Update Leitner configuration request schema (Fibonacci only, no bin cap)."""
     leitner_interval_start: Optional[int] = Field(None, ge=1, le=24, description="Starting interval in hours (1-24)")
-    leitner_interval_factor: Optional[float] = Field(None, ge=1.0, le=2.0, description="Interval factor for exponential algorithm (1.0-2.0)")
 
 
 class UpdateDailyGoalRequest(BaseModel):

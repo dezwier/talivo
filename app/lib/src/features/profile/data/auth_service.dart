@@ -165,24 +165,12 @@ class AuthService {
 
   static Future<Map<String, dynamic>> updateLeitnerConfig(
     int userId,
-    int? maxBins,
-    String? algorithm,
     int? intervalStartHours,
-    double? intervalFactor,
   ) async {
     try {
       final body = <String, dynamic>{};
-      if (maxBins != null) {
-        body['leitner_max_bins'] = maxBins;
-      }
-      if (algorithm != null) {
-        body['leitner_algorithm'] = algorithm;
-      }
       if (intervalStartHours != null) {
         body['leitner_interval_start'] = intervalStartHours;
-      }
-      if (intervalFactor != null) {
-        body['leitner_interval_factor'] = intervalFactor;
       }
 
       final data = await ApiClient().patch('/auth/update-leitner-config', body: body) as Map<String, dynamic>;

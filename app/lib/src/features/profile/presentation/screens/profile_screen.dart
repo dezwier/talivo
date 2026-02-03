@@ -233,7 +233,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   child: ExerciseCalendarCard(
                                     key: ValueKey('calendar-${_controller.practiceDaily?.languageData.length ?? 0}'),
                                     userId: currentUser.id,
-                                    maxBins: currentUser.leitnerMaxBins,
+                                    maxBins: 20, // Effective max for filter UI (Fibonacci has no cap)
                                     userCreatedAt: currentUser.createdAt,
                                     dailyGoal: currentUser.dailyGoal,
                                     maxMonthsPerRow: 6,
@@ -282,7 +282,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: ExerciseCalendarCard(
                             key: ValueKey('calendar-${_controller.practiceDaily?.languageData.length ?? 0}'),
                             userId: currentUser.id,
-                            maxBins: currentUser.leitnerMaxBins,
+                            maxBins: 20, // Effective max for filter UI (Fibonacci has no cap)
                             userCreatedAt: currentUser.createdAt,
                             dailyGoal: currentUser.dailyGoal,
                           ),

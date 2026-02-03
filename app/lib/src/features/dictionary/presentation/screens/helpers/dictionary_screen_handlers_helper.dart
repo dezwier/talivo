@@ -119,7 +119,7 @@ class DictionaryScreenHandlersHelper {
       isLoadingTopics: isLoadingTopics,
       availableBins: availableBins,
       userId: controller.currentUser?.id,
-      maxBins: controller.currentUser?.leitnerMaxBins ?? 7,
+      maxBins: 20, // Effective max for filter UI (Fibonacci has no cap)
     );
   }
 

@@ -318,16 +318,19 @@ class _LearnScreenState extends State<LearnScreen> {
         if (result['success'] == true) {
           final distribution = result['data'] as LeitnerDistribution;
           
-          // Ensure distribution has all bins (fill in missing bins with 0)
-          final maxBins = currentUser.leitnerMaxBins;
+          // Derive max bin from data (minimum 10 for empty state)
+          final maxBinFromData = distribution.distribution.isEmpty
+              ? 10
+              : distribution.distribution.map((d) => d.bin).reduce((a, b) => a > b ? a : b);
+          final maxBin = maxBinFromData < 10 ? 10 : maxBinFromData;
+          
           final binDataMap = <int, LeitnerBinData>{};
           for (final binData in distribution.distribution) {
             binDataMap[binData.bin] = binData;
           }
           
-          // Create complete distribution with all bins from 1 to maxBins
           final completeDistribution = <LeitnerBinData>[];
-          for (int bin = 1; bin <= maxBins; bin++) {
+          for (int bin = 1; bin <= maxBin; bin++) {
             if (binDataMap.containsKey(bin)) {
               completeDistribution.add(binDataMap[bin]!);
             } else {
@@ -400,12 +403,22 @@ class _LearnScreenState extends State<LearnScreen> {
   /// Extract available bins from Leitner distribution
   List<int> _getAvailableBins() {
     if (_leitnerDistribution == null) return [];
-    // Get bins that have count > 0
     return _leitnerDistribution!.distribution
         .where((binData) => binData.count > 0)
         .map((binData) => binData.bin)
         .toList()
       ..sort();
+  }
+
+  /// Effective max bins for filter UI (from distribution or default 20)
+  int _getEffectiveMaxBinsForFilter() {
+    if (_leitnerDistribution == null || _leitnerDistribution!.distribution.isEmpty) {
+      return 20;
+    }
+    final maxFromData = _leitnerDistribution!.distribution
+        .map((d) => d.bin)
+        .reduce((a, b) => a > b ? a : b);
+    return maxFromData < 10 ? 10 : (maxFromData > 50 ? 50 : maxFromData);
   }
 
   void _showFilterSheet() {
@@ -427,7 +440,7 @@ class _LearnScreenState extends State<LearnScreen> {
       filterState: _controller,
       availableBins: _getAvailableBins(),
       userId: _controller.currentUser?.id,
-      maxBins: _controller.currentUser?.leitnerMaxBins ?? 7,
+      maxBins: _getEffectiveMaxBinsForFilter(),
       onApplyFilters: ({
         Set<int>? topicIds,
         bool? showLemmasWithoutTopic,
@@ -647,8 +660,7 @@ class _LearnScreenState extends State<LearnScreen> {
           // When logged out, always create empty leitner distribution (ignore any old data)
           LeitnerDistribution? displayLeitnerDistribution;
           if (isLoggedOut) {
-            // Always create empty distribution with all bins at 0 when logged out
-            final maxBins = 7; // Default max bins
+            final maxBins = 10;
             final emptyBins = List.generate(
               maxBins,
               (index) => LeitnerBinData(
@@ -711,10 +723,7 @@ class _LearnScreenState extends State<LearnScreen> {
                     userId: _controller.currentUser?.id,
                     onRefreshLeitner: isLoggedOut ? null : () => _loadLeitnerDistribution(),
                     isLoadingLeitner: isLoggedOut ? false : _isLoadingLeitner,
-                    maxBins: _controller.currentUser?.leitnerMaxBins ?? 7,
-                    algorithm: _controller.currentUser?.leitnerAlgorithm ?? 'fibonacci',
                     intervalStartHours: _controller.currentUser?.leitnerIntervalStart ?? 23,
-                    intervalFactor: _controller.currentUser?.leitnerIntervalFactor,
                     onConfigUpdated: isLoggedOut ? null : _handleConfigUpdated,
                   ),
                 ],

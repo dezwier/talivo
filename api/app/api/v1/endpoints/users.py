@@ -90,9 +90,6 @@ async def get_all_users_list(
             created_at=user.created_at.isoformat(),
             full_name=user.full_name,
             image_url=user.image_url,
-            leitner_max_bins=user.leitner_max_bins,
-            leitner_algorithm=user.leitner_algorithm,
-            leitner_interval_factor=user.leitner_interval_factor,
             leitner_interval_start=user.leitner_interval_start,
             daily_goal=user.daily_goal,
         )
@@ -171,9 +168,6 @@ async def get_cards_made_leaderboard(
                 created_at=user.created_at.isoformat(),
                 full_name=user.full_name,
                 image_url=user.image_url,
-                leitner_max_bins=user.leitner_max_bins,
-                leitner_algorithm=user.leitner_algorithm,
-                leitner_interval_factor=user.leitner_interval_factor,
                 leitner_interval_start=user.leitner_interval_start,
                 daily_goal=user.daily_goal,
             )
@@ -272,9 +266,6 @@ async def get_words_learned_leaderboard(
                 created_at=user.created_at.isoformat(),
                 full_name=user.full_name,
                 image_url=user.image_url,
-                leitner_max_bins=user.leitner_max_bins,
-                leitner_algorithm=user.leitner_algorithm,
-                leitner_interval_factor=user.leitner_interval_factor,
                 leitner_interval_start=user.leitner_interval_start,
                 daily_goal=user.daily_goal,
             )
@@ -346,12 +337,9 @@ def _build_leaderboard_response(
                 created_at=user.created_at.isoformat(),
                 full_name=user.full_name,
                 image_url=user.image_url,
-                leitner_max_bins=user.leitner_max_bins,
-                leitner_algorithm=user.leitner_algorithm,
-                leitner_interval_factor=user.leitner_interval_factor,
-                leitner_interval_start=user.leitner_interval_start,
-                daily_goal=user.daily_goal,
-            )
+            leitner_interval_start=user.leitner_interval_start,
+            daily_goal=user.daily_goal,
+        )
             entries.append({"user": user_response, "count": count})
     entries.sort(key=lambda x: x["count"], reverse=True)
     total = len(entries)

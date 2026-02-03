@@ -173,12 +173,8 @@ def complete_lesson_logic(
         if exercise_data.exercise_type not in ['discovery', 'summary']:
             lemma_ids_to_update.add(exercise_data.lemma_id)
     
-    # Update SRS for each user lemma using lesson-based logic
-    # Use user's Leitner configuration
-    interval_style = user.leitner_algorithm
-    max_bins = user.leitner_max_bins
+    # Update SRS for each user lemma using lesson-based logic (Fibonacci only, no bin cap)
     interval_start_hours = user.leitner_interval_start
-    interval_factor = user.leitner_interval_factor
     
     for lemma_id in lemma_ids_to_update:
         user_lemma = user_lemma_map.get(lemma_id)
@@ -187,10 +183,7 @@ def complete_lesson_logic(
                 session=session,
                 user_lemma=user_lemma,
                 lesson_id=lesson.id,
-                interval_style=interval_style,
-                max_bins=max_bins,
                 interval_start_hours=interval_start_hours,
-                interval_factor=interval_factor
             )
             updated_user_lemmas_count += 1
     

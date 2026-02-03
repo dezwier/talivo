@@ -23,10 +23,7 @@ class User(SQLModel, table=True):
     full_name: Optional[str] = Field(default=None)  # User's full name
     image_url: Optional[str] = Field(default=None)  # Profile image URL
     
-    # Leitner algorithm configuration
-    leitner_max_bins: int = Field(default=7)  # Maximum bins for Leitner algorithm
-    leitner_algorithm: str = Field(default='fibonacci')  # Algorithm type
-    leitner_interval_factor: Optional[float] = Field(default=None)  # Interval factor
+    # Leitner algorithm configuration (Fibonacci only, no bin cap)
     leitner_interval_start: int = Field(default=23)  # Starting interval in hours
     
     # Daily goal

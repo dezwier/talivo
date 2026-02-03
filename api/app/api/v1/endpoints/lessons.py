@@ -59,21 +59,15 @@ async def recompute_srs(
     user = current_user
     user_id = user.id
     
-    # Use user's Leitner configuration
-    interval_style = user.leitner_algorithm
-    max_bins = user.leitner_max_bins
+    # Use user's Leitner configuration (Fibonacci only, no bin cap)
     interval_start_hours = user.leitner_interval_start
-    interval_factor = user.leitner_interval_factor
     
     # Recompute SRS for all exercises (or filtered by lemma_id)
     updated_count = recompute_user_lemma_srs(
         session,
         user_id,
         lemma_id=lemma_id,
-        interval_style=interval_style,
-        max_bins=max_bins,
         interval_start_hours=interval_start_hours,
-        interval_factor=interval_factor
     )
     
     # Commit changes

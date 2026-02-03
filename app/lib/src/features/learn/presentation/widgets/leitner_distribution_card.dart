@@ -6,15 +6,13 @@ import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_info_drawer.dart';
 
 /// Widget displaying Leitner bin distribution as a bar chart.
+/// Max bins shown are derived from distribution data (minimum 10). Bin 10+ use gold for "not due".
 class LeitnerDistributionCard extends StatefulWidget {
   final LeitnerDistribution distribution;
   final List<Language> languages;
   final int userId;
   final VoidCallback? onRefresh;
-  final int maxBins;
-  final String algorithm;
   final int intervalStartHours;
-  final double? intervalFactor;
   final VoidCallback? onConfigUpdated;
 
   const LeitnerDistributionCard({
@@ -23,10 +21,7 @@ class LeitnerDistributionCard extends StatefulWidget {
     required this.languages,
     required this.userId,
     this.onRefresh,
-    this.maxBins = 7,
-    this.algorithm = 'fibonacci',
     this.intervalStartHours = 23,
-    this.intervalFactor,
     this.onConfigUpdated,
   });
 
@@ -35,63 +30,32 @@ class LeitnerDistributionCard extends StatefulWidget {
 }
 
 class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
-  // Local state for configuration (to update UI immediately)
-  late int _localMaxBins;
-  late String _localAlgorithm;
   late int _localIntervalStartHours;
-  double? _localIntervalFactor;
   
   @override
   void initState() {
     super.initState();
-    _localMaxBins = widget.maxBins;
-    _localAlgorithm = widget.algorithm;
     _localIntervalStartHours = widget.intervalStartHours;
-    _localIntervalFactor = widget.intervalFactor;
   }
   
   @override
   void didUpdateWidget(LeitnerDistributionCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Only update local state if widget props actually changed
-    // This prevents overwriting correct local state with stale props
-    if (oldWidget.maxBins != widget.maxBins) {
-      _localMaxBins = widget.maxBins;
-    }
-    if (oldWidget.algorithm != widget.algorithm) {
-      _localAlgorithm = widget.algorithm;
-    }
     if (oldWidget.intervalStartHours != widget.intervalStartHours) {
       _localIntervalStartHours = widget.intervalStartHours;
     }
-    if (oldWidget.intervalFactor != widget.intervalFactor) {
-      _localIntervalFactor = widget.intervalFactor;
-    }
-  }
-  
-  @override
-  void dispose() {
-    super.dispose();
   }
 
   void _showInfoDrawer() {
     showLeitnerInfoDrawer(
       context: context,
       userId: widget.userId,
-      maxBins: _localMaxBins,
-      algorithm: _localAlgorithm,
       intervalStartHours: _localIntervalStartHours,
-      intervalFactor: _localIntervalFactor,
       onRefresh: widget.onRefresh,
-      onConfigUpdated: (maxBins, algorithm, intervalStartHours, intervalFactor) {
-        // Update local state immediately with the new values
+      onConfigUpdated: (intervalStartHours) {
         setState(() {
-          _localMaxBins = maxBins;
-          _localAlgorithm = algorithm;
           _localIntervalStartHours = intervalStartHours;
-          _localIntervalFactor = intervalFactor;
         });
-        // Notify parent to refresh user data
         widget.onConfigUpdated?.call();
       },
     );
@@ -99,12 +63,14 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
 
   @override
   Widget build(BuildContext context) {
-    // Always show the chart, even when distribution is empty (all bins will be 0)
     final emoji = LanguageEmoji.getEmoji(widget.distribution.languageCode);
     
-    // Always show bins from 1 to user's max_bins
+    // Derive max bin from distribution data (minimum 10 for empty state)
     final minBin = 1;
-    final maxBin = _localMaxBins;
+    final maxBinFromData = widget.distribution.distribution.isEmpty
+        ? 10
+        : widget.distribution.distribution.map((d) => d.bin).reduce((a, b) => a > b ? a : b);
+    final maxBin = maxBinFromData < 10 ? 10 : maxBinFromData;
     
     // Create a map of bin -> LeitnerBinData for quick lookup
     final binDataMap = <int, LeitnerBinData>{};
@@ -320,22 +286,17 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                     ),
                   ),
                   barGroups: completeDistribution.map((binData) {
-                    // Pastel dark green for not due (next_review_at after current time)
-                    const pastelDarkGreen = Color(0xFF6B8E5A); // Pastel dark green
-                    // Pastel dark orange for due (next_review_at before current time)
-                    const pastelDarkOrange = Color(0xFFF57C00); // Pastel dark orange
+                    const pastelDarkGreen = Color(0xFF6B8E5A);
+                    const pastelDarkOrange = Color(0xFFF57C00);
+                    const gold = Color(0xFFD4AF37); // Bin 10+ "not due"
                     
-                    // Calculate bar width based on number of bins
-                    // Linear scaling: bins=7 -> width=25, bins=20 -> width=12
-                    // Formula: width = 32 - bins
-                    final barWidth = 32.0 - _localMaxBins;
+                    final numBins = completeDistribution.length;
+                    final barWidth = (32.0 - numBins).clamp(8.0, 28.0);
                     
-                    // Use breakdown if available, otherwise fall back to total count
                     final totalCount = binData.count.toDouble();
                     final countNotDue = binData.countNotDue.toDouble();
                     final countDue = binData.countDue.toDouble();
                     
-                    // If breakdown is not available (both are 0 but count > 0), use total count as not due
                     final effectiveCountNotDue = (countNotDue == 0 && countDue == 0 && totalCount > 0)
                         ? totalCount
                         : countNotDue;
@@ -343,21 +304,14 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                         ? 0.0
                         : countDue;
                     
-                    // Create stacked rod items
                     final rodStackItems = <BarChartRodStackItem>[];
+                    final notDueColor = binData.bin >= 10 ? gold : pastelDarkGreen;
                     
-                    // Bottom segment: not due (green)
                     if (effectiveCountNotDue > 0) {
                       rodStackItems.add(
-                        BarChartRodStackItem(
-                          0,
-                          effectiveCountNotDue,
-                          pastelDarkGreen,
-                        ),
+                        BarChartRodStackItem(0, effectiveCountNotDue, notDueColor),
                       );
                     }
-                    
-                    // Top segment: due (orange)
                     if (effectiveCountDue > 0) {
                       rodStackItems.add(
                         BarChartRodStackItem(
@@ -370,23 +324,15 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                     
                     final barHeight = effectiveCountNotDue + effectiveCountDue;
                     return BarChartGroupData(
-                      x: binData.bin, // Use actual bin number as x value
+                      x: binData.bin,
                       barRods: [
                         BarChartRodData(
                           toY: barHeight,
                           fromY: 0,
                           width: barWidth,
-
-                          // No rounded top: avoids faint green pixels at top of very short bars (anti-aliasing artifact)
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(2),
-                          ),
+                          borderRadius: const BorderRadius.vertical(top: Radius.circular(2)),
                           rodStackItems: rodStackItems,
-                          // Use same green for outline so short green bars don't show a different color at the top
-                          borderSide: BorderSide(
-                            color: pastelDarkGreen,
-                            width: 1,
-                          ),
+                          borderSide: BorderSide(color: notDueColor, width: 1),
                         ),
                       ],
                     );

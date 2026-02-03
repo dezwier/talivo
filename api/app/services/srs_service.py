@@ -61,37 +61,6 @@ def calculate_fibonacci_interval(bin_number: int, interval_start_hours: int) -> 
     return fib_curr
 
 
-def calculate_exponential_interval(bin_number: int, interval_start_hours: int, interval_factor: float) -> int:
-    """
-    Calculate review interval in hours using exponential growth.
-    
-    Exponential intervals: Bin N = interval_start_hours * (interval_factor ^ (N-1))
-    Bin 1 = interval_start_hours, Bin 2 = interval_start_hours * factor,
-    Bin 3 = interval_start_hours * factor^2, etc.
-    
-    Example with interval_start_hours=23, factor=1.5:
-    Bin 1=23h, Bin 2=34.5h, Bin 3=51.75h, Bin 4=77.625h, etc.
-    
-    Args:
-        bin_number: Current bin number (1-based, minimum 1)
-        interval_start_hours: Starting interval in hours (e.g., 23)
-        interval_factor: Factor to multiply by for each bin (e.g., 1.5)
-    
-    Returns:
-        Interval in hours (rounded to nearest integer)
-    """
-    # Ensure bin_number is at least 1
-    bin_number = max(1, bin_number)
-    
-    # Bin 1 = start_interval * factor^0 = start_interval
-    # Bin 2 = start_interval * factor^1
-    # Bin 3 = start_interval * factor^2
-    # etc.
-    interval_hours = interval_start_hours * (interval_factor ** (bin_number - 1))
-    
-    return int(round(interval_hours))
-
-
 def calculate_next_review_at(leitner_bin: int, base_time: datetime = None) -> datetime:
     """
     Calculate the next review time based on the Leitner bin.
@@ -147,15 +116,12 @@ def update_srs_for_lesson(
     session: Session,
     user_lemma: UserLemma,
     lesson_id: int,
-    interval_style: str = 'fibonacci',
-    max_bins: int = 7,
     interval_start_hours: int = 23,
-    interval_factor: Optional[float] = None
 ) -> None:
     """
     Update UserLemma SRS fields based on exercises in a specific lesson.
     
-    This function:
+    Uses Fibonacci intervals only, no bin cap. This function:
     - Only updates if last_exercise_end_time >= next_review_at (or next_review_at is None)
     - Queries exercises for the user_lemma in the specific lesson
     - Determines if user_lemma is new (no previous exercises before this lesson)
@@ -163,7 +129,7 @@ def update_srs_for_lesson(
       - New user_lemma: set bins to 1
       - Existing + any exercise failed: decrement bins -2 (min 1)
       - Existing + any hint (no fail): no change (+0)
-      - Existing + all success: increment bins +1 (max max_bins)
+      - Existing + all success: increment bins +1 (no cap)
     - Updates last_review_time to last exercise end_time (regardless of result)
     - Updates next_review_at using Fibonacci intervals based on last_exercise_end_time
     
@@ -171,10 +137,7 @@ def update_srs_for_lesson(
         session: Database session
         user_lemma: UserLemma instance to update
         lesson_id: ID of the lesson to process
-        interval_style: Interval style ('fibonacci' or 'exponential', default 'fibonacci')
-        max_bins: Maximum bin number (default 7)
         interval_start_hours: Starting interval in hours for bin 1 (default 23)
-        interval_factor: Factor for exponential algorithm (required if interval_style is 'exponential')
     """
     # Get all exercises for this user_lemma in the specific lesson
     lesson_exercises = session.exec(
@@ -244,28 +207,16 @@ def update_srs_for_lesson(
         # Any hint used (but no failures): no change (+0)
         new_bin = current_bin
     elif all_success:
-        # All exercises succeeded: increment bin by 1 (max max_bins)
-        new_bin = min(max_bins, current_bin + 1)
+        # All exercises succeeded: increment bin by 1 (no cap)
+        new_bin = current_bin + 1
     else:
         # Fallback (shouldn't happen)
         new_bin = current_bin
     
     user_lemma.leitner_bin = new_bin
     
-    # Calculate next_review_at based on bin and algorithm
-    if interval_style == 'fibonacci':
-        interval_hours = calculate_fibonacci_interval(new_bin, interval_start_hours)
-    elif interval_style == 'exponential':
-        if interval_factor is None:
-            raise ValueError("interval_factor is required when interval_style is 'exponential'")
-        interval_hours = calculate_exponential_interval(new_bin, interval_start_hours, interval_factor)
-    else:
-        # Fallback to old Leitner intervals if needed (convert days to hours)
-        bin_index = max(0, min(5, new_bin))
-        interval_days = LEITNER_INTERVALS[bin_index]
-        interval_hours = interval_days * 24  # Convert days to hours
-    
-    # Use calculated interval directly in hours
+    # Calculate next_review_at using Fibonacci intervals
+    interval_hours = calculate_fibonacci_interval(new_bin, interval_start_hours)
     user_lemma.next_review_at = last_exercise_end_time + timedelta(hours=interval_hours)
 
 
@@ -273,16 +224,13 @@ def recompute_user_lemma_srs(
     session: Session,
     user_id: int,
     lemma_id: Optional[int] = None,
-    interval_style: str = 'fibonacci',
-    max_bins: int = 7,
     interval_start_hours: int = 23,
-    interval_factor: Optional[float] = None
 ) -> int:
     """
     Recompute UserLemma SRS fields (last_review_time, leitner_bin, next_review_at)
     based on all Exercise records for the user, processing lesson-by-lesson.
     
-    This function:
+    Uses Fibonacci intervals only, no bin cap. This function:
     - Loops through all lessons for the user in chronological order
     - For each lesson, retrieves unique lemmas and their exercises
     - For each lemma in the lesson:
@@ -290,17 +238,14 @@ def recompute_user_lemma_srs(
         last_review_time=last exercise end_time, next_review_at=last_review_time+interval_start_hours
       - If lemma already exists: only updates if last_exercise_end_time >= next_review_at
         - Updates last_review_time to last exercise end_time (regardless of result)
-        - Updates bin: -2 if any fail, +0 if any hint (no fail), +1 if all success
-        - Updates next_review_at based on bin and fibonacci intervals
+        - Updates bin: -2 if any fail, +0 if any hint (no fail), +1 if all success (no cap)
+        - Updates next_review_at based on bin and Fibonacci intervals
     
     Args:
         session: Database session
         user_id: User ID to recompute SRS for
         lemma_id: Optional lemma ID to filter by. If provided, only processes exercises for that lemma.
-        interval_style: Interval style ('fibonacci' or 'exponential', default 'fibonacci')
-        max_bins: Maximum bin number (default 7)
         interval_start_hours: Starting interval in hours for bin 1 (default 23)
-        interval_factor: Factor for exponential algorithm (required if interval_style is 'exponential')
     
     Returns:
         Number of UserLemma records processed/updated
@@ -463,8 +408,8 @@ def recompute_user_lemma_srs(
                     new_bin = current_bin
                     bin_change = f"{current_bin} -> {new_bin} (+0)"
                 elif all_success:
-                    # All exercises succeeded: increment bin by 1 (max max_bins)
-                    new_bin = min(max_bins, current_bin + 1)
+                    # All exercises succeeded: increment bin by 1 (no cap)
+                    new_bin = current_bin + 1
                     bin_change = f"{current_bin} -> {new_bin} (+1)"
                 else:
                     # Fallback (shouldn't happen)
@@ -473,20 +418,8 @@ def recompute_user_lemma_srs(
                 
                 user_lemma.leitner_bin = new_bin
                 
-                # Calculate next_review_at based on bin and algorithm
-                if interval_style == 'fibonacci':
-                    interval_hours = calculate_fibonacci_interval(new_bin, interval_start_hours)
-                elif interval_style == 'exponential':
-                    if interval_factor is None:
-                        raise ValueError("interval_factor is required when interval_style is 'exponential'")
-                    interval_hours = calculate_exponential_interval(new_bin, interval_start_hours, interval_factor)
-                else:
-                    # Fallback to old Leitner intervals if needed (convert days to hours)
-                    bin_index = max(0, min(5, new_bin))
-                    interval_days = LEITNER_INTERVALS[bin_index]
-                    interval_hours = interval_days * 24  # Convert days to hours
-                
-                # Use calculated interval directly in hours
+                # Calculate next_review_at using Fibonacci intervals
+                interval_hours = calculate_fibonacci_interval(new_bin, interval_start_hours)
                 new_next_review_at = last_exercise_end_time + timedelta(hours=interval_hours)
                 user_lemma.next_review_at = new_next_review_at
                 
