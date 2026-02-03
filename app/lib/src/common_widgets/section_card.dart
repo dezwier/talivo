@@ -112,9 +112,12 @@ class _SectionCardState<T> extends State<SectionCard<T>> {
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(widget.titleIcon!, size: 16, color: iconColor),
-          const SizedBox(height: 4),
           textWidget,
+          const SizedBox(height: 6),
+          RotatedBox(
+            quarterTurns: -1,
+            child: Icon(widget.titleIcon!, size: 14, color: iconColor),
+          ),
         ],
       );
     }
