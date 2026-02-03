@@ -11,6 +11,7 @@ import 'package:archipelago/src/features/profile/presentation/widgets/profile_he
 import 'package:archipelago/src/features/profile/presentation/widgets/exercises_daily_chart_card.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/exercise_calendar_card.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/account_settings_sheet.dart';
+import 'package:archipelago/src/features/community/presentation/widgets/language_learners_tab.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool isDarkMode;
@@ -141,6 +142,114 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await authProvider.logout();
   }
 
+  void _showLeaderboardsDrawer() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      isDismissible: true,
+      enableDrag: true,
+      builder: (context) => DraggableScrollableSheet(
+        initialChildSize: 0.865,
+        minChildSize: 0.4,
+        maxChildSize: 0.95,
+        expand: false,
+        builder: (context, scrollController) => Container(
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 12),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.4),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                child: Row(
+                  children: [
+                    Text(
+                      'Leaderboards',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              Expanded(
+                child: const LanguageLearnersTab(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProfileActionRow(BuildContext context) {
+    final color = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6);
+    final textStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: color,
+          fontWeight: FontWeight.w500,
+        );
+    return Row(
+      children: [
+        Expanded(
+          child: TextButton.icon(
+            onPressed: _showAccountSettings,
+            icon: Icon(Icons.settings_outlined, size: 18, color: color),
+            label: Text('Settings', style: textStyle),
+            style: TextButton.styleFrom(
+              foregroundColor: color,
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+          ),
+        ),
+        Expanded(
+          child: TextButton.icon(
+            onPressed: _showLeaderboardsDrawer,
+            icon: Icon(Icons.leaderboard_outlined, size: 18, color: color),
+            label: Text('Leaderboards', style: textStyle),
+            style: TextButton.styleFrom(
+              foregroundColor: color,
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+          ),
+        ),
+        Expanded(
+          child: TextButton.icon(
+            onPressed: _handleLogout,
+            icon: Icon(Icons.logout, size: 18, color: color),
+            label: Text('Logout', style: textStyle),
+            style: TextButton.styleFrom(
+              foregroundColor: color,
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -189,6 +298,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         icon: Icons.person_rounded,
                       ),
                       const SizedBox(height: 16),
+                      // Row of subtle action buttons above summary chart
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                        child: _buildProfileActionRow(context),
+                      ),
+                      const SizedBox(height: 12),
                       if (isWideScreen) ...[
                         // Wide screen: Summary card
                         Padding(
@@ -204,6 +319,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             onSettingsTap: _showAccountSettings,
                             onLogoutTap: _handleLogout,
                             horizontalMargin: 0,
+                            showSettingsButton: false,
+                            showLogoutButton: false,
                           ),
                         ),
                         const SizedBox(height: 16),
@@ -260,6 +377,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               onRetryStats: () => _controller.loadStatistics(),
                               onSettingsTap: _showAccountSettings,
                               onLogoutTap: _handleLogout,
+                              showSettingsButton: false,
+                              showLogoutButton: false,
                             ),
                             const SizedBox(height: 16),
                             RepaintBoundary(

@@ -96,14 +96,6 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
                     label: 'Profile',
                     index: 4,
                   ),
-                  const SizedBox(width: 8),
-                  _buildNavButton(
-                    context,
-                    icon: Icons.people_outline,
-                    selectedIcon: Icons.people,
-                    label: 'Community',
-                    index: 5,
-                  ),
                 ],
               )
             : Text(
