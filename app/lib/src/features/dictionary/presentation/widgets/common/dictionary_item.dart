@@ -63,34 +63,32 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
     final screenWidth = MediaQuery.of(context).size.width;
     final isSmallScreen = screenWidth < 600;
     
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12.0),
-      child: Container(
-        margin: isSmallScreen 
-            ? EdgeInsets.zero 
-            : const EdgeInsets.symmetric(horizontal: 16.0),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: isSmallScreen 
-              ? BorderRadius.zero 
-              : BorderRadius.circular(12),
-          border: Border.all(
-            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
-            width: 1,
-          ),
-          boxShadow: isSmallScreen
-              ? []
-              : [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
+    final cardContent = Container(
+      margin: isSmallScreen 
+          ? EdgeInsets.zero 
+          : const EdgeInsets.symmetric(horizontal: 16.0),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: isSmallScreen 
+            ? BorderRadius.zero 
+            : BorderRadius.circular(12),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+          width: 1,
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: widget.showImage
+        boxShadow: isSmallScreen
+            ? []
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.05),
+                  blurRadius: 4,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: widget.showImage
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -196,8 +194,20 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
                     ..._buildLanguageSections(context),
                   ],
                 ),
-        ),
       ),
+    );
+
+    final wrappedCard = widget.onTap != null
+        ? GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onTap,
+            child: cardContent,
+          )
+        : cardContent;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12.0),
+      child: wrappedCard,
     );
   }
 

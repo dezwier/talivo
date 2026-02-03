@@ -602,7 +602,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                           showConceptInfo: _showConceptInfo,
                           showActionButtons: _showConceptInfo, // Use showConceptInfo for buttons
                           allItems: _controller.filteredItems,
-                          onTap: null, // No longer opening drawer
+                          onTap: () => _handlersHelper.handleItemTap(item),
                           onEdit: () => _handlersHelper.handleEdit(item),
                           onDelete: () => _handlersHelper.handleDelete(item),
                           onRegenerate: (languageCode) => _handleRegenerateLemma(item, languageCode),
