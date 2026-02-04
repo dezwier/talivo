@@ -1,0 +1,5 @@
+# Force Dockerfile build so pip install -r requirements.txt runs and fastapi is available.
+# Without this, Railway may use Nixpacks and run python main.py without installing deps.
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
