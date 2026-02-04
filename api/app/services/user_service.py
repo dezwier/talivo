@@ -403,6 +403,7 @@ def get_words_learned_leaderboard_data(
     lemma_alias = aliased(Lemma)
     user_lemma_alias = aliased(UserLemma)
     
+    # Only count words from graduated phrases (leitner_bin >= 10)
     words_query = (
         select(
             user_lemma_alias.user_id,
@@ -413,7 +414,8 @@ def get_words_learned_leaderboard_data(
         .join(lemma_alias, user_lemma_alias.lemma_id == lemma_alias.id)  # type: ignore[attr-defined]
         .where(
             lemma_alias.term.isnot(None),
-            lemma_alias.term != ""
+            lemma_alias.term != "",
+            user_lemma_alias.leitner_bin >= 10
         )
     )
     
@@ -553,4 +555,44 @@ def get_time_spent_leaderboard_data(
         for row in results
         if (row.total_seconds or 0) > 0
     ]
+
+
+def get_graduated_leaderboard_data(
+    session: Session,
+    time_frame_start: Optional[datetime],
+    language_filter: Optional[List[str]],
+) -> List[Tuple[int, int]]:
+    """
+    Get leaderboard data for graduated (count of user_lemmas with leitner_bin >= 10).
+    All-time count; time_frame and language_filter are supported for consistency with other leaderboards.
+
+    Args:
+        session: Database session
+        time_frame_start: Optional start datetime (not used for graduated; all-time count)
+        language_filter: Optional list of language codes to filter by
+
+    Returns:
+        List of (user_id, count) tuples
+    """
+    user_lemma_alias = aliased(UserLemma)
+    lemma_alias = aliased(Lemma)
+
+    query = (
+        select(
+            user_lemma_alias.user_id,
+            func.count(func.distinct(user_lemma_alias.id)).label("count"),
+        )
+        .select_from(user_lemma_alias)
+        .join(lemma_alias, user_lemma_alias.lemma_id == lemma_alias.id)  # type: ignore[attr-defined]
+        .where(user_lemma_alias.leitner_bin >= 10)
+    )
+
+    if language_filter:
+        query = query.where(lemma_alias.language_code.in_(language_filter))  # type: ignore[attr-defined]
+
+    query = query.group_by(user_lemma_alias.user_id)  # type: ignore[attr-defined]
+
+    results = session.exec(query).all()
+
+    return [(row.user_id, row.count) for row in results]
 

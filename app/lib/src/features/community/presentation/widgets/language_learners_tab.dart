@@ -50,11 +50,21 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
   String? _timeSpentError;
   int _timeSpentTotal = 0;
 
+  // Graduated section state
+  List<LeaderboardEntry> _graduatedEntries = [];
+  int _graduatedPage = 1;
+  bool _isLoadingGraduated = true;
+  String? _graduatedError;
+  int _graduatedTotal = 0;
+
   // Language Learners section state (all users list)
   List<LeaderboardEntry> _languageLearnersEntries = [];
   int _languageLearnersPage = 1;
   bool _isLoadingLanguageLearners = true;
   int _languageLearnersTotal = 0;
+
+  /// Which of the 5 rankings is shown: 0=Created, 1=Practiced, 2=Words, 3=Time, 4=Graduated
+  int _selectedRankingIndex = 0;
 
   @override
   void initState() {
@@ -63,6 +73,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
     _loadWordsLearned(showLoading: true);
     _loadCardsLearned(showLoading: true);
     _loadTimeSpent(showLoading: true);
+    _loadGraduated(showLoading: true);
     _loadLanguageLearners(showLoading: true);
   }
 
@@ -296,6 +307,56 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
     _loadTimeSpent();
   }
 
+  Future<void> _loadGraduated({bool showLoading = false}) async {
+    if (showLoading) {
+      setState(() {
+        _isLoadingGraduated = true;
+        _graduatedError = null;
+      });
+    } else {
+      setState(() {
+        _graduatedError = null;
+      });
+    }
+
+    try {
+      final result = await UserService.getGraduatedLeaderboard(
+        _timeFrame,
+        _graduatedPage,
+        languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
+      );
+
+      if (mounted) {
+        if (result['success'] == true) {
+          setState(() {
+            _graduatedEntries = result['entries'] as List<LeaderboardEntry>;
+            _graduatedTotal = result['total'] as int? ?? 0;
+            _isLoadingGraduated = false;
+          });
+        } else {
+          setState(() {
+            _graduatedError = result['message'] as String? ?? 'Failed to load graduated leaderboard';
+            _isLoadingGraduated = false;
+          });
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _graduatedError = 'Error loading graduated: ${e.toString()}';
+          _isLoadingGraduated = false;
+        });
+      }
+    }
+  }
+
+  void _onGraduatedPageChanged(int newPage) {
+    setState(() {
+      _graduatedPage = newPage;
+    });
+    _loadGraduated();
+  }
+
   Future<void> _loadLanguageLearners({bool showLoading = false}) async {
     if (showLoading) {
       setState(() {
@@ -380,8 +441,41 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
     );
   }
 
-  Widget _buildHeader() {
-    return _buildSectionTitle('Leaderboards', Icons.leaderboard_outlined);
+  /// Small ranking toggle button, same style as day chart in profile.
+  Widget _buildRankingButton(int index, IconData icon, String tooltip) {
+    final isSelected = _selectedRankingIndex == index;
+    return Tooltip(
+      message: tooltip,
+      waitDuration: Duration.zero,
+      excludeFromSemantics: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () {
+            setState(() {
+              _selectedRankingIndex = index;
+            });
+          },
+          borderRadius: BorderRadius.circular(4),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? Theme.of(context).colorScheme.primaryContainer
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Icon(
+              icon,
+              size: 15,
+              color: isSelected
+                  ? Theme.of(context).colorScheme.onPrimaryContainer
+                  : Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildFiltersSection() {
@@ -402,7 +496,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
             selectedTimeFrame: _timeFrame,
             onTimeFrameChanged: _onTimeFrameChanged,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 8),
           // Filter button with language indicator
           IconButton(
             onPressed: () {
@@ -424,19 +518,27 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
             ),
             tooltip: 'Filter',
           ),
-          // Show "All languages" or single language flag
+          // Show world emoji (all languages) or single language flag
           if (allSelected)
             Text(
-              'All languages',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                  ),
+              '🌍',
+              style: Theme.of(context).textTheme.bodyLarge,
             )
           else if (singleLanguageSelected && selectedLanguageCode != null)
             Text(
               LanguageEmoji.getEmoji(selectedLanguageCode),
               style: Theme.of(context).textTheme.bodyLarge,
             ),
+          const SizedBox(width: 30),
+          _buildRankingButton(0, Icons.edit_outlined, 'Created'),
+          const SizedBox(width: 2),
+          _buildRankingButton(3, Icons.access_time, 'Time'),
+          const SizedBox(width: 2),
+          _buildRankingButton(1, Icons.fitness_center, 'Practiced'),
+          const SizedBox(width: 2),
+          _buildRankingButton(4, Icons.school, 'Graduated'),
+          const SizedBox(width: 2),
+          _buildRankingButton(2, Icons.abc, 'Words'),
         ],
       ),
     );
@@ -484,8 +586,8 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
 
   Widget _buildCardsLearnedSection() {
     return SectionCard<LeaderboardEntry>(
-      title: 'Learned',
-      titleIcon: Icons.school,
+      title: 'Practiced',
+      titleIcon: Icons.fitness_center,
       items: _cardsLearnedEntries,
       isLoading: _isLoadingCardsLearned,
       currentPage: _cardsLearnedPage,
@@ -520,6 +622,26 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
           formatCount: (c) => c >= 3600
               ? '${(c / 3600).round()} h'
               : '${(c / 60).round()} min',
+        );
+      },
+        );
+  }
+
+  Widget _buildGraduatedSection() {
+    return SectionCard<LeaderboardEntry>(
+      title: 'Graduated',
+      titleIcon: Icons.school,
+      items: _graduatedEntries,
+      isLoading: _isLoadingGraduated,
+      currentPage: _graduatedPage,
+      totalItems: _graduatedTotal,
+      onPageChanged: _onGraduatedPageChanged,
+      itemsPerPage: 3,
+      itemBuilder: (context, entry, index) {
+        return UserLeaderboardItem(
+          entry: entry,
+          countLabel: 'cards',
+          onTap: () => _openUserProfile(entry),
         );
       },
     );
@@ -557,11 +679,12 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
   Widget build(BuildContext context) {
     super.build(context); // Required for AutomaticKeepAliveClientMixin
 
-    // Handle errors (show retry if all four leaderboards failed)
+    // Handle errors (show retry if all five leaderboards failed)
     final hasError = _cardsMadeError != null &&
         _wordsLearnedError != null &&
         _cardsLearnedError != null &&
-        _timeSpentError != null;
+        _timeSpentError != null &&
+        _graduatedError != null;
     if (hasError) {
       return Center(
         child: Padding(
@@ -581,6 +704,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
                     _wordsLearnedError ??
                     _cardsLearnedError ??
                     _timeSpentError ??
+                    _graduatedError ??
                     'Unknown error',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: Theme.of(context).colorScheme.error,
@@ -594,6 +718,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
                   _loadWordsLearned(showLoading: true);
                   _loadCardsLearned(showLoading: true);
                   _loadTimeSpent(showLoading: true);
+                  _loadGraduated(showLoading: true);
                 },
                 child: const Text('Retry'),
               ),
@@ -610,18 +735,21 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
           _loadWordsLearned(),
           _loadCardsLearned(),
           _loadTimeSpent(),
+          _loadGraduated(),
           _loadLanguageLearners(),
         ]);
       },
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 16.0),
         children: [
-          // _buildHeader(),
+          _buildSectionTitle('Rankings', Icons.leaderboard_outlined),
           _buildFiltersSection(),
-          _buildCardsMadeSection(),
-          _buildCardsLearnedSection(),
-          _buildWordsLearnedSection(),
-          _buildTimeSpentSection(),
+          // Show only the selected ranking
+          if (_selectedRankingIndex == 0) _buildCardsMadeSection(),
+          if (_selectedRankingIndex == 1) _buildCardsLearnedSection(),
+          if (_selectedRankingIndex == 2) _buildWordsLearnedSection(),
+          if (_selectedRankingIndex == 3) _buildTimeSpentSection(),
+          if (_selectedRankingIndex == 4) _buildGraduatedSection(),
           _buildLanguageLearnersSection(),
         ],
       ),
