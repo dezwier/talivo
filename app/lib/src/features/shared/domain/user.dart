@@ -19,8 +19,8 @@ class User {
     required this.createdAt,
     this.fullName,
     this.imageUrl,
-    this.leitnerIntervalStart = 23,
-    this.dailyGoal = 15,
+    this.leitnerIntervalStart = 5,
+    this.dailyGoal = 10,
   });
 
   factory User.fromJson(Map<String, dynamic> json) {
@@ -33,8 +33,8 @@ class User {
       createdAt: json['created_at'] as String,
       fullName: json['full_name'] as String?,
       imageUrl: json['image_url'] as String?,
-      leitnerIntervalStart: json['leitner_interval_start'] as int? ?? 23,
-      dailyGoal: json['daily_goal'] as int? ?? 15,
+      leitnerIntervalStart: json['leitner_interval_start'] as int? ?? 5,
+      dailyGoal: json['daily_goal'] as int? ?? 10,
     );
   }
 

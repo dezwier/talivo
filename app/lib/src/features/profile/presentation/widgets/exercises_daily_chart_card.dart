@@ -210,6 +210,12 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
       }
     }
 
+    // Chart only: show last 30 days (data unchanged)
+    const int chartDays = 42;
+    final List<String> chartDates = sortedDates.length > chartDays
+        ? sortedDates.sublist(sortedDates.length - chartDays)
+        : List<String>.from(sortedDates);
+
     // Create a map of language code to color
     final languageColorMap = <String, Color>{};
     final defaultColors = [
@@ -323,9 +329,9 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
             ? (filledLanguageDateCountMaps[langData.languageCode] ?? {})
             : (languageDateCountMaps[langData.languageCode] ?? {});
         
-        // Collect all actual values for this language
-        for (int j = 0; j < sortedDates.length; j++) {
-          final date = sortedDates[j];
+        // Collect all actual values for this language (chart: last 30 days only)
+        for (int j = 0; j < chartDates.length; j++) {
+          final date = chartDates[j];
           final count = dateCountMap[date] ?? 0;
           actualValues.add(count);
         }
@@ -345,7 +351,7 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
         for (final segment in segments) {
           final spots = <FlSpot>[];
           for (final j in segment) {
-            final date = sortedDates[j];
+            final date = chartDates[j];
             
             // Calculate stacked value: sum of all previous languages + current language
             // For cumulative mode: this stacks the cumulative values per language
@@ -452,13 +458,13 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
               builder: (context) {
                 // Pre-calculate which indices should show labels and their text, avoiding duplicates
                 final maxLabels = 10;
-                final interval = sortedDates.length <= maxLabels 
+                final interval = chartDates.length <= maxLabels 
                     ? 1  // Show all if 10 or fewer
-                    : (sortedDates.length / maxLabels).ceil();  // Space out if more
+                    : (chartDates.length / maxLabels).ceil();  // Space out if more
                 
                 final indicesToShow = <int>{};
                 // Add indices at intervals (exclude last index to avoid overlap on the right)
-                for (int i = 0; i < sortedDates.length - 1; i += interval) {
+                for (int i = 0; i < chartDates.length - 1; i += interval) {
                   indicesToShow.add(i);
                 }
                 
@@ -472,8 +478,8 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                 final sortedIndices = indicesToShow.toList()..sort();
                 
                 for (final index in sortedIndices) {
-                  if (index >= 0 && index < sortedDates.length) {
-                    final dateStr = sortedDates[index];
+                  if (index >= 0 && index < chartDates.length) {
+                    final dateStr = chartDates[index];
                     String? labelText;
                     
                     try {
@@ -509,7 +515,7 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                           return const SizedBox.shrink();
                         }
                         if (index >= 0 &&
-                            index < sortedDates.length &&
+                            index < chartDates.length &&
                             validIndices.contains(index) &&
                             labelMap.containsKey(index)) {
                           return Padding(
@@ -600,7 +606,7 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                               titlesData: sharedTitlesData,
                               borderData: sharedBorderData,
                               minX: 0,
-                              maxX: (sortedDates.length - 1).toDouble(),
+                              maxX: (chartDates.length - 1).toDouble(),
                               minY: 0,
                               maxY: maxY,
                               lineTouchData: LineTouchData(
@@ -713,8 +719,8 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                                       return null;
                                     }
                                     final dayIndex = group.x.toInt();
-                                    final dateStr = dayIndex >= 0 && dayIndex < sortedDates.length
-                                        ? sortedDates[dayIndex]
+                                    final dateStr = dayIndex >= 0 && dayIndex < chartDates.length
+                                        ? chartDates[dayIndex]
                                         : '';
                                     String dateLabel = dateStr;
                                     try {
@@ -760,7 +766,7 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                               ),
                               barGroups: isEmpty || widget.practiceDaily == null
                                   ? List.generate(
-                                      sortedDates.length,
+                                      chartDates.length,
                                       (j) => BarChartGroupData(
                                         x: j,
                                         barRods: [
@@ -774,8 +780,8 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                                         ],
                                       ),
                                     )
-                                  : List.generate(sortedDates.length, (j) {
-                                      final date = sortedDates[j];
+                                  : List.generate(chartDates.length, (j) {
+                                      final date = chartDates[j];
                                       double fromY = 0;
                                       final rodStackItems = <BarChartRodStackItem>[];
                                       for (final langData
@@ -797,7 +803,7 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                                           fromY += count;
                                         }
                                       }
-                                      final barWidth = (32.0 - sortedDates.length.clamp(0, 28))
+                                      final barWidth = (32.0 - chartDates.length.clamp(0, 28))
                                           .clamp(6.0, 24.0)
                                           .toDouble();
                                       return BarChartGroupData(

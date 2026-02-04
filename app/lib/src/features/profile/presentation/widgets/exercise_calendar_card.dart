@@ -253,10 +253,15 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
   }
 
   Widget _buildDailyGoalSelector() {
-    const dailyGoalOptions = [5, 10, 15, 20, 30, 45, 60];
-    
+    // 10 min is the default for all users; not shown as a selectable option
+    const dailyGoalOptions = [5, 15, 20, 30, 45, 60];
+
     return DropdownButton<int>(
-      value: widget.dailyGoal,
+      value: widget.dailyGoal == 10 ? null : widget.dailyGoal,
+      hint: Text(
+        '10 min',
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
       items: dailyGoalOptions.map((goal) {
         return DropdownMenuItem<int>(
           value: goal,

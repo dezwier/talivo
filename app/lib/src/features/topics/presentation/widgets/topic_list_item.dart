@@ -194,6 +194,7 @@ class _TopicListItemState extends State<TopicListItem> {
                           style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                 fontWeight: FontWeight.bold,
                               ),
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -324,7 +325,7 @@ class _TopicListItemState extends State<TopicListItem> {
                           .onSurface
                           .withValues(alpha: 0.7),
                     ),
-                maxLines: 2,
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ],

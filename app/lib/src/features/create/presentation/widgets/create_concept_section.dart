@@ -8,8 +8,9 @@ import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'image_selector_widget.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_drawer.dart';
-import 'package:archipelago/src/common_widgets/language_selection_widget.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/utils/language_emoji.dart';
+import 'package:archipelago/src/features/topics/presentation/widgets/create_topic_dialog.dart';
 
 class CreateConceptSection extends StatefulWidget {
   const CreateConceptSection({
@@ -139,6 +140,9 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     }
   }
 
+  static const double _topicButtonSize = 30;
+  static const double _topicButtonGap = 8;
+
   Widget _buildTopicButtons(BuildContext context) {
     if (_controller.isLoadingTopics) {
       return Center(
@@ -156,62 +160,65 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     }
 
     final topics = _controller.topics;
-    const itemsPerRow = 4;
-    final int rowCount = (topics.length / itemsPerRow).ceil();
-
-    return Column(
+    return Wrap(
+      spacing: _topicButtonGap,
+      runSpacing: _topicButtonGap,
       children: [
-        const SizedBox(height: 2),
-        // Topic buttons in grid
-        for (int row = 0; row < rowCount; row++)
-          Padding(
-            padding: EdgeInsets.only(bottom: row < rowCount - 1 ? 8 : 0),
-            child: Row(
-              children: [
-                for (int col = 0; col < itemsPerRow; col++)
-                  Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        right: col < itemsPerRow - 1 ? 8 : 8,
-                      ),
-                      child: _buildTopicItem(context, row, col, itemsPerRow, topics),
-                    ),
-                  ),
-              ],
-            ),
-          ),
+        for (final topic in topics) _buildTopicButton(context, topic),
+        _buildAddTopicButton(context),
       ],
     );
   }
 
-  Widget _buildTopicItem(BuildContext context, int row, int col, int itemsPerRow, List<Topic> topics) {
-    final index = row * itemsPerRow + col;
-    
-    // If this index is beyond the topics list, show empty space
-    if (index >= topics.length) {
-      return const SizedBox.shrink();
-    }
-    
-    // Show the topic button
-    return _buildTopicButton(context, topics[index]);
+  Widget _buildAddTopicButton(BuildContext context) {
+    return SizedBox(
+      width: _topicButtonSize,
+      height: _topicButtonSize,
+      child: OutlinedButton(
+        onPressed: () {
+          showCreateTopicDialog(context);
+          // Dialog refreshes TopicsProvider on success; controller listens to it
+          // so topic icons will rebuild when new topic is added
+        },
+        style: OutlinedButton.styleFrom(
+          padding: EdgeInsets.zero,
+          minimumSize: const Size(_topicButtonSize, _topicButtonSize),
+          side: BorderSide(
+            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
+            width: 1,
+          ),
+          backgroundColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+        ),
+        child: Icon(
+          Icons.add,
+          size: AppTypography.scaleFontSize(20),
+          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+        ),
+      ),
+    );
   }
 
   Widget _buildTopicButton(BuildContext context, Topic topic) {
     final isSelected = _controller.selectedTopics.any((t) => t.id == topic.id);
 
     return SizedBox(
-      height: 35,
+      width: _topicButtonSize,
+      height: _topicButtonSize,
       child: OutlinedButton(
         onPressed: () {
           _controller.setSelectedTopic(topic);
         },
         style: OutlinedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          padding: EdgeInsets.zero,
+          minimumSize: const Size(_topicButtonSize, _topicButtonSize),
           side: BorderSide(
             color: isSelected
                 ? Theme.of(context).colorScheme.primary
                 : Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
-            width: isSelected ? 1 : 1,
+            width: 1,
           ),
           backgroundColor: isSelected
               ? Theme.of(context).colorScheme.primaryContainer
@@ -220,19 +227,62 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
             borderRadius: BorderRadius.circular(8),
           ),
         ),
-        child: Center(
-          child: Text(
-            topic.icon != null && topic.icon!.isNotEmpty
-                ? topic.icon!
-                : '📁',
-            style: TextStyle(fontSize: AppTypography.scaleFontSize(20), height: 1.0),
-          ),
+        child: Text(
+          topic.icon != null && topic.icon!.isNotEmpty
+              ? topic.icon!
+              : '📁',
+          style: TextStyle(fontSize: AppTypography.scaleFontSize(20), height: 1.0),
         ),
       ),
     );
   }
 
-  Widget _buildStep1(BuildContext context) {
+  String _languageDisplayName(String code) {
+    for (final lang in _controller.languages) {
+      if (lang.code == code) return lang.name;
+    }
+    return code;
+  }
+
+  Widget _buildLanguagesMessage(BuildContext context) {
+    final user = _controller.currentUser;
+    if (user == null || _controller.selectedLanguages.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final parts = <String>[];
+    for (final code in _controller.selectedLanguages) {
+      final flag = LanguageEmoji.getEmoji(code);
+      final name = _languageDisplayName(code);
+      parts.add('$flag $name');
+    }
+    if (parts.isEmpty) return const SizedBox.shrink();
+    final text = parts.length == 1
+        ? 'This card will be created in ${parts.first}. Update in Profie > Settings.'
+        : 'This card will be created in ${parts.join(' and ')}. Update in Profie > Settings.';
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(
+        children: [
+          Icon(
+            Icons.info_outline,
+            size: 16,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              text,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCreateCard(BuildContext context) {
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.symmetric(horizontal: 0.0),
@@ -258,180 +308,91 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Step 1: Choose image and caption',
+              'Create a card',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 4),
             Text(
-              'Select an image and provide a caption for your concept',
+              'Add an image, enter a caption, and choose topics',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
               ),
             ),
             const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Image selector on the left
-                ImageSelectorWidget(
-                  initialImage: _controller.selectedImage,
-                  onImageChanged: (File? image) {
-                    _controller.setSelectedImage(image);
-                  },
-                  term: _controller.term,
-                  description: null,
-                  topicDescription: _controller.selectedTopics.isNotEmpty
-                      ? _controller.selectedTopics.first.description
-                      : null,
-                ),
-                const SizedBox(width: 16),
-                // Caption textfield on the right
-                Expanded(
-                  child: TextFormField(
-                    controller: _termController,
-                    focusNode: _termFocusNode,
-                    autofocus: false,
-                    enabled: true,
-                    textCapitalization: TextCapitalization.sentences,
-                    onTap: () {
-                      _termFocusNode.canRequestFocus = true;
-                      _termFocusNode.requestFocus();
-                    },
-                    decoration: InputDecoration(
-                      labelText: 'Caption',
-                      hintText: 'Enter a phrase describing the concept',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(
-                          color: Theme.of(context).brightness == Brightness.light
-                              ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
-                              : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
-                        ),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(
-                          color: Theme.of(context).brightness == Brightness.light
-                              ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
-                              : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
-                        ),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(
-                          color: Theme.of(context).colorScheme.primary,
-                          width: 2,
-                        ),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    ),
-                    minLines: 1,
-                    maxLines: 8,
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Please enter a caption';
-                      }
-                      return null;
-                    },
+            // Image on top
+            ImageSelectorWidget(
+              initialImage: _controller.selectedImage,
+              onImageChanged: (File? image) {
+                _controller.setSelectedImage(image);
+              },
+              term: _controller.term,
+              description: null,
+              topicDescription: _controller.selectedTopics.isNotEmpty
+                  ? _controller.selectedTopics.first.description
+                  : null,
+            ),
+            // Caption below image
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _termController,
+              focusNode: _termFocusNode,
+              autofocus: false,
+              enabled: true,
+              textCapitalization: TextCapitalization.sentences,
+              onTap: () {
+                _termFocusNode.canRequestFocus = true;
+                _termFocusNode.requestFocus();
+              },
+              decoration: InputDecoration(
+                labelText: 'Caption',
+                hintText: 'Enter a phrase in any language',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide(
+                    color: Theme.of(context).brightness == Brightness.light
+                        ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+                        : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
                   ),
                 ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStep2(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.symmetric(horizontal: 0.0),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
-          width: 1.0,
-          style: BorderStyle.solid,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Step 2: Choose languages and topics',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide(
+                    color: Theme.of(context).brightness == Brightness.light
+                        ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+                        : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+                  ),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide(
+                    color: Theme.of(context).colorScheme.primary,
+                    width: 2,
+                  ),
+                ),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               ),
+              minLines: 1,
+              maxLines: 8,
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Please enter a caption';
+                }
+                return null;
+              },
             ),
-            const SizedBox(height: 4),
+            // Topic buttons below caption (square, as many per row as fit)
+            const SizedBox(height: 16),
             Text(
-              'Select the languages and topics the concept should be available in',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              'Topic Islands',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
               ),
             ),
-            const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Languages on the left
-                Expanded(
-                  flex: 1,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Languages',
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      LanguageSelectionWidget(
-                        languages: _controller.languages,
-                        selectedLanguages: _controller.selectedLanguages,
-                        isLoading: _controller.isLoadingLanguages,
-                        onSelectionChanged: (List<String> selected) {
-                          _controller.setSelectedLanguages(selected);
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                // Topic islands on the right
-                Expanded(
-                  flex: 1,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Topic Islands',
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      // Topic buttons in grid layout
-                      _buildTopicButtons(context),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+            const SizedBox(height: 8),
+            _buildTopicButtons(context),
+            _buildLanguagesMessage(context),
           ],
         ),
       ),
@@ -445,8 +406,6 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       builder: (context, child) {
         return LayoutBuilder(
           builder: (context, constraints) {
-            final isWideScreen = constraints.maxWidth >= 1024;
-            
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -455,30 +414,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (isWideScreen)
-                        // Wide screen: Step 1 and Step 2 side by side
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: _buildStep1(context),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: _buildStep2(context),
-                            ),
-                          ],
-                        )
-                      else
-                        // Small screen: Step 1 and Step 2 stacked
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildStep1(context),
-                            const SizedBox(height: 16),
-                            _buildStep2(context),
-                          ],
-                        ),
+                      _buildCreateCard(context),
                       const SizedBox(height: 16),
 
                       // Create Concept button
@@ -547,7 +483,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                                         ),
                                       )
                                     : Text(
-                                        'Create Concept',
+                                        'Create Card',
                                         style: TextStyle(
                                           fontSize: AppTypography.scaleFontSize(16),
                                           fontWeight: FontWeight.w600,

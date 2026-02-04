@@ -575,6 +575,7 @@ class _TopicListItem extends StatelessWidget {
                           style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                 fontWeight: FontWeight.bold,
                               ),
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -644,13 +645,13 @@ class _TopicListItem extends StatelessWidget {
             ),
             // Description below
             if (topic.description != null && topic.description!.isNotEmpty) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: 2),
               Text(
                 topic.description!,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                     ),
-                maxLines: 2,
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ],
