@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
+import 'package:archipelago/src/features/learn/utils/cloze_evaluation.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 
@@ -253,79 +254,6 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     });
   }
 
-  /// Remove diacritics from a character, converting accented letters to their base equivalents
-  /// For example: ù -> u, à -> a, é -> e, etc.
-  String _removeDiacritics(String text) {
-    const Map<String, String> diacriticsMap = {
-      // a variants
-      'à': 'a', 'á': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'å': 'a', 'ā': 'a', 'ă': 'a', 'ą': 'a',
-      'À': 'a', 'Á': 'a', 'Â': 'a', 'Ã': 'a', 'Ä': 'a', 'Å': 'a', 'Ā': 'a', 'Ă': 'a', 'Ą': 'a',
-      // e variants
-      'è': 'e', 'é': 'e', 'ê': 'e', 'ë': 'e', 'ē': 'e', 'ĕ': 'e', 'ė': 'e', 'ę': 'e', 'ě': 'e',
-      'È': 'e', 'É': 'e', 'Ê': 'e', 'Ë': 'e', 'Ē': 'e', 'Ĕ': 'e', 'Ė': 'e', 'Ę': 'e', 'Ě': 'e',
-      // i variants
-      'ì': 'i', 'í': 'i', 'î': 'i', 'ï': 'i', 'ī': 'i', 'ĭ': 'i', 'į': 'i', 'ı': 'i',
-      'Ì': 'i', 'Í': 'i', 'Î': 'i', 'Ï': 'i', 'Ī': 'i', 'Ĭ': 'i', 'Į': 'i', 'İ': 'i',
-      // o variants
-      'ò': 'o', 'ó': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o', 'ø': 'o', 'ō': 'o', 'ŏ': 'o', 'ő': 'o',
-      'Ò': 'o', 'Ó': 'o', 'Ô': 'o', 'Õ': 'o', 'Ö': 'o', 'Ø': 'o', 'Ō': 'o', 'Ŏ': 'o', 'Ő': 'o',
-      // u variants
-      'ù': 'u', 'ú': 'u', 'û': 'u', 'ü': 'u', 'ū': 'u', 'ŭ': 'u', 'ů': 'u', 'ű': 'u', 'ų': 'u',
-      'Ù': 'u', 'Ú': 'u', 'Û': 'u', 'Ü': 'u', 'Ū': 'u', 'Ŭ': 'u', 'Ů': 'u', 'Ű': 'u', 'Ų': 'u',
-      // y variants
-      'ý': 'y', 'ÿ': 'y', 'ŷ': 'y', 'ỳ': 'y', 'ȳ': 'y',
-      'Ý': 'y', 'Ÿ': 'y', 'Ŷ': 'y', 'Ỳ': 'y', 'Ȳ': 'y',
-      // c variants
-      'ç': 'c', 'ć': 'c', 'ĉ': 'c', 'ċ': 'c', 'č': 'c',
-      'Ç': 'c', 'Ć': 'c', 'Ĉ': 'c', 'Ċ': 'c', 'Č': 'c',
-      // n variants
-      'ñ': 'n', 'ń': 'n', 'ņ': 'n', 'ň': 'n', 'ŋ': 'n',
-      'Ñ': 'n', 'Ń': 'n', 'Ņ': 'n', 'Ň': 'n', 'Ŋ': 'n',
-      // s variants
-      'ś': 's', 'ŝ': 's', 'ş': 's', 'š': 's', 'ș': 's',
-      'Ś': 's', 'Ŝ': 's', 'Ş': 's', 'Š': 's', 'Ș': 's',
-      // z variants
-      'ź': 'z', 'ż': 'z', 'ž': 'z',
-      'Ź': 'z', 'Ż': 'z', 'Ž': 'z',
-      // d variants
-      'đ': 'd', 'ď': 'd', 'ð': 'd',
-      'Đ': 'd', 'Ď': 'd', 'Ð': 'd',
-      // g variants
-      'ğ': 'g', 'ĝ': 'g', 'ġ': 'g', 'ģ': 'g',
-      'Ğ': 'g', 'Ĝ': 'g', 'Ġ': 'g', 'Ģ': 'g',
-      // l variants
-      'ł': 'l', 'ľ': 'l', 'ļ': 'l', 'ŀ': 'l',
-      'Ł': 'l', 'Ľ': 'l', 'Ļ': 'l', 'Ŀ': 'l',
-      // r variants
-      'ř': 'r', 'ŕ': 'r', 'ŗ': 'r',
-      'Ř': 'r', 'Ŕ': 'r', 'Ŗ': 'r',
-      // t variants
-      'ţ': 't', 'ť': 't', 'ț': 't',
-      'Ţ': 't', 'Ť': 't', 'Ț': 't',
-      // h variants
-      'ħ': 'h', 'ĥ': 'h',
-      'Ħ': 'h', 'Ĥ': 'h',
-    };
-    
-    String result = text;
-    diacriticsMap.forEach((accented, base) {
-      result = result.replaceAll(accented, base);
-    });
-    return result;
-  }
-
-  /// Normalize text by removing punctuation (like .!?,), converting to lowercase, 
-  /// removing diacritics (accented characters to base letters), and trimming
-  /// Keeps hyphens and apostrophes as normal characters
-  String _normalizeText(String text) {
-    return _removeDiacritics(
-      text
-          .toLowerCase()
-          .replaceAll(RegExp(r'[\.!?,]'), '') // Remove punctuation (.!?,)
-          .trim()
-    );
-  }
-
   /// Get the full image URL
   String? _getImageUrl(String? imageUrl) {
     if (imageUrl == null || imageUrl.isEmpty) {
@@ -538,72 +466,15 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         final expectedWord = _allWords[wordIndex];
         final input = i < _blankInputs.length ? _blankInputs[i] : '';
         
-        // Use normalized comparison to allow base letters (e.g., 'u' for 'ù', 'a' for 'à')
-        final normalizedInput = _normalizeText(input);
-        final normalizedExpected = _normalizeText(expectedWord);
-        final isCorrect = normalizedInput == normalizedExpected && normalizedInput.length == normalizedExpected.length;
-        
+        // Use shared normalized comparison to allow base letters (e.g., 'u' for 'ù', 'a' for 'à')
+        final isCorrect = isClozeWordCorrect(input, expectedWord);
         _isCorrect[i] = isCorrect;
-        
+
         // If word is incorrect, check if it will show any red letters
         if (!isCorrect) {
-          // Check if any letter position would be red
-          final expectedNormalized = _normalizeText(expectedWord);
-          final inputNormalized = _normalizeText(input);
-          
-          // Check each letter position to see if any would be red
-          for (int letterIndex = 0; letterIndex < inputNormalized.length; letterIndex++) {
-            if (letterIndex >= expectedNormalized.length) {
-              // Input is longer than expected - red letter
-              _hasRedLetters = true;
-              break;
-            }
-            
-            final inputChar = inputNormalized[letterIndex];
-            final expectedChar = expectedNormalized[letterIndex];
-            
-            // Green: letter in correct spot
-            if (inputChar == expectedChar) {
-              continue;
-            }
-            
-            // Check if letter exists in the expected word
-            if (!expectedNormalized.contains(inputChar)) {
-              // Letter doesn't exist - red letter
-              _hasRedLetters = true;
-              break;
-            }
-            
-            // Letter exists but in wrong position - check if it would be red
-            // (i.e., if there are no more available slots for this letter)
-            final greenPositions = <int>{};
-            for (int j = 0; j < inputNormalized.length && j < expectedNormalized.length; j++) {
-              if (inputNormalized[j] == expectedNormalized[j]) {
-                greenPositions.add(j);
-              }
-            }
-            
-            // Count available orange slots for this letter (excluding green positions)
-            int availableForOrange = 0;
-            for (int j = 0; j < expectedNormalized.length; j++) {
-              if (expectedNormalized[j] == inputChar && !greenPositions.contains(j)) {
-                availableForOrange++;
-              }
-            }
-            
-            // Count orange slots used before current position
-            int orangeUsedBefore = 0;
-            for (int j = 0; j < letterIndex && j < inputNormalized.length; j++) {
-              if (inputNormalized[j] == inputChar && !greenPositions.contains(j)) {
-                orangeUsedBefore++;
-              }
-            }
-            
-            // If there are no more available orange slots, this letter would be red
-            if (orangeUsedBefore >= availableForOrange) {
-              _hasRedLetters = true;
-              break;
-            }
+          final letterColors = getClozeLetterColors(input, expectedWord);
+          if (letterColors.any((c) => c == Colors.red)) {
+            _hasRedLetters = true;
           }
         }
       }
@@ -614,73 +485,14 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   /// Returns: Colors.green for correct position, Colors.orange for wrong position but present, Colors.red for not present
   Color _getLetterColor(int blankIndex, int letterIndex) {
     if (blankIndex >= _blankIndices.length) return Colors.red;
-    
+
     final wordIndex = _blankIndices[blankIndex];
     final expectedWord = _allWords[wordIndex];
     final input = blankIndex < _blankInputs.length ? _blankInputs[blankIndex] : '';
-    
-    final expectedNormalized = _normalizeText(expectedWord);
-    final inputNormalized = _normalizeText(input);
-    
-    if (letterIndex >= inputNormalized.length || letterIndex >= expectedNormalized.length) {
-      return Colors.red;
-    }
-    
-    final inputChar = inputNormalized[letterIndex];
-    final expectedChar = expectedNormalized[letterIndex];
-    
-    // Green: letter in correct spot
-    if (inputChar == expectedChar) {
-      return Colors.green;
-    }
-    
-    // Check if letter exists in the expected word
-    if (!expectedNormalized.contains(inputChar)) {
-      // Track red letter
-      if (!_hasRedLetters) {
-        setState(() {
-          _hasRedLetters = true;
-        });
-      }
-      return Colors.red;
-    }
-    
-    // Orange: letter is present in word but in wrong position
-    // Mark greens first, then assign orange to remaining letters
-    final greenPositions = <int>{};
-    for (int i = 0; i < inputNormalized.length && i < expectedNormalized.length; i++) {
-      if (inputNormalized[i] == expectedNormalized[i]) {
-        greenPositions.add(i);
-      }
-    }
-    
-    // Count available orange slots for this letter (excluding green positions)
-    int availableForOrange = 0;
-    for (int i = 0; i < expectedNormalized.length; i++) {
-      if (expectedNormalized[i] == inputChar && !greenPositions.contains(i)) {
-        availableForOrange++;
-      }
-    }
-    
-    // Count orange slots used before current position
-    int orangeUsedBefore = 0;
-    for (int i = 0; i < letterIndex && i < inputNormalized.length; i++) {
-      if (inputNormalized[i] == inputChar && !greenPositions.contains(i)) {
-        orangeUsedBefore++;
-      }
-    }
-    
-    // If there are still available orange slots, this letter should be orange
-    if (orangeUsedBefore < availableForOrange) {
-      return Colors.orange;
-    }
-    
-    // Otherwise, this letter occurrence exceeds what's available, so it's red
-    // Track red letter
-    if (!_hasRedLetters) {
-      setState(() {
-        _hasRedLetters = true;
-      });
+
+    final colors = getClozeLetterColors(input, expectedWord);
+    if (letterIndex < colors.length) {
+      return colors[letterIndex];
     }
     return Colors.red;
   }
@@ -708,8 +520,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     
     // Use normalized lengths to determine if word is complete
     // This allows base letters (e.g., 'u' for 'ù') to be considered complete
-    final normalizedExpected = _normalizeText(expectedWord);
-    final normalizedInput = _normalizeText(input);
+    final normalizedExpected = normalizeClozeText(expectedWord);
+    final normalizedInput = normalizeClozeText(input);
     final isFullyTyped = normalizedInput.length == normalizedExpected.length;
     
     // Only show colors when evaluation has occurred and word is fully typed

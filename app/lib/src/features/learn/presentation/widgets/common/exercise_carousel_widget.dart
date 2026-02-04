@@ -344,14 +344,15 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
               ),
             ),
           ),
-        // Floating Next/Finish Button - Bottom Right (hide for matchImageInfo, matchInfoImage, matchAudioImage, matchDescriptionPhrase, matchPhraseDescription, scaffoldFromImage, and closeExercise exercises)
-        if (currentExercise.type != ExerciseType.matchImageInfo && 
+        // Floating Next/Finish Button - Bottom Right (hide for matchImageInfo, matchInfoImage, matchAudioImage, matchDescriptionPhrase, matchPhraseDescription, scaffoldFromImage, closeExercise, and closeFreeExercise)
+        if (currentExercise.type != ExerciseType.matchImageInfo &&
             currentExercise.type != ExerciseType.matchInfoImage &&
             currentExercise.type != ExerciseType.matchAudioImage &&
             currentExercise.type != ExerciseType.matchDescriptionPhrase &&
             currentExercise.type != ExerciseType.matchPhraseDescription &&
             currentExercise.type != ExerciseType.scaffoldFromImage &&
-            currentExercise.type != ExerciseType.closeExercise)
+            currentExercise.type != ExerciseType.closeExercise &&
+            currentExercise.type != ExerciseType.closeFreeExercise)
           Positioned(
               right: 16,
               bottom: 0,
