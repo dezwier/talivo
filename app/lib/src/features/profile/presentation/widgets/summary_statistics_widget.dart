@@ -54,14 +54,21 @@ class SummaryStatisticsWidget extends StatelessWidget {
                     child: _buildInlineStatItem(
                       context: context,
                       value: '0',
-                      label: 'Created',
+                      label: 'Minutes',
                     ),
                   ),
                   Expanded(
                     child: _buildInlineStatItem(
                       context: context,
                       value: '0',
-                      label: 'Learned',
+                      label: 'Practiced',
+                    ),
+                  ),
+                  Expanded(
+                    child: _buildInlineStatItem(
+                      context: context,
+                      value: '0',
+                      label: 'Graduated',
                     ),
                   ),
                   Expanded(
@@ -69,13 +76,6 @@ class SummaryStatisticsWidget extends StatelessWidget {
                       context: context,
                       value: '0',
                       label: 'Words',
-                    ),
-                  ),
-                  Expanded(
-                    child: _buildInlineStatItem(
-                      context: context,
-                      value: '0',
-                      label: 'Minutes',
                     ),
                   ),
                 ],
@@ -87,20 +87,24 @@ class SummaryStatisticsWidget extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
+    // Order descending by most time spent
+    final sortedStats = List<LanguageStat>.from(summaryStats!.languageStats)
+      ..sort((a, b) => b.totalTimeSeconds.compareTo(a.totalTimeSeconds));
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ...summaryStats!.languageStats.asMap().entries.map((entry) {
+        ...sortedStats.asMap().entries.map((entry) {
           final index = entry.key;
           final stat = entry.value;
-          final isLast = index == summaryStats!.languageStats.length - 1;
+          final isLast = index == sortedStats.length - 1;
           final emoji = LanguageEmoji.getEmoji(stat.languageCode);
           final minutes = (stat.totalTimeSeconds / 60).round();
-          final timeValue = minutes >= 60 
+          final timeValue = minutes >= 60
               ? '${(minutes / 60).round()}'
               : minutes.toString();
           final timeLabel = minutes >= 60 ? 'Hours' : 'Minutes';
-          
+
           return Column(
             children: [
               Padding(
@@ -122,15 +126,22 @@ class SummaryStatisticsWidget extends StatelessWidget {
                     Expanded(
                       child: _buildInlineStatItem(
                         context: context,
-                        value: _formatCompactNumber(stat.cardsMade),
-                        label: 'Created',
+                        value: timeValue,
+                        label: timeLabel,
                       ),
                     ),
                     Expanded(
                       child: _buildInlineStatItem(
                         context: context,
                         value: _formatCompactNumber(stat.lemmaCount),
-                        label: 'Learned',
+                        label: 'Practiced',
+                      ),
+                    ),
+                    Expanded(
+                      child: _buildInlineStatItem(
+                        context: context,
+                        value: _formatCompactNumber(stat.graduatedCount),
+                        label: 'Graduated',
                       ),
                     ),
                     Expanded(
@@ -138,13 +149,6 @@ class SummaryStatisticsWidget extends StatelessWidget {
                         context: context,
                         value: _formatCompactNumber(stat.uniqueWordsCount),
                         label: 'Words',
-                      ),
-                    ),
-                    Expanded(
-                      child: _buildInlineStatItem(
-                        context: context,
-                        value: timeValue,
-                        label: timeLabel,
                       ),
                     ),
                   ],

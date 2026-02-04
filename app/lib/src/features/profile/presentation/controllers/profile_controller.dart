@@ -20,7 +20,7 @@ class ProfileController extends ChangeNotifier {
   SummaryStats? _summaryStats;
   LeitnerDistribution? _leitnerDistribution;
   PracticeDaily? _practiceDaily;
-  String _practiceMetricType = 'lemmas';
+  String _practiceMetricType = 'time';
   bool _isCumulative = false;
   bool _isRefreshingStats = false;
   String? _statsError;

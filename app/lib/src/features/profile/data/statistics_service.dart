@@ -148,7 +148,7 @@ class StatisticsService {
   /// - 'data': PracticeDaily (if successful)
   /// - 'message': String (if error)
   /// 
-  /// metricType: 'lemmas', 'cards_made', 'time', or 'words'
+  /// metricType: 'lemmas', 'time', 'words', or 'graduated'
   /// cumulative: If true, show cumulative counts (running totals)
   /// Get practice daily statistics.
   /// 

@@ -10,7 +10,7 @@ from sqlalchemy import and_, cast, Date, or_
 from sqlalchemy.sql.expression import case
 from sqlalchemy.orm import aliased
 from typing import Dict, List
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 import logging
 import re
 from collections import defaultdict
@@ -137,7 +137,7 @@ async def get_public_user_summary_stats(
             for row in lesson_results
         }
     
-    # Query: Get unique words count per language
+    # Query: Get unique words count per language (only from graduated phrases: bin >= 10)
     unique_words_map: Dict[str, int] = {}
     if language_codes_from_results:
         words_query = (
@@ -156,7 +156,8 @@ async def get_public_user_summary_stats(
             .where(
                 lemma_alias.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
                 lemma_alias.term.isnot(None),
-                lemma_alias.term != ""
+                lemma_alias.term != "",
+                user_lemma_alias.leitner_bin >= 10
             )
         )
         
@@ -198,6 +199,33 @@ async def get_public_user_summary_stats(
         int(cards_made_row) if isinstance(cards_made_row, (int, float)) else (int(cards_made_row[0]) if cards_made_row is not None else 0)
     )
     
+    # Query: Graduated count per language (user_lemmas with leitner_bin >= 10)
+    graduated_query = (
+        select(
+            lemma_alias.language_code,
+            func.count(func.distinct(user_lemma_alias.id)).label('graduated_count')
+        )
+        .select_from(lemma_alias)
+        .join(
+            user_lemma_alias,
+            and_(
+                user_lemma_alias.lemma_id == lemma_alias.id,
+                user_lemma_alias.user_id == user_id
+            )
+        )
+        .where(
+            lemma_alias.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
+            lemma_alias.term.isnot(None),
+            lemma_alias.term != "",
+            user_lemma_alias.leitner_bin >= 10
+        )
+    )
+    if visible_language_codes:
+        graduated_query = graduated_query.where(lemma_alias.language_code.in_(visible_language_codes))  # type: ignore[attr-defined]
+    graduated_query = graduated_query.group_by(lemma_alias.language_code)
+    graduated_results = session.exec(graduated_query).all()
+    graduated_map = {row.language_code: int(row.graduated_count or 0) for row in graduated_results}
+    
     # Build response (coerce all numerics to int for JSON serialization)
     language_stats = [
         LanguageStat(
@@ -207,7 +235,8 @@ async def get_public_user_summary_stats(
             lesson_count=lesson_counts_map.get(row.language_code, 0),
             total_time_seconds=total_time_map.get(row.language_code, 0),
             unique_words_count=unique_words_map.get(row.language_code, 0),
-            cards_made=cards_made_total_val
+            cards_made=cards_made_total_val,
+            graduated_count=graduated_map.get(row.language_code, 0)
         )
         for row in results
     ]
@@ -233,10 +262,10 @@ async def get_public_user_exercises_daily(
     request.filter_config.user_id = user_id
     
     # Validate metric_type
-    if request.metric_type not in ["lemmas", "cards_made", "time", "words"]:
+    if request.metric_type not in ["lemmas", "cards_made", "time", "words", "graduated"]:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="metric_type must be 'lemmas', 'cards_made', 'time', or 'words'"
+            detail="metric_type must be 'lemmas', 'cards_made', 'time', 'words', or 'graduated'"
         )
     
     # Get visible language codes for later use
@@ -576,6 +605,7 @@ async def get_public_user_exercises_daily(
                 )
     
     elif request.metric_type == "words":
+        # Only count words from graduated phrases (bin >= 10)
         concept_query = build_filtered_query(request.filter_config)
         filtered_concept_ids_subquery = concept_query.subquery()
         filtered_concept_ids = select(filtered_concept_ids_subquery.c.id)
@@ -606,7 +636,8 @@ async def get_public_user_exercises_daily(
                 lemma_alias4.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
                 lemma_alias4.term.isnot(None),
                 lemma_alias4.term != "",
-                exercise_alias4.end_time.isnot(None)
+                exercise_alias4.end_time.isnot(None),
+                user_lemma_alias4.leitner_bin >= 10
             )
         )
         
@@ -691,10 +722,83 @@ async def get_public_user_exercises_daily(
                         PracticeDailyData(date=date_str, count=len(words_set))
                     )
     
+    elif request.metric_type == "graduated":
+        # Cumulative count of user_lemmas with leitner_bin >= 10 per language per date
+        # Use last_review_time: as of date D, count = user_lemmas where leitner_bin >= 10 and date(last_review_time) <= D
+        concept_query_g = build_filtered_query(request.filter_config)
+        filtered_concept_ids_subquery_g = concept_query_g.subquery()
+        filtered_concept_ids_g = select(filtered_concept_ids_subquery_g.c.id)
+        lemma_alias_g = aliased(Lemma)
+        user_lemma_alias_g = aliased(UserLemma)
+        graduated_raw_query = (
+            select(
+                lemma_alias_g.language_code,
+                cast(user_lemma_alias_g.last_review_time, Date).label('review_date')
+            )
+            .select_from(lemma_alias_g)
+            .join(
+                user_lemma_alias_g,
+                and_(
+                    user_lemma_alias_g.lemma_id == lemma_alias_g.id,
+                    user_lemma_alias_g.user_id == user_id
+                )
+            )
+            .where(
+                lemma_alias_g.concept_id.in_(filtered_concept_ids_g),  # type: ignore[attr-defined]
+                lemma_alias_g.term.isnot(None),
+                lemma_alias_g.term != "",
+                user_lemma_alias_g.leitner_bin >= 10,
+                user_lemma_alias_g.last_review_time.isnot(None)
+            )
+        )
+        if visible_language_codes:
+            graduated_raw_query = graduated_raw_query.where(lemma_alias_g.language_code.in_(visible_language_codes))  # type: ignore[attr-defined]
+        graduated_raw = session.exec(graduated_raw_query).all()
+        # (language_code, review_date) list
+        lang_dates: Dict[str, List[date]] = defaultdict(list)
+        for row in graduated_raw:
+            rd = row.review_date
+            if isinstance(rd, date):
+                d = rd
+            elif isinstance(rd, datetime):
+                d = rd.date()
+            else:
+                continue
+            lang_dates[row.language_code].append(d)
+        for lang_code in lang_dates:
+            lang_dates[lang_code].sort()
+        # Build full date range from min to today
+        all_dates_set = set()
+        for dates_list in lang_dates.values():
+            for d in dates_list:
+                all_dates_set.add(d)
+        if not all_dates_set:
+            for lang_code in lang_dates:
+                language_data_map[lang_code] = []
+        else:
+            min_date = min(all_dates_set)
+            max_date = date.today()
+            full_dates = []
+            d = min_date
+            while d <= max_date:
+                full_dates.append(d)
+                d = d + timedelta(days=1)
+            for lang_code, dates_list in lang_dates.items():
+                idx = 0
+                cumulative = 0
+                for d in full_dates:
+                    while idx < len(dates_list) and dates_list[idx] <= d:
+                        cumulative += 1
+                        idx += 1
+                    date_str = d.isoformat()
+                    if lang_code not in language_data_map:
+                        language_data_map[lang_code] = []
+                    language_data_map[lang_code].append(PracticeDailyData(date=date_str, count=cumulative))
+    
     else:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="metric_type must be 'lemmas', 'cards_made', 'time', or 'words'"
+            detail="metric_type must be 'lemmas', 'cards_made', 'time', 'words', or 'graduated'"
         )
     
     language_data = [
@@ -811,11 +915,11 @@ async def get_language_summary_stats(
             for row in lesson_results
         }
     
-    # Query: Get unique words count per language
+    # Query: Get unique words count per language (only from graduated phrases: bin >= 10)
     # Fetch all lemma terms for user and split into words
     unique_words_map: Dict[str, int] = {}
     if language_codes_from_results:
-        # Get all lemma terms for the user
+        # Get all lemma terms for the user (graduated only)
         words_query = (
             select(
                 lemma_alias.language_code,
@@ -832,7 +936,8 @@ async def get_language_summary_stats(
             .where(
                 lemma_alias.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
                 lemma_alias.term.isnot(None),
-                lemma_alias.term != ""
+                lemma_alias.term != "",
+                user_lemma_alias.leitner_bin >= 10
             )
         )
         
@@ -879,6 +984,33 @@ async def get_language_summary_stats(
         int(cards_made_row_auth) if isinstance(cards_made_row_auth, (int, float)) else (int(cards_made_row_auth[0]) if cards_made_row_auth is not None else 0)
     )
     
+    # Query: Graduated count per language (user_lemmas with leitner_bin >= 10)
+    graduated_query_auth = (
+        select(
+            lemma_alias.language_code,
+            func.count(func.distinct(user_lemma_alias.id)).label('graduated_count')
+        )
+        .select_from(lemma_alias)
+        .join(
+            user_lemma_alias,
+            and_(
+                user_lemma_alias.lemma_id == lemma_alias.id,
+                user_lemma_alias.user_id == user_id
+            )
+        )
+        .where(
+            lemma_alias.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
+            lemma_alias.term.isnot(None),
+            lemma_alias.term != "",
+            user_lemma_alias.leitner_bin >= 10
+        )
+    )
+    if visible_language_codes:
+        graduated_query_auth = graduated_query_auth.where(lemma_alias.language_code.in_(visible_language_codes))  # type: ignore[attr-defined]
+    graduated_query_auth = graduated_query_auth.group_by(lemma_alias.language_code)
+    graduated_results_auth = session.exec(graduated_query_auth).all()
+    graduated_map_auth = {row.language_code: int(row.graduated_count or 0) for row in graduated_results_auth}
+    
     # Build response (coerce all numerics to int for JSON serialization)
     language_stats = [
         LanguageStat(
@@ -888,7 +1020,8 @@ async def get_language_summary_stats(
             lesson_count=lesson_counts_map.get(row.language_code, 0),
             total_time_seconds=total_time_map.get(row.language_code, 0),
             unique_words_count=unique_words_map.get(row.language_code, 0),
-            cards_made=cards_made_total_auth
+            cards_made=cards_made_total_auth,
+            graduated_count=graduated_map_auth.get(row.language_code, 0)
         )
         for row in results
     ]
@@ -1019,10 +1152,10 @@ async def get_exercises_daily(
     request.filter_config.user_id = user_id
     
     # Validate metric_type
-    if request.metric_type not in ["lemmas", "cards_made", "time", "words"]:
+    if request.metric_type not in ["lemmas", "cards_made", "time", "words", "graduated"]:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="metric_type must be 'lemmas', 'cards_made', 'time', or 'words'"
+            detail="metric_type must be 'lemmas', 'cards_made', 'time', 'words', or 'graduated'"
         )
     
     # Get visible language codes for later use
@@ -1394,7 +1527,7 @@ async def get_exercises_daily(
                 )
     
     elif request.metric_type == "words":
-        # Query: Get distinct words from lemma terms practiced per language per day
+        # Query: Get distinct words from graduated lemma terms (bin >= 10) per language per day
         # Split lemma.term by spaces and apostrophes, count distinct words per day
         # Join: Concept -> Lemma -> UserLemma -> Exercise
         concept_query = build_filtered_query(request.filter_config)
@@ -1407,7 +1540,7 @@ async def get_exercises_daily(
         user_lemma_alias4 = aliased(UserLemma)
         exercise_alias4 = aliased(Exercise)
         
-        # Build base query to get lemmas with exercises
+        # Build base query to get lemmas with exercises (graduated only)
         base_query = (
             select(
                 lemma_alias4.language_code,
@@ -1430,7 +1563,8 @@ async def get_exercises_daily(
                 lemma_alias4.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
                 lemma_alias4.term.isnot(None),
                 lemma_alias4.term != "",
-                exercise_alias4.end_time.isnot(None)
+                exercise_alias4.end_time.isnot(None),
+                user_lemma_alias4.leitner_bin >= 10
             )
         )
         
@@ -1531,10 +1665,79 @@ async def get_exercises_daily(
                         PracticeDailyData(date=date_str, count=len(words_set))
                     )
     
+    elif request.metric_type == "graduated":
+        # Cumulative count of user_lemmas with leitner_bin >= 10 per language per date (auth)
+        concept_query_g_auth = build_filtered_query(request.filter_config)
+        filtered_concept_ids_subquery_g_auth = concept_query_g_auth.subquery()
+        filtered_concept_ids_g_auth = select(filtered_concept_ids_subquery_g_auth.c.id)
+        lemma_alias_g_auth = aliased(Lemma)
+        user_lemma_alias_g_auth = aliased(UserLemma)
+        graduated_raw_query_auth = (
+            select(
+                lemma_alias_g_auth.language_code,
+                cast(user_lemma_alias_g_auth.last_review_time, Date).label('review_date')
+            )
+            .select_from(lemma_alias_g_auth)
+            .join(
+                user_lemma_alias_g_auth,
+                and_(
+                    user_lemma_alias_g_auth.lemma_id == lemma_alias_g_auth.id,
+                    user_lemma_alias_g_auth.user_id == user_id
+                )
+            )
+            .where(
+                lemma_alias_g_auth.concept_id.in_(filtered_concept_ids_g_auth),  # type: ignore[attr-defined]
+                lemma_alias_g_auth.term.isnot(None),
+                lemma_alias_g_auth.term != "",
+                user_lemma_alias_g_auth.leitner_bin >= 10,
+                user_lemma_alias_g_auth.last_review_time.isnot(None)
+            )
+        )
+        if visible_language_codes:
+            graduated_raw_query_auth = graduated_raw_query_auth.where(lemma_alias_g_auth.language_code.in_(visible_language_codes))  # type: ignore[attr-defined]
+        graduated_raw_auth = session.exec(graduated_raw_query_auth).all()
+        lang_dates_auth: Dict[str, List[date]] = defaultdict(list)
+        for row in graduated_raw_auth:
+            rd = row.review_date
+            if isinstance(rd, date):
+                d = rd
+            elif isinstance(rd, datetime):
+                d = rd.date()
+            else:
+                continue
+            lang_dates_auth[row.language_code].append(d)
+        for lang_code in lang_dates_auth:
+            lang_dates_auth[lang_code].sort()
+        if not lang_dates_auth:
+            pass  # language_data_map stays empty for graduated
+        else:
+            all_dates_set_auth = set()
+            for dates_list in lang_dates_auth.values():
+                for d in dates_list:
+                    all_dates_set_auth.add(d)
+            min_date_auth = min(all_dates_set_auth)
+            max_date_auth = date.today()
+            full_dates_auth = []
+            d_auth = min_date_auth
+            while d_auth <= max_date_auth:
+                full_dates_auth.append(d_auth)
+                d_auth = d_auth + timedelta(days=1)
+            for lang_code, dates_list in lang_dates_auth.items():
+                idx_auth = 0
+                cumulative_auth = 0
+                for cur_date in full_dates_auth:
+                    while idx_auth < len(dates_list) and dates_list[idx_auth] <= cur_date:
+                        cumulative_auth += 1
+                        idx_auth += 1
+                    date_str = cur_date.isoformat()
+                    if lang_code not in language_data_map:
+                        language_data_map[lang_code] = []
+                    language_data_map[lang_code].append(PracticeDailyData(date=date_str, count=cumulative_auth))
+    
     else:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="metric_type must be 'lemmas', 'cards_made', 'time', or 'words'"
+            detail="metric_type must be 'lemmas', 'cards_made', 'time', 'words', or 'graduated'"
         )
     
     # Build response

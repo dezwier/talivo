@@ -36,34 +36,8 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
   @override
   void initState() {
     super.initState();
-    _selectedMetricType = widget.initialMetricType;
+    _selectedMetricType = 'time';
   }
-
-  @override
-  void didUpdateWidget(ExercisesDailyChartCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // Update selected metric type if it changed from parent
-    if (widget.initialMetricType != oldWidget.initialMetricType) {
-      _selectedMetricType = widget.initialMetricType;
-    }
-  }
-
-  String _getTitle() {
-    final baseTitle = switch (_selectedMetricType) {
-      'lemmas' => 'Learned',
-      'cards_made' => 'Created',
-      'time' => 'Time',
-      'words' => 'Words',
-      _ => 'Learned',
-    };
-    
-    if (widget.isCumulative) {
-      return 'Cumulative $baseTitle';
-    }
-    
-    return '$baseTitle per Day';
-  }
-
 
   String _getLanguageName(String code) {
     // Single aggregate series for Cards Made
@@ -93,44 +67,6 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
         // Default colors for other languages
         return Theme.of(context).colorScheme.primary;
     }
-  }
-
-  Widget _buildMetricIconButton(String metricType, IconData icon, String tooltip) {
-    final isSelected = _selectedMetricType == metricType;
-    return Tooltip(
-      message: tooltip,
-      waitDuration: Duration.zero,
-      excludeFromSemantics: true,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () {
-            setState(() {
-              _selectedMetricType = metricType;
-            });
-            // Notify parent to reload data with new metric type
-            widget.onMetricTypeChanged?.call(metricType);
-          },
-          borderRadius: BorderRadius.circular(4),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? Theme.of(context).colorScheme.primaryContainer
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: Icon(
-              icon,
-              size: 15,
-              color: isSelected
-                  ? Theme.of(context).colorScheme.onPrimaryContainer
-                  : Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   Widget _buildCumulativeIconButton() {
@@ -411,7 +347,7 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
               children: [
                 Expanded(
                   child: Text(
-                    _getTitle(),
+                    'Time per Day',
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
@@ -419,38 +355,7 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                     maxLines: 1,
                   ),
                 ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    // Cumulative toggle on the left
-                    _buildCumulativeIconButton(),
-                    const SizedBox(width: 18),
-                    _buildMetricIconButton(
-                      'cards_made',
-                      Icons.edit_outlined,
-                      'Cards Made',
-                    ),
-                    const SizedBox(width: 3),
-                    _buildMetricIconButton(
-                      'lemmas',
-                      Icons.school,
-                      'Cards Learned',
-                    ),
-                    const SizedBox(width: 3),
-                    _buildMetricIconButton(
-                      'words',
-                      Icons.abc,
-                      'Words',
-                    ),
-                    const SizedBox(width: 3),
-                    _buildMetricIconButton(
-                      'time',
-                      Icons.access_time,
-                      'Time',
-                    ),
-                  ],
-                ),
+                _buildCumulativeIconButton(),
               ],
             ),
             const SizedBox(height: 12),

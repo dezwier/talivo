@@ -8,6 +8,7 @@ class LanguageStat {
   final int totalTimeSeconds;
   final int uniqueWordsCount;
   final int cardsMade;
+  final int graduatedCount;
 
   LanguageStat({
     required this.languageCode,
@@ -17,6 +18,7 @@ class LanguageStat {
     required this.totalTimeSeconds,
     this.uniqueWordsCount = 0,
     this.cardsMade = 0,
+    this.graduatedCount = 0,
   });
 
   factory LanguageStat.fromJson(Map<String, dynamic> json) {
@@ -28,6 +30,7 @@ class LanguageStat {
       totalTimeSeconds: json['total_time_seconds'] as int,
       uniqueWordsCount: json['unique_words_count'] as int? ?? 0,
       cardsMade: json['cards_made'] as int? ?? 0,
+      graduatedCount: json['graduated_count'] as int? ?? 0,
     );
   }
 
@@ -40,6 +43,7 @@ class LanguageStat {
       'total_time_seconds': totalTimeSeconds,
       'unique_words_count': uniqueWordsCount,
       'cards_made': cardsMade,
+      'graduated_count': graduatedCount,
     };
   }
 }

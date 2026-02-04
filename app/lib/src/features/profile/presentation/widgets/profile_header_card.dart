@@ -184,9 +184,23 @@ class ProfileHeaderCard extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        '@${currentUser.username}',
-                        style: Theme.of(context).textTheme.bodyMedium,
+                      Row(
+                        children: [
+                          Text(
+                            '@${currentUser.username}',
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                          if (summaryStats != null &&
+                              summaryStats!.languageStats.isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            Text(
+                              '· ${summaryStats!.languageStats.first.cardsMade} cards created',
+                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                                  ),
+                            ),
+                          ],
+                        ],
                       ),
                     ],
                   ),

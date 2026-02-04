@@ -219,8 +219,8 @@ class _TopicListItemState extends State<TopicListItem> {
                     ],
                   ),
                 ),
-                // In "Your Topic Islands": only show avatar when topic is from another user
-                if (!isOwnTopic) ...[
+                // Your Topic Islands: show avatar only for topics from another user. Public Topic Islands: always show avatar.
+                if (!widget.isOwnTopicsSection || !isOwnTopic) ...[
                   _buildCreatorAvatar(context),
                   const SizedBox(width: 8),
                 ],
