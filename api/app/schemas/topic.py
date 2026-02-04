@@ -55,3 +55,19 @@ class TopicsResponse(BaseModel):
     """Response schema for topics list."""
     topics: List[TopicResponse]
 
+
+class SharedWithUserResponse(BaseModel):
+    """Minimal user info for shared-with list."""
+    id: int
+    username: str
+    full_name: Optional[str] = None
+    image_url: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+
+class SharedWithResponse(BaseModel):
+    """Response schema for list of users a topic is shared with."""
+    users: List[SharedWithUserResponse]
+

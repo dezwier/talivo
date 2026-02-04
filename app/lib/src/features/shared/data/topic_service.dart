@@ -2,6 +2,30 @@ import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 
+/// Minimal user info returned by GET /topics/{id}/shared-with.
+class SharedWithUser {
+  final int id;
+  final String username;
+  final String? fullName;
+  final String? imageUrl;
+
+  const SharedWithUser({
+    required this.id,
+    required this.username,
+    this.fullName,
+    this.imageUrl,
+  });
+
+  factory SharedWithUser.fromJson(Map<String, dynamic> json) {
+    return SharedWithUser(
+      id: json['id'] as int,
+      username: json['username'] as String,
+      fullName: json['full_name'] as String?,
+      imageUrl: json['image_url'] as String?,
+    );
+  }
+}
+
 class TopicService {
   /// Get topics for a user, sorted by created_at descending (most recent first).
   /// The API uses authentication headers to identify the user, not query parameters.
@@ -182,6 +206,46 @@ class TopicService {
         'success': true,
         'topic': Topic.fromJson(data),
       };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'error': e.message,
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'error': 'Network error: ${e.toString()}',
+      };
+    }
+  }
+
+  /// Get list of users this topic is shared with. Requires topic owner.
+  /// Returns empty list on error or when not shared with anyone.
+  static Future<List<SharedWithUser>> getTopicSharedWith(int topicId) async {
+    try {
+      final data = await ApiClient().get('/topics/$topicId/shared-with') as Map<String, dynamic>;
+      final usersList = data['users'] as List<dynamic>? ?? [];
+      return usersList
+          .map((u) => SharedWithUser.fromJson(u as Map<String, dynamic>))
+          .toList();
+    } on ApiException {
+      return [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  /// Unshare a topic with a user. Only topic owner. Returns map with 'success' and 'topic' or 'error'.
+  static Future<Map<String, dynamic>> unshareTopic(int topicId, int userId) async {
+    try {
+      final data = await ApiClient().delete('/topics/$topicId/share/$userId') as Map<String, dynamic>?;
+      if (data != null) {
+        return {
+          'success': true,
+          'topic': Topic.fromJson(data),
+        };
+      }
+      return {'success': true};
     } on ApiException catch (e) {
       return {
         'success': false,

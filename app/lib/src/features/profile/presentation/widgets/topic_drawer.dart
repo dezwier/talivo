@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
-import 'package:archipelago/src/features/shared/data/user_service.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
@@ -49,7 +48,6 @@ class _TopicDrawerState extends State<TopicDrawer> {
   String? _editVisibility;
   bool _isUpdating = false;
   bool _isDeleting = false;
-  bool _isSharing = false;
   Topic? _currentTopic; // Track current topic (may be updated)
 
   // Track retrieving state per item/language combination
@@ -322,134 +320,6 @@ class _TopicDrawerState extends State<TopicDrawer> {
             ),
           );
         }
-      }
-    }
-  }
-
-  Future<void> _handleShareTap() async {
-    if (_currentTopic == null) return;
-    
-    // Load users for sharing
-    setState(() {
-      _isSharing = true;
-    });
-
-    try {
-      final usersResult = await UserService.getAllUsers();
-      
-      if (!mounted) return;
-      
-      if (usersResult['success'] != true) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(usersResult['message'] as String? ?? 'Failed to load users'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
-        setState(() {
-          _isSharing = false;
-        });
-        return;
-      }
-
-      final users = usersResult['users'] as List<UserWithStats>;
-      // Filter out current user
-      final otherUsers = users
-          .where((u) => u.user.id != widget.currentUser.id)
-          .toList();
-
-      if (otherUsers.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('No other users available to share with'),
-          ),
-        );
-        setState(() {
-          _isSharing = false;
-        });
-        return;
-      }
-
-      // Show user selection dialog
-      final selectedUser = await showDialog<UserWithStats>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Share Topic'),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: ListView.builder(
-              shrinkWrap: true,
-              itemCount: otherUsers.length,
-              itemBuilder: (context, index) {
-                final userWithStats = otherUsers[index];
-                return ListTile(
-                  leading: CircleAvatar(
-                    child: Text(
-                      userWithStats.user.username.isNotEmpty
-                          ? userWithStats.user.username[0].toUpperCase()
-                          : '?',
-                    ),
-                  ),
-                  title: Text(userWithStats.user.username),
-                  subtitle: userWithStats.user.email.isNotEmpty
-                      ? Text(userWithStats.user.email)
-                      : null,
-                  onTap: () {
-                    Navigator.of(dialogContext).pop(userWithStats);
-                  },
-                );
-              },
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancel'),
-            ),
-          ],
-        ),
-      );
-
-      if (selectedUser != null && mounted) {
-        final currentTopic = _currentTopic;
-        if (currentTopic == null) return;
-        
-        // Share topic with selected user
-        final shareResult = await TopicService.shareTopic(
-          currentTopic.id,
-          targetUserId: selectedUser.user.id,
-        );
-
-        if (shareResult['success'] == true && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Topic shared with ${selectedUser.user.username}'),
-              backgroundColor: Colors.green,
-            ),
-          );
-        } else if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(shareResult['error'] as String? ?? 'Failed to share topic'),
-              backgroundColor: Theme.of(context).colorScheme.error,
-            ),
-          );
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: ${e.toString()}'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isSharing = false;
-        });
       }
     }
   }
@@ -751,7 +621,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Icon, title + count, avatar, follow/share count, public/private icon, cog & share on right
+                // Icon, title + count, avatar, follow/share count, public/private icon, cog on right
                 Row(
                   mainAxisAlignment: MainAxisAlignment.start,
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -825,17 +695,6 @@ class _TopicDrawerState extends State<TopicDrawer> {
                       size: 14,
                       color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                     ),
-                    if (_currentTopic!.visibility == 'private' &&
-                        _currentTopic!.createdByUserId == widget.currentUser.id) ...[
-                      const SizedBox(width: 8),
-                      IconButton(
-                        icon: const Icon(Icons.share, size: 18),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                        onPressed: _isSharing ? null : _handleShareTap,
-                        tooltip: 'Share topic',
-                      ),
-                    ],
                     if (_currentTopic!.createdByUserId == widget.currentUser.id) ...[
                       const SizedBox(width: 8),
                       IconButton(
