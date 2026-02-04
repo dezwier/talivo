@@ -33,6 +33,9 @@ class ConceptResponse(BaseModel):
     term: Optional[str] = None
     description: Optional[str] = None
     image_url: Optional[str] = None  # URL of the concept's image
+    photo_created_at: Optional[datetime] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 
@@ -77,6 +80,9 @@ class UpdateConceptRequest(BaseModel):
     term: Optional[str] = Field(None, min_length=1, description="The term (cannot be empty if provided)")
     description: Optional[str] = None
     topic_ids: Optional[List[int]] = Field(None, description="List of topic IDs for the concept")
+    photo_created_at: Optional[datetime] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
 
 
 class GenerateImageRequest(BaseModel):
@@ -111,6 +117,9 @@ class CreateConceptOnlyRequest(BaseModel):
     description: Optional[str] = Field(None, description="Description of the concept")
     topic_ids: Optional[List[int]] = Field(None, description="List of topic IDs for the concept")
     user_id: Optional[int] = Field(None, description="User ID who created the concept (server uses authenticated user)")
+    photo_created_at: Optional[datetime] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
 
 
 class ConceptWithMissingLanguages(BaseModel):
@@ -190,6 +199,9 @@ class PairedDictionaryItem(BaseModel):
     image_url: Optional[str] = None  # URL of the concept's image
     concept_term: Optional[str] = None
     concept_description: Optional[str] = None
+    photo_created_at: Optional[datetime] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
     topic_name: Optional[str] = None
     topic_ids: List[int] = Field(default_factory=list)  # List of topic IDs this concept belongs to
     topic_description: Optional[str] = None

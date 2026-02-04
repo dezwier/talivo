@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'dart:io';
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
 
@@ -44,9 +45,10 @@ class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
 
   Future<void> _pickImageFromGallery() async {
     try {
+      // Use full quality to preserve EXIF (photo date, GPS) for concept metadata
       final XFile? image = await _imagePicker.pickImage(
         source: ImageSource.gallery,
-        imageQuality: 85,
+        imageQuality: 100,
       );
       
       if (image != null) {
@@ -69,9 +71,22 @@ class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
 
   Future<void> _pickImageFromCamera() async {
     try {
+      // Request location so the camera can embed GPS in the photo (EXIF)
+      final locationStatus = await Permission.locationWhenInUse.request();
+      if (locationStatus.isDenied && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Location access allows photos to include where they were taken. You can enable it in Settings.',
+            ),
+            duration: Duration(seconds: 4),
+          ),
+        );
+      }
+      // Use full quality to preserve EXIF (photo date, GPS) for concept metadata
       final XFile? image = await _imagePicker.pickImage(
         source: ImageSource.camera,
-        imageQuality: 85,
+        imageQuality: 100,
       );
       
       if (image != null) {

@@ -31,6 +31,7 @@ from app.services.concept_service import (
     get_concept_count_with_lemmas_for_languages,
     get_concepts_with_missing_languages_data,
     create_concept_response,
+    NOT_GIVEN,
 )
 from typing import List, Optional
 
@@ -85,6 +86,9 @@ async def create_concept_only(
             user_id=current_user.id,
             description=request.description,
             topic_ids=request.topic_ids,
+            photo_created_at=request.photo_created_at,
+            latitude=request.latitude,
+            longitude=request.longitude,
         )
         # Use topic_ids from request to avoid extra database query
         return create_concept_response(concept, session, topic_ids=request.topic_ids or [])
@@ -170,13 +174,18 @@ async def update_concept(
         The updated concept
     """
     try:
+        # Use exclude_unset so we can distinguish "omit" from "set to null" for optional fields
+        body = request.model_dump(exclude_unset=True)
         concept = update_concept_logic(
             session=session,
             concept_id=concept_id,
             user_id=current_user.id,
-            term=request.term,
-            description=request.description,
-            topic_ids=request.topic_ids,
+            term=body.get('term'),
+            description=body.get('description'),
+            topic_ids=body.get('topic_ids'),
+            photo_created_at=body['photo_created_at'] if 'photo_created_at' in body else NOT_GIVEN,
+            latitude=body['latitude'] if 'latitude' in body else NOT_GIVEN,
+            longitude=body['longitude'] if 'longitude' in body else NOT_GIVEN,
         )
         return create_concept_response(concept, session, topic_ids=request.topic_ids)
     except ValueError as e:

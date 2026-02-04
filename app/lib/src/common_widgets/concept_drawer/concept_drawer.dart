@@ -427,8 +427,14 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                 )
                               : _item != null && _isEditing
                                   ? Column(
+                                      crossAxisAlignment: CrossAxisAlignment.stretch,
                                       children: [
-                                        // Images on top
+                                        // Concept info (Concept #, phrase, datetime, location, category)
+                                        ConceptInfoWidget(
+                                          item: _item!,
+                                        ),
+                                        const SizedBox(height: 12),
+                                        // Images below
                                         ConceptImageWidget(
                                           item: _item!,
                                           onItemUpdated: (updatedItem) async {
@@ -481,17 +487,11 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                             crossAxisAlignment:
                                                 CrossAxisAlignment.start,
                                             children: [
-                                              // Concept info on top
-                                              if (_item!.conceptTerm != null ||
-                                                  _item!.conceptDescription != null ||
-                                                  _item!.topics.isNotEmpty)
-                                                ConceptInfoWidget(
-                                                  item: _item!,
-                                                ),
-                                              if (_item!.conceptTerm != null ||
-                                                  _item!.conceptDescription != null ||
-                                                  _item!.topics.isNotEmpty)
-                                                const SizedBox(height: 12),
+                                              // Concept info (Concept #, phrase, datetime, location, category)
+                                              ConceptInfoWidget(
+                                                item: _item!,
+                                              ),
+                                              const SizedBox(height: 12),
                                               // Action buttons below - only show if user owns the concept
                                               if (_item!.userId == _userId)
                                                 DictionaryActionButtons(

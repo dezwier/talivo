@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/edit_concept_controller.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
@@ -103,6 +104,57 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
     
     // Show the topic button
     return _buildTopicButton(context, topics[index]);
+  }
+
+  Future<void> _pickPhotoDateTime() async {
+    final initial = _controller.photoCreatedAt ?? DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(1900),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+    );
+    if (!mounted || date == null) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(initial),
+    );
+    if (!mounted) return;
+    _controller.setPhotoCreatedAt(DateTime(
+      date.year,
+      date.month,
+      date.day,
+      time?.hour ?? 0,
+      time?.minute ?? 0,
+    ));
+  }
+
+  Widget _buildPhotoDateTimeField(BuildContext context) {
+    final photoCreatedAt = _controller.photoCreatedAt;
+    final formatter = DateFormat.yMd().add_Hm();
+    return Row(
+      children: [
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: _controller.isLoading ? null : _pickPhotoDateTime,
+            icon: const Icon(Icons.calendar_today, size: 18),
+            label: Text(
+              photoCreatedAt != null
+                  ? formatter.format(photoCreatedAt)
+                  : 'Set photo date & time',
+            ),
+          ),
+        ),
+        if (photoCreatedAt != null) ...[
+          const SizedBox(width: 8),
+          IconButton(
+            onPressed: _controller.isLoading ? null : _controller.clearPhotoCreatedAt,
+            icon: const Icon(Icons.clear),
+            tooltip: 'Clear',
+          ),
+        ],
+      ],
+    );
   }
 
   Widget _buildTopicButton(BuildContext context, Topic topic) {
@@ -239,6 +291,60 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                         const SizedBox(height: 8),
                         // Topic buttons in grid layout
                         _buildTopicButtons(context),
+                        const SizedBox(height: 16),
+                        // Photo date/time
+                        Text(
+                          'Photo date & time',
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        _buildPhotoDateTimeField(context),
+                        const SizedBox(height: 16),
+                        // Coordinates
+                        Text(
+                          'Location (latitude, longitude)',
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _controller.latitudeController,
+                                decoration: const InputDecoration(
+                                  labelText: 'Latitude',
+                                  hintText: 'e.g. 50.85',
+                                  border: OutlineInputBorder(),
+                                ),
+                                keyboardType: const TextInputType.numberWithOptions(
+                                  decimal: true,
+                                  signed: true,
+                                ),
+                                enabled: !_controller.isLoading,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: TextField(
+                                controller: _controller.longitudeController,
+                                decoration: const InputDecoration(
+                                  labelText: 'Longitude',
+                                  hintText: 'e.g. 4.35',
+                                  border: OutlineInputBorder(),
+                                ),
+                                keyboardType: const TextInputType.numberWithOptions(
+                                  decimal: true,
+                                  signed: true,
+                                ),
+                                enabled: !_controller.isLoading,
+                              ),
+                            ),
+                          ],
+                        ),
                         
                         // Error message
                         if (_controller.errorMessage != null) ...[

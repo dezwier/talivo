@@ -19,6 +19,9 @@ class Concept(SQLModel, table=True):
     term: str  # English translation for the concept (mandatory)
     description: Optional[str] = None
     image_url: Optional[str] = None  # URL of the concept's image (max 1 image per concept)
+    photo_created_at: Optional[datetime] = None  # When the photo was taken (from EXIF or manual)
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: Optional[datetime] = None
 

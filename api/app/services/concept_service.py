@@ -3,11 +3,14 @@ Concept service for business logic related to concept operations.
 """
 import logging
 from sqlmodel import Session, select
-from typing import Optional, List, Tuple
+from typing import Optional, List, Tuple, Any
 from datetime import datetime, timezone
 from sqlalchemy.exc import IntegrityError
 
 from app.models.models import Concept, Lemma, UserLemma, Topic
+
+# Sentinel for "field not provided" in update (allows clearing with None)
+NOT_GIVEN: Any = object()
 from app.models.concept_topic import ConceptTopic
 from app.services.image_service import delete_concept_image_file
 from app.schemas.concept import ConceptResponse
@@ -102,6 +105,9 @@ def create_concept_with_topics(
     user_id: int,
     description: Optional[str] = None,
     topic_ids: Optional[List[int]] = None,
+    photo_created_at: Optional[datetime] = None,
+    latitude: Optional[float] = None,
+    longitude: Optional[float] = None,
 ) -> Concept:
     """
     Create a concept and associate it with topics.
@@ -112,6 +118,9 @@ def create_concept_with_topics(
         user_id: User ID creating the concept
         description: Optional concept description
         topic_ids: Optional list of topic IDs to associate
+        photo_created_at: Optional photo timestamp (e.g. from EXIF)
+        latitude: Optional latitude
+        longitude: Optional longitude
 
     Returns:
         The created Concept
@@ -134,6 +143,9 @@ def create_concept_with_topics(
         term=term_stripped,
         description=description.strip() if description else None,
         user_id=user_id,
+        photo_created_at=photo_created_at,
+        latitude=latitude,
+        longitude=longitude,
         created_at=datetime.now(timezone.utc)
     )
     
@@ -159,6 +171,9 @@ def update_concept_logic(
     term: Optional[str] = None,
     description: Optional[str] = None,
     topic_ids: Optional[List[int]] = None,
+    photo_created_at: Any = NOT_GIVEN,
+    latitude: Any = NOT_GIVEN,
+    longitude: Any = NOT_GIVEN,
 ) -> Concept:
     """
     Update a concept with validation and topic management.
@@ -170,6 +185,9 @@ def update_concept_logic(
         term: Optional new term (cannot be empty if provided)
         description: Optional new description
         topic_ids: Optional list of topic IDs to associate (replaces existing)
+        photo_created_at: Optional photo timestamp
+        latitude: Optional latitude
+        longitude: Optional longitude
 
     Returns:
         The updated Concept
@@ -201,6 +219,21 @@ def update_concept_logic(
     
     if description is not None:
         concept.description = description.strip() if description else None
+        concept.updated_at = datetime.now(timezone.utc)
+        updated = True
+
+    if photo_created_at is not NOT_GIVEN:
+        concept.photo_created_at = photo_created_at if photo_created_at is not None else None
+        concept.updated_at = datetime.now(timezone.utc)
+        updated = True
+
+    if latitude is not NOT_GIVEN:
+        concept.latitude = latitude if latitude is not None else None
+        concept.updated_at = datetime.now(timezone.utc)
+        updated = True
+
+    if longitude is not NOT_GIVEN:
+        concept.longitude = longitude if longitude is not None else None
         concept.updated_at = datetime.now(timezone.utc)
         updated = True
 

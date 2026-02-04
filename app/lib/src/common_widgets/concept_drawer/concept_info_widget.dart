@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 
@@ -10,8 +11,21 @@ class ConceptInfoWidget extends StatelessWidget {
     required this.item,
   });
 
+  static TextStyle _mutedStyle(BuildContext context) {
+    return Theme.of(context).textTheme.bodySmall!.copyWith(
+      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+    );
+  }
+
+  static TextStyle _bodyStyle(BuildContext context) {
+    return Theme.of(context).textTheme.bodySmall!.copyWith(
+      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    const spacing = SizedBox(height: 6);
     return Container(
       padding: const EdgeInsets.all(1),
       decoration: BoxDecoration(
@@ -21,45 +35,46 @@ class ConceptInfoWidget extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (item.conceptTerm != null) ...[
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.start,
-              children: [
-                Text(
-                  'Concept #${item.conceptId}',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                Text(
-                  item.conceptTerm!,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                  ),
-                  softWrap: true,
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-          ],
-          if (item.conceptDescription != null) ...[
-            Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: item.conceptDescription!,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                    ),
-                  ),
-                ],
-              ),
+          // 1. Concept # ...
+          Text(
+            'Concept #${item.conceptId}',
+            style: _mutedStyle(context).copyWith(fontWeight: FontWeight.w500),
+          ),
+          spacing,
+          // 2. Phrase (concept term)
+          if (item.conceptTerm != null && item.conceptTerm!.isNotEmpty) ...[
+            Text(
+              item.conceptTerm!,
+              style: _bodyStyle(context),
               softWrap: true,
             ),
-            const SizedBox(height: 6),
+            spacing,
           ],
-          // Topic icons
+          if (item.conceptDescription != null && item.conceptDescription!.isNotEmpty) ...[
+            Text(
+              item.conceptDescription!,
+              style: _bodyStyle(context),
+              softWrap: true,
+            ),
+            spacing,
+          ],
+          // 3. Datetime (when present)
+          if (item.photoCreatedAt != null) ...[
+            Text(
+              DateFormat.yMd().add_Hm().format(item.photoCreatedAt!),
+              style: _mutedStyle(context),
+            ),
+            spacing,
+          ],
+          // 4. Location (when present)
+          if (item.latitude != null && item.longitude != null) ...[
+            Text(
+              '${item.latitude!.toStringAsFixed(4)}, ${item.longitude!.toStringAsFixed(4)}',
+              style: _mutedStyle(context),
+            ),
+            spacing,
+          ],
+          // 5. Category (topics)
           if (item.topics.isNotEmpty) ...[
             Wrap(
               spacing: 8,
@@ -74,7 +89,6 @@ class ConceptInfoWidget extends StatelessWidget {
               }).toList(),
             ),
           ],
-
         ],
       ),
     );
