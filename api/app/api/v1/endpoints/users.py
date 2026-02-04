@@ -32,7 +32,7 @@ router = APIRouter(prefix="/users", tags=["users"])
 
 
 @router.get("", response_model=UsersResponse)
-async def get_all_users(
+async def get_users(
     session: Session = Depends(get_session)
 ):
     """

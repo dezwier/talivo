@@ -17,7 +17,9 @@ from app.schemas.topic import (
     CreateTopicRequest,
     UpdateTopicRequest,
     TopicsResponse,
-    ShareTopicRequest
+    ShareTopicRequest,
+    SharedWithResponse,
+    SharedWithUserResponse,
 )
 
 router = APIRouter(prefix="/topics", tags=["topics"])
@@ -466,6 +468,101 @@ async def share_topic(
     session.commit()
     session.refresh(topic)
     
+    return build_topic_response(topic, session, current_user)
+
+
+@router.get("/{topic_id}/shared-with", response_model=SharedWithResponse)
+async def get_topic_shared_with(
+    topic_id: int,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """List users this topic is shared with. Only the topic owner may call."""
+    from app.models.enums import TopicVisibility
+
+    topic = session.get(Topic, topic_id)
+    if not topic:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Topic not found",
+        )
+    if topic.created_by_user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the topic owner can list shared-with users",
+        )
+    if topic.visibility != TopicVisibility.PRIVATE:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only private topics have a shared-with list",
+        )
+
+    shared_user_topics = session.exec(
+        select(UserTopic).where(
+            UserTopic.topic_id == topic_id,
+            UserTopic.shared == True,  # type: ignore
+        )
+    ).all()
+    user_ids = [ut.user_id for ut in shared_user_topics]
+    if not user_ids:
+        return SharedWithResponse(users=[])
+
+    users = session.exec(select(User).where(User.id.in_(user_ids))).all()
+    return SharedWithResponse(
+        users=[
+            SharedWithUserResponse(
+                id=u.id,
+                username=u.username,
+                full_name=getattr(u, "full_name", None),
+                image_url=getattr(u, "image_url", None),
+            )
+            for u in users
+        ]
+    )
+
+
+@router.delete("/{topic_id}/share/{user_id}", response_model=TopicResponse)
+async def unshare_topic(
+    topic_id: int,
+    user_id: int,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Unshare a topic with a user (set shared=False). Only the topic owner may call. Returns updated topic."""
+    from app.models.enums import TopicVisibility
+
+    topic = session.get(Topic, topic_id)
+    if not topic:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Topic not found",
+        )
+    if topic.created_by_user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the topic owner can unshare",
+        )
+    if topic.visibility != TopicVisibility.PRIVATE:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only private topics can be unshared",
+        )
+
+    user_topic = session.exec(
+        select(UserTopic).where(
+            UserTopic.topic_id == topic_id,
+            UserTopic.user_id == user_id,
+        )
+    ).first()
+    if not user_topic:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Topic is not shared with this user",
+        )
+    user_topic.shared = False
+    session.add(user_topic)
+    session.commit()
+    session.refresh(topic)
     return build_topic_response(topic, session, current_user)
 
 

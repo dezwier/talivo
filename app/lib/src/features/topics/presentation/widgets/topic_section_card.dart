@@ -13,6 +13,8 @@ class TopicSectionCard extends StatefulWidget {
   /// When true (Your Topics): show visibility icon at end; show shared count for private.
   /// When false (Public Topic Islands): hide visibility icon in items.
   final bool isOwnTopicsSection;
+  /// When set, tapping the share count on private topics opens the share drawer.
+  final ValueChanged<Topic>? onShareCountTap;
 
   const TopicSectionCard({
     super.key,
@@ -23,6 +25,7 @@ class TopicSectionCard extends StatefulWidget {
     required this.onTopicUpdated,
     this.onCreateTopic,
     this.isOwnTopicsSection = false,
+    this.onShareCountTap,
   });
 
   @override
@@ -109,6 +112,9 @@ class _TopicSectionCardState extends State<TopicSectionCard> {
                   onTap: () => widget.onTopicTap(topic),
                   onTopicUpdated: widget.onTopicUpdated,
                   isOwnTopicsSection: widget.isOwnTopicsSection,
+                  onShareCountTap: widget.onShareCountTap != null
+                      ? () => widget.onShareCountTap!(topic)
+                      : null,
                 ),
               ],
             );

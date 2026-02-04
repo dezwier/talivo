@@ -14,6 +14,8 @@ class TopicListItem extends StatefulWidget {
   /// When true (own topics section): show visibility icon at end of row; show shared count for private topics.
   /// When false (public topics section): hide visibility icon.
   final bool isOwnTopicsSection;
+  /// When set, tapping the share count (private topic, own section) opens the share drawer.
+  final VoidCallback? onShareCountTap;
 
   const TopicListItem({
     super.key,
@@ -23,6 +25,7 @@ class TopicListItem extends StatefulWidget {
     required this.onTap,
     required this.onTopicUpdated,
     this.isOwnTopicsSection = false,
+    this.onShareCountTap,
   });
 
   @override
@@ -161,6 +164,38 @@ class _TopicListItemState extends State<TopicListItem> {
     );
   }
 
+  Widget _buildShareCount(BuildContext context) {
+    final row = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          Icons.share_outlined,
+          size: 14,
+          color: Theme.of(context)
+              .colorScheme
+              .onSurface
+              .withValues(alpha: 0.6),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          _currentTopic.sharedCount.toString(),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                fontSize: 12,
+              ),
+        ),
+      ],
+    );
+    if (widget.onShareCountTap == null) return row;
+    return InkWell(
+      onTap: widget.onShareCountTap,
+      borderRadius: BorderRadius.circular(4),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        child: row,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
@@ -280,28 +315,9 @@ class _TopicListItemState extends State<TopicListItem> {
                     ),
                   ),
                 ] else if (widget.isOwnTopicsSection) ...[
-                  // Private topic in own section: show shared count
+                  // Private topic in own section: show shared count (tappable if onShareCountTap set)
                   const SizedBox(width: 8),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.share_outlined,
-                        size: 14,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withValues(alpha: 0.6),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        _currentTopic.sharedCount.toString(),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              fontSize: 12,
-                            ),
-                      ),
-                    ],
-                  ),
+                  _buildShareCount(context),
                 ],
                 if (widget.isOwnTopicsSection) ...[
                   const SizedBox(width: 8),
