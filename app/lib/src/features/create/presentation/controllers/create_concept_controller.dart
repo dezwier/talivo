@@ -46,6 +46,8 @@ class CreateConceptController extends ChangeNotifier {
 
   // Loading states
   bool _isCreatingConcept = false;
+  /// True while lemma generation jobs are in progress (polling).
+  bool _isLemmaGenerationInProgress = false;
 
   // Callback for when lemma generation completes
   Function(int conceptId, Map<String, bool>? languageVisibility, List<String>? languagesToShow)? onLemmaGenerationComplete;
@@ -106,6 +108,7 @@ class CreateConceptController extends ChangeNotifier {
   List<String> get selectedLanguages => _selectedLanguages;
   File? get selectedImage => _selectedImage;
   bool get isCreatingConcept => _isCreatingConcept;
+  bool get isLemmaGenerationInProgress => _isLemmaGenerationInProgress;
   bool get isLoadingTopics => _topicsProvider.isLoading;
   bool get isLoadingLanguages => _languagesProvider.isLoading;
   // Only show topics created by the current user in the create page
@@ -299,62 +302,62 @@ class CreateConceptController extends ChangeNotifier {
 
   /// Poll for lemma generation completion in the background
   void _pollForLemmaCompletion(List<String> jobIds, {required int conceptId}) {
+    _isLemmaGenerationInProgress = true;
+    notifyListeners();
+
     const pollInterval = Duration(milliseconds: 500);
     const maxAttempts = 240; // 2 minutes max
-    
+
     int attempt = 0;
-    
+
     Future<void> poll() async {
       if (attempt >= maxAttempts) {
-        // Timeout - still notify completion so drawer opens
+        _isLemmaGenerationInProgress = false;
+        notifyListeners();
         _notifyLemmaGenerationComplete(conceptId);
         return;
       }
-      
+
       await Future.delayed(pollInterval);
       attempt++;
-      
+
       try {
         final statusData = await ApiClient().post(
           '/lemmas/status-batch',
           body: {'job_ids': jobIds},
         ) as Map<String, dynamic>;
-        
+
         final jobs = statusData['jobs'] as List<dynamic>? ?? [];
-        
+
         int completed = 0;
         int failed = 0;
-        
+
         for (final job in jobs) {
           final jobMap = job as Map<String, dynamic>;
           final status = jobMap['status'] as String?;
-          
+
           if (status == 'completed') {
             completed++;
           } else if (status == 'failed') {
             failed++;
           }
         }
-        
-        // If all jobs are done
+
         if (completed + failed == jobIds.length) {
-          // All jobs completed (success or failure) - notify completion
+          _isLemmaGenerationInProgress = false;
+          notifyListeners();
           _notifyLemmaGenerationComplete(conceptId);
           return;
         }
-        
-        // Continue polling
+
         poll();
       } on ApiException {
-        // On API error, continue polling (might be temporary network issue)
         poll();
       } catch (e) {
-        // On other errors, continue polling
         poll();
       }
     }
-    
-    // Start polling
+
     poll();
   }
 

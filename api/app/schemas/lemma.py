@@ -116,8 +116,13 @@ class GenerateLemmaResponse(BaseModel):
     plural_form: Optional[str] = Field(None, description="Plural form (for nouns)")
     verb_type: Optional[str] = Field(None, description="Verb type (for verbs)")
     auxiliary_verb: Optional[str] = Field(None, description="Auxiliary verb (for verbs in languages like French)")
-    register: Optional[str] = Field(None, description="Register (neutral, formal, informal, slang, or null)")
+    formality_register: Optional[str] = Field(
+        None, alias="register", description="Register (neutral, formal, informal, slang, or null)"
+    )
     token_usage: Optional[dict] = Field(None, description="Token usage information from LLM call")
+
+    class Config:
+        populate_by_name = True  # Allow both 'register' and 'formality_register' in JSON
 
 
 class GenerateLemmasBatchRequest(BaseModel):

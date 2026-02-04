@@ -16,4 +16,6 @@ python-bidi
 google-cloud-texttospeech
 python-jose[cryptography]
 passlib[bcrypt]
+redis
+arq
 

@@ -1,15 +1,17 @@
 """
 Endpoint for generating images for concepts.
 """
+import asyncio
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
 from fastapi.responses import FileResponse
 from sqlmodel import Session
-from typing import Optional
+from typing import Optional, Any
 import logging
 from datetime import datetime, timezone
 
 from app.core.database import get_session
 from app.core.config import settings
+from app.core.dependencies import get_redis
 from app.schemas.concept import GenerateImageRequest, GenerateImagePreviewRequest
 from app.services.image_service import (
     generate_concept_image_logic,
@@ -20,6 +22,7 @@ from app.services.image_service import (
     generate_image_with_gemini,
 )
 from app.services.concept_service import get_concept_by_id
+from app.services import job_queue as jq
 
 logger = logging.getLogger(__name__)
 
@@ -29,52 +32,74 @@ router = APIRouter(prefix="/concept-image", tags=["concept-image"])
 @router.post("/generate")
 async def generate_concept_image(
     request: GenerateImageRequest,
-    session: Session = Depends(get_session)
+    session: Session = Depends(get_session),
+    redis=Depends(get_redis),
 ):
     """
     Generate an image for a concept.
-    
-    This endpoint:
-    1. Takes the concept term, description (if present), topic, and topic description
-    2. Builds a prompt according to the specified format
-    3. Generates an image using an image generation API
-    4. Saves it to the assets folder as {concept_id}.jpg
-    5. Stores the image record in the database
-    6. Returns the image file
-    
-    Args:
-        request: GenerateImageRequest with concept_id, term, description, topic_id, topic_description
-        session: Database session
-        
-    Returns:
-        The generated image file
+    When REDIS_URL is set, enqueues the job and returns job_id (poll /concept-image/status/{job_id}).
+    Otherwise runs synchronously and returns the image file.
     """
+    if redis is not None:
+        job_id = await jq.enqueue_image_job(
+            redis,
+            concept_id=request.concept_id,
+            term=request.term,
+            description=request.description,
+            topic_id=request.topic_id,
+            topic_description=request.topic_description,
+        )
+        if job_id:
+            return {
+                "job_id": job_id,
+                "status": "pending",
+                "message": "Image generation queued. Use GET /concept-image/status/{job_id} to check progress.",
+            }
     try:
         image_path = generate_concept_image_logic(
             session=session,
             request=request,
         )
         image_filename = image_path.name
-        
-        # Return the image file
         return FileResponse(
             path=str(image_path),
             media_type="image/jpeg",
             filename=image_filename
         )
     except ValueError as e:
-        # Handle validation errors
         error_message = str(e)
         if "not found" in error_message.lower():
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=error_message
             ) from e
-        else:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=error_message
-            ) from e
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=error_message
+        ) from e
+
+
+@router.get("/status/{job_id}")
+async def get_image_generation_status(
+    job_id: str,
+    redis=Depends(get_redis),
+) -> dict[str, Any]:
+    """
+    Get the status of an image generation job.
+    When completed, result contains image_url and concept_id.
+    """
+    if redis is None:
+        raise HTTPException(
+            status_code=status.HTTP_501_NOT_IMPLEMENTED,
+            detail="Job status requires REDIS_URL (async image generation not enabled)",
+        )
+    job_status = jq.get_job_status(redis, job_id)
+    if not job_status:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Job {job_id} not found",
+        )
+    return job_status
 
 
 @router.post("/upload")
@@ -265,12 +290,11 @@ async def generate_image_preview(
     
     logger.info(f"Generating image preview for term '{term}' with prompt: {prompt[:200]}...")
     
-    # Generate the image using Gemini
+    # Generate the image using Gemini (run in thread pool so it doesn't block other requests)
     image_bytes = None
     try:
-        # Try Gemini first (preferred)
         if settings.google_gemini_api_key:
-            image_bytes = generate_image_with_gemini(prompt)
+            image_bytes = await asyncio.to_thread(generate_image_with_gemini, prompt)
         else:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
