@@ -63,6 +63,9 @@ def _generate_exercise_data(
     elif exercise_type == ExerciseType.CLOSE_EXERCISE.value:
         # CloseExercise uses concept's learning_lemma and optional parameters (blankPercentage, blankCount)
         return parameters
+    elif exercise_type == ExerciseType.CLOSE_FREE_EXERCISE.value:
+        # ClozeFree uses concept's learning_lemma only; no blank parameters
+        return parameters
     else:
         return None
 

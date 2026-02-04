@@ -40,4 +40,5 @@ class ExerciseType(str, Enum):
     MATCH_PHRASE_DESCRIPTION = "match_phrase_description"
     SCAFFOLD_FROM_IMAGE = "scaffold_from_image"
     CLOSE_EXERCISE = "close_exercise"
+    CLOSE_FREE_EXERCISE = "close_free_exercise"
 

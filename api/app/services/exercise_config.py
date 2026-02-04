@@ -97,15 +97,13 @@ NEW_CARDS_EXERCISE_CONFIG: List[Dict[str, Any]] = [
 
 
 # Learned cards exercise configuration
-# For learned cards, only the close exercise with 66% blanks is used.
+# For learned cards, use cloze free (full sentence typing) instead of close.
 LEARNED_CARDS_EXERCISE_CONFIG: List[Dict[str, Any]] = [
-    # Close exercise with 66% of words missing: one per concept
+    # Cloze free exercise: one per concept (user types full sentence)
     {
-        'types': [ExerciseType.CLOSE_EXERCISE.value],
+        'types': [ExerciseType.CLOSE_FREE_EXERCISE.value],
         'per_concept': True,
-        'parameters': {
-            'blankPercentage': 1.0
-        }
+        'parameters': None
     },
 ]
 
