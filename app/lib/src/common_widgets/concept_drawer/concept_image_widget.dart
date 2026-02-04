@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
+import 'package:archipelago/src/utils/exif_utils.dart';
 
 class ConceptImageWidget extends StatefulWidget {
   final PairedDictionaryItem item;
@@ -204,10 +207,10 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
     if (_isLoadingGallery || _isLoadingCamera || _isGenerating) return;
     
     try {
-      // Pick image from gallery
+      // Use full quality to preserve EXIF (photo date, GPS)
       final XFile? image = await _imagePicker.pickImage(
         source: ImageSource.gallery,
-        imageQuality: 85,
+        imageQuality: 100,
       );
       
       if (image == null) {
@@ -219,17 +222,34 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
         _isLoadingGallery = true;
       });
 
+      final imageFile = File(image.path);
+
       // Upload the selected image
       final uploadResult = await FlashcardService.uploadConceptImage(
         conceptId: widget.item.conceptId,
-        imageFile: File(image.path),
+        imageFile: imageFile,
       );
 
       if (!mounted) return;
 
       if (uploadResult['success'] == true) {
-        // Update the item with the new image URL
-        // The image URL follows the pattern: /assets/{concept_id}.jpg
+        // Read EXIF from the new image and update concept photo metadata
+        final exifMeta = await readExifPhotoMetadata(imageFile);
+        try {
+          await DictionaryService.instance.updateConcept(
+            conceptId: widget.item.conceptId,
+            updatePhotoMetadata: true,
+            photoCreatedAt: exifMeta.photoCreatedAt,
+            latitude: exifMeta.latitude,
+            longitude: exifMeta.longitude,
+          );
+        } catch (_) {
+          // Non-fatal: image is uploaded; metadata update may fail
+        }
+
+        if (!mounted) return;
+
+        // Update the item with the new image URL and photo metadata
         final updatedItem = PairedDictionaryItem(
           conceptId: widget.item.conceptId,
           userId: widget.item.userId,
@@ -240,6 +260,9 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
           imageUrl: '/assets/${widget.item.conceptId}.jpg',
           conceptTerm: widget.item.conceptTerm,
           conceptDescription: widget.item.conceptDescription,
+          photoCreatedAt: exifMeta.photoCreatedAt,
+          latitude: exifMeta.latitude,
+          longitude: exifMeta.longitude,
           topicName: widget.item.topicName,
           topicId: widget.item.topicId,
           topicDescription: widget.item.topicDescription,
@@ -297,10 +320,13 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
     if (_isLoadingCamera || _isLoadingGallery || _isGenerating) return;
     
     try {
-      // Pick image from camera
+      // Request location so the camera can embed GPS in the photo (EXIF)
+      await Permission.locationWhenInUse.request();
+
+      // Use full quality to preserve EXIF (photo date, GPS)
       final XFile? image = await _imagePicker.pickImage(
         source: ImageSource.camera,
-        imageQuality: 85,
+        imageQuality: 100,
       );
       
       if (image == null) {
@@ -312,17 +338,34 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
         _isLoadingCamera = true;
       });
 
+      final imageFile = File(image.path);
+
       // Upload the selected image
       final uploadResult = await FlashcardService.uploadConceptImage(
         conceptId: widget.item.conceptId,
-        imageFile: File(image.path),
+        imageFile: imageFile,
       );
 
       if (!mounted) return;
 
       if (uploadResult['success'] == true) {
-        // Update the item with the new image URL
-        // The image URL follows the pattern: /assets/{concept_id}.jpg
+        // Read EXIF from the new image and update concept photo metadata
+        final exifMeta = await readExifPhotoMetadata(imageFile);
+        try {
+          await DictionaryService.instance.updateConcept(
+            conceptId: widget.item.conceptId,
+            updatePhotoMetadata: true,
+            photoCreatedAt: exifMeta.photoCreatedAt,
+            latitude: exifMeta.latitude,
+            longitude: exifMeta.longitude,
+          );
+        } catch (_) {
+          // Non-fatal: image is uploaded; metadata update may fail
+        }
+
+        if (!mounted) return;
+
+        // Update the item with the new image URL and photo metadata
         final updatedItem = PairedDictionaryItem(
           conceptId: widget.item.conceptId,
           userId: widget.item.userId,
@@ -333,6 +376,9 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
           imageUrl: '/assets/${widget.item.conceptId}.jpg',
           conceptTerm: widget.item.conceptTerm,
           conceptDescription: widget.item.conceptDescription,
+          photoCreatedAt: exifMeta.photoCreatedAt,
+          latitude: exifMeta.latitude,
+          longitude: exifMeta.longitude,
           topicName: widget.item.topicName,
           topicId: widget.item.topicId,
           topicDescription: widget.item.topicDescription,

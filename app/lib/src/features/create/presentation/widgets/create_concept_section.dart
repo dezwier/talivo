@@ -257,8 +257,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     }
     if (parts.isEmpty) return const SizedBox.shrink();
     final text = parts.length == 1
-        ? 'This card will be created in ${parts.first}. Update in Profie > Settings.'
-        : 'This card will be created in ${parts.join(' and ')}. Update in Profie > Settings.';
+        ? 'This card will be created in ${parts.first}.\nUpdate your languages in Profile > Settings.'
+        : 'This card will be created in ${parts.join(' and ')}.\nUpdate your languages in Profile > Settings.';
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Row(
@@ -392,7 +392,6 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
             ),
             const SizedBox(height: 8),
             _buildTopicButtons(context),
-            _buildLanguagesMessage(context),
           ],
         ),
       ),
@@ -494,6 +493,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                           }
                         },
                       ),
+                      _buildLanguagesMessage(context),
                     ],
                   ),
                 ),

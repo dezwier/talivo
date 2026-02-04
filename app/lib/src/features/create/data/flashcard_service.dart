@@ -60,6 +60,9 @@ class FlashcardService {
     int? topicId,
     List<int>? topicIds,
     int? userId,
+    DateTime? photoCreatedAt,
+    double? latitude,
+    double? longitude,
   }) =>
       ConceptService.createConceptOnly(
         term: term,
@@ -67,6 +70,9 @@ class FlashcardService {
         topicId: topicId,
         topicIds: topicIds,
         userId: userId,
+        photoCreatedAt: photoCreatedAt,
+        latitude: latitude,
+        longitude: longitude,
       );
 
   static Future<Map<String, dynamic>> getConceptsWithMissingLanguages({

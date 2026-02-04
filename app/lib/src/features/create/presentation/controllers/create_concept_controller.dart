@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
+import 'package:archipelago/src/utils/exif_utils.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -40,6 +41,8 @@ class CreateConceptController extends ChangeNotifier {
   List<Topic> _selectedTopics = [];
   List<String> _selectedLanguages = [];
   File? _selectedImage;
+  /// EXIF read when image was selected (used at create time so we don't lose metadata if file is re-encoded)
+  ExifPhotoMetadata? _cachedExifMetadata;
 
   // Loading states
   bool _isCreatingConcept = false;
@@ -163,6 +166,16 @@ class CreateConceptController extends ChangeNotifier {
   void setSelectedImage(File? image) {
     if (_selectedImage != image) {
       _selectedImage = image;
+      _cachedExifMetadata = null;
+      if (image != null) {
+        // Read EXIF as soon as we have the file so we keep it even if the file is later re-encoded
+        readExifPhotoMetadata(image).then((meta) {
+          if (_selectedImage == image && (meta.photoCreatedAt != null || meta.latitude != null || meta.longitude != null)) {
+            _cachedExifMetadata = meta;
+            notifyListeners();
+          }
+        });
+      }
       notifyListeners();
     }
   }
@@ -369,6 +382,17 @@ class CreateConceptController extends ChangeNotifier {
     _isCreatingConcept = true;
     notifyListeners();
 
+    // Use EXIF from when image was selected, or read now if not cached (e.g. from before we cached)
+    DateTime? photoCreatedAt;
+    double? latitude;
+    double? longitude;
+    if (_selectedImage != null) {
+      final exifMeta = _cachedExifMetadata ?? await readExifPhotoMetadata(_selectedImage!);
+      photoCreatedAt = exifMeta.photoCreatedAt;
+      latitude = exifMeta.latitude;
+      longitude = exifMeta.longitude;
+    }
+
     // Always create the concept first
     final topicIds = _selectedTopics.map((t) => t.id).toList();
     final createResult = await FlashcardService.createConceptOnly(
@@ -376,6 +400,9 @@ class CreateConceptController extends ChangeNotifier {
       description: _description.trim().isNotEmpty ? _description.trim() : null,
       topicIds: topicIds.isNotEmpty ? topicIds : null,
       userId: userId,
+      photoCreatedAt: photoCreatedAt,
+      latitude: latitude,
+      longitude: longitude,
     );
 
     if (createResult['success'] != true) {
@@ -438,6 +465,7 @@ class CreateConceptController extends ChangeNotifier {
     _term = '';
     _description = '';
     _selectedImage = null;
+    _cachedExifMetadata = null;
     // Keep selected topics and languages (languages always follow user profile)
     notifyListeners();
   }

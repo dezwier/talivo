@@ -315,6 +315,9 @@ class ConceptService {
     int? topicId, // Deprecated, use topicIds instead
     List<int>? topicIds,
     int? userId,
+    DateTime? photoCreatedAt,
+    double? latitude,
+    double? longitude,
   }) async {
     // Validate term is not empty
     final trimmedTerm = term.trim();
@@ -345,6 +348,16 @@ class ConceptService {
       // Only include user_id if provided
       if (userId != null) {
         body['user_id'] = userId;
+      }
+      
+      if (photoCreatedAt != null) {
+        body['photo_created_at'] = photoCreatedAt.toUtc().toIso8601String();
+      }
+      if (latitude != null) {
+        body['latitude'] = latitude;
+      }
+      if (longitude != null) {
+        body['longitude'] = longitude;
       }
       
       try {
