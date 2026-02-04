@@ -47,9 +47,6 @@ class CreateConceptController extends ChangeNotifier {
   // Callback for when lemma generation completes
   Function(int conceptId, Map<String, bool>? languageVisibility, List<String>? languagesToShow)? onLemmaGenerationComplete;
 
-  // Data
-  bool _hasSetDefaultLanguages = false;
-  
   CreateConceptController(
     this._authProvider,
     this._topicsProvider,
@@ -181,38 +178,43 @@ class CreateConceptController extends ChangeNotifier {
     await _languagesProvider.refresh();
   }
 
-  /// Set default languages based on user's native and learning languages
+  /// Always sync selected languages from logged-in user's native and learning languages.
+  /// Concepts are always created in these two languages (no UI selection).
   void _setDefaultLanguages() {
     final currentUser = _authProvider.currentUser;
     final languages = _languagesProvider.languages;
-    // Only set defaults once, and only if we have both user and languages loaded
-    if (_hasSetDefaultLanguages || currentUser == null || languages.isEmpty) {
+    if (currentUser == null || languages.isEmpty) {
       return;
     }
 
-    final defaultLanguages = <String>[];
+    final userLanguages = <String>[];
 
-    // Add native language if it exists in available languages
     if (currentUser.langNative.isNotEmpty) {
       final nativeLangExists = languages.any((lang) => lang.code == currentUser.langNative);
       if (nativeLangExists) {
-        defaultLanguages.add(currentUser.langNative);
+        userLanguages.add(currentUser.langNative);
       }
     }
 
-    // Add learning language if it exists in available languages
     if (currentUser.langLearning != null && currentUser.langLearning!.isNotEmpty) {
       final learningLangExists = languages.any((lang) => lang.code == currentUser.langLearning);
-      if (learningLangExists) {
-        defaultLanguages.add(currentUser.langLearning!);
+      if (learningLangExists && !userLanguages.contains(currentUser.langLearning)) {
+        userLanguages.add(currentUser.langLearning!);
       }
     }
 
-    if (defaultLanguages.isNotEmpty) {
-      _selectedLanguages = defaultLanguages;
-      _hasSetDefaultLanguages = true;
+    if (userLanguages.isNotEmpty && _listEquals(_selectedLanguages, userLanguages) != true) {
+      _selectedLanguages = userLanguages;
       notifyListeners();
     }
+  }
+
+  static bool _listEquals(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    for (int i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 
   /// Handle post-creation tasks in the background (image upload, lemma generation)
@@ -436,8 +438,7 @@ class CreateConceptController extends ChangeNotifier {
     _term = '';
     _description = '';
     _selectedImage = null;
-    _selectedLanguages = [];
-    // Keep the selected topics (don't reset them)
+    // Keep selected topics and languages (languages always follow user profile)
     notifyListeners();
   }
 

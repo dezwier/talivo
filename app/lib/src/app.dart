@@ -35,8 +35,8 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
     return [
       const GenerateFlashcardsScreen(),
       const DictionaryScreen(),
-      const TopicsScreen(),
       const LearnScreen(),
+      const TopicsScreen(),
       ProfileScreen(
         key: const ValueKey('profile_screen'),
         isDarkMode: _isDarkMode,
@@ -104,7 +104,7 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
         selector: (context, authProvider) => authProvider.isLoggedIn,
         builder: (context, isLoggedIn, _) {
           // Determine title based on current screen
-          final List<String> screenTitles = ['Create', 'Dictionary', 'Topic Islands', 'Learn', 'Profile'];
+          final List<String> screenTitles = ['Create', 'Dictionary', 'Learn', 'Topic Islands', 'Profile'];
           final currentTitle = screenTitles[_currentIndex];
           
           // Create bottom navigation bar
@@ -127,14 +127,14 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
                 label: 'Dictionary',
               ),
               NavigationDestination(
-                icon: Icon(Icons.folder_outlined),
-                selectedIcon: Icon(Icons.folder),
-                label: 'Topics',
-              ),
-              NavigationDestination(
                 icon: Icon(Icons.school_outlined),
                 selectedIcon: Icon(Icons.school),
                 label: 'Learn',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.folder_special_outlined),
+                selectedIcon: Icon(Icons.folder_special),
+                label: 'Topic Islands',
               ),
               NavigationDestination(
                 icon: Icon(Icons.person_outline),

@@ -364,7 +364,7 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
               children: [
                 // Own Topics (created + followed + shared as one list)
                 if (ownTopics.isNotEmpty) ...[
-                  _buildSectionTitle('Your Topics', Icons.folder_outlined),
+                  _buildSectionTitle('Your Topic Islands', Icons.folder_special_outlined),
                   _TopicSectionCard(
                     topics: ownTopics,
                     topicCardCounts: _topicCardCounts,
@@ -375,7 +375,7 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
                 ],
                 // Public Topics
                 if (allPublicTopics.isNotEmpty) ...[
-                  _buildSectionTitle('Public Topics', Icons.public_outlined),
+                  _buildSectionTitle('Public Topic Islands', Icons.public_outlined),
                   _TopicSectionCard(
                     topics: allPublicTopics,
                     topicCardCounts: _topicCardCounts,

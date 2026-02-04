@@ -11,7 +11,7 @@ class TopicSectionCard extends StatefulWidget {
   final ValueChanged<Topic> onTopicUpdated;
   final VoidCallback? onCreateTopic;
   /// When true (Your Topics): show visibility icon at end; show shared count for private.
-  /// When false (Public Topics): hide visibility icon in items.
+  /// When false (Public Topic Islands): hide visibility icon in items.
   final bool isOwnTopicsSection;
 
   const TopicSectionCard({

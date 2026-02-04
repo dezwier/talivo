@@ -150,7 +150,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
         children: [
           // Own Topics (created + shared with you + followed as one list)
           if (hasOwnTopics) ...[
-            _buildSectionTitle('Your Topics', Icons.folder_outlined),
+            _buildSectionTitle('Your Topic Islands', Icons.folder_special_outlined),
             TopicSectionCard(
               topics: ownTopics,
               topicCardCounts: _controller.topicCardCounts,
@@ -161,7 +161,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
               isOwnTopicsSection: true,
             ),
           ] else ...[
-            _buildSectionTitle('Your Topics', Icons.folder_outlined),
+            _buildSectionTitle('Your Topic Islands', Icons.folder_special_outlined),
             Padding(
               padding: const EdgeInsets.fromLTRB(0.0, 0.0, 0.0, 8.0),
               child: Text(
@@ -177,7 +177,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
             ),
           ],
           // Public Topics section
-          _buildSectionTitle('Public Topics', Icons.public_outlined),
+          _buildSectionTitle('Public Topic Islands', Icons.public_outlined),
           if (publicTopics.isNotEmpty)
             TopicSectionCard(
               topics: publicTopics,
