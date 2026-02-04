@@ -33,7 +33,8 @@ from app.services.lemma_service import (
     validate_language_codes,
     find_concept_by_term,
 )
-from app.services.lemma_generation_queue import get_lemma_queue
+from app.services import job_queue as jq
+from app.core.dependencies import get_redis
 
 logger = logging.getLogger(__name__)
 
@@ -179,7 +180,8 @@ async def get_lemmas_by_concept_id(
 @router.post("/generate")
 async def generate_lemmas_for_concept(
     http_request: Request,
-    session: Session = Depends(get_session)
+    session: Session = Depends(get_session),
+    redis=Depends(get_redis),
 ):
     """
     Generate lemmas for concepts in multiple languages.
@@ -202,7 +204,7 @@ async def generate_lemmas_for_concept(
     if 'concept_ids' in body:
         # Handle GenerateLemmasForConceptsRequest
         request = GenerateLemmasForConceptsRequest(**body)
-        return await _generate_lemmas_for_concepts_list(request, session)
+        return await _generate_lemmas_for_concepts_list(request, session, redis)
     
     # Handle CreateConceptRequest (now uses async queue)
     request = CreateConceptRequest(**body)
@@ -240,13 +242,11 @@ async def generate_lemmas_for_concept(
     description_for_llm = concept.description if concept.description and concept.description.strip() else request.core_meaning_en
     
     # Enqueue jobs for each language immediately (no LLM calls here)
-    queue = get_lemma_queue()
     job_ids = []
-    
     for lang_code in language_codes:
         try:
-            # Enqueue job - worker will handle generation
-            job_id = await queue.enqueue(
+            job_id = await jq.enqueue_lemma_job(
+                redis,
                 term=term_stripped,
                 target_language=lang_code,
                 description=description_for_llm,
@@ -278,7 +278,8 @@ async def generate_lemmas_for_concept(
 
 async def _generate_lemmas_for_concepts_list(
     request: GenerateLemmasForConceptsRequest,
-    session: Session
+    session: Session,
+    redis,
 ):
     """
     Internal function to generate lemmas for multiple concepts.
@@ -322,9 +323,7 @@ async def _generate_lemmas_for_concepts_list(
     
     # Enqueue jobs immediately without checking for existing lemmas
     # The worker will check for existing lemmas and skip if complete
-    queue = get_lemma_queue()
     job_ids = []
-    
     for concept in concepts:
         term = concept.term
         description = concept.description
@@ -332,12 +331,11 @@ async def _generate_lemmas_for_concepts_list(
         if not term or not term.strip():
             logger.warning(f"Concept {concept.id} has no term, skipping")
             continue
-        
-        # Enqueue job for each language immediately (no database checks here)
+
         for lang_code in language_codes:
             try:
-                # Enqueue job - worker will check for existing lemmas
-                job_id = await queue.enqueue(
+                job_id = await jq.enqueue_lemma_job(
+                    redis,
                     term=term.strip(),
                     target_language=lang_code,
                     description=description,
@@ -345,7 +343,6 @@ async def _generate_lemmas_for_concepts_list(
                 )
                 job_ids.append(job_id)
                 logger.info(f"Enqueued job {job_id} for concept {concept.id}, language {lang_code}")
-                    
             except Exception as e:
                 logger.error(f"Error enqueueing job for concept {concept.id}, language {lang_code}: {str(e)}")
                 continue
@@ -360,7 +357,10 @@ async def _generate_lemmas_for_concepts_list(
 
 
 @router.get("/status/{job_id}", response_model=JobStatusResponse)
-async def get_lemma_generation_status(job_id: str):
+async def get_lemma_generation_status(
+    job_id: str,
+    redis=Depends(get_redis),
+):
     """
     Get the status of a lemma generation job.
     
@@ -370,8 +370,7 @@ async def get_lemma_generation_status(job_id: str):
     Returns:
         Job status including result if completed
     """
-    queue = get_lemma_queue()
-    job_status = queue.get_job_status(job_id)
+    job_status = jq.get_job_status(redis, job_id)
     
     if not job_status:
         raise HTTPException(
@@ -393,7 +392,7 @@ async def get_lemma_generation_status(job_id: str):
             plural_form=result_data.get('plural_form'),
             verb_type=result_data.get('verb_type'),
             auxiliary_verb=result_data.get('auxiliary_verb'),
-            register=result_data.get('register'),
+            formality_register=result_data.get('register'),
             token_usage=result_data.get('token_usage'),
         )
     
@@ -410,9 +409,11 @@ async def get_lemma_generation_status(job_id: str):
     )
 
 
+@router.post("/status-batch", response_model=BatchJobStatusResponse)
 @router.post("/batch-status", response_model=BatchJobStatusResponse)
 async def get_batch_lemma_generation_status(
     request: BatchJobStatusRequest,
+    redis=Depends(get_redis),
 ):
     """
     Get the status of multiple lemma generation jobs.
@@ -423,16 +424,27 @@ async def get_batch_lemma_generation_status(
     Returns:
         List of job statuses
     """
-    queue = get_lemma_queue()
     from app.schemas.lemma import GenerateLemmaResponse
-    
+
+    job_statuses_data = jq.get_batch_status(redis, request.job_ids)
     job_statuses = []
-    for job_id in request.job_ids:
-        job_status = queue.get_job_status(job_id)
-        if job_status:
-            # Convert result dict to GenerateLemmaResponse if present
-            result = None
-            if job_status.get('result'):
+    for job_status in job_statuses_data:
+        if job_status.get("status") == "not_found":
+            job_statuses.append(JobStatusResponse(
+                job_id=job_status["job_id"],
+                status="not_found",
+                term="",
+                target_language="",
+                created_at="",
+                started_at=None,
+                completed_at=None,
+                result=None,
+                error=None,
+            ))
+            continue
+        # Convert result dict to GenerateLemmaResponse if present
+        result = None
+        if job_status.get('result'):
                 result_data = job_status['result']
                 result = GenerateLemmaResponse(
                     term=result_data.get('term'),
@@ -443,11 +455,10 @@ async def get_batch_lemma_generation_status(
                     plural_form=result_data.get('plural_form'),
                     verb_type=result_data.get('verb_type'),
                     auxiliary_verb=result_data.get('auxiliary_verb'),
-                    register=result_data.get('register'),
+                    formality_register=result_data.get('register'),
                     token_usage=result_data.get('token_usage'),
-                )
-            
-            job_statuses.append(JobStatusResponse(
+            )
+        job_statuses.append(JobStatusResponse(
                 job_id=job_status['job_id'],
                 status=job_status['status'],
                 term=job_status['term'],
@@ -455,10 +466,9 @@ async def get_batch_lemma_generation_status(
                 created_at=job_status['created_at'],
                 started_at=job_status.get('started_at'),
                 completed_at=job_status.get('completed_at'),
-                result=result,
-                error=job_status.get('error'),
-            ))
-    
+            result=result,
+            error=job_status.get('error'),
+        ))
     return BatchJobStatusResponse(jobs=job_statuses)
 
 

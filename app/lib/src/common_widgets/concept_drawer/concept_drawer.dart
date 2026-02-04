@@ -23,6 +23,8 @@ class ConceptDrawer extends StatefulWidget {
   final VoidCallback? onDelete;
   final VoidCallback? onItemUpdated; // Called when item is updated (for parent to refresh)
   final int? userId; // Optional user ID, will be loaded from SharedPreferences if not provided
+  /// When set, refetch lemmas after this many ms (e.g. after worker finished generating).
+  final int? refetchLemmasAfterMs;
 
   const ConceptDrawer({
     super.key,
@@ -33,6 +35,7 @@ class ConceptDrawer extends StatefulWidget {
     this.onDelete,
     this.onItemUpdated,
     this.userId,
+    this.refetchLemmasAfterMs,
   });
 
   @override
@@ -93,6 +96,35 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
   void initState() {
     super.initState();
     _loadUserId().then((_) => _loadConcept());
+    if (widget.refetchLemmasAfterMs != null && widget.refetchLemmasAfterMs! > 0) {
+      Future.delayed(Duration(milliseconds: widget.refetchLemmasAfterMs!), () {
+        if (mounted) _refetchLemmasOnly();
+      });
+    }
+  }
+
+  /// Refetch only lemmas (e.g. after worker has finished writing).
+  Future<void> _refetchLemmasOnly() async {
+    if (!mounted || _userId == null) return;
+    List<String> visibleLanguageCodes = [];
+    if (widget.languageVisibility != null) {
+      visibleLanguageCodes = widget.languageVisibility!.entries
+          .where((entry) => entry.value)
+          .map((entry) => entry.key)
+          .toList();
+    }
+    try {
+      final lemmasData = await DictionaryService.instance.getLemmasOnly(
+        widget.conceptId,
+        visibleLanguageCodes,
+        userId: _userId,
+      );
+      if (!mounted) return;
+      setState(() {
+        _lemmasData = lemmasData;
+      });
+      _tryBuildItem();
+    } catch (_) {}
   }
 
   Future<void> _loadUserId() async {
@@ -834,6 +866,7 @@ void showConceptDrawer(
   VoidCallback? onDelete,
   VoidCallback? onItemUpdated,
   int? userId,
+  int? refetchLemmasAfterMs,
 }) {
   showModalBottomSheet(
     context: context,
@@ -847,6 +880,7 @@ void showConceptDrawer(
       onDelete: onDelete,
       onItemUpdated: onItemUpdated,
       userId: userId,
+      refetchLemmasAfterMs: refetchLemmasAfterMs,
     ),
   );
 }

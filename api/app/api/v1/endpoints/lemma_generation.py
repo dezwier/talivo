@@ -1,12 +1,13 @@
 """
 Lemma generation endpoint - unified endpoint for generating translations.
 """
+import asyncio
 # pyright: reportAttributeAccessIssue=false
 # pyright: reportCallIssue=false
 # pyright: reportArgumentType=false
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session
-from app.core.database import get_session
+from app.core.database import get_session, engine
 from app.models.models import Concept
 from app.schemas.lemma import (
     GenerateLemmaRequest,
@@ -28,7 +29,8 @@ from app.services.lemma_service import (
     create_or_update_lemma_from_llm_data,
     validate_language_codes,
 )
-from app.services.lemma_generation_queue import get_lemma_queue
+from app.services import job_queue as jq
+from app.core.dependencies import get_redis
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +40,8 @@ router = APIRouter(prefix="/lemma", tags=["lemma-generation"])
 @router.post("/generate", response_model=GenerateLemmaJobResponse)
 async def generate_lemma(
     request: GenerateLemmaRequest,
-    session: Session = Depends(get_session)
+    session: Session = Depends(get_session),
+    redis=Depends(get_redis),
 ):
     """
     Generate a lemma (translation) for a term in a target language.
@@ -52,20 +55,15 @@ async def generate_lemma(
     Returns:
         Job ID and status information
     """
-    # Validate target language exists
     target_language_code = request.target_language.lower()
     validate_language_codes(session, [target_language_code])
-    
-    # Enqueue the job
-    queue = get_lemma_queue()
-    job_id = await queue.enqueue(
+    job_id = await jq.enqueue_lemma_job(
+        redis,
         term=request.term,
         target_language=target_language_code,
         description=request.description,
         concept_id=request.concept_id,
     )
-    
-    # Return job ID immediately
     return GenerateLemmaJobResponse(
         job_id=job_id,
         status="pending",
@@ -74,7 +72,10 @@ async def generate_lemma(
 
 
 @router.get("/status/{job_id}", response_model=JobStatusResponse)
-async def get_lemma_generation_status(job_id: str):
+async def get_lemma_generation_status(
+    job_id: str,
+    redis=Depends(get_redis),
+):
     """
     Get the status of a lemma generation job.
     
@@ -84,8 +85,7 @@ async def get_lemma_generation_status(job_id: str):
     Returns:
         Job status including result if completed
     """
-    queue = get_lemma_queue()
-    job_status = queue.get_job_status(job_id)
+    job_status = jq.get_job_status(redis, job_id)
     
     if not job_status:
         raise HTTPException(
@@ -106,7 +106,7 @@ async def get_lemma_generation_status(job_id: str):
             plural_form=result_data.get('plural_form'),
             verb_type=result_data.get('verb_type'),
             auxiliary_verb=result_data.get('auxiliary_verb'),
-            register=result_data.get('register'),
+            formality_register=result_data.get('register'),
             token_usage=result_data.get('token_usage'),
         )
     
@@ -123,101 +123,51 @@ async def get_lemma_generation_status(job_id: str):
     )
 
 
-@router.post("/generate-batch", response_model=GenerateLemmasBatchResponse)
-async def generate_lemmas_batch(
-    request: GenerateLemmasBatchRequest,
-    session: Session = Depends(get_session)
-):
-    """
-    Generate lemmas for a term in multiple languages.
-    This endpoint optimizes for batch generation by:
-    1. Generating the system instruction once (with term, description)
-    2. Looping through languages with just the language-specific user prompt
-    
-    This is more efficient than calling /generate multiple times because the system
-    instruction (which contains the term context) is only sent once.
-    
-    Args:
-        request: Request containing term, target_languages list, optional description, optional concept_id
-    
-    Returns:
-        List of generated lemmas, one per target language
-    """
-    # Validate all target languages exist
-    target_language_codes = [lang.lower() for lang in request.target_languages]
-    validate_language_codes(session, target_language_codes)
-    
-    # Generate system instruction once (reusable for all languages)
-    system_instruction = generate_lemma_system_instruction(
-        term=request.term,
-        description=request.description,
-    )
-    
-    logger.info(f"Calling Gemini API for batch lemma generation: term='{request.term}', languages={target_language_codes}, has_description={request.description is not None}")
-    
-    # Verify concept exists if concept_id is provided
-    concept = None
-    if request.concept_id is not None:
-        concept = session.get(Concept, request.concept_id)
-        if not concept:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Concept with id {request.concept_id} not found"
-            )
-    
-    # Generate lemma for each language
+def _run_batch_lemma_generation_sync(
+    term: str,
+    target_language_codes: list,
+    description: str | None,
+    concept_id: int | None,
+) -> GenerateLemmasBatchResponse:
+    """Sync batch lemma generation (run in thread pool so API event loop is not blocked)."""
+    system_instruction = generate_lemma_system_instruction(term=term, description=description)
     generated_lemmas = []
     total_prompt_tokens = 0
     total_output_tokens = 0
     total_cost_usd = 0.0
-    model_name = None  # Will be set from first successful API call
-    
+    model_name = None
     for target_language_code in target_language_codes:
         try:
-            # Generate user prompt for this specific language
             user_prompt = generate_lemma_user_prompt(target_language=target_language_code)
-            
-            # Call Gemini API with system instruction (reused) and language-specific user prompt
             llm_data, token_usage = call_gemini_api(
                 prompt=user_prompt,
                 system_instruction=system_instruction
             )
-            
-            # Accumulate token usage
             total_prompt_tokens += token_usage.get('prompt_tokens', 0)
             total_output_tokens += token_usage.get('output_tokens', 0)
             total_cost_usd += token_usage.get('cost_usd', 0.0)
-            
-            # Set model_name from first successful call
             if model_name is None:
                 model_name = token_usage.get('model_name', 'gemini-2.5-pro')
-            
-            # Validate LLM output
             try:
                 validate_llm_lemma_data(llm_data, target_language_code)
             except ValueError as e:
                 logger.error(f"Validation error for {target_language_code}: {str(e)}")
-                # Continue with other languages even if one fails
                 continue
-            
-            # If concept_id is provided, create/update the lemma in the database
-            if request.concept_id is not None:
-                try:
-                    create_or_update_lemma_from_llm_data(
-                        session=session,
-                        concept_id=request.concept_id,
-                        language_code=target_language_code,
-                        llm_data=llm_data,
-                        replace_existing=True
-                    )
-                except HTTPException:
-                    # Re-raise HTTP exceptions (like 404, 409)
-                    raise
-                except Exception as e:
-                    logger.error(f"Failed to save lemma for language {target_language_code}: {str(e)}")
-                    # Continue with other languages even if one fails
-            
-            # Build lemma response
+            if concept_id is not None:
+                with Session(engine) as session:
+                    try:
+                        create_or_update_lemma_from_llm_data(
+                            session=session,
+                            concept_id=concept_id,
+                            language_code=target_language_code,
+                            llm_data=llm_data,
+                            replace_existing=True
+                        )
+                    except HTTPException:
+                        raise
+                    except Exception as e:
+                        logger.error(f"Failed to save lemma for language {target_language_code}: {str(e)}")
+                        continue
             generated_lemmas.append(GenerateLemmaResponse(
                 term=llm_data.get('term'),
                 ipa=llm_data.get('ipa'),
@@ -227,17 +177,12 @@ async def generate_lemmas_batch(
                 plural_form=llm_data.get('plural_form'),
                 verb_type=llm_data.get('verb_type'),
                 auxiliary_verb=llm_data.get('auxiliary_verb'),
-                register=llm_data.get('register'),
+                formality_register=llm_data.get('register'),
                 token_usage=token_usage
             ))
-            
         except Exception as e:
             logger.error(f"Failed to generate lemma for language {target_language_code}: {str(e)}")
-            # Continue with other languages even if one fails
-            # Could optionally include error info in response
-    
-    logger.info(f"Batch lemma generation completed. Generated {len(generated_lemmas)}/{len(target_language_codes)} lemmas. Total tokens: {total_prompt_tokens + total_output_tokens}, Cost: ${total_cost_usd:.6f}")
-    
+    logger.info(f"Batch lemma generation completed. Generated {len(generated_lemmas)}/{len(target_language_codes)} lemmas. Cost: ${total_cost_usd:.6f}")
     return GenerateLemmasBatchResponse(
         lemmas=generated_lemmas,
         total_token_usage={
@@ -247,5 +192,33 @@ async def generate_lemmas_batch(
             'cost_usd': total_cost_usd,
             'model_name': model_name or 'gemini-2.5-pro'
         }
+    )
+
+
+@router.post("/generate-batch", response_model=GenerateLemmasBatchResponse)
+async def generate_lemmas_batch(
+    request: GenerateLemmasBatchRequest,
+    session: Session = Depends(get_session)
+):
+    """
+    Generate lemmas for a term in multiple languages.
+    Runs the blocking Gemini calls in a thread pool so the API stays responsive.
+    """
+    target_language_codes = [lang.lower() for lang in request.target_languages]
+    validate_language_codes(session, target_language_codes)
+    if request.concept_id is not None:
+        concept = session.get(Concept, request.concept_id)
+        if not concept:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Concept with id {request.concept_id} not found"
+            )
+    logger.info(f"Batch lemma generation (thread): term='{request.term}', languages={target_language_codes}")
+    return await asyncio.to_thread(
+        _run_batch_lemma_generation_sync,
+        request.term,
+        target_language_codes,
+        request.description,
+        request.concept_id,
     )
 

@@ -34,6 +34,84 @@ class JobStatus(str, Enum):
     FAILED = "failed"
 
 
+async def run_lemma_generation(
+    term: str,
+    target_language: str,
+    description: Optional[str] = None,
+    concept_id: Optional[int] = None,
+) -> tuple[Optional[Dict[str, Any]], Optional[str]]:
+    """
+    Run lemma generation (used by in-process queue and by ARQ worker).
+    Returns (result_dict, error_str); if error_str is not None, generation failed.
+    """
+    target_language_code = target_language.lower()
+    try:
+        with Session(engine) as session:
+            validate_language_codes(session, [target_language_code])
+            if concept_id is not None:
+                all_lemmas_for_concept_lang = session.exec(
+                    select(Lemma).where(
+                        Lemma.concept_id == concept_id,
+                        func.lower(Lemma.language_code) == target_language_code.lower()
+                    )
+                ).all()
+                existing_lemma = all_lemmas_for_concept_lang[0] if all_lemmas_for_concept_lang else None
+                if existing_lemma:
+                    def is_missing(field_value):
+                        return field_value is None or (isinstance(field_value, str) and not field_value.strip())
+                    if not (is_missing(existing_lemma.term) or is_missing(existing_lemma.ipa) or is_missing(existing_lemma.description)):
+                        return ({
+                            'term': existing_lemma.term,
+                            'ipa': existing_lemma.ipa,
+                            'description': existing_lemma.description,
+                            'gender': existing_lemma.gender,
+                            'article': existing_lemma.article,
+                            'plural_form': existing_lemma.plural_form,
+                            'verb_type': existing_lemma.verb_type,
+                            'auxiliary_verb': existing_lemma.auxiliary_verb,
+                            'register': existing_lemma.formality_register,
+                            'token_usage': {
+                                'prompt_tokens': 0, 'output_tokens': 0, 'total_tokens': 0,
+                                'cost_usd': 0.0, 'model_name': 'skipped'
+                            }
+                        }, None)
+        system_instruction = generate_lemma_system_instruction(term=term, description=description)
+        user_prompt = generate_lemma_user_prompt(target_language=target_language_code)
+        llm_data, token_usage = call_gemini_api(prompt=user_prompt, system_instruction=system_instruction)
+        validate_llm_lemma_data(llm_data, target_language_code)
+        if concept_id is not None:
+            with Session(engine) as session:
+                create_or_update_lemma_from_llm_data(
+                    session=session,
+                    concept_id=concept_id,
+                    language_code=target_language_code,
+                    llm_data=llm_data,
+                    replace_existing=True
+                )
+        result = {
+            'term': llm_data.get('term'),
+            'ipa': llm_data.get('ipa'),
+            'description': llm_data.get('description'),
+            'gender': llm_data.get('gender'),
+            'article': llm_data.get('article'),
+            'plural_form': llm_data.get('plural_form'),
+            'verb_type': llm_data.get('verb_type'),
+            'auxiliary_verb': llm_data.get('auxiliary_verb'),
+            'register': llm_data.get('register'),
+            'token_usage': {
+                'prompt_tokens': token_usage.get('prompt_tokens', 0),
+                'output_tokens': token_usage.get('output_tokens', 0),
+                'total_tokens': token_usage.get('total_tokens', 0),
+                'cost_usd': token_usage.get('cost_usd', 0.0),
+                'model_name': token_usage.get('model_name', 'unknown')
+            }
+        }
+        return (result, None)
+    except Exception as e:
+        logger.error(f"run_lemma_generation failed: {e}", exc_info=True)
+        return (None, str(e))
+
+
 class LemmaGenerationJob:
     """Represents a lemma generation job."""
     def __init__(
@@ -132,119 +210,23 @@ class LemmaGenerationQueue:
         """Process a single lemma generation job."""
         job.status = JobStatus.PROCESSING
         job.started_at = datetime.utcnow()
-        
         try:
-            # Get a database session
-            with Session(engine) as session:
-                # Validate target language exists
-                target_language_code = job.target_language.lower()
-                validate_language_codes(session, [target_language_code])
-                
-                # Check if lemma already exists and is complete (only if concept_id provided)
-                if job.concept_id is not None:
-                    all_lemmas_for_concept_lang = session.exec(
-                        select(Lemma).where(
-                            Lemma.concept_id == job.concept_id,
-                            func.lower(Lemma.language_code) == target_language_code.lower()
-                        )
-                    ).all()
-                    
-                    existing_lemma = all_lemmas_for_concept_lang[0] if all_lemmas_for_concept_lang else None
-                    
-                    if existing_lemma:
-                        # Helper function to check if a field is missing
-                        def is_missing(field_value):
-                            return field_value is None or (isinstance(field_value, str) and not field_value.strip())
-                        
-                        term_missing = is_missing(existing_lemma.term)
-                        ipa_missing = is_missing(existing_lemma.ipa)
-                        description_missing = is_missing(existing_lemma.description)
-                        
-                        has_missing_data = term_missing or ipa_missing or description_missing
-                        
-                        if not has_missing_data:
-                            # Lemma exists and is complete - skip generation
-                            logger.info(f"Job {job.job_id}: Lemma already exists and is complete for concept {job.concept_id}, language {target_language_code}. Skipping generation.")
-                            job.result = {
-                                'term': existing_lemma.term,
-                                'ipa': existing_lemma.ipa,
-                                'description': existing_lemma.description,
-                                'gender': existing_lemma.gender,
-                                'article': existing_lemma.article,
-                                'plural_form': existing_lemma.plural_form,
-                                'verb_type': existing_lemma.verb_type,
-                                'auxiliary_verb': existing_lemma.auxiliary_verb,
-                                'register': existing_lemma.formality_register,
-                                'token_usage': {
-                                    'prompt_tokens': 0,
-                                    'output_tokens': 0,
-                                    'total_tokens': 0,
-                                    'cost_usd': 0.0,
-                                    'model_name': 'skipped'
-                                }
-                            }
-                            job.status = JobStatus.COMPLETED
-                            job.completed_at = datetime.utcnow()
-                            logger.info(f"Job {job.job_id} completed (skipped - already exists)")
-                            return
-                
-            # Release database session before LLM call to free up connection pool
-            # Generate system instruction and user prompt (no DB needed)
-            system_instruction = generate_lemma_system_instruction(
+            result, error = await run_lemma_generation(
                 term=job.term,
+                target_language=job.target_language,
                 description=job.description,
+                concept_id=job.concept_id,
             )
-            
-            user_prompt = generate_lemma_user_prompt(target_language=target_language_code)
-            
-            logger.info(f"Calling Gemini API for job {job.job_id}: term='{job.term}', target_language={target_language_code}")
-            
-            # Call Gemini API (this can take 5-10 seconds - session is released)
-            llm_data, token_usage = call_gemini_api(
-                prompt=user_prompt,
-                system_instruction=system_instruction
-            )
-            
-            logger.info(f"Gemini API call completed for job {job.job_id}. Tokens: {token_usage['total_tokens']}, Cost: ${token_usage['cost_usd']:.6f}")
-            
-            # Validate LLM output (no DB needed)
-            validate_llm_lemma_data(llm_data, target_language_code)
-            
-            # Re-acquire database session only when needed for saving
-            if job.concept_id is not None:
-                with Session(engine) as session:
-                    create_or_update_lemma_from_llm_data(
-                        session=session,
-                        concept_id=job.concept_id,
-                        language_code=target_language_code,
-                        llm_data=llm_data,
-                        replace_existing=True
-                    )
-            
-            # Build result
-            job.result = {
-                'term': llm_data.get('term'),
-                'ipa': llm_data.get('ipa'),
-                'description': llm_data.get('description'),
-                'gender': llm_data.get('gender'),
-                'article': llm_data.get('article'),
-                'plural_form': llm_data.get('plural_form'),
-                'verb_type': llm_data.get('verb_type'),
-                'auxiliary_verb': llm_data.get('auxiliary_verb'),
-                'register': llm_data.get('register'),
-                'token_usage': {
-                    'prompt_tokens': token_usage.get('prompt_tokens', 0),
-                    'output_tokens': token_usage.get('output_tokens', 0),
-                    'total_tokens': token_usage.get('total_tokens', 0),
-                    'cost_usd': token_usage.get('cost_usd', 0.0),
-                    'model_name': token_usage.get('model_name', 'unknown')
-                }
-            }
-            
-            job.status = JobStatus.COMPLETED
-            job.completed_at = datetime.utcnow()
-            logger.info(f"Job {job.job_id} completed successfully")
-                
+            if error:
+                job.status = JobStatus.FAILED
+                job.error = error
+                job.completed_at = datetime.utcnow()
+                logger.error(f"Job {job.job_id} failed: {error}", exc_info=True)
+            else:
+                job.result = result
+                job.status = JobStatus.COMPLETED
+                job.completed_at = datetime.utcnow()
+                logger.info(f"Job {job.job_id} completed successfully")
         except Exception as e:
             job.status = JobStatus.FAILED
             job.error = str(e)

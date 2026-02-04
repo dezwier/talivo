@@ -61,16 +61,19 @@ String removeClozeDiacritics(String text) {
   return result;
 }
 
-/// Normalize text by removing punctuation (like .!?,), converting to lowercase,
-/// removing diacritics (accented characters to base letters), and trimming.
-/// Keeps hyphens and apostrophes as normal characters.
+/// Normalize text for evaluation: lowercase, remove diacritics, then keep only
+/// letters, numbers, apostrophe ('), hyphen (-), and spaces. All other punctuation
+/// (comma, dot, ! ? : ; " etc.) is stripped. Multiple spaces are collapsed to one.
+/// Used only for comparison; display can show the original with punctuation.
 String normalizeClozeText(String text) {
-  return removeClozeDiacritics(
-    text
-        .toLowerCase()
-        .replaceAll(RegExp(r'[\.!?,]'), '') // Remove punctuation (.!?,)
-        .trim(),
-  );
+  final lower = text.toLowerCase().trim();
+  final noDiacritics = removeClozeDiacritics(lower);
+  // Keep only letters, digits, apostrophe, hyphen, space
+  final onlyLettersNumbersApostropheHyphenSpace =
+      noDiacritics.replaceAll(RegExp(r"[^a-z0-9'\- ]"), '');
+  return onlyLettersNumbersApostropheHyphenSpace
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
 }
 
 /// Returns true if input matches expected using normalized comparison

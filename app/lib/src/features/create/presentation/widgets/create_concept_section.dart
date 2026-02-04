@@ -62,8 +62,14 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     _termController.addListener(() {
       _controller.setTerm(_termController.text);
     });
+
+    _controller.addListener(_onControllerChanged);
   }
-  
+
+  void _onControllerChanged() {
+    if (mounted) setState(() {});
+  }
+
   void _onAuthChanged() {
     // Reload topics when auth state changes
     _controller.loadTopics();
@@ -71,6 +77,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
 
   @override
   void dispose() {
+    _controller.removeListener(_onControllerChanged);
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     authProvider.removeListener(_onAuthChanged);
     _termController.dispose();
@@ -81,7 +88,18 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
 
   Future<void> _handleCreateConcept() async {
     if (_formKey.currentState!.validate()) {
-      // Set up callback to open drawer when lemma generation completes
+      // Show processing banner right away so user knows the request is in progress
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Creating card. Refresh dictionary to see it.'),
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.only(top: 48, right: 16, left: 16, bottom: 16),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+      // Set up callback to open drawer and show notification when lemma generation completes
       _controller.onLemmaGenerationComplete = (int conceptId, Map<String, bool>? languageVisibility, List<String>? languagesToShow) {
         if (mounted) {
           showConceptDrawer(

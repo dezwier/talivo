@@ -60,6 +60,9 @@ class Settings(BaseSettings):
     # Assets storage path (for Railway volumes, set ASSETS_PATH env var)
     assets_path: str = ""
     
+    # Redis URL for job queue (set REDIS_URL on Railway; leave empty for local in-process queue)
+    redis_url: str = ""
+    
     # JWT Authentication
     secret_key: str = ""
     algorithm: str = "HS256"
@@ -85,6 +88,8 @@ class Settings(BaseSettings):
             kwargs["google_custom_search_engine_id"] = os.getenv("GOOGLE_CUSTOM_SEARCH_ENGINE_ID", "")
         if not kwargs.get("assets_path"):
             kwargs["assets_path"] = os.getenv("ASSETS_PATH", "")
+        if not kwargs.get("redis_url"):
+            kwargs["redis_url"] = os.getenv("REDIS_URL", "")
         if not kwargs.get("secret_key"):
             kwargs["secret_key"] = os.getenv("SECRET_KEY", os.urandom(32).hex())
         # Parse CORS origins from environment variable if provided

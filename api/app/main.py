@@ -122,9 +122,19 @@ app.add_middleware(RateLimitMiddleware, default_limit=300, default_window=60)
 async def startup_event():
     """Initialize database on startup."""
     init_db()
-    # Start the lemma generation queue
-    from app.services.lemma_generation_queue import get_lemma_queue
-    get_lemma_queue()  # This will start the workers
+    # When REDIS_URL is set, use Redis/ARQ (worker runs in separate process). Otherwise use in-process lemma queue.
+    if settings.redis_url:
+        from arq.connections import create_pool, RedisSettings
+        redis_settings = RedisSettings.from_dsn(settings.redis_url)
+        app.state.arq_redis = await create_pool(redis_settings)
+        logger.info("Connected to Redis for job queue (worker runs separately)")
+        print("[Archipelago] Queue: Redis (worker runs separately)", flush=True)
+    else:
+        app.state.arq_redis = None
+        from app.services.lemma_generation_queue import get_lemma_queue
+        get_lemma_queue()  # In-process workers for local dev
+        logger.info("Using in-process lemma queue (no REDIS_URL)")
+        print("[Archipelago] Queue: in-process (no REDIS_URL)", flush=True)
 
 
 @app.get("/")
@@ -141,14 +151,20 @@ async def root():
 
 @app.get("/health")
 async def health():
-    return {"status": "healthy"}
+    """Health check. queue_mode is 'redis' when REDIS_URL is set, else 'in_process'."""
+    queue_mode = "redis" if getattr(app.state, "arq_redis", None) is not None else "in_process"
+    return {"status": "healthy", "queue_mode": queue_mode}
 
 
 @app.on_event("shutdown")
 async def shutdown_event():
     """Cleanup on shutdown."""
-    from app.services.lemma_generation_queue import stop_lemma_queue
-    stop_lemma_queue()
+    if getattr(app.state, "arq_redis", None) is not None:
+        await app.state.arq_redis.close()
+        logger.info("Closed Redis pool")
+    else:
+        from app.services.lemma_generation_queue import stop_lemma_queue
+        stop_lemma_queue()
 
 
 # Include API router
