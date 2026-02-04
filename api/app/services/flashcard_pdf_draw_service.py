@@ -96,7 +96,7 @@ def draw_card_side(
     # For A6 prints with title, make description bigger
     base_desc_font_size = 9 if (is_a6 and include_title) else 8
     base_icon_size = 16
-    base_image_margin_top = 10 * mm
+    base_image_margin_top = 12 * mm
     base_image_margin_bottom = 16 * mm
     base_flag_spacing = 8
     base_line_spacing = 2
@@ -278,7 +278,20 @@ def draw_card_side(
                 img_y = y - new_height
                 # mask='auto' ensures the PNG alpha (rounded corners) is respected by reportlab
                 c.drawImage(ImageReader(img_buffer), img_x, img_y, width=new_width, height=new_height, mask='auto')
-                y = img_y - image_margin_bottom  # More spacing below image
+
+                # Subtle caption below image: date (photo_created_at) when present
+                if concept.photo_created_at:
+                    caption_text = concept.photo_created_at.strftime("%Y-%m-%d")
+                    caption_gap = 4 * scale_factor  # Whitespace between image and date
+                    c.setFont(desc_font, desc_font_size)
+                    c.setFillColor(HexColor("#999999"))
+                    caption_width = c.stringWidth(caption_text, desc_font, desc_font_size)
+                    caption_x = offset_x + (width - caption_width) / 2
+                    caption_y = img_y - caption_gap - desc_font_size
+                    c.drawString(caption_x, caption_y, caption_text)
+                    y = caption_y - image_margin_bottom
+                else:
+                    y = img_y - image_margin_bottom  # More spacing below image
             except Exception as e:
                 logger.warning("Failed to draw image for concept %d: %s", concept.id, str(e))
                 # Reserve space even if image fails (use estimated height)

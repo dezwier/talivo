@@ -219,8 +219,11 @@ class _TopicListItemState extends State<TopicListItem> {
                     ],
                   ),
                 ),
-                _buildCreatorAvatar(context),
-                const SizedBox(width: 8),
+                // In "Your Topic Islands": only show avatar when topic is from another user
+                if (!isOwnTopic) ...[
+                  _buildCreatorAvatar(context),
+                  const SizedBox(width: 8),
+                ],
                 // Follower count: subscribed for public, shared for private (own section only for private)
                 if (_currentTopic.visibility == 'public') ...[
                   const SizedBox(width: 3),

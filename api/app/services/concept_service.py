@@ -13,6 +13,7 @@ from app.models.models import Concept, Lemma, UserLemma, Topic
 NOT_GIVEN: Any = object()
 from app.models.concept_topic import ConceptTopic
 from app.services.image_service import delete_concept_image_file
+from app.services.filter_service import apply_user_id_filter
 from app.schemas.concept import ConceptResponse
 
 logger = logging.getLogger(__name__)
@@ -342,33 +343,18 @@ def get_total_concept_count(
     user_id: Optional[int] = None
 ) -> int:
     """
-    Get the total count of concepts visible to the user.
-    - If user_id is provided: counts public concepts (user_id IS NULL) AND user's concepts
-    - If user_id is None: counts only public concepts (user_id IS NULL)
-    
-    Args:
-        session: Database session
-        user_id: Optional user ID
-    
-    Returns:
-        Total count of concepts visible to the user
+    Get the total count of concepts the user has access to (same as dictionary).
+    - If user_id is provided: concepts where user is owner (Concept.user_id == user_id),
+      or concepts from public topics where user has subscribed, or from private topics
+      where user has shared (via UserTopic).
+    - If user_id is None (logged out): 0 (no concepts visible).
     """
-    from sqlalchemy import func, or_
-    query = select(func.count(Concept.id))
-    
-    if user_id is not None:
-        # Count public concepts (user_id IS NULL) OR concepts belonging to this user
-        query = query.where(
-            or_(
-                Concept.user_id.is_(None),
-                Concept.user_id == user_id
-            )
-        )
-    else:
-        # When logged out, count only public concepts (user_id IS NULL)
-        query = query.where(Concept.user_id.is_(None))
-    
-    return session.exec(query).one()
+    from sqlalchemy import func
+
+    base_query = select(Concept)
+    filtered_query = apply_user_id_filter(base_query, user_id)
+    count_query = select(func.count()).select_from(filtered_query.subquery())
+    return session.exec(count_query).one()
 
 
 def get_concept_count_with_lemmas_for_languages(

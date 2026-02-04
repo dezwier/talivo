@@ -355,6 +355,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     dailyGoal: currentUser.dailyGoal,
                                     maxMonthsPerRow: 6,
                                     horizontalMargin: 0,
+                                    showDailyGoalSelector: false,
                                   ),
                                 ),
                               ),
@@ -404,6 +405,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             maxBins: 20, // Effective max for filter UI (Fibonacci has no cap)
                             userCreatedAt: currentUser.createdAt,
                             dailyGoal: currentUser.dailyGoal,
+                            showDailyGoalSelector: false,
                           ),
                         ),
                       ],

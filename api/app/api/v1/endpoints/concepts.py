@@ -259,15 +259,9 @@ async def get_total_concept_count(
     session: Session = Depends(get_session)
 ):
     """
-    Get the total count of concepts visible to the user.
-    - If user is authenticated: counts public concepts (user_id IS NULL) AND user's concepts
-    - If user is not authenticated: counts only public concepts (user_id IS NULL)
-    
-    Args:
-        current_user: Optional authenticated user
-    
-    Returns:
-        Total count of concepts visible to the user
+    Get the total count of concepts the user has access to (same as dictionary).
+    Counts concepts where user is owner, or from topics where user is shared/subscribed.
+    When not authenticated, returns 0.
     """
     user_id = current_user.id if current_user else None
     count = get_total_concept_count_service(session, user_id=user_id)
