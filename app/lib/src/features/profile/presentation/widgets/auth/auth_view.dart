@@ -200,6 +200,11 @@ class AuthView extends StatelessWidget {
                         'heleen',
                         'paswoord123',
                       ),
+                      _buildQuickLoginButton(
+                        context,
+                        'hirote',
+                        'qwerty',
+                      ),
                     ],
                   ),
                 ],

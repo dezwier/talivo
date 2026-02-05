@@ -20,6 +20,8 @@ class TopicIslandCard extends StatefulWidget {
   final bool isReadOnly;
   /// When true (e.g. user drawer in community), hide avatar and public/private icon.
   final bool hideAvatarAndVisibilityIcon;
+  /// Called when a topic is updated (e.g. follow/unfollow) so parent can refresh.
+  final ValueChanged<Topic>? onTopicUpdated;
 
   const TopicIslandCard({
     super.key,
@@ -31,6 +33,7 @@ class TopicIslandCard extends StatefulWidget {
     this.showOnlyPublicTopics = false,
     this.isReadOnly = false,
     this.hideAvatarAndVisibilityIcon = false,
+    this.onTopicUpdated,
   });
 
   @override
@@ -328,11 +331,11 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
   }
 
   void _openTopicDrawer(BuildContext context, Topic topic) {
-    // Show topic drawer from bottom
     showTopicDrawer(
       context: context,
       topic: topic,
       currentUser: widget.currentUser,
+      onTopicUpdated: widget.onTopicUpdated,
     );
   }
 
@@ -490,16 +493,6 @@ class _TopicListItem extends StatelessWidget {
     this.hideAvatarAndVisibilityIcon = false,
   });
 
-  String _toTitleCase(String text) {
-    if (text.isEmpty) return text;
-    return text
-        .split(' ')
-        .map((word) => word.isEmpty
-            ? word
-            : word[0].toUpperCase() + word.substring(1).toLowerCase())
-        .join(' ');
-  }
-
   String? _getCreatorImageUrl(String? imageUrl) {
     if (imageUrl == null || imageUrl.isEmpty) return null;
     if (imageUrl.startsWith('file://')) return null;
@@ -558,7 +551,7 @@ class _TopicListItem extends StatelessWidget {
                     children: [
                       Flexible(
                         child: Text(
-                          _toTitleCase(topic.name),
+                          topic.name,
                           style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                 fontWeight: FontWeight.bold,
                               ),

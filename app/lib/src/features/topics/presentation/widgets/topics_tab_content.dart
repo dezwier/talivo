@@ -5,7 +5,6 @@ import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer.dart';
 import 'package:archipelago/src/features/topics/presentation/controllers/topics_controller.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_section_card.dart';
-import 'package:archipelago/src/features/topics/presentation/widgets/topic_share_drawer.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/empty_section_placeholder.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/create_topic_dialog.dart';
 
@@ -62,26 +61,6 @@ class _TopicsTabContentState extends State<TopicsTabContent>
     }
 
     showTopicDrawer(
-      context: context,
-      topic: topic,
-      currentUser: currentUser,
-    );
-  }
-
-  void _openShareDrawer(BuildContext context, topic) {
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final currentUser = authProvider.currentUser;
-
-    if (currentUser == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please log in to manage sharing'),
-        ),
-      );
-      return;
-    }
-
-    showTopicShareDrawer(
       context: context,
       topic: topic,
       currentUser: currentUser,
@@ -198,7 +177,6 @@ class _TopicsTabContentState extends State<TopicsTabContent>
               onTopicTap: (topic) => _openTopicDrawer(context, topic),
               onTopicUpdated: _controller.updateTopicInState,
               isOwnTopicsSection: true,
-              onShareCountTap: (topic) => _openShareDrawer(context, topic),
             ),
           ] else ...[
             _buildSectionTitle(

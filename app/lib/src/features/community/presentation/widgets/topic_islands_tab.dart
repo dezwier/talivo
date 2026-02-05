@@ -200,7 +200,7 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
   void _openTopicDrawer(BuildContext context, Topic topic) {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final currentUser = authProvider.currentUser;
-    
+
     if (currentUser == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -214,7 +214,19 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
       context: context,
       topic: topic,
       currentUser: currentUser,
+      onTopicUpdated: _onTopicUpdated,
     );
+  }
+
+  void _onTopicUpdated(Topic updatedTopic) async {
+    setState(() {
+      final index = _topics.indexWhere((t) => t.id == updatedTopic.id);
+      if (index != -1) {
+        _topics[index] = updatedTopic;
+      }
+    });
+    final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
+    await topicsProvider.refresh();
   }
 
   /// Categorize topics: own (created + followed + shared, merged) and public.
@@ -324,17 +336,6 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
       );
     }
 
-    void onTopicUpdated(Topic updatedTopic) async {
-      setState(() {
-        final index = _topics.indexWhere((t) => t.id == updatedTopic.id);
-        if (index != -1) {
-          _topics[index] = updatedTopic;
-        }
-      });
-      final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
-      await topicsProvider.refresh();
-    }
-
     return RefreshIndicator(
       onRefresh: _loadTopics,
       child: !hasAnyTopics
@@ -354,7 +355,7 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
                     topics: ownTopics,
                     topicCardCounts: _topicCardCounts,
                     onTopicTap: (topic) => _openTopicDrawer(context, topic),
-                    onTopicUpdated: onTopicUpdated,
+                    onTopicUpdated: _onTopicUpdated,
                   ),
                 ],
                 // Public Topics
@@ -364,7 +365,7 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
                     topics: allPublicTopics,
                     topicCardCounts: _topicCardCounts,
                     onTopicTap: (topic) => _openTopicDrawer(context, topic),
-                    onTopicUpdated: onTopicUpdated,
+                    onTopicUpdated: _onTopicUpdated,
                   ),
                 ],
               ],
@@ -620,7 +621,6 @@ class _TopicListItem extends StatefulWidget {
 
 class _TopicListItemState extends State<_TopicListItem> {
   late Topic _currentTopic;
-  bool _isSubscribing = false;
 
   @override
   void initState() {
@@ -631,88 +631,11 @@ class _TopicListItemState extends State<_TopicListItem> {
   @override
   void didUpdateWidget(_TopicListItem oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.topic.id != widget.topic.id || 
+    if (oldWidget.topic.id != widget.topic.id ||
         oldWidget.topic.userSubscribed != widget.topic.userSubscribed ||
         oldWidget.topic.subscribedCount != widget.topic.subscribedCount) {
       _currentTopic = widget.topic;
     }
-  }
-
-  Future<void> _handleSubscribe() async {
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    if (authProvider.currentUser == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please log in to follow topics'),
-        ),
-      );
-      return;
-    }
-
-    // Prevent users from following their own topics
-    if (_currentTopic.createdByUserId == authProvider.currentUser!.id) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('You cannot follow your own topics'),
-        ),
-      );
-      return;
-    }
-
-    // Prevent users from following private topics
-    if (_currentTopic.visibility == 'private') {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('You cannot follow private topics'),
-        ),
-      );
-      return;
-    }
-
-    setState(() {
-      _isSubscribing = true;
-    });
-
-    try {
-      final result = await TopicService.subscribeTopic(_currentTopic.id);
-      if (result['success'] == true && mounted) {
-        final updatedTopic = result['topic'] as Topic;
-        setState(() {
-          _currentTopic = updatedTopic;
-        });
-        widget.onTopicUpdated(updatedTopic);
-      } else if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(result['error'] as String? ?? 'Failed to follow topic'),
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: ${e.toString()}'),
-          ),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isSubscribing = false;
-        });
-      }
-    }
-  }
-
-  String _toTitleCase(String text) {
-    if (text.isEmpty) return text;
-    return text
-        .split(' ')
-        .map((word) => word.isEmpty
-            ? word
-            : word[0].toUpperCase() + word.substring(1).toLowerCase())
-        .join(' ');
   }
 
   /// Resolve image URL for NetworkImage: full http(s) or baseUrl + path. Returns null for file:// or invalid.
@@ -754,7 +677,6 @@ class _TopicListItemState extends State<_TopicListItem> {
   @override
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final isLoggedIn = authProvider.currentUser != null;
     final currentUser = authProvider.currentUser;
     final isOwnTopic = currentUser != null && _currentTopic.createdByUserId == currentUser.id;
 
@@ -779,7 +701,7 @@ class _TopicListItemState extends State<_TopicListItem> {
                 // Title
                 Expanded(
                   child: Text(
-                    _toTitleCase(_currentTopic.name),
+                    _currentTopic.name,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
@@ -815,49 +737,34 @@ class _TopicListItemState extends State<_TopicListItem> {
                       ),
                     ],
                   ),
-                // Followers count with status (only shown for public topics, clickable if logged in and not own topic)
+                // Followers count: display-only (follow/unfollow in topic drawer)
                 if (_currentTopic.visibility == 'public') ...[
                   const SizedBox(width: 8),
-                  InkWell(
-                    onTap: isLoggedIn && !_isSubscribing && !isOwnTopic ? _handleSubscribe : null,
-                    borderRadius: BorderRadius.circular(4),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            _currentTopic.userSubscribed == true
-                                ? Icons.people
-                                : Icons.people_outline,
-                            size: 14,
-                            color: isOwnTopic
-                                ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3)
-                                : _currentTopic.userSubscribed == true
-                                    ? Theme.of(context).colorScheme.primary
-                                    : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            _currentTopic.subscribedCount.toString(),
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  fontSize: 12,
-                                  color: isOwnTopic
-                                      ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5)
-                                      : null,
-                                ),
-                          ),
-                          if (_isSubscribing) ...[
-                            const SizedBox(width: 4),
-                            const SizedBox(
-                              width: 10,
-                              height: 10,
-                              child: CircularProgressIndicator(strokeWidth: 1.5),
-                            ),
-                          ],
-                        ],
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        _currentTopic.userSubscribed == true
+                            ? Icons.people
+                            : Icons.people_outline,
+                        size: 14,
+                        color: isOwnTopic
+                            ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3)
+                            : _currentTopic.userSubscribed == true
+                                ? Theme.of(context).colorScheme.primary
+                                : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                       ),
-                    ),
+                      const SizedBox(width: 4),
+                      Text(
+                        _currentTopic.subscribedCount.toString(),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              fontSize: 12,
+                              color: isOwnTopic
+                                  ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5)
+                                  : null,
+                            ),
+                      ),
+                    ],
                   ),
                 ],
               ],

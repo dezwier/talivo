@@ -214,22 +214,23 @@ async def create_topic(
     """Create a new topic or return existing one if it already exists for this user."""
     from app.models.enums import TopicVisibility
     
-    topic_name_lower = request.name.lower().strip()
-    
-    # Check if topic already exists for this user
+    topic_name_stripped = request.name.strip()
+    topic_name_lower = topic_name_stripped.lower()
+
+    # Check if topic already exists for this user (case-insensitive)
     existing_topic = session.exec(
         select(Topic).where(
             Topic.name.ilike(topic_name_lower),  # type: ignore[attr-defined]
             Topic.created_by_user_id == current_user.id
         )
     ).first()
-    
+
     if existing_topic:
         return build_topic_response(existing_topic, session, current_user)
-    
-    # Create new topic
+
+    # Create new topic (preserve user's casing)
     topic = Topic(
-        name=topic_name_lower,
+        name=topic_name_stripped,
         description=request.description,
         icon=request.icon,
         created_by_user_id=current_user.id,
@@ -275,19 +276,35 @@ async def update_topic(
             detail="Cannot update another user's topic"
         )
     
-    # Update fields if provided
-    if request.name is not None:
-        topic.name = request.name.lower().strip()
+    # Update fields if provided (preserve user's exact casing for name)
+    name_stripped = request.name.strip() if request.name is not None else None
+    if name_stripped is not None:
+        topic.name = name_stripped
     if request.description is not None:
         topic.description = request.description if request.description.strip() else None
     if request.icon is not None:
         topic.icon = request.icon.strip() if request.icon.strip() else None
     if request.visibility is not None:
-        topic.visibility = request.visibility
+        from app.models.enums import TopicVisibility
+        new_visibility = request.visibility
+        topic.visibility = new_visibility
+        # When switching to public: clear all shared (set shared=False).
+        # When switching to private: clear all followers (set subscribed=False).
+        user_topics = session.exec(
+            select(UserTopic).where(UserTopic.topic_id == topic.id)
+        ).all()
+        for ut in user_topics:
+            if new_visibility == TopicVisibility.PUBLIC and ut.shared:
+                ut.shared = False
+            if new_visibility == TopicVisibility.PRIVATE and ut.subscribed:
+                ut.subscribed = False
     
     session.add(topic)
     session.commit()
     session.refresh(topic)
+    # Ensure response uses the exact name we accepted (in case of DB/trigger normalization)
+    if name_stripped is not None:
+        topic.name = name_stripped
     
     return build_topic_response(topic, session, current_user)
 
