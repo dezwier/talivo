@@ -419,6 +419,14 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       if (result['success'] == true) {
         // Refresh the dictionary to get updated data
         await _controller.refresh();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Lemma regenerated for $languageCode'),
+              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+            ),
+          );
+        }
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

@@ -370,7 +370,7 @@ async def get_lemma_generation_status(
     Returns:
         Job status including result if completed
     """
-    job_status = jq.get_job_status(redis, job_id)
+    job_status = await jq.get_job_status(redis, job_id)
     
     if not job_status:
         raise HTTPException(
@@ -426,7 +426,7 @@ async def get_batch_lemma_generation_status(
     """
     from app.schemas.lemma import GenerateLemmaResponse
 
-    job_statuses_data = jq.get_batch_status(redis, request.job_ids)
+    job_statuses_data = await jq.get_batch_status(redis, request.job_ids)
     job_statuses = []
     for job_status in job_statuses_data:
         if job_status.get("status") == "not_found":

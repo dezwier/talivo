@@ -63,7 +63,7 @@ async def enqueue_lemma_job(
             created_at=now,
         )
         key = f"{JOB_STATUS_PREFIX}{job_id}"
-        redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
+        await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
         await redis.enqueue_job(
             "lemma_task",
             job_id,
@@ -111,7 +111,7 @@ async def enqueue_image_job(
         "error": None,
     }
     key = f"{JOB_STATUS_PREFIX}{job_id}"
-    redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
+    await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
     await redis.enqueue_job(
         "image_task",
         job_id,
@@ -125,11 +125,11 @@ async def enqueue_image_job(
     return job_id
 
 
-def get_job_status(redis: Any, job_id: str) -> Optional[Dict[str, Any]]:
+async def get_job_status(redis: Any, job_id: str) -> Optional[Dict[str, Any]]:
     """Get job status. Reads from Redis if redis is set, else from in-process lemma queue."""
     if redis is not None:
         key = f"{JOB_STATUS_PREFIX}{job_id}"
-        raw = redis.get(key)
+        raw = await redis.get(key)
         if raw is None:
             return None
         if isinstance(raw, bytes):
@@ -140,12 +140,12 @@ def get_job_status(redis: Any, job_id: str) -> Optional[Dict[str, Any]]:
     return queue.get_job_status(job_id)
 
 
-def get_batch_status(redis: Any, job_ids: List[str]) -> List[Dict[str, Any]]:
+async def get_batch_status(redis: Any, job_ids: List[str]) -> List[Dict[str, Any]]:
     """Get status for multiple jobs. Same order as job_ids; missing jobs have status null in dict."""
     if redis is not None:
         out = []
         for jid in job_ids:
-            st = get_job_status(redis, jid)
+            st = await get_job_status(redis, jid)
             if st is not None:
                 out.append(st)
             else:
