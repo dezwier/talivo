@@ -91,7 +91,9 @@ async def get_public_user_summary_stats(
         .where(
             lemma_alias.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
             lemma_alias.term.isnot(None),
-            lemma_alias.term != ""
+            lemma_alias.term != "",
+            user_lemma_alias.leitner_bin >= 1,
+            user_lemma_alias.leitner_bin < 10,
         )
     )
     
@@ -375,7 +377,9 @@ async def get_language_summary_stats(
         .where(
             lemma_alias.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
             lemma_alias.term.isnot(None),
-            lemma_alias.term != ""
+            lemma_alias.term != "",
+            user_lemma_alias.leitner_bin >= 1,
+            user_lemma_alias.leitner_bin < 10,
         )
     )
     

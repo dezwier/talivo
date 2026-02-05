@@ -288,9 +288,8 @@ class _LearnScreenState extends State<LearnScreen> {
     }
 
     try {
-      // Convert LearnController filters to StatisticsService format
-      // Request distribution without bin/learning-status filter so we get full counts
-      // (including bin 0 = new cards). Lesson generation still uses the user's selected bins.
+      // Convert LearnController filters to StatisticsService format.
+      // Pass bin and learning-status filters so chart and counts reflect current filter.
       final result = await StatisticsService.getLeitnerDistribution(
         userId: userId,
         languageCode: learningLanguage,
@@ -299,8 +298,8 @@ class _LearnScreenState extends State<LearnScreen> {
         hasImages: _controller.getEffectiveHasImages(),
         hasAudio: _controller.getEffectiveHasAudio(),
         isComplete: _controller.getEffectiveIsComplete(),
-        leitnerBins: null,
-        learningStatus: null,
+        leitnerBins: _controller.getEffectiveLeitnerBinsForUser(),
+        learningStatus: _controller.getEffectiveLearningStatus(),
       );
 
       if (mounted) {
@@ -412,15 +411,19 @@ class _LearnScreenState extends State<LearnScreen> {
       ..sort();
   }
 
-  /// Effective max bins for filter UI (from distribution or default 20)
+  /// Effective max bins for filter UI (from distribution or default 20).
+  /// Uses at least defaultMaxBinsForFilter so the filter always shows the full bin range
+  /// even when the distribution is filtered by bins/status.
   int _getEffectiveMaxBinsForFilter() {
+    const defaultMax = 20; // Keep in sync with LearnFilterController.defaultMaxBinsForFilter
     if (_leitnerDistribution == null || _leitnerDistribution!.distribution.isEmpty) {
-      return 20;
+      return defaultMax;
     }
     final maxFromData = _leitnerDistribution!.distribution
         .map((d) => d.bin)
         .reduce((a, b) => a > b ? a : b);
-    return maxFromData < 10 ? 10 : (maxFromData > 50 ? 50 : maxFromData);
+    final fromData = maxFromData < 10 ? 10 : (maxFromData > 50 ? 50 : maxFromData);
+    return fromData > defaultMax ? fromData : defaultMax;
   }
 
   void _showFilterSheet() {

@@ -118,7 +118,7 @@ class _FilterSheetState extends State<FilterSheet> {
     
     // Initialize learning status - default to all if empty
     if (widget.filterState.selectedLearningStatus.isEmpty) {
-      _pendingLearningStatus = {'new', 'due', 'learned'};
+      _pendingLearningStatus = {'new', 'due', 'practiced', 'graduated'};
     } else {
       _pendingLearningStatus = Set<String>.from(widget.filterState.selectedLearningStatus);
     }
@@ -587,7 +587,7 @@ class _FilterSheetState extends State<FilterSheet> {
     return StatefulBuilder(
       builder: (context, setMenuState) {
         final currentStatus = _pendingLearningStatus ?? widget.filterState.selectedLearningStatus;
-        final allStatuses = {'new', 'due', 'learned'};
+        final allStatuses = {'new', 'due', 'practiced', 'graduated'};
         final allSelected = currentStatus.length == allStatuses.length &&
             currentStatus.containsAll(allStatuses);
         return Padding(
@@ -619,6 +619,38 @@ class _FilterSheetState extends State<FilterSheet> {
                       },
                     ),
                     _buildFilterChip(
+                      key: const ValueKey('filter_status_practiced'),
+                      label: 'Learning',
+                      isSelected: currentStatus.contains('practiced'),
+                      onTap: () {
+                        setMenuState(() {
+                          final newSet = Set<String>.from(currentStatus);
+                          if (currentStatus.contains('practiced')) {
+                            newSet.remove('practiced');
+                          } else {
+                            newSet.add('practiced');
+                          }
+                          _pendingLearningStatus = newSet;
+                        });
+                      },
+                    ),
+                    _buildFilterChip(
+                      key: const ValueKey('filter_status_graduated'),
+                      label: 'Graduated',
+                      isSelected: currentStatus.contains('graduated'),
+                      onTap: () {
+                        setMenuState(() {
+                          final newSet = Set<String>.from(currentStatus);
+                          if (currentStatus.contains('graduated')) {
+                            newSet.remove('graduated');
+                          } else {
+                            newSet.add('graduated');
+                          }
+                          _pendingLearningStatus = newSet;
+                        });
+                      },
+                    ),
+                    _buildFilterChip(
                       key: const ValueKey('filter_status_due'),
                       label: 'Due',
                       isSelected: currentStatus.contains('due'),
@@ -629,22 +661,6 @@ class _FilterSheetState extends State<FilterSheet> {
                             newSet.remove('due');
                           } else {
                             newSet.add('due');
-                          }
-                          _pendingLearningStatus = newSet;
-                        });
-                      },
-                    ),
-                    _buildFilterChip(
-                      key: const ValueKey('filter_status_learned'),
-                      label: 'Learned',
-                      isSelected: currentStatus.contains('learned'),
-                      onTap: () {
-                        setMenuState(() {
-                          final newSet = Set<String>.from(currentStatus);
-                          if (currentStatus.contains('learned')) {
-                            newSet.remove('learned');
-                          } else {
-                            newSet.add('learned');
                           }
                           _pendingLearningStatus = newSet;
                         });

@@ -116,7 +116,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Leitner Bins',
+                    'Review Bins',
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
