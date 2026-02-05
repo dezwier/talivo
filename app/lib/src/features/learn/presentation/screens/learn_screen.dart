@@ -289,6 +289,8 @@ class _LearnScreenState extends State<LearnScreen> {
 
     try {
       // Convert LearnController filters to StatisticsService format
+      // Request distribution without bin/learning-status filter so we get full counts
+      // (including bin 0 = new cards). Lesson generation still uses the user's selected bins.
       final result = await StatisticsService.getLeitnerDistribution(
         userId: userId,
         languageCode: learningLanguage,
@@ -297,8 +299,8 @@ class _LearnScreenState extends State<LearnScreen> {
         hasImages: _controller.getEffectiveHasImages(),
         hasAudio: _controller.getEffectiveHasAudio(),
         isComplete: _controller.getEffectiveIsComplete(),
-        leitnerBins: _controller.getEffectiveLeitnerBinsForUser(),
-        learningStatus: _controller.getEffectiveLearningStatus(),
+        leitnerBins: null,
+        learningStatus: null,
       );
 
       if (mounted) {
@@ -327,8 +329,9 @@ class _LearnScreenState extends State<LearnScreen> {
             binDataMap[binData.bin] = binData;
           }
           
+          // Include bin 0 (new cards not yet in any bin) so lesson counts can show "New" correctly
           final completeDistribution = <LeitnerBinData>[];
-          for (int bin = 1; bin <= maxBin; bin++) {
+          for (int bin = 0; bin <= maxBin; bin++) {
             if (binDataMap.containsKey(bin)) {
               completeDistribution.add(binDataMap[bin]!);
             } else {
@@ -346,6 +349,7 @@ class _LearnScreenState extends State<LearnScreen> {
           final completeLeitnerDistribution = LeitnerDistribution(
             languageCode: distribution.languageCode,
             distribution: completeDistribution,
+            newConceptsCount: distribution.newConceptsCount,
           );
           
           // Extract available bins and set them in controller

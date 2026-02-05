@@ -10,7 +10,9 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
   final ValueChanged<int>? onNavigationChanged;
   final bool showNavigation;
   final VoidCallback? onLogoPressed;
-  
+  /// Optional actions shown at the end of the app bar (e.g. info icon for Learn screen).
+  final List<Widget>? actions;
+
   const TopAppBar({
     super.key,
     this.title = 'Archipelago',
@@ -18,6 +20,7 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.onNavigationChanged,
     this.showNavigation = false,
     this.onLogoPressed,
+    this.actions,
   });
 
   @override
@@ -106,7 +109,7 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
                 ),
               ),
         centerTitle: true,
-        actions: const [],
+        actions: actions ?? const [],
         elevation: 0,
         backgroundColor: Colors.transparent,
         foregroundColor: _topBarTextColor,
