@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 
 class InfoDrawer extends StatefulWidget {
@@ -15,35 +17,14 @@ class _InfoDrawerState extends State<InfoDrawer> {
     final topBarColor = Theme.of(context).colorScheme.primary;
     const topBarTextColor = Colors.white;
     final surfaceColor = Theme.of(context).colorScheme.surface;
-    
+    final currentUser = Provider.of<AuthProvider>(context, listen: false).currentUser;
+    final intervalStartHours = currentUser?.leitnerIntervalStart ?? 23;
+
     // Responsive drawer width: smaller on big screens, same on mobile
     final screenWidth = MediaQuery.of(context).size.width;
     final drawerWidth = kIsWeb && screenWidth > 600
         ? 400.0 // Fixed width on big screens
         : screenWidth * 0.9; // Percentage on mobile
-
-    final chapters = [
-      {
-        'title': 'Create',
-        'icon': Icons.edit_outlined,
-        'description': 'Create your own flashcards! Choose an image and caption. Choose the languages the flashcard should be created for, and an optional topic island it should be part of.',
-      },
-      {
-        'title': 'Dictionary',
-        'icon': Icons.menu_book_outlined,
-        'description': 'Created cards are added to your dictionary and can be used for learning. Here you can browse, consult, manage, filter or export your flashcards.',
-      },
-      {
-        'title': 'Learn',
-        'icon': Icons.school_outlined,
-        'description': "Learn your cards using a spaced repetition system called Leitner Bins. Upon learning a new card it will be placed in the first bin. Upon review cards will move bins based on how well you know them. The goal is to 'graduate' your cards by moving them all the way to the last bin!",
-      },
-      {
-        'title': 'Profile',
-        'icon': Icons.person_outline,
-        'description': 'Manage your account settings, view your learning statistics, and customize your experience. Track your progress, set preferences, and access your personal learning dashboard.',
-      },
-    ];
 
     return Drawer(
       width: drawerWidth,
@@ -100,7 +81,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
               ),
             ),
           ),
-          // Content section
+          // Content section - collapsible parts
           Expanded(
             child: Container(
               color: surfaceColor,
@@ -123,63 +104,49 @@ class _InfoDrawerState extends State<InfoDrawer> {
                       height: 1.5,
                     ),
                   ),
-                  const SizedBox(height: 24),
-                  // Chapters with descriptions
-                  ...List.generate(chapters.length, (index) {
-                    final chapter = chapters[index];
-                    
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 16),
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surfaceVariant.withValues(alpha: 0.3),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
-                          width: 1,
-                        ),
+                  const SizedBox(height: 16),
+                  _buildExpandableSection(
+                    context,
+                    title: 'Create',
+                    icon: Icons.edit_outlined,
+                    child: Text(
+                      'Create your own flashcards! Choose an image and caption. Choose the languages the flashcard should be created for, and an optional topic island it should be part of.',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+                        height: 1.6,
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Icon and title inline
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.5),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Icon(
-                                  chapter['icon'] as IconData,
-                                  color: Theme.of(context).colorScheme.onPrimaryContainer,
-                                  size: 24,
-                                ),
-                              ),
-                              const SizedBox(width: 16),
-                              Text(
-                                chapter['title'] as String,
-                                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: Theme.of(context).colorScheme.onSurface,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          // Description below, left aligned
-                          Text(
-                            chapter['description'] as String,
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
-                              height: 1.6,
-                            ),
-                          ),
-                        ],
+                    ),
+                  ),
+                  _buildExpandableSection(
+                    context,
+                    title: 'Dictionary',
+                    icon: Icons.menu_book_outlined,
+                    child: Text(
+                      'Created cards are added to your dictionary and can be used for learning. Here you can browse, consult, manage, filter or export your flashcards.',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+                        height: 1.6,
                       ),
-                    );
-                  }),
+                    ),
+                  ),
+                  _buildExpandableSection(
+                    context,
+                    title: 'Learn',
+                    icon: Icons.school_outlined,
+                    child: _buildLearnContent(context, intervalStartHours),
+                  ),
+                  _buildExpandableSection(
+                    context,
+                    title: 'Profile',
+                    icon: Icons.person_outline,
+                    child: Text(
+                      'Manage your account settings, view your learning statistics, and customize your experience. Track your progress, set preferences, and access your personal learning dashboard.',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+                        height: 1.6,
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 16),
                 ],
               ),
@@ -189,5 +156,185 @@ class _InfoDrawerState extends State<InfoDrawer> {
       ),
     );
   }
-}
 
+  Widget _buildExpandableSection(
+    BuildContext context, {
+    required String title,
+    required IconData icon,
+    required Widget child,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceVariant.withValues(alpha: 0.3),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+          width: 1,
+        ),
+      ),
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          leading: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.5),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(
+              icon,
+              color: Theme.of(context).colorScheme.onPrimaryContainer,
+              size: 24,
+            ),
+          ),
+          title: Text(
+            title,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+          ),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: child,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLearnContent(BuildContext context, int intervalStartHours) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          "Learn your cards using a spaced repetition system. Completing exercises correctly moves cards up to higher bins. The goal is to 'graduate' your cards by moving them all the way to the last bin!",
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+            height: 1.6,
+          ),
+        ),
+        const SizedBox(height: 20),
+        // Leitner subsection
+        Text(
+          'What is the Leitner System?',
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'The Leitner System is a spaced repetition learning method. Cards are organized into bins based on how well you know them. When you answer correctly, cards move to higher bins with longer review times. When you answer incorrectly, cards move to lower bins for more frequent review.',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+            height: 1.6,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'How It Works',
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          '• Newly learned cards start in bin 1\n'
+          '• Correct cards move to the next bin\n'
+          '• Incorrect cards move down 2 bins (or bin 1)\n'
+          '• Reaching bin 10 graduates the card\n'
+          '• Cards in higher bins are reviewed less often',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+            height: 1.6,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Review Intervals (bins 1–10)',
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 8),
+        ...List.generate(10, (index) {
+          final binNumber = index + 1;
+          final intervalHours = _calculateFibonacciInterval(binNumber, intervalStartHours);
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Bin $binNumber',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                Text(
+                  'After ' + _formatInterval(intervalHours),
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+            height: 1.6,
+          ),
+                ),
+              ],
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  static int _calculateFibonacciInterval(int binNumber, int intervalStartHours) {
+    if (binNumber <= 0) return intervalStartHours;
+    if (binNumber == 1) return intervalStartHours;
+    if (binNumber == 2) return intervalStartHours;
+    int fibPrev = intervalStartHours;
+    int fibCurr = intervalStartHours;
+    for (int i = 3; i <= binNumber; i++) {
+      final fibNext = fibPrev + fibCurr;
+      fibPrev = fibCurr;
+      fibCurr = fibNext;
+    }
+    return fibCurr;
+  }
+
+  static String _formatInterval(int hours) {
+    final parts = <String>[];
+    final totalMonths = hours ~/ 720;
+    final remainingAfterMonths = hours % 720;
+    final totalWeeks = remainingAfterMonths ~/ 168;
+    final remainingAfterWeeks = remainingAfterMonths % 168;
+    final totalDays = remainingAfterWeeks ~/ 24;
+    final remainingHours = remainingAfterWeeks % 24;
+    if (totalMonths > 0) {
+      parts.add('$totalMonths ${totalMonths == 1 ? 'month' : 'months'}');
+      if (parts.length < 2 && totalWeeks > 0) {
+        parts.add('$totalWeeks ${totalWeeks == 1 ? 'week' : 'weeks'}');
+      } else if (parts.length < 2 && totalDays > 0) {
+        parts.add('$totalDays ${totalDays == 1 ? 'day' : 'days'}');
+      } else if (parts.length < 2 && remainingHours > 0) {
+        parts.add('$remainingHours ${remainingHours == 1 ? 'hour' : 'hours'}');
+      }
+    } else if (totalWeeks > 0) {
+      parts.add('$totalWeeks ${totalWeeks == 1 ? 'week' : 'weeks'}');
+      if (parts.length < 2 && totalDays > 0) {
+        parts.add('$totalDays ${totalDays == 1 ? 'day' : 'days'}');
+      } else if (parts.length < 2 && remainingHours > 0) {
+        parts.add('$remainingHours ${remainingHours == 1 ? 'hour' : 'hours'}');
+      }
+    } else if (totalDays > 0) {
+      parts.add('$totalDays ${totalDays == 1 ? 'day' : 'days'}');
+      if (parts.length < 2 && remainingHours > 0) {
+        parts.add('$remainingHours ${remainingHours == 1 ? 'hour' : 'hours'}');
+      }
+    } else {
+      parts.add('$remainingHours ${remainingHours == 1 ? 'hour' : 'hours'}');
+    }
+    return parts.join(' ');
+  }
+}

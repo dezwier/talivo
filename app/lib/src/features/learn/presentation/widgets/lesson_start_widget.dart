@@ -63,6 +63,7 @@ class _LessonCountsWidget extends StatelessWidget {
   final int conceptsWithBothLanguagesCount;
   final int conceptsWithoutCardsCount;
   final int dueCardsCount;
+  final LeitnerDistribution? leitnerDistribution;
   final String cardMode; // 'new' or 'learned'
 
   const _LessonCountsWidget({
@@ -72,44 +73,58 @@ class _LessonCountsWidget extends StatelessWidget {
     required this.conceptsWithBothLanguagesCount,
     required this.conceptsWithoutCardsCount,
     required this.dueCardsCount,
+    this.leitnerDistribution,
     required this.cardMode,
   });
 
-  int _getCardsAvailableCount() {
-    // Show due cards count if there are due cards, otherwise show new cards count
-    if (dueCardsCount > 0) {
-      return dueCardsCount;
-    }
-    return conceptsWithoutCardsCount;
+  /// New = concepts (after filtering) with no user_lemma for this user/language.
+  /// Comes from API new_concepts_count (not from bin 0, which is user_lemmas not yet in a bin).
+  static int _newCount(LeitnerDistribution? distribution) {
+    if (distribution == null) return 0;
+    return distribution.newConceptsCount;
   }
 
-  String _getCardsAvailableLabel() {
-    // Show "Cards due" if there are due cards, otherwise "Cards new"
-    if (dueCardsCount > 0) {
-      return 'Cards due';
-    }
-    return 'Cards new';
+  /// Practiced = cards (after filtering) in bins 1–9, not graduated (bin 10+).
+  static int _practicedCount(LeitnerDistribution? distribution) {
+    if (distribution == null) return 0;
+    return distribution.distribution
+        .where((d) => d.bin >= 1 && d.bin < 10)
+        .fold<int>(0, (sum, d) => sum + d.count);
+  }
+
+  static int _graduatedCount(LeitnerDistribution? distribution) {
+    if (distribution == null) return 0;
+    return distribution.distribution
+        .where((d) => d.bin >= 10)
+        .fold<int>(0, (sum, d) => sum + d.count);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    
+    final newCount = _newCount(leitnerDistribution);
+    final practicedCount = _practicedCount(leitnerDistribution);
+    final graduatedCount = _graduatedCount(leitnerDistribution);
+
     final labels = [
-      'Cards in dictionary',
-      'Cards after filtering',
-      'Cards with languages',
-      _getCardsAvailableLabel(),
-      'Cards selected',
+      'In dictionary',
+      'Filtered',
+      'Complete',
+      'Due',
+      'New',
+      'Practiced',
+      'Graduated',
     ];
-    
+
     final counts = [
       totalConceptsCount,
       filteredConceptsCount,
       conceptsWithBothLanguagesCount,
-      _getCardsAvailableCount(),
-      cardCount,
+      dueCardsCount,
+      newCount,
+      practicedCount,
+      graduatedCount,
     ];
     
     // Find the longest label to align all numbers
@@ -126,7 +141,7 @@ class _LessonCountsWidget extends StatelessWidget {
               context: context,
               label: labels[i],
               count: counts[i],
-              isHighlighted: i == labels.length - 1,
+              isHighlighted: false,
               colorScheme: colorScheme,
               theme: theme,
               labelWidth: longestLabelLength,
@@ -271,7 +286,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                           Padding(
                             padding: const EdgeInsets.only(bottom: 8.0),
                             child: Text(
-                              'Card Funnel',
+                              'Card Counts',
                               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -285,6 +300,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                             conceptsWithBothLanguagesCount: widget.conceptsWithBothLanguagesCount,
                             conceptsWithoutCardsCount: widget.conceptsWithoutCardsCount,
                             dueCardsCount: widget.dueCardsCount,
+                            leitnerDistribution: widget.leitnerDistribution,
                             cardMode: widget.cardMode,
                           ),
                           // Whitespace below funnel within card
@@ -302,8 +318,6 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                         languages: widget.languages,
                         userId: widget.userId ?? 0,
                         onRefresh: widget.onRefreshLeitner,
-                        intervalStartHours: widget.intervalStartHours ?? 23,
-                        onConfigUpdated: widget.onConfigUpdated,
                       )
                     : widget.isLoadingLeitner
                         ? Container(
@@ -344,12 +358,6 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                                         ),
                                       ),
                                       // Placeholder for refresh button
-                                      SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      // Placeholder for info button
                                       SizedBox(
                                         width: 18,
                                         height: 18,

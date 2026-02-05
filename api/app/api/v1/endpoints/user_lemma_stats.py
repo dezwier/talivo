@@ -31,6 +31,7 @@ from app.schemas.filter import StatsSummaryRequest, StatsLeitnerRequest, StatsEx
 from app.services.filter_service import (
     build_filtered_query,
     get_visible_language_codes,
+    _new_concepts_subquery,
 )
 
 logger = logging.getLogger(__name__)
@@ -636,9 +637,21 @@ async def get_leitner_distribution(
         for row in results
     ]
     
+    # Count concepts (after filter) with no user_lemma for this user/language ("new" cards)
+    new_concepts_subquery = _new_concepts_subquery(user_id, [language_code])
+    new_concepts_count_query = (
+        select(func.count(func.distinct(filtered_concept_ids_subquery.c.id)))
+        .select_from(filtered_concept_ids_subquery)
+        .where(
+            filtered_concept_ids_subquery.c.id.in_(new_concepts_subquery)
+        )
+    )
+    new_concepts_count = session.exec(new_concepts_count_query).one() or 0
+    
     return LeitnerDistributionResponse(
         language_code=language_code,
-        distribution=distribution
+        distribution=distribution,
+        new_concepts_count=new_concepts_count,
     )
 
 

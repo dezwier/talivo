@@ -34,6 +34,7 @@ class LeitnerDistributionResponse(BaseModel):
     """Response for Leitner bin distribution."""
     language_code: str
     distribution: List[LeitnerBinData]
+    new_concepts_count: int = 0  # Concepts (after filter) with no user_lemma for this user/language
 
 
 class PracticeDailyData(BaseModel):

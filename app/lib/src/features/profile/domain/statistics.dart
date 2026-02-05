@@ -105,10 +105,13 @@ class LeitnerBinData {
 class LeitnerDistribution {
   final String languageCode;
   final List<LeitnerBinData> distribution;
+  /// Concepts (after filter) with no user_lemma for this user/language ("new" cards).
+  final int newConceptsCount;
 
   LeitnerDistribution({
     required this.languageCode,
     required this.distribution,
+    this.newConceptsCount = 0,
   });
 
   factory LeitnerDistribution.fromJson(Map<String, dynamic> json) {
@@ -117,6 +120,7 @@ class LeitnerDistribution {
       distribution: (json['distribution'] as List<dynamic>)
           .map((item) => LeitnerBinData.fromJson(item as Map<String, dynamic>))
           .toList(),
+      newConceptsCount: json['new_concepts_count'] as int? ?? 0,
     );
   }
 
@@ -124,6 +128,7 @@ class LeitnerDistribution {
     return {
       'language_code': languageCode,
       'distribution': distribution.map((data) => data.toJson()).toList(),
+      'new_concepts_count': newConceptsCount,
     };
   }
 }

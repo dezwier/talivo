@@ -3,7 +3,6 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/leitner_info_drawer.dart';
 
 /// Widget displaying Leitner bin distribution as a bar chart.
 /// Max bins shown are derived from distribution data (minimum 10). Bin 10+ use gold for "not due".
@@ -12,8 +11,6 @@ class LeitnerDistributionCard extends StatefulWidget {
   final List<Language> languages;
   final int userId;
   final VoidCallback? onRefresh;
-  final int intervalStartHours;
-  final VoidCallback? onConfigUpdated;
 
   const LeitnerDistributionCard({
     super.key,
@@ -21,8 +18,6 @@ class LeitnerDistributionCard extends StatefulWidget {
     required this.languages,
     required this.userId,
     this.onRefresh,
-    this.intervalStartHours = 23,
-    this.onConfigUpdated,
   });
 
   @override
@@ -30,36 +25,8 @@ class LeitnerDistributionCard extends StatefulWidget {
 }
 
 class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
-  late int _localIntervalStartHours;
-  
-  @override
-  void initState() {
-    super.initState();
-    _localIntervalStartHours = widget.intervalStartHours;
-  }
-  
-  @override
-  void didUpdateWidget(LeitnerDistributionCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.intervalStartHours != widget.intervalStartHours) {
-      _localIntervalStartHours = widget.intervalStartHours;
-    }
-  }
-
-  void _showInfoDrawer() {
-    showLeitnerInfoDrawer(
-      context: context,
-      userId: widget.userId,
-      intervalStartHours: _localIntervalStartHours,
-      onRefresh: widget.onRefresh,
-      onConfigUpdated: (intervalStartHours) {
-        setState(() {
-          _localIntervalStartHours = intervalStartHours;
-        });
-        widget.onConfigUpdated?.call();
-      },
-    );
-  }
+  /// When true, show bins 1..max (including bin 10+ in gold). When false, only bins 1..9.
+  bool _showGraduated = true;
 
   @override
   Widget build(BuildContext context) {
@@ -71,6 +38,8 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
         ? 10
         : widget.distribution.distribution.map((d) => d.bin).reduce((a, b) => a > b ? a : b);
     final maxBin = maxBinFromData < 10 ? 10 : maxBinFromData;
+    final hasGraduatedBins = widget.distribution.distribution.any((d) => d.bin >= 10);
+    final effectiveMaxBin = _showGraduated ? maxBin : (9.clamp(minBin, maxBin));
     
     // Create a map of bin -> LeitnerBinData for quick lookup
     final binDataMap = <int, LeitnerBinData>{};
@@ -78,9 +47,9 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
       binDataMap[binData.bin] = binData;
     }
     
-    // Create complete list of bins with counts (0 for missing bins)
+    // Create complete list of bins with counts (0 for missing bins), up to effectiveMaxBin
     final completeDistribution = <LeitnerBinData>[];
-    for (int bin = minBin; bin <= maxBin; bin++) {
+    for (int bin = minBin; bin <= effectiveMaxBin; bin++) {
       final existingBinData = binDataMap[bin];
       if (existingBinData != null) {
         completeDistribution.add(existingBinData);
@@ -140,6 +109,39 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                         ),
                   ),
                 ),
+                if (hasGraduatedBins) ...[
+                  Tooltip(
+                    message: 'Graduated',
+                    waitDuration: Duration.zero,
+                    excludeFromSemantics: true,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () {
+                          setState(() => _showGraduated = !_showGraduated);
+                        },
+                        borderRadius: BorderRadius.circular(4),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: _showGraduated
+                                ? Theme.of(context).colorScheme.primaryContainer
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Icon(
+                            Icons.school,
+                            size: 15,
+                            color: _showGraduated
+                                ? Theme.of(context).colorScheme.onPrimaryContainer
+                                : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                ],
                 IconButton(
                   icon: Icon(
                     Icons.refresh,
@@ -148,18 +150,6 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                   ),
                   onPressed: widget.onRefresh,
                   tooltip: 'Refresh chart data',
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  visualDensity: VisualDensity.compact,
-                ),
-                IconButton(
-                  icon: Icon(
-                    Icons.info_outline,
-                    size: 18,
-                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-                  ),
-                  onPressed: _showInfoDrawer,
-                  tooltip: 'About Leitner Bins',
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                   visualDensity: VisualDensity.compact,

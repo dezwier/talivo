@@ -106,7 +106,7 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
           // Determine title based on current screen
           final List<String> screenTitles = ['Create', 'Dictionary', 'Learn', 'Topic Islands', 'Profile'];
           final currentTitle = screenTitles[_currentIndex];
-          
+
           // Create bottom navigation bar
           final bottomNav = NavigationBar(
             selectedIndex: _currentIndex,
