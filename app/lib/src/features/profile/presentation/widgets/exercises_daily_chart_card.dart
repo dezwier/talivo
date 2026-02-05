@@ -4,25 +4,16 @@ import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:intl/intl.dart';
 
-/// Widget displaying practice data per language per day.
-/// Non-cumulative mode uses a bar chart; cumulative mode uses an area line chart.
+/// Widget displaying practice time per language per day (bar chart).
 class ExercisesDailyChartCard extends StatefulWidget {
   final PracticeDaily? practiceDaily;
   final List<Language> languages;
-  final String initialMetricType;
-  final ValueChanged<String>? onMetricTypeChanged;
-  final bool isCumulative;
-  final ValueChanged<bool>? onCumulativeChanged;
   final double? horizontalMargin;
 
   const ExercisesDailyChartCard({
     super.key,
     this.practiceDaily,
     required this.languages,
-    this.initialMetricType = 'lemmas',
-    this.onMetricTypeChanged,
-    this.isCumulative = false,
-    this.onCumulativeChanged,
     this.horizontalMargin,
   });
 
@@ -31,14 +22,6 @@ class ExercisesDailyChartCard extends StatefulWidget {
 }
 
 class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
-  late String _selectedMetricType;
-
-  @override
-  void initState() {
-    super.initState();
-    _selectedMetricType = 'time';
-  }
-
   String _getLanguageName(String code) {
     // Single aggregate series for Cards Made
     if (code == 'total') return 'Cards Made';
@@ -67,42 +50,6 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
         // Default colors for other languages
         return Theme.of(context).colorScheme.primary;
     }
-  }
-
-  Widget _buildCumulativeIconButton() {
-    final isSelected = widget.isCumulative;
-    return Tooltip(
-      message: 'Cumulative',
-      waitDuration: Duration.zero,
-      excludeFromSemantics: true,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: widget.onCumulativeChanged != null
-              ? () {
-                  widget.onCumulativeChanged!(!widget.isCumulative);
-                }
-              : null,
-          borderRadius: BorderRadius.circular(4),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? Theme.of(context).colorScheme.primaryContainer
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: Icon(
-              Icons.trending_up,
-              size: 15,
-              color: isSelected
-                  ? Theme.of(context).colorScheme.onPrimaryContainer
-                  : Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   @override
@@ -194,129 +141,25 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
       }
     }
 
-    // Helper function to determine visible indices - include all dates so zeros are shown
-    Set<int> _getVisibleIndices(List<int> values) {
-      final visibleIndices = <int>{};
-      for (int i = 0; i < values.length; i++) {
-        visibleIndices.add(i);
-      }
-      return visibleIndices;
-    }
-    
-    // Helper function to group visible indices into consecutive segments
-    List<List<int>> _groupIntoConsecutiveSegments(Set<int> indices) {
-      if (indices.isEmpty) return [];
-      
-      final sortedIndices = indices.toList()..sort();
-      final segments = <List<int>>[];
-      List<int>? currentSegment;
-      
-      for (final index in sortedIndices) {
-        if (currentSegment == null || index != currentSegment.last + 1) {
-          // Start a new segment
-          currentSegment = [index];
-          segments.add(currentSegment);
-        } else {
-          // Continue current segment
-          currentSegment.add(index);
-        }
-      }
-      
-      return segments;
-    }
-    
-    // Build stacked spots for each language, grouped by segments
-    // Each language can have multiple segments (one LineChartBarData per segment)
-    final languageSegments = <String, List<List<FlSpot>>>{}; // Language -> List of segments (each segment is a list of spots)
-    final languageActualValues = <String, List<int>>{}; // Store actual values for tooltips
-    final languageVisibleIndices = <String, Set<int>>{}; // Store visible indices for each language
+    final languageActualValues = <String, List<int>>{}; // For tooltips
     double maxStackedCount = 1.0;
-    
     if (!isEmpty && widget.practiceDaily != null) {
-      // For cumulative mode, pre-process all languages to fill in missing dates
-      // with carried-forward values. This ensures consistent cumulative values.
-      final filledLanguageDateCountMaps = <String, Map<String, int>>{};
-      
-      if (widget.isCumulative) {
-        // Pre-process: fill missing dates with last known cumulative value for each language
-        for (final langData in widget.practiceDaily!.languageData) {
-          final dateCountMap = languageDateCountMaps[langData.languageCode] ?? {};
-          final filledMap = <String, int>{};
-          int lastKnownValue = 0;
-          
-          for (final date in sortedDates) {
-            if (dateCountMap.containsKey(date)) {
-              lastKnownValue = dateCountMap[date]!;
-            }
-            // Always set the value (either from data or carried forward)
-            filledMap[date] = lastKnownValue;
-          }
-          
-          filledLanguageDateCountMaps[langData.languageCode] = filledMap;
-        }
-      }
-      
-      for (int i = 0; i < widget.practiceDaily!.languageData.length; i++) {
-        final langData = widget.practiceDaily!.languageData[i];
+      for (final langData in widget.practiceDaily!.languageData) {
+        final dateCountMap = languageDateCountMaps[langData.languageCode] ?? {};
         final actualValues = <int>[];
-        
-        // Use filled map for cumulative mode, original map for non-cumulative
-        final dateCountMap = widget.isCumulative
-            ? (filledLanguageDateCountMaps[langData.languageCode] ?? {})
-            : (languageDateCountMaps[langData.languageCode] ?? {});
-        
-        // Collect all actual values for this language (chart: last 30 days only)
         for (int j = 0; j < chartDates.length; j++) {
           final date = chartDates[j];
-          final count = dateCountMap[date] ?? 0;
-          actualValues.add(count);
+          actualValues.add(dateCountMap[date] ?? 0);
         }
-        
-        // Determine which indices should be visible for this language
-        final visibleIndices = _getVisibleIndices(actualValues);
-        languageVisibleIndices[langData.languageCode] = visibleIndices;
         languageActualValues[langData.languageCode] = actualValues;
-        
-        // Group visible indices into consecutive segments
-        final segments = _groupIntoConsecutiveSegments(visibleIndices);
-        final segmentSpots = <List<FlSpot>>[];
-        
-        // Create spots for each segment with stacked values
-        // When cumulative: values are already cumulative per language (from backend),
-        // and we stack them (sum all languages) just like in non-cumulative mode
-        for (final segment in segments) {
-          final spots = <FlSpot>[];
-          for (final j in segment) {
-            final date = chartDates[j];
-            
-            // Calculate stacked value: sum of all previous languages + current language
-            // For cumulative mode: this stacks the cumulative values per language
-            // For non-cumulative mode: this stacks the daily values per language
-            double stackedValue = 0.0;
-            
-            for (int k = 0; k <= i; k++) {
-              final prevLangData = widget.practiceDaily!.languageData[k];
-              
-              // Use filled map for cumulative mode, original map for non-cumulative
-              final prevDateCountMap = widget.isCumulative
-                  ? (filledLanguageDateCountMaps[prevLangData.languageCode] ?? {})
-                  : (languageDateCountMaps[prevLangData.languageCode] ?? {});
-              
-              final prevCount = prevDateCountMap[date] ?? 0;
-              stackedValue += prevCount.toDouble();
-            }
-            
-            spots.add(FlSpot(j.toDouble(), stackedValue));
-            
-            // Update max count for scaling
-            if (stackedValue > maxStackedCount) {
-              maxStackedCount = stackedValue;
-            }
-          }
-          segmentSpots.add(spots);
+      }
+      for (int j = 0; j < chartDates.length; j++) {
+        final date = chartDates[j];
+        double sum = 0;
+        for (final langData in widget.practiceDaily!.languageData) {
+          sum += (languageDateCountMaps[langData.languageCode]?[date] ?? 0).toDouble();
         }
-        
-        languageSegments[langData.languageCode] = segmentSpots;
+        if (sum > maxStackedCount) maxStackedCount = sum;
       }
     }
 
@@ -342,21 +185,13 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    'Time per Day',
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 1,
+            Text(
+              'Time per Day',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
                   ),
-                ),
-                _buildCumulativeIconButton(),
-              ],
+              overflow: TextOverflow.ellipsis,
+              maxLines: 1,
             ),
             const SizedBox(height: 12),
             Builder(
@@ -443,26 +278,18 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                         if (value == meta.min || value == meta.max) {
                           return const SizedBox.shrink();
                         }
-                        if (_selectedMetricType == 'time') {
-                          final minutes = value.toInt();
-                          if (minutes >= 60) {
-                            final hours = (minutes / 60).round();
-                            return Text(
-                              '${hours}h',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            );
-                          } else {
-                            return Text(
-                              '${minutes}m',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            );
-                          }
-                        } else {
+                        final minutes = value.toInt();
+                        if (minutes >= 60) {
+                          final hours = (minutes / 60).round();
                           return Text(
-                            value.toInt().toString(),
+                            '${hours}h',
                             style: Theme.of(context).textTheme.bodySmall,
                           );
                         }
+                        return Text(
+                          '${minutes}m',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        );
                       },
                     ),
                   ),
@@ -504,106 +331,8 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                 return SizedBox(
                   height: 200,
                   child: RepaintBoundary(
-                    child: widget.isCumulative
-                        ? LineChart(
-                            LineChartData(
-                              gridData: sharedGridData,
-                              titlesData: sharedTitlesData,
-                              borderData: sharedBorderData,
-                              minX: 0,
-                              maxX: (chartDates.length - 1).toDouble(),
-                              minY: 0,
-                              maxY: maxY,
-                              lineTouchData: LineTouchData(
-                                enabled: !isEmpty,
-                                touchTooltipData: LineTouchTooltipData(
-                                  getTooltipColor: (_) =>
-                                      Theme.of(context).colorScheme.surfaceContainerHighest,
-                                  getTooltipItems: (List<LineBarSpot> touchedSpots) {
-                                    if (isEmpty || widget.practiceDaily == null) return [];
-                                    final barIndexToLanguageIndex = <int, int>{};
-                                    int currentBarIndex = 0;
-                                    for (int langIndex = 0;
-                                        langIndex < widget.practiceDaily!.languageData.length;
-                                        langIndex++) {
-                                      final langData =
-                                          widget.practiceDaily!.languageData[langIndex];
-                                      final segments =
-                                          languageSegments[langData.languageCode] ?? [];
-                                      for (final _ in segments) {
-                                        barIndexToLanguageIndex[currentBarIndex] = langIndex;
-                                        currentBarIndex++;
-                                      }
-                                    }
-                                    return touchedSpots.map((LineBarSpot touchedSpot) {
-                                      final languageIndex =
-                                          barIndexToLanguageIndex[touchedSpot.barIndex];
-                                      if (languageIndex != null &&
-                                          languageIndex >= 0 &&
-                                          languageIndex <
-                                              widget.practiceDaily!.languageData.length) {
-                                        final langData =
-                                            widget.practiceDaily!.languageData[languageIndex];
-                                        final languageCode = langData.languageCode;
-                                        final languageName = _getLanguageName(languageCode);
-                                        final dateIndex = touchedSpot.x.round();
-                                        final actualValues =
-                                            languageActualValues[languageCode] ?? [];
-                                        final actualValue =
-                                            (dateIndex >= 0 && dateIndex < actualValues.length)
-                                                ? actualValues[dateIndex]
-                                                : touchedSpot.y.toInt();
-                                        String formattedValue;
-                                        if (_selectedMetricType == 'time') {
-                                          final minutes = actualValue;
-                                          if (minutes >= 60) {
-                                            formattedValue =
-                                                '${(minutes / 60).round()}h';
-                                          } else {
-                                            formattedValue = '${minutes}m';
-                                          }
-                                        } else {
-                                          formattedValue = actualValue.toString();
-                                        }
-                                        return LineTooltipItem(
-                                          '$languageName: $formattedValue',
-                                          TextStyle(
-                                            color: languageColorMap[languageCode] ?? Colors.black,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        );
-                                      }
-                                      return null;
-                                    }).toList();
-                                  },
-                                ),
-                              ),
-                              lineBarsData: isEmpty || widget.practiceDaily == null
-                                  ? []
-                                  : widget.practiceDaily!.languageData.expand((langData) {
-                                      final segments =
-                                          languageSegments[langData.languageCode] ?? [];
-                                      final color = languageColorMap[langData.languageCode] ??
-                                          Theme.of(context).colorScheme.primary;
-                                      return segments.map((spots) {
-                                        return LineChartBarData(
-                                          spots: spots,
-                                          isCurved: true,
-                                          color: color,
-                                          barWidth: 2,
-                                          isStrokeCapRound: true,
-                                          dotData: const FlDotData(show: false),
-                                          belowBarData: BarAreaData(
-                                            show: true,
-                                            color: color.withOpacity(0.2),
-                                          ),
-                                        );
-                                      });
-                                    }).toList(),
-                            ),
-                          )
-                        : BarChart(
-                            BarChartData(
+                    child: BarChart(
+                      BarChartData(
                               alignment: BarChartAlignment.spaceAround,
                               maxY: maxY,
                               minY: 0,
@@ -646,14 +375,11 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                                           : 0;
                                       if (value > 0) {
                                         String formatted;
-                                        if (_selectedMetricType == 'time') {
-                                          if (value >= 60) {
-                                            formatted = '${(value / 60).round()}h';
-                                          } else {
-                                            formatted = '${value}m';
-                                          }
+                                        // Chart shows time (minutes) per day
+                                        if (value >= 60) {
+                                          formatted = '${(value / 60).round()}h';
                                         } else {
-                                          formatted = value.toString();
+                                          formatted = '${value}m';
                                         }
                                         parts.add(
                                             '${_getLanguageName(langData.languageCode)}: $formatted');
@@ -725,8 +451,8 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                                         ],
                                       );
                                     }),
-                            ),
-                          ),
+                      ),
+                    ),
                   ),
                 );
               },

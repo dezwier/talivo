@@ -333,13 +333,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               Expanded(
                                 child: RepaintBoundary(
                                   child: ExercisesDailyChartCard(
-                                    key: ValueKey('practice-daily-${_controller.practiceMetricType}-${_controller.isCumulative}'),
+                                    key: const ValueKey('practice-daily-time'),
                                     practiceDaily: _controller.practiceDaily,
                                     languages: _controller.languages,
-                                    initialMetricType: _controller.practiceMetricType,
-                                    onMetricTypeChanged: _controller.setPracticeMetricType,
-                                    isCumulative: _controller.isCumulative,
-                                    onCumulativeChanged: _controller.setCumulative,
                                     horizontalMargin: 0,
                                   ),
                                 ),
@@ -384,13 +380,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             const SizedBox(height: 16),
                             RepaintBoundary(
                               child: ExercisesDailyChartCard(
-                                key: ValueKey('practice-daily-${_controller.practiceMetricType}-${_controller.isCumulative}'),
+                                key: const ValueKey('practice-daily-time'),
                                 practiceDaily: _controller.practiceDaily,
                                 languages: _controller.languages,
-                                initialMetricType: _controller.practiceMetricType,
-                                onMetricTypeChanged: _controller.setPracticeMetricType,
-                                isCumulative: _controller.isCumulative,
-                                onCumulativeChanged: _controller.setCumulative,
                               ),
                             ),
                           ],

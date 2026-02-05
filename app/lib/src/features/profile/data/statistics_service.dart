@@ -148,16 +148,13 @@ class StatisticsService {
   /// - 'data': PracticeDaily (if successful)
   /// - 'message': String (if error)
   /// 
-  /// metricType: 'lemmas', 'time', 'words', or 'graduated'
-  /// cumulative: If true, show cumulative counts (running totals)
-  /// Get practice daily statistics.
+  /// Get practice daily statistics (time per language per day for the day chart).
   /// 
   /// If [usePublicEndpoint] is true, uses the public endpoint (no auth required).
   static Future<Map<String, dynamic>> getPracticeDaily({
     required int userId,
     bool usePublicEndpoint = false,
-    String metricType = 'lemmas',
-    bool cumulative = false,
+    String metricType = 'time',
     List<String>? visibleLanguageCodes,
     List<int>? topicIds,
     bool includeWithoutTopic = true,
@@ -188,7 +185,6 @@ class StatisticsService {
     final requestBody = {
       'filter_config': filterConfig.toJson(),
       'metric_type': metricType,
-      'cumulative': cumulative,
     };
     
     final path = usePublicEndpoint

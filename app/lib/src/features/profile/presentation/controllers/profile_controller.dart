@@ -20,8 +20,6 @@ class ProfileController extends ChangeNotifier {
   SummaryStats? _summaryStats;
   LeitnerDistribution? _leitnerDistribution;
   PracticeDaily? _practiceDaily;
-  String _practiceMetricType = 'time';
-  bool _isCumulative = false;
   bool _isRefreshingStats = false;
   String? _statsError;
 
@@ -74,8 +72,6 @@ class ProfileController extends ChangeNotifier {
   SummaryStats? get summaryStats => _summaryStats;
   LeitnerDistribution? get leitnerDistribution => _leitnerDistribution;
   PracticeDaily? get practiceDaily => _practiceDaily;
-  String get practiceMetricType => _practiceMetricType;
-  bool get isCumulative => _isCumulative;
   bool get isRefreshingStats => _isRefreshingStats;
   String? get statsError => _statsError;
   ProfileFilterState get filterState => _filterState;
@@ -238,8 +234,6 @@ class ProfileController extends ChangeNotifier {
       // Load practice daily data - always show everything (no filters, use defaults)
       final practiceDailyResult = await StatisticsService.getPracticeDaily(
         userId: currentUser.id,
-        metricType: _practiceMetricType,
-        cumulative: _isCumulative,
       );
 
       PracticeDaily? practiceDaily;
@@ -287,8 +281,6 @@ class ProfileController extends ChangeNotifier {
       // Load only practice daily data - always show everything (no filters, use defaults)
       final practiceDailyResult = await StatisticsService.getPracticeDaily(
         userId: currentUser.id,
-        metricType: _practiceMetricType,
-        cumulative: _isCumulative,
       );
 
       PracticeDaily? practiceDaily;
@@ -302,18 +294,6 @@ class ProfileController extends ChangeNotifier {
       // Silently fail - don't show error for chart refresh
       // Keep existing data on error
     }
-  }
-
-  void setPracticeMetricType(String newMetricType) {
-    _practiceMetricType = newMetricType;
-    notifyListeners();
-    loadPracticeDaily();
-  }
-
-  void setCumulative(bool cumulative) {
-    _isCumulative = cumulative;
-    notifyListeners();
-    loadPracticeDaily();
   }
 
   /// Pick image from gallery and upload
