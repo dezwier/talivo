@@ -1,15 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
-import 'package:archipelago/src/common_widgets/topic_pagination_widget.dart';
 import 'topic_list_item.dart';
 
 class TopicSectionCard extends StatefulWidget {
   final List<Topic> topics;
   final Map<int, int> topicCardCounts;
-  final bool isLoadingCount;
   final ValueChanged<Topic> onTopicTap;
   final ValueChanged<Topic> onTopicUpdated;
-  final VoidCallback? onCreateTopic;
   /// When true (Your Topics): show visibility icon at end; show shared count for private.
   /// When false (Public Topic Islands): hide visibility icon in items.
   final bool isOwnTopicsSection;
@@ -20,10 +17,8 @@ class TopicSectionCard extends StatefulWidget {
     super.key,
     required this.topics,
     required this.topicCardCounts,
-    required this.isLoadingCount,
     required this.onTopicTap,
     required this.onTopicUpdated,
-    this.onCreateTopic,
     this.isOwnTopicsSection = false,
     this.onShareCountTap,
   });
@@ -33,67 +28,23 @@ class TopicSectionCard extends StatefulWidget {
 }
 
 class _TopicSectionCardState extends State<TopicSectionCard> {
-  int _currentPage = 1;
-
-  @override
-  void didUpdateWidget(TopicSectionCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.topics.length != widget.topics.length) {
-      final validatedPage =
-          TopicPaginationHelper.validatePage(_currentPage, widget.topics.length);
-      if (validatedPage != _currentPage) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            setState(() {
-              _currentPage = validatedPage;
-            });
-          }
-        });
-      }
-    }
-  }
-
-  void _previousPage() {
-    if (_currentPage > 1) {
-      setState(() {
-        _currentPage--;
-      });
-    }
-  }
-
-  void _nextPage() {
-    final totalPages =
-        TopicPaginationHelper.calculateTotalPages(widget.topics.length);
-    if (_currentPage < totalPages) {
-      setState(() {
-        _currentPage++;
-      });
-    }
-  }
+  static const int _initialCount = 3;
+  bool _showAll = false;
 
   @override
   Widget build(BuildContext context) {
-    final paginatedTopics =
-        TopicPaginationHelper.getPaginatedItems(widget.topics, _currentPage);
-
-    final validatedPage =
-        TopicPaginationHelper.validatePage(_currentPage, widget.topics.length);
-    if (validatedPage != _currentPage) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          setState(() {
-            _currentPage = validatedPage;
-          });
-        }
-      });
-    }
+    final topics = widget.topics;
+    final showExpandCollapse = topics.length > _initialCount;
+    final displayedTopics = showExpandCollapse && !_showAll
+        ? topics.take(_initialCount).toList()
+        : topics;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ...paginatedTopics.asMap().entries.map((entry) {
+          ...displayedTopics.asMap().entries.map((entry) {
             final index = entry.key;
             final topic = entry.value;
             return Column(
@@ -108,7 +59,6 @@ class _TopicSectionCardState extends State<TopicSectionCard> {
                 TopicListItem(
                   topic: topic,
                   cardCount: widget.topicCardCounts[topic.id],
-                  isLoadingCount: widget.isLoadingCount,
                   onTap: () => widget.onTopicTap(topic),
                   onTopicUpdated: widget.onTopicUpdated,
                   isOwnTopicsSection: widget.isOwnTopicsSection,
@@ -118,34 +68,46 @@ class _TopicSectionCardState extends State<TopicSectionCard> {
                 ),
               ],
             );
-          }).toList(),
-          if (paginatedTopics.isNotEmpty) ...[
+          }),
+          if (showExpandCollapse)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16.0, 0, 12.0, 8.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: TopicPaginationWidget(
-                      currentPage: _currentPage,
-                      totalItems: widget.topics.length,
-                      onPrevious: _previousPage,
-                      onNext: _nextPage,
-                    ),
-                  ),
-                  if (widget.onCreateTopic != null)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 12.0),
-                      child: TextButton.icon(
-                        onPressed: widget.onCreateTopic,
-                        icon: const Icon(Icons.add, size: 18),
-                        label: const Text('Create'),
+              padding: const EdgeInsets.fromLTRB(16.0, 6.0, 16.0, 10.0),
+              child: Center(
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () {
+                      setState(() {
+                        _showAll = !_showAll;
+                      });
+                    },
+                    borderRadius: BorderRadius.circular(16),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHighest
+                            .withValues(alpha: 0.5),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Text(
+                        _showAll ? 'Show less' : 'Show all',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: 0.7),
+                            ),
                       ),
                     ),
-                ],
+                  ),
+                ),
               ),
             ),
-          ],
         ],
       ),
     );

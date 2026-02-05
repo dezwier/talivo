@@ -39,7 +39,6 @@ class TopicIslandCard extends StatefulWidget {
 
 class _TopicIslandCardState extends State<TopicIslandCard> {
   Map<int, int> _topicCardCounts = {}; // topicId -> cardCount
-  bool _isLoadingCounts = false;
   int _currentPage = 1; // Current page (1-indexed)
 
   @override
@@ -88,10 +87,6 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
     final userTopics = _getUserTopics();
     if (userTopics.isEmpty) return;
 
-    setState(() {
-      _isLoadingCounts = true;
-    });
-
     try {
       // Get native and learning languages
       final nativeLang = widget.currentUser.langNative;
@@ -133,15 +128,10 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
       if (mounted) {
         setState(() {
           _topicCardCounts = counts;
-          _isLoadingCounts = false;
         });
       }
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isLoadingCounts = false;
-        });
-      }
+      // Keep previous counts on error
     }
   }
 
@@ -451,7 +441,6 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
                         topic: topic,
                         currentUser: widget.currentUser,
                         cardCount: _topicCardCounts[topic.id],
-                        isLoadingCount: _isLoadingCounts,
                         onTap: () => _openTopicDrawer(context, topic),
                         hideAvatarAndVisibilityIcon: widget.hideAvatarAndVisibilityIcon,
                       ),
@@ -490,7 +479,6 @@ class _TopicListItem extends StatelessWidget {
   final Topic topic;
   final User currentUser;
   final int? cardCount;
-  final bool isLoadingCount;
   final VoidCallback onTap;
   final bool hideAvatarAndVisibilityIcon;
 
@@ -498,7 +486,6 @@ class _TopicListItem extends StatelessWidget {
     required this.topic,
     required this.currentUser,
     this.cardCount,
-    this.isLoadingCount = false,
     required this.onTap,
     this.hideAvatarAndVisibilityIcon = false,
   });
@@ -580,21 +567,14 @@ class _TopicListItem extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      if (isLoadingCount)
-                        const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      else
-                        Text(
-                          cardCount?.toString() ?? '0',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                fontSize: 12,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurface
-                                    .withValues(alpha: 0.5),
+                      Text(
+                        cardCount?.toString() ?? '0',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              fontSize: 12,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: 0.5),
                               ),
                         ),
                     ],

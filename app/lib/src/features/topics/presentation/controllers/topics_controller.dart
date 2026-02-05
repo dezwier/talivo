@@ -76,7 +76,6 @@ class TopicsController extends ChangeNotifier {
     _previousLoginState = _authProvider.isLoggedIn;
 
     if (!_hasLoadedOnce) {
-      _hasLoadedOnce = true;
       await loadTopics();
     }
   }
@@ -102,6 +101,7 @@ class TopicsController extends ChangeNotifier {
         if (showLoading) {
           _isLoading = false;
         }
+        _hasLoadedOnce = true;
       } else {
         // When logged out, only load public topics
         final publicTopics = await TopicService.getTopics();
@@ -112,6 +112,7 @@ class TopicsController extends ChangeNotifier {
         if (showLoading) {
           _isLoading = false;
         }
+        _hasLoadedOnce = true;
       }
     } catch (e) {
       _errorMessage = 'Error loading topics: ${e.toString()}';

@@ -93,7 +93,8 @@ class _TopicsTabContentState extends State<TopicsTabContent>
   Widget build(BuildContext context) {
     super.build(context);
 
-    if (_controller.isLoading) {
+    // Only show full-screen spinner on initial load; keep old content visible during refresh
+    if (_controller.isLoading && !_controller.hasLoadedOnce) {
       return const Center(
         child: Padding(
           padding: EdgeInsets.all(32.0),
@@ -137,7 +138,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
     return _buildTopicsView();
   }
 
-  Widget _buildSectionTitle(String title, IconData icon) {
+  Widget _buildSectionTitle(String title, IconData icon, {Widget? trailing}) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(0.0, 16.0, 0.0, 12.0),
       child: Row(
@@ -154,6 +155,10 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                   fontWeight: FontWeight.w600,
                 ),
           ),
+          if (trailing != null) ...[
+            const Spacer(),
+            trailing,
+          ],
         ],
       ),
     );
@@ -172,19 +177,45 @@ class _TopicsTabContentState extends State<TopicsTabContent>
         children: [
           // Own Topics (created + shared with you + followed as one list)
           if (hasOwnTopics) ...[
-            _buildSectionTitle('Your Topic Islands', Icons.folder_special_outlined),
+            _buildSectionTitle(
+              'Your Topic Islands',
+              Icons.folder_special_outlined,
+              trailing: IconButton(
+                icon: const Icon(Icons.add, size: 22),
+                onPressed: () => showCreateTopicDialog(context),
+                tooltip: 'Create topic',
+                style: IconButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  padding: const EdgeInsets.all(4),
+                ),
+              ),
+            ),
             TopicSectionCard(
               topics: ownTopics,
               topicCardCounts: _controller.topicCardCounts,
-              isLoadingCount: _controller.isLoadingCounts,
               onTopicTap: (topic) => _openTopicDrawer(context, topic),
               onTopicUpdated: _controller.updateTopicInState,
-              onCreateTopic: () => showCreateTopicDialog(context),
               isOwnTopicsSection: true,
               onShareCountTap: (topic) => _openShareDrawer(context, topic),
             ),
           ] else ...[
-            _buildSectionTitle('Your Topic Islands', Icons.folder_special_outlined),
+            _buildSectionTitle(
+              'Your Topic Islands',
+              Icons.folder_special_outlined,
+              trailing: IconButton(
+                icon: const Icon(Icons.add, size: 22),
+                onPressed: () => showCreateTopicDialog(context),
+                tooltip: 'Create topic',
+                style: IconButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  padding: const EdgeInsets.all(4),
+                ),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(0.0, 0.0, 0.0, 8.0),
               child: Text(
@@ -205,7 +236,6 @@ class _TopicsTabContentState extends State<TopicsTabContent>
             TopicSectionCard(
               topics: publicTopics,
               topicCardCounts: _controller.topicCardCounts,
-              isLoadingCount: _controller.isLoadingCounts,
               onTopicTap: (topic) => _openTopicDrawer(context, topic),
               onTopicUpdated: _controller.updateTopicInState,
               isOwnTopicsSection: false,

@@ -8,7 +8,6 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 class TopicListItem extends StatefulWidget {
   final Topic topic;
   final int? cardCount;
-  final bool isLoadingCount;
   final VoidCallback onTap;
   final ValueChanged<Topic> onTopicUpdated;
   /// When true (own topics section): show visibility icon at end of row; show shared count for private topics.
@@ -21,7 +20,6 @@ class TopicListItem extends StatefulWidget {
     super.key,
     required this.topic,
     this.cardCount,
-    this.isLoadingCount = false,
     required this.onTap,
     required this.onTopicUpdated,
     this.isOwnTopicsSection = false,
@@ -234,23 +232,16 @@ class _TopicListItemState extends State<TopicListItem> {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      if (widget.isLoadingCount)
-                        const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      else
-                        Text(
-                          widget.cardCount?.toString() ?? '0',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                fontSize: 12,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurface
-                                    .withValues(alpha: 0.5),
-                              ),
-                        ),
+                      Text(
+                        widget.cardCount?.toString() ?? '0',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              fontSize: 12,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: 0.5),
+                            ),
+                      ),
                     ],
                   ),
                 ),
