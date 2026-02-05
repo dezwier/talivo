@@ -85,18 +85,31 @@ bool isClozeWordCorrect(String input, String expected) {
       normalizedInput.length == normalizedExpected.length;
 }
 
-/// Returns one color per character in [input] (green/orange/red).
+/// True if this character is stripped during normalization (punctuation other than ' and -).
+/// Such characters are never colored red and do not affect evaluation.
+bool isClozeIgnoredPunctuation(String char) {
+  if (char.isEmpty) return true;
+  final n = removeClozeDiacritics(char.toLowerCase());
+  if (n.isEmpty) return true;
+  if (n.length != 1) return false;
+  return !RegExp(r"[a-z0-9'\- ]").hasMatch(n);
+}
+
+/// Neutral color for ignored punctuation in evaluation (never red).
+const Color clozeIgnoredPunctuationColor = Colors.grey;
+
+/// Returns one color per character in [input] (green/orange/red/grey).
 /// Green: correct position; orange: letter present but wrong position; red: not present.
-/// Operates on normalized strings but returns colors for the original [input] character count.
+/// Punctuation other than ' and - gets [clozeIgnoredPunctuationColor] and never red.
 List<Color> getClozeLetterColors(String input, String expected) {
   final expectedNormalized = normalizeClozeText(expected);
   final inputNormalized = normalizeClozeText(input);
-  final len = input.length;
-  final colors = <Color>[];
 
+  // Build colors for normalized (content-only) positions
+  final contentColors = <Color>[];
   for (int letterIndex = 0; letterIndex < inputNormalized.length; letterIndex++) {
     if (letterIndex >= expectedNormalized.length) {
-      colors.add(Colors.red);
+      contentColors.add(Colors.red);
       continue;
     }
 
@@ -104,16 +117,15 @@ List<Color> getClozeLetterColors(String input, String expected) {
     final expectedChar = expectedNormalized[letterIndex];
 
     if (inputChar == expectedChar) {
-      colors.add(Colors.green);
+      contentColors.add(Colors.green);
       continue;
     }
 
     if (!expectedNormalized.contains(inputChar)) {
-      colors.add(Colors.red);
+      contentColors.add(Colors.red);
       continue;
     }
 
-    // Letter exists but in wrong position - green/orange assignment
     final greenPositions = <int>{};
     for (int j = 0; j < inputNormalized.length && j < expectedNormalized.length; j++) {
       if (inputNormalized[j] == expectedNormalized[j]) {
@@ -136,15 +148,24 @@ List<Color> getClozeLetterColors(String input, String expected) {
     }
 
     if (orangeUsedBefore < availableForOrange) {
-      colors.add(Colors.orange);
+      contentColors.add(Colors.orange);
     } else {
-      colors.add(Colors.red);
+      contentColors.add(Colors.red);
     }
   }
 
-  // Return exactly one color per character in original input (pad with red if normalized was shorter).
-  while (colors.length < len) {
-    colors.add(Colors.red);
+  // Map to original input: ignored punctuation -> neutral; content -> contentColors
+  final result = <Color>[];
+  int contentIndex = 0;
+  for (int i = 0; i < input.length; i++) {
+    final char = input[i];
+    if (isClozeIgnoredPunctuation(char)) {
+      result.add(clozeIgnoredPunctuationColor);
+    } else if (contentIndex < contentColors.length) {
+      result.add(contentColors[contentIndex++]);
+    } else {
+      result.add(clozeIgnoredPunctuationColor);
+    }
   }
-  return colors.length > len ? colors.sublist(0, len) : colors;
+  return result;
 }

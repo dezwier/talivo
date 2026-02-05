@@ -385,7 +385,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
                         ),
                       ),
                     ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 30),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 32.0),
                     child: Column(
@@ -396,6 +396,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
                             controller: _inputController,
                             focusNode: _inputFocusNode,
                             autofocus: true,
+                            textCapitalization: TextCapitalization.sentences,
                             onChanged: (_) => setState(() {}),
                             onSubmitted: (_) {
                               if (canSubmit) _evaluateAndComplete();
