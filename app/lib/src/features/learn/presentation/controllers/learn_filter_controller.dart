@@ -19,7 +19,7 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
   Set<int> _selectedTopicIds = {}; // Selected topic IDs (empty means all topics) - will be set to all topics when loaded
   bool _showLemmasWithoutTopic = true; // Show concepts without a topic (topic_id is null) - default: true
   Set<int> _selectedLeitnerBins = {}; // Will be populated with available bins
-  Set<String> _selectedLearningStatus = {'new', 'due', 'learned'}; // All enabled by default
+  Set<String> _selectedLearningStatus = {'new', 'due', 'practiced', 'graduated'}; // All enabled by default
   List<int> _availableBins = []; // Available bins from Leitner distribution
 
   // Implement FilterState interface getters
@@ -224,7 +224,7 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
     }
 
     // Reset learning status: all statuses
-    _selectedLearningStatus = {'new', 'due', 'learned'};
+    _selectedLearningStatus = {'new', 'due', 'practiced', 'graduated'};
 
     notifyListeners();
   }

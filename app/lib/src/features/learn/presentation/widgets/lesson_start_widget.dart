@@ -78,8 +78,8 @@ class _LessonCountsWidget extends StatelessWidget {
     return distribution.newConceptsCount;
   }
 
-  /// Practiced = cards (after filtering) in bins 1–9, not graduated (bin 10+).
-  static int _practicedCount(LeitnerDistribution? distribution) {
+  /// Learning = cards (after filtering) in bins 1–9, not graduated (bin 10+).
+  static int _learningCount(LeitnerDistribution? distribution) {
     if (distribution == null) return 0;
     return distribution.distribution
         .where((d) => d.bin >= 1 && d.bin < 10)
@@ -98,21 +98,21 @@ class _LessonCountsWidget extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final newCount = _newCount(leitnerDistribution);
-    final practicedCount = _practicedCount(leitnerDistribution);
+    final learningCount = _learningCount(leitnerDistribution);
     final graduatedCount = _graduatedCount(leitnerDistribution);
 
     // Total = concepts after filter with both learning and native language (at bottom)
-    // Row colors matching Leitner chart: New=green, Practiced=blue, Graduated=gold, Due=orange
+    // Row colors matching Leitner chart: New=green, Learning=blue, Graduated=gold, Due=orange
     const rowColors = [
       Color(0xFF6B8E5A), // New - pastel green
-      Color.fromARGB(255, 95, 172, 202), // Practiced - pastel blue
+      Color.fromARGB(255, 95, 172, 202), // Learning - pastel blue
       Color.fromARGB(255, 243, 191, 19), // Graduated - gold
       Color.fromARGB(255, 222, 222, 222), // Due - orange
       null, // Total - no box
     ];
     final labels = [
       'New cards',
-      'Practiced cards',
+      'Learning cards',
       'Graduated cards',
       'Due for review',
       'Total',
@@ -120,7 +120,7 @@ class _LessonCountsWidget extends StatelessWidget {
 
     final counts = [
       newCount,
-      practicedCount,
+      learningCount,
       graduatedCount,
       dueCardsCount,
       conceptsWithBothLanguagesCount,
@@ -258,16 +258,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                if (widget.onFilterPressed != null) ...[
-                  const Spacer(),
-                  _buildFilterChip(
-                    context: context,
-                    label: '',
-                    isSelected: false,
-                    onTap: widget.onFilterPressed!,
-                    icon: Icons.filter_list,
-                  ),
-                ],
+
               ],
             ),
             const SizedBox(height: 16),
@@ -420,85 +411,62 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
               },
             ),
             const SizedBox(height: 16),
-            // Start Lesson button - moved below Leitner chart
+            // Filter button (left) and Start Lesson button (right), same height
             LayoutBuilder(
               builder: (context, constraints) {
+                const buttonHeight = 48.0;
                 final isWideScreen = constraints.maxWidth >= 1024;
-                if (isWideScreen) {
-                  // Match the width of one card (half width minus gap)
-                  return Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: (widget.onGenerateAndStartLesson != null && widget.cardCount > 0)
-                              ? () async {
-                                  await widget.onGenerateAndStartLesson!(
-                                    10,
-                                    'auto', // Auto mode - will be handled by controller
-                                  );
-                                }
-                              : null,
-                          icon: const Icon(
-                            Icons.play_arrow,
-                            size: 18,
-                          ),
-                          label: Text(
-                            widget.cardMode == 'new'
-                                ? 'Start Lesson'
-                                : 'Start Review',
-                            style: TextStyle(
-                              fontSize: AppTypography.scaleFontSize(14),
-                            ),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 10,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      const Expanded(child: SizedBox()),
-                    ],
-                  );
-                } else {
-                  return SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: (widget.onGenerateAndStartLesson != null && widget.cardCount > 0)
-                          ? () async {
-                              await widget.onGenerateAndStartLesson!(
-                                10,
-                                'auto', // Auto mode - will be handled by controller
-                              );
-                            }
-                          : null,
-                      icon: const Icon(
-                        Icons.play_arrow,
-                        size: 24,
-                      ),
-                      label: Text(
-                        widget.cardMode == 'new'
-                            ? 'Start Lesson'
-                            : 'Start Review',
-                        style: TextStyle(
-                          fontSize: AppTypography.scaleFontSize(16),
-                        ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 14,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
+                final startLessonButton = ElevatedButton.icon(
+                  onPressed: (widget.onGenerateAndStartLesson != null && widget.cardCount > 0)
+                      ? () async {
+                          await widget.onGenerateAndStartLesson!(
+                            10,
+                            'auto', // Auto mode - will be handled by controller
+                          );
+                        }
+                      : null,
+                  icon: Icon(
+                    Icons.play_arrow,
+                    size: isWideScreen ? 18 : 24,
+                  ),
+                  label: Text(
+                    widget.cardMode == 'new'
+                        ? 'Start Lesson'
+                        : 'Start Review',
+                    style: TextStyle(
+                      fontSize: AppTypography.scaleFontSize(isWideScreen ? 14 : 16),
                     ),
-                  );
-                }
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size(0, buttonHeight),
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                );
+                return SizedBox(
+                  height: buttonHeight,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (widget.onFilterPressed != null) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(right: 12),
+                          child: _buildFilterChip(
+                            context: context,
+                            label: '',
+                            isSelected: false,
+                            onTap: widget.onFilterPressed!,
+                            icon: Icons.filter_list,
+                            fixedHeight: buttonHeight,
+                          ),
+                        ),
+                      ],
+                      Expanded(child: startLessonButton),
+                    ],
+                  ),
+                );
               },
             ),
             const SizedBox(height: 8),
@@ -513,17 +481,37 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
     required bool isSelected,
     required VoidCallback onTap,
     IconData? icon,
+    double? fixedHeight,
   }) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     
+    final child = icon != null
+        ? Icon(
+            icon,
+            size: 20,
+            color: isSelected
+                ? colorScheme.onPrimaryContainer
+                : colorScheme.onSurface,
+          )
+        : Text(
+            label,
+            style: TextStyle(
+              color: isSelected
+                  ? colorScheme.onPrimaryContainer
+                  : colorScheme.onSurface,
+            ),
+          );
+    
     return GestureDetector(
       onTap: onTap,
       child: Container(
+        height: fixedHeight,
         padding: EdgeInsets.symmetric(
           horizontal: icon != null ? 10 : 12,
-          vertical: 8,
+          vertical: fixedHeight != null ? 0 : 8,
         ),
+        alignment: fixedHeight != null ? Alignment.center : null,
         decoration: BoxDecoration(
           color: isSelected
               ? colorScheme.primaryContainer
@@ -536,22 +524,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
             width: 1,
           ),
         ),
-        child: icon != null
-            ? Icon(
-                icon,
-                size: 20,
-                color: isSelected
-                    ? colorScheme.onPrimaryContainer
-                    : colorScheme.onSurface,
-              )
-            : Text(
-                label,
-                style: TextStyle(
-                  color: isSelected
-                      ? colorScheme.onPrimaryContainer
-                      : colorScheme.onSurface,
-                ),
-              ),
+        child: child,
       ),
     );
   }

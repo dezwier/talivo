@@ -29,7 +29,7 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
   Set<int>? _allAvailableTopicIds; // All available topic IDs (used to determine if all are selected)
   bool _showLemmasWithoutTopic = true; // Show concepts without a topic (topic_id is null) - default: true
   Set<int> _selectedLeitnerBins = {}; // Will be populated with available bins
-  Set<String> _selectedLearningStatus = {'new', 'due', 'learned'}; // All enabled by default
+  Set<String> _selectedLearningStatus = {'new', 'due', 'practiced', 'graduated'}; // All enabled by default
 
   // Implement FilterState interface getters
   @override
@@ -286,7 +286,7 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
     }
 
     // Reset learning status: all statuses
-    _selectedLearningStatus = {'new', 'due', 'learned'};
+    _selectedLearningStatus = {'new', 'due', 'practiced', 'graduated'};
 
     notifyListeners();
     _triggerReload();

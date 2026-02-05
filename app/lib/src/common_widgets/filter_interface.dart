@@ -9,7 +9,7 @@ abstract class FilterState {
   bool get isComplete;
   bool get isIncomplete;
   Set<int> get selectedLeitnerBins;
-  Set<String> get selectedLearningStatus; // Values: "new", "due", "learned"
+  Set<String> get selectedLearningStatus; // Values: "new", "due", "practiced", "graduated"
 }
 
 /// Callback interface for applying filter changes

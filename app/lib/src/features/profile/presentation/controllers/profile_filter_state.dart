@@ -12,7 +12,7 @@ class ProfileFilterState with BaseFilterStateMixin implements FilterState {
   bool _isComplete = true;
   bool _isIncomplete = true;
   Set<int> _selectedLeitnerBins = {}; // Will be initialized with all bins (1 to maxBins)
-  Set<String> _selectedLearningStatus = {'new', 'due', 'learned'}; // All enabled by default
+  Set<String> _selectedLearningStatus = {'new', 'due', 'practiced', 'graduated'}; // All enabled by default
 
   // Getters
   @override
@@ -113,7 +113,7 @@ class ProfileFilterState with BaseFilterStateMixin implements FilterState {
     _selectedLeitnerBins = Set<int>.from(List.generate(maxBins, (index) => index + 1));
 
     // Reset learning status: all statuses
-    _selectedLearningStatus = {'new', 'due', 'learned'};
+    _selectedLearningStatus = {'new', 'due', 'practiced', 'graduated'};
   }
 }
 

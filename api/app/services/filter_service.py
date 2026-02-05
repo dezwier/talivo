@@ -54,14 +54,16 @@ def parse_learning_status(learning_status: Optional[str]) -> Optional[List[str]]
     if not learning_status:
         return None
     status_list = [s.strip().lower() for s in learning_status.split(',') if s.strip()]
-    valid_statuses = {'new', 'due', 'learned'}
-    for s in status_list:
+    valid_statuses = {'new', 'due', 'practiced', 'graduated'}
+    # Backward compatibility: treat 'learned' as 'practiced'
+    normalized = ['practiced' if s == 'learned' else s for s in status_list]
+    for s in normalized:
         if s not in valid_statuses:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid learning_status: {s}. Must be one of: new, due, learned"
+                detail=f"Invalid learning_status: {s}. Must be one of: new, due, practiced, graduated"
             )
-    return status_list
+    return normalized
 
 
 def parse_filter_config(filter_config: FilterConfig) -> dict:
@@ -439,7 +441,8 @@ def apply_learning_status_filter(query, learning_status_list: Optional[List[str]
     Otherwise, filters concepts based on user_lemma status:
     - "new": concepts that have NO user_lemma for this user in the learning/visible language
     - "due": concepts with lemmas that have user_lemma with next_review_at < current_time
-    - "learned": concepts with lemmas that have user_lemma with next_review_at > current_time or next_review_at IS NULL
+    - "practiced": concepts with lemmas that have user_lemma with leitner_bin 1-9 (not new, not graduated)
+    - "graduated": concepts with lemmas that have user_lemma with leitner_bin >= 10
 
     Uses OR logic - include concept if any lemma matches any selected status.
     """
@@ -484,19 +487,17 @@ def apply_learning_status_filter(query, learning_status_list: Optional[List[str]
         
         status_conditions.append(Concept.id.in_(due_subquery))
     
-    if 'learned' in learning_status_list:
-        # Concepts with lemmas that have user_lemma with next_review_at > current_time or next_review_at IS NULL
-        learned_subquery = (
+    if 'practiced' in learning_status_list:
+        # Concepts with lemmas that have user_lemma with leitner_bin 1-9 (not new, not graduated)
+        practiced_subquery = (
             select(Lemma.concept_id)
             .join(
                 UserLemma,
                 and_(
                     UserLemma.lemma_id == Lemma.id,
                     UserLemma.user_id == user_id,
-                    or_(
-                        UserLemma.next_review_at.is_(None),
-                        UserLemma.next_review_at > current_time
-                    )
+                    UserLemma.leitner_bin >= 1,
+                    UserLemma.leitner_bin < 10
                 )
             )
             .where(
@@ -506,9 +507,32 @@ def apply_learning_status_filter(query, learning_status_list: Optional[List[str]
             .distinct()
         )
         if visible_language_codes:
-            learned_subquery = learned_subquery.where(Lemma.language_code.in_(visible_language_codes))
+            practiced_subquery = practiced_subquery.where(Lemma.language_code.in_(visible_language_codes))
         
-        status_conditions.append(Concept.id.in_(learned_subquery))
+        status_conditions.append(Concept.id.in_(practiced_subquery))
+    
+    if 'graduated' in learning_status_list:
+        # Concepts with lemmas that have user_lemma with leitner_bin >= 10
+        graduated_subquery = (
+            select(Lemma.concept_id)
+            .join(
+                UserLemma,
+                and_(
+                    UserLemma.lemma_id == Lemma.id,
+                    UserLemma.user_id == user_id,
+                    UserLemma.leitner_bin >= 10
+                )
+            )
+            .where(
+                Lemma.term.isnot(None),
+                Lemma.term != ""
+            )
+            .distinct()
+        )
+        if visible_language_codes:
+            graduated_subquery = graduated_subquery.where(Lemma.language_code.in_(visible_language_codes))
+        
+        status_conditions.append(Concept.id.in_(graduated_subquery))
     
     if not status_conditions:
         return query

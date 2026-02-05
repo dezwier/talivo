@@ -61,7 +61,7 @@ class SummaryStatisticsWidget extends StatelessWidget {
                     child: _buildInlineStatItem(
                       context: context,
                       value: '0',
-                      label: 'Practiced',
+                      label: 'Learning',
                     ),
                   ),
                   Expanded(
@@ -134,7 +134,7 @@ class SummaryStatisticsWidget extends StatelessWidget {
                       child: _buildInlineStatItem(
                         context: context,
                         value: _formatCompactNumber(stat.lemmaCount),
-                        label: 'Practiced',
+                        label: 'Learning',
                       ),
                     ),
                     Expanded(

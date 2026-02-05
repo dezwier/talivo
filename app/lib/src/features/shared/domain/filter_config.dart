@@ -12,7 +12,7 @@ class FilterConfig {
   final int? isComplete; // 1 = include only complete concepts, 0 = include only incomplete concepts, null = include all
   final String? search; // Optional search query for concept.term and lemma.term
   final String? leitnerBins; // Comma-separated list of bin numbers (e.g., "0,1,2,3"), or null if all bins selected
-  final String? learningStatus; // Comma-separated list (e.g., "new,due,learned"), or null if all statuses selected
+  final String? learningStatus; // Comma-separated list (e.g., "new,due,practiced,graduated"), or null if all statuses selected
 
   const FilterConfig({
     this.userId,

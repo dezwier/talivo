@@ -500,6 +500,12 @@ def get_cards_learned_leaderboard_data(
             lemma_alias.language_code.in_(language_filter)  # type: ignore[attr-defined]
         )
 
+    # Learning = bins 1-9 only (exclude graduated)
+    query = query.where(
+        user_lemma_alias.leitner_bin >= 1,
+        user_lemma_alias.leitner_bin < 10,
+    )
+
     if time_frame_start is not None:
         query = query.where(Exercise.start_time >= time_frame_start)  # type: ignore[attr-defined]
 

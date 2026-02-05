@@ -95,7 +95,7 @@ mixin BaseFilterStateMixin implements FilterState {
   /// Get effective learning_status filter (comma-separated string, or null if all statuses selected)
   /// Optimization: Returns null if all statuses are selected to skip backend joins
   String? getEffectiveLearningStatus() {
-    const allStatuses = {'new', 'due', 'learned'};
+    const allStatuses = {'new', 'due', 'practiced', 'graduated'};
     // Empty set means all statuses selected (no filter)
     if (selectedLearningStatus.isEmpty) return null;
     // If all statuses are selected, return null (no filter needed)
