@@ -33,13 +33,15 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
     final emoji = LanguageEmoji.getEmoji(widget.distribution.languageCode);
     
     // Derive max bin from distribution data (minimum 10 for empty state)
-    final minBin = 1;
+    const minBin = 1;
     final maxBinFromData = widget.distribution.distribution.isEmpty
         ? 10
         : widget.distribution.distribution.map((d) => d.bin).reduce((a, b) => a > b ? a : b);
     final maxBin = maxBinFromData < 10 ? 10 : maxBinFromData;
     final hasGraduatedBins = widget.distribution.distribution.any((d) => d.bin >= 10);
     final effectiveMaxBin = _showGraduated ? maxBin : (9.clamp(minBin, maxBin));
+    final newConceptsCount = widget.distribution.newConceptsCount;
+    final showNewBar = newConceptsCount > 0;
     
     // Create a map of bin -> LeitnerBinData for quick lookup
     final binDataMap = <int, LeitnerBinData>{};
@@ -47,14 +49,14 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
       binDataMap[binData.bin] = binData;
     }
     
-    // Create complete list of bins with counts (0 for missing bins), up to effectiveMaxBin
-    final completeDistribution = <LeitnerBinData>[];
+    // Bins 1..effectiveMaxBin (with 0 for missing)
+    final binsDistribution = <LeitnerBinData>[];
     for (int bin = minBin; bin <= effectiveMaxBin; bin++) {
       final existingBinData = binDataMap[bin];
       if (existingBinData != null) {
-        completeDistribution.add(existingBinData);
+        binsDistribution.add(existingBinData);
       } else {
-        completeDistribution.add(
+        binsDistribution.add(
           LeitnerBinData(
             bin: bin,
             count: 0,
@@ -65,9 +67,20 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
       }
     }
     
-    // Find max count for scaling (only from actual data, not zeros)
-    // Use the total count for each bin (should equal countDue + countNotDue)
-    final maxCount = completeDistribution
+    // Chart data: optional "New" bar at x=0, then bins 1..effectiveMaxBin
+    final chartDistribution = <LeitnerBinData>[
+      if (showNewBar)
+        LeitnerBinData(
+          bin: 0,
+          count: newConceptsCount,
+          countDue: 0,
+          countNotDue: 0,
+        ),
+      ...binsDistribution,
+    ];
+    
+    // Max count for scaling (include new bar and bin data)
+    final maxCount = chartDistribution
         .where((d) => d.count > 0)
         .map((d) => d.count)
         .fold(0, (a, b) => a > b ? a : b);
@@ -174,20 +187,27 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                       tooltipMargin: 8,
                       getTooltipItem: (group, groupIndex, rod, rodIndex) {
                         final binValue = group.x.toInt();
-                        final binData = completeDistribution.firstWhere(
+                        final binData = chartDistribution.firstWhere(
                           (d) => d.bin == binValue,
                           orElse: () => LeitnerBinData(bin: binValue, count: 0),
                         );
                         
                         final totalCount = binData.count;
+                        if (binValue == 0) {
+                          return BarTooltipItem(
+                            'New: $totalCount concepts',
+                            TextStyle(
+                              color: Theme.of(context).colorScheme.onSurface,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          );
+                        }
+                        
                         final countNotDue = binData.countNotDue;
                         final countDue = binData.countDue;
-                        
-                        // Check if breakdown is available (if both are 0 but count > 0, breakdown isn't available)
                         final hasBreakdown = !(countNotDue == 0 && countDue == 0 && totalCount > 0);
                         
                         if (!hasBreakdown) {
-                          // Fallback: show total count
                           return BarTooltipItem(
                             '$totalCount lemmas',
                             TextStyle(
@@ -197,7 +217,6 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                           );
                         }
                         
-                        // For stacked bars, show both segments in tooltip
                         return BarTooltipItem(
                           'Done: ${countNotDue}\nDue: ${countDue}\nTotal: $totalCount',
                           TextStyle(
@@ -214,9 +233,17 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                       sideTitles: SideTitles(
                         showTitles: true,
                         getTitlesWidget: (value, meta) {
-                          // Show labels for all bins in range
                           final binValue = value.toInt();
-                          if (binValue >= minBin && binValue <= maxBin) {
+                          if (binValue == 0) {
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 8.0),
+                              child: Text(
+                                'New',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            );
+                          }
+                          if (binValue >= minBin && binValue <= effectiveMaxBin) {
                             return Padding(
                               padding: const EdgeInsets.only(top: 8.0),
                               child: Text(
@@ -275,18 +302,38 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                       ),
                     ),
                   ),
-                  barGroups: completeDistribution.map((binData) {
+                  barGroups: chartDistribution.map((binData) {
                     const pastelDarkGreen = Color(0xFF6B8E5A);
-                    const pastelDarkOrange = Color(0xFFF57C00);
-                    const gold = Color(0xFFD4AF37); // Bin 10+ "not due"
+                    const pastelDarkOrange = Color.fromARGB(255, 222, 222, 222);
+                    const pastelBlue = Color.fromARGB(255, 86, 165, 197); // New (concepts with no user_lemma)
+                    const gold = Color.fromARGB(255, 223, 175, 17); // Bin 10+ "not due"
                     
-                    final numBins = completeDistribution.length;
+                    final numBins = chartDistribution.length;
                     final barWidth = (32.0 - numBins).clamp(8.0, 28.0);
+                    
+                    // New bar (bin 0): solid pastel blue
+                    if (binData.bin == 0) {
+                      final h = binData.count.toDouble();
+                      return BarChartGroupData(
+                        x: 0,
+                        barRods: [
+                          BarChartRodData(
+                            toY: h,
+                            fromY: 0,
+                            width: barWidth,
+                            borderRadius: const BorderRadius.vertical(top: Radius.circular(2)),
+                            rodStackItems: [
+                              BarChartRodStackItem(0, h, pastelDarkGreen),
+                            ],
+                            borderSide: const BorderSide(color: pastelDarkGreen, width: 1),
+                          ),
+                        ],
+                      );
+                    }
                     
                     final totalCount = binData.count.toDouble();
                     final countNotDue = binData.countNotDue.toDouble();
                     final countDue = binData.countDue.toDouble();
-                    
                     final effectiveCountNotDue = (countNotDue == 0 && countDue == 0 && totalCount > 0)
                         ? totalCount
                         : countNotDue;
@@ -295,7 +342,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                         : countDue;
                     
                     final rodStackItems = <BarChartRodStackItem>[];
-                    final notDueColor = binData.bin >= 10 ? gold : pastelDarkGreen;
+                    final notDueColor = binData.bin >= 10 ?  gold: pastelBlue;
                     
                     if (effectiveCountNotDue > 0) {
                       rodStackItems.add(

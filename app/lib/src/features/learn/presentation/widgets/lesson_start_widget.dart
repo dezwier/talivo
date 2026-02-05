@@ -58,20 +58,14 @@ class LessonStartWidget extends StatefulWidget {
 /// Widget that displays the counts section as a text list - rebuilds independently
 class _LessonCountsWidget extends StatelessWidget {
   final int cardCount;
-  final int totalConceptsCount;
-  final int filteredConceptsCount;
   final int conceptsWithBothLanguagesCount;
-  final int conceptsWithoutCardsCount;
   final int dueCardsCount;
   final LeitnerDistribution? leitnerDistribution;
   final String cardMode; // 'new' or 'learned'
 
   const _LessonCountsWidget({
     required this.cardCount,
-    required this.totalConceptsCount,
-    required this.filteredConceptsCount,
     required this.conceptsWithBothLanguagesCount,
-    required this.conceptsWithoutCardsCount,
     required this.dueCardsCount,
     this.leitnerDistribution,
     required this.cardMode,
@@ -107,24 +101,29 @@ class _LessonCountsWidget extends StatelessWidget {
     final practicedCount = _practicedCount(leitnerDistribution);
     final graduatedCount = _graduatedCount(leitnerDistribution);
 
+    // Total = concepts after filter with both learning and native language (at bottom)
+    // Row colors matching Leitner chart: New=green, Practiced=blue, Graduated=gold, Due=orange
+    const rowColors = [
+      Color(0xFF6B8E5A), // New - pastel green
+      Color.fromARGB(255, 95, 172, 202), // Practiced - pastel blue
+      Color.fromARGB(255, 243, 191, 19), // Graduated - gold
+      Color.fromARGB(255, 222, 222, 222), // Due - orange
+      null, // Total - no box
+    ];
     final labels = [
-      'In dictionary',
-      'Filtered',
-      'Complete',
-      'Due',
-      'New',
-      'Practiced',
-      'Graduated',
+      'New cards',
+      'Practiced cards',
+      'Graduated cards',
+      'Due for review',
+      'Total',
     ];
 
     final counts = [
-      totalConceptsCount,
-      filteredConceptsCount,
-      conceptsWithBothLanguagesCount,
-      dueCardsCount,
       newCount,
       practicedCount,
       graduatedCount,
+      dueCardsCount,
+      conceptsWithBothLanguagesCount,
     ];
     
     // Find the longest label to align all numbers
@@ -141,6 +140,7 @@ class _LessonCountsWidget extends StatelessWidget {
               context: context,
               label: labels[i],
               count: counts[i],
+              rowColor: rowColors[i],
               isHighlighted: false,
               colorScheme: colorScheme,
               theme: theme,
@@ -155,6 +155,7 @@ class _LessonCountsWidget extends StatelessWidget {
     required BuildContext context,
     required String label,
     required int count,
+    Color? rowColor,
     required bool isHighlighted,
     required ColorScheme colorScheme,
     required ThemeData theme,
@@ -164,17 +165,39 @@ class _LessonCountsWidget extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        // Label - fixed width for alignment
+        // Optional colored box + label
         Expanded(
-          child: Text(
-            label,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: isHighlighted
-                  ? colorScheme.primary
-                  : colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
-              fontWeight: isHighlighted ? FontWeight.w600 : FontWeight.w500,
-              fontSize: AppTypography.scaleFontSize(13.5),
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (rowColor != null) ...[
+                Container(
+                  width: 10,
+                  height: 10,
+                  margin: const EdgeInsets.only(right: 6),
+                  decoration: BoxDecoration(
+                    color: rowColor,
+                    borderRadius: BorderRadius.circular(2),
+                    border: Border.all(
+                      color: rowColor.withValues(alpha: 0.8),
+                      width: 0.5,
+                    ),
+                  ),
+                ),
+              ],
+              Flexible(
+                child: Text(
+                  label,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: isHighlighted
+                        ? colorScheme.primary
+                        : colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                    fontWeight: isHighlighted ? FontWeight.w600 : FontWeight.w500,
+                    fontSize: AppTypography.scaleFontSize(13.5),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
         // Count - right-aligned
@@ -283,22 +306,11 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           // Title row
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 8.0),
-                            child: Text(
-                              'Card Counts',
-                              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                            ),
-                          ),
+                          const SizedBox(height: 6.0),
                           // Funnel chart
                           _LessonCountsWidget(
                             cardCount: widget.cardCount,
-                            totalConceptsCount: widget.totalConceptsCount,
-                            filteredConceptsCount: widget.filteredConceptsCount,
                             conceptsWithBothLanguagesCount: widget.conceptsWithBothLanguagesCount,
-                            conceptsWithoutCardsCount: widget.conceptsWithoutCardsCount,
                             dueCardsCount: widget.dueCardsCount,
                             leitnerDistribution: widget.leitnerDistribution,
                             cardMode: widget.cardMode,
@@ -431,7 +443,9 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                             size: 18,
                           ),
                           label: Text(
-                            'Start Lesson',
+                            widget.cardMode == 'new'
+                                ? 'Start Lesson'
+                                : 'Start Review',
                             style: TextStyle(
                               fontSize: AppTypography.scaleFontSize(14),
                             ),
@@ -467,7 +481,9 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                         size: 24,
                       ),
                       label: Text(
-                        'Start Lesson',
+                        widget.cardMode == 'new'
+                            ? 'Start Lesson'
+                            : 'Start Review',
                         style: TextStyle(
                           fontSize: AppTypography.scaleFontSize(16),
                         ),
