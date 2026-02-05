@@ -6,12 +6,14 @@ import 'package:archipelago/src/features/shared/data/user_service.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 
-class TopicShareDrawer extends StatefulWidget {
+/// Inline share section: "Shared with" list + "Share with" search and user list.
+/// Can be embedded in the edit-topic sheet or used inside [TopicShareDrawer].
+class TopicShareContent extends StatefulWidget {
   final Topic topic;
   final User currentUser;
   final ValueChanged<Topic>? onTopicUpdated;
 
-  const TopicShareDrawer({
+  const TopicShareContent({
     super.key,
     required this.topic,
     required this.currentUser,
@@ -19,10 +21,10 @@ class TopicShareDrawer extends StatefulWidget {
   });
 
   @override
-  State<TopicShareDrawer> createState() => _TopicShareDrawerState();
+  State<TopicShareContent> createState() => _TopicShareContentState();
 }
 
-class _TopicShareDrawerState extends State<TopicShareDrawer> {
+class _TopicShareContentState extends State<TopicShareContent> {
   late Topic _currentTopic;
   List<SharedWithUser> _sharedWith = [];
   List<UserWithStats> _allUsers = [];
@@ -45,6 +47,15 @@ class _TopicShareDrawerState extends State<TopicShareDrawer> {
         _searchQuery = _searchController.text.trim().toLowerCase();
       });
     });
+  }
+
+  @override
+  void didUpdateWidget(TopicShareContent oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.topic.id != widget.topic.id) {
+      _currentTopic = widget.topic;
+      _loadSharedWith();
+    }
   }
 
   @override
@@ -182,16 +193,218 @@ class _TopicShareDrawerState extends State<TopicShareDrawer> {
     }
   }
 
-  String _toTitleCase(String text) {
-    if (text.isEmpty) return text;
-    return text
-        .split(' ')
-        .map((word) => word.isEmpty
-            ? word
-            : word[0].toUpperCase() + word.substring(1).toLowerCase())
-        .join(' ');
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'Shared with',
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: Theme.of(context).colorScheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
+        ),
+        const SizedBox(height: 6),
+        if (_loadingSharedWith)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12.0),
+            child: Center(
+              child: SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
+          )
+        else if (_sharedWith.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8.0),
+            child: Text(
+              'Not shared with anyone yet.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.6),
+                  ),
+            ),
+          )
+        else
+          ..._sharedWith.map((u) {
+            final isUnsharing = _unsharingUserId == u.id;
+            return ListTile(
+              dense: true,
+              visualDensity: VisualDensity.compact,
+              contentPadding: EdgeInsets.zero,
+              leading: CircleAvatar(
+                radius: 14,
+                backgroundColor:
+                    Theme.of(context).colorScheme.surfaceContainerHighest,
+                backgroundImage: _getImageUrl(u.imageUrl) != null
+                    ? NetworkImage(_getImageUrl(u.imageUrl)!)
+                    : null,
+                child: _getImageUrl(u.imageUrl) != null
+                    ? null
+                    : Text(
+                        u.username.isNotEmpty
+                            ? u.username[0].toUpperCase()
+                            : '?',
+                        style: Theme.of(context).textTheme.labelSmall,
+                      ),
+              ),
+              title: Text(
+                _displayName(u),
+                style: Theme.of(context).textTheme.bodyMedium,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: IconButton(
+                icon: const Icon(Icons.person_remove_outlined, size: 20),
+                onPressed: isUnsharing ? null : () => _unshare(u),
+                tooltip: 'Remove access',
+                padding: EdgeInsets.zero,
+                constraints:
+                    const BoxConstraints(minWidth: 36, minHeight: 36),
+              ),
+            );
+          }),
+        const SizedBox(height: 16),
+        Text(
+          'Share with',
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: Theme.of(context).colorScheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          controller: _searchController,
+          focusNode: _searchFocusNode,
+          decoration: InputDecoration(
+            hintText: 'Search by name or username',
+            isDense: true,
+            prefixIcon: const Icon(Icons.search, size: 20),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 8,
+            ),
+          ),
+          textCapitalization: TextCapitalization.none,
+          autocorrect: false,
+        ),
+        const SizedBox(height: 8),
+        if (_loadingUsers)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 6.0),
+            child: Center(
+              child: SizedBox(
+                width: 24,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
+          )
+        else
+          ..._shareableUsers.map((u) {
+            final isSharing = _sharingUserId == u.user.id;
+            final displayName = _displayNameForUser(u.user);
+            final showUsername = u.user.username != displayName;
+            return ListTile(
+              dense: true,
+              visualDensity: VisualDensity.compact,
+              contentPadding: EdgeInsets.zero,
+              leading: CircleAvatar(
+                radius: 14,
+                backgroundColor:
+                    Theme.of(context).colorScheme.surfaceContainerHighest,
+                backgroundImage: _getImageUrl(u.user.imageUrl) != null
+                    ? NetworkImage(_getImageUrl(u.user.imageUrl)!)
+                    : null,
+                child: _getImageUrl(u.user.imageUrl) != null
+                    ? null
+                    : Text(
+                        u.user.username.isNotEmpty
+                            ? u.user.username[0].toUpperCase()
+                            : '?',
+                        style: Theme.of(context).textTheme.labelSmall,
+                      ),
+              ),
+              title: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    displayName,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (showUsername) ...[
+                    const SizedBox(height: 1),
+                    Text(
+                      '@${u.user.username}',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontSize: 12,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.6),
+                          ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ],
+              ),
+              trailing: IconButton(
+                icon: const Icon(Icons.person_add_outlined, size: 20),
+                onPressed: isSharing ? null : () => _shareWith(u),
+                tooltip: 'Share',
+                padding: EdgeInsets.zero,
+                constraints:
+                    const BoxConstraints(minWidth: 36, minHeight: 36),
+              ),
+            );
+          }),
+        if (!_loadingUsers && _shareableUsers.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6.0),
+            child: Text(
+              _searchQuery.isEmpty
+                  ? 'No other users to share with.'
+                  : 'No users match your search.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.6),
+                  ),
+            ),
+          ),
+      ],
+    );
   }
+}
 
+class TopicShareDrawer extends StatefulWidget {
+  final Topic topic;
+  final User currentUser;
+  final ValueChanged<Topic>? onTopicUpdated;
+
+  const TopicShareDrawer({
+    super.key,
+    required this.topic,
+    required this.currentUser,
+    this.onTopicUpdated,
+  });
+
+  @override
+  State<TopicShareDrawer> createState() => _TopicShareDrawerState();
+}
+
+class _TopicShareDrawerState extends State<TopicShareDrawer> {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
@@ -202,246 +415,58 @@ class _TopicShareDrawerState extends State<TopicShareDrawer> {
           maxHeight: MediaQuery.of(context).size.height * 0.7,
         ),
         decoration: BoxDecoration(
-        color: Theme.of(context).brightness == Brightness.dark
-            ? AppColors.darkBackground
-            : AppColors.lightBackground,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            margin: const EdgeInsets.only(top: 12),
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-              borderRadius: BorderRadius.circular(2),
+          color: Theme.of(context).brightness == Brightness.dark
+              ? AppColors.darkBackground
+              : AppColors.lightBackground,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              margin: const EdgeInsets.only(top: 12),
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 8.0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Share: ${_toTitleCase(_currentTopic.name)}',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.of(context).pop(),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                ),
-              ],
-            ),
-          ),
-          Flexible(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16.0, 0, 16.0, 24.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 8.0),
+              child: Row(
                 children: [
-                  // Shared with
-                  Text(
-                    'Shared with',
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: Theme.of(context).colorScheme.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                  ),
-                  const SizedBox(height: 6),
-                  if (_loadingSharedWith)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 12.0),
-                      child: Center(
-                        child: SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      ),
-                    )
-                  else if (_sharedWith.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8.0),
-                      child: Text(
-                        'Not shared with anyone yet.',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurface
-                                  .withValues(alpha: 0.6),
-                            ),
-                      ),
-                    )
-                  else
-                    ..._sharedWith.map((u) {
-                      final isUnsharing = _unsharingUserId == u.id;
-                      return ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        leading: CircleAvatar(
-                          radius: 16,
-                          backgroundColor:
-                              Theme.of(context).colorScheme.surfaceContainerHighest,
-                          backgroundImage: _getImageUrl(u.imageUrl) != null
-                              ? NetworkImage(_getImageUrl(u.imageUrl)!)
-                              : null,
-                          child: _getImageUrl(u.imageUrl) != null
-                              ? null
-                              : Text(
-                                  u.username.isNotEmpty
-                                      ? u.username[0].toUpperCase()
-                                      : '?',
-                                  style: Theme.of(context).textTheme.labelSmall,
-                                ),
-                        ),
-                        title: Text(
-                          _displayName(u),
-                          style: Theme.of(context).textTheme.bodyMedium,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: isUnsharing
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : IconButton(
-                                icon: const Icon(Icons.person_remove_outlined, size: 20),
-                                onPressed: () => _unshare(u),
-                                tooltip: 'Remove access',
-                                padding: EdgeInsets.zero,
-                                constraints:
-                                    const BoxConstraints(minWidth: 36, minHeight: 36),
-                              ),
-                      );
-                    }),
-                  const SizedBox(height: 16),
-                  const Divider(height: 1),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Share with',
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: Theme.of(context).colorScheme.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                  ),
-                  const SizedBox(height: 6),
-                  TextField(
-                    controller: _searchController,
-                    focusNode: _searchFocusNode,
-                    decoration: InputDecoration(
-                      hintText: 'Search by name or username',
-                      isDense: true,
-                      prefixIcon: const Icon(Icons.search, size: 20),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
+                  Expanded(
+                    child: Text(
+                      'Share: ${widget.topic.name}',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    textCapitalization: TextCapitalization.none,
-                    autocorrect: false,
                   ),
-                  const SizedBox(height: 8),
-                  if (_loadingUsers)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 12.0),
-                      child: Center(
-                        child: SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      ),
-                    )
-                  else
-                    ..._shareableUsers.map((u) {
-                      final isSharing = _sharingUserId == u.user.id;
-                      return ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        leading: CircleAvatar(
-                          radius: 16,
-                          backgroundColor:
-                              Theme.of(context).colorScheme.surfaceContainerHighest,
-                          backgroundImage: _getImageUrl(u.user.imageUrl) != null
-                              ? NetworkImage(_getImageUrl(u.user.imageUrl)!)
-                              : null,
-                          child: _getImageUrl(u.user.imageUrl) != null
-                              ? null
-                              : Text(
-                                  u.user.username.isNotEmpty
-                                      ? u.user.username[0].toUpperCase()
-                                      : '?',
-                                  style: Theme.of(context).textTheme.labelSmall,
-                                ),
-                        ),
-                        title: Text(
-                          _displayNameForUser(u.user),
-                          style: Theme.of(context).textTheme.bodyMedium,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: u.user.username != _displayNameForUser(u.user)
-                            ? Text(
-                                '@${u.user.username}',
-                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurface
-                                          .withValues(alpha: 0.6),
-                                    ),
-                                overflow: TextOverflow.ellipsis,
-                              )
-                            : null,
-                        trailing: isSharing
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : IconButton(
-                                icon: const Icon(Icons.person_add_outlined, size: 20),
-                                onPressed: () => _shareWith(u),
-                                tooltip: 'Share',
-                                padding: EdgeInsets.zero,
-                                constraints:
-                                    const BoxConstraints(minWidth: 36, minHeight: 36),
-                              ),
-                      );
-                    }),
-                  if (!_loadingUsers && _shareableUsers.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8.0),
-                      child: Text(
-                        _searchQuery.isEmpty
-                            ? 'No other users to share with.'
-                            : 'No users match your search.',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurface
-                                  .withValues(alpha: 0.6),
-                            ),
-                      ),
-                    ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(context).pop(),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                  ),
                 ],
               ),
             ),
-          ),
-        ],
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16.0, 0, 16.0, 24.0),
+                child: TopicShareContent(
+                  topic: widget.topic,
+                  currentUser: widget.currentUser,
+                  onTopicUpdated: widget.onTopicUpdated,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
-    ),
     );
   }
 }

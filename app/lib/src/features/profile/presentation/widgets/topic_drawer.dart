@@ -12,15 +12,18 @@ import 'package:archipelago/src/features/dictionary/presentation/screens/edit_co
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_delete.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
+import 'package:archipelago/src/features/topics/presentation/widgets/topic_share_drawer.dart' show TopicShareContent;
 
 class TopicDrawer extends StatefulWidget {
   final Topic topic;
   final User currentUser;
+  final ValueChanged<Topic>? onTopicUpdated;
 
   const TopicDrawer({
     super.key,
     required this.topic,
     required this.currentUser,
+    this.onTopicUpdated,
   });
 
   @override
@@ -48,6 +51,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
   String? _editVisibility;
   bool _isUpdating = false;
   bool _isDeleting = false;
+  bool _isSubscribing = false;
   Topic? _currentTopic; // Track current topic (may be updated)
 
   // Track retrieving state per item/language combination
@@ -67,17 +71,6 @@ class _TopicDrawerState extends State<TopicDrawer> {
     _editDescriptionController.dispose();
     _editIconController.dispose();
     super.dispose();
-  }
-
-  /// Convert string to title case
-  String _toTitleCase(String text) {
-    if (text.isEmpty) return text;
-    return text
-        .split(' ')
-        .map((word) => word.isEmpty
-            ? word
-            : word[0].toUpperCase() + word.substring(1).toLowerCase())
-        .join(' ');
   }
 
   String? _getCreatorImageUrl(String? imageUrl) {
@@ -338,127 +331,198 @@ class _TopicDrawerState extends State<TopicDrawer> {
     _editIconController.text = _currentTopic!.icon ?? '';
     _editVisibility = _currentTopic!.visibility;
 
-    showDialog(
+    // Notifier so sheet content rebuilds immediately when visibility toggles (save is async).
+    final visibilityNotifier = ValueNotifier<String?>(_editVisibility);
+
+    showModalBottomSheet<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Edit Topic'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Name field
-              TextField(
-                controller: _editTitleController,
-                decoration: InputDecoration(
-                  labelText: 'Title',
-                  hintText: 'Enter topic title',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                ),
-                textCapitalization: TextCapitalization.sentences,
-              ),
-              const SizedBox(height: 12),
-              // Icon field
-              TextField(
-                controller: _editIconController,
-                decoration: InputDecoration(
-                  labelText: 'Icon',
-                  hintText: 'Enter a single emoji',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                ),
-              ),
-              const SizedBox(height: 12),
-              // Description field
-              TextField(
-                controller: _editDescriptionController,
-                decoration: InputDecoration(
-                  labelText: 'Description (optional)',
-                  hintText: 'Enter topic description',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                ),
-                textCapitalization: TextCapitalization.sentences,
-                minLines: 2,
-                maxLines: 4,
-              ),
-              const SizedBox(height: 12),
-              // Visibility selector
-              DropdownButtonFormField<String>(
-                value: _editVisibility,
-                decoration: InputDecoration(
-                  labelText: 'Visibility',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                ),
-                items: const [
-                  DropdownMenuItem(
-                    value: 'private',
-                    child: Text('Private'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'public',
-                    child: Text('Public'),
-                  ),
-                ],
-                onChanged: (value) {
-                  setState(() {
-                    _editVisibility = value;
-                  });
-                },
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          // Delete button
-          TextButton(
-            onPressed: (_isUpdating || _isDeleting) ? null : () => _handleDeleteTopic(dialogContext),
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.error,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        final bottomInset = MediaQuery.of(sheetContext).viewInsets.bottom;
+        return Padding(
+          padding: EdgeInsets.only(bottom: bottomInset),
+          child: Container(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(sheetContext).size.height * 0.88,
             ),
-            child: _isDeleting
-                ? const SizedBox(
-                    height: 20,
-                    width: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
+            decoration: BoxDecoration(
+              color: Theme.of(sheetContext).brightness == Brightness.dark
+                  ? AppColors.darkBackground
+                  : AppColors.lightBackground,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            ),
+            child: ValueListenableBuilder<String?>(
+              valueListenable: visibilityNotifier,
+              builder: (_, visibilityValue, __) {
+                final showPrivate = visibilityValue == 'private';
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      child: Row(
+                        children: [
+                          Text(
+                            'Edit Topic',
+                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                          ),
+                          const Spacer(),
+                          IconButton(
+                            icon: const Icon(Icons.close),
+                            onPressed: () => Navigator.of(sheetContext).pop(),
+                          ),
+                        ],
+                      ),
                     ),
-                  )
-                : const Text('Delete'),
-          ),
-          // Cancel button
-          TextButton(
-            onPressed: (_isUpdating || _isDeleting) ? null : () {
-              Navigator.of(dialogContext).pop();
-            },
-            child: const Text('Cancel'),
-          ),
-          // Save button
-          ElevatedButton(
-            onPressed: (_isUpdating || _isDeleting) ? null : () => _handleUpdateTopic(dialogContext),
-            child: _isUpdating
-                ? const SizedBox(
-                    height: 20,
-                    width: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    Flexible(
+                      child: GestureDetector(
+                        onTap: () {
+                          FocusScope.of(sheetContext).unfocus();
+                          _handleUpdateTopic(sheetContext, popOnSuccess: false);
+                        },
+                        behavior: HitTestBehavior.opaque,
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              // Title (unfocus with Done/Enter or tap outside → saves)
+                              TextField(
+                                controller: _editTitleController,
+                                textInputAction: TextInputAction.done,
+                                decoration: InputDecoration(
+                                  labelText: 'Title',
+                                  hintText: 'Enter topic title',
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 16, vertical: 14),
+                                ),
+                                textCapitalization: TextCapitalization.none,
+                                onEditingComplete: () {
+                                  FocusScope.of(sheetContext).unfocus();
+                                  _handleUpdateTopic(sheetContext, popOnSuccess: false);
+                                },
+                              ),
+                              const SizedBox(height: 12),
+                              TextField(
+                                controller: _editIconController,
+                                textInputAction: TextInputAction.done,
+                                decoration: InputDecoration(
+                                  labelText: 'Icon',
+                                  hintText: 'Enter a single emoji',
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 16, vertical: 14),
+                                ),
+                                textCapitalization: TextCapitalization.none,
+                                onEditingComplete: () {
+                                  FocusScope.of(sheetContext).unfocus();
+                                  _handleUpdateTopic(sheetContext, popOnSuccess: false);
+                                },
+                              ),
+                              const SizedBox(height: 12),
+                              TextField(
+                                controller: _editDescriptionController,
+                                textInputAction: TextInputAction.done,
+                                decoration: InputDecoration(
+                                  labelText: 'Description (optional)',
+                                  hintText: 'Enter topic description',
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 16, vertical: 14),
+                                ),
+                                textCapitalization: TextCapitalization.none,
+                                minLines: 2,
+                                maxLines: 4,
+                                onEditingComplete: () {
+                                  FocusScope.of(sheetContext).unfocus();
+                                  _handleUpdateTopic(sheetContext, popOnSuccess: false);
+                                },
+                              ),
+                            const SizedBox(height: 12),
+                            DropdownButtonFormField<String>(
+                              value: visibilityValue ?? _editVisibility,
+                              decoration: InputDecoration(
+                                labelText: 'Visibility',
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 16, vertical: 14),
+                              ),
+                              items: const [
+                                DropdownMenuItem(
+                                  value: 'private',
+                                  child: Text('Private'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'public',
+                                  child: Text('Public'),
+                                ),
+                              ],
+                              onChanged: (value) {
+                                if (value == null) return;
+                                _handleVisibilityChange(sheetContext, value, visibilityNotifier);
+                              },
+                            ),
+                            // Sharing settings (private topics only) – toggles immediately
+                            if (showPrivate) ...[
+                              const SizedBox(height: 16),
+                              TopicShareContent(
+                                topic: _currentTopic!,
+                                currentUser: widget.currentUser,
+                                onTopicUpdated: (updated) {
+                                  setState(() => _currentTopic = updated);
+                                  widget.onTopicUpdated?.call(updated);
+                                },
+                              ),
+                            ],
+                            const SizedBox(height: 16),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                        TextButton(
+                          onPressed: (_isUpdating || _isDeleting)
+                              ? null
+                              : () => _handleDeleteTopic(sheetContext),
+                          style: TextButton.styleFrom(
+                            foregroundColor:
+                                Theme.of(context).colorScheme.error,
+                          ),
+                          child: _isDeleting
+                              ? const SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text('Delete'),
+                        ),
+                      ],
                     ),
-                  )
-                : const Text('Save'),
-          ),
-        ],
+                  ],
+                ),
+              ),
+            ),
+            ),
+          ],
+          );
+        },
       ),
+    ),
+    );
+    },
     );
   }
 
@@ -533,7 +597,69 @@ class _TopicDrawerState extends State<TopicDrawer> {
     }
   }
 
-  Future<void> _handleUpdateTopic(BuildContext dialogContext) async {
+  /// Handles visibility dropdown change: shows confirmation if switching to public
+  /// with shared users or to private with followers, then updates.
+  Future<void> _handleVisibilityChange(
+    BuildContext sheetContext,
+    String newValue,
+    ValueNotifier<String?> visibilityNotifier,
+  ) async {
+    if (_currentTopic == null) return;
+    final currentVisibility = _currentTopic!.visibility;
+    final sharedCount = _currentTopic!.sharedCount;
+    final subscribedCount = _currentTopic!.subscribedCount;
+
+    bool proceed = true;
+    if (newValue == 'public' && currentVisibility == 'private' && sharedCount > 0) {
+      proceed = await showDialog<bool>(
+        context: sheetContext,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Make topic public?'),
+          content: Text(
+            'This topic is shared with $sharedCount user(s). Making it public will remove all sharing. Continue?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Continue'),
+            ),
+          ],
+        ),
+      ) ?? false;
+    } else if (newValue == 'private' && currentVisibility == 'public' && subscribedCount > 0) {
+      proceed = await showDialog<bool>(
+        context: sheetContext,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Make topic private?'),
+          content: Text(
+            'This topic has $subscribedCount follower(s). Making it private will remove all followers. Continue?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Continue'),
+            ),
+          ],
+        ),
+      ) ?? false;
+    }
+
+    if (!proceed || !mounted) return;
+    _editVisibility = newValue;
+    visibilityNotifier.value = newValue;
+    await _handleUpdateTopic(sheetContext, popOnSuccess: false);
+  }
+
+  Future<void> _handleUpdateTopic(BuildContext dialogContext,
+      {bool popOnSuccess = true}) async {
     final title = _editTitleController.text.trim();
     if (title.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -573,17 +699,22 @@ class _TopicDrawerState extends State<TopicDrawer> {
       final updatedTopic = result['topic'] as Topic;
       setState(() {
         _currentTopic = updatedTopic;
+        // Keep edit field in sync with server response (preserve title case from API)
+        _editTitleController.text = updatedTopic.name;
       });
-      
+
       // Refresh topics provider
       final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
       await topicsProvider.refresh();
-      
-      Navigator.of(dialogContext).pop();
-      
+
+      if (popOnSuccess) {
+        Navigator.of(dialogContext).pop();
+      }
+      widget.onTopicUpdated?.call(updatedTopic);
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Topic updated successfully!'),
+          content: Text('Topic updated'),
           backgroundColor: Colors.green,
         ),
       );
@@ -595,6 +726,42 @@ class _TopicDrawerState extends State<TopicDrawer> {
           backgroundColor: Colors.red,
         ),
       );
+    }
+  }
+
+  Future<void> _handleFollowUnfollow() async {
+    if (_currentTopic == null) return;
+    setState(() => _isSubscribing = true);
+    try {
+      final result = await TopicService.subscribeTopic(_currentTopic!.id);
+      if (!mounted) return;
+      if (result['success'] == true) {
+        final updatedTopic = result['topic'] as Topic;
+        setState(() {
+          _currentTopic = updatedTopic;
+          _isSubscribing = false;
+        });
+        widget.onTopicUpdated?.call(updatedTopic);
+      } else {
+        setState(() => _isSubscribing = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+                result['error'] as String? ?? 'Failed to update follow state'),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isSubscribing = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: ${e.toString()}'),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
     }
   }
 
@@ -644,7 +811,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                         children: [
                           Flexible(
                             child: Text(
-                              _toTitleCase(_currentTopic!.name),
+                              _currentTopic!.name,
                               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -670,9 +837,16 @@ class _TopicDrawerState extends State<TopicDrawer> {
                     const SizedBox(width: 8),
                     if (_currentTopic!.visibility == 'public') ...[
                       Icon(
-                        Icons.people_outline,
+                        _currentTopic!.userSubscribed == true
+                            ? Icons.people
+                            : Icons.people_outline,
                         size: 14,
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                        color: _currentTopic!.userSubscribed == true
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.6),
                       ),
                       const SizedBox(width: 4),
                       Text(
@@ -711,6 +885,16 @@ class _TopicDrawerState extends State<TopicDrawer> {
                         constraints: const BoxConstraints(),
                         onPressed: _handleSettingsTap,
                         tooltip: 'Topic settings',
+                      ),
+                    ] else if (_currentTopic!.visibility == 'public') ...[
+                      const SizedBox(width: 8),
+                      TextButton(
+                        onPressed: _isSubscribing ? null : _handleFollowUnfollow,
+                        child: Text(
+                          _currentTopic!.userSubscribed == true
+                              ? 'Unfollow'
+                              : 'Follow',
+                        ),
                       ),
                     ],
                   ],
@@ -870,6 +1054,7 @@ void showTopicDrawer({
   required BuildContext context,
   required Topic topic,
   required User currentUser,
+  ValueChanged<Topic>? onTopicUpdated,
 }) {
   showModalBottomSheet(
     context: context,
@@ -880,7 +1065,7 @@ void showTopicDrawer({
     builder: (context) => TopicDrawer(
       topic: topic,
       currentUser: currentUser,
+      onTopicUpdated: onTopicUpdated,
     ),
   );
 }
-

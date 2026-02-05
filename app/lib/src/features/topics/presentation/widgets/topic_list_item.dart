@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
-import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 
 class TopicListItem extends StatefulWidget {
@@ -32,7 +31,6 @@ class TopicListItem extends StatefulWidget {
 
 class _TopicListItemState extends State<TopicListItem> {
   late Topic _currentTopic;
-  bool _isSubscribing = false;
 
   @override
   void initState() {
@@ -49,81 +47,6 @@ class _TopicListItemState extends State<TopicListItem> {
         oldWidget.topic.sharedCount != widget.topic.sharedCount) {
       _currentTopic = widget.topic;
     }
-  }
-
-  Future<void> _handleSubscribe() async {
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    if (authProvider.currentUser == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please log in to follow topics'),
-        ),
-      );
-      return;
-    }
-
-    if (_currentTopic.createdByUserId == authProvider.currentUser!.id) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('You cannot follow your own topics'),
-        ),
-      );
-      return;
-    }
-
-    if (_currentTopic.visibility == 'private') {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('You cannot follow private topics'),
-        ),
-      );
-      return;
-    }
-
-    setState(() {
-      _isSubscribing = true;
-    });
-
-    try {
-      final result = await TopicService.subscribeTopic(_currentTopic.id);
-      if (result['success'] == true && mounted) {
-        final updatedTopic = result['topic'] as Topic;
-        setState(() {
-          _currentTopic = updatedTopic;
-        });
-        widget.onTopicUpdated(updatedTopic);
-      } else if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(result['error'] as String? ?? 'Failed to follow topic'),
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: ${e.toString()}'),
-          ),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isSubscribing = false;
-        });
-      }
-    }
-  }
-
-  String _toTitleCase(String text) {
-    if (text.isEmpty) return text;
-    return text
-        .split(' ')
-        .map((word) => word.isEmpty
-            ? word
-            : word[0].toUpperCase() + word.substring(1).toLowerCase())
-        .join(' ');
   }
 
   /// Resolve image URL for NetworkImage: full http(s) or baseUrl + path. Returns null for file:// or invalid.
@@ -163,7 +86,7 @@ class _TopicListItemState extends State<TopicListItem> {
   }
 
   Widget _buildShareCount(BuildContext context) {
-    final row = Row(
+    return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(
@@ -183,21 +106,11 @@ class _TopicListItemState extends State<TopicListItem> {
         ),
       ],
     );
-    if (widget.onShareCountTap == null) return row;
-    return InkWell(
-      onTap: widget.onShareCountTap,
-      borderRadius: BorderRadius.circular(4),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-        child: row,
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final isLoggedIn = authProvider.currentUser != null;
     final currentUser = authProvider.currentUser;
     final isOwnTopic =
         currentUser != null && _currentTopic.createdByUserId == currentUser.id;
@@ -223,7 +136,7 @@ class _TopicListItemState extends State<TopicListItem> {
                     children: [
                       Flexible(
                         child: Text(
-                          _toTitleCase(_currentTopic.name),
+                          _currentTopic.name,
                           style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                 fontWeight: FontWeight.bold,
                               ),
@@ -250,60 +163,43 @@ class _TopicListItemState extends State<TopicListItem> {
                   _buildCreatorAvatar(context),
                   const SizedBox(width: 8),
                 ],
-                // Follower count: subscribed for public, shared for private (own section only for private)
+                // Follower count: display-only (follow/unfollow in topic drawer)
                 if (_currentTopic.visibility == 'public') ...[
                   const SizedBox(width: 3),
-                  InkWell(
-                    onTap: isLoggedIn && !_isSubscribing && !isOwnTopic
-                        ? _handleSubscribe
-                        : null,
-                    borderRadius: BorderRadius.circular(4),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            _currentTopic.userSubscribed == true
-                                ? Icons.people
-                                : Icons.people_outline,
-                            size: 14,
-                            color: isOwnTopic
-                                ? Theme.of(context)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        _currentTopic.userSubscribed == true
+                            ? Icons.people
+                            : Icons.people_outline,
+                        size: 14,
+                        color: isOwnTopic
+                            ? Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.3)
+                            : _currentTopic.userSubscribed == true
+                                ? Theme.of(context).colorScheme.primary
+                                : Theme.of(context)
                                     .colorScheme
                                     .onSurface
-                                    .withValues(alpha: 0.3)
-                                : _currentTopic.userSubscribed == true
-                                    ? Theme.of(context).colorScheme.primary
-                                    : Theme.of(context)
-                                        .colorScheme
-                                        .onSurface
-                                        .withValues(alpha: 0.6),
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            _currentTopic.subscribedCount.toString(),
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  fontSize: 12,
-                                  color: isOwnTopic
-                                      ? Theme.of(context)
-                                          .colorScheme
-                                          .onSurface
-                                          .withValues(alpha: 0.5)
-                                      : null,
-                                ),
-                          ),
-                          if (_isSubscribing) ...[
-                            const SizedBox(width: 4),
-                            const SizedBox(
-                              width: 10,
-                              height: 10,
-                              child: CircularProgressIndicator(strokeWidth: 1.5),
-                            ),
-                          ],
-                        ],
+                                    .withValues(alpha: 0.6),
                       ),
-                    ),
+                      const SizedBox(width: 4),
+                      Text(
+                        _currentTopic.subscribedCount.toString(),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              fontSize: 12,
+                              color: isOwnTopic
+                                  ? Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withValues(alpha: 0.5)
+                                  : null,
+                            ),
+                      ),
+                    ],
                   ),
                 ] else if (widget.isOwnTopicsSection) ...[
                   // Private topic in own section: show shared count (tappable if onShareCountTap set)
