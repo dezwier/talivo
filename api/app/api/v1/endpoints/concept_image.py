@@ -93,7 +93,7 @@ async def get_image_generation_status(
             status_code=status.HTTP_501_NOT_IMPLEMENTED,
             detail="Job status requires REDIS_URL (async image generation not enabled)",
         )
-    job_status = jq.get_job_status(redis, job_id)
+    job_status = await jq.get_job_status(redis, job_id)
     if not job_status:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

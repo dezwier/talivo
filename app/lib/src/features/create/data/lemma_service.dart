@@ -353,6 +353,11 @@ class LemmaService {
                 'data': result,
               };
             }
+            // Completed but no result - treat as failure so UI shows error
+            return {
+              'success': false,
+              'message': 'Generation completed but no result was returned.',
+            };
           } else if (jobStatus == 'failed') {
             final error = statusData['error'] as String? ?? 'Unknown error';
             return {

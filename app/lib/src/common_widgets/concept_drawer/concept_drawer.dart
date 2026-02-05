@@ -818,6 +818,14 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
         // Reload the concept to get the updated data
         await _loadConcept();
         widget.onItemUpdated?.call();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Lemma regenerated for $languageCode'),
+              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+            ),
+          );
+        }
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

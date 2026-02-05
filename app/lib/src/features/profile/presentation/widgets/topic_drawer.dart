@@ -241,6 +241,14 @@ class _TopicDrawerState extends State<TopicDrawer> {
       if (result['success'] == true) {
         // Refresh the dictionary items to get updated data
         await _loadDictionaryItems();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Lemma regenerated for $languageCode'),
+              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+            ),
+          );
+        }
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

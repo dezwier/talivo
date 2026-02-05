@@ -8,8 +8,7 @@ from datetime import datetime, timedelta
 from typing import Dict, Optional, Any
 from enum import Enum
 import logging
-from sqlmodel import Session, select
-from sqlalchemy import func
+from sqlmodel import Session
 from app.core.database import engine
 
 from app.services.llm_service import call_gemini_api
@@ -22,7 +21,6 @@ from app.services.lemma_service import (
     create_or_update_lemma_from_llm_data,
     validate_language_codes,
 )
-from app.models.models import Lemma
 
 logger = logging.getLogger(__name__)
 
@@ -48,33 +46,7 @@ async def run_lemma_generation(
     try:
         with Session(engine) as session:
             validate_language_codes(session, [target_language_code])
-            if concept_id is not None:
-                all_lemmas_for_concept_lang = session.exec(
-                    select(Lemma).where(
-                        Lemma.concept_id == concept_id,
-                        func.lower(Lemma.language_code) == target_language_code.lower()
-                    )
-                ).all()
-                existing_lemma = all_lemmas_for_concept_lang[0] if all_lemmas_for_concept_lang else None
-                if existing_lemma:
-                    def is_missing(field_value):
-                        return field_value is None or (isinstance(field_value, str) and not field_value.strip())
-                    if not (is_missing(existing_lemma.term) or is_missing(existing_lemma.ipa) or is_missing(existing_lemma.description)):
-                        return ({
-                            'term': existing_lemma.term,
-                            'ipa': existing_lemma.ipa,
-                            'description': existing_lemma.description,
-                            'gender': existing_lemma.gender,
-                            'article': existing_lemma.article,
-                            'plural_form': existing_lemma.plural_form,
-                            'verb_type': existing_lemma.verb_type,
-                            'auxiliary_verb': existing_lemma.auxiliary_verb,
-                            'register': existing_lemma.formality_register,
-                            'token_usage': {
-                                'prompt_tokens': 0, 'output_tokens': 0, 'total_tokens': 0,
-                                'cost_usd': 0.0, 'model_name': 'skipped'
-                            }
-                        }, None)
+        # Always call LLM and overwrite; same behaviour for missing or existing lemma (replace_existing=True below)
         system_instruction = generate_lemma_system_instruction(term=term, description=description)
         user_prompt = generate_lemma_user_prompt(target_language=target_language_code)
         llm_data, token_usage = call_gemini_api(prompt=user_prompt, system_instruction=system_instruction)

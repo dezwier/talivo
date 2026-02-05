@@ -57,6 +57,7 @@ async def generate_lemma(
     """
     target_language_code = request.target_language.lower()
     validate_language_codes(session, [target_language_code])
+    logger.info("Lemma generate: term=%r target_language=%s concept_id=%s", request.term, target_language_code, request.concept_id)
     job_id = await jq.enqueue_lemma_job(
         redis,
         term=request.term,
@@ -85,8 +86,9 @@ async def get_lemma_generation_status(
     Returns:
         Job status including result if completed
     """
-    job_status = jq.get_job_status(redis, job_id)
-    
+    job_status = await jq.get_job_status(redis, job_id)
+    logger.info("Lemma status %s: %s", job_id, job_status.get("status") if job_status else "not_found")
+
     if not job_status:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
