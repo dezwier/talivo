@@ -20,7 +20,6 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
   List<Topic> _topics = [];
   Map<int, int> _topicCardCounts = {}; // topicId -> cardCount
   bool _isLoading = true;
-  bool _isLoadingCounts = false;
   String? _errorMessage;
   bool _hasLoadedOnce = false;
   bool? _previousLoginState; // Track previous login state to detect actual login/logout
@@ -91,7 +90,6 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
   Future<void> _loadTopics() async {
     setState(() {
       _isLoading = true;
-      _isLoadingCounts = true;
       _errorMessage = null;
     });
 
@@ -118,7 +116,6 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
         setState(() {
           _errorMessage = 'Error loading topics: ${e.toString()}';
           _isLoading = false;
-          _isLoadingCounts = false;
         });
       }
     }
@@ -143,14 +140,7 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
   Future<void> _loadAllCardCounts() async {
     // Load counts for all topics (public and shared private ones)
     final topicsToLoad = _topics.toList();
-    if (topicsToLoad.isEmpty) {
-      if (mounted) {
-        setState(() {
-          _isLoadingCounts = false;
-        });
-      }
-      return;
-    }
+    if (topicsToLoad.isEmpty) return;
 
     try {
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
@@ -200,15 +190,10 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
       if (mounted) {
         setState(() {
           _topicCardCounts = counts;
-          _isLoadingCounts = false;
         });
       }
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isLoadingCounts = false;
-        });
-      }
+      // Keep previous counts on error
     }
   }
 
@@ -368,7 +353,6 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
                   _TopicSectionCard(
                     topics: ownTopics,
                     topicCardCounts: _topicCardCounts,
-                    isLoadingCount: _isLoadingCounts,
                     onTopicTap: (topic) => _openTopicDrawer(context, topic),
                     onTopicUpdated: onTopicUpdated,
                   ),
@@ -379,7 +363,6 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
                   _TopicSectionCard(
                     topics: allPublicTopics,
                     topicCardCounts: _topicCardCounts,
-                    isLoadingCount: _isLoadingCounts,
                     onTopicTap: (topic) => _openTopicDrawer(context, topic),
                     onTopicUpdated: onTopicUpdated,
                   ),
@@ -393,14 +376,12 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
 class _TopicSectionCard extends StatefulWidget {
   final List<Topic> topics;
   final Map<int, int> topicCardCounts;
-  final bool isLoadingCount;
   final ValueChanged<Topic> onTopicTap;
   final ValueChanged<Topic> onTopicUpdated;
 
   const _TopicSectionCard({
     required this.topics,
     required this.topicCardCounts,
-    required this.isLoadingCount,
     required this.onTopicTap,
     required this.onTopicUpdated,
   });
@@ -484,7 +465,6 @@ class _TopicSectionCardState extends State<_TopicSectionCard> {
                 _TopicListItem(
                   topic: topic,
                   cardCount: widget.topicCardCounts[topic.id],
-                  isLoadingCount: widget.isLoadingCount,
                   onTap: () => widget.onTopicTap(topic),
                   onTopicUpdated: widget.onTopicUpdated,
                 ),
@@ -624,14 +604,12 @@ class _EmptyTopicCard extends StatelessWidget {
 class _TopicListItem extends StatefulWidget {
   final Topic topic;
   final int? cardCount;
-  final bool isLoadingCount;
   final VoidCallback onTap;
   final ValueChanged<Topic> onTopicUpdated;
 
   const _TopicListItem({
     required this.topic,
     this.cardCount,
-    this.isLoadingCount = false,
     required this.onTap,
     required this.onTopicUpdated,
   });
@@ -820,14 +798,7 @@ class _TopicListItemState extends State<_TopicListItem> {
                 ),
                 const SizedBox(width: 8),
                 // Card count
-                if (widget.isLoadingCount)
-                  const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                else
-                  Row(
+                Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
