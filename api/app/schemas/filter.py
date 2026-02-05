@@ -70,8 +70,7 @@ class StatsLeitnerRequest(BaseModel):
 
 
 class StatsExercisesDailyRequest(BaseModel):
-    """Request model for exercises daily stats endpoint."""
+    """Request model for exercises daily stats endpoint (day chart: time only)."""
     filter_config: FilterConfig
-    metric_type: str = "lemmas"  # Options: "lemmas", "cards_made", "time", "words", "graduated"
-    cumulative: bool = False  # If True, show cumulative counts (running totals)
+    metric_type: str = "time"  # Day chart only uses time (minutes per language per day)
 
