@@ -196,11 +196,14 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
         // Sync path or async result: use returned image_url or default pattern
         imageUrl ??= '/assets/${widget.item.conceptId}.jpg';
 
-        // Fetch the new image bytes (same URL, backend just overwrote the file) so we never show cache
+        // Fetch the new image bytes (same URL, backend just overwrote the file) so we never show cache.
+        // Assets are served at app root (/assets/...), not under /api/v1.
+        final assetPath = imageUrl.startsWith('/') ? imageUrl : '/$imageUrl';
+        final fullAssetUrl = '${ApiConfig.baseUrl}$assetPath';
         List<int> imageBytes;
         try {
-          imageBytes = await ApiClient().getBytes(
-            imageUrl.startsWith('/') ? imageUrl : '/$imageUrl',
+          imageBytes = await ApiClient().getBytesFromUrl(
+            fullAssetUrl,
             additionalHeaders: const {'Cache-Control': 'no-cache', 'Pragma': 'no-cache'},
           );
         } catch (e) {
