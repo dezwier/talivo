@@ -1,13 +1,113 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/slidable_lemma_widget.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_image_widget.dart';
-import 'package:archipelago/src/common_widgets/concept_drawer/concept_info_widget.dart';
-import 'package:archipelago/src/common_widgets/concept_drawer/concept_image_buttons.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
+
+String _formatFutureDateOverview(DateTime? date) {
+  if (date == null) return 'Not scheduled';
+  final now = DateTime.now();
+  final difference = date.difference(now);
+  if (difference.isNegative) return 'Overdue';
+  if (difference.inDays == 0) {
+    if (difference.inHours == 0) {
+      if (difference.inMinutes == 0) return 'Now';
+      return 'in ${difference.inMinutes}m';
+    }
+    final hours = difference.inHours;
+    final minutes = difference.inMinutes.remainder(60);
+    if (minutes == 0) return 'in ${hours}h';
+    return 'in ${hours}h ${minutes}m';
+  } else if (difference.inDays == 1) {
+    return 'Tomorrow';
+  } else if (difference.inDays < 7) {
+    return 'in ${difference.inDays}d';
+  } else if (difference.inDays < 30) {
+    final weeks = (difference.inDays / 7).floor();
+    return weeks == 1 ? 'in 1 week' : 'in $weeks weeks';
+  } else if (difference.inDays < 365) {
+    final months = (difference.inDays / 30).floor();
+    return months == 1 ? 'in 1 month' : 'in $months months';
+  } else {
+    final years = (difference.inDays / 365).floor();
+    return years == 1 ? 'in 1 year' : 'in $years years';
+  }
+}
+
+/// Compact concept info for dictionary overview: #id · date, phrase and bin info (learning language only).
+class _OverviewConceptInfo extends StatelessWidget {
+  final PairedDictionaryItem item;
+  final String? targetLanguageCode;
+
+  const _OverviewConceptInfo({required this.item, this.targetLanguageCode});
+
+  @override
+  Widget build(BuildContext context) {
+    final mutedStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
+      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+    );
+    final bodyStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
+      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+    );
+    // Only show bin info for the learning (target) language.
+    final binLines = <String>[];
+    if (targetLanguageCode != null && targetLanguageCode!.isNotEmpty) {
+      final card = item.getCardByLanguage(targetLanguageCode!);
+      if (card != null) {
+        final hasUserData = card.userLemmaId != null;
+        final bin = card.leitnerBin?.toString() ?? (hasUserData ? '0' : 'NA');
+        final next = hasUserData ? _formatFutureDateOverview(card.nextReviewAt) : 'NA';
+        if (bin != 'NA') {
+          binLines.add('Bin $bin · review $next');
+        }
+      }
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (item.topics.isNotEmpty) ...[
+              Text(
+                item.topics.first['icon'] != null &&
+                        (item.topics.first['icon'] as String).isNotEmpty
+                    ? item.topics.first['icon'] as String
+                    : '📁',
+                style: TextStyle(fontSize: AppTypography.scaleFontSize(16)),
+              ),
+              const SizedBox(width: 6),
+            ],
+            Text('#${item.conceptId}', style: mutedStyle),
+            if (item.photoCreatedAt != null) ...[
+              Text(' · ', style: mutedStyle),
+              Text(
+                DateFormat('dd/MM/yyyy').format(item.photoCreatedAt!),
+                style: mutedStyle,
+              ),
+            ],
+          ],
+        ),
+        if (item.conceptTerm != null && item.conceptTerm!.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(item.conceptTerm!, style: bodyStyle, softWrap: true),
+        ],
+        if (binLines.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          ...binLines.map((line) => Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Text(line, style: bodyStyle, softWrap: true),
+              )),
+        ],
+      ],
+    );
+  }
+}
 
 class DictionaryItemWidget extends StatefulWidget {
   final PairedDictionaryItem item;
@@ -113,7 +213,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
                                   onItemUpdated: (updatedItem) {
                                     widget.onItemUpdated?.call(updatedItem);
                                   },
-                                  showEditButtons: true,
+                                  showEditButtons: false,
                                   onEditButtonsChanged: () {},
                                 ),
                               ),
@@ -124,29 +224,8 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  // Concept info on top
-                                  if (widget.showConceptInfo &&
-                                      (widget.item.conceptTerm != null ||
-                                          widget.item.conceptDescription != null))
-                                    ConceptInfoWidget(
-                                      item: widget.item,
-                                    ),
-                                  if (widget.showConceptInfo &&
-                                      (widget.item.conceptTerm != null ||
-                                          widget.item.conceptDescription != null))
-                                    const SizedBox(height: 8),
-                                  // Action buttons below - only show if user owns the concept
-                                  if (widget.showActionButtons &&
-                                      widget.item.userId == widget.currentUserId &&
-                                      (widget.onEdit != null || widget.onDelete != null))
-                                    DictionaryActionButtons(
-                                      isEditing: false,
-                                      onEdit: widget.onEdit ?? () {},
-                                      onSave: () {},
-                                      onCancel: () {},
-                                      onRegenerate: null,
-                                      onDelete: widget.onDelete,
-                                    ),
+                                  if (widget.showConceptInfo)
+                                    _OverviewConceptInfo(item: widget.item, targetLanguageCode: widget.targetLanguageCode),
                                 ],
                               ),
                             ),
@@ -164,31 +243,9 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Concept info on top
-                    if (widget.showConceptInfo &&
-                        (widget.item.conceptTerm != null ||
-                            widget.item.conceptDescription != null))
-                      ConceptInfoWidget(
-                        item: widget.item,
-                      ),
-                    if (widget.showConceptInfo &&
-                        (widget.item.conceptTerm != null ||
-                            widget.item.conceptDescription != null))
-                      const SizedBox(height: 12),
-                    // Action buttons below concept info - only show if user owns the concept
-                    if (widget.showActionButtons &&
-                        widget.item.userId == widget.currentUserId &&
-                        (widget.onEdit != null || widget.onDelete != null))
-                      DictionaryActionButtons(
-                        isEditing: false,
-                        onEdit: widget.onEdit ?? () {},
-                        onSave: () {},
-                        onCancel: () {},
-                        onRegenerate: null,
-                        onDelete: widget.onDelete,
-                      ),
-                    if (widget.showActionButtons &&
-                        (widget.onEdit != null || widget.onDelete != null))
+                    if (widget.showConceptInfo)
+                      _OverviewConceptInfo(item: widget.item, targetLanguageCode: widget.targetLanguageCode),
+                    if (widget.showConceptInfo)
                       const SizedBox(height: 12),
                     // Language sections
                     ..._buildLanguageSections(context),

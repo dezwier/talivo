@@ -206,6 +206,7 @@ class DictionaryScreenHandlersHelper {
       conceptId: item.conceptId,
       languageVisibility: languageVisibilityManager.languageVisibility,
       languagesToShow: languageVisibilityManager.languagesToShow,
+      targetLanguageCode: controller.targetLanguageCode,
       onEdit: () => handleEdit(item),
       onDelete: () => handleDelete(item),
       onItemUpdated: () => handleItemUpdated(item),

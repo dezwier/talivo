@@ -38,7 +38,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
         ? 10
         : widget.distribution.distribution.map((d) => d.bin).reduce((a, b) => a > b ? a : b);
     final maxBin = maxBinFromData < 10 ? 10 : maxBinFromData;
-    final hasGraduatedBins = widget.distribution.distribution.any((d) => d.bin >= 10);
+    final hasGraduatedBins = widget.distribution.distribution.any((d) => d.bin >= 10 && d.count > 0);
     final effectiveMaxBin = _showGraduated ? maxBin : (9.clamp(minBin, maxBin));
     final newConceptsCount = widget.distribution.newConceptsCount;
     final showNewBar = newConceptsCount > 0;

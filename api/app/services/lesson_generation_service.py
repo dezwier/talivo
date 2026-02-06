@@ -250,6 +250,7 @@ def generate_lesson_concepts(
     # Initialize final_due_concept_ids to empty list (will be populated if due concepts are found)
     final_due_concept_ids: list = []
     due_cards_count = 0  # Total count of due cards (before limiting by max_n)
+    concept_bin_map: Optional[dict] = None  # concept_id -> max leitner_bin (learned cards only)
     
     # Calculate due cards count whenever we're looking for learned cards
     if include_with_user_lemma and learning_lemmas_with_user_data:
@@ -262,6 +263,12 @@ def generate_lesson_concepts(
             if concept_id not in concept_user_lemma_map:
                 concept_user_lemma_map[concept_id] = []
             concept_user_lemma_map[concept_id].append((user_lemma.next_review_at, user_lemma.leitner_bin))
+        
+        # Map each concept to its max leitner_bin (for bin-based exercise selection in review lessons)
+        concept_bin_map = {}
+        for cid, data in concept_user_lemma_map.items():
+            bins = [leb for (_, leb) in data if leb is not None]
+            concept_bin_map[cid] = max(bins) if bins else 0
         
         # Find concepts with due cards (next_review_at < current_time)
         due_concept_ids = []
@@ -384,13 +391,18 @@ def generate_lesson_concepts(
         concept = concept_map.get(learning_lemma.concept_id)
         image_url = concept.image_url if concept else None
         
-        # Create concept with both lemmas
+        # Create concept with both lemmas (include leitner_bin for learned cards so review lessons can pick exercise by bin)
+        leitner_bin = None
+        if concept_bin_map is not None:
+            leitner_bin = concept_bin_map.get(learning_lemma.concept_id)
+        
         concept_responses.append(
             ConceptWithLemmas(
                 concept_id=learning_lemma.concept_id,
                 learning_lemma=learning_lemma_response,
                 native_lemma=native_lemma_response,
-                image_url=image_url
+                image_url=image_url,
+                leitner_bin=leitner_bin,
             )
         )
     
