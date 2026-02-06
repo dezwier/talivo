@@ -7,9 +7,9 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
-import 'package:archipelago/src/features/create/data/flashcard_service.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_delete.dart';
+import 'package:archipelago/src/common_widgets/concept_drawer/concept_drawer.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_share_drawer.dart' show TopicShareContent;
@@ -190,85 +190,6 @@ class _TopicDrawerState extends State<TopicDrawer> {
     }
   }
 
-  Future<void> _handleRegenerateLemma(PairedDictionaryItem item, String languageCode) async {
-    final key = '${item.conceptId}_$languageCode';
-    
-    // Set loading state
-    setState(() {
-      _retrievingLemmas[key] = true;
-    });
-
-    try {
-      // Get concept term and description
-      final term = item.conceptTerm ?? item.sourceCard?.translation ?? '';
-      final description = item.conceptDescription;
-
-      if (term.isEmpty) {
-        if (!mounted) return;
-        setState(() {
-          _retrievingLemmas[key] = false;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Concept term is missing'),
-            backgroundColor: Colors.red,
-          ),
-        );
-        return;
-      }
-
-      final result = await FlashcardService.generateLemma(
-        term: term,
-        targetLanguage: languageCode,
-        description: description,
-        conceptId: item.conceptId,
-      );
-
-      if (!mounted) return;
-
-      // Clear loading state
-      setState(() {
-        _retrievingLemmas[key] = false;
-      });
-
-      if (result['success'] == true) {
-        // Refresh the dictionary items to get updated data
-        await _loadDictionaryItems();
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Lemma regenerated for $languageCode'),
-              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-            ),
-          );
-        }
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              result['message'] as String? ?? 'Failed to retrieve lemma',
-            ),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
-      }
-    } catch (e) {
-      if (!mounted) return;
-
-      // Clear loading state
-      setState(() {
-        _retrievingLemmas[key] = false;
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error retrieving lemma: ${e.toString()}'),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        ),
-      );
-    }
-  }
-
   Future<void> _handleItemUpdated(PairedDictionaryItem item) async {
     // Refresh the dictionary items to get updated item
     await _loadDictionaryItems();
@@ -344,7 +265,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
           padding: EdgeInsets.only(bottom: bottomInset),
           child: Container(
             constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(sheetContext).size.height * 0.88,
+              maxHeight: MediaQuery.of(sheetContext).size.height * 0.9,
             ),
             decoration: BoxDecoration(
               color: Theme.of(sheetContext).brightness == Brightness.dark
@@ -1037,10 +958,22 @@ class _TopicDrawerState extends State<TopicDrawer> {
           showConceptInfo: true,
           showActionButtons: true,
           allItems: _items,
-          onTap: null, // No longer opening drawer directly
+          onTap: () {
+            showConceptDrawer(
+              context,
+              conceptId: item.conceptId,
+              languageVisibility: _languageVisibility,
+              languagesToShow: _languagesToShow,
+              targetLanguageCode: widget.currentUser.langLearning,
+              onEdit: () => _handleEdit(item),
+              onDelete: () => _handleDelete(item),
+              onItemUpdated: () => _handleItemUpdated(item),
+              userId: widget.currentUser.id,
+            );
+          },
           onEdit: () => _handleEdit(item),
           onDelete: () => _handleDelete(item),
-          onRegenerate: (languageCode) => _handleRegenerateLemma(item, languageCode),
+          onRegenerate: null, // Only show regenerate in concept drawer, and only when user created the concept
           onItemUpdated: (updatedItem) => _handleItemUpdated(updatedItem),
           isRetrieving: retrievingMap,
         );

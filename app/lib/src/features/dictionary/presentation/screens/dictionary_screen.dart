@@ -18,7 +18,6 @@ import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
-import 'package:archipelago/src/features/create/data/flashcard_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'helpers/dictionary_screen_data_helper.dart';
 import 'helpers/dictionary_screen_export_helper.dart';
@@ -374,86 +373,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       },
     );
   }
-  
-  Future<void> _handleRegenerateLemma(PairedDictionaryItem item, String languageCode) async {
-    final key = '${item.conceptId}_$languageCode';
-    
-    // Set loading state
-    setState(() {
-      _retrievingLemmas[key] = true;
-    });
 
-    try {
-      // Get concept term and description
-      final term = item.conceptTerm ?? item.sourceCard?.translation ?? '';
-      final description = item.conceptDescription;
-
-      if (term.isEmpty) {
-        if (!mounted) return;
-        setState(() {
-          _retrievingLemmas[key] = false;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Concept term is missing'),
-            backgroundColor: Colors.red,
-          ),
-        );
-        return;
-      }
-
-      final result = await FlashcardService.generateLemma(
-        term: term,
-        targetLanguage: languageCode,
-        description: description,
-        conceptId: item.conceptId,
-      );
-
-      if (!mounted) return;
-
-      // Clear loading state
-      setState(() {
-        _retrievingLemmas[key] = false;
-      });
-
-      if (result['success'] == true) {
-        // Refresh the dictionary to get updated data
-        await _controller.refresh();
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Lemma regenerated for $languageCode'),
-              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-            ),
-          );
-        }
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              result['message'] as String? ?? 'Failed to retrieve lemma',
-            ),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
-      }
-    } catch (e) {
-      if (!mounted) return;
-
-      // Clear loading state
-      setState(() {
-        _retrievingLemmas[key] = false;
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error retrieving lemma: ${e.toString()}'),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        ),
-      );
-    }
-  }
-  
   Future<void> _handleItemUpdated(PairedDictionaryItem item) async {
     // Refresh the dictionary list to get updated item
     await _controller.refresh();
@@ -613,7 +533,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                           onTap: () => _handlersHelper.handleItemTap(item),
                           onEdit: () => _handlersHelper.handleEdit(item),
                           onDelete: () => _handlersHelper.handleDelete(item),
-                          onRegenerate: (languageCode) => _handleRegenerateLemma(item, languageCode),
+                          onRegenerate: null, // Only show regenerate in concept drawer, and only when user created the concept
                           onItemUpdated: (updatedItem) => _handleItemUpdated(updatedItem),
                           isRetrieving: retrievingMap,
                           currentUserId: _controller.currentUser?.id,
