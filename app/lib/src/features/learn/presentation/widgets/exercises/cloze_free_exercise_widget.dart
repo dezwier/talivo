@@ -76,6 +76,8 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
   bool _isCorrect = false;
   bool _hasRedLetters = false;
   bool _hasStartedTracking = false;
+  bool _userOverruleCorrect = false;
+  bool _outcomeReported = false;
 
   dynamic _getConceptId(Map<String, dynamic> concept) {
     return concept['id'] ?? concept['concept_id'];
@@ -122,6 +124,8 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
         _hasStartedTracking = false;
         _isEvaluated = false;
         _hasRedLetters = false;
+        _userOverruleCorrect = false;
+        _outcomeReported = false;
       });
     } else {
       _hasAnswered = false;
@@ -129,6 +133,8 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
       _hasStartedTracking = false;
       _isEvaluated = false;
       _hasRedLetters = false;
+      _userOverruleCorrect = false;
+      _outcomeReported = false;
     }
   }
 
@@ -184,7 +190,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
           break;
         }
       }
-      if (userWords.length > expectedWords.length) {
+      if (userWords.length != expectedWords.length) {
         _hasRedLetters = true;
       }
       setState(() {});
@@ -201,15 +207,13 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
       _waitingForAudio = true;
     });
 
-    final outcome = _hasRedLetters
-        ? ExerciseOutcome.failed
-        : ExerciseOutcome.succeeded;
-
-    widget.onExerciseComplete?.call(
-      widget.exercise,
-      outcome,
-      failureReason: _hasRedLetters ? 'Red letters shown' : null,
-    );
+    if (!_hasRedLetters) {
+      _outcomeReported = true;
+      widget.onExerciseComplete?.call(
+        widget.exercise,
+        ExerciseOutcome.succeeded,
+      );
+    }
 
     _inputFocusNode.unfocus();
 
@@ -218,9 +222,21 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
         setState(() {
           _waitingForAudio = false;
         });
-        widget.onComplete();
       }
     });
+  }
+
+  void _handleSecondNext() {
+    if (!_hasAnswered || _waitingForAudio) return;
+    if (!_outcomeReported) {
+      _outcomeReported = true;
+      widget.onExerciseComplete?.call(
+        widget.exercise,
+        _userOverruleCorrect ? ExerciseOutcome.succeeded : ExerciseOutcome.failed,
+        failureReason: _hasRedLetters ? 'Red letters shown' : null,
+      );
+    }
+    widget.onComplete();
   }
 
   /// Build colored "You wrote" line: user text with per-character colors by word
@@ -318,16 +334,23 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
     final userText = _inputController.text.trim();
     final canSubmit = userText.isNotEmpty;
 
+    final showNextButton = (!_hasAnswered && !_waitingForAudio && canSubmit) ||
+        (_hasAnswered && !_waitingForAudio);
+
     return Shortcuts(
       shortcuts: {
-        if (!_hasAnswered && !_waitingForAudio && canSubmit)
+        if (showNextButton)
           const SingleActivator(LogicalKeyboardKey.enter): _ClozeFreeNextButtonIntent(),
       },
       child: Actions(
         actions: {
           _ClozeFreeNextButtonIntent: CallbackAction<_ClozeFreeNextButtonIntent>(
             onInvoke: (_) {
-              _evaluateAndComplete();
+              if (_hasAnswered && !_waitingForAudio) {
+                _handleSecondNext();
+              } else {
+                _evaluateAndComplete();
+              }
               return null;
             },
           ),
@@ -436,6 +459,23 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
                                   fontWeight: FontWeight.w500,
                                 ),
                           ),
+                          if (_hasRedLetters) ...[
+                            const SizedBox(height: 16),
+                            CheckboxListTile(
+                              value: _userOverruleCorrect,
+                              onChanged: (value) {
+                                setState(() {
+                                  _userOverruleCorrect = value ?? false;
+                                });
+                              },
+                              title: Text(
+                                'My answer was correct',
+                                style: Theme.of(context).textTheme.bodyMedium,
+                              ),
+                              controlAffinity: ListTileControlAffinity.leading,
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                          ],
                         ],
                       ],
                     ),
@@ -459,12 +499,11 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
                       setState(() {
                         _waitingForAudio = false;
                       });
-                      widget.onComplete();
                     }
                   },
                 ),
               ),
-            if (!_hasAnswered && !_waitingForAudio && canSubmit)
+            if (showNextButton)
               Positioned(
                 right: 16,
                 bottom: 0,
@@ -477,7 +516,13 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
                       elevation: 4,
                       shadowColor: Colors.black.withValues(alpha: 0.2),
                         child: InkWell(
-                        onTap: _evaluateAndComplete,
+                        onTap: () {
+                          if (_hasAnswered && !_waitingForAudio) {
+                            _handleSecondNext();
+                          } else {
+                            _evaluateAndComplete();
+                          }
+                        },
                         borderRadius: BorderRadius.circular(28),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),

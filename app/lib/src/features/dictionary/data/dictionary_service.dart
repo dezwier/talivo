@@ -254,7 +254,8 @@ class DictionaryService {
     final path = userId != null
         ? '/lemmas/concept/$conceptId?user_id=$userId'
         : '/lemmas/concept/$conceptId';
-    final lemmasData = await _apiClient.get(path, skipAuth: true) as List<dynamic>;
+    // Send auth when userId is set so the API returns user_lemma data (leitner_bin, last/next review).
+    final lemmasData = await _apiClient.get(path, skipAuth: userId == null) as List<dynamic>;
     
     // Filter lemmas by visible languages if provided
     if (visibleLanguageCodes.isNotEmpty) {

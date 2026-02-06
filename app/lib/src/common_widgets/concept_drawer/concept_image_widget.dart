@@ -486,60 +486,66 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
   Widget build(BuildContext context) {
     final size = widget.size ?? 185.0;
     final imageUrl = _primaryImageUrl;
-    final shouldShowButtons = imageUrl == null || imageUrl.isEmpty || _showButtons;
+    final shouldShowButtons = widget.showEditButtons &&
+        (imageUrl == null || imageUrl.isEmpty || _showButtons);
 
     if (imageUrl != null && imageUrl.isNotEmpty) {
       // Show the image
+      final imageContent = Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.15),
+            width: 1,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Image.network(
+          imageUrl,
+          key: ValueKey('${widget.item.conceptId}_${widget.item.imageUrl}_$_imageReloadKey'),
+          fit: BoxFit.cover,
+          width: double.infinity,
+          height: double.infinity,
+          cacheWidth: (size * 2).round(),
+          cacheHeight: (size * 2).round(),
+          filterQuality: FilterQuality.low,
+          errorBuilder: (context, error, stackTrace) {
+            return Container(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              child: Icon(
+                Icons.broken_image,
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                size: 24,
+              ),
+            );
+          },
+          loadingBuilder: (context, child, loadingProgress) {
+            if (loadingProgress == null) return child;
+            // Show placeholder without spinner while image loads
+            return Container(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            );
+          },
+        ),
+      );
       return SizedBox(
         width: size,
         height: size,
         child: Stack(
           children: [
-            GestureDetector(
-              onTap: () {
-                setState(() {
-                  _showButtons = !_showButtons;
-                });
-              },
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.15),
-                    width: 1,
-                  ),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: Image.network(
-                  imageUrl,
-                  key: ValueKey('${widget.item.conceptId}_${widget.item.imageUrl}_$_imageReloadKey'),
-                  fit: BoxFit.cover,
-                  width: double.infinity,
-                  height: double.infinity,
-                  cacheWidth: (size * 2).round(),
-                  cacheHeight: (size * 2).round(),
-                  filterQuality: FilterQuality.low,
-                  errorBuilder: (context, error, stackTrace) {
-                    return Container(
-                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                      child: Icon(
-                        Icons.broken_image,
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-                        size: 24,
-                      ),
-                    );
-                  },
-                  loadingBuilder: (context, child, loadingProgress) {
-                    if (loadingProgress == null) return child;
-                    // Show placeholder without spinner while image loads
-                    return Container(
-                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                    );
-                  },
-                ),
-              ),
-            ),
-            // Edit buttons overlay at top right (shown when tapped or no image)
+            // Only wrap in GestureDetector when edit buttons are enabled (concept drawer);
+            // otherwise tap passes through to parent (e.g. open drawer in overview).
+            widget.showEditButtons
+                ? GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        _showButtons = !_showButtons;
+                      });
+                    },
+                    child: imageContent,
+                  )
+                : imageContent,
+            // Edit buttons overlay at top right (only when showEditButtons and tapped or no image)
             if (shouldShowButtons)
               Positioned(
                 top: 8,
@@ -576,7 +582,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
       );
     }
 
-    // Show placeholder with buttons at top right
+    // Show placeholder; only show edit buttons when showEditButtons is true (e.g. concept drawer)
     return SizedBox(
       width: size,
       height: size,
@@ -602,37 +608,37 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
                   )
                 : null,
           ),
-          // Buttons at top right
-          Positioned(
-            top: 8,
-            right: 4,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Gallery button
-                _buildOverlayButton(
-                  icon: Icons.photo_library,
-                  onTap: (_isLoadingGallery || _isLoadingCamera || _isGenerating) ? null : _reloadFromLibrary,
-                  isLoading: _isLoadingGallery,
-                ),
-                const SizedBox(width: 8),
-                // Camera button
-                _buildOverlayButton(
-                  icon: Icons.camera_alt,
-                  onTap: (_isLoadingCamera || _isLoadingGallery || _isGenerating) ? null : _pickImageFromCamera,
-                  isLoading: _isLoadingCamera,
-                ),
-                const SizedBox(width: 8),
-                // Generate button
-                _buildOverlayButton(
-                  icon: Icons.auto_awesome,
-                  onTap: (_isGenerating || _isLoadingCamera || _isLoadingGallery) ? null : _generateImage,
-                  isLoading: _isGenerating,
-                ),
-                const SizedBox(width: 4),
-              ],
+          if (widget.showEditButtons)
+            Positioned(
+              top: 8,
+              right: 4,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Gallery button
+                  _buildOverlayButton(
+                    icon: Icons.photo_library,
+                    onTap: (_isLoadingGallery || _isLoadingCamera || _isGenerating) ? null : _reloadFromLibrary,
+                    isLoading: _isLoadingGallery,
+                  ),
+                  const SizedBox(width: 8),
+                  // Camera button
+                  _buildOverlayButton(
+                    icon: Icons.camera_alt,
+                    onTap: (_isLoadingCamera || _isLoadingGallery || _isGenerating) ? null : _pickImageFromCamera,
+                    isLoading: _isLoadingCamera,
+                  ),
+                  const SizedBox(width: 8),
+                  // Generate button
+                  _buildOverlayButton(
+                    icon: Icons.auto_awesome,
+                    onTap: (_isGenerating || _isLoadingCamera || _isLoadingGallery) ? null : _generateImage,
+                    isLoading: _isGenerating,
+                  ),
+                  const SizedBox(width: 4),
+                ],
+              ),
             ),
-          ),
         ],
       ),
     );

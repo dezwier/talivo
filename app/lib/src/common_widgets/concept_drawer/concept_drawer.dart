@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:convert';
+import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
@@ -13,12 +14,84 @@ import 'concept_image_widget.dart';
 import 'concept_image_buttons.dart';
 import 'concept_info_widget.dart';
 
+/// Compact display of concept id, phrase, date and bin info (for below the image).
+class _ConceptIdAndPhrase extends StatelessWidget {
+  final PairedDictionaryItem item;
+  final List<String>? binLines;
+
+  const _ConceptIdAndPhrase({required this.item, this.binLines});
+
+  static final _phraseStyle = (BuildContext context) =>
+      Theme.of(context).textTheme.bodySmall?.copyWith(
+        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final phraseStyle = _phraseStyle(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 8),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '#${item.conceptId}',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+                ),
+              ),
+              if (item.photoCreatedAt != null) ...[
+                Text(
+                  ' · ',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+                  ),
+                ),
+                Text(
+                  DateFormat('dd/MM/yyyy').format(item.photoCreatedAt!),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          if (item.conceptTerm != null && item.conceptTerm!.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              item.conceptTerm!,
+              style: phraseStyle,
+              softWrap: true,
+            ),
+          ],
+          if (binLines != null && binLines!.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            ...binLines!.map((line) => Padding(
+                  padding: const EdgeInsets.only(bottom: 0),
+                  child: Text(line, style: phraseStyle, softWrap: true),
+                )),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 /// A generic drawer widget that displays concept details based on a concept ID.
 /// This widget can be used anywhere in the app to show concept information.
 class ConceptDrawer extends StatefulWidget {
   final int conceptId;
   final Map<String, bool>? languageVisibility;
   final List<String>? languagesToShow;
+  /// Learning (target) language code; used for header audio and info target card.
+  final String? targetLanguageCode;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
   final VoidCallback? onItemUpdated; // Called when item is updated (for parent to refresh)
@@ -31,6 +104,7 @@ class ConceptDrawer extends StatefulWidget {
     required this.conceptId,
     this.languageVisibility,
     this.languagesToShow,
+    this.targetLanguageCode,
     this.onEdit,
     this.onDelete,
     this.onItemUpdated,
@@ -90,6 +164,49 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
   bool _shouldShowContent() {
     // Show content if we have lemmas data or if item is built
     return _lemmasData != null || _item != null;
+  }
+
+  static String _formatFutureDate(DateTime? date) {
+    if (date == null) return 'Not scheduled';
+    final now = DateTime.now();
+    final difference = date.difference(now);
+    if (difference.isNegative) return 'Overdue';
+    if (difference.inDays == 0) {
+      if (difference.inHours == 0) {
+        if (difference.inMinutes == 0) return 'Now';
+        return 'in ${difference.inMinutes}m';
+      }
+      final hours = difference.inHours;
+      final minutes = difference.inMinutes.remainder(60);
+      if (minutes == 0) return 'in ${hours}h';
+      return 'in ${hours}h ${minutes}m';
+    } else if (difference.inDays == 1) {
+      return 'Tomorrow';
+    } else if (difference.inDays < 7) {
+      return 'in ${difference.inDays}d';
+    } else if (difference.inDays < 30) {
+      final weeks = (difference.inDays / 7).floor();
+      return weeks == 1 ? 'in 1 week' : 'in $weeks weeks';
+    } else if (difference.inDays < 365) {
+      final months = (difference.inDays / 30).floor();
+      return months == 1 ? 'in 1 month' : 'in $months months';
+    } else {
+      final years = (difference.inDays / 365).floor();
+      return years == 1 ? 'in 1 year' : 'in $years years';
+    }
+  }
+
+  /// Bin info for concept header: only the learning (target) language.
+  String _buildLemmaInfoTooltip() {
+    if (_item == null) return '';
+    final targetLang = widget.targetLanguageCode;
+    if (targetLang == null || targetLang.isEmpty) return '';
+    final card = _item!.getCardByLanguage(targetLang);
+    if (card == null) return '';
+    final hasUserData = card.userLemmaId != null;
+    final bin = card.leitnerBin?.toString() ?? (hasUserData ? '0' : 'NA');
+    final next = hasUserData ? _formatFutureDate(card.nextReviewAt) : 'NA';
+    return (bin != 'NA') ? 'Bin $bin · review $next' : '';
   }
 
   @override
@@ -311,6 +428,9 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
         'concept_description': _conceptData!['description'],
         'image_url': _conceptData!['image_url'],
         'image_path_1': _conceptData!['image_path_1'],
+        'photo_created_at': _conceptData!['photo_created_at'],
+        'latitude': _conceptData!['latitude'],
+        'longitude': _conceptData!['longitude'],
         'topic_id': topicId,
         'topic_name': topicName,
         'topic_description': topicDescription,
@@ -356,7 +476,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
     final screenHeight = MediaQuery.of(context).size.height;
 
     return Container(
-      height: screenHeight * 0.865,
+      height: screenHeight * 0.9,
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: const BorderRadius.only(
@@ -404,59 +524,78 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                         // Images and buttons layout
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                          child: _shouldShowPlaceholder()
-                              ? Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    // Placeholder for image on left - 50% width
-                                    Expanded(
-                                      flex: 1,
-                                      child: Container(
-                                        height: 150,
-                                        decoration: BoxDecoration(
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .surfaceContainerHighest
-                                              .withValues(alpha: 0.3),
-                                          borderRadius: BorderRadius.circular(8),
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              final contentWidth = constraints.maxWidth;
+                              final imageSize = contentWidth * 0.8;
+                              return _shouldShowPlaceholder()
+                                  ? Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            // Placeholder for image - 70% width, square
+                                            SizedBox(
+                                              width: imageSize,
+                                              height: imageSize,
+                                              child: Container(
+                                                decoration: BoxDecoration(
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .surfaceContainerHighest
+                                                      .withValues(alpha: 0.3),
+                                                  borderRadius: BorderRadius.circular(8),
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 12),
+                                            // Placeholder for category icon + buttons on right
+                                            Expanded(
+                                              child: Column(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Container(
+                                                    width: 32,
+                                                    height: 32,
+                                                    decoration: BoxDecoration(
+                                                      color: Theme.of(context)
+                                                          .colorScheme
+                                                          .surfaceContainerHighest
+                                                          .withValues(alpha: 0.3),
+                                                      borderRadius: BorderRadius.circular(8),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 8),
+                                                  Container(
+                                                    height: 36,
+                                                    decoration: BoxDecoration(
+                                                      color: Theme.of(context)
+                                                          .colorScheme
+                                                          .surfaceContainerHighest
+                                                          .withValues(alpha: 0.3),
+                                                      borderRadius: BorderRadius.circular(8),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
                                         ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    // Placeholder for info and buttons on right - 50% width
-                                    Expanded(
-                                      flex: 1,
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          // Placeholder for concept info
-                                          Container(
-                                            height: 60,
-                                            decoration: BoxDecoration(
-                                              color: Theme.of(context)
-                                                  .colorScheme
-                                                  .surfaceContainerHighest
-                                                  .withValues(alpha: 0.3),
-                                              borderRadius: BorderRadius.circular(8),
-                                            ),
+                                        const SizedBox(height: 12),
+                                        // Placeholder for concept info below
+                                        Container(
+                                          height: 48,
+                                          decoration: BoxDecoration(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .surfaceContainerHighest
+                                                .withValues(alpha: 0.3),
+                                            borderRadius: BorderRadius.circular(8),
                                           ),
-                                          const SizedBox(height: 12),
-                                          // Placeholder for action buttons
-                                          Container(
-                                            height: 36,
-                                            decoration: BoxDecoration(
-                                              color: Theme.of(context)
-                                                  .colorScheme
-                                                  .surfaceContainerHighest
-                                                  .withValues(alpha: 0.3),
-                                              borderRadius: BorderRadius.circular(8),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                )
+                                        ),
+                                      ],
+                                    )
                               : _item != null && _isEditing
                                   ? Column(
                                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -469,12 +608,13 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                         // Images below
                                         ConceptImageWidget(
                                           item: _item!,
+                                          size: imageSize,
                                           onItemUpdated: (updatedItem) async {
                                             // Reload the concept to get updated data
                                             await _loadConcept();
                                             widget.onItemUpdated?.call();
                                           },
-                                          showEditButtons: false,
+                                          showEditButtons: true,
                                           onEditButtonsChanged: () {},
                                         ),
                                         const SizedBox(height: 12),
@@ -494,55 +634,119 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                           ),
                                       ],
                                     )
-                                  : Row(
+                                  : Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        // Image on left - 50% width
-                                        Expanded(
-                                          flex: 1,
-                                          child: ConceptImageWidget(
-                                            item: _item!,
-                                            onItemUpdated: (updatedItem) async {
-                                              // Reload the concept to get updated data
-                                              await _loadConcept();
-                                              widget.onItemUpdated?.call();
-                                            },
-                                            showEditButtons: false,
-                                            onEditButtonsChanged: () {},
-                                          ),
+                                        Row(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            // Image on left - 80% width, square
+                                            SizedBox(
+                                              width: imageSize,
+                                              height: imageSize,
+                                              child:                                         ConceptImageWidget(
+                                          item: _item!,
+                                          size: imageSize,
+                                          onItemUpdated: (updatedItem) async {
+                                            await _loadConcept();
+                                            widget.onItemUpdated?.call();
+                                          },
+                                          showEditButtons: true,
+                                          onEditButtonsChanged: () {},
                                         ),
-                                        const SizedBox(width: 12),
-                                        // Concept info and buttons on right - 50% width
-                                        Expanded(
-                                          flex: 1,
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              // Concept info (Concept #, phrase, datetime, location, category)
-                                              ConceptInfoWidget(
-                                                item: _item!,
+                                            ),
+                                            const SizedBox(width: 12),
+                                            // Right: category icon + edit & delete only
+                                            Expanded(
+                                              child: Column(
+                                                mainAxisSize: MainAxisSize.min,
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  if (_item!.topics.isNotEmpty)
+                                                    Padding(
+                                                      padding: const EdgeInsets.only(bottom: 12.0),
+                                                      child: Text(
+                                                        _item!.topics.first['icon'] != null &&
+                                                                (_item!.topics.first['icon'] as String).isNotEmpty
+                                                            ? _item!.topics.first['icon'] as String
+                                                            : '📁',
+                                                        style: TextStyle(fontSize: AppTypography.scaleFontSize(36)),
+                                                      ),
+                                                    ),
+                                                  if (_item!.userId == _userId)
+                                                    Wrap(
+                                                      spacing: 8,
+                                                      runSpacing: 8,
+                                                      children: [
+                                                        SizedBox(
+                                                          height: 30,
+                                                          child: OutlinedButton(
+                                                            onPressed: () => widget.onEdit?.call(),
+                                                            style: OutlinedButton.styleFrom(
+                                                              padding: const EdgeInsets.symmetric(horizontal: 7),
+                                                              minimumSize: const Size(0, 36),
+                                                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                                              side: BorderSide(
+                                                                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
+                                                                width: 1,
+                                                              ),
+                                                              shape: RoundedRectangleBorder(
+                                                                borderRadius: BorderRadius.circular(8),
+                                                              ),
+                                                            ),
+                                                            child: Row(
+                                                              mainAxisSize: MainAxisSize.min,
+                                                              children: [
+                                                                Icon(Icons.edit, size: 18, color: Theme.of(context).colorScheme.onSurface),
+                                                              ],
+                                                            ),
+                                                          ),
+                                                        ),
+                                                        SizedBox(
+                                                          height: 30,
+                                                          child: OutlinedButton(
+                                                            onPressed: () => widget.onDelete?.call(),
+                                                            style: OutlinedButton.styleFrom(
+                                                              padding: const EdgeInsets.symmetric(horizontal: 7),
+                                                              minimumSize: const Size(0, 36),
+                                                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                                              side: BorderSide(
+                                                                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
+                                                                width: 1,
+                                                              ),
+                                                              shape: RoundedRectangleBorder(
+                                                                borderRadius: BorderRadius.circular(8),
+                                                              ),
+                                                            ),
+                                                            child: Row(
+                                                              mainAxisSize: MainAxisSize.min,
+                                                              children: [
+                                                                Icon(Icons.delete, size: 18, color: Theme.of(context).colorScheme.error),
+                                                              ],
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                ],
                                               ),
-                                              const SizedBox(height: 12),
-                                              // Action buttons below - only show if user owns the concept
-                                              if (_item!.userId == _userId)
-                                                DictionaryActionButtons(
-                                                  isEditing: _isEditing,
-                                                  onEdit: () {
-                                                    widget.onEdit?.call();
-                                                  },
-                                                  onSave: _handleSave,
-                                                  onCancel: _handleCancel,
-                                                  onRegenerate: null,
-                                                  onDelete: () {
-                                                    widget.onDelete?.call();
-                                                  },
-                                                ),
-                                            ],
-                                          ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 2),
+                                        // Concept id, phrase and bin info below the image
+                                        _ConceptIdAndPhrase(
+                                          item: _item!,
+                                          binLines: () {
+                                            final t = _buildLemmaInfoTooltip();
+                                            if (t.isEmpty) return null;
+                                            return [t];
+                                          }(),
                                         ),
                                       ],
-                                    ),
+                                    );
+                            },
+                          ),
                         ),
                         // Content - show progressively as data loads
                         Expanded(
@@ -652,8 +856,9 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
           languageCode: languageCode,
           showDescription: true,
           showExtraInfo: true,
-          onRegenerate: () => _handleRetrieveLemma(languageCode),
+          onRegenerate: () => _confirmAndRetrieveLemma(context, languageCode),
           isRetrieving: _retrievingLanguages.contains(languageCode),
+          onAudioUrlUpdated: (_) => _loadConcept(),
         ),
         // Notes
         if (card.notes != null &&
@@ -773,6 +978,31 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
     );
   }
 
+  Future<void> _confirmAndRetrieveLemma(BuildContext context, String languageCode) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Overwrite lemma?'),
+        content: Text(
+          'This will replace the current $languageCode lemma. Continue?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Overwrite'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      await _handleRetrieveLemma(languageCode);
+    }
+  }
+
   Future<void> _handleRetrieveLemma(String languageCode) async {
     if (!mounted || _item == null) return;
 
@@ -870,6 +1100,7 @@ void showConceptDrawer(
   required int conceptId,
   Map<String, bool>? languageVisibility,
   List<String>? languagesToShow,
+  String? targetLanguageCode,
   VoidCallback? onEdit,
   VoidCallback? onDelete,
   VoidCallback? onItemUpdated,
@@ -884,6 +1115,7 @@ void showConceptDrawer(
       conceptId: conceptId,
       languageVisibility: languageVisibility,
       languagesToShow: languagesToShow,
+      targetLanguageCode: targetLanguageCode,
       onEdit: onEdit,
       onDelete: onDelete,
       onItemUpdated: onItemUpdated,

@@ -145,6 +145,7 @@ class ConceptWithLemmas(BaseModel):
     learning_lemma: LemmaResponse = Field(..., description="Lemma in the learning language")
     native_lemma: Optional[LemmaResponse] = Field(None, description="Lemma in the native language (if available)")
     image_url: Optional[str] = Field(None, description="URL of the concept's image")
+    leitner_bin: Optional[int] = Field(None, description="Leitner bin for this concept (learned cards only). Used to decide exercise type in review lessons.")
 
 
 class NewCardsResponse(BaseModel):

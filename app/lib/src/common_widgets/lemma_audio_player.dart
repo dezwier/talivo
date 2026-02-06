@@ -41,6 +41,9 @@ class LemmaAudioPlayer extends StatefulWidget {
   
   /// Whether to automatically play audio when the widget is first built
   final bool autoPlay;
+  
+  /// When true, always show volume icon (Icons.volume_up) even when audio not yet retrieved
+  final bool alwaysShowVolumeIcon;
 
   const LemmaAudioPlayer({
     super.key,
@@ -55,6 +58,7 @@ class LemmaAudioPlayer extends StatefulWidget {
     this.iconSize = 16.0,
     this.showLoadingIndicator = true,
     this.autoPlay = false,
+    this.alwaysShowVolumeIcon = false,
   });
 
   @override
@@ -267,8 +271,9 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
     // Button is disabled when generating or playing
     final isDisabled = _isGeneratingAudio || _isPlayingAudio;
     // Check if audio exists (from widget prop or internally generated)
-    final hasAudio = (widget.audioPath != null && widget.audioPath!.isNotEmpty) || 
+    final hasAudio = (widget.audioPath != null && widget.audioPath!.isNotEmpty) ||
                      (_generatedAudioPath != null && _generatedAudioPath!.isNotEmpty);
+    final showVolumeIcon = hasAudio || widget.alwaysShowVolumeIcon;
 
     return Material(
       color: Colors.transparent,
@@ -289,7 +294,7 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
                   ),
                 )
               : Icon(
-                  hasAudio ? Icons.volume_up : Icons.auto_awesome,
+                  showVolumeIcon ? Icons.volume_up : Icons.auto_awesome,
                   size: widget.iconSize,
                   color: isDisabled
                       ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4)

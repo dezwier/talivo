@@ -70,6 +70,45 @@ def _generate_exercise_data(
         return None
 
 
+def _get_learned_exercise_for_bin(bin_number: Optional[int]) -> tuple:
+    """
+    Return (exercise_type, parameters) for a learned card based on its Leitner bin.
+    - Bin 1: all cloze 80% omitted
+    - Bin 2: all cloze 100% omitted
+    - Bin 3: cloze (100%) 3/4, clozefree 1/4
+    - Bin 4: cloze (100%) 2/4, clozefree 2/4
+    - Bin 5: cloze (100%) 1/4, clozefree 3/4
+    - Bin 6+: all clozefree (bin 0 or None treated as 6+)
+    """
+    bin_val = bin_number if bin_number is not None else 0
+    if bin_val >= 6:
+        return (ExerciseType.CLOSE_FREE_EXERCISE.value, None)
+    if bin_val == 1:
+        return (ExerciseType.CLOSE_EXERCISE.value, {'blankPercentage': 0.8})
+    if bin_val == 2:
+        return (ExerciseType.CLOSE_EXERCISE.value, {'blankPercentage': 1.0})
+    if bin_val == 3:
+        use_cloze = random.random() < 0.75
+        return (
+            ExerciseType.CLOSE_EXERCISE.value if use_cloze else ExerciseType.CLOSE_FREE_EXERCISE.value,
+            {'blankPercentage': 1.0} if use_cloze else None,
+        )
+    if bin_val == 4:
+        use_cloze = random.random() < 0.5
+        return (
+            ExerciseType.CLOSE_EXERCISE.value if use_cloze else ExerciseType.CLOSE_FREE_EXERCISE.value,
+            {'blankPercentage': 1.0} if use_cloze else None,
+        )
+    if bin_val == 5:
+        use_cloze = random.random() < 0.25
+        return (
+            ExerciseType.CLOSE_EXERCISE.value if use_cloze else ExerciseType.CLOSE_FREE_EXERCISE.value,
+            {'blankPercentage': 1.0} if use_cloze else None,
+        )
+    # bin 0 or other: clozefree
+    return (ExerciseType.CLOSE_FREE_EXERCISE.value, None)
+
+
 def generate_exercises(
     concepts: List[Dict[str, Any]],
     card_mode: str = 'new',
@@ -79,39 +118,74 @@ def generate_exercises(
     """
     Generate all exercises for a list of concepts.
     
-    Uses the provided exercise config to determine which exercises to generate.
-    Exercises are generated in the order specified by the configuration.
-    
-    Generation order: All exercises of each type are generated together before moving to the next type.
-    For example: all discoveries, then summary, then all matches, etc.
+    For learned (review) cards, exercise type is determined per concept by Leitner bin.
+    For new cards, uses the provided exercise config.
     
     After generation, exercises are sorted so that exercises from due concepts come first,
     while maintaining the exercise type grouping within each group (due vs not due).
     
-    Randomization:
-    - Each exercise type gets its own shuffled concept list (for per-concept exercises)
-    - Each match exercise card gets its own shuffled option list for random option ordering
-    - If multiple types are provided in a config entry, one is randomly selected per concept
-    
     Args:
-        concepts: List of concepts, each with learning_lemma and native_lemma
+        concepts: List of concepts, each with learning_lemma and native_lemma. For learned cards, each may have leitner_bin.
         card_mode: 'new' or 'learned' (used if config_exercises is not provided)
-        config_exercises: Optional list of exercise configuration entries. 
-                         If not provided, uses default config for card_mode.
+        config_exercises: Optional list of exercise configuration entries. Ignored for learned mode.
         due_concept_ids: Optional set of concept IDs that are due for review.
-                        If provided, exercises from these concepts will be sorted to come first.
     
     Returns:
         List of exercise dictionaries with id, type, concept, and exercise_data
     """
     exercises: List[Dict[str, Any]] = []
-    
-    # Use provided config or default to card_mode config
+
+    # Learned (review) cards: one exercise per concept, type and params decided by bin
+    if card_mode == 'learned':
+        for concept in concepts:
+            concept_id = concept.get('id') or concept.get('concept_id') or concept.get('conceptId', 'unknown')
+            bin_number = concept.get('leitner_bin') or concept.get('leitnerBin')
+            selected_type, parameters = _get_learned_exercise_for_bin(bin_number)
+            exercise_id = f'{concept_id}_{selected_type}_0'
+            exercise_data = _generate_exercise_data(
+                selected_type,
+                concept,
+                concepts,
+                None,
+                parameters,
+            )
+            exercises.append({
+                'id': exercise_id,
+                'type': selected_type,
+                'concept': concept,
+                'exercise_data': exercise_data,
+            })
+        if due_concept_ids is not None and len(due_concept_ids) > 0:
+            due_concept_ids_set = {int(cid) for cid in due_concept_ids if cid is not None}
+            concept_id_to_index = {}
+            for i, concept in enumerate(concepts):
+                cid = concept.get('id') or concept.get('concept_id') or concept.get('conceptId')
+                if cid is not None:
+                    try:
+                        concept_id_to_index[int(cid)] = i
+                    except (ValueError, TypeError):
+                        pass
+
+            def learned_sort_key(ex: Dict[str, Any]) -> tuple:
+                c = ex.get('concept', {})
+                cid = c.get('id') or c.get('concept_id') or c.get('conceptId')
+                is_due = False
+                if cid is not None:
+                    try:
+                        is_due = int(cid) in due_concept_ids_set
+                    except (ValueError, TypeError):
+                        pass
+                idx = concept_id_to_index.get(int(cid) if cid is not None else None, 999999)
+                return (not is_due, idx, 0)
+
+            exercises.sort(key=learned_sort_key)
+        return exercises
+
+    # Use provided config or default to card_mode config (new cards)
     if config_exercises is None:
         config_exercises = get_exercise_config(card_mode)
     
     # Generate exercises grouped by type, respecting config order
-    # Loop through config entries first, then for each entry generate exercises for all concepts
     for config_index, config_entry in enumerate(config_exercises):
         exercise_types = config_entry['types']
         per_concept = config_entry['per_concept']

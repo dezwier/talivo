@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
-import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 
 class LanguageLemmaWidget extends StatefulWidget {
   final DictionaryCard card;
@@ -13,6 +13,9 @@ class LanguageLemmaWidget extends StatefulWidget {
   final TextEditingController? translationController;
   final bool isEditing;
   final VoidCallback? onTranslationChanged;
+  final VoidCallback? onRegenerate;
+  final bool isRetrieving;
+  final void Function(String audioUrl)? onAudioUrlUpdated;
 
   const LanguageLemmaWidget({
     super.key,
@@ -23,6 +26,9 @@ class LanguageLemmaWidget extends StatefulWidget {
     this.translationController,
     this.isEditing = false,
     this.onTranslationChanged,
+    this.onRegenerate,
+    this.isRetrieving = false,
+    this.onAudioUrlUpdated,
   });
 
   @override
@@ -82,7 +88,7 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Row 1: Term with inline topic tag, audio symbol, and optionally IPA/tags
+              // Row 1: Term with inline topic tag, audio symbol, and optionally IPA/tags; regenerate icon after phrase
               widget.isEditing && widget.translationController != null
                   ? TextField(
                       controller: widget.translationController,
@@ -105,24 +111,6 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
                           TextSpan(
                             text: titleText,
                             style: _getTitleTextStyle(context),
-                          ),
-                          // Add space before audio
-                          const TextSpan(text: ' '),
-                          // Play audio button - inline after text/tag
-                          WidgetSpan(
-                            alignment: PlaceholderAlignment.middle,
-                            child: Padding(
-                              padding: const EdgeInsets.only(left: 0),
-                              child: LemmaAudioPlayer(
-                                lemmaId: widget.card.id,
-                                audioPath: widget.card.audioPath,
-                                term: widget.card.translation,
-                                description: widget.card.description,
-                                languageCode: widget.languageCode,
-                                iconSize: 16.0,
-                                showLoadingIndicator: true,
-                              ),
-                            ),
                           ),
                           // If title is short, add IPA and tags inline
                           if (shouldShowInline) ...[
@@ -160,6 +148,51 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
                                 ),
                               ),
                             ],
+                          ],
+                          // Audio button inline at end of phrase
+                          const TextSpan(text: ' '),
+                          WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
+                            child: LemmaAudioPlayer(
+                              lemmaId: widget.card.id,
+                              audioPath: widget.card.audioPath,
+                              term: widget.card.translation,
+                              description: widget.card.description,
+                              languageCode: widget.card.languageCode,
+                              onAudioUrlUpdated: widget.onAudioUrlUpdated,
+                              iconSize: 16.0,
+                              showLoadingIndicator: true,
+                              alwaysShowVolumeIcon: true,
+                            ),
+                          ),
+                          // Regenerate icon inline after audio
+                          if (widget.onRegenerate != null) ...[
+                            WidgetSpan(
+                              alignment: PlaceholderAlignment.middle,
+                              child: widget.isRetrieving
+                                  ? SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        valueColor: AlwaysStoppedAnimation<Color>(
+                                          Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                                        ),
+                                      ),
+                                    )
+                                  : IconButton(
+                                      onPressed: widget.onRegenerate,
+                                      icon: const Icon(Icons.auto_awesome, size: 16),
+                                      style: IconButton.styleFrom(
+                                        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                        foregroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                                        padding: const EdgeInsets.all(4),
+                                        minimumSize: const Size(28, 28),
+                                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                      ),
+                                      tooltip: 'Regenerate',
+                                    ),
+                            ),
                           ],
                         ],
                       ),
