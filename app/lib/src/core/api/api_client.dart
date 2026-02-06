@@ -494,4 +494,30 @@ class ApiClient {
       );
     }
   }
+
+  /// GET raw bytes from a full URL (e.g. for assets served at app root, not under /api/v1).
+  Future<List<int>> getBytesFromUrl(
+    String fullUrl, {
+    Map<String, String>? additionalHeaders,
+    bool skipAuth = false,
+  }) async {
+    try {
+      final uri = Uri.parse(fullUrl);
+      final headers = await _getHeaders(additionalHeaders: additionalHeaders, skipAuth: skipAuth);
+      final response = await http.get(uri, headers: headers);
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        return response.bodyBytes;
+      } else {
+        _handleError(response);
+      }
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      if (e is ApiException) rethrow;
+      throw NetworkException(
+        'Network error: ${e.toString()}',
+        originalError: e,
+      );
+    }
+  }
 }
