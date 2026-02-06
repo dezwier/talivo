@@ -87,8 +87,6 @@ async def create_concept_only(
             description=request.description,
             topic_ids=request.topic_ids,
             photo_created_at=request.photo_created_at,
-            latitude=request.latitude,
-            longitude=request.longitude,
         )
         # Use topic_ids from request to avoid extra database query
         return create_concept_response(concept, session, topic_ids=request.topic_ids or [])
@@ -184,8 +182,6 @@ async def update_concept(
             description=body.get('description'),
             topic_ids=body.get('topic_ids'),
             photo_created_at=body['photo_created_at'] if 'photo_created_at' in body else NOT_GIVEN,
-            latitude=body['latitude'] if 'latitude' in body else NOT_GIVEN,
-            longitude=body['longitude'] if 'longitude' in body else NOT_GIVEN,
         )
         return create_concept_response(concept, session, topic_ids=request.topic_ids)
     except ValueError as e:

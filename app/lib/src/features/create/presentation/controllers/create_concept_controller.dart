@@ -173,7 +173,7 @@ class CreateConceptController extends ChangeNotifier {
       if (image != null) {
         // Read EXIF as soon as we have the file so we keep it even if the file is later re-encoded
         readExifPhotoMetadata(image).then((meta) {
-          if (_selectedImage == image && (meta.photoCreatedAt != null || meta.latitude != null || meta.longitude != null)) {
+          if (_selectedImage == image && meta.photoCreatedAt != null) {
             _cachedExifMetadata = meta;
             notifyListeners();
           }
@@ -387,13 +387,9 @@ class CreateConceptController extends ChangeNotifier {
 
     // Use EXIF from when image was selected, or read now if not cached (e.g. from before we cached)
     DateTime? photoCreatedAt;
-    double? latitude;
-    double? longitude;
     if (_selectedImage != null) {
       final exifMeta = _cachedExifMetadata ?? await readExifPhotoMetadata(_selectedImage!);
       photoCreatedAt = exifMeta.photoCreatedAt;
-      latitude = exifMeta.latitude;
-      longitude = exifMeta.longitude;
     }
 
     // Always create the concept first
@@ -404,8 +400,6 @@ class CreateConceptController extends ChangeNotifier {
       topicIds: topicIds.isNotEmpty ? topicIds : null,
       userId: userId,
       photoCreatedAt: photoCreatedAt,
-      latitude: latitude,
-      longitude: longitude,
     );
 
     if (createResult['success'] != true) {

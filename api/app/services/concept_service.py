@@ -107,8 +107,6 @@ def create_concept_with_topics(
     description: Optional[str] = None,
     topic_ids: Optional[List[int]] = None,
     photo_created_at: Optional[datetime] = None,
-    latitude: Optional[float] = None,
-    longitude: Optional[float] = None,
 ) -> Concept:
     """
     Create a concept and associate it with topics.
@@ -120,8 +118,6 @@ def create_concept_with_topics(
         description: Optional concept description
         topic_ids: Optional list of topic IDs to associate
         photo_created_at: Optional photo timestamp (e.g. from EXIF)
-        latitude: Optional latitude
-        longitude: Optional longitude
 
     Returns:
         The created Concept
@@ -145,8 +141,6 @@ def create_concept_with_topics(
         description=description.strip() if description else None,
         user_id=user_id,
         photo_created_at=photo_created_at,
-        latitude=latitude,
-        longitude=longitude,
         created_at=datetime.now(timezone.utc)
     )
     
@@ -173,8 +167,6 @@ def update_concept_logic(
     description: Optional[str] = None,
     topic_ids: Optional[List[int]] = None,
     photo_created_at: Any = NOT_GIVEN,
-    latitude: Any = NOT_GIVEN,
-    longitude: Any = NOT_GIVEN,
 ) -> Concept:
     """
     Update a concept with validation and topic management.
@@ -187,8 +179,6 @@ def update_concept_logic(
         description: Optional new description
         topic_ids: Optional list of topic IDs to associate (replaces existing)
         photo_created_at: Optional photo timestamp
-        latitude: Optional latitude
-        longitude: Optional longitude
 
     Returns:
         The updated Concept
@@ -225,16 +215,6 @@ def update_concept_logic(
 
     if photo_created_at is not NOT_GIVEN:
         concept.photo_created_at = photo_created_at if photo_created_at is not None else None
-        concept.updated_at = datetime.now(timezone.utc)
-        updated = True
-
-    if latitude is not NOT_GIVEN:
-        concept.latitude = latitude if latitude is not None else None
-        concept.updated_at = datetime.now(timezone.utc)
-        updated = True
-
-    if longitude is not NOT_GIVEN:
-        concept.longitude = longitude if longitude is not None else None
         concept.updated_at = datetime.now(timezone.utc)
         updated = True
 

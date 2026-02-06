@@ -303,8 +303,6 @@ def build_paired_dictionary_items(
                 concept_term=concept.term if concept.term and concept.term.strip() else None,
                 concept_description=concept.description if concept.description and concept.description.strip() else None,
                 photo_created_at=concept.photo_created_at,
-                latitude=concept.latitude,
-                longitude=concept.longitude,
                 topic_name=topic_name,
                 topic_ids=topic_ids,
                 topic_description=topic_description,

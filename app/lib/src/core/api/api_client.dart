@@ -466,4 +466,32 @@ class ApiClient {
       );
     }
   }
+
+  /// Perform GET request and return raw bytes (e.g. for images).
+  /// [path] - API path (e.g. '/assets/123.jpg')
+  /// [additionalHeaders] - e.g. {'Cache-Control': 'no-cache'} to bypass cache
+  Future<List<int>> getBytes(
+    String path, {
+    Map<String, String>? additionalHeaders,
+    bool skipAuth = false,
+  }) async {
+    try {
+      final uri = Uri.parse('$baseUrl$path');
+      final headers = await _getHeaders(additionalHeaders: additionalHeaders, skipAuth: skipAuth);
+      final response = await http.get(uri, headers: headers);
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        return response.bodyBytes;
+      } else {
+        _handleError(response);
+      }
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      if (e is ApiException) rethrow;
+      throw NetworkException(
+        'Network error: ${e.toString()}',
+        originalError: e,
+      );
+    }
+  }
 }

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart'
     show DictionaryController, SortOption;
@@ -112,21 +114,18 @@ class DictionaryScreenGenerateImageHelper {
       
       print('🟢 [Generate Images] Finished fetching. Total items: ${allFilteredItems.length}');
       
-      // Filter to only concepts without images
-      final conceptsWithoutImages = allFilteredItems.where((item) {
-        final hasImage = item.firstImageUrl != null && item.firstImageUrl!.isNotEmpty;
-        return !hasImage;
-      }).toList();
+      // Include all filtered concepts (regenerate overwrites existing images)
+      final conceptsToProcess = allFilteredItems;
       
-      print('🟢 [Generate Images] Found ${conceptsWithoutImages.length} concepts without images');
+      print('🟢 [Generate Images] Will process ${conceptsToProcess.length} concepts');
       
-      if (conceptsWithoutImages.isEmpty) {
+      if (conceptsToProcess.isEmpty) {
         setState();
         setIsLoadingConcepts(false);
         if (mounted()) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Text('No concepts found without images'),
+              content: const Text('No concepts found to generate images for'),
               backgroundColor: Theme.of(context).colorScheme.primary,
             ),
           );
@@ -139,34 +138,34 @@ class DictionaryScreenGenerateImageHelper {
       setIsLoadingConcepts(false);
       
       // Prepare concept data for progress tracking
-      final conceptIds = conceptsWithoutImages.map((item) => item.conceptId).toList();
+      final conceptIds = conceptsToProcess.map((item) => item.conceptId).toList();
       final conceptTerms = <int, String>{};
-      for (final item in conceptsWithoutImages) {
+      for (final item in conceptsToProcess) {
         conceptTerms[item.conceptId] = item.conceptTerm ?? 'Unknown';
       }
       
       // Start generation state
       cardGenerationState.startGeneration(
-        totalConcepts: conceptsWithoutImages.length,
+        totalConcepts: conceptsToProcess.length,
         conceptIds: conceptIds,
         conceptTerms: conceptTerms,
         conceptMissingLanguages: {}, // Not needed for images
         type: GenerationType.images,
       );
       
-      // Generate images for each concept in a loop
+      // Generate images for each concept in a loop (overwrites existing images)
       int successCount = 0;
       int errorCount = 0;
       final List<String> errors = [];
       
-      for (int i = 0; i < conceptsWithoutImages.length; i++) {
+      for (int i = 0; i < conceptsToProcess.length; i++) {
         // Check if cancelled
         if (cardGenerationState.isCancelled) {
           print('🟡 [Generate Images] Generation cancelled');
           break;
         }
         
-        final item = conceptsWithoutImages[i];
+        final item = conceptsToProcess[i];
         final term = item.conceptTerm ?? item.sourceCard?.translation ?? '';
         
         // Update progress
@@ -184,7 +183,7 @@ class DictionaryScreenGenerateImageHelper {
           continue;
         }
         
-        print('🟢 [Generate Images] Generating image ${i + 1}/${conceptsWithoutImages.length} for concept ${item.conceptId} ($term)');
+        print('🟢 [Generate Images] Generating image ${i + 1}/${conceptsToProcess.length} for concept ${item.conceptId} ($term)');
         
         try {
           final requestBody = <String, dynamic>{
@@ -204,17 +203,58 @@ class DictionaryScreenGenerateImageHelper {
             requestBody['topic_description'] = item.topicDescription;
           }
           
-          // The endpoint returns binary image data, but we just need to know it succeeded
-          await ApiClient().postBytes('/concept-image/generate', body: requestBody);
-          
-          successCount++;
-          print('✅ [Generate Images] Successfully generated image for concept ${item.conceptId}');
-          
+          // When Redis is set, API returns JSON with job_id — poll until completed
+          final bodyBytes = await ApiClient().postBytes('/concept-image/generate', body: requestBody);
+
+          bool completed = true; // sync response = success
+          if (bodyBytes.length < 1024 &&
+              bodyBytes.isNotEmpty &&
+              bodyBytes[0] == 0x7B /* '{' */) {
+            try {
+              final json = jsonDecode(utf8.decode(bodyBytes)) as Map<String, dynamic>?;
+              final jobId = json?['job_id'] as String?;
+              if (jobId != null && jobId.isNotEmpty) {
+                completed = false;
+                const pollInterval = Duration(milliseconds: 1500);
+                const timeout = Duration(minutes: 2);
+                final deadline = DateTime.now().add(timeout);
+                while (DateTime.now().isBefore(deadline)) {
+                  if (cardGenerationState.isCancelled) break;
+                  await Future<void>.delayed(pollInterval);
+                  final statusJson = await ApiClient().get('/concept-image/status/$jobId')
+                      as Map<String, dynamic>?;
+                  final status = statusJson?['status'] as String?;
+                  if (status == 'completed') {
+                    completed = true;
+                    break;
+                  }
+                  if (status == 'failed' || statusJson?['error'] != null) {
+                    final err = statusJson?['error'] as String? ?? 'Generation failed';
+                    throw ApiException(err);
+                  }
+                }
+                if (!completed) {
+                  throw ApiException('Image generation timed out');
+                }
+              }
+            } catch (e) {
+              if (e is ApiException) rethrow;
+              completed = false;
+            }
+          }
+
+          if (completed) {
+            successCount++;
+            print('✅ [Generate Images] Successfully generated image for concept ${item.conceptId}');
+          } else {
+            throw ApiException('No image data received');
+          }
+
           // Update progress with success
           cardGenerationState.updateImageGenerationProgress(
             currentIndex: i + 1,
-            currentTerm: i + 1 < conceptsWithoutImages.length 
-                ? (conceptsWithoutImages[i + 1].conceptTerm ?? 'Unknown')
+            currentTerm: i + 1 < conceptsToProcess.length
+                ? (conceptsToProcess[i + 1].conceptTerm ?? 'Unknown')
                 : null,
             imagesCreated: successCount,
             errors: errors,
@@ -228,8 +268,8 @@ class DictionaryScreenGenerateImageHelper {
           // Update progress with error
           cardGenerationState.updateImageGenerationProgress(
             currentIndex: i + 1,
-            currentTerm: i + 1 < conceptsWithoutImages.length 
-                ? (conceptsWithoutImages[i + 1].conceptTerm ?? 'Unknown')
+            currentTerm: i + 1 < conceptsToProcess.length 
+                ? (conceptsToProcess[i + 1].conceptTerm ?? 'Unknown')
                 : null,
             imagesCreated: successCount,
             errors: errors,
@@ -243,8 +283,8 @@ class DictionaryScreenGenerateImageHelper {
           // Update progress with error
           cardGenerationState.updateImageGenerationProgress(
             currentIndex: i + 1,
-            currentTerm: i + 1 < conceptsWithoutImages.length 
-                ? (conceptsWithoutImages[i + 1].conceptTerm ?? 'Unknown')
+            currentTerm: i + 1 < conceptsToProcess.length 
+                ? (conceptsToProcess[i + 1].conceptTerm ?? 'Unknown')
                 : null,
             imagesCreated: successCount,
             errors: errors,
@@ -254,7 +294,7 @@ class DictionaryScreenGenerateImageHelper {
       
       // Mark generation as complete
       cardGenerationState.updateImageGenerationProgress(
-        currentIndex: conceptsWithoutImages.length,
+        currentIndex: conceptsToProcess.length,
         currentTerm: null,
         imagesCreated: successCount,
         errors: errors,

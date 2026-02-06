@@ -11,8 +11,6 @@ class PairedDictionaryItem {
   final String? conceptTerm;
   final String? conceptDescription;
   final DateTime? photoCreatedAt;
-  final double? latitude;
-  final double? longitude;
   final String? topicName;
   final int? topicId; // Topic ID for image generation (deprecated, use topics)
   final String? topicDescription; // Topic description for image generation
@@ -30,8 +28,6 @@ class PairedDictionaryItem {
     this.conceptTerm,
     this.conceptDescription,
     this.photoCreatedAt,
-    this.latitude,
-    this.longitude,
     this.topicName,
     this.topicId,
     this.topicDescription,
@@ -93,12 +89,6 @@ class PairedDictionaryItem {
       conceptDescription: json['concept_description'] as String?,
       photoCreatedAt: json['photo_created_at'] != null
           ? DateTime.tryParse(json['photo_created_at'] as String)
-          : null,
-      latitude: json['latitude'] != null
-          ? (json['latitude'] is num ? (json['latitude'] as num).toDouble() : double.tryParse(json['latitude'].toString()))
-          : null,
-      longitude: json['longitude'] != null
-          ? (json['longitude'] is num ? (json['longitude'] as num).toDouble() : double.tryParse(json['longitude'].toString()))
           : null,
       topicName: json['topic_name'] as String?,
       topicId: json['topic_id'] as int?,

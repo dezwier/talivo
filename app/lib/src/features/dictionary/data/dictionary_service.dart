@@ -158,10 +158,10 @@ class DictionaryService {
     await _apiClient.delete('/concepts/$conceptId');
   }
 
-  /// Update a concept's term, description, topic, and optionally photo metadata / coordinates.
-  /// 
+  /// Update a concept's term, description, topic, and optionally photo metadata.
+  ///
   /// Throws [ApiException] on error.
-  /// Set [updatePhotoMetadata] true to send [photoCreatedAt], [latitude], [longitude] (null clears on server).
+  /// Set [updatePhotoMetadata] true to send [photoCreatedAt] (null clears on server).
   Future<Map<String, dynamic>> updateConcept({
     required int conceptId,
     String? term,
@@ -170,8 +170,6 @@ class DictionaryService {
     List<int>? topicIds,
     bool updatePhotoMetadata = false,
     DateTime? photoCreatedAt,
-    double? latitude,
-    double? longitude,
   }) async {
     final body = <String, dynamic>{};
     // Always send term if provided (it's required for the update)
@@ -191,8 +189,6 @@ class DictionaryService {
     }
     if (updatePhotoMetadata) {
       body['photo_created_at'] = photoCreatedAt?.toUtc().toIso8601String();
-      body['latitude'] = latitude;
-      body['longitude'] = longitude;
     }
 
     final concept = await _apiClient.put('/concepts/$conceptId', body: body) as Map<String, dynamic>;
@@ -314,8 +310,6 @@ class DictionaryService {
       'image_url': conceptData['image_url'],
       'image_path_1': conceptData['image_path_1'],
       'photo_created_at': conceptData['photo_created_at'],
-      'latitude': conceptData['latitude'],
-      'longitude': conceptData['longitude'],
       'topic_id': topicId,
       'topic_name': topicName,
       'topic_description': topicDescription,
