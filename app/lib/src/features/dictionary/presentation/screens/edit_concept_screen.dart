@@ -301,50 +301,6 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                         ),
                         const SizedBox(height: 8),
                         _buildPhotoDateTimeField(context),
-                        const SizedBox(height: 16),
-                        // Coordinates
-                        Text(
-                          'Location (latitude, longitude)',
-                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: _controller.latitudeController,
-                                decoration: const InputDecoration(
-                                  labelText: 'Latitude',
-                                  hintText: 'e.g. 50.85',
-                                  border: OutlineInputBorder(),
-                                ),
-                                keyboardType: const TextInputType.numberWithOptions(
-                                  decimal: true,
-                                  signed: true,
-                                ),
-                                enabled: !_controller.isLoading,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: TextField(
-                                controller: _controller.longitudeController,
-                                decoration: const InputDecoration(
-                                  labelText: 'Longitude',
-                                  hintText: 'e.g. 4.35',
-                                  border: OutlineInputBorder(),
-                                ),
-                                keyboardType: const TextInputType.numberWithOptions(
-                                  decimal: true,
-                                  signed: true,
-                                ),
-                                enabled: !_controller.isLoading,
-                              ),
-                            ),
-                          ],
-                        ),
                         
                         // Error message
                         if (_controller.errorMessage != null) ...[

@@ -429,8 +429,6 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
         'image_url': _conceptData!['image_url'],
         'image_path_1': _conceptData!['image_path_1'],
         'photo_created_at': _conceptData!['photo_created_at'],
-        'latitude': _conceptData!['latitude'],
-        'longitude': _conceptData!['longitude'],
         'topic_id': topicId,
         'topic_name': topicName,
         'topic_description': topicDescription,
@@ -600,7 +598,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                   ? Column(
                                       crossAxisAlignment: CrossAxisAlignment.stretch,
                                       children: [
-                                        // Concept info (Concept #, phrase, datetime, location, category)
+                                        // Concept info (Concept #, phrase, datetime, category)
                                         ConceptInfoWidget(
                                           item: _item!,
                                         ),
@@ -609,9 +607,10 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                         ConceptImageWidget(
                                           item: _item!,
                                           size: imageSize,
-                                          onItemUpdated: (updatedItem) async {
-                                            // Reload the concept to get updated data
-                                            await _loadConcept();
+                                          onItemUpdated: (updatedItem) {
+                                            setState(() {
+                                              _item = updatedItem;
+                                            });
                                             widget.onItemUpdated?.call();
                                           },
                                           showEditButtons: true,
@@ -644,16 +643,18 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                             SizedBox(
                                               width: imageSize,
                                               height: imageSize,
-                                              child:                                         ConceptImageWidget(
-                                          item: _item!,
-                                          size: imageSize,
-                                          onItemUpdated: (updatedItem) async {
-                                            await _loadConcept();
-                                            widget.onItemUpdated?.call();
-                                          },
-                                          showEditButtons: true,
-                                          onEditButtonsChanged: () {},
-                                        ),
+                                              child: ConceptImageWidget(
+                                              item: _item!,
+                                              size: imageSize,
+                                              onItemUpdated: (updatedItem) {
+                                                setState(() {
+                                                  _item = updatedItem;
+                                                });
+                                                widget.onItemUpdated?.call();
+                                              },
+                                              showEditButtons: true,
+                                              onEditButtonsChanged: () {},
+                                            ),
                                             ),
                                             const SizedBox(width: 12),
                                             // Right: category icon + edit & delete only

@@ -66,15 +66,7 @@ class ConceptInfoWidget extends StatelessWidget {
             ),
             spacing,
           ],
-          // 4. Location (when present)
-          if (item.latitude != null && item.longitude != null) ...[
-            Text(
-              '${item.latitude!.toStringAsFixed(4)}, ${item.longitude!.toStringAsFixed(4)}',
-              style: _mutedStyle(context),
-            ),
-            spacing,
-          ],
-          // 5. Category (topics)
+          // 4. Category (topics)
           if (item.topics.isNotEmpty) ...[
             Wrap(
               spacing: 8,

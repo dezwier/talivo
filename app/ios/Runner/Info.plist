@@ -49,7 +49,5 @@
 	<string>This app needs access to your camera to take photos for flashcards.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>This app needs access to your photo library to select images for flashcards.</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Archipelago uses your location so photos you take for flashcards can include where they were taken. You can add or edit the location later when editing a concept.</string>
 </dict>
 </plist>

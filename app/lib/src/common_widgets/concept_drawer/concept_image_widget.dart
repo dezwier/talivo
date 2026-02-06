@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
+import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/core/api/api_client.dart';
@@ -35,22 +36,25 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
   bool _isLoadingCamera = false;
   bool _isLoadingGallery = false;
   bool _showButtons = false;
-  int _imageReloadKey = 0; // Key to force image reload when updated
-  String _cacheBustTimestamp = DateTime.now().millisecondsSinceEpoch.toString(); // Timestamp that updates on image change
+  int _imageReloadKey = 0;
+  String _cacheBustTimestamp = DateTime.now().millisecondsSinceEpoch.toString();
   final ImagePicker _imagePicker = ImagePicker();
 
   String? _previousImageUrl;
+  /// After generate we fetch bytes and show with Image.memory so cache never shows old image.
+  Uint8List? _overrideImageBytes;
+  int? _overrideForConceptId;
 
   @override
   void didUpdateWidget(ConceptImageWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // If the image URL changed, force a reload
     final currentImageUrl = widget.item.imageUrl ?? widget.item.imagePath1;
-    if (currentImageUrl != _previousImageUrl && currentImageUrl != null) {
+    if (currentImageUrl != _previousImageUrl || widget.item.conceptId != oldWidget.item.conceptId) {
+      _previousImageUrl = currentImageUrl;
+      _overrideImageBytes = null;
+      _overrideForConceptId = null;
       setState(() {
-        _imageReloadKey++;
         _cacheBustTimestamp = DateTime.now().millisecondsSinceEpoch.toString();
-        _previousImageUrl = currentImageUrl;
       });
     }
   }
@@ -131,14 +135,87 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
       }
 
       try {
-        // The endpoint returns binary image data, but we just need to know it succeeded
-        // The image will be available at the concept's image_url after generation
-        await ApiClient().postBytes('/concept-image/generate', body: requestBody);
+        // When Redis is set, the API returns JSON with job_id and we must poll for completion.
+        // Otherwise it returns the image bytes synchronously.
+        final bodyBytes = await ApiClient().postBytes('/concept-image/generate', body: requestBody);
 
         if (!mounted) return;
 
-        // Update the item with the new image URL
-        // The image URL follows the pattern: /assets/{concept_id}.jpg
+        String? imageUrl;
+        // Check if response is JSON (async job) — small response starting with '{'
+        if (bodyBytes.length < 1024 &&
+            bodyBytes.isNotEmpty &&
+            bodyBytes[0] == 0x7B /* '{' */) {
+          try {
+            final json = jsonDecode(utf8.decode(bodyBytes)) as Map<String, dynamic>?;
+            final jobId = json?['job_id'] as String?;
+            if (jobId != null && jobId.isNotEmpty) {
+              // Poll until completed or failed
+              const pollInterval = Duration(milliseconds: 1500);
+              const timeout = Duration(minutes: 2);
+              final deadline = DateTime.now().add(timeout);
+              while (DateTime.now().isBefore(deadline)) {
+                if (!mounted) return;
+                await Future<void>.delayed(pollInterval);
+                if (!mounted) return;
+                final statusJson = await ApiClient().get('/concept-image/status/$jobId')
+                    as Map<String, dynamic>?;
+                final status = statusJson?['status'] as String?;
+                if (status == 'completed') {
+                  final result = statusJson?['result'] as Map<String, dynamic>?;
+                  imageUrl = result?['image_url'] as String?;
+                  break;
+                }
+                if (status == 'failed' || statusJson?['error'] != null) {
+                  final err = statusJson?['error'] as String? ?? 'Generation failed';
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Error generating image: $err'),
+                        backgroundColor: Theme.of(context).colorScheme.error,
+                      ),
+                    );
+                  }
+                  return;
+                }
+              }
+              if (imageUrl == null && mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Image generation timed out'),
+                    backgroundColor: Colors.orange,
+                  ),
+                );
+                return;
+              }
+            }
+          } catch (_) {
+            // Not JSON or parse error — treat as non-job response, fall through
+          }
+        }
+        // Sync path or async result: use returned image_url or default pattern
+        imageUrl ??= '/assets/${widget.item.conceptId}.jpg';
+
+        // Fetch the new image bytes (same URL, backend just overwrote the file) so we never show cache
+        List<int> imageBytes;
+        try {
+          imageBytes = await ApiClient().getBytes(
+            imageUrl.startsWith('/') ? imageUrl : '/$imageUrl',
+            additionalHeaders: const {'Cache-Control': 'no-cache', 'Pragma': 'no-cache'},
+          );
+        } catch (e) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Image generated but failed to load: $e'),
+                backgroundColor: Theme.of(context).colorScheme.error,
+              ),
+            );
+          }
+          return;
+        }
+        if (!mounted) return;
+
         final updatedItem = PairedDictionaryItem(
           conceptId: widget.item.conceptId,
           userId: widget.item.userId,
@@ -146,7 +223,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
           sourceCard: widget.item.sourceCard,
           targetCard: widget.item.targetCard,
           imagePath1: widget.item.imagePath1,
-          imageUrl: '/assets/${widget.item.conceptId}.jpg',
+          imageUrl: imageUrl,
           conceptTerm: widget.item.conceptTerm,
           conceptDescription: widget.item.conceptDescription,
           topicName: widget.item.topicName,
@@ -155,26 +232,23 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
           topicIcon: widget.item.topicIcon,
           topics: widget.item.topics,
         );
-        
-        // Notify parent that item was updated
+
+        setState(() {
+          _overrideImageBytes = Uint8List.fromList(imageBytes);
+          _overrideForConceptId = widget.item.conceptId;
+          _showButtons = false;
+          _previousImageUrl = updatedItem.imageUrl;
+        });
         widget.onItemUpdated?.call(updatedItem);
 
-        // Force image reload by updating the key and cache-bust timestamp
         if (mounted) {
-          setState(() {
-            _imageReloadKey++;
-            _cacheBustTimestamp = DateTime.now().millisecondsSinceEpoch.toString();
-            _showButtons = false;
-            _previousImageUrl = updatedItem.imageUrl;
-          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Image generated successfully'),
+              backgroundColor: Colors.green,
+            ),
+          );
         }
-        
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Image generated successfully'),
-            backgroundColor: Colors.green,
-          ),
-        );
       } on ApiException catch (e) {
         if (!mounted) return;
         
@@ -240,8 +314,6 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
             conceptId: widget.item.conceptId,
             updatePhotoMetadata: true,
             photoCreatedAt: exifMeta.photoCreatedAt,
-            latitude: exifMeta.latitude,
-            longitude: exifMeta.longitude,
           );
         } catch (_) {
           // Non-fatal: image is uploaded; metadata update may fail
@@ -261,8 +333,6 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
           conceptTerm: widget.item.conceptTerm,
           conceptDescription: widget.item.conceptDescription,
           photoCreatedAt: exifMeta.photoCreatedAt,
-          latitude: exifMeta.latitude,
-          longitude: exifMeta.longitude,
           topicName: widget.item.topicName,
           topicId: widget.item.topicId,
           topicDescription: widget.item.topicDescription,
@@ -320,10 +390,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
     if (_isLoadingCamera || _isLoadingGallery || _isGenerating) return;
     
     try {
-      // Request location so the camera can embed GPS in the photo (EXIF)
-      await Permission.locationWhenInUse.request();
-
-      // Use full quality to preserve EXIF (photo date, GPS)
+      // Use full quality to preserve EXIF (photo date)
       final XFile? image = await _imagePicker.pickImage(
         source: ImageSource.camera,
         imageQuality: 100,
@@ -356,8 +423,6 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
             conceptId: widget.item.conceptId,
             updatePhotoMetadata: true,
             photoCreatedAt: exifMeta.photoCreatedAt,
-            latitude: exifMeta.latitude,
-            longitude: exifMeta.longitude,
           );
         } catch (_) {
           // Non-fatal: image is uploaded; metadata update may fail
@@ -377,8 +442,6 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
           conceptTerm: widget.item.conceptTerm,
           conceptDescription: widget.item.conceptDescription,
           photoCreatedAt: exifMeta.photoCreatedAt,
-          latitude: exifMeta.latitude,
-          longitude: exifMeta.longitude,
           topicName: widget.item.topicName,
           topicId: widget.item.topicId,
           topicDescription: widget.item.topicDescription,
@@ -486,11 +549,13 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
   Widget build(BuildContext context) {
     final size = widget.size ?? 185.0;
     final imageUrl = _primaryImageUrl;
+    final hasOverrideBytes = _overrideImageBytes != null && _overrideForConceptId == widget.item.conceptId;
+    final hasNetworkImage = imageUrl != null && imageUrl.isNotEmpty;
+    final hasImage = hasOverrideBytes || hasNetworkImage;
     final shouldShowButtons = widget.showEditButtons &&
-        (imageUrl == null || imageUrl.isEmpty || _showButtons);
+        (!hasImage || _showButtons);
 
-    if (imageUrl != null && imageUrl.isNotEmpty) {
-      // Show the image
+    if (hasImage) {
       final imageContent = Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
@@ -500,33 +565,54 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
           ),
         ),
         clipBehavior: Clip.antiAlias,
-        child: Image.network(
-          imageUrl,
-          key: ValueKey('${widget.item.conceptId}_${widget.item.imageUrl}_$_imageReloadKey'),
-          fit: BoxFit.cover,
-          width: double.infinity,
-          height: double.infinity,
-          cacheWidth: (size * 2).round(),
-          cacheHeight: (size * 2).round(),
-          filterQuality: FilterQuality.low,
-          errorBuilder: (context, error, stackTrace) {
-            return Container(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              child: Icon(
-                Icons.broken_image,
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-                size: 24,
+        child: hasOverrideBytes
+            ? Image.memory(
+                _overrideImageBytes!,
+                key: const ValueKey('override_memory'),
+                fit: BoxFit.cover,
+                width: double.infinity,
+                height: double.infinity,
+                cacheWidth: (size * 2).round(),
+                cacheHeight: (size * 2).round(),
+                filterQuality: FilterQuality.low,
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    child: Icon(
+                      Icons.broken_image,
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                      size: 24,
+                    ),
+                  );
+                },
+              )
+            : Image.network(
+                imageUrl!,
+                key: ValueKey('img_${widget.item.conceptId}_${_imageReloadKey}_$_cacheBustTimestamp'),
+                headers: const {'Cache-Control': 'no-cache', 'Pragma': 'no-cache'},
+                fit: BoxFit.cover,
+                width: double.infinity,
+                height: double.infinity,
+                cacheWidth: (size * 2).round(),
+                cacheHeight: (size * 2).round(),
+                filterQuality: FilterQuality.low,
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    child: Icon(
+                      Icons.broken_image,
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                      size: 24,
+                    ),
+                  );
+                },
+                loadingBuilder: (context, child, loadingProgress) {
+                  if (loadingProgress == null) return child;
+                  return Container(
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  );
+                },
               ),
-            );
-          },
-          loadingBuilder: (context, child, loadingProgress) {
-            if (loadingProgress == null) return child;
-            // Show placeholder without spinner while image loads
-            return Container(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            );
-          },
-        ),
       );
       return SizedBox(
         width: size,

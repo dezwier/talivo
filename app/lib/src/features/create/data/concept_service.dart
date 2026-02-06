@@ -316,8 +316,6 @@ class ConceptService {
     List<int>? topicIds,
     int? userId,
     DateTime? photoCreatedAt,
-    double? latitude,
-    double? longitude,
   }) async {
     // Validate term is not empty
     final trimmedTerm = term.trim();
@@ -353,13 +351,7 @@ class ConceptService {
       if (photoCreatedAt != null) {
         body['photo_created_at'] = photoCreatedAt.toUtc().toIso8601String();
       }
-      if (latitude != null) {
-        body['latitude'] = latitude;
-      }
-      if (longitude != null) {
-        body['longitude'] = longitude;
-      }
-      
+
       try {
         final data = await ApiClient().post('/concepts/generate-only', body: body) as Map<String, dynamic>;
         return {

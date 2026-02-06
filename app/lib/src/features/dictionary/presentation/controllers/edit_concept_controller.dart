@@ -11,8 +11,6 @@ class EditConceptController extends ChangeNotifier {
   final AuthProvider authProvider;
   final TextEditingController termController;
   final TextEditingController descriptionController;
-  final TextEditingController latitudeController;
-  final TextEditingController longitudeController;
   List<Topic> selectedTopics = [];
   DateTime? photoCreatedAt;
   bool isLoading = false;
@@ -24,12 +22,6 @@ class EditConceptController extends ChangeNotifier {
     required this.authProvider,
   }) : termController = TextEditingController(text: item.conceptTerm ?? ''),
         descriptionController = TextEditingController(text: item.conceptDescription ?? ''),
-        latitudeController = TextEditingController(
-          text: item.latitude != null ? item.latitude!.toString() : '',
-        ),
-        longitudeController = TextEditingController(
-          text: item.longitude != null ? item.longitude!.toString() : '',
-        ),
         photoCreatedAt = item.photoCreatedAt {
     // Initialize selected topics from item.topics
     _initializeSelectedTopics();
@@ -107,12 +99,6 @@ class EditConceptController extends ChangeNotifier {
     setPhotoCreatedAt(null);
   }
 
-  double? _parseCoordinate(String text) {
-    final trimmed = text.trim();
-    if (trimmed.isEmpty) return null;
-    return double.tryParse(trimmed);
-  }
-
   Future<bool> updateConcept() async {
     if (termController.text.trim().isEmpty) {
       errorMessage = 'Term cannot be empty';
@@ -125,21 +111,6 @@ class EditConceptController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final lat = _parseCoordinate(latitudeController.text);
-      final lon = _parseCoordinate(longitudeController.text);
-      if (latitudeController.text.trim().isNotEmpty && lat == null) {
-        errorMessage = 'Please enter a valid latitude (e.g. 50.85)';
-        isLoading = false;
-        notifyListeners();
-        return false;
-      }
-      if (longitudeController.text.trim().isNotEmpty && lon == null) {
-        errorMessage = 'Please enter a valid longitude (e.g. 4.35)';
-        isLoading = false;
-        notifyListeners();
-        return false;
-      }
-
       await DictionaryService.instance.updateConcept(
         conceptId: item.conceptId,
         term: termController.text.trim(),
@@ -149,8 +120,6 @@ class EditConceptController extends ChangeNotifier {
         topicIds: selectedTopics.map((t) => t.id).toList(),
         updatePhotoMetadata: true,
         photoCreatedAt: photoCreatedAt,
-        latitude: lat,
-        longitude: lon,
       );
 
       isLoading = false;
@@ -170,8 +139,6 @@ class EditConceptController extends ChangeNotifier {
     authProvider.removeListener(_onAuthChanged);
     termController.dispose();
     descriptionController.dispose();
-    latitudeController.dispose();
-    longitudeController.dispose();
     super.dispose();
   }
 }
