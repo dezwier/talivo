@@ -857,7 +857,9 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
           languageCode: languageCode,
           showDescription: true,
           showExtraInfo: true,
-          onRegenerate: () => _confirmAndRetrieveLemma(context, languageCode),
+          onRegenerate: (_item != null && _item!.userId == _userId)
+              ? () => _confirmAndRetrieveLemma(context, languageCode)
+              : null,
           isRetrieving: _retrievingLanguages.contains(languageCode),
           onAudioUrlUpdated: (_) => _loadConcept(),
         ),
@@ -937,44 +939,45 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
             ),
           ),
         ),
-        // Retrieve button - still visible for placeholders since there's no card to slide
-        if (_retrievingLanguages.contains(languageCode))
-          Padding(
-            padding: const EdgeInsets.only(top: 4.0),
-            child: SizedBox(
-              width: 14,
-              height: 14,
-              child: CircularProgressIndicator(
-                strokeWidth: 1.5,
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  Theme.of(context)
+        // Retrieve button - only for placeholders when user created the concept
+        if (_item != null && _item!.userId == _userId)
+          if (_retrievingLanguages.contains(languageCode))
+            Padding(
+              padding: const EdgeInsets.only(top: 4.0),
+              child: SizedBox(
+                width: 14,
+                height: 14,
+                child: CircularProgressIndicator(
+                  strokeWidth: 1.5,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.6),
+                  ),
+                ),
+              ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.only(left: 8.0, top: 4.0),
+              child: IconButton(
+                onPressed: () => _handleRetrieveLemma(languageCode),
+                icon: const Icon(Icons.auto_awesome, size: 16),
+                style: IconButton.styleFrom(
+                  foregroundColor: Theme.of(context)
                       .colorScheme
                       .onSurface
                       .withValues(alpha: 0.6),
+                  backgroundColor:
+                      Theme.of(context).colorScheme.surfaceContainerHighest,
+                  padding: const EdgeInsets.all(8),
+                  minimumSize: const Size(32, 32),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
+                tooltip: 'Retrieve lemma',
               ),
             ),
-          )
-        else
-          Padding(
-            padding: const EdgeInsets.only(left: 8.0, top: 4.0),
-            child: IconButton(
-              onPressed: () => _handleRetrieveLemma(languageCode),
-              icon: const Icon(Icons.auto_awesome, size: 16),
-              style: IconButton.styleFrom(
-                foregroundColor: Theme.of(context)
-                    .colorScheme
-                    .onSurface
-                    .withValues(alpha: 0.6),
-                backgroundColor:
-                    Theme.of(context).colorScheme.surfaceContainerHighest,
-                padding: const EdgeInsets.all(8),
-                minimumSize: const Size(32, 32),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              tooltip: 'Retrieve lemma',
-            ),
-          ),
       ],
     );
   }

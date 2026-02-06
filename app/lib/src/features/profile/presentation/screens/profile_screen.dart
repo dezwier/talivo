@@ -150,7 +150,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       isDismissible: true,
       enableDrag: true,
       builder: (context) => DraggableScrollableSheet(
-        initialChildSize: 0.865,
+        initialChildSize: 0.9,
         minChildSize: 0.4,
         maxChildSize: 0.95,
         expand: false,

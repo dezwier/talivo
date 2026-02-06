@@ -36,59 +36,78 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
   bool _isLoadingCamera = false;
   bool _isLoadingGallery = false;
   bool _showButtons = false;
-  int _imageReloadKey = 0;
-  String _cacheBustTimestamp = DateTime.now().millisecondsSinceEpoch.toString();
   final ImagePicker _imagePicker = ImagePicker();
 
   String? _previousImageUrl;
   /// After generate we fetch bytes and show with Image.memory so cache never shows old image.
   Uint8List? _overrideImageBytes;
   int? _overrideForConceptId;
+  /// Fetched with no-cache so refresh always shows current file (no HTTP/image cache).
+  Uint8List? _fetchedImageBytes;
+  String? _fetchedForImageUrl;
+
+  String? get _rawImageUrl => widget.item.imageUrl ?? widget.item.imagePath1;
+
+  /// Full asset URL (app root, not /api/v1) for fetching.
+  String? get _fullAssetUrl {
+    final url = _rawImageUrl;
+    if (url == null || url.isEmpty) return null;
+    if (url.startsWith('http://') || url.startsWith('https://')) return url;
+    final path = url.startsWith('/') ? url : '/$url';
+    return '${ApiConfig.baseUrl}$path';
+  }
 
   @override
   void didUpdateWidget(ConceptImageWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final currentImageUrl = widget.item.imageUrl ?? widget.item.imagePath1;
-    if (currentImageUrl != _previousImageUrl || widget.item.conceptId != oldWidget.item.conceptId) {
+    final currentImageUrl = _rawImageUrl;
+    final changed = currentImageUrl != _previousImageUrl || widget.item.conceptId != oldWidget.item.conceptId;
+    if (changed) {
       _previousImageUrl = currentImageUrl;
       _overrideImageBytes = null;
       _overrideForConceptId = null;
-      setState(() {
-        _cacheBustTimestamp = DateTime.now().millisecondsSinceEpoch.toString();
-      });
+      _fetchedImageBytes = null;
+      _fetchedForImageUrl = null;
+      setState(() {});
     }
+    _loadNetworkImageIfNeeded();
   }
 
   @override
   void initState() {
     super.initState();
-    _previousImageUrl = widget.item.imageUrl ?? widget.item.imagePath1;
+    _previousImageUrl = _rawImageUrl;
+    _loadNetworkImageIfNeeded();
   }
 
-  /// Get the primary image URL from the item with cache-busting
-  String? get _primaryImageUrl {
-    // Use image_url or fallback to image_path_1 (for backward compatibility)
-    final imageUrl = widget.item.imageUrl ?? widget.item.imagePath1;
-    if (imageUrl == null || imageUrl.isEmpty) {
-      return null;
+  Future<void> _loadNetworkImageIfNeeded() async {
+    final fullUrl = _fullAssetUrl;
+    if (fullUrl == null || fullUrl.isEmpty) return;
+    if (_overrideImageBytes != null && _overrideForConceptId == widget.item.conceptId) return;
+    if (_fetchedForImageUrl == fullUrl) return;
+
+    final urlToFetch = fullUrl;
+    setState(() {
+      _fetchedForImageUrl = urlToFetch;
+      _fetchedImageBytes = null;
+    });
+    try {
+      final bytes = await ApiClient().getBytesFromUrl(
+        urlToFetch,
+        additionalHeaders: const {'Cache-Control': 'no-cache', 'Pragma': 'no-cache'},
+      );
+      if (!mounted) return;
+      if (_fullAssetUrl != urlToFetch) return;
+      setState(() {
+        _fetchedImageBytes = Uint8List.fromList(bytes);
+      });
+    } catch (_) {
+      if (!mounted) return;
+      if (_fullAssetUrl != urlToFetch) return;
+      setState(() {
+        _fetchedImageBytes = null;
+      });
     }
-    
-    // Build base URL
-    String baseUrl;
-    if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
-      baseUrl = imageUrl;
-    } else {
-      // Otherwise, prepend the API base URL
-      final cleanUrl = imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
-      baseUrl = '${ApiConfig.baseUrl}/$cleanUrl';
-    }
-    
-    // Add cache-busting timestamp parameter (only updates when image changes)
-    final uri = Uri.parse(baseUrl);
-    return uri.replace(queryParameters: {
-      ...uri.queryParameters,
-      't': _cacheBustTimestamp,
-    }).toString();
   }
 
   Future<void> _generateImage() async {
@@ -349,13 +368,14 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
         // Force image reload by updating the key and cache-bust timestamp
         if (mounted) {
           setState(() {
-            _imageReloadKey++;
-            _cacheBustTimestamp = DateTime.now().millisecondsSinceEpoch.toString();
+            _fetchedImageBytes = null;
+            _fetchedForImageUrl = null;
             _showButtons = false;
             _previousImageUrl = updatedItem.imageUrl;
           });
         }
-        
+        _loadNetworkImageIfNeeded();
+
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Image uploaded successfully'),
@@ -458,13 +478,14 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
         // Force image reload by updating the key and cache-bust timestamp
         if (mounted) {
           setState(() {
-            _imageReloadKey++;
-            _cacheBustTimestamp = DateTime.now().millisecondsSinceEpoch.toString();
+            _fetchedImageBytes = null;
+            _fetchedForImageUrl = null;
             _showButtons = false;
             _previousImageUrl = updatedItem.imageUrl;
           });
         }
-        
+        _loadNetworkImageIfNeeded();
+
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Image uploaded successfully'),
@@ -551,14 +572,16 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
   @override
   Widget build(BuildContext context) {
     final size = widget.size ?? 185.0;
-    final imageUrl = _primaryImageUrl;
     final hasOverrideBytes = _overrideImageBytes != null && _overrideForConceptId == widget.item.conceptId;
-    final hasNetworkImage = imageUrl != null && imageUrl.isNotEmpty;
-    final hasImage = hasOverrideBytes || hasNetworkImage;
+    final fullUrl = _fullAssetUrl;
+    final hasFetchedBytes = fullUrl != null && _fetchedForImageUrl == fullUrl && _fetchedImageBytes != null;
+    final hasImage = hasOverrideBytes || hasFetchedBytes;
+    final isLoading = fullUrl != null && !hasOverrideBytes && _fetchedForImageUrl == fullUrl && _fetchedImageBytes == null;
     final shouldShowButtons = widget.showEditButtons &&
-        (!hasImage || _showButtons);
+        (!hasImage && !isLoading || _showButtons);
 
     if (hasImage) {
+      final bytes = hasOverrideBytes ? _overrideImageBytes! : _fetchedImageBytes!;
       final imageContent = Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
@@ -568,54 +591,26 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
           ),
         ),
         clipBehavior: Clip.antiAlias,
-        child: hasOverrideBytes
-            ? Image.memory(
-                _overrideImageBytes!,
-                key: const ValueKey('override_memory'),
-                fit: BoxFit.cover,
-                width: double.infinity,
-                height: double.infinity,
-                cacheWidth: (size * 2).round(),
-                cacheHeight: (size * 2).round(),
-                filterQuality: FilterQuality.low,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                    child: Icon(
-                      Icons.broken_image,
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-                      size: 24,
-                    ),
-                  );
-                },
-              )
-            : Image.network(
-                imageUrl!,
-                key: ValueKey('img_${widget.item.conceptId}_${_imageReloadKey}_$_cacheBustTimestamp'),
-                headers: const {'Cache-Control': 'no-cache', 'Pragma': 'no-cache'},
-                fit: BoxFit.cover,
-                width: double.infinity,
-                height: double.infinity,
-                cacheWidth: (size * 2).round(),
-                cacheHeight: (size * 2).round(),
-                filterQuality: FilterQuality.low,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                    child: Icon(
-                      Icons.broken_image,
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-                      size: 24,
-                    ),
-                  );
-                },
-                loadingBuilder: (context, child, loadingProgress) {
-                  if (loadingProgress == null) return child;
-                  return Container(
-                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                  );
-                },
+        child: Image.memory(
+          bytes,
+          key: ValueKey('mem_${widget.item.conceptId}_${hasOverrideBytes}_$_fetchedForImageUrl'),
+          fit: BoxFit.cover,
+          width: double.infinity,
+          height: double.infinity,
+          cacheWidth: (size * 2).round(),
+          cacheHeight: (size * 2).round(),
+          filterQuality: FilterQuality.low,
+          errorBuilder: (context, error, stackTrace) {
+            return Container(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              child: Icon(
+                Icons.broken_image,
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                size: 24,
               ),
+            );
+          },
+        ),
       );
       return SizedBox(
         width: size,
@@ -686,7 +681,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
               ),
               color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
             ),
-            child: (_isLoadingCamera || _isLoadingGallery)
+            child: (_isLoadingCamera || _isLoadingGallery || isLoading)
                 ? Center(
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
