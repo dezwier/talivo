@@ -298,298 +298,61 @@ def draw_card_side(
                 estimated_image_height = image_width / 1.5  # Assume 1.5:1 aspect ratio
                 y -= estimated_image_height + image_margin_bottom
     
-    # Draw lemmas for each language
-    for lang_code in languages:
-        # Find lemma for this language
-        lemma = next((l for l in lemmas if l.language_code.lower() == lang_code.lower()), None)
-        if not lemma:
-            continue
-        
-        #if y < offset_y + margin + 30 * mm:  # Not enough space
-        #    break
-        
-        # Translation (main term) - centered
-        if include_title:
-            # Load language flag image and draw it before title text
-            translation_text = decode_html_entities(lemma.term)
+    # Center content vertically in the space between image (or top) and bottom of card
+    content_start_y = y
+    for measure_only in (True, False):
+        if measure_only:
+            y = content_start_y
+        else:
+            y = content_start_y - top_padding
+        for lang_code in languages:
+            # Find lemma for this language
+            lemma = next((l for l in lemmas if l.language_code.lower() == lang_code.lower()), None)
+            if not lemma:
+                continue
             
-            # Process Arabic text for proper rendering
-            if should_use_unicode_font(lang_code, translation_text):
-                translation_text = process_arabic_text(translation_text)
+            #if y < offset_y + margin + 30 * mm:  # Not enough space
+            #    break
             
-            # Get language flag image
-            flag_image_path = get_language_flag_image_path(lang_code)
-            flag_image_data = None
-            flag_width = 0
-            # Keep flag height proportional to title font size
-            flag_height = title_font_size * 0.85
-            
-            if flag_image_path and flag_image_path.exists():
-                try:
-                    logger.debug("Loading flag image for %s from %s", lang_code, flag_image_path)
-                    # Open image directly from path with PIL
-                    pil_flag = Image.open(flag_image_path)
-                    logger.debug("Flag image loaded: %dx%d pixels", pil_flag.width, pil_flag.height)
-                    # Maintain aspect ratio, scale to match desired height
-                    flag_aspect = pil_flag.width / pil_flag.height
-                    flag_width = flag_height * flag_aspect
-                    logger.debug("Flag image will be rendered at %fx%f points", flag_width, flag_height)
-                    # Supersample for sharper output: render at 3x target and let PDF scale down
-                    target_width_px = max(int(flag_width * 3), 1)
-                    target_height_px = max(int(flag_height * 3), 1)
-                    if pil_flag.size != (target_width_px, target_height_px):
-                        pil_flag = pil_flag.resize((target_width_px, target_height_px), Image.Resampling.LANCZOS)
-                    
-                    # Apply rounded corners to flag image
-                    # Use a smaller corner radius for flags (scaled by supersample factor)
-                    flag_corner_radius_px = max(2 * 3, min(int(flag_height * 0.15 * 3), 4 * 3))  # 15% of height, max 8px, scaled by 3x
-                    logger.info(flag_corner_radius_px)
-                    pil_flag = apply_rounded_corners(pil_flag, flag_corner_radius_px)
-                    
-                    # Save to buffer with high quality (no compression)
-                    flag_buffer = BytesIO()
-                    pil_flag.save(flag_buffer, format="PNG", compress_level=0, optimize=False)
-                    flag_buffer.seek(0)
-                    flag_image_data = flag_buffer
-                    logger.debug("Flag image processed and ready for rendering")
-                except Exception as e:
-                    logger.warning("Failed to load language flag image for %s from %s: %s", lang_code, flag_image_path, str(e))
-                    import traceback
-                    logger.debug("Traceback: %s", traceback.format_exc())
-                    flag_image_data = None
-            else:
-                logger.warning("Language flag image not found for %s (checked path: %s)", lang_code, flag_image_path)
-            
-            # Determine which font to use for this text (use Arabic font for Arabic, Unicode for others)
-            use_unicode_for_title = should_use_unicode_font(lang_code, translation_text)
-            if use_unicode_for_title:
-                # For Arabic, prefer Arabic font, then Unicode font, then fallback
-                registered_fonts = pdfmetrics.getRegisteredFontNames()
-                logger.debug("Registered fonts for Arabic text: %s", registered_fonts)
-                if "ArabicFont" in registered_fonts:
-                    title_font_to_use = "ArabicFont"
-                    logger.info("Using ArabicFont for Arabic text (lang: %s): %s", lang_code, translation_text[:50])
-                elif unicode_font and unicode_font in registered_fonts:
-                    title_font_to_use = unicode_font
-                    logger.warning("ArabicFont not found, using Unicode font '%s' for Arabic text (lang: %s): %s", 
-                                 unicode_font, lang_code, translation_text[:50])
-                else:
-                    # Fallback: try to use any registered Unicode-supporting font
-                    unicode_candidates = [f for f in registered_fonts if 'Unicode' in f or 'Noto' in f or 'Arial' in f or 'Arabic' in f]
-                    if unicode_candidates:
-                        title_font_to_use = unicode_candidates[0]
-                        logger.warning("Arabic font not found, using fallback: %s for Arabic text (lang: %s)", title_font_to_use, lang_code)
-                    else:
-                        title_font_to_use = title_font
-                        logger.error("No Unicode font available for Arabic text (lang: %s), using default font (may not render correctly): %s", 
-                                   lang_code, title_font_to_use)
-            else:
-                title_font_to_use = title_font
-            
-            # Word wrap for translation text (accounting for flag image)
-            c.setFont(title_font_to_use, title_font_size)
-            words = translation_text.split()
-            lines = []
-            current_line = ""
-            current_flag_spacing = flag_spacing if flag_image_data else 0
-            max_width_text = width - 2 * margin - flag_width - current_flag_spacing
-            
-            for word in words:
-                test_line = f"{current_line} {word}".strip()
-                if c.stringWidth(test_line, title_font_to_use, title_font_size) <= max_width_text:
-                    current_line = test_line
-                else:
-                    if current_line:
-                        lines.append(current_line)
-                    current_line = word
-            
-            if current_line:
-                lines.append(current_line)
-            
-            # Draw translation lines with flag image prefix
-            for line_idx, line in enumerate(lines):
+            # Translation (main term) - centered
+            if include_title:
+                # Load language flag image and draw it before title text
+                translation_text = decode_html_entities(lemma.term)
                 
-                # Calculate total width (flag + space + text)
-                text_width = c.stringWidth(line, title_font_to_use, title_font_size)
-                total_width = flag_width + current_flag_spacing + text_width if flag_image_data else text_width
+                # Process Arabic text for proper rendering
+                if should_use_unicode_font(lang_code, translation_text):
+                    translation_text = process_arabic_text(translation_text)
                 
-                # Center the entire line (flag + text)
-                line_x = offset_x + (width - total_width) / 2
-                
-                # Draw flag image (only on first line)
-                if line_idx == 0 and flag_image_data:
-                    try:
-                        # Align flag slightly below the top of the text (cap height) for better visual alignment
-                        ascent = pdfmetrics.getAscent(title_font_to_use) * title_font_size / 1000.0
-                        # Position flag slightly lower - offset by a small amount (scaled with font size)
-                        offset = title_font_size * 0.22
-                        flag_y = y + ascent - flag_height - offset
-                        c.drawImage(ImageReader(flag_image_data), line_x, flag_y, width=flag_width, height=flag_height, mask='auto')
-                        logger.debug(
-                            "Drew flag image for %s at (%.2f, %.2f) with size (%.2f, %.2f) | ascent=%.2f",
-                            lang_code, line_x, flag_y, flag_width, flag_height, ascent
-                        )
-                    except Exception as e:
-                        logger.warning("Failed to draw language flag image: %s", str(e))
-                
-                # Draw text
-                c.setFont(title_font_to_use, title_font_size)
-                c.setFillColor(HexColor("#000000"))
-                text_x = line_x + flag_width + current_flag_spacing if (line_idx == 0 and flag_image_data) else line_x
-                
-                # For Arabic/RTL text, ensure font is set and use appropriate rendering method
-                if use_unicode_for_title and contains_arabic_characters(line):
-                    # Verify font is available
-                    if title_font_to_use not in pdfmetrics.getRegisteredFontNames() and title_font_to_use not in ["Helvetica", "Helvetica-Bold", "Times-Roman", "Courier"]:
-                        logger.error("Font '%s' not available for Arabic text! Available: %s", 
-                                   title_font_to_use, pdfmetrics.getRegisteredFontNames())
-                        # Fallback to Unicode font if available
-                        if unicode_font and unicode_font in pdfmetrics.getRegisteredFontNames():
-                            title_font_to_use = unicode_font
-                            logger.warning("Falling back to Unicode font: %s", unicode_font)
-                        else:
-                            logger.error("No suitable font found for Arabic text!")
-                    
-                    try:
-                        # Use drawString for Arabic - ReportLab handles it correctly with proper font
-                        c.setFont(title_font_to_use, title_font_size)
-                        c.setFillColor(HexColor("#000000"))
-                        c.drawString(text_x, y, line)
-                        logger.debug("Drew Arabic text with font '%s': %s", title_font_to_use, line[:30])
-                    except Exception as e:
-                        logger.error("Failed to draw Arabic text: %s", str(e))
-                        import traceback
-                        logger.debug("Traceback: %s", traceback.format_exc())
-                        # Last resort fallback
-                        try:
-                            c.setFont("Helvetica", title_font_size)
-                            c.drawString(text_x, y, line)
-                        except:
-                            pass
-                else:
-                    c.drawString(text_x, y, line)
-                y -= title_font_size + line_spacing  # Scaled spacing under each line
-
-            y -= line_spacing  # Scaled spacing before IPA
-        elif not include_title and (include_ipa or include_description):
-            # Add some spacing if title is not included but other elements will be
-            y -= 5 * scale_factor * language_font_scale
-        
-        # IPA - with side whitespace, wrapped to new lines, same size as description
-        if include_ipa and lemma.ipa:
-            ipa_text = f"/{decode_html_entities(lemma.ipa)}/"
-            ipa_drawn = False
-            
-            # Side whitespace: IPA stays inside content width (same margin as rest of card)
-            ipa_available_width = width - 2 * margin
-            
-            # Built-in fonts that are always available in ReportLab
-            builtin_fonts = ["Helvetica", "Helvetica-Bold", "Helvetica-Oblique", "Helvetica-BoldOblique",
-                            "Times-Roman", "Times-Bold", "Times-Italic", "Times-BoldItalic",
-                            "Courier", "Courier-Bold", "Courier-Oblique", "Courier-BoldOblique"]
-            
-            ipa_font_to_use = ipa_font or unicode_font
-            if ipa_font_to_use and ipa_font_to_use not in pdfmetrics.getRegisteredFontNames() and ipa_font_to_use not in builtin_fonts:
-                ipa_font_to_use = "Helvetica"
-            if not ipa_font_to_use:
-                ipa_font_to_use = "Helvetica"
-            
-            try:
-                c.setFont(ipa_font_to_use, desc_font_size)
-                c.setFillColor(HexColor("#aaaaaa"))
-                # Word-wrap IPA: split by spaces, build lines that fit within ipa_available_width
-                words = ipa_text.split()
-                ipa_lines = []
-                current_line = ""
-                for word in words:
-                    test_line = f"{current_line} {word}".strip() if current_line else word
-                    if c.stringWidth(test_line, ipa_font_to_use, desc_font_size) <= ipa_available_width:
-                        current_line = test_line
-                    else:
-                        if current_line:
-                            ipa_lines.append(current_line)
-                        # If single segment is too long, add it anyway (wrap at next space if any)
-                        if c.stringWidth(word, ipa_font_to_use, desc_font_size) > ipa_available_width:
-                            ipa_lines.append(word)
-                            current_line = ""
-                        else:
-                            current_line = word
-                if current_line:
-                    ipa_lines.append(current_line)
-                # Draw each IPA line centered within the content area (side margins)
-                for line in ipa_lines:
-                    c.setFont(ipa_font_to_use, desc_font_size)
-                    c.setFillColor(HexColor("#aaaaaa"))
-                    line_width = c.stringWidth(line, ipa_font_to_use, desc_font_size)
-                    ipa_x = offset_x + margin + (ipa_available_width - line_width) / 2
-                    c.drawString(ipa_x, y, line)
-                    y -= desc_font_size + line_spacing
-                ipa_drawn = True
-                logger.debug("Drew IPA with font: %s (%d lines)", ipa_font_to_use, len(ipa_lines))
-            except Exception as e:
-                logger.warning("Failed to draw IPA: %s", str(e))
-            
-            if ipa_drawn:
-                y -= (10 * scale_factor * language_font_scale)  # Scaled space before description
-        
-        # Description - wrapped in container for better text wrapping
-        if include_description and lemma.description:
-            desc = decode_html_entities(lemma.description)
-            
-            # Process Arabic text for proper rendering
-            if should_use_unicode_font(lang_code, desc):
-                desc = process_arabic_text(desc)
-            
-            # Determine which font to use for description (use Arabic font for Arabic, Unicode for others)
-            use_unicode_for_desc = should_use_unicode_font(lang_code, desc)
-            if use_unicode_for_desc:
-                # For Arabic, prefer Arabic font, then Unicode font, then fallback
-                registered_fonts = pdfmetrics.getRegisteredFontNames()
-                logger.debug("Registered fonts for Arabic description: %s", registered_fonts)
-                if "ArabicFont" in registered_fonts:
-                    desc_font_to_use = "ArabicFont"
-                    logger.info("Using ArabicFont for Arabic description (lang: %s): %s", lang_code, desc[:50])
-                elif unicode_font and unicode_font in registered_fonts:
-                    desc_font_to_use = unicode_font
-                    logger.warning("ArabicFont not found, using Unicode font '%s' for Arabic description (lang: %s): %s", 
-                                 unicode_font, lang_code, desc[:50])
-                else:
-                    # Fallback: try to use any registered Unicode-supporting font
-                    unicode_candidates = [f for f in registered_fonts if 'Unicode' in f or 'Noto' in f or 'Arial' in f or 'Arabic' in f]
-                    if unicode_candidates:
-                        desc_font_to_use = unicode_candidates[0]
-                        logger.warning("Arabic font not found for description, using fallback: %s for Arabic text (lang: %s)", desc_font_to_use, lang_code)
-                    else:
-                        desc_font_to_use = desc_font
-                        logger.error("No Unicode font available for Arabic description (lang: %s), using default font (may not render correctly): %s", 
-                                   lang_code, desc_font_to_use)
-            else:
-                desc_font_to_use = desc_font
-            
-            # If title is not included, show flag and use black color but keep smaller font
-            if not include_title:
-                # Load language flag image (same logic as for title, but sized for desc font)
+                # Get language flag image
                 flag_image_path = get_language_flag_image_path(lang_code)
                 flag_image_data = None
                 flag_width = 0
-                flag_height = desc_font_size * 1.5
+                # Keep flag height proportional to title font size
+                flag_height = title_font_size * 0.85
                 
                 if flag_image_path and flag_image_path.exists():
                     try:
                         logger.debug("Loading flag image for %s from %s", lang_code, flag_image_path)
+                        # Open image directly from path with PIL
                         pil_flag = Image.open(flag_image_path)
                         logger.debug("Flag image loaded: %dx%d pixels", pil_flag.width, pil_flag.height)
+                        # Maintain aspect ratio, scale to match desired height
                         flag_aspect = pil_flag.width / pil_flag.height
                         flag_width = flag_height * flag_aspect
                         logger.debug("Flag image will be rendered at %fx%f points", flag_width, flag_height)
+                        # Supersample for sharper output: render at 3x target and let PDF scale down
                         target_width_px = max(int(flag_width * 3), 1)
                         target_height_px = max(int(flag_height * 3), 1)
                         if pil_flag.size != (target_width_px, target_height_px):
                             pil_flag = pil_flag.resize((target_width_px, target_height_px), Image.Resampling.LANCZOS)
                         
-                        flag_corner_radius_px = max(2 * 3, min(int(flag_height * 0.15 * 3), 4 * 3))
+                        # Apply rounded corners to flag image
+                        # Use a smaller corner radius for flags (scaled by supersample factor)
+                        flag_corner_radius_px = max(2 * 3, min(int(flag_height * 0.15 * 3), 4 * 3))  # 15% of height, max 8px, scaled by 3x
+                        logger.info(flag_corner_radius_px)
                         pil_flag = apply_rounded_corners(pil_flag, flag_corner_radius_px)
                         
+                        # Save to buffer with high quality (no compression)
                         flag_buffer = BytesIO()
                         pil_flag.save(flag_buffer, format="PNG", compress_level=0, optimize=False)
                         flag_buffer.seek(0)
@@ -603,123 +366,382 @@ def draw_card_side(
                 else:
                     logger.warning("Language flag image not found for %s (checked path: %s)", lang_code, flag_image_path)
                 
-                # Set flag spacing after flag image is loaded
-                desc_flag_spacing = flag_spacing if flag_image_data else 0
+                # Determine which font to use for this text (use Arabic font for Arabic, Unicode for others)
+                use_unicode_for_title = should_use_unicode_font(lang_code, translation_text)
+                if use_unicode_for_title:
+                    # For Arabic, prefer Arabic font, then Unicode font, then fallback
+                    registered_fonts = pdfmetrics.getRegisteredFontNames()
+                    logger.debug("Registered fonts for Arabic text: %s", registered_fonts)
+                    if "ArabicFont" in registered_fonts:
+                        title_font_to_use = "ArabicFont"
+                        logger.info("Using ArabicFont for Arabic text (lang: %s): %s", lang_code, translation_text[:50])
+                    elif unicode_font and unicode_font in registered_fonts:
+                        title_font_to_use = unicode_font
+                        logger.warning("ArabicFont not found, using Unicode font '%s' for Arabic text (lang: %s): %s", 
+                                     unicode_font, lang_code, translation_text[:50])
+                    else:
+                        # Fallback: try to use any registered Unicode-supporting font
+                        unicode_candidates = [f for f in registered_fonts if 'Unicode' in f or 'Noto' in f or 'Arial' in f or 'Arabic' in f]
+                        if unicode_candidates:
+                            title_font_to_use = unicode_candidates[0]
+                            logger.warning("Arabic font not found, using fallback: %s for Arabic text (lang: %s)", title_font_to_use, lang_code)
+                        else:
+                            title_font_to_use = title_font
+                            logger.error("No Unicode font available for Arabic text (lang: %s), using default font (may not render correctly): %s", 
+                                       lang_code, title_font_to_use)
+                else:
+                    title_font_to_use = title_font
                 
-                # Use description font size but black color when title is not included
-                c.setFont(desc_font_to_use, desc_font_size)
-                c.setFillColor(HexColor("#000000"))  # Black color, same as title
-                
-                # Use 80% width container (same as normal description)
-                desc_container_width = (width - 2 * margin) * 0.8
-                # Account for flag in the 80% width
-                max_width_text = desc_container_width - flag_width - desc_flag_spacing
-                
-                words = desc.split()
-                desc_lines = []
+                # Word wrap for translation text (accounting for flag image)
+                c.setFont(title_font_to_use, title_font_size)
+                words = translation_text.split()
+                lines = []
                 current_line = ""
+                current_flag_spacing = flag_spacing if flag_image_data else 0
+                max_width_text = width - 2 * margin - flag_width - current_flag_spacing
                 
                 for word in words:
                     test_line = f"{current_line} {word}".strip()
-                    if c.stringWidth(test_line, desc_font_to_use, desc_font_size) <= max_width_text:
+                    if c.stringWidth(test_line, title_font_to_use, title_font_size) <= max_width_text:
                         current_line = test_line
                     else:
                         if current_line:
-                            desc_lines.append(current_line)
+                            lines.append(current_line)
                         current_line = word
                 
                 if current_line:
-                    desc_lines.append(current_line)
+                    lines.append(current_line)
                 
-                # Draw description lines with flag image prefix
-                for line_idx, line in enumerate(desc_lines):
+                # Draw translation lines with flag image prefix
+                for line_idx, line in enumerate(lines):
                     
-                    # Calculate total width (flag + space + text) within 80% container
-                    text_width = c.stringWidth(line, desc_font_to_use, desc_font_size)
-                    total_width = flag_width + desc_flag_spacing + text_width if flag_image_data else text_width
+                    # Calculate total width (flag + space + text)
+                    text_width = c.stringWidth(line, title_font_to_use, title_font_size)
+                    total_width = flag_width + current_flag_spacing + text_width if flag_image_data else text_width
                     
-                    # Center the entire line (flag + text) within the 80% container
-                    container_x = offset_x + (width - desc_container_width) / 2
-                    line_x = container_x + (desc_container_width - total_width) / 2 if flag_image_data else container_x + (desc_container_width - text_width) / 2
+                    # Center the entire line (flag + text)
+                    line_x = offset_x + (width - total_width) / 2
                     
+                # Draw flag image (only on first line)
+                if line_idx == 0 and flag_image_data:
+                    try:
+                        # Align flag slightly below the top of the text (cap height) for better visual alignment
+                        ascent = pdfmetrics.getAscent(title_font_to_use) * title_font_size / 1000.0
+                        # Position flag slightly lower - offset by a small amount (scaled with font size)
+                        offset = title_font_size * 0.22
+                        flag_y = y + ascent - flag_height - offset
+                        if not measure_only:
+                            c.drawImage(ImageReader(flag_image_data), line_x, flag_y, width=flag_width, height=flag_height, mask='auto')
+                        logger.debug(
+                            "Drew flag image for %s at (%.2f, %.2f) with size (%.2f, %.2f) | ascent=%.2f",
+                            lang_code, line_x, flag_y, flag_width, flag_height, ascent
+                        )
+                    except Exception as e:
+                        logger.warning("Failed to draw language flag image: %s", str(e))
+                    
+                    # Draw text
+                    c.setFont(title_font_to_use, title_font_size)
+                    c.setFillColor(HexColor("#000000"))
+                    text_x = line_x + flag_width + current_flag_spacing if (line_idx == 0 and flag_image_data) else line_x
+                    
+                    # For Arabic/RTL text, ensure font is set and use appropriate rendering method
+                    if use_unicode_for_title and contains_arabic_characters(line):
+                        # Verify font is available
+                        if title_font_to_use not in pdfmetrics.getRegisteredFontNames() and title_font_to_use not in ["Helvetica", "Helvetica-Bold", "Times-Roman", "Courier"]:
+                            logger.error("Font '%s' not available for Arabic text! Available: %s", 
+                                       title_font_to_use, pdfmetrics.getRegisteredFontNames())
+                            # Fallback to Unicode font if available
+                            if unicode_font and unicode_font in pdfmetrics.getRegisteredFontNames():
+                                title_font_to_use = unicode_font
+                                logger.warning("Falling back to Unicode font: %s", unicode_font)
+                            else:
+                                logger.error("No suitable font found for Arabic text!")
+                        
+                    try:
+                        # Use drawString for Arabic - ReportLab handles it correctly with proper font
+                        c.setFont(title_font_to_use, title_font_size)
+                        c.setFillColor(HexColor("#000000"))
+                        if not measure_only:
+                            c.drawString(text_x, y, line)
+                        logger.debug("Drew Arabic text with font '%s': %s", title_font_to_use, line[:30])
+                    except Exception as e:
+                        logger.error("Failed to draw Arabic text: %s", str(e))
+                        import traceback
+                        logger.debug("Traceback: %s", traceback.format_exc())
+                        # Last resort fallback
+                        try:
+                            if not measure_only:
+                                c.setFont("Helvetica", title_font_size)
+                                c.drawString(text_x, y, line)
+                        except Exception:
+                            pass
+                else:
+                    if not measure_only:
+                        c.drawString(text_x, y, line)
+                y -= title_font_size + line_spacing  # Scaled spacing under each line
+    
+                y -= line_spacing  # Scaled spacing before IPA
+            elif not include_title and (include_ipa or include_description):
+                # Add some spacing if title is not included but other elements will be
+                y -= 5 * scale_factor * language_font_scale
+            
+            # IPA - with side whitespace, wrapped to new lines, same size as description
+            if include_ipa and lemma.ipa:
+                ipa_text = f"/{decode_html_entities(lemma.ipa)}/"
+                ipa_drawn = False
+                
+                # Side whitespace: IPA stays inside content width (same margin as rest of card)
+                ipa_available_width = width - 2 * margin
+                
+                # Built-in fonts that are always available in ReportLab
+                builtin_fonts = ["Helvetica", "Helvetica-Bold", "Helvetica-Oblique", "Helvetica-BoldOblique",
+                                "Times-Roman", "Times-Bold", "Times-Italic", "Times-BoldItalic",
+                                "Courier", "Courier-Bold", "Courier-Oblique", "Courier-BoldOblique"]
+                
+                ipa_font_to_use = ipa_font or unicode_font
+                if ipa_font_to_use and ipa_font_to_use not in pdfmetrics.getRegisteredFontNames() and ipa_font_to_use not in builtin_fonts:
+                    ipa_font_to_use = "Helvetica"
+                if not ipa_font_to_use:
+                    ipa_font_to_use = "Helvetica"
+                
+                try:
+                    c.setFont(ipa_font_to_use, desc_font_size)
+                    c.setFillColor(HexColor("#aaaaaa"))
+                    # Word-wrap IPA: split by spaces, build lines that fit within ipa_available_width
+                    words = ipa_text.split()
+                    ipa_lines = []
+                    current_line = ""
+                    for word in words:
+                        test_line = f"{current_line} {word}".strip() if current_line else word
+                        if c.stringWidth(test_line, ipa_font_to_use, desc_font_size) <= ipa_available_width:
+                            current_line = test_line
+                        else:
+                            if current_line:
+                                ipa_lines.append(current_line)
+                            # If single segment is too long, add it anyway (wrap at next space if any)
+                            if c.stringWidth(word, ipa_font_to_use, desc_font_size) > ipa_available_width:
+                                ipa_lines.append(word)
+                                current_line = ""
+                            else:
+                                current_line = word
+                    if current_line:
+                        ipa_lines.append(current_line)
+                    # Draw each IPA line centered within the content area (side margins)
+                    for line in ipa_lines:
+                        c.setFont(ipa_font_to_use, desc_font_size)
+                        c.setFillColor(HexColor("#aaaaaa"))
+                        line_width = c.stringWidth(line, ipa_font_to_use, desc_font_size)
+                        ipa_x = offset_x + margin + (ipa_available_width - line_width) / 2
+                        if not measure_only:
+                            c.drawString(ipa_x, y, line)
+                        y -= desc_font_size + line_spacing
+                    ipa_drawn = True
+                    logger.debug("Drew IPA with font: %s (%d lines)", ipa_font_to_use, len(ipa_lines))
+                except Exception as e:
+                    logger.warning("Failed to draw IPA: %s", str(e))
+                
+                if ipa_drawn:
+                    y -= (10 * scale_factor * language_font_scale)  # Scaled space before description
+            
+            # Description - wrapped in container for better text wrapping
+            if include_description and lemma.description:
+                desc = decode_html_entities(lemma.description)
+                
+                # Process Arabic text for proper rendering
+                if should_use_unicode_font(lang_code, desc):
+                    desc = process_arabic_text(desc)
+                
+                # Determine which font to use for description (use Arabic font for Arabic, Unicode for others)
+                use_unicode_for_desc = should_use_unicode_font(lang_code, desc)
+                if use_unicode_for_desc:
+                    # For Arabic, prefer Arabic font, then Unicode font, then fallback
+                    registered_fonts = pdfmetrics.getRegisteredFontNames()
+                    logger.debug("Registered fonts for Arabic description: %s", registered_fonts)
+                    if "ArabicFont" in registered_fonts:
+                        desc_font_to_use = "ArabicFont"
+                        logger.info("Using ArabicFont for Arabic description (lang: %s): %s", lang_code, desc[:50])
+                    elif unicode_font and unicode_font in registered_fonts:
+                        desc_font_to_use = unicode_font
+                        logger.warning("ArabicFont not found, using Unicode font '%s' for Arabic description (lang: %s): %s", 
+                                     unicode_font, lang_code, desc[:50])
+                    else:
+                        # Fallback: try to use any registered Unicode-supporting font
+                        unicode_candidates = [f for f in registered_fonts if 'Unicode' in f or 'Noto' in f or 'Arial' in f or 'Arabic' in f]
+                        if unicode_candidates:
+                            desc_font_to_use = unicode_candidates[0]
+                            logger.warning("Arabic font not found for description, using fallback: %s for Arabic text (lang: %s)", desc_font_to_use, lang_code)
+                        else:
+                            desc_font_to_use = desc_font
+                            logger.error("No Unicode font available for Arabic description (lang: %s), using default font (may not render correctly): %s", 
+                                       lang_code, desc_font_to_use)
+                else:
+                    desc_font_to_use = desc_font
+                
+                # If title is not included, show flag and use black color but keep smaller font
+                if not include_title:
+                    # Load language flag image (same logic as for title, but sized for desc font)
+                    flag_image_path = get_language_flag_image_path(lang_code)
+                    flag_image_data = None
+                    flag_width = 0
+                    flag_height = desc_font_size * 1.5
+                    
+                    if flag_image_path and flag_image_path.exists():
+                        try:
+                            logger.debug("Loading flag image for %s from %s", lang_code, flag_image_path)
+                            pil_flag = Image.open(flag_image_path)
+                            logger.debug("Flag image loaded: %dx%d pixels", pil_flag.width, pil_flag.height)
+                            flag_aspect = pil_flag.width / pil_flag.height
+                            flag_width = flag_height * flag_aspect
+                            logger.debug("Flag image will be rendered at %fx%f points", flag_width, flag_height)
+                            target_width_px = max(int(flag_width * 3), 1)
+                            target_height_px = max(int(flag_height * 3), 1)
+                            if pil_flag.size != (target_width_px, target_height_px):
+                                pil_flag = pil_flag.resize((target_width_px, target_height_px), Image.Resampling.LANCZOS)
+                            
+                            flag_corner_radius_px = max(2 * 3, min(int(flag_height * 0.15 * 3), 4 * 3))
+                            pil_flag = apply_rounded_corners(pil_flag, flag_corner_radius_px)
+                            
+                            flag_buffer = BytesIO()
+                            pil_flag.save(flag_buffer, format="PNG", compress_level=0, optimize=False)
+                            flag_buffer.seek(0)
+                            flag_image_data = flag_buffer
+                            logger.debug("Flag image processed and ready for rendering")
+                        except Exception as e:
+                            logger.warning("Failed to load language flag image for %s from %s: %s", lang_code, flag_image_path, str(e))
+                            import traceback
+                            logger.debug("Traceback: %s", traceback.format_exc())
+                            flag_image_data = None
+                    else:
+                        logger.warning("Language flag image not found for %s (checked path: %s)", lang_code, flag_image_path)
+                    
+                    # Set flag spacing after flag image is loaded
+                    desc_flag_spacing = flag_spacing if flag_image_data else 0
+                    
+                    # Use description font size but black color when title is not included
+                    c.setFont(desc_font_to_use, desc_font_size)
+                    c.setFillColor(HexColor("#000000"))  # Black color, same as title
+                    
+                    # Use 80% width container (same as normal description)
+                    desc_container_width = (width - 2 * margin) * 0.8
+                    # Account for flag in the 80% width
+                    max_width_text = desc_container_width - flag_width - desc_flag_spacing
+                    
+                    words = desc.split()
+                    desc_lines = []
+                    current_line = ""
+                    
+                    for word in words:
+                        test_line = f"{current_line} {word}".strip()
+                        if c.stringWidth(test_line, desc_font_to_use, desc_font_size) <= max_width_text:
+                            current_line = test_line
+                        else:
+                            if current_line:
+                                desc_lines.append(current_line)
+                            current_line = word
+                    
+                    if current_line:
+                        desc_lines.append(current_line)
+                    
+                    # Draw description lines with flag image prefix
+                    for line_idx, line in enumerate(desc_lines):
+                        
+                        # Calculate total width (flag + space + text) within 80% container
+                        text_width = c.stringWidth(line, desc_font_to_use, desc_font_size)
+                        total_width = flag_width + desc_flag_spacing + text_width if flag_image_data else text_width
+                        
+                        # Center the entire line (flag + text) within the 80% container
+                        container_x = offset_x + (width - desc_container_width) / 2
+                        line_x = container_x + (desc_container_width - total_width) / 2 if flag_image_data else container_x + (desc_container_width - text_width) / 2
+                        
                     # Draw flag image (only on first line)
                     if line_idx == 0 and flag_image_data:
                         try:
                             ascent = pdfmetrics.getAscent(desc_font_to_use) * desc_font_size / 1000.0
                             offset = desc_font_size * 0.22
                             flag_y = y + ascent - flag_height - offset
-                            c.drawImage(ImageReader(flag_image_data), line_x, flag_y, width=flag_width, height=flag_height, mask='auto')
+                            if not measure_only:
+                                c.drawImage(ImageReader(flag_image_data), line_x, flag_y, width=flag_width, height=flag_height, mask='auto')
                             logger.debug(
                                 "Drew flag image for description %s at (%.2f, %.2f) with size (%.2f, %.2f)",
                                 lang_code, line_x, flag_y, flag_width, flag_height
                             )
                         except Exception as e:
                             logger.warning("Failed to draw language flag image: %s", str(e))
-                    
-                    # Draw text
-                    c.setFont(desc_font_to_use, desc_font_size)
-                    c.setFillColor(HexColor("#000000"))
-                    text_x = line_x + flag_width + desc_flag_spacing if (line_idx == 0 and flag_image_data) else line_x
-                    
+                        
+                        # Draw text
+                        c.setFont(desc_font_to_use, desc_font_size)
+                        c.setFillColor(HexColor("#000000"))
+                        text_x = line_x + flag_width + desc_flag_spacing if (line_idx == 0 and flag_image_data) else line_x
+                        
                     # For Arabic/RTL text, use text object for better rendering
                     if use_unicode_for_desc and contains_arabic_characters(line):
                         try:
-                            textobj = c.beginText()
-                            textobj.setFont(desc_font_to_use, desc_font_size)
-                            textobj.setFillColor(HexColor("#000000"))
-                            textobj.setTextOrigin(text_x, y)
-                            textobj.textLine(line)
-                            c.drawText(textobj)
+                            if not measure_only:
+                                textobj = c.beginText()
+                                textobj.setFont(desc_font_to_use, desc_font_size)
+                                textobj.setFillColor(HexColor("#000000"))
+                                textobj.setTextOrigin(text_x, y)
+                                textobj.textLine(line)
+                                c.drawText(textobj)
                         except Exception as e:
                             logger.warning("Failed to draw Arabic description with text object, falling back: %s", str(e))
-                            c.drawString(text_x, y, line)
+                            if not measure_only:
+                                c.drawString(text_x, y, line)
                     else:
-                        c.drawString(text_x, y, line)
+                        if not measure_only:
+                            c.drawString(text_x, y, line)
                     y -= desc_font_size + line_spacing
             else:
                 # Title is included, use normal description styling
-                c.setFont(desc_font_to_use, desc_font_size)
-                c.setFillColor(HexColor("#999999"))  # Grey color
-                
-                # Use narrower width for description container (80% of available width)
-                desc_container_width = (width - 2 * margin) * 0.9
-                
-                # Word wrap description within container
-                words = desc.split()
-                desc_lines = []
-                current_line = ""
-                
-                for word in words:
-                    test_line = f"{current_line} {word}".strip()
-                    if c.stringWidth(test_line, desc_font_to_use, desc_font_size) <= desc_container_width:
-                        current_line = test_line
-                    else:
-                        if current_line:
-                            desc_lines.append(current_line)
-                        current_line = word
-                
-                if current_line:
-                    desc_lines.append(current_line)
-                
-                # Draw description lines (centered within container)
-                for line in desc_lines:
-                    line_width = c.stringWidth(line, desc_font_to_use, desc_font_size)
-                    line_x = offset_x + (width - line_width) / 2
+                    c.setFont(desc_font_to_use, desc_font_size)
+                    c.setFillColor(HexColor("#999999"))  # Grey color
                     
+                    # Use narrower width for description container (80% of available width)
+                    desc_container_width = (width - 2 * margin) * 0.9
+                    
+                    # Word wrap description within container
+                    words = desc.split()
+                    desc_lines = []
+                    current_line = ""
+                    
+                    for word in words:
+                        test_line = f"{current_line} {word}".strip()
+                        if c.stringWidth(test_line, desc_font_to_use, desc_font_size) <= desc_container_width:
+                            current_line = test_line
+                        else:
+                            if current_line:
+                                desc_lines.append(current_line)
+                            current_line = word
+                    
+                    if current_line:
+                        desc_lines.append(current_line)
+                    
+                    # Draw description lines (centered within container)
+                    for line in desc_lines:
+                        line_width = c.stringWidth(line, desc_font_to_use, desc_font_size)
+                        line_x = offset_x + (width - line_width) / 2
+                        
                     # For Arabic/RTL text, use text object for better rendering
                     if use_unicode_for_desc and contains_arabic_characters(line):
                         try:
-                            textobj = c.beginText()
-                            textobj.setFont(desc_font_to_use, desc_font_size)
-                            textobj.setFillColor(HexColor("#999999"))
-                            textobj.setTextOrigin(line_x, y)
-                            textobj.textLine(line)
-                            c.drawText(textobj)
+                            if not measure_only:
+                                textobj = c.beginText()
+                                textobj.setFont(desc_font_to_use, desc_font_size)
+                                textobj.setFillColor(HexColor("#999999"))
+                                textobj.setTextOrigin(line_x, y)
+                                textobj.textLine(line)
+                                c.drawText(textobj)
                         except Exception as e:
                             logger.warning("Failed to draw Arabic description with text object, falling back: %s", str(e))
-                            c.drawString(line_x, y, line)
+                            if not measure_only:
+                                c.drawString(line_x, y, line)
                     else:
-                        c.drawString(line_x, y, line)
+                        if not measure_only:
+                            c.drawString(line_x, y, line)
                     y -= desc_font_size + line_spacing
-        
-        y -= language_spacing  # Scaled spacing between languages
+            
+            y -= language_spacing  # Scaled spacing between languages
+        if measure_only:
+            content_height = content_start_y - y
+            available_height = content_start_y - (offset_y + margin)
+            top_padding = max(0.0, (available_height - content_height) / 2.0)
