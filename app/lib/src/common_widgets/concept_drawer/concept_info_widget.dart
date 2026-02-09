@@ -35,12 +35,17 @@ class ConceptInfoWidget extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 1. Concept # ...
-          Text(
-            'Concept #${item.conceptId}',
-            style: _mutedStyle(context).copyWith(fontWeight: FontWeight.w500),
-          ),
-          spacing,
+          // 1. Attribution or date (instead of concept id)
+          if ((item.conceptAttribution != null && item.conceptAttribution!.trim().isNotEmpty) ||
+              item.photoCreatedAt != null) ...[
+            Text(
+              (item.conceptAttribution != null && item.conceptAttribution!.trim().isNotEmpty)
+                  ? item.conceptAttribution!.trim()
+                  : DateFormat('dd-MM-yyyy').format(item.photoCreatedAt!),
+              style: _mutedStyle(context).copyWith(fontWeight: FontWeight.w500),
+            ),
+            spacing,
+          ],
           // 2. Phrase (concept term)
           if (item.conceptTerm != null && item.conceptTerm!.isNotEmpty) ...[
             Text(
@@ -58,8 +63,9 @@ class ConceptInfoWidget extends StatelessWidget {
             ),
             spacing,
           ],
-          // 3. Datetime (when present)
-          if (item.photoCreatedAt != null) ...[
+          // 3. Datetime (only when line 1 showed attribution, so date is shown here)
+          if (item.photoCreatedAt != null &&
+              (item.conceptAttribution != null && item.conceptAttribution!.trim().isNotEmpty)) ...[
             Text(
               DateFormat.yMd().add_Hm().format(item.photoCreatedAt!),
               style: _mutedStyle(context),

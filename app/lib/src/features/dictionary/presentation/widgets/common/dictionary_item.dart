@@ -38,7 +38,7 @@ String _formatFutureDateOverview(DateTime? date) {
   }
 }
 
-/// Compact concept info for dictionary overview: #id · date, phrase and bin info (learning language only).
+/// Compact concept info for dictionary overview: topic icons, attribution/date, phrase, bin info (learning language only).
 class _OverviewConceptInfo extends StatelessWidget {
   final PairedDictionaryItem item;
   final String? targetLanguageCode;
@@ -70,29 +70,36 @@ class _OverviewConceptInfo extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (item.topics.isNotEmpty) ...[
-              Text(
-                item.topics.first['icon'] != null &&
-                        (item.topics.first['icon'] as String).isNotEmpty
-                    ? item.topics.first['icon'] as String
-                    : '📁',
-                style: TextStyle(fontSize: AppTypography.scaleFontSize(16)),
-              ),
-              const SizedBox(width: 6),
-            ],
-            Text('#${item.conceptId}', style: mutedStyle),
-            if (item.photoCreatedAt != null) ...[
-              Text(' · ', style: mutedStyle),
-              Text(
-                DateFormat('dd/MM/yyyy').format(item.photoCreatedAt!),
-                style: mutedStyle,
-              ),
-            ],
-          ],
-        ),
+        // First line: all topic icons horizontally
+        if (item.topics.isNotEmpty)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: item.topics.map<Widget>((topic) {
+              final icon = topic['icon'] != null && (topic['icon'] as String).isNotEmpty
+                  ? topic['icon'] as String
+                  : '📁';
+              return Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: Text(
+                  icon,
+                  style: TextStyle(fontSize: AppTypography.scaleFontSize(16)),
+                ),
+              );
+            }).toList(),
+          ),
+        // Second line: attribution (or date if missing)
+        if ((item.conceptAttribution != null && item.conceptAttribution!.trim().isNotEmpty) ||
+            item.photoCreatedAt != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            (item.conceptAttribution != null && item.conceptAttribution!.trim().isNotEmpty)
+                ? item.conceptAttribution!.trim()
+                : DateFormat('dd-MM-yyyy').format(item.photoCreatedAt!),
+            style: mutedStyle,
+            softWrap: true,
+          ),
+        ],
+        // Third line: phrase (concept term)
         if (item.conceptTerm != null && item.conceptTerm!.isNotEmpty) ...[
           const SizedBox(height: 4),
           Text(item.conceptTerm!, style: bodyStyle, softWrap: true),
