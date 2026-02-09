@@ -10,6 +10,7 @@ class PairedDictionaryItem {
   final String? imageUrl; // Direct image URL from API
   final String? conceptTerm;
   final String? conceptDescription;
+  final String? conceptAttribution;
   final DateTime? photoCreatedAt;
   final String? topicName;
   final int? topicId; // Topic ID for image generation (deprecated, use topics)
@@ -27,6 +28,7 @@ class PairedDictionaryItem {
     this.imageUrl,
     this.conceptTerm,
     this.conceptDescription,
+    this.conceptAttribution,
     this.photoCreatedAt,
     this.topicName,
     this.topicId,
@@ -87,6 +89,7 @@ class PairedDictionaryItem {
       imageUrl: json['image_url'] as String?,
       conceptTerm: json['concept_term'] as String?,
       conceptDescription: json['concept_description'] as String?,
+      conceptAttribution: json['concept_attribution'] as String?,
       photoCreatedAt: json['photo_created_at'] != null
           ? DateTime.tryParse(json['photo_created_at'] as String)
           : null,

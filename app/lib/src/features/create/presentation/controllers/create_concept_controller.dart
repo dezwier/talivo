@@ -38,6 +38,7 @@ class CreateConceptController extends ChangeNotifier {
   // Form state
   String _term = '';
   String _description = '';
+  String _attribution = '';
   List<Topic> _selectedTopics = [];
   List<String> _selectedLanguages = [];
   File? _selectedImage;
@@ -104,6 +105,7 @@ class CreateConceptController extends ChangeNotifier {
   // Getters
   String get term => _term;
   String get description => _description;
+  String get attribution => _attribution;
   List<Topic> get selectedTopics => _selectedTopics;
   List<String> get selectedLanguages => _selectedLanguages;
   File? get selectedImage => _selectedImage;
@@ -133,6 +135,13 @@ class CreateConceptController extends ChangeNotifier {
   void setDescription(String value) {
     if (_description != value) {
       _description = value;
+      notifyListeners();
+    }
+  }
+
+  void setAttribution(String value) {
+    if (_attribution != value) {
+      _attribution = value;
       notifyListeners();
     }
   }
@@ -397,6 +406,7 @@ class CreateConceptController extends ChangeNotifier {
     final createResult = await FlashcardService.createConceptOnly(
       term: term,
       description: _description.trim().isNotEmpty ? _description.trim() : null,
+      attribution: _attribution.trim().isNotEmpty ? _attribution.trim() : null,
       topicIds: topicIds.isNotEmpty ? topicIds : null,
       userId: userId,
       photoCreatedAt: photoCreatedAt,
@@ -461,6 +471,7 @@ class CreateConceptController extends ChangeNotifier {
   void clearForm() {
     _term = '';
     _description = '';
+    _attribution = '';
     _selectedImage = null;
     _cachedExifMetadata = null;
     // Keep selected topics and languages (languages always follow user profile)

@@ -166,6 +166,7 @@ class DictionaryService {
     required int conceptId,
     String? term,
     String? description,
+    String? attribution,
     int? topicId, // Deprecated, use topicIds instead
     List<int>? topicIds,
     bool updatePhotoMetadata = false,
@@ -179,6 +180,9 @@ class DictionaryService {
     }
     if (description != null) {
       body['description'] = description;
+    }
+    if (attribution != null) {
+      body['attribution'] = attribution;
     }
     // Send topic_ids if provided (preferred over topicId)
     if (topicIds != null) {

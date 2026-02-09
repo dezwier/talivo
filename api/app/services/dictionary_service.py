@@ -302,6 +302,7 @@ def build_paired_dictionary_items(
                 image_url=concept.image_url,
                 concept_term=concept.term if concept.term and concept.term.strip() else None,
                 concept_description=concept.description if concept.description and concept.description.strip() else None,
+                concept_attribution=concept.attribution if concept.attribution and concept.attribution.strip() else None,
                 photo_created_at=concept.photo_created_at,
                 topic_name=topic_name,
                 topic_ids=topic_ids,

@@ -11,6 +11,7 @@ class EditConceptController extends ChangeNotifier {
   final AuthProvider authProvider;
   final TextEditingController termController;
   final TextEditingController descriptionController;
+  final TextEditingController attributionController;
   List<Topic> selectedTopics = [];
   DateTime? photoCreatedAt;
   bool isLoading = false;
@@ -22,6 +23,7 @@ class EditConceptController extends ChangeNotifier {
     required this.authProvider,
   }) : termController = TextEditingController(text: item.conceptTerm ?? ''),
         descriptionController = TextEditingController(text: item.conceptDescription ?? ''),
+        attributionController = TextEditingController(text: item.conceptAttribution ?? ''),
         photoCreatedAt = item.photoCreatedAt {
     // Initialize selected topics from item.topics
     _initializeSelectedTopics();
@@ -117,6 +119,9 @@ class EditConceptController extends ChangeNotifier {
         description: descriptionController.text.trim().isEmpty 
             ? null 
             : descriptionController.text.trim(),
+        attribution: attributionController.text.trim().isEmpty 
+            ? null 
+            : attributionController.text.trim(),
         topicIds: selectedTopics.map((t) => t.id).toList(),
         updatePhotoMetadata: true,
         photoCreatedAt: photoCreatedAt,
@@ -139,6 +144,7 @@ class EditConceptController extends ChangeNotifier {
     authProvider.removeListener(_onAuthChanged);
     termController.dispose();
     descriptionController.dispose();
+    attributionController.dispose();
     super.dispose();
   }
 }

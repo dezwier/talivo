@@ -57,6 +57,7 @@ class FlashcardService {
   static Future<Map<String, dynamic>> createConceptOnly({
     required String term,
     String? description,
+    String? attribution,
     int? topicId,
     List<int>? topicIds,
     int? userId,
@@ -65,6 +66,7 @@ class FlashcardService {
       ConceptService.createConceptOnly(
         term: term,
         description: description,
+        attribution: attribution,
         topicId: topicId,
         topicIds: topicIds,
         userId: userId,

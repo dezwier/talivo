@@ -97,7 +97,7 @@ def draw_card_side(
     base_desc_font_size = 9 if (is_a6 and include_title) else 8
     base_icon_size = 16
     base_image_margin_top = 12 * mm
-    base_image_margin_bottom = 16 * mm
+    base_image_margin_bottom = 12 * mm
     base_flag_spacing = 8
     base_line_spacing = 2
     base_language_spacing = 28
@@ -279,10 +279,14 @@ def draw_card_side(
                 # mask='auto' ensures the PNG alpha (rounded corners) is respected by reportlab
                 c.drawImage(ImageReader(img_buffer), img_x, img_y, width=new_width, height=new_height, mask='auto')
 
-                # Subtle caption below image: date (photo_created_at) when present
-                if concept.photo_created_at:
+                # Subtle caption below image: attribution first, else date (photo_created_at)
+                caption_text = None
+                if concept.attribution and concept.attribution.strip():
+                    caption_text = concept.attribution.strip()
+                elif concept.photo_created_at:
                     caption_text = concept.photo_created_at.strftime("%Y-%m-%d")
-                    caption_gap = 4 * scale_factor  # Whitespace between image and date
+                if caption_text:
+                    caption_gap = 4 * scale_factor  # Whitespace between image and caption
                     c.setFont(desc_font, desc_font_size)
                     c.setFillColor(HexColor("#999999"))
                     caption_width = c.stringWidth(caption_text, desc_font, desc_font_size)

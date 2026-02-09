@@ -32,6 +32,7 @@ class ConceptResponse(BaseModel):
     user_id: int
     term: Optional[str] = None
     description: Optional[str] = None
+    attribution: Optional[str] = None
     image_url: Optional[str] = None  # URL of the concept's image
     photo_created_at: Optional[datetime] = None
     created_at: Optional[datetime] = None
@@ -77,6 +78,7 @@ class UpdateConceptRequest(BaseModel):
     """Request schema for updating a concept."""
     term: Optional[str] = Field(None, min_length=1, description="The term (cannot be empty if provided)")
     description: Optional[str] = None
+    attribution: Optional[str] = None
     topic_ids: Optional[List[int]] = Field(None, description="List of topic IDs for the concept")
     photo_created_at: Optional[datetime] = None
 
@@ -111,6 +113,7 @@ class CreateConceptOnlyRequest(BaseModel):
     """Request schema for creating only a concept (without lemmas)."""
     term: str = Field(..., min_length=1, description="The term")
     description: Optional[str] = Field(None, description="Description of the concept")
+    attribution: Optional[str] = Field(None, description="Attribution (e.g. photo credit)")
     topic_ids: Optional[List[int]] = Field(None, description="List of topic IDs for the concept")
     user_id: Optional[int] = Field(None, description="User ID who created the concept (server uses authenticated user)")
     photo_created_at: Optional[datetime] = None
@@ -193,6 +196,7 @@ class PairedDictionaryItem(BaseModel):
     image_url: Optional[str] = None  # URL of the concept's image
     concept_term: Optional[str] = None
     concept_description: Optional[str] = None
+    concept_attribution: Optional[str] = None
     photo_created_at: Optional[datetime] = None
     topic_name: Optional[str] = None
     topic_ids: List[int] = Field(default_factory=list)  # List of topic IDs this concept belongs to
