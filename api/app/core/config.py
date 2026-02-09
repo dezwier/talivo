@@ -52,6 +52,8 @@ class Settings(BaseSettings):
     
     # Google Generative AI (Gemini) API
     google_gemini_api_key: str = ""
+    # Gemini generation temperature (0.0–2.0). Lower = more predictable/accurate (e.g. for translations). Default 0.2.
+    gemini_temperature: float = 0.2
     
     # Google Custom Search API (for image retrieval)
     google_custom_search_api_key: str = ""
@@ -82,6 +84,12 @@ class Settings(BaseSettings):
             kwargs["google_translate_api_key"] = os.getenv("GOOGLE_TRANSLATE_API_KEY", "")
         if not kwargs.get("google_gemini_api_key"):
             kwargs["google_gemini_api_key"] = os.getenv("GOOGLE_GEMINI_API_KEY", "")
+        gemini_temp = os.getenv("GEMINI_TEMPERATURE")
+        if gemini_temp is not None and gemini_temp != "" and "gemini_temperature" not in kwargs:
+            try:
+                kwargs["gemini_temperature"] = float(gemini_temp)
+            except ValueError:
+                pass  # keep default if invalid
         if not kwargs.get("google_custom_search_api_key"):
             kwargs["google_custom_search_api_key"] = os.getenv("GOOGLE_CUSTOM_SEARCH_API_KEY", "")
         if not kwargs.get("google_custom_search_engine_id"):

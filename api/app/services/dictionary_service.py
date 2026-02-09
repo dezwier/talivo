@@ -20,12 +20,20 @@ from app.schemas.filter import FilterConfig
 # Request Validation Helpers
 # ============================================================================
 
+VALID_SORT_BY = frozenset([
+    "alphabetical", "alphabetical_desc",
+    "recent", "recent_asc",
+    "topic", "topic_desc",
+    "random",
+])
+
+
 def validate_request_parameters(sort_by: str, page: int, page_size: int) -> None:
     """Validate request parameters."""
-    if sort_by not in ["alphabetical", "recent", "random"]:
+    if sort_by not in VALID_SORT_BY:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="sort_by must be 'alphabetical', 'recent', or 'random'"
+            detail="sort_by must be one of: alphabetical, alphabetical_desc, recent, recent_asc, topic, topic_desc, random"
         )
     
     if page < 1:
@@ -44,8 +52,8 @@ def validate_request_parameters(sort_by: str, page: int, page_size: int) -> None
 # Sorting Helpers
 # ============================================================================
 
-def apply_recent_sorting(query, visible_language_codes: Optional[List[str]]):
-    """Apply recent sorting (by created_at descending)."""
+def apply_recent_sorting(query, visible_language_codes: Optional[List[str]], ascending: bool = False):
+    """Apply recent sorting (by created_at). ascending=False = newest first, ascending=True = oldest first."""
     if visible_language_codes:
         # Subquery to get max created_at from visible language lemmas
         lemma_time_subquery = (
@@ -62,25 +70,27 @@ def apply_recent_sorting(query, visible_language_codes: Optional[List[str]]):
             .subquery()
         )
         # Join and sort by max lemma time or concept time
+        order_col = func.coalesce(
+            lemma_time_subquery.c.max_lemma_time,
+            Concept.created_at
+        )
         return (
             query
             .outerjoin(lemma_time_subquery, Concept.id == lemma_time_subquery.c.concept_id)
-            .order_by(
-                func.coalesce(
-                    lemma_time_subquery.c.max_lemma_time,
-                    Concept.created_at
-                ).desc()
-            )
+            .order_by(order_col.asc() if ascending else order_col.desc())
         )
     else:
-        return query.order_by(Concept.created_at.desc())
+        return query.order_by(
+            Concept.created_at.asc() if ascending else Concept.created_at.desc()
+        )
 
 
-def apply_alphabetical_sorting(query, visible_language_codes: Optional[List[str]]):
+def apply_alphabetical_sorting(query, visible_language_codes: Optional[List[str]], ascending: bool = True):
     """Apply alphabetical sorting.
     
     Always uses the first visible language for sorting when available.
     If no visible languages are specified, falls back to Concept.term.
+    ascending=True = A-Z, ascending=False = Z-A.
     """
     if visible_language_codes and len(visible_language_codes) > 0:
         # Always use the first visible language for alphabetical sorting
@@ -101,6 +111,10 @@ def apply_alphabetical_sorting(query, visible_language_codes: Optional[List[str]
         
         # Join with the subquery to get the lemma ID, then join with Lemma to get the term
         lemma_alias = aliased(Lemma)
+        order_col = func.coalesce(
+            func.lower(lemma_alias.term),
+            func.lower(Concept.term)
+        )
         return (
             query
             .outerjoin(lemma_sort_subquery, Concept.id == lemma_sort_subquery.c.concept_id)
@@ -108,29 +122,84 @@ def apply_alphabetical_sorting(query, visible_language_codes: Optional[List[str]
                 lemma_alias,
                 (lemma_alias.id == lemma_sort_subquery.c.min_lemma_id)
             )
-            .order_by(
-                func.coalesce(
-                    func.lower(lemma_alias.term),
-                    func.lower(Concept.term)
-                ).asc()
-            )
+            .order_by(order_col.asc() if ascending else order_col.desc())
         )
     else:
         # No visible languages specified - fallback to concept.term
-        # This should rarely happen as visible languages should always be set
-        return query.order_by(func.lower(Concept.term).asc())
+        order_col = func.lower(Concept.term)
+        return query.order_by(order_col.asc() if ascending else order_col.desc())
+
+
+def apply_topic_sorting(query, visible_language_codes: Optional[List[str]], ascending: bool = True):
+    """Apply topic-island sorting: by topic name (min of topic names when concept has multiple),
+    then by lemma term within topic. Concepts with no topics use empty string and sort at start (asc) or end (desc).
+    """
+    # Subquery: per concept, min topic name (deterministic grouping for multi-topic concepts)
+    min_topic_subq = (
+        select(
+            ConceptTopic.concept_id,
+            func.min(Topic.name).label("min_topic_name"),
+        )
+        .select_from(ConceptTopic)
+        .join(Topic, ConceptTopic.topic_id == Topic.id)
+        .group_by(ConceptTopic.concept_id)
+        .subquery()
+    )
+    query = query.outerjoin(min_topic_subq, Concept.id == min_topic_subq.c.concept_id)
+    order_topic = func.coalesce(min_topic_subq.c.min_topic_name, "")
+
+    if visible_language_codes and len(visible_language_codes) > 0:
+        first_lang = visible_language_codes[0]
+        lemma_sort_subquery = (
+            select(
+                Lemma.concept_id,
+                func.min(Lemma.id).label("min_lemma_id"),
+            )
+            .where(
+                Lemma.language_code == first_lang,
+                Lemma.term.isnot(None),
+                Lemma.term != "",
+            )
+            .group_by(Lemma.concept_id)
+            .subquery()
+        )
+        lemma_alias = aliased(Lemma)
+        query = query.outerjoin(
+            lemma_sort_subquery, Concept.id == lemma_sort_subquery.c.concept_id
+        ).outerjoin(
+            lemma_alias,
+            lemma_alias.id == lemma_sort_subquery.c.min_lemma_id,
+        )
+        order_lemma = func.coalesce(
+            func.lower(lemma_alias.term), func.lower(Concept.term)
+        )
+    else:
+        order_lemma = func.lower(Concept.term)
+
+    return query.order_by(
+        order_topic.asc() if ascending else order_topic.desc(),
+        order_lemma.asc() if ascending else order_lemma.desc(),
+    )
 
 
 def apply_sorting(query, sort_by: str, visible_language_codes: Optional[List[str]]):
     """Apply sorting to concept query."""
     if sort_by == "recent":
-        return apply_recent_sorting(query, visible_language_codes)
-    elif sort_by == "random":
-        # Random sorting - use database random function
+        return apply_recent_sorting(query, visible_language_codes, ascending=False)
+    if sort_by == "recent_asc":
+        return apply_recent_sorting(query, visible_language_codes, ascending=True)
+    if sort_by == "alphabetical":
+        return apply_alphabetical_sorting(query, visible_language_codes, ascending=True)
+    if sort_by == "alphabetical_desc":
+        return apply_alphabetical_sorting(query, visible_language_codes, ascending=False)
+    if sort_by == "topic":
+        return apply_topic_sorting(query, visible_language_codes, ascending=True)
+    if sort_by == "topic_desc":
+        return apply_topic_sorting(query, visible_language_codes, ascending=False)
+    if sort_by == "random":
         return query.order_by(func.random())
-    else:
-        # Alphabetical sorting
-        return apply_alphabetical_sorting(query, visible_language_codes)
+    # Default: alphabetical
+    return apply_alphabetical_sorting(query, visible_language_codes, ascending=True)
 
 
 # ============================================================================
