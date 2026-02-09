@@ -106,6 +106,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   String? get targetLanguageCode => _targetLanguageCode;
   int get totalItems => _stateController.totalItems;
   SortOption get sortOption => _stateController.sortOption;
+  bool get sortReversed => _stateController.sortReversed;
+  String getSortByParameter() => _stateController.getSortByParameter();
   bool get hasNextPage => _stateController.hasNextPage;
   
   // Description generation getters
@@ -206,7 +208,12 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     _stateController.setSortOption(option, firstVisibleLanguage: firstVisibleLanguage);
     _loadUserAndDictionary(reset: true);
   }
-  
+
+  void setSortReversed(bool reversed) {
+    _stateController.setSortReversed(reversed);
+    _loadUserAndDictionary(reset: true);
+  }
+
   void setSearchQuery(String query) {
     _searchController.setSearchQuery(query, onSearch: () {
       if (query.trim().isEmpty) {

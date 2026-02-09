@@ -45,7 +45,8 @@ class DictionaryFilterRequest(BaseModel):
     filter_config: FilterConfig
     page: int = 1
     page_size: int = 20
-    sort_by: str = "alphabetical"  # Options: "alphabetical", "recent", "random"
+    # Options: "alphabetical", "alphabetical_desc", "recent", "recent_asc", "topic", "topic_desc", "random"
+    sort_by: str = "alphabetical"
 
 
 class LessonGenerateRequest(BaseModel):

@@ -73,7 +73,7 @@ def call_gemini_api(prompt: str, system_instruction: Optional[str] = None) -> tu
             }]
         }],
         "generationConfig": {
-            "temperature": 0.7,
+            "temperature": settings.gemini_temperature,
             "topK": 40,
             "topP": 0.95,
             "maxOutputTokens": 4096,

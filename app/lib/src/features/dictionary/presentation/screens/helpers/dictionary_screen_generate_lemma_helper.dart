@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart'
-    show DictionaryController, SortOption;
+    show DictionaryController;
 import 'package:archipelago/src/features/dictionary/presentation/controllers/language_visibility_manager.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/card_generation_state.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
@@ -77,9 +77,7 @@ class DictionaryScreenGenerateLemmaHelper {
           userId: controller.currentUser?.id,
           page: currentPage,
           pageSize: 100, // Maximum allowed page size
-          sortBy: controller.sortOption == SortOption.alphabetical 
-              ? 'alphabetical' 
-              : (controller.sortOption == SortOption.timeCreatedRecentFirst ? 'recent' : 'random'),
+          sortBy: controller.getSortByParameter(),
           search: controller.searchQuery.trim().isNotEmpty ? controller.searchQuery.trim() : null,
           visibleLanguageCodes: visibleLanguages,
           topicIds: effectiveTopicIds,

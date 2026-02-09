@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart'
-    show DictionaryController, SortOption;
+    show DictionaryController;
 import 'package:archipelago/src/features/dictionary/presentation/controllers/language_visibility_manager.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/export_flashcards_drawer.dart';
@@ -66,9 +66,7 @@ class DictionaryScreenExportHelper {
           userId: controller.currentUser?.id,
           page: currentPage,
           pageSize: 100, // Maximum allowed page size
-          sortBy: controller.sortOption == SortOption.alphabetical 
-              ? 'alphabetical' 
-              : (controller.sortOption == SortOption.timeCreatedRecentFirst ? 'recent' : 'random'),
+          sortBy: controller.getSortByParameter(),
           search: controller.searchQuery.trim().isNotEmpty ? controller.searchQuery.trim() : null,
           visibleLanguageCodes: visibleLanguageCodes,
           topicIds: effectiveTopicIds,

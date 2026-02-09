@@ -44,6 +44,7 @@ class _VisibilityOptionsSheetState extends State<VisibilityOptionsSheet> {
   late bool _localShowExtraInfo;
   late bool _localShowConceptInfo;
   SortOption? _pendingSortOption;
+  bool _pendingSortReversed = false;
 
   @override
   void initState() {
@@ -53,17 +54,20 @@ class _VisibilityOptionsSheetState extends State<VisibilityOptionsSheet> {
     _localShowExtraInfo = widget.showExtraInfo;
     _localShowConceptInfo = widget.showConceptInfo;
     _pendingSortOption = widget.controller?.sortOption;
+    _pendingSortReversed = widget.controller?.sortReversed ?? false;
   }
 
   void _applyPendingChanges() {
-    // Apply pending sort changes to the controller
-    if (widget.controller != null && 
-        _pendingSortOption != null && 
-        _pendingSortOption != widget.controller!.sortOption) {
-      widget.controller!.setSortOption(
+    if (widget.controller == null) return;
+    final c = widget.controller!;
+    if (_pendingSortOption != null && _pendingSortOption != c.sortOption) {
+      c.setSortOption(
         _pendingSortOption!,
         firstVisibleLanguage: widget.firstVisibleLanguage,
       );
+    }
+    if (_pendingSortReversed != c.sortReversed) {
+      c.setSortReversed(_pendingSortReversed);
     }
   }
 
@@ -192,7 +196,7 @@ class _VisibilityOptionsSheetState extends State<VisibilityOptionsSheet> {
                             padding: const EdgeInsets.only(bottom: 16.0),
                             child: Row(
                               children: [
-                                // Alphabetical button
+                                // Alphabetical
                                 Expanded(
                                   child: GestureDetector(
                                     onTap: () {
@@ -211,40 +215,20 @@ class _VisibilityOptionsSheetState extends State<VisibilityOptionsSheet> {
                                           color: currentSortOption == SortOption.alphabetical
                                               ? Theme.of(context).colorScheme.primary
                                               : Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
-                                          width: currentSortOption == SortOption.alphabetical ? 1 : 1,
                                         ),
                                       ),
-                                      child: Row(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            Icons.sort_by_alpha,
-                                            size: 18,
-                                            color: currentSortOption == SortOption.alphabetical
-                                                ? Theme.of(context).colorScheme.onPrimaryContainer
-                                                : Theme.of(context).colorScheme.onSurface,
-                                          ),
-                                          const SizedBox(width: 4),
-                                          Flexible(
-                                            child: Text(
-                                              'Alphabetical',
-                                              style: TextStyle(
-                                                fontSize: AppTypography.scaleFontSize(12),
-                                                color: currentSortOption == SortOption.alphabetical
-                                                    ? Theme.of(context).colorScheme.onPrimaryContainer
-                                                    : Theme.of(context).colorScheme.onSurface,
-                                              ),
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                        ],
+                                      child: Icon(
+                                        Icons.sort_by_alpha,
+                                        size: 22,
+                                        color: currentSortOption == SortOption.alphabetical
+                                            ? Theme.of(context).colorScheme.onPrimaryContainer
+                                            : Theme.of(context).colorScheme.onSurface,
                                       ),
                                     ),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                // Recent button
+                                // Recent
                                 Expanded(
                                   child: GestureDetector(
                                     onTap: () {
@@ -263,86 +247,78 @@ class _VisibilityOptionsSheetState extends State<VisibilityOptionsSheet> {
                                           color: currentSortOption == SortOption.timeCreatedRecentFirst
                                               ? Theme.of(context).colorScheme.primary
                                               : Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
-                                          width: currentSortOption == SortOption.timeCreatedRecentFirst ? 1 : 1,
                                         ),
                                       ),
-                                      child: Row(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            Icons.access_time,
-                                            size: 18,
-                                            color: currentSortOption == SortOption.timeCreatedRecentFirst
-                                                ? Theme.of(context).colorScheme.onPrimaryContainer
-                                                : Theme.of(context).colorScheme.onSurface,
-                                          ),
-                                          const SizedBox(width: 4),
-                                          Flexible(
-                                            child: Text(
-                                              'Recent',
-                                              style: TextStyle(
-                                                fontSize: AppTypography.scaleFontSize(12),
-                                                color: currentSortOption == SortOption.timeCreatedRecentFirst
-                                                    ? Theme.of(context).colorScheme.onPrimaryContainer
-                                                    : Theme.of(context).colorScheme.onSurface,
-                                              ),
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                        ],
+                                      child: Icon(
+                                        Icons.access_time,
+                                        size: 22,
+                                        color: currentSortOption == SortOption.timeCreatedRecentFirst
+                                            ? Theme.of(context).colorScheme.onPrimaryContainer
+                                            : Theme.of(context).colorScheme.onSurface,
                                       ),
                                     ),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                // Random button
+                                // Topic island
                                 Expanded(
                                   child: GestureDetector(
                                     onTap: () {
                                       setMenuState(() {
-                                        _pendingSortOption = SortOption.random;
+                                        _pendingSortOption = SortOption.topicIsland;
                                       });
                                     },
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                       decoration: BoxDecoration(
-                                        color: currentSortOption == SortOption.random
+                                        color: currentSortOption == SortOption.topicIsland
                                             ? Theme.of(context).colorScheme.primaryContainer
                                             : Theme.of(context).colorScheme.surfaceContainerHighest,
                                         borderRadius: BorderRadius.circular(8),
                                         border: Border.all(
-                                          color: currentSortOption == SortOption.random
+                                          color: currentSortOption == SortOption.topicIsland
                                               ? Theme.of(context).colorScheme.primary
                                               : Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
-                                          width: currentSortOption == SortOption.random ? 1 : 1,
                                         ),
                                       ),
-                                      child: Row(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            Icons.shuffle,
-                                            size: 18,
-                                            color: currentSortOption == SortOption.random
-                                                ? Theme.of(context).colorScheme.onPrimaryContainer
-                                                : Theme.of(context).colorScheme.onSurface,
-                                          ),
-                                          const SizedBox(width: 4),
-                                          Flexible(
-                                            child: Text(
-                                              'Random',
-                                              style: TextStyle(
-                                                fontSize: AppTypography.scaleFontSize(12),
-                                                color: currentSortOption == SortOption.random
-                                                    ? Theme.of(context).colorScheme.onPrimaryContainer
-                                                    : Theme.of(context).colorScheme.onSurface,
-                                              ),
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                        ],
+                                      child: Icon(
+                                        Icons.category,
+                                        size: 22,
+                                        color: currentSortOption == SortOption.topicIsland
+                                            ? Theme.of(context).colorScheme.onPrimaryContainer
+                                            : Theme.of(context).colorScheme.onSurface,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                // Reverse
+                                Expanded(
+                                  child: GestureDetector(
+                                    onTap: () {
+                                      setMenuState(() {
+                                        _pendingSortReversed = !_pendingSortReversed;
+                                      });
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                      decoration: BoxDecoration(
+                                        color: _pendingSortReversed
+                                            ? Theme.of(context).colorScheme.primaryContainer
+                                            : Theme.of(context).colorScheme.surfaceContainerHighest,
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(
+                                          color: _pendingSortReversed
+                                              ? Theme.of(context).colorScheme.primary
+                                              : Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
+                                        ),
+                                      ),
+                                      child: Icon(
+                                        Icons.swap_vert,
+                                        size: 22,
+                                        color: _pendingSortReversed
+                                            ? Theme.of(context).colorScheme.onPrimaryContainer
+                                            : Theme.of(context).colorScheme.onSurface,
                                       ),
                                     ),
                                   ),
