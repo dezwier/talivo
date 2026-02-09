@@ -629,7 +629,7 @@ def draw_card_side(
                         c.setFillColor(HexColor("#000000"))  # Black color, same as title
                         
                         # Use 80% width container (same as normal description)
-                        desc_container_width = (width - 2 * margin) * 0.8
+                        desc_container_width = (width - 2 * margin) * 0.9
                         # Account for flag in the 80% width
                         max_width_text = desc_container_width - flag_width - desc_flag_spacing
                         
