@@ -682,7 +682,7 @@ def draw_card_side(
                 c.setFillColor(HexColor("#999999"))  # Grey color
                 
                 # Use narrower width for description container (80% of available width)
-                desc_container_width = (width - 2 * margin) * 0.7
+                desc_container_width = (width - 2 * margin) * 0.9
                 
                 # Word wrap description within container
                 words = desc.split()
