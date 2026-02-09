@@ -421,6 +421,7 @@ def draw_card_side(
                     
                     # Center the entire line (flag + text)
                     line_x = offset_x + (width - total_width) / 2
+                    text_x = line_x + (flag_width + current_flag_spacing if (line_idx == 0 and flag_image_data) else 0)
                     
                 # Draw flag image (only on first line)
                 if line_idx == 0 and flag_image_data:
@@ -442,7 +443,6 @@ def draw_card_side(
                     # Draw text
                     c.setFont(title_font_to_use, title_font_size)
                     c.setFillColor(HexColor("#000000"))
-                    text_x = line_x + flag_width + current_flag_spacing if (line_idx == 0 and flag_image_data) else line_x
                     
                     # For Arabic/RTL text, ensure font is set and use appropriate rendering method
                     if use_unicode_for_title and contains_arabic_characters(line):
