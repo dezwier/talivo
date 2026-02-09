@@ -423,24 +423,24 @@ def draw_card_side(
                     line_x = offset_x + (width - total_width) / 2
                     text_x = line_x + (flag_width + current_flag_spacing if (line_idx == 0 and flag_image_data) else 0)
                     
-                # Draw flag image (only on first line)
-                if line_idx == 0 and flag_image_data:
-                    try:
-                        # Align flag slightly below the top of the text (cap height) for better visual alignment
-                        ascent = pdfmetrics.getAscent(title_font_to_use) * title_font_size / 1000.0
-                        # Position flag slightly lower - offset by a small amount (scaled with font size)
-                        offset = title_font_size * 0.22
-                        flag_y = y + ascent - flag_height - offset
-                        if not measure_only:
-                            c.drawImage(ImageReader(flag_image_data), line_x, flag_y, width=flag_width, height=flag_height, mask='auto')
-                        logger.debug(
-                            "Drew flag image for %s at (%.2f, %.2f) with size (%.2f, %.2f) | ascent=%.2f",
-                            lang_code, line_x, flag_y, flag_width, flag_height, ascent
-                        )
-                    except Exception as e:
-                        logger.warning("Failed to draw language flag image: %s", str(e))
+                    # Draw flag image (only on first line)
+                    if line_idx == 0 and flag_image_data:
+                        try:
+                            # Align flag slightly below the top of the text (cap height) for better visual alignment
+                            ascent = pdfmetrics.getAscent(title_font_to_use) * title_font_size / 1000.0
+                            # Position flag slightly lower - offset by a small amount (scaled with font size)
+                            offset = title_font_size * 0.22
+                            flag_y = y + ascent - flag_height - offset
+                            if not measure_only:
+                                c.drawImage(ImageReader(flag_image_data), line_x, flag_y, width=flag_width, height=flag_height, mask='auto')
+                            logger.debug(
+                                "Drew flag image for %s at (%.2f, %.2f) with size (%.2f, %.2f) | ascent=%.2f",
+                                lang_code, line_x, flag_y, flag_width, flag_height, ascent
+                            )
+                        except Exception as e:
+                            logger.warning("Failed to draw language flag image: %s", str(e))
                     
-                    # Draw text
+                    # Draw text (every line)
                     c.setFont(title_font_to_use, title_font_size)
                     c.setFillColor(HexColor("#000000"))
                     
@@ -457,29 +457,29 @@ def draw_card_side(
                             else:
                                 logger.error("No suitable font found for Arabic text!")
                         
-                    try:
-                        # Use drawString for Arabic - ReportLab handles it correctly with proper font
-                        c.setFont(title_font_to_use, title_font_size)
-                        c.setFillColor(HexColor("#000000"))
+                        try:
+                            # Use drawString for Arabic - ReportLab handles it correctly with proper font
+                            c.setFont(title_font_to_use, title_font_size)
+                            c.setFillColor(HexColor("#000000"))
+                            if not measure_only:
+                                c.drawString(text_x, y, line)
+                            logger.debug("Drew Arabic text with font '%s': %s", title_font_to_use, line[:30])
+                        except Exception as e:
+                            logger.error("Failed to draw Arabic text: %s", str(e))
+                            import traceback
+                            logger.debug("Traceback: %s", traceback.format_exc())
+                            # Last resort fallback
+                            try:
+                                if not measure_only:
+                                    c.setFont("Helvetica", title_font_size)
+                                    c.drawString(text_x, y, line)
+                            except Exception:
+                                pass
+                    else:
                         if not measure_only:
                             c.drawString(text_x, y, line)
-                        logger.debug("Drew Arabic text with font '%s': %s", title_font_to_use, line[:30])
-                    except Exception as e:
-                        logger.error("Failed to draw Arabic text: %s", str(e))
-                        import traceback
-                        logger.debug("Traceback: %s", traceback.format_exc())
-                        # Last resort fallback
-                        try:
-                            if not measure_only:
-                                c.setFont("Helvetica", title_font_size)
-                                c.drawString(text_x, y, line)
-                        except Exception:
-                            pass
-                else:
-                    if not measure_only:
-                        c.drawString(text_x, y, line)
-                y -= title_font_size + line_spacing  # Scaled spacing under each line
-    
+                    y -= title_font_size + line_spacing  # Scaled spacing under each line
+
                 y -= line_spacing  # Scaled spacing before IPA
             elif not include_title and (include_ipa or include_description):
                 # Add some spacing if title is not included but other elements will be
@@ -721,24 +721,24 @@ def draw_card_side(
                         line_width = c.stringWidth(line, desc_font_to_use, desc_font_size)
                         line_x = offset_x + (width - line_width) / 2
                         
-                    # For Arabic/RTL text, use text object for better rendering
-                    if use_unicode_for_desc and contains_arabic_characters(line):
-                        try:
-                            if not measure_only:
-                                textobj = c.beginText()
-                                textobj.setFont(desc_font_to_use, desc_font_size)
-                                textobj.setFillColor(HexColor("#999999"))
-                                textobj.setTextOrigin(line_x, y)
-                                textobj.textLine(line)
-                                c.drawText(textobj)
-                        except Exception as e:
-                            logger.warning("Failed to draw Arabic description with text object, falling back: %s", str(e))
+                        # For Arabic/RTL text, use text object for better rendering
+                        if use_unicode_for_desc and contains_arabic_characters(line):
+                            try:
+                                if not measure_only:
+                                    textobj = c.beginText()
+                                    textobj.setFont(desc_font_to_use, desc_font_size)
+                                    textobj.setFillColor(HexColor("#999999"))
+                                    textobj.setTextOrigin(line_x, y)
+                                    textobj.textLine(line)
+                                    c.drawText(textobj)
+                            except Exception as e:
+                                logger.warning("Failed to draw Arabic description with text object, falling back: %s", str(e))
+                                if not measure_only:
+                                    c.drawString(line_x, y, line)
+                        else:
                             if not measure_only:
                                 c.drawString(line_x, y, line)
-                    else:
-                        if not measure_only:
-                            c.drawString(line_x, y, line)
-                    y -= desc_font_size + line_spacing
+                        y -= desc_font_size + line_spacing
             
             y -= language_spacing  # Scaled spacing between languages
         if measure_only:
