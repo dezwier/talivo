@@ -85,6 +85,7 @@ async def create_concept_only(
             term=request.term,
             user_id=current_user.id,
             description=request.description,
+            attribution=request.attribution,
             topic_ids=request.topic_ids,
             photo_created_at=request.photo_created_at,
         )
@@ -180,6 +181,7 @@ async def update_concept(
             user_id=current_user.id,
             term=body.get('term'),
             description=body.get('description'),
+            attribution=body.get('attribution'),
             topic_ids=body.get('topic_ids'),
             photo_created_at=body['photo_created_at'] if 'photo_created_at' in body else NOT_GIVEN,
         )

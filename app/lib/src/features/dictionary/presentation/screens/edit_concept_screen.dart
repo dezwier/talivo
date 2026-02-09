@@ -280,6 +280,18 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                           enabled: !_controller.isLoading,
                         ),
                         const SizedBox(height: 16),
+                        // Attribution field
+                        TextField(
+                          controller: _controller.attributionController,
+                          decoration: const InputDecoration(
+                            labelText: 'Attribution',
+                            hintText: 'e.g. photo credit',
+                            border: OutlineInputBorder(),
+                          ),
+                          maxLines: 2,
+                          enabled: !_controller.isLoading,
+                        ),
+                        const SizedBox(height: 16),
                         
                         // Topic selection
                         Text(

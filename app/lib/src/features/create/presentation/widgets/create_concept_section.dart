@@ -24,8 +24,10 @@ class CreateConceptSection extends StatefulWidget {
 class _CreateConceptSectionState extends State<CreateConceptSection> {
   final _formKey = GlobalKey<FormState>();
   final _termController = TextEditingController();
+  final _descriptionController = TextEditingController();
+  final _attributionController = TextEditingController();
   final _termFocusNode = FocusNode();
-  
+
   late final CreateConceptController _controller;
 
   @override
@@ -62,12 +64,25 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     _termController.addListener(() {
       _controller.setTerm(_termController.text);
     });
+    _descriptionController.addListener(() {
+      _controller.setDescription(_descriptionController.text);
+    });
+    _attributionController.addListener(() {
+      _controller.setAttribution(_attributionController.text);
+    });
 
     _controller.addListener(_onControllerChanged);
   }
 
   void _onControllerChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    if (_descriptionController.text != _controller.description) {
+      _descriptionController.text = _controller.description;
+    }
+    if (_attributionController.text != _controller.attribution) {
+      _attributionController.text = _controller.attribution;
+    }
+    setState(() {});
   }
 
   void _onAuthChanged() {
@@ -81,6 +96,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     authProvider.removeListener(_onAuthChanged);
     _termController.dispose();
+    _descriptionController.dispose();
+    _attributionController.dispose();
     _termFocusNode.dispose();
     _controller.dispose();
     super.dispose();
@@ -399,6 +416,60 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                 }
                 return null;
               },
+            ),
+            // Advanced: description and attribution (subtle expandable)
+            const SizedBox(height: 12),
+            Theme(
+              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: const EdgeInsets.only(top: 8, bottom: 4),
+                title: Text(
+                  'Advanced',
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                  ),
+                ),
+                children: [
+                  TextFormField(
+                    controller: _descriptionController,
+                    decoration: InputDecoration(
+                      labelText: 'Description',
+                      hintText: 'Optional concept description',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide(
+                          color: Theme.of(context).brightness == Brightness.light
+                              ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+                              : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    ),
+                    minLines: 1,
+                    maxLines: 3,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _attributionController,
+                    decoration: InputDecoration(
+                      labelText: 'Attribution',
+                      hintText: 'e.g. photo credit',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide(
+                          color: Theme.of(context).brightness == Brightness.light
+                              ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+                              : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    ),
+                    minLines: 1,
+                    maxLines: 2,
+                  ),
+                ],
+              ),
             ),
             // Topic buttons below caption (square, as many per row as fit)
             const SizedBox(height: 16),

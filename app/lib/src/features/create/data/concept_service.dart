@@ -312,6 +312,7 @@ class ConceptService {
   static Future<Map<String, dynamic>> createConceptOnly({
     required String term,
     String? description,
+    String? attribution,
     int? topicId, // Deprecated, use topicIds instead
     List<int>? topicIds,
     int? userId,
@@ -335,7 +336,10 @@ class ConceptService {
       if (description != null && description.trim().isNotEmpty) {
         body['description'] = description.trim();
       }
-      
+      if (attribution != null && attribution.trim().isNotEmpty) {
+        body['attribution'] = attribution.trim();
+      }
+
       // Use topicIds if provided, otherwise fall back to topicId for backward compatibility
       if (topicIds != null && topicIds.isNotEmpty) {
         body['topic_ids'] = topicIds;

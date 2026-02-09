@@ -38,31 +38,21 @@ class _ConceptIdAndPhrase extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                '#${item.conceptId}',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
-                ),
-              ),
-              if (item.photoCreatedAt != null) ...[
+          if ((item.conceptAttribution != null && item.conceptAttribution!.trim().isNotEmpty) ||
+              item.photoCreatedAt != null)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
                 Text(
-                  ' · ',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
-                  ),
-                ),
-                Text(
-                  DateFormat('dd/MM/yyyy').format(item.photoCreatedAt!),
+                  (item.conceptAttribution != null && item.conceptAttribution!.trim().isNotEmpty)
+                      ? item.conceptAttribution!.trim()
+                      : DateFormat('dd-MM-yyyy').format(item.photoCreatedAt!),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                   ),
                 ),
               ],
-            ],
-          ),
+            ),
           if (item.conceptTerm != null && item.conceptTerm!.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(

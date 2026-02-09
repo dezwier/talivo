@@ -18,6 +18,7 @@ class Concept(SQLModel, table=True):
     user_id: int = Field(..., foreign_key="user.id")  # User who created the concept (required)
     term: str  # English translation for the concept (mandatory)
     description: Optional[str] = None
+    attribution: Optional[str] = None  # e.g. photo credit; shown below image in PDF
     image_url: Optional[str] = None  # URL of the concept's image (max 1 image per concept)
     photo_created_at: Optional[datetime] = None  # When the photo was taken (from EXIF or manual)
     created_at: datetime = Field(default_factory=datetime.utcnow)

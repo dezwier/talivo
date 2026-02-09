@@ -105,6 +105,7 @@ def create_concept_with_topics(
     term: str,
     user_id: int,
     description: Optional[str] = None,
+    attribution: Optional[str] = None,
     topic_ids: Optional[List[int]] = None,
     photo_created_at: Optional[datetime] = None,
 ) -> Concept:
@@ -116,6 +117,7 @@ def create_concept_with_topics(
         term: Concept term
         user_id: User ID creating the concept
         description: Optional concept description
+        attribution: Optional attribution (e.g. photo credit)
         topic_ids: Optional list of topic IDs to associate
         photo_created_at: Optional photo timestamp (e.g. from EXIF)
 
@@ -139,6 +141,7 @@ def create_concept_with_topics(
     concept = Concept(
         term=term_stripped,
         description=description.strip() if description else None,
+        attribution=attribution.strip() if attribution else None,
         user_id=user_id,
         photo_created_at=photo_created_at,
         created_at=datetime.now(timezone.utc)
@@ -165,6 +168,7 @@ def update_concept_logic(
     user_id: int,
     term: Optional[str] = None,
     description: Optional[str] = None,
+    attribution: Optional[str] = None,
     topic_ids: Optional[List[int]] = None,
     photo_created_at: Any = NOT_GIVEN,
 ) -> Concept:
@@ -177,6 +181,7 @@ def update_concept_logic(
         user_id: User ID of the user making the update (must own the concept)
         term: Optional new term (cannot be empty if provided)
         description: Optional new description
+        attribution: Optional new attribution
         topic_ids: Optional list of topic IDs to associate (replaces existing)
         photo_created_at: Optional photo timestamp
 
@@ -210,6 +215,11 @@ def update_concept_logic(
     
     if description is not None:
         concept.description = description.strip() if description else None
+        concept.updated_at = datetime.now(timezone.utc)
+        updated = True
+
+    if attribution is not None:
+        concept.attribution = attribution.strip() if attribution else None
         concept.updated_at = datetime.now(timezone.utc)
         updated = True
 
