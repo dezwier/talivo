@@ -311,6 +311,7 @@ class DictionaryService {
       'lemmas': lemmasData,
       'concept_term': conceptData['term'],
       'concept_description': conceptData['description'],
+      'concept_attribution': conceptData['attribution'],
       'image_url': conceptData['image_url'],
       'image_path_1': conceptData['image_path_1'],
       'photo_created_at': conceptData['photo_created_at'],

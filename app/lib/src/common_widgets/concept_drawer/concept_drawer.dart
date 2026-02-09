@@ -416,6 +416,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
         'lemmas': _lemmasData ?? [],
         'concept_term': _conceptData!['term'],
         'concept_description': _conceptData!['description'],
+        'concept_attribution': _conceptData!['attribution'],
         'image_url': _conceptData!['image_url'],
         'image_path_1': _conceptData!['image_path_1'],
         'photo_created_at': _conceptData!['photo_created_at'],
@@ -588,7 +589,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                   ? Column(
                                       crossAxisAlignment: CrossAxisAlignment.stretch,
                                       children: [
-                                        // Concept info (Concept #, phrase, datetime, category)
+                                        // Concept info (attribution/date, phrase, datetime, category)
                                         ConceptInfoWidget(
                                           item: _item!,
                                         ),
