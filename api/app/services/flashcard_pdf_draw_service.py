@@ -48,7 +48,7 @@ def draw_card_side(
     include_description: bool = True,
     page_size: Optional[Tuple[float, float]] = None,
 ):
-    """Draw one side of a flashcard (supports A5 or A6 size).
+    """Draw one side of a flashcard (supports A5, A6, or A7 size).
     
     Args:
         c: Canvas to draw on
@@ -93,7 +93,7 @@ def draw_card_side(
     # Base values (for A5 reference size)
     base_margin = 10 * mm
     base_title_font_size = 14
-    # For A6 prints with title, make description bigger
+    # For A6 only: make description bigger; A7 uses same sizing as former A8
     base_desc_font_size = 9 if (is_a6 and include_title) else 8
     base_icon_size = 16
     base_image_margin_top = 12 * mm

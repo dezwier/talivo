@@ -10,7 +10,7 @@ class FlashcardExportRequest(BaseModel):
     concept_ids: List[int] = Field(..., description="List of concept IDs to export")
     languages_front: List[str] = Field(..., description="Language codes for front side")
     languages_back: List[str] = Field(..., description="Language codes for back side")
-    layout: str = Field('a6', description="Page format: 'a4', 'a5', 'a6', or 'a8' (default: 'a6')")
+    layout: str = Field('a6', description="Page format: 'a4', 'a5', 'a6', or 'a7' (default: 'a6')")
     include_image_front: bool = Field(True, description="Whether to include image on front side")
     include_text_front: bool = Field(True, description="Whether to include text (title/term) on front side")
     include_ipa_front: bool = Field(True, description="Whether to include IPA on front side")

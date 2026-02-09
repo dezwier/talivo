@@ -4,7 +4,7 @@ Contains functions for generating PDF layouts (one card per page).
 """
 import logging
 from typing import List, Tuple
-from reportlab.lib.pagesizes import A4, A5, A6, A8
+from reportlab.lib.pagesizes import A4, A5, A6, A7
 from reportlab.lib.colors import HexColor
 from reportlab.pdfgen import canvas
 
@@ -28,7 +28,7 @@ def get_page_format(format_str: str) -> Tuple[float, float]:
         'a4': A4,
         'a5': A5,
         'a6': A6,
-        'a8': A8,
+        'a7': A7,
     }
     return format_map.get(format_lower, A6)  # Default to A6 if unknown
 

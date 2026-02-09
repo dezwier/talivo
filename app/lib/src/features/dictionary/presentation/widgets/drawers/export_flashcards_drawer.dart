@@ -29,7 +29,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
   List<String> _backLanguageCodes = [];
   bool _isExporting = false;
   
-  // Layout selection: 'a6' or 'a8'
+  // Layout selection: 'a6' or 'a7'
   String _layout = 'a6';
   
   // Front side options
@@ -56,8 +56,14 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
       
       // Load layout
       final savedLayout = prefs.getString('export_layout') ?? 'a6';
-      // Migrate old 'a4' selections to 'a6'
-      _layout = savedLayout == 'a4' ? 'a6' : savedLayout;
+      // Migrate old 'a4' to 'a6', old 'a8' to 'a7'
+      if (savedLayout == 'a4') {
+        _layout = 'a6';
+      } else if (savedLayout == 'a8') {
+        _layout = 'a7';
+      } else {
+        _layout = savedLayout;
+      }
       
       // Load front side options
       _includeImageFront = prefs.getBool('export_include_image_front') ?? true;
@@ -373,34 +379,34 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      // A8 button
+                      // A7 button
                       Expanded(
                         child: GestureDetector(
                           onTap: () {
                             setState(() {
-                              _layout = 'a8';
+                              _layout = 'a7';
                               _saveSettings();
                             });
                           },
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 12),
                             decoration: BoxDecoration(
-                              color: _layout == 'a8'
+                              color: _layout == 'a7'
                                   ? Theme.of(context).colorScheme.primaryContainer
                                   : Theme.of(context).colorScheme.surfaceContainerHighest,
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
-                                color: _layout == 'a8'
+                                color: _layout == 'a7'
                                     ? Theme.of(context).colorScheme.primary
                                     : Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
                                 width: 1,
                               ),
                             ),
                             child: Text(
-                              'A8',
+                              'A7',
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                color: _layout == 'a8'
+                                color: _layout == 'a7'
                                     ? Theme.of(context).colorScheme.onPrimaryContainer
                                     : Theme.of(context).colorScheme.onSurface,
                                 fontWeight: FontWeight.w600,

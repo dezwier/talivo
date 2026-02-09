@@ -30,7 +30,7 @@ async def export_flashcards_pdf(
     """
     Export flashcards as PDF.
     Each concept gets front and back sides on separate pages.
-    Page format is determined by the 'layout' parameter ('a4', 'a5', or 'a6').
+    Page format is determined by the 'layout' parameter ('a4', 'a5', 'a6', or 'a7').
     """
     if not request.concept_ids:
         raise HTTPException(
