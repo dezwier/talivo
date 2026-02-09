@@ -1,7 +1,7 @@
 [[services]]
 name = "api"
 root = "api"
-startCommand = "sh -c 'alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT'"
+# Use Dockerfile CMD so PORT is expanded at runtime (Railway sets PORT env)
 
 [[services]]
 name = "web"
