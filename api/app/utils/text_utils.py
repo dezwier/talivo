@@ -1,6 +1,46 @@
 """
 Text utility functions.
 """
+import re
+
+
+def strip_emojis(text: str) -> str:
+    """
+    Remove emoji and emoji-related characters from text.
+    Use before sending phrases to TTS/audio APIs that cannot speak emojis.
+
+    Args:
+        text: The text to strip
+
+    Returns:
+        Text with emojis removed; surrounding spaces collapsed and trimmed.
+    """
+    if not text:
+        return text
+    # Emoji and symbol ranges (comprehensive set for Unicode emoji)
+    emoji_pattern = re.compile(
+        "["
+        "\U0001F600-\U0001F64F"  # emoticons
+        "\U0001F300-\U0001F5FF"  # symbols & pictographs
+        "\U0001F680-\U0001F6FF"  # transport & map
+        "\U0001F1E0-\U0001F1FF"  # flags
+        "\U00002702-\U000027B0"
+        "\U000024C2-\U0001F251"
+        "\U0001F900-\U0001F9FF"  # supplemental symbols (e.g. 🤖)
+        "\U0001FA00-\U0001FA6F"
+        "\U0001FA70-\U0001FAFF"
+        "\U00002600-\U000026FF"  # misc symbols
+        "\U00002700-\U000027BF"
+        "\u200D"  # zero-width joiner (used in composite emoji)
+        "\uFE0F"  # variation selector (emoji presentation)
+        "\u2600-\u26FF"
+        "\u2700-\u27BF"
+        "]+",
+        flags=re.UNICODE,
+    )
+    stripped = emoji_pattern.sub("", text)
+    # Collapse multiple spaces and trim
+    return " ".join(stripped.split()).strip()
 
 
 def ensure_capitalized(text: str) -> str:
