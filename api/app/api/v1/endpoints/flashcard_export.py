@@ -1,7 +1,6 @@
 """
 Flashcard export endpoint.
-Exports PDF by rendering each A7 card in a headless browser and assembling screenshots into an A7 PDF
-(exact match to HTML). Falls back to WeasyPrint or HTML if screenshot path is unavailable.
+Exports PDF via headless Chromium print-to-PDF (vector text). Falls back to WeasyPrint or HTML if unavailable.
 """
 import logging
 
@@ -26,7 +25,7 @@ async def export_flashcards_pdf(
 ):
     """
     Export flashcards. Uses HTML/CSS for styling.
-    Returns PDF (screenshot-based for exact HTML look, or WeasyPrint fallback), or HTML if no PDF path is available.
+    Returns PDF (print-to-PDF for vector text, or WeasyPrint fallback), or HTML if no PDF path is available.
     """
     if not request.concept_ids:
         raise HTTPException(
