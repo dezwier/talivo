@@ -139,8 +139,8 @@ class DictionaryScreenExportHelper {
         context: context,
         conceptIds: conceptIds,
         completedConceptsCount: conceptIds.length,
-        availableLanguages: allLanguages,
-        visibleLanguageCodes: visibleLanguageCodes,
+        nativeLanguageCode: controller.currentUser?.langNative,
+        learningLanguageCode: controller.currentUser?.langLearning,
       );
       
       print('🔵 [Export] Export drawer opened successfully');

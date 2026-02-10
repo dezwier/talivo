@@ -1,6 +1,7 @@
 """
 Flashcard export endpoint.
-Exports using HTML/CSS (Jinja2 template). Tries PDF via WeasyPrint when available; otherwise returns HTML.
+Exports PDF by rendering each A7 card in a headless browser and assembling screenshots into an A7 PDF
+(exact match to HTML). Falls back to WeasyPrint or HTML if screenshot path is unavailable.
 """
 import logging
 
@@ -25,7 +26,7 @@ async def export_flashcards_pdf(
 ):
     """
     Export flashcards. Uses HTML/CSS for styling.
-    Returns PDF if WeasyPrint is available, otherwise returns HTML (same content, styled).
+    Returns PDF (screenshot-based for exact HTML look, or WeasyPrint fallback), or HTML if no PDF path is available.
     """
     if not request.concept_ids:
         raise HTTPException(
@@ -77,7 +78,7 @@ async def export_flashcards_pdf(
         )
 
     try:
-        body_bytes, media_type, filename = export_flashcards(sides)
+        body_bytes, media_type, filename = await export_flashcards(sides)
     except Exception as e:
         logger.exception("Export failed: %s", e)
         raise HTTPException(
