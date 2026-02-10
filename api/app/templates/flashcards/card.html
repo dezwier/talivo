@@ -23,11 +23,13 @@
     }
     {% endif %}
 
-    /* A7 print */
+    /* A7: same dimensions for print and screenshot (PDF matches HTML exactly) */
+    {% if not for_screenshot %}
     @page {
       size: 74mm 105mm;
       margin: 4mm;
     }
+    {% endif %}
     * { box-sizing: border-box; }
     body {
       font-family: 'TT Ramillas', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -37,29 +39,28 @@
       margin: 0;
       background: #2a2a2a;
     }
-    /* Card: exact A7 (74×105mm), border, inner frame, corner accent */
+    /* Card: always A7 (74×105mm); no outer border, square corners; inner border only */
     .card-page {
       width: 74mm;
       height: 105mm;
-      margin: 8mm auto;
+      margin: {{ '0' if for_screenshot else '8mm auto' }};
       padding: 0;
       text-align: center;
       page-break-after: always;
-      background: linear-gradient(165deg, #f5f3ef 0%, #ebe8e2 100%);
-      border: 2px solid #d4cfc6;
-      border-radius: 6px;
-      box-shadow:
-        0 2px 8px rgba(0,0,0,0.06),
-        inset 0 1px 0 rgba(255,255,255,0.5);
+      background: #fff;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
       position: relative;
       overflow: hidden;
     }
+    /* Inner 1px frame (kept inset from edge) */
     .card-page::before {
       content: '';
       position: absolute;
       inset: 5px;
       border: 1px solid rgba(180,175,165,0.6);
-      border-radius: 4px;
+      border-radius: 0;
       pointer-events: none;
     }
     .card-page::after {
@@ -71,7 +72,7 @@
       height: 12px;
       border-top: 2px solid #b8a99a;
       border-left: 2px solid #b8a99a;
-      border-radius: 2px 0 0 0;
+      border-radius: 0;
       opacity: 0.7;
       pointer-events: none;
     }
@@ -81,11 +82,12 @@
       .card-page {
         margin: 0;
         box-shadow: none;
-        background: #f5f3ef;
+        background: #fff;
       }
       .card-page::before,
       .card-page::after { display: none; }
     }
+    /* Cream inside the inner border; white is only outside */
     .card-inner {
       width: 100%;
       height: 100%;
@@ -96,6 +98,7 @@
       justify-content: flex-start;
       gap: 2mm;
       min-height: 0;
+      background: linear-gradient(165deg, #f5f3ef 0%, #ebe8e2 100%);
     }
     /* Flag with fading gradient overlay */
     .card-flag-wrap {
@@ -134,19 +137,20 @@
       min-width: 0;
       border-radius: 4px;
       overflow: hidden;
-      background: #e8e4de;
+      background: transparent;
+      line-height: 0;
     }
+    /* Gradient overlay: fade starts at 40% from bottom; extends past bottom to avoid visible edge */
     .card-image-wrap::after {
       content: '';
       position: absolute;
       left: 0;
       right: 0;
-      bottom: 0;
-      height: 40%;
+      bottom: -4px;
+      height: calc(40% + 4px);
       background: linear-gradient(
         to top,
         rgba(245,243,239,0.98) 0%,
-        rgba(245,243,239,0.6) 40%,
         transparent 100%
       );
       pointer-events: none;
@@ -157,7 +161,10 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      vertical-align: middle;
+      vertical-align: top;
+      border: none;
+      outline: none;
+      transform: translateZ(0);
     }
     /* Text block: fixed size, no shrink – image area takes the rest */
     .card-text-block {
