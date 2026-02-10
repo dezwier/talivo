@@ -439,18 +439,41 @@ class ApiClient {
     Map<String, String>? additionalHeaders,
     bool skipAuth = false,
   }) async {
+    final result = await postBytesWithHeaders(
+      path,
+      body: body,
+      additionalHeaders: additionalHeaders,
+      skipAuth: skipAuth,
+    );
+    return result.bytes;
+  }
+
+  /// POST and return bytes plus response headers (e.g. Content-Disposition for filename).
+  Future<({List<int> bytes, Map<String, String> headers})> postBytesWithHeaders(
+    String path, {
+    dynamic body,
+    Map<String, String>? additionalHeaders,
+    bool skipAuth = false,
+  }) async {
     try {
       final uri = Uri.parse('$baseUrl$path');
-      final headers = await _getHeaders(additionalHeaders: additionalHeaders, skipAuth: skipAuth);
+      final requestHeaders = await _getHeaders(
+        additionalHeaders: additionalHeaders,
+        skipAuth: skipAuth,
+      );
 
       final response = await http.post(
         uri,
-        headers: headers,
+        headers: requestHeaders,
         body: body != null ? jsonEncode(body) : null,
       );
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
-        return response.bodyBytes;
+        final headers = <String, String>{};
+        response.headers.forEach((k, v) {
+          headers[k.toLowerCase()] = v;
+        });
+        return (bytes: response.bodyBytes, headers: headers);
       } else {
         _handleError(response);
       }

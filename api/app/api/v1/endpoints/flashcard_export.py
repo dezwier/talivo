@@ -1,21 +1,17 @@
 """
-Flashcard PDF export endpoint.
+Flashcard export endpoint.
+Exports using HTML/CSS (Jinja2 template). Tries PDF via WeasyPrint when available; otherwise returns HTML.
 """
-# pyright: reportAttributeAccessIssue=false
-# pyright: reportCallIssue=false
-# pyright: reportArgumentType=false
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import Response
 from sqlmodel import Session, select
-from io import BytesIO
-from reportlab.pdfgen import canvas
 
 from app.core.database import get_session
-from app.models.models import Concept, Lemma, Topic
+from app.models.models import Concept, Lemma
 from app.schemas.flashcard import FlashcardExportRequest
-import logging
-
-from app.services.flashcard_pdf_layout_service import generate_pdf, get_page_format
+from app.services.flashcard_html_export_service import build_sides, export_flashcards
 
 logger = logging.getLogger(__name__)
 
@@ -25,100 +21,72 @@ router = APIRouter(prefix="/flashcard-export", tags=["flashcard-export"])
 @router.post("/pdf")
 async def export_flashcards_pdf(
     request: FlashcardExportRequest,
-    session: Session = Depends(get_session)
+    session: Session = Depends(get_session),
 ):
     """
-    Export flashcards as PDF.
-    Each concept gets front and back sides on separate pages.
-    Page format is determined by the 'layout' parameter ('a4', 'a5', 'a6', or 'a7').
+    Export flashcards. Uses HTML/CSS for styling.
+    Returns PDF if WeasyPrint is available, otherwise returns HTML (same content, styled).
     """
     if not request.concept_ids:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="concept_ids cannot be empty"
+            detail="concept_ids cannot be empty",
         )
-    
-    # Validate languages are provided if any text-related fields are enabled
-    if (request.include_text_front or request.include_ipa_front or request.include_description_front) and not request.languages_front:
+    if not request.languages_front:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="languages_front cannot be empty when text, IPA, or description is enabled on front side"
+            detail="languages_front cannot be empty",
         )
-    
-    if (request.include_text_back or request.include_ipa_back or request.include_description_back) and not request.languages_back:
+    if not request.languages_back:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="languages_back cannot be empty when text, IPA, or description is enabled on back side"
+            detail="languages_back cannot be empty",
         )
-    
-    
-    # Fetch all concepts with their lemmas and topics
-    concepts = []
+
+    language_front = request.languages_front[0]
+    language_back = request.languages_back[0]
+
+    concepts: list[tuple[Concept, list[Lemma]]] = []
     for concept_id in request.concept_ids:
         concept = session.get(Concept, concept_id)
         if not concept:
             logger.warning("Concept %d not found, skipping", concept_id)
             continue
-        
-        # Get ALL lemmas for this concept (no limit, no pagination - we need every single one)
-        # Explicitly avoid any limits by using .all() which returns all results
         statement = select(Lemma).where(Lemma.concept_id == concept_id)
-        # Execute without any offset/limit to ensure we get all results
         lemmas = list(session.exec(statement).all())
-        logger.info("Loaded %d lemmas for concept %d (IDs: %s)", 
-                   len(lemmas), concept_id, 
-                   [l.id for l in lemmas[:10]] + (["..."] if len(lemmas) > 10 else []))
-        
-        # Get topic if available (use first topic from ConceptTopic)
-        topic = None
-        from app.models.concept_topic import ConceptTopic
-        concept_topic = session.exec(
-            select(ConceptTopic).where(ConceptTopic.concept_id == concept.id).limit(1)
-        ).first()
-        if concept_topic:
-            topic = session.get(Topic, concept_topic.topic_id)
-        
-        concepts.append((concept, lemmas, topic))
-    
+        concepts.append((concept, lemmas))
+
     if not concepts:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="No valid concepts found"
+            detail="No valid concepts found",
         )
-    
-    logger.info("Exporting %d concepts to PDF with format: %s", len(concepts), request.layout)
-    
-    # Get page format from layout string
-    pagesize = get_page_format(request.layout)
-    
-    buffer = BytesIO()
-    c = canvas.Canvas(buffer, pagesize=pagesize)
-    total_cards_drawn = generate_pdf(
-        c=c,
-        concepts=concepts,
-        languages_front=request.languages_front,
-        languages_back=request.languages_back,
-        include_image_front=request.include_image_front,
-        include_text_front=request.include_text_front,
-        include_ipa_front=request.include_ipa_front,
-        include_description_front=request.include_description_front,
-        include_image_back=request.include_image_back,
-        include_text_back=request.include_text_back,
-        include_ipa_back=request.include_ipa_back,
-        include_description_back=request.include_description_back,
-        page_format=pagesize,
+
+    logger.info(
+        "Exporting %d concepts (front=%s, back=%s)",
+        len(concepts),
+        language_front,
+        language_back,
     )
-    logger.info("Total cards drawn: %d", total_cards_drawn)
-    
-    # Save PDF
-    c.save()
-    buffer.seek(0)
-    
-    # Return PDF as response
+
+    sides = build_sides(concepts, language_front, language_back)
+    if not sides:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No card sides could be built (missing lemmas for front/back languages)",
+        )
+
+    try:
+        body_bytes, media_type, filename = export_flashcards(sides)
+    except Exception as e:
+        logger.exception("Export failed: %s", e)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Export failed",
+        ) from e
+
     return Response(
-        content=buffer.getvalue(),
-        media_type="application/pdf",
-        headers={
-            "Content-Disposition": "attachment; filename=flashcards.pdf"
-        }
+        content=body_bytes,
+        media_type=media_type,
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
     )

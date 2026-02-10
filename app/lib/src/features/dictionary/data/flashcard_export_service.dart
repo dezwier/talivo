@@ -12,9 +12,21 @@ import 'package:share_plus/share_plus.dart';
 import 'web_export_stub.dart'
     if (dart.library.html) 'web_export_web.dart' as web_export;
 
+/// Parse filename from Content-Disposition header (e.g. "attachment; filename=flashcards.html").
+String _filenameFromDisposition(Map<String, String> headers) {
+  final disposition = headers['content-disposition'];
+  if (disposition == null) return 'flashcards.pdf';
+  final match = RegExp(r'filename=(?:"([^"]+)"|([^\s;]+))').firstMatch(disposition);
+  if (match != null) {
+    final name = match.group(1) ?? match.group(2);
+    if (name != null && name.isNotEmpty) return name;
+  }
+  return 'flashcards.pdf';
+}
+
 class FlashcardExportService {
-  /// Export flashcards as PDF
-  /// 
+  /// Export flashcards. Returns PDF if server can generate it, otherwise HTML (same content).
+  ///
   /// Returns a map with:
   /// - 'success': bool
   /// - 'message': String (if error)
@@ -22,82 +34,63 @@ class FlashcardExportService {
     required List<int> conceptIds,
     required List<String> languagesFront,
     required List<String> languagesBack,
-    String layout = 'a6',
-    bool includeImageFront = true,
-    bool includePhraseFront = true,
-    bool includeIpaFront = true,
-    bool includeDescriptionFront = true,
-    bool includeImageBack = true,
-    bool includePhraseBack = true,
-    bool includeIpaBack = true,
-    bool includeDescriptionBack = true,
   }) async {
     try {
       final requestBody = {
         'concept_ids': conceptIds,
         'languages_front': languagesFront,
         'languages_back': languagesBack,
-        'layout': layout,
-        'include_image_front': includeImageFront,
-        'include_text_front': includePhraseFront, // Phrase is the term/title
-        'include_ipa_front': includeIpaFront,
-        'include_description_front': includeDescriptionFront,
-        'include_image_back': includeImageBack,
-        'include_text_back': includePhraseBack, // Phrase is the term/title
-        'include_ipa_back': includeIpaBack,
-        'include_description_back': includeDescriptionBack,
       };
-      
-      final bytes = await ApiClient().postBytes('/flashcard-export/pdf', body: requestBody);
-        
-        if (kIsWeb) {
-          // Web platform: download file directly
-          return web_export.downloadFileOnWeb(bytes);
-        } else {
-          // Mobile platforms: save to temp file and share
+
+      final result = await ApiClient().postBytesWithHeaders(
+        '/flashcard-export/pdf',
+        body: requestBody,
+      );
+      final bytes = result.bytes;
+      final filename = _filenameFromDisposition(result.headers);
+
+      if (kIsWeb) {
+        final contentType = result.headers['content-type'] ?? 'application/pdf';
+        return web_export.downloadFileOnWeb(bytes, filename: filename, contentType: contentType);
+      } else {
+        try {
+          final tempDir = await getTemporaryDirectory();
+          final file = File('${tempDir.path}/$filename');
+          await file.writeAsBytes(bytes);
+
           try {
-            final tempDir = await getTemporaryDirectory();
-            final file = File('${tempDir.path}/flashcards.pdf');
-            await file.writeAsBytes(bytes);
-            
-            // Share the file (don't await - let it open in background)
-            // This allows the UI to stop loading immediately
-            try {
-              await Share.shareXFiles(
-                [XFile(file.path)],
-                subject: 'Flashcards PDF',
-              );
-            } on MissingPluginException {
-              // Handle missing plugin exception specifically
-              return {
-                'success': false,
-                'message': 'Share plugin not available. Please ensure the app is properly installed and try again.',
-              };
-            } catch (e) {
-              // Other share errors
-              return {
-                'success': false,
-                'message': 'Error sharing file: ${e.toString()}',
-              };
-            }
-            
-            return {
-              'success': true,
-            };
-          } catch (e) {
-            // Handle file system errors
-            if (e is MissingPluginException) {
-              return {
-                'success': false,
-                'message': 'File system plugin not available. Please ensure the app is properly installed and try again.',
-              };
-            }
+            await Share.shareXFiles(
+              [XFile(file.path)],
+              subject: filename.endsWith('.html') ? 'Flashcards HTML' : 'Flashcards PDF',
+            );
+          } on MissingPluginException {
             return {
               'success': false,
-              'message': 'Error saving file: ${e.toString()}',
+              'message':
+                  'Share plugin not available. Please ensure the app is properly installed and try again.',
+            };
+          } catch (e) {
+            return {
+              'success': false,
+              'message': 'Error sharing file: ${e.toString()}',
             };
           }
+
+          return {'success': true};
+        } catch (e) {
+          if (e is MissingPluginException) {
+            return {
+              'success': false,
+              'message':
+                  'File system plugin not available. Please ensure the app is properly installed and try again.',
+            };
+          }
+          return {
+            'success': false,
+            'message': 'Error saving file: ${e.toString()}',
+          };
         }
+      }
     } on ApiException catch (e) {
       return {
         'success': false,
@@ -106,7 +99,8 @@ class FlashcardExportService {
     } on MissingPluginException {
       return {
         'success': false,
-        'message': 'Plugin not available. Please ensure the app is properly installed and try again.',
+        'message':
+            'Plugin not available. Please ensure the app is properly installed and try again.',
       };
     } catch (e) {
       return {
