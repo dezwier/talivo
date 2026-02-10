@@ -3,11 +3,10 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 
 /// Widget for playing lemma audio recordings.
-/// 
+///
 /// Handles the flow:
-/// - Checks if lemma already has audio recording stored (audio_url and file)
-/// - If yes: plays this recording
-/// - If no: calls the TTS endpoint, then plays and stores the recording
+/// - **Tap**: If audio exists in storage → play it; if first time (no audio) → generate via API, then play.
+/// - **Long press**: Always retrieve from API (regenerate), then play.
 class LemmaAudioPlayer extends StatefulWidget {
   /// The lemma ID
   final int lemmaId;
@@ -275,31 +274,40 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
                      (_generatedAudioPath != null && _generatedAudioPath!.isNotEmpty);
     final showVolumeIcon = hasAudio || widget.alwaysShowVolumeIcon;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: isDisabled ? null : _playAudio,
-        borderRadius: BorderRadius.circular(4),
-        child: Padding(
-          padding: const EdgeInsets.all(4),
-          child: isGenerating
-              ? SizedBox(
-                  width: widget.iconSize,
-                  height: widget.iconSize,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+    // Long press: only disabled while already generating
+    final isLongPressDisabled = _isGeneratingAudio;
+
+    return Tooltip(
+      message: hasAudio
+          ? 'Play audio. Long press to regenerate from server.'
+          : 'Generate and play audio',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: isDisabled ? null : _playAudio,
+          onLongPress: isLongPressDisabled ? null : _generateAndPlayAudio,
+          borderRadius: BorderRadius.circular(4),
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: isGenerating
+                ? SizedBox(
+                    width: widget.iconSize,
+                    height: widget.iconSize,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                      ),
                     ),
+                  )
+                : Icon(
+                    showVolumeIcon ? Icons.volume_up : Icons.auto_awesome,
+                    size: widget.iconSize,
+                    color: isDisabled
+                        ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4)
+                        : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                   ),
-                )
-              : Icon(
-                  showVolumeIcon ? Icons.volume_up : Icons.auto_awesome,
-                  size: widget.iconSize,
-                  color: isDisabled
-                      ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4)
-                      : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                ),
+          ),
         ),
       ),
     );

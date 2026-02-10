@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from app.core.database import get_session
 from app.models.models import Lemma
 from app.schemas.lemma import GenerateAudioRequest
+from app.utils.text_utils import strip_emojis
 from app.services.audio_service import (
     generate_audio_with_google_tts,
     get_audio_file_path,
@@ -67,14 +68,14 @@ async def generate_lemma_audio(
             detail="Language code is required (either in request or lemma)"
         )
     
-    # Build text for TTS (use term, optionally include description for context)
-    # For TTS, we typically only use the term itself, not the description
-    text_to_speak = term.strip()
-    
-    # Optionally, if description is provided and might help with pronunciation context,
-    # we could include it, but typically we just speak the term
-    # For now, we'll just use the term
-    
+    # Build text for TTS: use term only; strip emojis so TTS/audio API receives speakable text
+    text_to_speak = strip_emojis(term.strip())
+    if not text_to_speak:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Term has no speakable text after removing emojis"
+        )
+
     logger.info(f"Generating audio for lemma {request.lemma_id} with term: '{text_to_speak}' in language {language_code}")
     
     # Generate the audio using Google Cloud TTS
