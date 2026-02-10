@@ -10,7 +10,7 @@ email-validator
 python-dotenv
 nltk
 pillow
-reportlab
+jinja2
 arabic-reshaper
 python-bidi
 google-cloud-texttospeech

@@ -6,17 +6,7 @@ from typing import List
 
 
 class FlashcardExportRequest(BaseModel):
-    """Request schema for flashcard PDF export."""
+    """Request schema for flashcard PDF export. A7 cards, fixed content: flag, image, phrase, IPA, description."""
     concept_ids: List[int] = Field(..., description="List of concept IDs to export")
-    languages_front: List[str] = Field(..., description="Language codes for front side")
-    languages_back: List[str] = Field(..., description="Language codes for back side")
-    layout: str = Field('a6', description="Page format: 'a4', 'a5', 'a6', or 'a7' (default: 'a6')")
-    include_image_front: bool = Field(True, description="Whether to include image on front side")
-    include_text_front: bool = Field(True, description="Whether to include text (title/term) on front side")
-    include_ipa_front: bool = Field(True, description="Whether to include IPA on front side")
-    include_description_front: bool = Field(True, description="Whether to include description on front side")
-    include_image_back: bool = Field(True, description="Whether to include image on back side")
-    include_text_back: bool = Field(True, description="Whether to include text (title/term) on back side")
-    include_ipa_back: bool = Field(True, description="Whether to include IPA on back side")
-    include_description_back: bool = Field(True, description="Whether to include description on back side")
-
+    languages_front: List[str] = Field(..., description="Language code(s) for front side (native); first is used")
+    languages_back: List[str] = Field(..., description="Language code(s) for back side (learning); first is used")

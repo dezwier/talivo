@@ -1,15 +1,21 @@
 import 'dart:html' as html show AnchorElement, Blob, Url;
 
-/// Web-specific implementation for downloading files
-Map<String, dynamic> downloadFileOnWeb(List<int> bytes) {
+/// Web-specific implementation for downloading files (PDF or HTML).
+Map<String, dynamic> downloadFileOnWeb(
+  List<int> bytes, {
+  String? filename,
+  String? contentType,
+}) {
   try {
-    final blob = html.Blob([bytes], 'application/pdf');
+    final name = filename ?? 'flashcards.pdf';
+    final type = contentType ?? 'application/pdf';
+    final blob = html.Blob([bytes], type);
     final url = html.Url.createObjectUrlFromBlob(blob);
     html.AnchorElement(href: url)
-      ..setAttribute('download', 'flashcards.pdf')
+      ..setAttribute('download', name)
       ..click();
     html.Url.revokeObjectUrl(url);
-    
+
     return {
       'success': true,
     };
