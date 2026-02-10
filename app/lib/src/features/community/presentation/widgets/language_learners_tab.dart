@@ -56,7 +56,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
   bool _isLoadingLanguageLearners = true;
   int _languageLearnersTotal = 0;
 
-  /// Which of the 4 rankings is shown: 0=Created, 1=Learning, 2=Words, 3=Graduated
+  /// Which of the 4 rankings is shown: 0=Created, 1=Learning, 2=Graduated, 3=Words
   int _selectedRankingIndex = 0;
 
   @override
@@ -476,9 +476,9 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
           const SizedBox(width: 2),
           _buildRankingButton(1, Icons.fitness_center, 'Learning'),
           const SizedBox(width: 2),
-          _buildRankingButton(2, Icons.abc, 'Words'),
+          _buildRankingButton(2, Icons.school, 'Graduated'),
           const SizedBox(width: 2),
-          _buildRankingButton(3, Icons.school, 'Graduated'),
+          _buildRankingButton(3, Icons.abc, 'Words'),
         ],
       ),
     );
@@ -660,8 +660,8 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
           // Show only the selected ranking
           if (_selectedRankingIndex == 0) _buildCardsMadeSection(),
           if (_selectedRankingIndex == 1) _buildCardsLearnedSection(),
-          if (_selectedRankingIndex == 2) _buildWordsLearnedSection(),
-          if (_selectedRankingIndex == 3) _buildGraduatedSection(),
+          if (_selectedRankingIndex == 2) _buildGraduatedSection(),
+          if (_selectedRankingIndex == 3) _buildWordsLearnedSection(),
           _buildLanguageLearnersSection(),
         ],
       ),
