@@ -111,15 +111,11 @@ async def get_public_user_summary_stats(
     language_codes_from_results = [row.language_code for row in results]
     
     lesson_counts_map: Dict[str, int] = {}
-    total_time_map: Dict[str, int] = {}
     if language_codes_from_results:
         lesson_query = (
             select(
                 lesson_alias.learning_language,
                 func.count(func.distinct(lesson_alias.id)).label('lesson_count'),
-                func.sum(
-                    func.extract('epoch', lesson_alias.end_time - lesson_alias.start_time)
-                ).label('total_time_seconds')
             )
             .select_from(lesson_alias)
             .where(
@@ -134,10 +130,6 @@ async def get_public_user_summary_stats(
         lesson_results = session.exec(lesson_query).all()
         lesson_counts_map = {
             row.learning_language: int(row.lesson_count or 0) for row in lesson_results
-        }
-        total_time_map = {
-            row.learning_language: int(row.total_time_seconds or 0)
-            for row in lesson_results
         }
     
     # Query: Get unique words count per language (only from graduated phrases: bin >= 10)
@@ -236,7 +228,6 @@ async def get_public_user_summary_stats(
             lemma_count=int(row.lemma_count or 0),
             exercise_count=int(row.exercise_count or 0),
             lesson_count=lesson_counts_map.get(row.language_code, 0),
-            total_time_seconds=total_time_map.get(row.language_code, 0),
             unique_words_count=unique_words_map.get(row.language_code, 0),
             cards_made=cards_made_total_val,
             graduated_count=graduated_map.get(row.language_code, 0)
@@ -400,15 +391,11 @@ async def get_language_summary_stats(
     language_codes_from_results = [row.language_code for row in results]
     
     lesson_counts_map: Dict[str, int] = {}
-    total_time_map: Dict[str, int] = {}
     if language_codes_from_results:
         lesson_query = (
             select(
                 lesson_alias.learning_language,
                 func.count(func.distinct(lesson_alias.id)).label('lesson_count'),
-                func.sum(
-                    func.extract('epoch', lesson_alias.end_time - lesson_alias.start_time)
-                ).label('total_time_seconds')
             )
             .select_from(lesson_alias)
             .where(
@@ -423,10 +410,6 @@ async def get_language_summary_stats(
         lesson_results = session.exec(lesson_query).all()
         lesson_counts_map = {
             row.learning_language: int(row.lesson_count or 0) for row in lesson_results
-        }
-        total_time_map = {
-            row.learning_language: int(row.total_time_seconds or 0)
-            for row in lesson_results
         }
     
     # Query: Get unique words count per language (only from graduated phrases: bin >= 10)
@@ -532,7 +515,6 @@ async def get_language_summary_stats(
             lemma_count=int(row.lemma_count or 0),
             exercise_count=int(row.exercise_count or 0),
             lesson_count=lesson_counts_map.get(row.language_code, 0),
-            total_time_seconds=total_time_map.get(row.language_code, 0),
             unique_words_count=unique_words_map.get(row.language_code, 0),
             cards_made=cards_made_total_auth,
             graduated_count=graduated_map_auth.get(row.language_code, 0)

@@ -22,7 +22,6 @@ from app.services.user_service import (
     get_cards_learned_leaderboard_data,
     get_words_learned_leaderboard_data,
     process_words_learned_data,
-    get_time_spent_leaderboard_data,
     get_graduated_leaderboard_data,
     get_time_frame_start,
 )
@@ -379,27 +378,6 @@ async def get_cards_learned_leaderboard(
         if lang_list:
             language_filter = lang_list
     results = get_cards_learned_leaderboard_data(session, time_frame_start, language_filter)
-    return _build_leaderboard_response(session, results, page, page_size)
-
-
-@router.get("/leaderboard/time-spent", response_model=LeaderboardResponse)
-async def get_time_spent_leaderboard(
-    time_frame: TimeFrame = Query(TimeFrame.ALL_TIME, description="Time frame filter"),
-    language_codes: Optional[str] = Query(None, description="Comma-separated language codes to filter by"),
-    page: int = Query(1, ge=1, description="Page number (1-based)"),
-    page_size: int = Query(5, ge=1, le=100, description="Items per page"),
-    session: Session = Depends(get_session),
-):
-    """
-    Get leaderboard of users sorted by total time spent (lesson duration in seconds), all languages summed.
-    """
-    time_frame_start = get_time_frame_start(time_frame)
-    language_filter = None
-    if language_codes:
-        lang_list = [lang.strip() for lang in language_codes.split(",") if lang.strip()]
-        if lang_list:
-            language_filter = lang_list
-    results = get_time_spent_leaderboard_data(session, time_frame_start, language_filter)
     return _build_leaderboard_response(session, results, page, page_size)
 
 

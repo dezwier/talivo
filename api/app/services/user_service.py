@@ -516,53 +516,6 @@ def get_cards_learned_leaderboard_data(
     return [(row.user_id, row.count) for row in results]
 
 
-def get_time_spent_leaderboard_data(
-    session: Session,
-    time_frame_start: Optional[datetime],
-    language_filter: Optional[List[str]],
-) -> List[Tuple[int, int]]:
-    """
-    Get leaderboard data for time spent (sum of lesson duration per user, all languages summed).
-
-    Args:
-        session: Database session
-        time_frame_start: Optional start datetime for time frame filter
-        language_filter: Optional list of language codes to filter by
-
-    Returns:
-        List of (user_id, total_seconds) tuples
-    """
-    query = (
-        select(
-            Lesson.user_id,
-            func.sum(
-                func.extract("epoch", Lesson.end_time - Lesson.start_time)
-            ).label("total_seconds"),
-        )
-        .select_from(Lesson)
-        .where(
-            Lesson.start_time.isnot(None),
-            Lesson.end_time.isnot(None),
-        )
-    )
-
-    if time_frame_start is not None:
-        query = query.where(Lesson.start_time >= time_frame_start)  # type: ignore[attr-defined]
-
-    if language_filter:
-        query = query.where(Lesson.learning_language.in_(language_filter))  # type: ignore[attr-defined]
-
-    query = query.group_by(Lesson.user_id)  # type: ignore[attr-defined]
-
-    results = session.exec(query).all()
-
-    return [
-        (row.user_id, int(row.total_seconds or 0))
-        for row in results
-        if (row.total_seconds or 0) > 0
-    ]
-
-
 def get_graduated_leaderboard_data(
     session: Session,
     time_frame_start: Optional[datetime],

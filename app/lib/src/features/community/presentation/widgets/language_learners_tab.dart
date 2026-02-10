@@ -43,13 +43,6 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
   String? _cardsLearnedError;
   int _cardsLearnedTotal = 0;
 
-  // Time Spent section state
-  List<LeaderboardEntry> _timeSpentEntries = [];
-  int _timeSpentPage = 1;
-  bool _isLoadingTimeSpent = true;
-  String? _timeSpentError;
-  int _timeSpentTotal = 0;
-
   // Graduated section state
   List<LeaderboardEntry> _graduatedEntries = [];
   int _graduatedPage = 1;
@@ -63,7 +56,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
   bool _isLoadingLanguageLearners = true;
   int _languageLearnersTotal = 0;
 
-  /// Which of the 5 rankings is shown: 0=Created, 1=Learning, 2=Words, 3=Time, 4=Graduated
+  /// Which of the 4 rankings is shown: 0=Created, 1=Learning, 2=Words, 3=Graduated
   int _selectedRankingIndex = 0;
 
   @override
@@ -72,7 +65,6 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
     _loadCardsMade(showLoading: true);
     _loadWordsLearned(showLoading: true);
     _loadCardsLearned(showLoading: true);
-    _loadTimeSpent(showLoading: true);
     _loadGraduated(showLoading: true);
     _loadLanguageLearners(showLoading: true);
   }
@@ -171,12 +163,12 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
       _cardsMadePage = 1;
       _wordsLearnedPage = 1;
       _cardsLearnedPage = 1;
-      _timeSpentPage = 1;
+      _graduatedPage = 1;
     });
     _loadCardsMade();
     _loadWordsLearned();
     _loadCardsLearned();
-    _loadTimeSpent();
+    _loadGraduated();
   }
 
   void _onLanguageSelectionChanged(List<String> selectedLanguages) {
@@ -185,12 +177,12 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
       _cardsMadePage = 1;
       _wordsLearnedPage = 1;
       _cardsLearnedPage = 1;
-      _timeSpentPage = 1;
+      _graduatedPage = 1;
     });
     _loadCardsMade();
     _loadWordsLearned();
     _loadCardsLearned();
-    _loadTimeSpent();
+    _loadGraduated();
   }
 
   void _onCardsMadePageChanged(int newPage) {
@@ -255,56 +247,6 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
       _cardsLearnedPage = newPage;
     });
     _loadCardsLearned();
-  }
-
-  Future<void> _loadTimeSpent({bool showLoading = false}) async {
-    if (showLoading) {
-      setState(() {
-        _isLoadingTimeSpent = true;
-        _timeSpentError = null;
-      });
-    } else {
-      setState(() {
-        _timeSpentError = null;
-      });
-    }
-
-    try {
-      final result = await UserService.getTimeSpentLeaderboard(
-        _timeFrame,
-        _timeSpentPage,
-        languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
-      );
-
-      if (mounted) {
-        if (result['success'] == true) {
-          setState(() {
-            _timeSpentEntries = result['entries'] as List<LeaderboardEntry>;
-            _timeSpentTotal = result['total'] as int? ?? 0;
-            _isLoadingTimeSpent = false;
-          });
-        } else {
-          setState(() {
-            _timeSpentError = result['message'] as String? ?? 'Failed to load time spent leaderboard';
-            _isLoadingTimeSpent = false;
-          });
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _timeSpentError = 'Error loading time spent: ${e.toString()}';
-          _isLoadingTimeSpent = false;
-        });
-      }
-    }
-  }
-
-  void _onTimeSpentPageChanged(int newPage) {
-    setState(() {
-      _timeSpentPage = newPage;
-    });
-    _loadTimeSpent();
   }
 
   Future<void> _loadGraduated({bool showLoading = false}) async {
@@ -532,13 +474,11 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
           const SizedBox(width: 30),
           _buildRankingButton(0, Icons.edit_outlined, 'Created'),
           const SizedBox(width: 2),
-          _buildRankingButton(3, Icons.access_time, 'Time'),
-          const SizedBox(width: 2),
           _buildRankingButton(1, Icons.fitness_center, 'Learning'),
           const SizedBox(width: 2),
-          _buildRankingButton(4, Icons.school, 'Graduated'),
-          const SizedBox(width: 2),
           _buildRankingButton(2, Icons.abc, 'Words'),
+          const SizedBox(width: 2),
+          _buildRankingButton(3, Icons.school, 'Graduated'),
         ],
       ),
     );
@@ -604,29 +544,6 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
     );
   }
 
-  Widget _buildTimeSpentSection() {
-    return SectionCard<LeaderboardEntry>(
-      title: 'Time',
-      titleIcon: Icons.access_time,
-      items: _timeSpentEntries,
-      isLoading: _isLoadingTimeSpent,
-      currentPage: _timeSpentPage,
-      totalItems: _timeSpentTotal,
-      onPageChanged: _onTimeSpentPageChanged,
-      itemsPerPage: 3,
-      itemBuilder: (context, entry, index) {
-        return UserLeaderboardItem(
-          entry: entry,
-          countLabel: '',
-          onTap: () => _openUserProfile(entry),
-          formatCount: (c) => c >= 3600
-              ? '${(c / 3600).round()} h'
-              : '${(c / 60).round()} min',
-        );
-      },
-        );
-  }
-
   Widget _buildGraduatedSection() {
     return SectionCard<LeaderboardEntry>(
       title: 'Graduated',
@@ -679,11 +596,10 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
   Widget build(BuildContext context) {
     super.build(context); // Required for AutomaticKeepAliveClientMixin
 
-    // Handle errors (show retry if all five leaderboards failed)
+    // Handle errors (show retry if all four leaderboards failed)
     final hasError = _cardsMadeError != null &&
         _wordsLearnedError != null &&
         _cardsLearnedError != null &&
-        _timeSpentError != null &&
         _graduatedError != null;
     if (hasError) {
       return Center(
@@ -703,7 +619,6 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
                 _cardsMadeError ??
                     _wordsLearnedError ??
                     _cardsLearnedError ??
-                    _timeSpentError ??
                     _graduatedError ??
                     'Unknown error',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -717,7 +632,6 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
                   _loadCardsMade(showLoading: true);
                   _loadWordsLearned(showLoading: true);
                   _loadCardsLearned(showLoading: true);
-                  _loadTimeSpent(showLoading: true);
                   _loadGraduated(showLoading: true);
                 },
                 child: const Text('Retry'),
@@ -734,7 +648,6 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
           _loadCardsMade(),
           _loadWordsLearned(),
           _loadCardsLearned(),
-          _loadTimeSpent(),
           _loadGraduated(),
           _loadLanguageLearners(),
         ]);
@@ -748,8 +661,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
           if (_selectedRankingIndex == 0) _buildCardsMadeSection(),
           if (_selectedRankingIndex == 1) _buildCardsLearnedSection(),
           if (_selectedRankingIndex == 2) _buildWordsLearnedSection(),
-          if (_selectedRankingIndex == 3) _buildTimeSpentSection(),
-          if (_selectedRankingIndex == 4) _buildGraduatedSection(),
+          if (_selectedRankingIndex == 3) _buildGraduatedSection(),
           _buildLanguageLearnersSection(),
         ],
       ),

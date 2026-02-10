@@ -41,8 +41,8 @@ class SummaryStatisticsWidget extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 0, bottom: 12),
+                        child: Padding(
+                        padding: const EdgeInsets.only(top: 0, bottom: 4),
                         child: Text(
                           emoji,
                           style: Theme.of(context).textTheme.displaySmall,
@@ -54,7 +54,7 @@ class SummaryStatisticsWidget extends StatelessWidget {
                     child: _buildInlineStatItem(
                       context: context,
                       value: '0',
-                      label: 'Minutes',
+                      label: 'Created',
                     ),
                   ),
                   Expanded(
@@ -87,9 +87,75 @@ class SummaryStatisticsWidget extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    // Order descending by most time spent
-    final sortedStats = List<LanguageStat>.from(summaryStats!.languageStats)
-      ..sort((a, b) => b.totalTimeSeconds.compareTo(a.totalTimeSeconds));
+    // Only show current learning language in the summary chart
+    final statsForLearningLang = learningLanguage != null && learningLanguage!.isNotEmpty
+        ? summaryStats!.languageStats
+            .where((s) => s.languageCode == learningLanguage)
+            .toList()
+        : <LanguageStat>[];
+
+    if (statsForLearningLang.isEmpty) {
+      if (learningLanguage != null && learningLanguage!.isNotEmpty) {
+        final emoji = LanguageEmoji.getEmoji(learningLanguage!);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 0.0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 0, bottom: 4),
+                        child: Text(
+                          emoji,
+                          style: Theme.of(context).textTheme.displaySmall,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: _buildInlineStatItem(
+                      context: context,
+                      value: '0',
+                      label: 'Created',
+                    ),
+                  ),
+                  Expanded(
+                    child: _buildInlineStatItem(
+                      context: context,
+                      value: '0',
+                      label: 'Learning',
+                    ),
+                  ),
+                  Expanded(
+                    child: _buildInlineStatItem(
+                      context: context,
+                      value: '0',
+                      label: 'Graduated',
+                    ),
+                  ),
+                  Expanded(
+                    child: _buildInlineStatItem(
+                      context: context,
+                      value: '0',
+                      label: 'Words',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      }
+      return const SizedBox.shrink();
+    }
+
+    // Single language (learning language only)
+    final sortedStats = List<LanguageStat>.from(statsForLearningLang)
+      ..sort((a, b) => b.lemmaCount.compareTo(a.lemmaCount));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -99,11 +165,6 @@ class SummaryStatisticsWidget extends StatelessWidget {
           final stat = entry.value;
           final isLast = index == sortedStats.length - 1;
           final emoji = LanguageEmoji.getEmoji(stat.languageCode);
-          final minutes = (stat.totalTimeSeconds / 60).round();
-          final timeValue = minutes >= 60
-              ? '${(minutes / 60).round()}'
-              : minutes.toString();
-          final timeLabel = minutes >= 60 ? 'Hours' : 'Minutes';
 
           return Column(
             children: [
@@ -115,7 +176,7 @@ class SummaryStatisticsWidget extends StatelessWidget {
                     Expanded(
                       child: Center(
                         child: Padding(
-                          padding: const EdgeInsets.only(top: 0, bottom: 12),
+                          padding: const EdgeInsets.only(top: 0, bottom: 4),
                           child: Text(
                             emoji,
                             style: Theme.of(context).textTheme.displaySmall,
@@ -126,8 +187,8 @@ class SummaryStatisticsWidget extends StatelessWidget {
                     Expanded(
                       child: _buildInlineStatItem(
                         context: context,
-                        value: timeValue,
-                        label: timeLabel,
+                        value: _formatCompactNumber(stat.cardsMade),
+                        label: 'Created',
                       ),
                     ),
                     Expanded(
