@@ -19,4 +19,3 @@ passlib[bcrypt]
 redis
 arq
 playwright
-img2pdf
