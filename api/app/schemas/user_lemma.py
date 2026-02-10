@@ -11,7 +11,6 @@ class LanguageStat(BaseModel):
     lemma_count: int
     exercise_count: int
     lesson_count: int
-    total_time_seconds: int
     unique_words_count: int = 0
     cards_made: int = 0  # Total user_lemmas (cards in deck) for this language
     graduated_count: int = 0  # Count of user_lemmas with leitner_bin >= 10

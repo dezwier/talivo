@@ -270,53 +270,6 @@ class UserService {
     }
   }
 
-  /// Get leaderboard for time spent (count in seconds).
-  /// Returns a map with 'success' boolean and either 'entries' list with pagination info or 'message' error.
-  static Future<Map<String, dynamic>> getTimeSpentLeaderboard(
-    TimeFrame timeFrame,
-    int page, {
-    List<String>? languageCodes,
-  }) async {
-    try {
-      final queryParams = {
-        'time_frame': timeFrame.apiValue,
-        'page': page.toString(),
-        'page_size': '3',
-      };
-      if (languageCodes != null && languageCodes.isNotEmpty) {
-        queryParams['language_codes'] = languageCodes.join(',');
-      }
-
-      final data = await ApiClient().get(
-        '/users/leaderboard/time-spent',
-        queryParameters: queryParams,
-      ) as Map<String, dynamic>;
-      final entriesList = data['entries'] as List<dynamic>;
-      final entries = entriesList
-          .map((entryJson) => LeaderboardEntry.fromJson(entryJson as Map<String, dynamic>))
-          .toList();
-
-      return {
-        'success': true,
-        'entries': entries,
-        'total': data['total'] as int? ?? 0,
-        'page': data['page'] as int? ?? 1,
-        'page_size': data['page_size'] as int? ?? 3,
-        'total_pages': data['total_pages'] as int? ?? 0,
-      };
-    } on ApiException catch (e) {
-      return {
-        'success': false,
-        'message': e.message,
-      };
-    } catch (e) {
-      return {
-        'success': false,
-        'message': 'Network error: ${e.toString()}',
-      };
-    }
-  }
-
   /// Get leaderboard for graduated (cards with leitner_bin >= 10).
   /// Returns a map with 'success' boolean and either 'entries' list with pagination info or 'message' error.
   static Future<Map<String, dynamic>> getGraduatedLeaderboard(

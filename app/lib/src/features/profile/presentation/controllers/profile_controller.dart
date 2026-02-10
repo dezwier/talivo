@@ -205,9 +205,14 @@ class ProfileController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // Load summary stats - always show everything (no filters, use defaults)
+      // Load summary stats for current learning language only (no other languages calculated)
+      final learningLangOnly = currentUser.langLearning != null &&
+          currentUser.langLearning!.isNotEmpty
+          ? [currentUser.langLearning!]
+          : null;
       final summaryResult = await StatisticsService.getLanguageSummaryStats(
         userId: currentUser.id,
+        visibleLanguageCodes: learningLangOnly,
       );
 
       // Load Leitner distribution for learning language - keep filters for bins

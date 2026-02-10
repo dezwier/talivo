@@ -5,7 +5,6 @@ class LanguageStat {
   final int lemmaCount;
   final int exerciseCount;
   final int lessonCount;
-  final int totalTimeSeconds;
   final int uniqueWordsCount;
   final int cardsMade;
   final int graduatedCount;
@@ -15,7 +14,6 @@ class LanguageStat {
     required this.lemmaCount,
     required this.exerciseCount,
     required this.lessonCount,
-    required this.totalTimeSeconds,
     this.uniqueWordsCount = 0,
     this.cardsMade = 0,
     this.graduatedCount = 0,
@@ -27,7 +25,6 @@ class LanguageStat {
       lemmaCount: json['lemma_count'] as int,
       exerciseCount: json['exercise_count'] as int,
       lessonCount: json['lesson_count'] as int,
-      totalTimeSeconds: json['total_time_seconds'] as int,
       uniqueWordsCount: json['unique_words_count'] as int? ?? 0,
       cardsMade: json['cards_made'] as int? ?? 0,
       graduatedCount: json['graduated_count'] as int? ?? 0,
@@ -40,7 +37,6 @@ class LanguageStat {
       'lemma_count': lemmaCount,
       'exercise_count': exerciseCount,
       'lesson_count': lessonCount,
-      'total_time_seconds': totalTimeSeconds,
       'unique_words_count': uniqueWordsCount,
       'cards_made': cardsMade,
       'graduated_count': graduatedCount,

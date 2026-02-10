@@ -68,7 +68,7 @@ class ProfileHeaderCard extends StatelessWidget {
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 12.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -184,23 +184,9 @@ class ProfileHeaderCard extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Text(
-                            '@${currentUser.username}',
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                          if (summaryStats != null &&
-                              summaryStats!.languageStats.isNotEmpty) ...[
-                            const SizedBox(width: 8),
-                            Text(
-                              '· ${summaryStats!.languageStats.first.cardsMade} cards created',
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                                  ),
-                            ),
-                          ],
-                        ],
+                      Text(
+                        '@${currentUser.username}',
+                        style: Theme.of(context).textTheme.bodyMedium,
                       ),
                     ],
                   ),
