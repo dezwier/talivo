@@ -12,11 +12,15 @@ class AccountSettingsSheet extends StatefulWidget {
   final bool isDarkMode;
   final Function(bool) onDarkModeChanged;
 
+  /// When provided (e.g. by [DraggableSheetWrapper]), dragging down when at top shrinks the sheet.
+  final ScrollController? scrollController;
+
   const AccountSettingsSheet({
     super.key,
     required this.currentUser,
     required this.isDarkMode,
     required this.onDarkModeChanged,
+    this.scrollController,
   });
 
   @override
@@ -449,54 +453,58 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.9,
-      ),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Handle bar
-          Container(
-            margin: const EdgeInsets.only(top: 12),
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-              borderRadius: BorderRadius.circular(2),
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final height = widget.scrollController != null
+            ? constraints.maxHeight
+            : MediaQuery.of(context).size.height * 0.9;
+        return Container(
+          height: height,
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
           ),
-          // Title
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16.0, 12.0, 8.0, 0.0),
-            child: Row(
-              children: [
-                Text(
-                  'Account Settings',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Handle bar
+              Container(
+                margin: const EdgeInsets.only(top: 12),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(2),
                 ),
-                const Spacer(),
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  onPressed: () => Navigator.of(context).pop(),
+              ),
+              // Title
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16.0, 12.0, 8.0, 0.0),
+                child: Row(
+                  children: [
+                    Text(
+                      'Account Settings',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-          // Content
-          Flexible(
-            child: Form(
-              key: _formKey,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              ),
+              // Content
+              Flexible(
+                child: Form(
+                  key: _formKey,
+                  child: SingleChildScrollView(
+                    controller: widget.scrollController,
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -815,6 +823,8 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
           ),
         ],
       ),
+        );
+      },
     );
   }
 }

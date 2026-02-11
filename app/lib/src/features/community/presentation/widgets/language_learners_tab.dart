@@ -11,7 +11,10 @@ import 'package:archipelago/src/features/community/presentation/widgets/communit
 import 'package:archipelago/src/utils/language_emoji.dart';
 
 class LanguageLearnersTab extends StatefulWidget {
-  const LanguageLearnersTab({super.key});
+  /// When provided (e.g. by [DraggableSheetWrapper]), dragging down when at top shrinks the sheet.
+  final ScrollController? scrollController;
+
+  const LanguageLearnersTab({super.key, this.scrollController});
 
   @override
   State<LanguageLearnersTab> createState() => _LanguageLearnersTabState();
@@ -653,6 +656,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         ]);
       },
       child: ListView(
+        controller: widget.scrollController,
         padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 16.0),
         children: [
           _buildSectionTitle('Rankings', Icons.leaderboard_outlined),

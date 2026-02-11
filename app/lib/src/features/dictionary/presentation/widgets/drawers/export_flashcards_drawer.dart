@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/features/dictionary/data/flashcard_export_service.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 
@@ -12,12 +13,15 @@ class ExportFlashcardsDrawer extends StatefulWidget {
   /// User's learning language code (back of cards).
   final String? learningLanguageCode;
 
+  final ScrollController? scrollController;
+
   const ExportFlashcardsDrawer({
     super.key,
     required this.conceptIds,
     required this.completedConceptsCount,
     required this.nativeLanguageCode,
     required this.learningLanguageCode,
+    this.scrollController,
   });
 
   @override
@@ -99,17 +103,14 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
         widget.learningLanguageCode != null &&
         widget.learningLanguageCode!.isNotEmpty;
 
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.9,
-      ),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final height = widget.scrollController != null
+            ? constraints.maxHeight
+            : MediaQuery.of(context).size.height * 0.9;
+        final content = Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
           Container(
             margin: const EdgeInsets.only(top: 12),
             width: 40,
@@ -210,7 +211,21 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
             ),
           ),
         ],
-      ),
+        );
+        return Container(
+          height: height,
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: widget.scrollController != null
+              ? SingleChildScrollView(
+                  controller: widget.scrollController,
+                  child: content,
+                )
+              : content,
+        );
+      },
     );
   }
 }
@@ -229,11 +244,14 @@ void showExportFlashcardsDrawer({
     backgroundColor: Colors.transparent,
     isDismissible: true,
     enableDrag: true,
-    builder: (context) => ExportFlashcardsDrawer(
-      conceptIds: conceptIds,
-      completedConceptsCount: completedConceptsCount,
-      nativeLanguageCode: nativeLanguageCode,
-      learningLanguageCode: learningLanguageCode,
+    builder: (context) => DraggableSheetWrapper(
+      childBuilder: (scrollController) => ExportFlashcardsDrawer(
+        conceptIds: conceptIds,
+        completedConceptsCount: completedConceptsCount,
+        nativeLanguageCode: nativeLanguageCode,
+        learningLanguageCode: learningLanguageCode,
+        scrollController: scrollController,
+      ),
     ),
   );
 }

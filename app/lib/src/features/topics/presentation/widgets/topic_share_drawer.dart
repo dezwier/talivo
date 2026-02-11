@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
@@ -393,11 +394,14 @@ class TopicShareDrawer extends StatefulWidget {
   final User currentUser;
   final ValueChanged<Topic>? onTopicUpdated;
 
+  final ScrollController? scrollController;
+
   const TopicShareDrawer({
     super.key,
     required this.topic,
     required this.currentUser,
     this.onTopicUpdated,
+    this.scrollController,
   });
 
   @override
@@ -410,11 +414,14 @@ class _TopicShareDrawerState extends State<TopicShareDrawer> {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     return Padding(
       padding: EdgeInsets.only(bottom: bottomInset),
-      child: Container(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.7,
-        ),
-        decoration: BoxDecoration(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final height = widget.scrollController != null
+              ? constraints.maxHeight
+              : MediaQuery.of(context).size.height * 0.7;
+          return Container(
+            height: height,
+            decoration: BoxDecoration(
           color: Theme.of(context).brightness == Brightness.dark
               ? AppColors.darkBackground
               : AppColors.lightBackground,
@@ -456,6 +463,7 @@ class _TopicShareDrawerState extends State<TopicShareDrawer> {
             ),
             Flexible(
               child: SingleChildScrollView(
+                controller: widget.scrollController,
                 padding: const EdgeInsets.fromLTRB(16.0, 0, 16.0, 24.0),
                 child: TopicShareContent(
                   topic: widget.topic,
@@ -466,6 +474,8 @@ class _TopicShareDrawerState extends State<TopicShareDrawer> {
             ),
           ],
         ),
+      );
+        },
       ),
     );
   }
@@ -483,10 +493,13 @@ void showTopicShareDrawer({
     backgroundColor: Colors.transparent,
     isDismissible: true,
     enableDrag: true,
-    builder: (context) => TopicShareDrawer(
-      topic: topic,
-      currentUser: currentUser,
-      onTopicUpdated: onTopicUpdated,
+    builder: (context) => DraggableSheetWrapper(
+      childBuilder: (scrollController) => TopicShareDrawer(
+        topic: topic,
+        currentUser: currentUser,
+        onTopicUpdated: onTopicUpdated,
+        scrollController: scrollController,
+      ),
     ),
   );
 }

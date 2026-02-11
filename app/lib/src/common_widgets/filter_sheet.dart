@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
+import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'filter_interface.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 
@@ -15,6 +16,8 @@ class FilterSheet extends StatefulWidget {
   /// When set, shows a "Search" section at the top with a text field.
   final String? searchQuery;
   final ValueChanged<String>? onSearchQueryChanged;
+  /// When provided (e.g. by [DraggableSheetWrapper]), dragging down when content is at top dismisses the sheet.
+  final ScrollController? scrollController;
 
   const FilterSheet({
     super.key,
@@ -27,6 +30,7 @@ class FilterSheet extends StatefulWidget {
     this.maxBins = 7, // Default to 7 if not provided
     this.searchQuery,
     this.onSearchQueryChanged,
+    this.scrollController,
   });
 
   @override
@@ -195,11 +199,14 @@ class _FilterSheetState extends State<FilterSheet> {
           _applyPendingChanges();
         }
       },
-      child: Container(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.9,
-        ),
-        decoration: BoxDecoration(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final height = widget.scrollController != null
+              ? constraints.maxHeight
+              : MediaQuery.of(context).size.height * 0.9;
+          return Container(
+            height: height,
+            decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         ),
@@ -243,6 +250,7 @@ class _FilterSheetState extends State<FilterSheet> {
             // Content
             Flexible(
               child: SingleChildScrollView(
+                controller: widget.scrollController,
                 padding: const EdgeInsets.symmetric(horizontal: 16.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -268,6 +276,8 @@ class _FilterSheetState extends State<FilterSheet> {
             ),
           ],
         ),
+      );
+        },
       ),
     );
   }
@@ -878,16 +888,19 @@ void showFilterSheet({
     backgroundColor: Colors.transparent,
     isDismissible: true,
     enableDrag: true,
-    builder: (context) => FilterSheet(
-      filterState: filterState,
-      onApplyFilters: onApplyFilters,
-      topics: topics,
-      isLoadingTopics: isLoadingTopics,
-      availableBins: availableBins,
-      userId: userId,
-      maxBins: maxBins,
-      searchQuery: searchQuery,
-      onSearchQueryChanged: onSearchQueryChanged,
+    builder: (context) => DraggableSheetWrapper(
+      childBuilder: (scrollController) => FilterSheet(
+        filterState: filterState,
+        onApplyFilters: onApplyFilters,
+        topics: topics,
+        isLoadingTopics: isLoadingTopics,
+        availableBins: availableBins,
+        userId: userId,
+        maxBins: maxBins,
+        searchQuery: searchQuery,
+        onSearchQueryChanged: onSearchQueryChanged,
+        scrollController: scrollController,
+      ),
     ),
   );
 }

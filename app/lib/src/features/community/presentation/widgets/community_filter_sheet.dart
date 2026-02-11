@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
@@ -10,12 +11,15 @@ class CommunityFilterSheet extends StatefulWidget {
   final bool isLoadingLanguages;
   final ValueChanged<List<String>> onLanguagesChanged;
 
+  final ScrollController? scrollController;
+
   const CommunityFilterSheet({
     super.key,
     required this.languages,
     required this.selectedLanguages,
     this.isLoadingLanguages = false,
     required this.onLanguagesChanged,
+    this.scrollController,
   });
 
   @override
@@ -254,17 +258,20 @@ class _CommunityFilterSheetState extends State<CommunityFilterSheet> {
           _applyPendingChanges();
         }
       },
-      child: Container(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.9,
-        ),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final height = widget.scrollController != null
+              ? constraints.maxHeight
+              : MediaQuery.of(context).size.height * 0.9;
+          return Container(
+            height: height,
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
             // Handle bar
             Container(
               margin: const EdgeInsets.only(top: 12),
@@ -302,6 +309,7 @@ class _CommunityFilterSheetState extends State<CommunityFilterSheet> {
             // Content
             Flexible(
               child: SingleChildScrollView(
+                controller: widget.scrollController,
                 padding: const EdgeInsets.symmetric(horizontal: 16.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -315,6 +323,8 @@ class _CommunityFilterSheetState extends State<CommunityFilterSheet> {
             ),
           ],
         ),
+      );
+        },
       ),
     );
   }
@@ -334,11 +344,14 @@ void showCommunityFilterSheet({
     backgroundColor: Colors.transparent,
     isDismissible: true,
     enableDrag: true,
-    builder: (context) => CommunityFilterSheet(
-      languages: languages,
-      selectedLanguages: selectedLanguages,
-      isLoadingLanguages: isLoadingLanguages,
-      onLanguagesChanged: onLanguagesChanged,
+    builder: (context) => DraggableSheetWrapper(
+      childBuilder: (scrollController) => CommunityFilterSheet(
+        languages: languages,
+        selectedLanguages: selectedLanguages,
+        isLoadingLanguages: isLoadingLanguages,
+        onLanguagesChanged: onLanguagesChanged,
+        scrollController: scrollController,
+      ),
     ),
   );
 }
