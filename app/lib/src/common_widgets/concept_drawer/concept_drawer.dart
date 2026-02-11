@@ -83,8 +83,10 @@ class ConceptDrawer extends StatefulWidget {
   final List<String>? languagesToShow;
   /// Learning (target) language code; used for header audio and info target card.
   final String? targetLanguageCode;
-  final VoidCallback? onEdit;
-  final VoidCallback? onDelete;
+  /// Called when user taps edit; receives the loaded item (may be null if not loaded yet).
+  final void Function(PairedDictionaryItem?)? onEdit;
+  /// Called when user taps delete; receives the loaded item (may be null if not loaded yet).
+  final void Function(PairedDictionaryItem?)? onDelete;
   final VoidCallback? onItemUpdated; // Called when item is updated (for parent to refresh)
   final int? userId; // Optional user ID, will be loaded from SharedPreferences if not provided
   /// When set, refetch lemmas after this many ms (e.g. after worker finished generating).
@@ -614,13 +616,13 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                           DictionaryActionButtons(
                                             isEditing: _isEditing,
                                             onEdit: () {
-                                              widget.onEdit?.call();
+                                              widget.onEdit?.call(_item);
                                             },
                                             onSave: _handleSave,
                                             onCancel: _handleCancel,
                                             onRegenerate: null,
                                             onDelete: () {
-                                              widget.onDelete?.call();
+                                              widget.onDelete?.call(_item);
                                             },
                                           ),
                                       ],
@@ -674,7 +676,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                                         SizedBox(
                                                           height: 30,
                                                           child: OutlinedButton(
-                                                            onPressed: () => widget.onEdit?.call(),
+                                                            onPressed: () => widget.onEdit?.call(_item),
                                                             style: OutlinedButton.styleFrom(
                                                               padding: const EdgeInsets.symmetric(horizontal: 7),
                                                               minimumSize: const Size(0, 36),
@@ -698,7 +700,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                                         SizedBox(
                                                           height: 30,
                                                           child: OutlinedButton(
-                                                            onPressed: () => widget.onDelete?.call(),
+                                                            onPressed: () => widget.onDelete?.call(_item),
                                                             style: OutlinedButton.styleFrom(
                                                               padding: const EdgeInsets.symmetric(horizontal: 7),
                                                               minimumSize: const Size(0, 36),
@@ -1110,8 +1112,8 @@ void showConceptDrawer(
   Map<String, bool>? languageVisibility,
   List<String>? languagesToShow,
   String? targetLanguageCode,
-  VoidCallback? onEdit,
-  VoidCallback? onDelete,
+  void Function(PairedDictionaryItem?)? onEdit,
+  void Function(PairedDictionaryItem?)? onDelete,
   VoidCallback? onItemUpdated,
   int? userId,
   int? refetchLemmasAfterMs,

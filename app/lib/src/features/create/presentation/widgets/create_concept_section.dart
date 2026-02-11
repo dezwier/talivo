@@ -8,7 +8,11 @@ import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'image_selector_widget.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_drawer.dart';
+import 'package:archipelago/src/common_widgets/concept_drawer/concept_delete.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
+import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/create_topic_dialog.dart';
 
@@ -90,6 +94,41 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     _controller.loadTopics();
   }
 
+  Future<void> _handleDrawerEdit(PairedDictionaryItem? item) async {
+    if (item == null || !mounted) return;
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => EditConceptScreen(item: item),
+    );
+  }
+
+  Future<void> _handleDrawerDelete(PairedDictionaryItem? item) async {
+    if (item == null || !mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => const DeleteDictionaryDialog(),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await DictionaryService.instance.deleteConcept(conceptId: item.conceptId);
+      if (mounted) {
+        Navigator.of(context).pop(); // Close concept drawer
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Concept deleted successfully')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to delete concept: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
   @override
   void dispose() {
     _controller.removeListener(_onControllerChanged);
@@ -124,6 +163,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
             conceptId: conceptId,
             languageVisibility: languageVisibility,
             languagesToShow: languagesToShow,
+            onEdit: _handleDrawerEdit,
+            onDelete: _handleDrawerDelete,
           );
         }
       };
@@ -162,6 +203,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
             conceptId: result.conceptId!,
             languageVisibility: result.languageVisibility,
             languagesToShow: result.languagesToShow,
+            onEdit: _handleDrawerEdit,
+            onDelete: _handleDrawerDelete,
           );
         }
         // Clear callback since we already opened the drawer
