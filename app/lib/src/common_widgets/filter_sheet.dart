@@ -109,9 +109,11 @@ class _FilterSheetState extends State<FilterSheet> {
     _pendingIsComplete = widget.filterState.isComplete;
     _pendingIsIncomplete = widget.filterState.isIncomplete;
     
-    // Initialize Leitner bins - if empty, select all bins (1 to maxBins)
+    // Initialize Leitner bins - if empty, select all bins the user has cards for (availableBins)
     if (widget.filterState.selectedLeitnerBins.isEmpty) {
-      _pendingLeitnerBins = Set<int>.from(List.generate(widget.maxBins, (index) => index + 1));
+      _pendingLeitnerBins = widget.availableBins.isNotEmpty
+          ? Set<int>.from(widget.availableBins)
+          : <int>{};
     } else {
       _pendingLeitnerBins = Set<int>.from(widget.filterState.selectedLeitnerBins);
     }
@@ -220,8 +222,10 @@ class _FilterSheetState extends State<FilterSheet> {
                     _buildIncludeWithFilter(),
                     const Divider(height: 1),
                     _buildTopicsFilter(),
-                    const Divider(height: 1),
-                    _buildLeitnerBinsFilter(),
+                    if (widget.availableBins.isNotEmpty) ...[
+                      const Divider(height: 1),
+                      _buildLeitnerBinsFilter(),
+                    ],
                     const Divider(height: 1),
                     _buildLearningStatusFilter(),
                     // Bottom padding
@@ -409,100 +413,69 @@ class _FilterSheetState extends State<FilterSheet> {
             children: [
               _buildVerticalTitle('TOPICS'),
               const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          ...userTopics.map((topic) {
-                            final isSelected = currentTopicIds.contains(topic.id);
-                            return _buildFilterChip(
-                              key: ValueKey('topic_${topic.id}'),
-                              label: _capitalizeWords(topic.name),
-                              icon: topic.icon,
-                              isSelected: isSelected,
-                              onTap: () {
-                                setMenuState(() {
-                                  final newSet = Set<int>.from(currentTopicIds);
-                                  if (isSelected) {
-                                    newSet.remove(topic.id);
-                                  } else {
-                                    newSet.add(topic.id);
-                                  }
-                                  _pendingTopicIds = newSet;
-                                });
-                              },
-                            );
-                          }),
-                          if (borrowedTopics.isEmpty) _buildAllOnButton(
-                            allSelected: allSelected,
-                            onPressed: () {
-                              setMenuState(() {
-                                final currentSet = Set<int>.from(currentTopicIds);
-                                if (allSelected) {
-                                  currentSet.removeAll(allRelevantTopicIds);
-                                  _pendingTopicIds = currentSet;
-                                } else {
-                                  currentSet.addAll(allRelevantTopicIds);
-                                  _pendingTopicIds = currentSet;
-                                }
-                              });
-                            },
-                          ),
-                        ],
-                      ),
-                      // Newline before borrowed topics (no label)
-                      if (borrowedTopics.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            ...borrowedTopics.map((topic) {
-                              final isSelected = currentTopicIds.contains(topic.id);
-                              return _buildFilterChip(
-                                key: ValueKey('borrowed_topic_${topic.id}'),
-                                label: _capitalizeWords(topic.name),
-                                icon: topic.icon,
-                                isSelected: isSelected,
-                                onTap: () {
-                                  setMenuState(() {
-                                    final newSet = Set<int>.from(currentTopicIds);
-                                    if (isSelected) {
-                                      newSet.remove(topic.id);
-                                    } else {
-                                      newSet.add(topic.id);
-                                    }
-                                    _pendingTopicIds = newSet;
-                                  });
-                                },
-                              );
-                            }),
-                            _buildAllOnButton(
-                              allSelected: allSelected,
-                              onPressed: () {
-                                setMenuState(() {
-                                  final currentSet = Set<int>.from(currentTopicIds);
-                                  if (allSelected) {
-                                    currentSet.removeAll(allRelevantTopicIds);
-                                    _pendingTopicIds = currentSet;
-                                  } else {
-                                    currentSet.addAll(allRelevantTopicIds);
-                                    _pendingTopicIds = currentSet;
-                                  }
-                                });
-                              },
-                            ),
-                          ],
-                        ),
-                      ],
-                    ],
-                  ),
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ...userTopics.map((topic) {
+                      final isSelected = currentTopicIds.contains(topic.id);
+                      return _buildFilterChip(
+                        key: ValueKey('topic_${topic.id}'),
+                        label: _capitalizeWords(topic.name),
+                        icon: topic.icon,
+                        isSelected: isSelected,
+                        onTap: () {
+                          setMenuState(() {
+                            final newSet = Set<int>.from(currentTopicIds);
+                            if (isSelected) {
+                              newSet.remove(topic.id);
+                            } else {
+                              newSet.add(topic.id);
+                            }
+                            _pendingTopicIds = newSet;
+                          });
+                        },
+                      );
+                    }),
+                    ...borrowedTopics.map((topic) {
+                      final isSelected = currentTopicIds.contains(topic.id);
+                      return _buildFilterChip(
+                        key: ValueKey('borrowed_topic_${topic.id}'),
+                        label: _capitalizeWords(topic.name),
+                        icon: topic.icon,
+                        isSelected: isSelected,
+                        onTap: () {
+                          setMenuState(() {
+                            final newSet = Set<int>.from(currentTopicIds);
+                            if (isSelected) {
+                              newSet.remove(topic.id);
+                            } else {
+                              newSet.add(topic.id);
+                            }
+                            _pendingTopicIds = newSet;
+                          });
+                        },
+                      );
+                    }),
+                    _buildAllOnButton(
+                      allSelected: allSelected,
+                      onPressed: () {
+                        setMenuState(() {
+                          final currentSet = Set<int>.from(currentTopicIds);
+                          if (allSelected) {
+                            currentSet.removeAll(allRelevantTopicIds);
+                            _pendingTopicIds = currentSet;
+                          } else {
+                            currentSet.addAll(allRelevantTopicIds);
+                            _pendingTopicIds = currentSet;
+                          }
+                        });
+                      },
+                    ),
+                  ],
                 ),
+              ),
               ],
             ),
           );
@@ -510,14 +483,11 @@ class _FilterSheetState extends State<FilterSheet> {
     }
 
   Widget _buildLeitnerBinsFilter() {
-    // Show all bins from 1 to maxBins, all selectable
-    
+    // Only called when widget.availableBins.isNotEmpty (BINS section shown conditionally)
     return StatefulBuilder(
       builder: (context, setMenuState) {
         final currentBins = _pendingLeitnerBins ?? widget.filterState.selectedLeitnerBins;
-        
-        // Generate all bins from 1 to maxBins
-        final allBins = List.generate(widget.maxBins, (index) => index + 1);
+        final allBins = List<int>.from(widget.availableBins);
         final allBinsSet = allBins.toSet();
         
         // Check if all bins are selected

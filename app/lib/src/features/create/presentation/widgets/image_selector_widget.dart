@@ -231,9 +231,8 @@ class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 185.0,
-      height: 185.0,
+    return AspectRatio(
+      aspectRatio: 1,
       child: Stack(
         children: [
           // Image or placeholder

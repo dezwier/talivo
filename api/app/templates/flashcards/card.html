@@ -138,18 +138,17 @@
       background: transparent;
       line-height: 0;
     }
-    /* Gradient overlay: fade starts at 40% from bottom; extends past bottom to avoid visible edge */
+    /* Subtle gloss overlay: diagonal highlight for a polished look (PDF-safe) */
     .card-image-wrap::after {
       content: '';
       position: absolute;
-      left: 0;
-      right: 0;
-      bottom: -4px;
-      height: calc(40% + 4px);
+      inset: 0;
+      border-radius: 4px;
       background: linear-gradient(
-        to top,
-        rgba(245,243,239,0.98) 0%,
-        transparent 100%
+        125deg,
+        rgba(255,255,255,0.35) 0%,
+        rgba(255,255,255,0.12) 25%,
+        transparent 50%
       );
       pointer-events: none;
       z-index: 1;
@@ -173,6 +172,10 @@
       gap: 2mm;
       width: 100%;
       min-width: 0;
+    }
+    /* Tighter space between image and attribution caption */
+    .card-image-wrap + .card-text-block {
+      margin-top: -1mm;
     }
     .card-caption {
       font-family: 'TT Ramillas', sans-serif;
