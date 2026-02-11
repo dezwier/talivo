@@ -225,6 +225,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
         await _loadDictionaryItems();
         
         if (mounted) {
+          Navigator.of(context).pop(); // Close concept drawer
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Translation deleted successfully'),

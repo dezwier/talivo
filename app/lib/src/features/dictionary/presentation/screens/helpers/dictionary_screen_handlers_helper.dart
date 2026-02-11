@@ -186,6 +186,9 @@ class DictionaryScreenHandlersHelper {
       final success = await controller.deleteItem(item);
 
       if (mounted()) {
+        if (success) {
+          Navigator.of(context).pop(); // Close concept drawer
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(

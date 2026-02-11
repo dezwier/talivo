@@ -55,7 +55,7 @@ class LemmaAudioService {
     }
   }
 
-  /// Get the audio URL for a lemma.
+  /// Get the audio URL for a lemma (for display/fallback).
   /// Returns the full URL if audio exists, null otherwise.
   static String? getAudioUrl(String? audioPath) {
     if (audioPath == null || audioPath.isEmpty) return null;
@@ -63,6 +63,34 @@ class LemmaAudioService {
       return audioPath;
     }
     return '${ApiConfig.baseUrl}$audioPath';
+  }
+
+  /// Get the playback URL for a lemma by ID.
+  /// Use this for playing audio so the file is streamed via the API (works when
+  /// static /assets is not reachable, e.g. worker vs web on Railway).
+  static String getPlaybackUrl(int lemmaId) {
+    return '${ApiConfig.apiBaseUrl}/lemma-audio/$lemmaId';
+  }
+
+  /// Generate audio for all lemmas of a concept (web process). Call after lemma
+  /// jobs complete so audio is created during the create flow.
+  static Future<Map<String, dynamic>> generateAudioForConcept(int conceptId) async {
+    try {
+      final data = await ApiClient().post(
+        '/lemma-audio/generate-for-concept',
+        body: {'concept_id': conceptId},
+      ) as Map<String, dynamic>?;
+      return {
+        'success': true,
+        'generated': data?['generated'] as int? ?? 0,
+        'total': data?['total'] as int? ?? 0,
+        'errors': data?['errors'] as List<dynamic>?,
+      };
+    } on ApiException catch (e) {
+      return {'success': false, 'message': e.message};
+    } catch (e) {
+      return {'success': false, 'message': 'Error: ${e.toString()}'};
+    }
   }
 }
 

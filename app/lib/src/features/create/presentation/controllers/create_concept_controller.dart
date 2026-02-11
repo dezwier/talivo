@@ -10,6 +10,7 @@ import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
+import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 
 /// Result of concept creation operation
 class CreateConceptResult {
@@ -289,6 +290,12 @@ class CreateConceptController extends ChangeNotifier {
     }
   }
 
+  /// Generate audio for concept on the web (so it writes to the volume), then open the drawer.
+  Future<void> _generateAudioForConceptThenOpen(int conceptId) async {
+    await LemmaAudioService.generateAudioForConcept(conceptId);
+    _notifyLemmaGenerationComplete(conceptId);
+  }
+
   /// Notify that lemma generation is complete
   void _notifyLemmaGenerationComplete(int conceptId) {
     if (onLemmaGenerationComplete != null) {
@@ -355,7 +362,11 @@ class CreateConceptController extends ChangeNotifier {
         if (completed + failed == jobIds.length) {
           _isLemmaGenerationInProgress = false;
           notifyListeners();
-          _notifyLemmaGenerationComplete(conceptId);
+          if (failed == 0) {
+            await _generateAudioForConceptThenOpen(conceptId);
+          } else {
+            _notifyLemmaGenerationComplete(conceptId);
+          }
           return;
         }
 
