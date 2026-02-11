@@ -120,6 +120,8 @@ class DictionaryScreenHandlersHelper {
       availableBins: availableBins,
       userId: controller.currentUser?.id,
       maxBins: 20, // Effective max for filter UI (Fibonacci has no cap)
+      searchQuery: controller.searchQuery,
+      onSearchQueryChanged: (value) => controller.setSearchQuery(value),
     );
   }
 
