@@ -966,8 +966,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
               languageVisibility: _languageVisibility,
               languagesToShow: _languagesToShow,
               targetLanguageCode: widget.currentUser.langLearning,
-              onEdit: () => _handleEdit(item),
-              onDelete: () => _handleDelete(item),
+              onEdit: (_) => _handleEdit(item),
+              onDelete: (_) => _handleDelete(item),
               onItemUpdated: () => _handleItemUpdated(item),
               userId: widget.currentUser.id,
             );
