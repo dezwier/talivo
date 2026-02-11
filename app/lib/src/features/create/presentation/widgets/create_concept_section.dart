@@ -178,6 +178,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   static const double _topicButtonSize = 30;
   static const double _topicButtonGap = 8;
 
+  static const int _topicButtonsPerRow = 4;
+
   Widget _buildTopicButtons(BuildContext context) {
     if (_controller.isLoadingTopics) {
       return Center(
@@ -195,13 +197,39 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     }
 
     final topics = _controller.topics;
-    return Wrap(
-      spacing: _topicButtonGap,
-      runSpacing: _topicButtonGap,
-      children: [
-        for (final topic in topics) _buildTopicButton(context, topic),
-        _buildAddTopicButton(context),
-      ],
+    final topicWidgets = <Widget>[
+      for (final topic in topics) _buildTopicButton(context, topic),
+      _buildAddTopicButton(context),
+    ];
+    final rows = <Widget>[];
+    for (var i = 0; i < topicWidgets.length; i += _topicButtonsPerRow) {
+      final rowChildren = topicWidgets
+          .skip(i)
+          .take(_topicButtonsPerRow)
+          .toList();
+      rows.add(
+        Padding(
+          padding: EdgeInsets.only(
+            bottom: i + _topicButtonsPerRow < topicWidgets.length
+                ? _topicButtonGap
+                : 0,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var j = 0; j < rowChildren.length; j++) ...[
+                if (j > 0) const SizedBox(width: _topicButtonGap),
+                rowChildren[j],
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: rows,
     );
   }
 
@@ -350,25 +378,42 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
             ),
             const SizedBox(height: 4),
             Text(
-              'Add an image, enter a caption, and choose topics',
+              'Add an image, optional topics and a caption',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
               ),
             ),
             const SizedBox(height: 12),
-            // Image on top
-            ImageSelectorWidget(
-              initialImage: _controller.selectedImage,
-              onImageChanged: (File? image) {
-                _controller.setSelectedImage(image);
-              },
-              term: _controller.term,
-              description: null,
-              topicDescription: _controller.selectedTopics.isNotEmpty
-                  ? _controller.selectedTopics.first.description
-                  : null,
+            // Image on left, topics on right
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: ImageSelectorWidget(
+                    initialImage: _controller.selectedImage,
+                    onImageChanged: (File? image) {
+                      _controller.setSelectedImage(image);
+                    },
+                    term: _controller.term,
+                    description: null,
+                    topicDescription: _controller.selectedTopics.isNotEmpty
+                        ? _controller.selectedTopics.first.description
+                        : null,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildTopicButtons(context),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            // Caption below image
+            // Caption below image row
             const SizedBox(height: 16),
             TextFormField(
               controller: _termController,
@@ -418,12 +463,12 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
               },
             ),
             // Advanced: description and attribution (subtle expandable)
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             Theme(
               data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
               child: ExpansionTile(
                 tilePadding: EdgeInsets.zero,
-                childrenPadding: const EdgeInsets.only(top: 8, bottom: 4),
+                childrenPadding: const EdgeInsets.only(top: 0, bottom: 4),
                 title: Text(
                   'Advanced',
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
@@ -444,7 +489,22 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                               : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
                         ),
                       ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide(
+                          color: Theme.of(context).brightness == Brightness.light
+                              ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+                              : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide(
+                          color: Theme.of(context).colorScheme.primary,
+                          width: 2,
+                        ),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                     ),
                     minLines: 1,
                     maxLines: 3,
@@ -463,7 +523,22 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                               : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
                         ),
                       ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide(
+                          color: Theme.of(context).brightness == Brightness.light
+                              ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+                              : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide(
+                          color: Theme.of(context).colorScheme.primary,
+                          width: 2,
+                        ),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                     ),
                     minLines: 1,
                     maxLines: 2,
@@ -471,16 +546,6 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                 ],
               ),
             ),
-            // Topic buttons below caption (square, as many per row as fit)
-            const SizedBox(height: 16),
-            Text(
-              'Topic Islands',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-              ),
-            ),
-            const SizedBox(height: 8),
-            _buildTopicButtons(context),
           ],
         ),
       ),
