@@ -163,17 +163,19 @@ class DictionaryScreenHandlersHelper {
   }
 
   Future<void> handleEdit(PairedDictionaryItem item) async {
-    // Show edit concept dialog
     final result = await showDialog<bool>(
       context: context,
       builder: (context) => EditConceptScreen(item: item),
     );
 
-    if (result == true && mounted()) {
-      // Refresh the dictionary list to show updated concept
-      await controller.refresh();
-      // No need to reopen drawer - item is updated in the list view
-    }
+    if (result != true || !mounted()) return;
+    // Regenerate lemmas for all languages and collect audio, then rebuild drawer
+    await runPostEditRegenAndAudio(item);
+    if (!mounted()) return;
+    Navigator.of(context).pop(); // close drawer
+    await controller.refresh();
+    if (!mounted()) return;
+    _showConceptDrawerForItem(item);
   }
 
   Future<void> handleDelete(PairedDictionaryItem item) async {
@@ -206,6 +208,10 @@ class DictionaryScreenHandlersHelper {
   }
 
   void handleItemTap(PairedDictionaryItem item) {
+    _showConceptDrawerForItem(item);
+  }
+
+  void _showConceptDrawerForItem(PairedDictionaryItem item) {
     showConceptDrawer(
       context,
       conceptId: item.conceptId,

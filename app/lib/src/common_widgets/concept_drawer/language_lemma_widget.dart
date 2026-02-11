@@ -13,8 +13,6 @@ class LanguageLemmaWidget extends StatefulWidget {
   final TextEditingController? translationController;
   final bool isEditing;
   final VoidCallback? onTranslationChanged;
-  final VoidCallback? onRegenerate;
-  final bool isRetrieving;
   final void Function(String audioUrl)? onAudioUrlUpdated;
 
   const LanguageLemmaWidget({
@@ -26,8 +24,6 @@ class LanguageLemmaWidget extends StatefulWidget {
     this.translationController,
     this.isEditing = false,
     this.onTranslationChanged,
-    this.onRegenerate,
-    this.isRetrieving = false,
     this.onAudioUrlUpdated,
   });
 
@@ -165,35 +161,6 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
                               alwaysShowVolumeIcon: true,
                             ),
                           ),
-                          // Regenerate icon inline after audio
-                          if (widget.onRegenerate != null) ...[
-                            WidgetSpan(
-                              alignment: PlaceholderAlignment.middle,
-                              child: widget.isRetrieving
-                                  ? SizedBox(
-                                      width: 16,
-                                      height: 16,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        valueColor: AlwaysStoppedAnimation<Color>(
-                                          Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                                        ),
-                                      ),
-                                    )
-                                  : IconButton(
-                                      onPressed: widget.onRegenerate,
-                                      icon: const Icon(Icons.auto_awesome, size: 16),
-                                      style: IconButton.styleFrom(
-                                        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-                                        foregroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                                        padding: const EdgeInsets.all(4),
-                                        minimumSize: const Size(28, 28),
-                                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                      ),
-                                      tooltip: 'Regenerate',
-                                    ),
-                            ),
-                          ],
                         ],
                       ),
                     ),

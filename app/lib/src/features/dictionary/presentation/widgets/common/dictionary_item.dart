@@ -131,9 +131,7 @@ class DictionaryItemWidget extends StatefulWidget {
   final VoidCallback? onTap;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
-  final Function(String)? onRegenerate;
   final Function(PairedDictionaryItem)? onItemUpdated;
-  final Map<String, bool>? isRetrieving; // Map of languageCode -> isRetrieving
   final int? currentUserId; // Current logged-in user ID
 
   const DictionaryItemWidget({
@@ -152,9 +150,7 @@ class DictionaryItemWidget extends StatefulWidget {
     this.onTap,
     this.onEdit,
     this.onDelete,
-    this.onRegenerate,
     this.onItemUpdated,
-    this.isRetrieving,
     this.currentUserId,
   });
 
@@ -345,10 +341,6 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
           languageCode: languageCode,
           showDescription: widget.showDescription,
           showExtraInfo: widget.showExtraInfo,
-          onRegenerate: widget.onRegenerate != null
-              ? () => widget.onRegenerate!(languageCode)
-              : null,
-          isRetrieving: widget.isRetrieving?[languageCode] ?? false,
         ),
         // Notes
         if (card.notes != null && card.notes!.isNotEmpty) ...[
@@ -417,41 +409,6 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
             ],
           ),
         ),
-        // Retrieve button - still visible for placeholders since there's no card to slide
-        if (widget.onRegenerate != null)
-          Padding(
-            padding: const EdgeInsets.only(left: 8.0, top: 4.0),
-            child: (widget.isRetrieving?[languageCode] ?? false)
-                ? SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 1.5,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withValues(alpha: 0.6),
-                      ),
-                    ),
-                  )
-                : IconButton(
-                    onPressed: () => widget.onRegenerate!(languageCode),
-                    icon: const Icon(Icons.auto_awesome, size: 16),
-                    style: IconButton.styleFrom(
-                      foregroundColor: Theme.of(context)
-                          .colorScheme
-                          .onSurface
-                          .withValues(alpha: 0.6),
-                      backgroundColor:
-                          Theme.of(context).colorScheme.surfaceContainerHighest,
-                      padding: const EdgeInsets.all(8),
-                      minimumSize: const Size(32, 32),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    tooltip: 'Retrieve lemma',
-                  ),
-          ),
       ],
     );
   }
