@@ -5,7 +5,6 @@ import 'package:archipelago/src/features/dictionary/presentation/controllers/dic
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/states/dictionary_empty_state.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/states/dictionary_error_state.dart';
-import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_search_bar.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_fab_buttons.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/states/dictionary_empty_search_state.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/generate_lemmas_drawer.dart';
@@ -42,8 +41,6 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   late final CardGenerationState _cardGenerationState;
   late final LanguageVisibilityManager _languageVisibilityManager;
   final ScrollController _scrollController = ScrollController();
-  final TextEditingController _searchController = TextEditingController();
-  final FocusNode _searchFocusNode = FocusNode();
   final GlobalKey _filterButtonKey = GlobalKey();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   Timer? _scrollDebounceTimer;
@@ -187,22 +184,6 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       _cardGenerationState.startProgressPolling(_onCardGenerationComplete);
     });
     
-    // Prevent search field from requesting focus automatically
-    // It can only get focus when user explicitly taps it
-    _searchFocusNode.canRequestFocus = false;
-    
-    // Reset canRequestFocus when focus is lost, but with a delay
-    // to allow the TextField to properly handle the unfocus
-    _searchFocusNode.addListener(() {
-      if (!_searchFocusNode.hasFocus) {
-        // Delay reset to allow TextField to complete its unfocus handling
-        Future.delayed(const Duration(milliseconds: 100), () {
-          if (mounted && !_searchFocusNode.hasFocus) {
-            _searchFocusNode.canRequestFocus = false;
-          }
-        });
-      }
-    });
   }
 
   void _onControllerChanged() {
@@ -292,8 +273,6 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     _controller.removeListener(_onControllerChanged);
     _cardGenerationState.dispose();
     _scrollController.dispose();
-    _searchController.dispose();
-    _searchFocusNode.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -372,53 +351,6 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   
   void showExportDrawer(BuildContext context) {
     _exportHelper.showExportDrawer();
-  }
-
-  void _showSearchBar(BuildContext context) {
-    // Enable focus for the search field
-    _searchFocusNode.canRequestFocus = true;
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom,
-        ),
-        child: Container(
-          padding: EdgeInsets.only(
-            left: 16,
-            right: 16,
-            top: 6,
-            bottom: MediaQuery.of(context).padding.bottom + 6,
-          ),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-          ),
-          child: DictionarySearchBar(
-            searchController: _searchController,
-            searchFocusNode: _searchFocusNode,
-            searchQuery: _controller.searchQuery,
-            onSearchChanged: (value) => _controller.setSearchQuery(value),
-            onClear: () {
-              _searchController.clear();
-              _controller.setSearchQuery('');
-            },
-          ),
-        ),
-      ),
-    ).whenComplete(() {
-      // Reset focus prevention after modal closes
-      _searchFocusNode.canRequestFocus = false;
-      FocusScope.of(context).unfocus();
-    });
-
-    // Request focus after the modal is shown
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _searchFocusNode.requestFocus();
-    });
   }
 
   void _onScroll() {
@@ -564,7 +496,6 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                   onFilteringPressed: () => showFilteringMenu(context),
                   onGenerateLemmasPressed: () => openGenerateLemmasDrawer(context),
                   onExportPressed: () => showExportDrawer(context),
-                  onSearchPressed: () => _showSearchBar(context),
                   isLoadingConcepts: _isLoadingConcepts,
                   isLoadingExport: _isLoadingExport,
                 ),

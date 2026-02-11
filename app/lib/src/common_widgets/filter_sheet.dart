@@ -12,6 +12,9 @@ class FilterSheet extends StatefulWidget {
   final List<int> availableBins; // Available Leitner bins for the user
   final int? userId; // User ID for determining available bins
   final int maxBins; // Maximum number of bins (from User.leitner_max_bins)
+  /// When set, shows a "Search" section at the top with a text field.
+  final String? searchQuery;
+  final ValueChanged<String>? onSearchQueryChanged;
 
   const FilterSheet({
     super.key,
@@ -22,6 +25,8 @@ class FilterSheet extends StatefulWidget {
     this.availableBins = const [],
     this.userId,
     this.maxBins = 7, // Default to 7 if not provided
+    this.searchQuery,
+    this.onSearchQueryChanged,
   });
 
   @override
@@ -41,6 +46,12 @@ class _FilterSheetState extends State<FilterSheet> {
   Set<int>? _pendingLeitnerBins;
   Set<String>? _pendingLearningStatus;
 
+  TextEditingController? _searchController;
+
+  bool get _showSearchSection {
+    return widget.searchQuery != null && widget.onSearchQueryChanged != null;
+  }
+
   // Helper method to capitalize words in a string
   String _capitalizeWords(String text) {
     if (text.isEmpty) return text;
@@ -54,6 +65,15 @@ class _FilterSheetState extends State<FilterSheet> {
   void initState() {
     super.initState();
     _initializePendingState();
+    if (widget.searchQuery != null && widget.onSearchQueryChanged != null) {
+      _searchController = TextEditingController(text: widget.searchQuery);
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchController?.dispose();
+    super.dispose();
   }
 
   void _initializePendingState() {
@@ -137,6 +157,14 @@ class _FilterSheetState extends State<FilterSheet> {
         setState(() {});
       }
     }
+    // Keep search field in sync if parent searchQuery changed from outside
+    final searchSectionVisible = _showSearchSection;
+    final queryChanged = oldWidget.searchQuery != widget.searchQuery;
+    final controllerExists = _searchController != null;
+    final textOutOfSync = controllerExists && _searchController!.text != widget.searchQuery;
+    if (searchSectionVisible && queryChanged && textOutOfSync) {
+      _searchController!.text = widget.searchQuery ?? '';
+    }
   }
 
   void _applyPendingChanges() {
@@ -219,6 +247,10 @@ class _FilterSheetState extends State<FilterSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (_showSearchSection) ...[
+                      _buildSearchSection(),
+                      const Divider(height: 1),
+                    ],
                     _buildIncludeWithFilter(),
                     const Divider(height: 1),
                     _buildTopicsFilter(),
@@ -237,6 +269,66 @@ class _FilterSheetState extends State<FilterSheet> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildSearchSection() {
+    final controller = _searchController!;
+    final onChanged = widget.onSearchQueryChanged!;
+    return StatefulBuilder(
+      builder: (context, setMenuState) {
+        return Padding(
+          padding: const EdgeInsets.only(top: 12.0, bottom: 12.0),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildVerticalTitle('SEARCH'),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: TextField(
+                    controller: controller,
+                    textCapitalization: TextCapitalization.sentences,
+                    onChanged: (value) {
+                      onChanged(value);
+                      setMenuState(() {});
+                    },
+                    decoration: InputDecoration(
+                      hintText: 'Search...',
+                      prefixIcon: Icon(
+                        Icons.search,
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                      ),
+                      suffixIcon: controller.text.isNotEmpty
+                          ? IconButton(
+                              icon: Icon(
+                                Icons.clear,
+                                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                              ),
+                              onPressed: () {
+                                controller.clear();
+                                onChanged('');
+                                setMenuState(() {});
+                              },
+                            )
+                          : null,
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -774,6 +866,8 @@ void showFilterSheet({
   List<int> availableBins = const [],
   int? userId,
   int maxBins = 7, // Default to 7 if not provided
+  String? searchQuery,
+  ValueChanged<String>? onSearchQueryChanged,
 }) {
   showModalBottomSheet(
     context: context,
@@ -789,6 +883,8 @@ void showFilterSheet({
       availableBins: availableBins,
       userId: userId,
       maxBins: maxBins,
+      searchQuery: searchQuery,
+      onSearchQueryChanged: onSearchQueryChanged,
     ),
   );
 }

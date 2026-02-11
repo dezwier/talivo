@@ -5,7 +5,6 @@ class DictionaryFabButtons extends StatelessWidget {
   final VoidCallback onFilteringPressed;
   final VoidCallback? onGenerateLemmasPressed;
   final VoidCallback? onExportPressed;
-  final VoidCallback? onSearchPressed;
   final bool isLoadingConcepts;
   final bool isLoadingExport;
   final Key? filterButtonKey;
@@ -16,7 +15,6 @@ class DictionaryFabButtons extends StatelessWidget {
     required this.onFilteringPressed,
     this.onGenerateLemmasPressed,
     this.onExportPressed,
-    this.onSearchPressed,
     this.isLoadingConcepts = false,
     this.isLoadingExport = false,
     this.filterButtonKey,
@@ -84,16 +82,6 @@ class DictionaryFabButtons extends StatelessWidget {
           foregroundColor: Theme.of(context).colorScheme.onSurface,
           child: const Icon(Icons.filter_list),
           tooltip: 'Filter',
-        ),
-        const SizedBox(height: 4),
-        // Search button
-        FloatingActionButton.small(
-          heroTag: 'search_fab',
-          onPressed: onSearchPressed,
-          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-          foregroundColor: Theme.of(context).colorScheme.onSurface,
-          child: const Icon(Icons.search),
-          tooltip: 'Search',
         ),
       ],
     );
