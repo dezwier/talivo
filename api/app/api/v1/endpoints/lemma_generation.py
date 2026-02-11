@@ -100,6 +100,7 @@ async def get_lemma_generation_status(
     if job_status.get('result'):
         result_data = job_status['result']
         result = GenerateLemmaResponse(
+            id=result_data.get('id'),
             term=result_data.get('term'),
             ipa=result_data.get('ipa'),
             description=result_data.get('description'),
@@ -158,13 +159,21 @@ def _run_batch_lemma_generation_sync(
             if concept_id is not None:
                 with Session(engine) as session:
                     try:
-                        create_or_update_lemma_from_llm_data(
+                        lemma = create_or_update_lemma_from_llm_data(
                             session=session,
                             concept_id=concept_id,
                             language_code=target_language_code,
                             llm_data=llm_data,
                             replace_existing=True
                         )
+                        try:
+                            from app.services.audio_service import generate_and_store_lemma_audio
+                            generate_and_store_lemma_audio(session, lemma)
+                        except Exception as audio_err:
+                            logger.warning(
+                                "Failed to generate audio for lemma %s (%s): %s",
+                                lemma.id, target_language_code, audio_err,
+                            )
                     except HTTPException:
                         raise
                     except Exception as e:

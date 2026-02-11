@@ -5,13 +5,18 @@ import logging
 import os
 import base64
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
 from fastapi import HTTPException, status
 from google.oauth2 import service_account
+from sqlmodel import Session
 
+from app.core.database import engine
+from app.models.models import Lemma
 from app.utils.assets_utils import ensure_assets_directory
+from app.utils.text_utils import strip_emojis
 
 logger = logging.getLogger(__name__)
 
@@ -128,33 +133,58 @@ def _get_tts_client():
     # 3. Application Default Credentials (ADC) if running on GCP/Cloud Run
     # 4. Or credentials passed explicitly to the client
     
-    # Try to load credentials from base64-encoded JSON (Railway-friendly approach)
-    credentials_json_b64 = os.getenv("GOOGLE_APPLICATION_CREDENTIALS_JSON")
+    # Try to load credentials from GOOGLE_APPLICATION_CREDENTIALS_JSON
+    # (base64-encoded JSON, or raw JSON string)
+    credentials_json_env = os.getenv("GOOGLE_APPLICATION_CREDENTIALS_JSON")
     credentials = None
-    
-    if credentials_json_b64:
+
+    if credentials_json_env:
+        credentials_dict = None
         try:
-            # Decode base64 JSON
-            credentials_json = base64.b64decode(credentials_json_b64).decode('utf-8')
+            # Try base64-decode first (Railway / env-friendly)
+            credentials_json = base64.b64decode(credentials_json_env).decode("utf-8")
             credentials_dict = json.loads(credentials_json)
-            
-            # Create credentials object
-            credentials = service_account.Credentials.from_service_account_info(credentials_dict)
-            logger.info("Loaded credentials from GOOGLE_APPLICATION_CREDENTIALS_JSON")
-        except Exception as e:
-            logger.warning(f"Failed to load credentials from GOOGLE_APPLICATION_CREDENTIALS_JSON: {str(e)}")
-    
-    # Check if credentials file path is available
-    if not credentials and not os.getenv("GOOGLE_APPLICATION_CREDENTIALS"):
-        logger.warning("GOOGLE_APPLICATION_CREDENTIALS not set. Attempting to use Application Default Credentials.")
-    
+        except (ValueError, UnicodeDecodeError):
+            # Not valid base64 or not UTF-8: try as raw JSON string
+            try:
+                credentials_dict = json.loads(credentials_json_env)
+            except json.JSONDecodeError:
+                pass
+        except Exception:
+            pass
+        if credentials_dict:
+            try:
+                credentials = service_account.Credentials.from_service_account_info(credentials_dict)
+                logger.info("Loaded credentials from GOOGLE_APPLICATION_CREDENTIALS_JSON")
+            except Exception as e:
+                logger.warning("Invalid GOOGLE_APPLICATION_CREDENTIALS_JSON content: %s", e)
+        else:
+            logger.warning(
+                "GOOGLE_APPLICATION_CREDENTIALS_JSON set but could not decode (use base64-encoded JSON or raw JSON string)."
+            )
+
+    # If no JSON credentials, check GOOGLE_APPLICATION_CREDENTIALS file path
+    creds_path = os.getenv("GOOGLE_APPLICATION_CREDENTIALS")
+    if not credentials and creds_path:
+        if os.path.isfile(creds_path):
+            try:
+                credentials = service_account.Credentials.from_service_account_file(creds_path)
+                logger.info("Loaded credentials from GOOGLE_APPLICATION_CREDENTIALS file")
+            except Exception as e:
+                logger.warning("Failed to load credentials from file %s: %s", creds_path, e)
+        else:
+            logger.warning(
+                "GOOGLE_APPLICATION_CREDENTIALS=%s is not a file or does not exist; ignoring.",
+                creds_path,
+            )
+
+    if not credentials and not creds_path:
+        logger.warning("No TTS credentials; attempting Application Default Credentials.")
+
     try:
-        # Initialize the client with credentials if available, otherwise use default
         if credentials:
             return texttospeech.TextToSpeechClient(credentials=credentials)
-        else:
-            # Will use GOOGLE_APPLICATION_CREDENTIALS or ADC
-            return texttospeech.TextToSpeechClient()
+        return texttospeech.TextToSpeechClient()
     except Exception as e:
         error_detail = str(e)
         logger.error(f"Failed to initialize TTS client: {error_detail}")
@@ -282,4 +312,73 @@ def get_audio_file_path_from_url(audio_url: str) -> Optional[Path]:
     assets_dir = ensure_assets_directory(subdirectories=["audio"])
     audio_dir = assets_dir / "audio"
     return audio_dir / audio_filename
+
+
+def generate_and_store_lemma_audio(
+    session: Session,
+    lemma: Lemma,
+    term_override: Optional[str] = None,
+) -> None:
+    """
+    Generate TTS audio for a lemma and store it, updating the lemma's audio_url.
+    Uses lemma.term and lemma.language_code (or term_override for TTS text when provided).
+    Safe to call after lemma is committed.
+    """
+    term = (term_override if term_override is not None else (lemma.term or "")).strip()
+    if not term:
+        logger.warning("Skipping audio for lemma %s: no term", lemma.id)
+        return
+    text_to_speak = strip_emojis(term)
+    if not text_to_speak:
+        logger.warning("Skipping audio for lemma %s: no speakable text after stripping emojis", lemma.id)
+        return
+    language_code = lemma.language_code or ""
+    if not language_code:
+        logger.warning("Skipping audio for lemma %s: no language_code", lemma.id)
+        return
+    try:
+        audio_bytes = generate_audio_with_google_tts(text_to_speak, language_code)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error("Failed to generate audio for lemma %s: %s", lemma.id, e)
+        raise
+    audio_path = get_audio_file_path(lemma.id)
+    try:
+        with open(audio_path, "wb") as f:
+            f.write(audio_bytes)
+        logger.info("Saved audio file to: %s", audio_path)
+    except Exception as e:
+        logger.error("Failed to save audio file for lemma %s: %s", lemma.id, e)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to save audio file: {str(e)}",
+        )
+    audio_url = f"/assets/audio/{audio_path.name}"
+    if lemma.audio_url and lemma.audio_url != audio_url:
+        existing_audio_path = get_audio_file_path_from_url(lemma.audio_url)
+        if existing_audio_path and existing_audio_path.exists() and existing_audio_path != audio_path:
+            try:
+                existing_audio_path.unlink()
+                logger.info("Removed old audio file: %s", existing_audio_path)
+            except Exception as e:
+                logger.warning("Failed to remove old audio file %s: %s", existing_audio_path, e)
+    lemma.audio_url = audio_url
+    lemma.updated_at = datetime.now(timezone.utc)
+    session.add(lemma)
+    session.commit()
+    session.refresh(lemma)
+
+
+def generate_and_store_lemma_audio_by_id(lemma_id: int) -> None:
+    """
+    Load lemma by id, then generate and store TTS audio. Used from background jobs
+    (e.g. after lemma generation) where no session is available.
+    """
+    with Session(engine) as session:
+        lemma = session.get(Lemma, lemma_id)
+        if not lemma:
+            logger.warning("Lemma %s not found, skipping audio generation", lemma_id)
+            return
+        generate_and_store_lemma_audio(session, lemma)
 

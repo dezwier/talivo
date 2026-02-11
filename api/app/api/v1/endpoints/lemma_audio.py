@@ -1,18 +1,17 @@
 """
 Endpoint for generating audio recordings for lemmas.
 """
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import FileResponse
-from sqlmodel import Session
-import logging
-from datetime import datetime, timezone
+from sqlmodel import Session, select
 
 from app.core.database import get_session
 from app.models.models import Lemma
-from app.schemas.lemma import GenerateAudioRequest
-from app.utils.text_utils import strip_emojis
+from app.schemas.lemma import GenerateAudioRequest, GenerateAudioForConceptRequest
 from app.services.audio_service import (
-    generate_audio_with_google_tts,
+    generate_and_store_lemma_audio,
     get_audio_file_path,
     get_audio_file_path_from_url,
 )
@@ -68,72 +67,10 @@ async def generate_lemma_audio(
             detail="Language code is required (either in request or lemma)"
         )
     
-    # Build text for TTS: use term only; strip emojis so TTS/audio API receives speakable text
-    text_to_speak = strip_emojis(term.strip())
-    if not text_to_speak:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Term has no speakable text after removing emojis"
-        )
-
-    logger.info(f"Generating audio for lemma {request.lemma_id} with term: '{text_to_speak}' in language {language_code}")
-    
-    # Generate the audio using Google Cloud TTS
-    try:
-        audio_bytes = generate_audio_with_google_tts(text_to_speak, language_code)
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Failed to generate audio: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to generate audio: {str(e)}"
-        )
-    
-    # Get audio file path
+    generate_and_store_lemma_audio(session, lemma, term_override=request.term)
+    session.refresh(lemma)
     audio_path = get_audio_file_path(request.lemma_id)
     audio_filename = audio_path.name
-    
-    # Save audio file
-    try:
-        with open(audio_path, "wb") as f:
-            f.write(audio_bytes)
-        logger.info(f"Saved audio file to: {audio_path}")
-    except Exception as e:
-        logger.error(f"Failed to save audio file: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to save audio file: {str(e)}"
-        )
-    
-    # Create audio URL (relative path)
-    audio_url = f"/assets/audio/{audio_filename}"
-    
-    # Check if there's an existing audio file and remove it if different
-    if lemma.audio_url and lemma.audio_url != audio_url:
-        existing_audio_path = get_audio_file_path_from_url(lemma.audio_url)
-        if existing_audio_path and existing_audio_path.exists() and existing_audio_path != audio_path:
-            try:
-                existing_audio_path.unlink()
-                logger.info(f"Removed old audio file: {existing_audio_path}")
-            except Exception as e:
-                logger.warning(f"Failed to remove old audio file: {existing_audio_path}: {str(e)}")
-    
-    # Update lemma with new audio URL
-    lemma.audio_url = audio_url
-    lemma.updated_at = datetime.now(timezone.utc)
-    
-    try:
-        session.add(lemma)
-        session.commit()
-        session.refresh(lemma)
-    except Exception as e:
-        logger.error(f"Failed to update lemma with audio URL: {str(e)}")
-        session.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to update lemma: {str(e)}"
-        )
     
     # Return the audio file
     return FileResponse(
@@ -143,50 +80,80 @@ async def generate_lemma_audio(
     )
 
 
+@router.post("/generate-for-concept")
+async def generate_audio_for_concept(
+    request: GenerateAudioForConceptRequest,
+    session: Session = Depends(get_session),
+):
+    """
+    Generate audio for all lemmas of a concept. Used after lemma jobs complete
+    so the web process (which has the volume) writes audio during the create flow.
+    """
+    lemmas = session.exec(
+        select(Lemma).where(Lemma.concept_id == request.concept_id).order_by(Lemma.id)
+    ).all()
+    if not lemmas:
+        return {"generated": 0, "message": "No lemmas for concept"}
+    generated = 0
+    errors = []
+    for lemma in lemmas:
+        if not lemma.term or not lemma.language_code:
+            continue
+        try:
+            generate_and_store_lemma_audio(session, lemma)
+            generated += 1
+        except Exception as e:
+            logger.warning("Failed to generate audio for lemma %s: %s", lemma.id, e)
+            errors.append(f"Lemma {lemma.id}: {e}")
+    return {
+        "generated": generated,
+        "total": len(lemmas),
+        "errors": errors if errors else None,
+    }
+
+
 @router.get("/{lemma_id}")
 async def get_lemma_audio(
     lemma_id: int,
     session: Session = Depends(get_session)
 ):
     """
-    Get the audio file for a lemma.
-    
-    Args:
-        lemma_id: The lemma ID
-        session: Database session
-        
-    Returns:
-        The audio file if it exists
+    Get the audio file for a lemma. If the file is missing (e.g. worker wrote to
+    a different volume), generates it on this process so it is stored on the
+    web volume, then serves it.
     """
-    # Verify lemma exists
     lemma = session.get(Lemma, lemma_id)
     if not lemma:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Lemma with ID {lemma_id} not found"
         )
-    
-    # Check if audio URL exists
-    if not lemma.audio_url:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"No audio file found for lemma {lemma_id}"
-        )
-    
-    # Get audio file path
-    audio_path = get_audio_file_path_from_url(lemma.audio_url)
-    if not audio_path:
+
+    need_generate = False
+    if not lemma.term or not lemma.language_code:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Audio URL format not supported: {lemma.audio_url}"
+            detail="Lemma has no term or language code"
         )
-    
-    if not audio_path.exists():
+    if not lemma.audio_url:
+        need_generate = True
+    else:
+        audio_path = get_audio_file_path_from_url(lemma.audio_url)
+        if not audio_path or not audio_path.exists():
+            need_generate = True
+
+    if need_generate:
+        logger.info("Lazy-generating audio for lemma %s (missing or not on this volume)", lemma_id)
+        generate_and_store_lemma_audio(session, lemma)
+        session.refresh(lemma)
+
+    audio_path = get_audio_file_path_from_url(lemma.audio_url)
+    if not audio_path or not audio_path.exists():
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Audio file not found at path: {audio_path}"
+            detail=f"Audio file not found for lemma {lemma_id}"
         )
-    
+
     return FileResponse(
         path=str(audio_path),
         media_type="audio/mpeg",

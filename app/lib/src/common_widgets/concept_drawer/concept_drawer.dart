@@ -7,6 +7,7 @@ import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
+import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'slidable_lemma_widget.dart';
@@ -1040,8 +1041,21 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
       });
 
       if (result['success'] == true) {
-        // Reload the concept to get the updated data
-        await _loadConcept();
+        // Translate done. Now run audio (lemma id and term from result, or existing card for overwrite)
+        final data = result['data'] as Map<String, dynamic>?;
+        final lemmaId = data?['id'] as int? ?? _item?.getCardByLanguage(languageCode)?.id;
+        final term = data?['term'] as String? ?? _item?.getCardByLanguage(languageCode)?.translation;
+        final description = data?['description'] as String? ?? _item?.getCardByLanguage(languageCode)?.description;
+        if (lemmaId != null && term != null && mounted) {
+          await LemmaAudioService.generateAudio(
+            lemmaId: lemmaId,
+            term: term,
+            description: description,
+            languageCode: languageCode,
+          );
+        }
+        // Only then reload once so UI has lemma + audio_path
+        if (mounted) await _loadConcept();
         widget.onItemUpdated?.call();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(

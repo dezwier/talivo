@@ -116,15 +116,15 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
     super.dispose();
   }
 
-  String? _getFullAudioUrl(String? audioPath) {
-    return LemmaAudioService.getAudioUrl(audioPath);
-  }
+  /// Use API endpoint for playback so the server streams the file (works when
+  /// static /assets is not reachable, e.g. worker vs web on Railway).
+  String _getPlaybackUrl() => LemmaAudioService.getPlaybackUrl(widget.lemmaId);
 
   Future<void> _playAudio() async {
     // Check if audio already exists (from widget prop or internally generated)
     final audioPath = widget.audioPath ?? _generatedAudioPath;
     if (audioPath != null && audioPath.isNotEmpty) {
-      // Audio exists, play it
+      // Audio exists, play via API so storage is found (e.g. Railway)
       await _playExistingAudio();
     } else {
       // No audio, generate it first
@@ -133,41 +133,29 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
   }
 
   Future<void> _playExistingAudio() async {
+    if (!mounted) return;
     setState(() {
       _isPlayingAudio = true;
     });
 
     try {
-      // Use widget audioPath if available, otherwise use internally generated path
-      final audioPath = widget.audioPath ?? _generatedAudioPath;
-      final audioUrl = _getFullAudioUrl(audioPath);
-      if (audioUrl != null) {
-        await _audioPlayer.play(UrlSource(audioUrl));
-        // Notify that playback started
-        widget.onPlayStart?.call();
-        _audioPlayer.onPlayerComplete.listen((_) {
-          if (mounted) {
-            setState(() {
-              _isPlayingAudio = false;
-            });
-            widget.onPlaybackComplete?.call();
-          }
-        });
-      } else {
+      final audioUrl = _getPlaybackUrl();
+      await _audioPlayer.play(UrlSource(audioUrl));
+      if (!mounted) return;
+      widget.onPlayStart?.call();
+      _audioPlayer.onPlayerComplete.listen((_) {
+        if (mounted) {
+          setState(() {
+            _isPlayingAudio = false;
+          });
+          widget.onPlaybackComplete?.call();
+        }
+      });
+    } catch (e) {
+      if (mounted) {
         setState(() {
           _isPlayingAudio = false;
         });
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('No audio available')),
-          );
-        }
-      }
-    } catch (e) {
-      setState(() {
-        _isPlayingAudio = false;
-      });
-      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Error playing audio: $e')),
         );
@@ -176,12 +164,12 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
   }
 
   Future<void> _generateAndPlayAudio() async {
+    if (!mounted) return;
     setState(() {
       _isGeneratingAudio = true;
     });
 
     try {
-      // Call TTS endpoint to generate audio
       final result = await LemmaAudioService.generateAudio(
         lemmaId: widget.lemmaId,
         term: widget.term,
@@ -189,73 +177,55 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
         languageCode: widget.languageCode,
       );
 
+      if (!mounted) return;
       if (!result['success']) {
         setState(() {
           _isGeneratingAudio = false;
         });
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(result['message'] ?? 'Failed to generate audio'),
-              backgroundColor: Colors.red,
-            ),
-          );
-        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(result['message'] ?? 'Failed to generate audio'),
+            backgroundColor: Colors.red,
+          ),
+        );
         return;
       }
 
-      // Get the generated audio URL
       final audioUrl = result['audioUrl'] as String?;
       if (audioUrl == null) {
         setState(() {
           _isGeneratingAudio = false;
         });
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Failed to generate audio')),
-          );
-        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to generate audio')),
+        );
         return;
       }
 
-      // Store the generated audio path internally so we can show volume icon
       setState(() {
         _generatedAudioPath = audioUrl;
         _isGeneratingAudio = false;
         _isPlayingAudio = true;
       });
-
-      // Notify parent that audio URL was updated
       widget.onAudioUrlUpdated?.call(audioUrl);
 
-      final fullAudioUrl = _getFullAudioUrl(audioUrl);
-      if (fullAudioUrl != null) {
-        await _audioPlayer.play(UrlSource(fullAudioUrl));
-        // Notify that playback started
-        widget.onPlayStart?.call();
-        _audioPlayer.onPlayerComplete.listen((_) {
-          if (mounted) {
-            setState(() {
-              _isPlayingAudio = false;
-            });
-            widget.onPlaybackComplete?.call();
-          }
-        });
-      } else {
-        setState(() {
-          _isPlayingAudio = false;
-        });
+      final playbackUrl = _getPlaybackUrl();
+      await _audioPlayer.play(UrlSource(playbackUrl));
+      if (!mounted) return;
+      widget.onPlayStart?.call();
+      _audioPlayer.onPlayerComplete.listen((_) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Failed to play generated audio')),
-          );
+          setState(() {
+            _isPlayingAudio = false;
+          });
+          widget.onPlaybackComplete?.call();
         }
-      }
-    } catch (e) {
-      setState(() {
-        _isGeneratingAudio = false;
       });
+    } catch (e) {
       if (mounted) {
+        setState(() {
+          _isGeneratingAudio = false;
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Error generating audio: $e')),
         );

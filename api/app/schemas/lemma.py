@@ -49,6 +49,11 @@ class GenerateAudioRequest(BaseModel):
     language_code: Optional[str] = Field(None, description="The language code for TTS (will use lemma.language_code if not provided)")
 
 
+class GenerateAudioForConceptRequest(BaseModel):
+    """Request schema for generating audio for all lemmas of a concept (web process, for create flow)."""
+    concept_id: int = Field(..., description="The concept ID")
+
+
 class LLMLemmaData(BaseModel):
     """Pydantic model for lemma data from LLM."""
     language_code: str
@@ -108,6 +113,7 @@ class GenerateLemmaRequest(BaseModel):
 
 class GenerateLemmaResponse(BaseModel):
     """Response schema for lemma generation."""
+    id: Optional[int] = Field(None, description="The lemma ID (when saved to DB)")
     term: str = Field(..., description="The translated term in the target language")
     ipa: Optional[str] = Field(None, description="IPA pronunciation")
     description: str = Field(..., description="Description in the target language")
