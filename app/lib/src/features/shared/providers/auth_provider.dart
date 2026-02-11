@@ -108,6 +108,70 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Login with Google ID token (obtained from native Google Sign-In)
+  Future<Map<String, dynamic>> loginWithGoogle(String idToken) async {
+    _isLoading = true;
+    notifyListeners();
+    try {
+      final result = await AuthService.loginWithGoogle(idToken);
+      if (result['success'] == true) {
+        final user = result['user'] as User;
+        final hasToken = await TokenStorage.hasToken();
+        if (hasToken) {
+          _currentUser = user;
+          await _saveUser(user);
+        } else {
+          _isLoading = false;
+          notifyListeners();
+          return {'success': false, 'message': 'Failed to save authentication token.'};
+        }
+      }
+      _isLoading = false;
+      notifyListeners();
+      return result;
+    } catch (e) {
+      _isLoading = false;
+      notifyListeners();
+      return {'success': false, 'message': 'Error: ${e.toString()}'};
+    }
+  }
+
+  /// Login with Apple ID token (and optional email/name from first sign-in)
+  Future<Map<String, dynamic>> loginWithApple({
+    required String idToken,
+    String? email,
+    String? fullName,
+  }) async {
+    _isLoading = true;
+    notifyListeners();
+    try {
+      final result = await AuthService.loginWithApple(
+        idToken: idToken,
+        email: email,
+        fullName: fullName,
+      );
+      if (result['success'] == true) {
+        final user = result['user'] as User;
+        final hasToken = await TokenStorage.hasToken();
+        if (hasToken) {
+          _currentUser = user;
+          await _saveUser(user);
+        } else {
+          _isLoading = false;
+          notifyListeners();
+          return {'success': false, 'message': 'Failed to save authentication token.'};
+        }
+      }
+      _isLoading = false;
+      notifyListeners();
+      return result;
+    } catch (e) {
+      _isLoading = false;
+      notifyListeners();
+      return {'success': false, 'message': 'Error: ${e.toString()}'};
+    }
+  }
+
   /// Register a new user
   Future<Map<String, dynamic>> register(
     String username,
@@ -412,6 +476,44 @@ class AuthProvider extends ChangeNotifier {
   /// Refresh user data from SharedPreferences
   Future<void> refreshUser() async {
     await _loadSavedUser();
+  }
+
+  /// Get linked auth providers for the current user
+  Future<List<String>> getLinkedAccounts() async {
+    if (_currentUser == null) return [];
+    final result = await AuthService.getLinkedAccounts();
+    if (result['success'] == true && result['providers'] != null) {
+      return result['providers'] as List<String>;
+    }
+    return [];
+  }
+
+  /// Link Google account (requires current user)
+  Future<Map<String, dynamic>> linkGoogle(String idToken) async {
+    if (_currentUser == null) {
+      return {'success': false, 'message': 'No user logged in'};
+    }
+    return AuthService.linkGoogle(idToken);
+  }
+
+  /// Link Apple account (requires current user)
+  Future<Map<String, dynamic>> linkApple({
+    required String idToken,
+    String? email,
+    String? fullName,
+  }) async {
+    if (_currentUser == null) {
+      return {'success': false, 'message': 'No user logged in'};
+    }
+    return AuthService.linkApple(idToken: idToken, email: email, fullName: fullName);
+  }
+
+  /// Unlink an auth provider
+  Future<Map<String, dynamic>> unlinkProvider(String provider) async {
+    if (_currentUser == null) {
+      return {'success': false, 'message': 'No user logged in'};
+    }
+    return AuthService.unlinkProvider(provider);
   }
 }
 

@@ -69,7 +69,12 @@ class Settings(BaseSettings):
     secret_key: str = ""
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 24 * 7  # 7 days
-    
+
+    # OAuth (Google & Apple)
+    # Google: comma-separated client IDs (iOS + Android) e.g. "ios-id.apps.googleusercontent.com,android-id.apps.googleusercontent.com"
+    google_oauth_client_ids: str = ""
+    apple_client_id: str = ""  # Apple App ID or Services ID (audience for token verification)
+
     class Config:
         env_file = ".env"
         case_sensitive = False
@@ -100,6 +105,10 @@ class Settings(BaseSettings):
             kwargs["redis_url"] = os.getenv("REDIS_URL", "")
         if not kwargs.get("secret_key"):
             kwargs["secret_key"] = os.getenv("SECRET_KEY", os.urandom(32).hex())
+        if not kwargs.get("google_oauth_client_ids"):
+            kwargs["google_oauth_client_ids"] = os.getenv("GOOGLE_OAUTH_CLIENT_IDS", "") or os.getenv("GOOGLE_OAUTH_CLIENT_ID", "")
+        if not kwargs.get("apple_client_id"):
+            kwargs["apple_client_id"] = os.getenv("APPLE_CLIENT_ID", "")
         # Parse CORS origins from environment variable if provided
         cors_origins_env = os.getenv("CORS_ORIGINS", "")
         if cors_origins_env and not kwargs.get("cors_origins"):

@@ -54,8 +54,13 @@ class ApiClient {
   String _parseErrorResponse(http.Response response) {
     try {
       final error = jsonDecode(response.body) as Map<String, dynamic>;
-      return error['detail'] as String? ?? 
-             error['message'] as String? ?? 
+      final detail = error['detail'];
+      if (detail is Map<String, dynamic>) {
+        return detail['message'] as String? ??
+            'Request failed with status ${response.statusCode}';
+      }
+      return detail as String? ??
+             error['message'] as String? ??
              'Request failed with status ${response.statusCode}';
     } catch (_) {
       // Response is not JSON
@@ -74,6 +79,18 @@ class ApiClient {
       case 401:
         throw AuthenticationException(errorMessage);
       case 403:
+        try {
+          final error = jsonDecode(response.body) as Map<String, dynamic>;
+          final detail = error['detail'];
+          if (detail is Map<String, dynamic>) {
+            throw AuthorizationException(
+              errorMessage,
+              originalError: detail,
+            );
+          }
+        } catch (e) {
+          if (e is AuthorizationException) rethrow;
+        }
         throw AuthorizationException(errorMessage);
       case 404:
         throw NotFoundException(errorMessage);

@@ -130,6 +130,143 @@ class AuthService {
     }
   }
 
+  static Future<Map<String, dynamic>> loginWithGoogle(String idToken) async {
+    try {
+      final data = await ApiClient().post(
+        '/auth/google',
+        body: {'id_token': idToken},
+        skipAuth: true,
+      ) as Map<String, dynamic>;
+      final accessToken = data['access_token'] as String?;
+      if (accessToken != null) {
+        await TokenStorage.saveToken(accessToken);
+      }
+      return {
+        'success': true,
+        'user': User.fromJson(data['user'] as Map<String, dynamic>),
+        'message': data['message'] as String,
+        'access_token': accessToken,
+      };
+    } on ApiException catch (e) {
+      final code = e.originalError is Map<String, dynamic>
+          ? (e.originalError as Map<String, dynamic>)['code'] as String?
+          : null;
+      return {'success': false, 'message': e.message, 'code': code};
+    } catch (e) {
+      return {'success': false, 'message': 'Network error: ${e.toString()}'};
+    }
+  }
+
+  static Future<Map<String, dynamic>> loginWithApple({
+    required String idToken,
+    String? email,
+    String? fullName,
+  }) async {
+    try {
+      final body = <String, dynamic>{'id_token': idToken};
+      if (email != null) body['email'] = email;
+      if (fullName != null) body['full_name'] = fullName;
+      final data = await ApiClient().post(
+        '/auth/apple',
+        body: body,
+        skipAuth: true,
+      ) as Map<String, dynamic>;
+      final accessToken = data['access_token'] as String?;
+      if (accessToken != null) {
+        await TokenStorage.saveToken(accessToken);
+      }
+      return {
+        'success': true,
+        'user': User.fromJson(data['user'] as Map<String, dynamic>),
+        'message': data['message'] as String,
+        'access_token': accessToken,
+      };
+    } on ApiException catch (e) {
+      final code = e.originalError is Map<String, dynamic>
+          ? (e.originalError as Map<String, dynamic>)['code'] as String?
+          : null;
+      return {'success': false, 'message': e.message, 'code': code};
+    } catch (e) {
+      return {'success': false, 'message': 'Network error: ${e.toString()}'};
+    }
+  }
+
+  static Future<Map<String, dynamic>> getLinkedAccounts() async {
+    try {
+      final data = await ApiClient().get('/auth/linked-accounts') as Map<String, dynamic>;
+      final list = data['providers'] as List<dynamic>?;
+      return {
+        'success': true,
+        'providers': list?.cast<String>() ?? <String>[],
+      };
+    } on ApiException catch (e) {
+      return {'success': false, 'message': e.message, 'providers': <String>[]};
+    } catch (e) {
+      return {'success': false, 'message': e.toString(), 'providers': <String>[]};
+    }
+  }
+
+  static Future<Map<String, dynamic>> linkGoogle(String idToken) async {
+    try {
+      final data = await ApiClient().post(
+        '/auth/link/google',
+        body: {'id_token': idToken},
+      ) as Map<String, dynamic>;
+      final list = data['providers'] as List<dynamic>?;
+      return {
+        'success': true,
+        'message': data['message'] as String? ?? 'Google account linked',
+        'providers': list?.cast<String>() ?? <String>[],
+      };
+    } on ApiException catch (e) {
+      return {'success': false, 'message': e.message};
+    } catch (e) {
+      return {'success': false, 'message': e.toString()};
+    }
+  }
+
+  static Future<Map<String, dynamic>> linkApple({
+    required String idToken,
+    String? email,
+    String? fullName,
+  }) async {
+    try {
+      final body = <String, dynamic>{'id_token': idToken};
+      if (email != null) body['email'] = email;
+      if (fullName != null) body['full_name'] = fullName;
+      final data = await ApiClient().post(
+        '/auth/link/apple',
+        body: body,
+      ) as Map<String, dynamic>;
+      final list = data['providers'] as List<dynamic>?;
+      return {
+        'success': true,
+        'message': data['message'] as String? ?? 'Apple account linked',
+        'providers': list?.cast<String>() ?? <String>[],
+      };
+    } on ApiException catch (e) {
+      return {'success': false, 'message': e.message};
+    } catch (e) {
+      return {'success': false, 'message': e.toString()};
+    }
+  }
+
+  static Future<Map<String, dynamic>> unlinkProvider(String provider) async {
+    try {
+      final data = await ApiClient().delete('/auth/link/$provider') as Map<String, dynamic>?;
+      final list = data?['providers'] as List<dynamic>?;
+      return {
+        'success': true,
+        'message': data?['message'] as String? ?? 'Provider unlinked',
+        'providers': list?.cast<String>() ?? <String>[],
+      };
+    } on ApiException catch (e) {
+      return {'success': false, 'message': e.message};
+    } catch (e) {
+      return {'success': false, 'message': e.toString()};
+    }
+  }
+
   static Future<Map<String, dynamic>> updateUserLanguages(
     int userId,
     String? langNative,

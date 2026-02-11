@@ -8,6 +8,8 @@ import 'package:intl/intl.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 
 /// Widget displaying a full year calendar heatmap showing exercise time per day.
+/// When [practiceDaily] is provided (e.g. from ProfileController), the card uses it
+/// and does not fetch; otherwise it loads from the API (e.g. public profile view).
 class ExerciseCalendarCard extends StatefulWidget {
   final int userId;
   final ProfileFilterState? filterState;
@@ -18,6 +20,8 @@ class ExerciseCalendarCard extends StatefulWidget {
   final double? horizontalMargin; // Horizontal margin for the card
   final bool usePublicEndpoint; // Whether to use public endpoint (for viewing other users' data)
   final bool showDailyGoalSelector; // Whether to show the daily goal dropdown selector
+  /// When non-null, use this data instead of fetching (avoids duplicate API call with day chart).
+  final PracticeDaily? practiceDaily;
 
   const ExerciseCalendarCard({
     super.key,
@@ -30,6 +34,7 @@ class ExerciseCalendarCard extends StatefulWidget {
     this.horizontalMargin,
     this.usePublicEndpoint = false, // Default to false (use authenticated endpoint)
     this.showDailyGoalSelector = true, // Default to true (show dropdown in profile screen)
+    this.practiceDaily,
   });
 
   @override
@@ -42,35 +47,78 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
   bool _isLoading = false;
   String? _error;
 
-  /// Public method to refresh calendar data
-  /// This can be called externally when a lesson is completed
+  /// Public method to refresh calendar data (no-op when using [practiceDaily] from parent).
   void refreshCalendar() {
-    _loadCalendarData();
+    if (widget.practiceDaily == null) {
+      _loadCalendarData();
+    }
+  }
+
+  static Map<String, int> _dailyMinutesFromPracticeDaily(
+    PracticeDaily? practiceDaily,
+    int selectedYear,
+  ) {
+    if (practiceDaily == null) return {};
+    final dailyMinutes = <String, int>{};
+    for (final langData in practiceDaily.languageData) {
+      for (final dailyData in langData.dailyData) {
+        final date = dailyData.date;
+        final minutes = dailyData.count;
+        try {
+          final dateTime = DateTime.parse(date);
+          if (dateTime.year == selectedYear) {
+            dailyMinutes[date] = (dailyMinutes[date] ?? 0) + minutes;
+          }
+        } catch (_) {}
+      }
+    }
+    return dailyMinutes;
+  }
+
+  void _applyPracticeDailyOrLoad() {
+    if (widget.practiceDaily != null) {
+      setState(() {
+        _dailyMinutes = _dailyMinutesFromPracticeDaily(
+          widget.practiceDaily,
+          _selectedYear,
+        );
+        _isLoading = false;
+        _error = null;
+      });
+    } else {
+      _loadCalendarData();
+    }
   }
 
   @override
   void initState() {
     super.initState();
-    // Initialize selected year to current year or user's start year if later
     final currentYear = DateTime.now().year;
     int startYear = currentYear;
     if (widget.userCreatedAt != null && widget.userCreatedAt!.isNotEmpty) {
       try {
         final createdAt = DateTime.parse(widget.userCreatedAt!);
         startYear = createdAt.year;
-      } catch (_) {
-        // If parsing fails, use current year
-      }
+      } catch (_) {}
     }
     _selectedYear = currentYear >= startYear ? currentYear : startYear;
-    _loadCalendarData();
+    _applyPracticeDailyOrLoad();
   }
 
   @override
   void didUpdateWidget(ExerciseCalendarCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Reload if user ID, daily goal, or public endpoint flag changed
-    if (oldWidget.userId != widget.userId ||
+    final useProvidedData = widget.practiceDaily != null;
+    if (useProvidedData) {
+      setState(() {
+        _dailyMinutes = _dailyMinutesFromPracticeDaily(
+          widget.practiceDaily,
+          _selectedYear,
+        );
+        _isLoading = false;
+        _error = null;
+      });
+    } else if (oldWidget.userId != widget.userId ||
         oldWidget.dailyGoal != widget.dailyGoal ||
         oldWidget.usePublicEndpoint != widget.usePublicEndpoint) {
       _loadCalendarData();
@@ -151,7 +199,16 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
     setState(() {
       _selectedYear = newYear;
     });
-    _loadCalendarData();
+    if (widget.practiceDaily != null) {
+      setState(() {
+        _dailyMinutes = _dailyMinutesFromPracticeDaily(
+          widget.practiceDaily,
+          _selectedYear,
+        );
+      });
+    } else {
+      _loadCalendarData();
+    }
   }
 
   double _getOpacityForMinutes(int minutes) {

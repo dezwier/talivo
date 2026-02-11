@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
+import 'package:archipelago/src/features/profile/data/oauth_sign_in_service.dart';
 import 'package:archipelago/src/common_widgets/language_button.dart';
 
 class AccountSettingsSheet extends StatefulWidget {
@@ -41,6 +42,10 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
   String? _selectedNativeLanguage;
   String? _selectedLearningLanguage;
 
+  List<String> _linkedProviders = [];
+  bool _isLoadingLinked = false;
+  bool _isLinkingOrUnlinking = false;
+
   @override
   void initState() {
     super.initState();
@@ -51,6 +56,215 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
     _selectedLearningLanguage = widget.currentUser.langLearning;
 
     _usernameController.addListener(_onUsernameChanged);
+    _loadLinkedAccounts();
+  }
+
+  Future<void> _loadLinkedAccounts() async {
+    setState(() => _isLoadingLinked = true);
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final providers = await authProvider.getLinkedAccounts();
+    if (mounted) {
+      setState(() {
+        _linkedProviders = providers;
+        _isLoadingLinked = false;
+      });
+    }
+  }
+
+  List<Widget> _buildLinkedAccountsRows(BuildContext context) {
+    final bool hasPassword = _linkedProviders.contains('password');
+    final bool hasGoogle = _linkedProviders.contains('google');
+    final bool hasApple = _linkedProviders.contains('apple');
+    final bool canUnlink = _linkedProviders.length > 1;
+
+    return [
+      _linkedAccountRow(
+        context,
+        label: 'Password',
+        isLinked: hasPassword,
+        onLink: null, // Password is set via "Change Password" above
+        onUnlink: canUnlink && hasPassword ? () => _unlinkProvider(context, 'password') : null,
+        isLoading: _isLinkingOrUnlinking,
+      ),
+      _linkedAccountRow(
+        context,
+        label: 'Google',
+        isLinked: hasGoogle,
+        onLink: !hasGoogle ? () => _linkGoogle(context) : null,
+        onUnlink: canUnlink && hasGoogle ? () => _unlinkProvider(context, 'google') : null,
+        isLoading: _isLinkingOrUnlinking,
+      ),
+      _linkedAccountRow(
+        context,
+        label: 'Apple',
+        isLinked: hasApple,
+        onLink: !hasApple ? () => _linkApple(context) : null,
+        onUnlink: canUnlink && hasApple ? () => _unlinkProvider(context, 'apple') : null,
+        isLoading: _isLinkingOrUnlinking,
+      ),
+    ];
+  }
+
+  Widget _linkedAccountRow(
+    BuildContext context, {
+    required String label,
+    required bool isLinked,
+    VoidCallback? onLink,
+    VoidCallback? onUnlink,
+    required bool isLoading,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          Icon(
+            label == 'Password' ? Icons.lock_outline : (label == 'Google' ? Icons.g_mobiledata : Icons.apple),
+            size: 20,
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+          ),
+          if (isLinked)
+            Text(
+              'Linked',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
+          if (onLink != null) ...[
+            const SizedBox(width: 8),
+            TextButton(
+              onPressed: isLoading ? null : onLink,
+              child: const Text('Link'),
+            ),
+          ],
+          if (onUnlink != null) ...[
+            const SizedBox(width: 4),
+            TextButton(
+              onPressed: isLoading ? null : onUnlink,
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error,
+              ),
+              child: const Text('Unlink'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _linkGoogle(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    setState(() => _isLinkingOrUnlinking = true);
+    try {
+      final result = await OAuthSignInService.signInWithGoogle(forceAccountPicker: true);
+      if (result == null) {
+        if (mounted) setState(() => _isLinkingOrUnlinking = false);
+        return;
+      }
+      if (!mounted) return;
+      final linkResult = await authProvider.linkGoogle(result.idToken);
+      if (!mounted) return;
+      setState(() => _isLinkingOrUnlinking = false);
+      if (linkResult['success'] == true) {
+        setState(() => _linkedProviders = linkResult['providers'] as List<String>? ?? _linkedProviders);
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Google account linked'), backgroundColor: Colors.green),
+        );
+      } else {
+        messenger.showSnackBar(
+          SnackBar(content: Text(linkResult['message'] as String? ?? 'Failed to link'), backgroundColor: Colors.red),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLinkingOrUnlinking = false);
+      messenger.showSnackBar(
+        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+      );
+    }
+  }
+
+  Future<void> _linkApple(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    setState(() => _isLinkingOrUnlinking = true);
+    try {
+      final result = await OAuthSignInService.signInWithApple();
+      if (result == null) {
+        if (mounted) setState(() => _isLinkingOrUnlinking = false);
+        return;
+      }
+      if (!mounted) return;
+      final linkResult = await authProvider.linkApple(
+        idToken: result.idToken,
+        email: result.email,
+        fullName: result.fullName,
+      );
+      if (!mounted) return;
+      setState(() => _isLinkingOrUnlinking = false);
+      if (linkResult['success'] == true) {
+        setState(() => _linkedProviders = linkResult['providers'] as List<String>? ?? _linkedProviders);
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Apple account linked'), backgroundColor: Colors.green),
+        );
+      } else {
+        messenger.showSnackBar(
+          SnackBar(content: Text(linkResult['message'] as String? ?? 'Failed to link'), backgroundColor: Colors.red),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLinkingOrUnlinking = false);
+      messenger.showSnackBar(
+        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+      );
+    }
+  }
+
+  Future<void> _unlinkProvider(BuildContext dialogContext, String provider) async {
+    final messenger = ScaffoldMessenger.of(dialogContext);
+    final authProvider = Provider.of<AuthProvider>(dialogContext, listen: false);
+    final confirmed = await showDialog<bool>(
+      context: dialogContext,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Unlink account'),
+        content: Text(
+          'Remove $provider as a sign-in method? You will need at least one method to sign in.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text('Unlink', style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _isLinkingOrUnlinking = true);
+    final result = await authProvider.unlinkProvider(provider);
+    if (!mounted) return;
+    setState(() => _isLinkingOrUnlinking = false);
+    if (result['success'] == true) {
+      setState(() => _linkedProviders = result['providers'] as List<String>? ?? _linkedProviders);
+      messenger.showSnackBar(
+        SnackBar(content: Text(result['message'] as String? ?? 'Unlinked'), backgroundColor: Colors.green),
+      );
+    } else {
+      messenger.showSnackBar(
+        SnackBar(content: Text(result['message'] as String? ?? 'Cannot unlink'), backgroundColor: Colors.red),
+      );
+    }
   }
 
   @override
@@ -137,7 +351,8 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
 
     // Validate password if new password is provided
     if (_newPasswordController.text.isNotEmpty) {
-      if (_currentPasswordController.text.isEmpty) {
+      final hasPasswordLinked = _linkedProviders.contains('password');
+      if (hasPasswordLinked && _currentPasswordController.text.isEmpty) {
         setState(() {
           _saveError = 'Current password is required to change password';
         });
@@ -182,7 +397,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
       password: _newPasswordController.text.isNotEmpty
           ? _newPasswordController.text
           : null,
-      currentPassword: _newPasswordController.text.isNotEmpty
+      currentPassword: _newPasswordController.text.isNotEmpty && _currentPasswordController.text.isNotEmpty
           ? _currentPasswordController.text
           : null,
     );
@@ -404,6 +619,22 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                         return null;
                       },
                     ),
+                    const SizedBox(height: 24),
+                    // Linked accounts / Sign-in methods
+                    Text(
+                      'Sign-in methods',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    if (_isLoadingLinked)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12),
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    else
+                      ..._buildLinkedAccountsRows(context),
                     const SizedBox(height: 24),
                     // Languages
                     Consumer<LanguagesProvider>(

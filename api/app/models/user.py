@@ -14,7 +14,7 @@ class User(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     username: str = Field(unique=True, index=True)  # Unique username
     email: str = Field(unique=True, index=True)  # Email address
-    password: str  # Hashed password
+    password: Optional[str] = Field(default=None)  # Hashed password; null for OAuth-only users
     lang_native: str  # Native language code
     lang_learning: str  # Learning language code
     created_at: datetime = Field(default_factory=datetime.utcnow)
@@ -33,6 +33,7 @@ class User(SQLModel, table=True):
     user_lemmas: List["UserLemma"] = Relationship(back_populates="user")
     lessons: List["Lesson"] = Relationship(back_populates="user")
     user_topics: List["UserTopic"] = Relationship(back_populates="user")
+    auth_identities: List["UserAuthIdentity"] = Relationship(back_populates="user")
     
     @staticmethod
     def hash_password(password: str) -> str:
@@ -40,6 +41,8 @@ class User(SQLModel, table=True):
         return hashlib.sha256(password.encode()).hexdigest()
     
     def verify_password(self, password: str) -> bool:
-        """Verify a password against the stored hash."""
+        """Verify a password against the stored hash. Returns False if user has no password set."""
+        if self.password is None:
+            return False
         return self.password == self.hash_password(password)
 

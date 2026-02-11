@@ -60,6 +60,18 @@ class UpdateProfileRequest(BaseModel):
     full_name: Optional[str] = Field(None, max_length=200, description="User's full name")
 
 
+class GoogleLoginRequest(BaseModel):
+    """Request body for Google OAuth login."""
+    id_token: str = Field(..., description="Google ID token from the client")
+
+
+class AppleLoginRequest(BaseModel):
+    """Request body for Apple Sign In login."""
+    id_token: str = Field(..., description="Apple identity token from the client")
+    email: Optional[str] = Field(None, description="Email (only sent on first sign-in; may be private relay)")
+    full_name: Optional[str] = Field(None, description="Full name (only sent on first sign-in)")
+
+
 class AuthResponse(BaseModel):
     """Authentication response schema."""
     user: UserResponse

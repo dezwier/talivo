@@ -1,0 +1,78 @@
+import 'dart:io';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+
+/// Result of Google Sign-In: id_token to send to backend
+class GoogleSignInResult {
+  final String idToken;
+  GoogleSignInResult({required this.idToken});
+}
+
+/// Result of Apple Sign-In: id_token and optionally email/name (only on first sign-in)
+class AppleSignInResult {
+  final String idToken;
+  final String? email;
+  final String? fullName;
+  AppleSignInResult({required this.idToken, this.email, this.fullName});
+}
+
+/// Wraps native Google and Apple sign-in. Returns id_token for backend verification.
+class OAuthSignInService {
+  static final GoogleSignIn _googleSignIn = GoogleSignIn(
+    scopes: ['email', 'openid'],
+  );
+
+  /// Trigger Google Sign-In and return id_token. Returns null if cancelled or error.
+  /// When [forceAccountPicker] is true, clears the current Google account first so
+  /// the user is shown the account picker (e.g. after "Google account not linked").
+  static Future<GoogleSignInResult?> signInWithGoogle({bool forceAccountPicker = false}) async {
+    try {
+      if (forceAccountPicker) {
+        await _googleSignIn.signOut();
+        await _googleSignIn.disconnect();
+      }
+      final account = await _googleSignIn.signIn();
+      if (account == null) return null;
+      final auth = await account.authentication;
+      final idToken = auth.idToken;
+      if (idToken == null || idToken.isEmpty) return null;
+      return GoogleSignInResult(idToken: idToken);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Trigger Sign in with Apple and return id_token and optionally email/name.
+  /// Returns null if cancelled or not available (e.g. Android without support).
+  static Future<AppleSignInResult?> signInWithApple() async {
+    try {
+      final credential = await SignInWithApple.getAppleIDCredential(
+        scopes: [
+          AppleIDAuthorizationScopes.email,
+          AppleIDAuthorizationScopes.fullName,
+        ],
+      );
+      final idToken = credential.identityToken;
+      if (idToken == null || idToken.isEmpty) return null;
+      final fullName = credential.givenName != null || credential.familyName != null
+          ? '${credential.givenName ?? ''} ${credential.familyName ?? ''}'.trim()
+          : null;
+      return AppleSignInResult(
+        idToken: idToken,
+        email: credential.email,
+        fullName: fullName?.isEmpty == true ? null : fullName,
+      );
+    } on SignInWithAppleAuthorizationException catch (e) {
+      if (e.code == AuthorizationErrorCode.canceled) return null;
+      rethrow;
+    } catch (_) {
+      rethrow;
+    }
+  }
+
+  /// Whether Sign in with Apple is available (iOS 13+, macOS 10.15+)
+  static Future<bool> get isAppleSignInAvailable async {
+    if (!Platform.isIOS && !Platform.isMacOS) return false;
+    return SignInWithApple.isAvailable();
+  }
+}

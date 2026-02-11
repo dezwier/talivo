@@ -1,13 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:provider/provider.dart';
+import 'package:archipelago/src/features/shared/domain/language.dart';
+import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/auth/login_form.dart';
-import 'package:archipelago/src/features/profile/presentation/screens/register_screen.dart';
+import 'package:archipelago/src/utils/language_emoji.dart';
 
-class AuthView extends StatelessWidget {
+typedef OnRegisterCallback = Future<void> Function(
+  String username,
+  String email,
+  String password,
+  String nativeLanguage,
+  String? learningLanguage,
+);
+
+class AuthView extends StatefulWidget {
   final TextEditingController usernameController;
   final TextEditingController passwordController;
   final bool isLoading;
   final VoidCallback onLogin;
+  final Future<void> Function()? onSignInWithGoogle;
+  final Future<void> Function()? onSignInWithApple;
+  final OnRegisterCallback? onRegister;
+  final void Function(String message)? onShowError;
 
   const AuthView({
     super.key,
@@ -15,17 +30,82 @@ class AuthView extends StatelessWidget {
     required this.passwordController,
     required this.isLoading,
     required this.onLogin,
+    this.onSignInWithGoogle,
+    this.onSignInWithApple,
+    this.onRegister,
+    this.onShowError,
   });
 
+  @override
+  State<AuthView> createState() => _AuthViewState();
+}
+
+class _AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin {
+  late TabController _tabController;
+
+  // Sign-up form state (Option B: self-contained)
+  final _registerUsernameController = TextEditingController();
+  final _registerEmailController = TextEditingController();
+  final _registerPasswordController = TextEditingController();
+  List<Language> _languages = [];
+  Language? _selectedNativeLanguage;
+  Language? _selectedLearningLanguage;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+    final languagesProvider = Provider.of<LanguagesProvider>(context, listen: false);
+    _loadLanguages(languagesProvider);
+    languagesProvider.addListener(_onLanguagesChanged);
+  }
+
+  void _onLanguagesChanged() {
+    final languagesProvider = Provider.of<LanguagesProvider>(context, listen: false);
+    _loadLanguages(languagesProvider);
+  }
+
+  void _loadLanguages(LanguagesProvider provider) {
+    final languages = provider.languages;
+    if (mounted) {
+      setState(() => _languages = languages);
+    }
+  }
+
+  bool get _signUpLanguagesSelected =>
+      _selectedNativeLanguage != null && _selectedLearningLanguage != null;
+
+  static const _signUpLanguagesError =
+      'Please select native and learning language';
+
+  Future<void> _handleSignUpWithGoogle() async {
+    if (!_signUpLanguagesSelected) {
+      widget.onShowError?.call(_signUpLanguagesError);
+      return;
+    }
+    await widget.onSignInWithGoogle?.call();
+  }
+
+  @override
+  void dispose() {
+    final languagesProvider = Provider.of<LanguagesProvider>(context, listen: false);
+    languagesProvider.removeListener(_onLanguagesChanged);
+    _tabController.dispose();
+    _registerUsernameController.dispose();
+    _registerEmailController.dispose();
+    _registerPasswordController.dispose();
+    super.dispose();
+  }
+
   void _quickLogin(String username, String password) {
-    usernameController.text = username;
-    passwordController.text = password;
-    onLogin();
+    widget.usernameController.text = username;
+    widget.passwordController.text = password;
+    widget.onLogin();
   }
 
   Widget _buildQuickLoginButton(BuildContext context, String username, String password) {
     return OutlinedButton(
-      onPressed: isLoading ? null : () => _quickLogin(username, password),
+      onPressed: widget.isLoading ? null : () => _quickLogin(username, password),
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         side: BorderSide(
@@ -42,175 +122,106 @@ class AuthView extends StatelessWidget {
     );
   }
 
-  void _showRegisterScreen(BuildContext context) {
-    showGeneralDialog(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-      barrierColor: Colors.transparent,
-      transitionDuration: const Duration(milliseconds: 300),
-      pageBuilder: (context, animation, secondaryAnimation) {
-        return RegisterScreen(
-          onRegisterSuccess: () {
-            // User is already saved by AuthProvider
-            // Topics and statistics will be loaded via controller
-          },
-        );
-      },
-      transitionBuilder: (context, animation, secondaryAnimation, child) {
-        const begin = Offset(1.0, 0.0);
-        const end = Offset.zero;
-        const curve = Curves.easeInOut;
+  Future<void> _handleRegister() async {
+    if (!_signUpLanguagesSelected) {
+      widget.onShowError?.call(_signUpLanguagesError);
+      return;
+    }
+    final username = _registerUsernameController.text.trim();
+    final email = _registerEmailController.text.trim();
+    final password = _registerPasswordController.text;
 
-        var tween = Tween(begin: begin, end: end).chain(
-          CurveTween(curve: curve),
-        );
+    if (username.isEmpty || email.isEmpty || password.isEmpty) {
+      return; // Caller shows error via onRegister result
+    }
+    if (password.length < 6) {
+      return;
+    }
 
-        return Align(
-          alignment: Alignment.centerRight,
-          child: SizedBox(
-            width: MediaQuery.of(context).size.width,
-            child: SlideTransition(
-              position: animation.drive(tween),
-              child: child,
-            ),
-          ),
-        );
-      },
+    await widget.onRegister?.call(
+      username,
+      email,
+      password,
+      _selectedNativeLanguage!.code,
+      _selectedLearningLanguage?.code,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 500),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0),
-            child: Column(
-              children: [
-                const SizedBox(height: 72),
-                // Logo/Icon section
-                Container(
-                  width: 80,
-                  height: 80,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primaryContainer,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.person_outline,
-                    size: 40,
-                    color: Theme.of(context).colorScheme.onPrimaryContainer,
-                  ),
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 500),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 32),
+              // Compact hero
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primaryContainer,
+                  shape: BoxShape.circle,
                 ),
-                const SizedBox(height: 24),
-                // Title
-                Text(
-                  'Welcome Back',
-                  style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                child: Icon(
+                  Icons.person_outline,
+                  size: 32,
+                  color: Theme.of(context).colorScheme.onPrimaryContainer,
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  'Sign in to continue your learning journey',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-                      ),
-                  textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              TabBar(
+                controller: _tabController,
+                tabs: const [
+                  Tab(text: 'Sign In'),
+                  Tab(text: 'Sign Up'),
+                ],
+                labelStyle: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
                 ),
-                const SizedBox(height: 28),
-                // Form Card
-                Card(
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(
-                      color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
-                      width: 1,
-                    ),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(20.0),
-                    child: LoginForm(
-                      usernameController: usernameController,
-                      passwordController: passwordController,
-                      isLoading: isLoading,
-                      onLogin: onLogin,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                // Register button
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: TabBarView(
+                  controller: _tabController,
                   children: [
-                    Text(
-                      'Don\'t have an account? ',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-                          ),
+                    _SignInTab(
+                      usernameController: widget.usernameController,
+                      passwordController: widget.passwordController,
+                      isLoading: widget.isLoading,
+                      onLogin: widget.onLogin,
+                      onSignInWithGoogle: widget.onSignInWithGoogle,
+                      buildQuickLoginButton: _buildQuickLoginButton,
                     ),
-                    TextButton(
-                      onPressed: isLoading ? null : () => _showRegisterScreen(context),
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      child: Text(
-                        'Register',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                      ),
+                    _SignUpTab(
+                      registerUsernameController: _registerUsernameController,
+                      registerEmailController: _registerEmailController,
+                      registerPasswordController: _registerPasswordController,
+                      languages: _languages,
+                      selectedNativeLanguage: _selectedNativeLanguage,
+                      selectedLearningLanguage: _selectedLearningLanguage,
+                      isLoading: widget.isLoading,
+                      onRegister: _handleRegister,
+                      onSignInWithGoogle: _handleSignUpWithGoogle,
+                      onNativeLanguageChanged: (lang) {
+                        setState(() {
+                          _selectedNativeLanguage = lang;
+                          if (_selectedLearningLanguage?.code == lang.code) {
+                            _selectedLearningLanguage = null;
+                          }
+                        });
+                      },
+                      onLearningLanguageChanged: (lang) =>
+                        setState(() => _selectedLearningLanguage = lang),
                     ),
                   ],
                 ),
-                // Debug-only quick login buttons
-                if (kDebugMode) ...[
-                  const SizedBox(height: 24),
-                  Text(
-                    'Debug: Quick Login',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
-                        ),
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    alignment: WrapAlignment.center,
-                    children: [
-                      _buildQuickLoginButton(
-                        context,
-                        'dezwier',
-                        'Jptolboom23',
-                      ),
-                      _buildQuickLoginButton(
-                        context,
-                        'modeshta',
-                        'password123',
-                      ),
-                      _buildQuickLoginButton(
-                        context,
-                        'heleen',
-                        'paswoord123',
-                      ),
-                      _buildQuickLoginButton(
-                        context,
-                        'hirote',
-                        'qwerty',
-                      ),
-                    ],
-                  ),
-                ],
-                const SizedBox(height: 24),
-              ],
-            ),
+              ),
+              const SizedBox(height: 24),
+            ],
           ),
         ),
       ),
@@ -218,3 +229,418 @@ class AuthView extends StatelessWidget {
   }
 }
 
+class _SignInTab extends StatelessWidget {
+  final TextEditingController usernameController;
+  final TextEditingController passwordController;
+  final bool isLoading;
+  final VoidCallback onLogin;
+  final Future<void> Function()? onSignInWithGoogle;
+  final Widget Function(BuildContext context, String username, String password)
+      buildQuickLoginButton;
+
+  const _SignInTab({
+    required this.usernameController,
+    required this.passwordController,
+    required this.isLoading,
+    required this.onLogin,
+    this.onSignInWithGoogle,
+    required this.buildQuickLoginButton,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Welcome back',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                ),
+          ),
+          const SizedBox(height: 20),
+          Card(
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(
+                color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
+                width: 1,
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(20.0),
+              child: LoginForm(
+                usernameController: usernameController,
+                passwordController: passwordController,
+                isLoading: isLoading,
+                onLogin: onLogin,
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(
+                  child:
+                      Divider(color: Theme.of(context).colorScheme.outline.withOpacity(0.5))),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  'or continue with',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                      ),
+                ),
+              ),
+              Expanded(
+                  child:
+                      Divider(color: Theme.of(context).colorScheme.outline.withOpacity(0.5))),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              if (onSignInWithGoogle != null)
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: isLoading ? null : () async => await onSignInWithGoogle!(),
+                    icon: Icon(Icons.g_mobiledata,
+                        size: 22, color: Theme.of(context).colorScheme.onSurface),
+                    label: const Text('Google'),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      side: BorderSide(
+                          color: Theme.of(context).colorScheme.outline.withOpacity(0.5)),
+                    ),
+                  ),
+                ),
+              if (onSignInWithGoogle != null) const SizedBox(width: 12),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: null,
+                  icon: Icon(Icons.apple,
+                      size: 22,
+                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5)),
+                  label: Text(
+                    'Apple',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    side: BorderSide(
+                        color: Theme.of(context).colorScheme.outline.withOpacity(0.3)),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (kDebugMode) ...[
+            const SizedBox(height: 24),
+            Text(
+              'Debug: Quick Login',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                  ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.center,
+              children: [
+                buildQuickLoginButton(context, 'dezwier', 'Jptolboom23'),
+                buildQuickLoginButton(context, 'modeshta', 'password123'),
+                buildQuickLoginButton(context, 'heleen', 'paswoord123'),
+                buildQuickLoginButton(context, 'hirote', 'qwerty'),
+              ],
+            ),
+          ],
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+}
+
+class _SignUpTab extends StatelessWidget {
+  final TextEditingController registerUsernameController;
+  final TextEditingController registerEmailController;
+  final TextEditingController registerPasswordController;
+  final List<Language> languages;
+  final Language? selectedNativeLanguage;
+  final Language? selectedLearningLanguage;
+  final bool isLoading;
+  final Future<void> Function() onRegister;
+  final Future<void> Function()? onSignInWithGoogle;
+  final ValueChanged<Language> onNativeLanguageChanged;
+  final ValueChanged<Language?> onLearningLanguageChanged;
+
+  const _SignUpTab({
+    required this.registerUsernameController,
+    required this.registerEmailController,
+    required this.registerPasswordController,
+    required this.languages,
+    required this.selectedNativeLanguage,
+    required this.selectedLearningLanguage,
+    required this.isLoading,
+    required this.onRegister,
+    this.onSignInWithGoogle,
+    required this.onNativeLanguageChanged,
+    required this.onLearningLanguageChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Create an account',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                ),
+          ),
+          const SizedBox(height: 16),
+          // Language dropdowns at top (required for any sign-up method)
+          _buildLanguageDropdown(
+            context,
+            label: 'Native language',
+            value: selectedNativeLanguage,
+            onChanged: (lang) {
+              if (lang != null) onNativeLanguageChanged(lang);
+            },
+            languages: languages,
+            isLoading: isLoading,
+          ),
+          const SizedBox(height: 12),
+          _buildLanguageDropdown(
+            context,
+            label: 'Learning language',
+            value: selectedLearningLanguage,
+            onChanged: (lang) => onLearningLanguageChanged(lang),
+            languages: languages,
+            isLoading: isLoading,
+          ),
+          const SizedBox(height: 20),
+          Card(
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(
+                color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
+                width: 1,
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(20.0),
+              child: _buildRegisterForm(context),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(
+                  child:
+                      Divider(color: Theme.of(context).colorScheme.outline.withOpacity(0.5))),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  'or continue with',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                      ),
+                ),
+              ),
+              Expanded(
+                  child:
+                      Divider(color: Theme.of(context).colorScheme.outline.withOpacity(0.5))),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              if (onSignInWithGoogle != null)
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: isLoading ? null : () async => await onSignInWithGoogle!(),
+                    icon: Icon(Icons.g_mobiledata,
+                        size: 22, color: Theme.of(context).colorScheme.onSurface),
+                    label: const Text('Google'),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      side: BorderSide(
+                          color: Theme.of(context).colorScheme.outline.withOpacity(0.5)),
+                    ),
+                  ),
+                ),
+              if (onSignInWithGoogle != null) const SizedBox(width: 12),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: null,
+                  icon: Icon(Icons.apple,
+                      size: 22,
+                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5)),
+                  label: Text(
+                    'Apple',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    side: BorderSide(
+                        color: Theme.of(context).colorScheme.outline.withOpacity(0.3)),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLanguageDropdown(
+    BuildContext context, {
+    required String label,
+    required Language? value,
+    required ValueChanged<Language?> onChanged,
+    required List<Language> languages,
+    required bool isLoading,
+  }) {
+    return DropdownButtonFormField<Language?>(
+      value: value,
+      decoration: InputDecoration(
+        labelText: label,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+        filled: true,
+        fillColor: Theme.of(context).colorScheme.surface,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      ),
+      hint: Text('Select $label'),
+      isExpanded: true,
+      items: [
+        DropdownMenuItem<Language?>(
+          value: null,
+          child: Text(
+            'Select $label',
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+            ),
+          ),
+        ),
+        ...languages.map(
+          (lang) => DropdownMenuItem<Language?>(
+            value: lang,
+            child: Text('${LanguageEmoji.getEmoji(lang.code)} ${lang.name}'),
+          ),
+        ),
+      ],
+      onChanged: isLoading ? null : onChanged,
+    );
+  }
+
+  Widget _buildRegisterForm(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Email & password',
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: registerUsernameController,
+          decoration: InputDecoration(
+            labelText: 'Username',
+            hintText: 'Choose a username',
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+            filled: true,
+            fillColor: Theme.of(context).colorScheme.surface,
+            prefixIcon: Icon(Icons.person_outline,
+                color: Theme.of(context).colorScheme.primary),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          ),
+          enabled: !isLoading,
+          style: Theme.of(context).textTheme.bodyLarge,
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          controller: registerEmailController,
+          decoration: InputDecoration(
+            labelText: 'Email',
+            hintText: 'Enter your email address',
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+            filled: true,
+            fillColor: Theme.of(context).colorScheme.surface,
+            prefixIcon:
+                Icon(Icons.email_outlined, color: Theme.of(context).colorScheme.primary),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          ),
+          keyboardType: TextInputType.emailAddress,
+          enabled: !isLoading,
+          style: Theme.of(context).textTheme.bodyLarge,
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          controller: registerPasswordController,
+          decoration: InputDecoration(
+            labelText: 'Password',
+            hintText: 'Create a password (min 6 characters)',
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+            filled: true,
+            fillColor: Theme.of(context).colorScheme.surface,
+            prefixIcon:
+                Icon(Icons.lock_outline, color: Theme.of(context).colorScheme.primary),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          ),
+          obscureText: true,
+          enabled: !isLoading,
+          style: Theme.of(context).textTheme.bodyLarge,
+          onSubmitted: (_) => onRegister(),
+        ),
+        const SizedBox(height: 24),
+        SizedBox(
+          height: 48,
+          child: ElevatedButton(
+            onPressed: isLoading ? null : onRegister,
+            style: ElevatedButton.styleFrom(
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              foregroundColor: Theme.of(context).colorScheme.onPrimary,
+            ),
+            child: isLoading
+                ? SizedBox(
+                    height: 24,
+                    width: 24,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        Theme.of(context).colorScheme.onPrimary,
+                      ),
+                    ),
+                  )
+                : Text(
+                    'Create Account',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: Theme.of(context).colorScheme.onPrimary,
+                        ),
+                  ),
+          ),
+        ),
+      ],
+    );
+  }
+}

@@ -1,14 +1,40 @@
+import uuid
 from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile, Query
 from sqlmodel import Session, select
 from sqlalchemy import or_, func
 from app.core.database import get_session
 from app.core.security import create_access_token, get_current_user
-from app.models.models import User, Language
-from app.schemas.auth import LoginRequest, RegisterRequest, AuthResponse, UserResponse, UpdateUserLanguagesRequest, UpdateLeitnerConfigRequest, UpdateDailyGoalRequest, UpdateProfileRequest
+from app.models.models import User, UserAuthIdentity, Language
+from app.schemas.auth import (
+    LoginRequest, RegisterRequest, AuthResponse, UserResponse,
+    GoogleLoginRequest, AppleLoginRequest,
+    UpdateUserLanguagesRequest, UpdateLeitnerConfigRequest, UpdateDailyGoalRequest, UpdateProfileRequest,
+)
 from app.services.user_service import delete_user_data
 from app.services.image_service import process_user_profile_image, save_user_image, delete_user_image_file
+from app.services.oauth_verification import verify_google_id_token, verify_apple_id_token
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+def _auth_response_for_user(user: User, access_token: str, message: str) -> AuthResponse:
+    """Build AuthResponse from User."""
+    return AuthResponse(
+        user=UserResponse(
+            id=user.id,
+            username=user.username,
+            email=user.email,
+            lang_native=user.lang_native,
+            lang_learning=user.lang_learning,
+            created_at=user.created_at.isoformat(),
+            full_name=user.full_name,
+            image_url=user.image_url,
+            leitner_interval_start=user.leitner_interval_start,
+            daily_goal=user.daily_goal
+        ),
+        access_token=access_token,
+        message=message
+    )
 
 
 @router.post("/login", response_model=AuthResponse)
@@ -43,7 +69,22 @@ async def login(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid username/email or password"
         )
-    
+
+    # Ensure password identity exists (e.g. for users created before backfill)
+    existing_password_identity = session.exec(
+        select(UserAuthIdentity).where(
+            UserAuthIdentity.user_id == user.id,
+            UserAuthIdentity.provider == "password",
+        )
+    ).first()
+    if not existing_password_identity:
+        session.add(UserAuthIdentity(
+            user_id=user.id,
+            provider="password",
+            provider_user_id=str(user.id),
+        ))
+        session.commit()
+
     # Create access token
     # JWT "sub" claim must be a string, not an integer
     access_token = create_access_token(data={"sub": str(user.id)})
@@ -128,22 +169,317 @@ async def register(
     # JWT "sub" claim must be a string, not an integer
     access_token = create_access_token(data={"sub": str(new_user.id)})
     
-    return AuthResponse(
-        user=UserResponse(
-            id=new_user.id,
-            username=new_user.username,
-            email=new_user.email,
-            lang_native=new_user.lang_native,
-            lang_learning=new_user.lang_learning,
-            created_at=new_user.created_at.isoformat(),
-            full_name=new_user.full_name,
-            image_url=new_user.image_url,
-            leitner_interval_start=new_user.leitner_interval_start,
-            daily_goal=new_user.daily_goal
-        ),
-        access_token=access_token,
-        message="Registration successful"
+    # Create password identity for the new user
+    session.add(UserAuthIdentity(
+        user_id=new_user.id,
+        provider="password",
+        provider_user_id=str(new_user.id),
+    ))
+    session.commit()
+
+    return _auth_response_for_user(new_user, access_token, "Registration successful")
+
+
+@router.post("/google", response_model=AuthResponse)
+async def login_google(
+    body: GoogleLoginRequest,
+    session: Session = Depends(get_session)
+):
+    """Login or register with Google ID token."""
+    try:
+        payload = verify_google_id_token(body.id_token)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e)) from e
+    sub = payload.get("sub")
+    email = (payload.get("email") or "").strip().lower()
+    if not sub:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Google token")
+    full_name = payload.get("name") or (payload.get("email") and payload["email"].split("@")[0])
+
+    # Find existing identity
+    identity = session.exec(
+        select(UserAuthIdentity).where(
+            UserAuthIdentity.provider == "google",
+            UserAuthIdentity.provider_user_id == sub,
+        )
+    ).first()
+    if identity:
+        user = session.get(User, identity.user_id)
+        if user:
+            access_token = create_access_token(data={"sub": str(user.id)})
+            return _auth_response_for_user(user, access_token, "Login successful")
+
+    # This Google account isn't linked to sign-in (e.g. user unlinked it). Ask them to use password or pick another Google account.
+    if email:
+        existing_user = session.exec(select(User).where(func.lower(User.email) == email)).first()
+        if existing_user:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={
+                    "code": "google_account_not_linked",
+                    "message": "This Google account isn't linked to sign-in. Sign in with your password or another method and link Google in Account Settings, or choose a different Google account.",
+                },
+            )
+
+    # Create new user
+    default_lang = "en"
+    lang = session.exec(select(Language).where(Language.code == default_lang)).first()
+    if not lang:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Default language not configured")
+    base_username = (email.split("@")[0] if email else "user").replace(".", "_")[:30] or "user"
+    username = base_username
+    n = 0
+    while session.exec(select(User).where(User.username == username)).first():
+        n += 1
+        username = f"{base_username}{n}" if n > 0 else f"{base_username}_{uuid.uuid4().hex[:8]}"
+    user_email = email or f"google_{sub}@placeholder.local"
+    new_user = User(
+        username=username,
+        email=user_email,
+        password=None,
+        lang_native=default_lang,
+        lang_learning="",
+        full_name=full_name,
+        image_url=None,
+        leitner_interval_start=23,
+        daily_goal=15,
     )
+    session.add(new_user)
+    session.commit()
+    session.refresh(new_user)
+    session.add(UserAuthIdentity(
+        user_id=new_user.id,
+        provider="google",
+        provider_user_id=sub,
+        email=email or None,
+    ))
+    session.commit()
+    access_token = create_access_token(data={"sub": str(new_user.id)})
+    return _auth_response_for_user(new_user, access_token, "Login successful")
+
+
+@router.post("/apple", response_model=AuthResponse)
+async def login_apple(
+    body: AppleLoginRequest,
+    session: Session = Depends(get_session)
+):
+    """Login or register with Apple ID token."""
+    try:
+        payload = verify_apple_id_token(body.id_token)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e)) from e
+    sub = payload.get("sub")
+    if not sub:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Apple token")
+    email_from_token = (payload.get("email") or "").strip().lower()
+    email = email_from_token or (body.email and body.email.strip().lower()) or ""
+    full_name = body.full_name or (email.split("@")[0] if email else None)
+
+    # Find existing identity
+    identity = session.exec(
+        select(UserAuthIdentity).where(
+            UserAuthIdentity.provider == "apple",
+            UserAuthIdentity.provider_user_id == sub,
+        )
+    ).first()
+    if identity:
+        user = session.get(User, identity.user_id)
+        if user:
+            access_token = create_access_token(data={"sub": str(user.id)})
+            return _auth_response_for_user(user, access_token, "Login successful")
+
+    # This Apple account isn't linked to sign-in (e.g. user unlinked it). Ask them to use password or use a different Apple ID.
+    if email:
+        existing_user = session.exec(select(User).where(func.lower(User.email) == email)).first()
+        if existing_user:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={
+                    "code": "apple_account_not_linked",
+                    "message": "This Apple account isn't linked to sign-in. Sign in with your password or another method and link Apple in Account Settings, or use a different Apple ID.",
+                },
+            )
+
+    # Create new user
+    default_lang = "en"
+    lang = session.exec(select(Language).where(Language.code == default_lang)).first()
+    if not lang:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Default language not configured")
+    base_username = (email.split("@")[0] if email else "apple_user").replace(".", "_")[:30] or "user"
+    username = base_username
+    n = 0
+    while session.exec(select(User).where(User.username == username)).first():
+        n += 1
+        username = f"{base_username}{n}" if n > 0 else f"{base_username}_{uuid.uuid4().hex[:8]}"
+    user_email = email or f"apple_{sub}@placeholder.local"
+    new_user = User(
+        username=username,
+        email=user_email,
+        password=None,
+        lang_native=default_lang,
+        lang_learning="",
+        full_name=full_name,
+        image_url=None,
+        leitner_interval_start=23,
+        daily_goal=15,
+    )
+    session.add(new_user)
+    session.commit()
+    session.refresh(new_user)
+    session.add(UserAuthIdentity(
+        user_id=new_user.id,
+        provider="apple",
+        provider_user_id=sub,
+        email=email or None,
+    ))
+    session.commit()
+    access_token = create_access_token(data={"sub": str(new_user.id)})
+    return _auth_response_for_user(new_user, access_token, "Login successful")
+
+
+def _get_providers(session: Session, user: User) -> list[str]:
+    """Return list of linked provider names for user."""
+    identities = session.exec(
+        select(UserAuthIdentity.provider).where(UserAuthIdentity.user_id == user.id)
+    ).all()
+    providers = list(identities)
+    if user.password is not None and "password" not in providers:
+        providers.append("password")
+    return providers
+
+
+@router.get("/linked-accounts")
+async def get_linked_accounts(
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Return list of linked auth providers for the current user (e.g. ['password', 'google'])."""
+    return {"providers": _get_providers(session, current_user)}
+
+
+@router.post("/link/google")
+async def link_google(
+    body: GoogleLoginRequest,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Link Google account to the current user. Requires JWT."""
+    try:
+        payload = verify_google_id_token(body.id_token)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e)) from e
+    sub = payload.get("sub")
+    email = (payload.get("email") or "").strip().lower() or None
+    if not sub:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Google token")
+
+    existing = session.exec(
+        select(UserAuthIdentity).where(
+            UserAuthIdentity.provider == "google",
+            UserAuthIdentity.provider_user_id == sub,
+        )
+    ).first()
+    if existing:
+        if existing.user_id != current_user.id:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This Google account is already linked to another user",
+            )
+        return {"message": "Google account is already linked", "providers": _get_providers(session, current_user)}
+
+    session.add(UserAuthIdentity(
+        user_id=current_user.id,
+        provider="google",
+        provider_user_id=sub,
+        email=email,
+    ))
+    session.commit()
+    return {"message": "Google account linked", "providers": _get_providers(session, current_user)}
+
+
+@router.post("/link/apple")
+async def link_apple(
+    body: AppleLoginRequest,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Link Apple account to the current user. Requires JWT."""
+    try:
+        payload = verify_apple_id_token(body.id_token)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e)) from e
+    sub = payload.get("sub")
+    email = (payload.get("email") or "").strip().lower() or (body.email and body.email.strip().lower()) or None
+    if not sub:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Apple token")
+
+    existing = session.exec(
+        select(UserAuthIdentity).where(
+            UserAuthIdentity.provider == "apple",
+            UserAuthIdentity.provider_user_id == sub,
+        )
+    ).first()
+    if existing:
+        if existing.user_id != current_user.id:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This Apple account is already linked to another user",
+            )
+        return {"message": "Apple account is already linked", "providers": _get_providers(session, current_user)}
+
+    session.add(UserAuthIdentity(
+        user_id=current_user.id,
+        provider="apple",
+        provider_user_id=sub,
+        email=email,
+    ))
+    session.commit()
+    return {"message": "Apple account linked", "providers": _get_providers(session, current_user)}
+
+
+@router.delete("/link/{provider}")
+async def unlink_provider(
+    provider: str,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Unlink an auth provider. At least one method must remain."""
+    if provider not in ("password", "google", "apple"):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid provider")
+
+    current_providers = _get_providers(session, current_user)
+    if provider not in current_providers:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Provider not linked")
+    if len(current_providers) <= 1:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot unlink the last sign-in method. Link another method first.",
+        )
+
+    if provider == "password":
+        identity = session.exec(
+            select(UserAuthIdentity).where(
+                UserAuthIdentity.user_id == current_user.id,
+                UserAuthIdentity.provider == "password",
+            )
+        ).first()
+        if identity:
+            session.delete(identity)
+        current_user.password = None
+        session.add(current_user)
+    else:
+        identity = session.exec(
+            select(UserAuthIdentity).where(
+                UserAuthIdentity.user_id == current_user.id,
+                UserAuthIdentity.provider == provider,
+            )
+        ).first()
+        if not identity:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Provider not linked")
+        session.delete(identity)
+
+    session.commit()
+    return {"message": f"{provider} unlinked", "providers": _get_providers(session, current_user)}
 
 
 @router.patch("/update-languages", response_model=AuthResponse)
@@ -379,19 +715,33 @@ async def update_profile(
     
     # Validate password update if password is provided
     if update_data.password is not None:
-        if not update_data.current_password:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Current password is required when updating password"
-            )
-        # Verify current password
-        if not user.verify_password(update_data.current_password):
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Current password is incorrect"
-            )
-        # Hash and update password
+        if user.password is not None:
+            # User has password: require current password
+            if not update_data.current_password:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Current password is required when updating password"
+                )
+            if not user.verify_password(update_data.current_password):
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Current password is incorrect"
+                )
+        # Hash and update password (works for both set and change)
         user.password = User.hash_password(update_data.password)
+        # Ensure password identity exists (e.g. when OAuth-only user sets password)
+        existing_pw_identity = session.exec(
+            select(UserAuthIdentity).where(
+                UserAuthIdentity.user_id == user.id,
+                UserAuthIdentity.provider == "password",
+            )
+        ).first()
+        if not existing_pw_identity:
+            session.add(UserAuthIdentity(
+                user_id=user.id,
+                provider="password",
+                provider_user_id=str(user.id),
+            ))
     
     # Validate and update username if provided
     if update_data.username is not None:
