@@ -175,25 +175,13 @@ class ProfileController extends ChangeNotifier {
       ..sort();
   }
 
+  /// Refresh only what the profile tab shows: summary stats and practice daily.
+  /// User data (updateUserLanguages) and topics are not needed here; Leitner is shown on the learn page.
   Future<void> refreshProfile() async {
-    // Refresh user data from API if logged in
-    if (_authProvider.currentUser != null) {
-      try {
-        // Use update-languages endpoint to get fresh user data (it returns full user object)
-        await _authProvider.updateUserLanguages(
-          null, // Don't change native language
-          null, // Don't change learning language
-        );
-      } catch (e) {
-        // If refresh fails, just continue
-      }
-    }
-
-    _loadTopics(_topicsProvider);
-    await loadStatistics(isRefresh: true);
+    await loadStatistics(isRefresh: true, loadLeitner: false);
   }
 
-  Future<void> loadStatistics({bool isRefresh = false}) async {
+  Future<void> loadStatistics({bool isRefresh = false, bool loadLeitner = true}) async {
     final currentUser = _authProvider.currentUser;
     if (currentUser == null) return;
     // Prevent duplicate concurrent loads (allow explicit refresh)
@@ -207,15 +195,22 @@ class ProfileController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // 1) Summary first (so summary chart appears first)
       final learningLangOnly = currentUser.langLearning != null &&
           currentUser.langLearning!.isNotEmpty
           ? [currentUser.langLearning!]
           : null;
-      final summaryResult = await StatisticsService.getLanguageSummaryStats(
-        userId: currentUser.id,
-        visibleLanguageCodes: learningLangOnly,
-      );
+
+      // 1) Summary and 2) Practice daily in parallel (profile tab only needs these)
+      final results = await Future.wait([
+        StatisticsService.getLanguageSummaryStats(
+          userId: currentUser.id,
+          visibleLanguageCodes: learningLangOnly,
+        ),
+        StatisticsService.getPracticeDaily(userId: currentUser.id),
+      ]);
+      final summaryResult = results[0];
+      final practiceDailyResult = results[1];
+
       if (summaryResult['success'] == true) {
         _summaryStats = summaryResult['data'] as SummaryStats;
         _statsError = null;
@@ -230,12 +225,6 @@ class ProfileController extends ChangeNotifier {
           }
         }
       }
-      notifyListeners();
-
-      // 2) Day chart data (practice daily - shared by day chart and calendar)
-      final practiceDailyResult = await StatisticsService.getPracticeDaily(
-        userId: currentUser.id,
-      );
       PracticeDaily? practiceDaily;
       if (practiceDailyResult['success'] == true) {
         practiceDaily = practiceDailyResult['data'] as PracticeDaily;
@@ -243,9 +232,10 @@ class ProfileController extends ChangeNotifier {
       _practiceDaily = practiceDaily;
       notifyListeners();
 
-      // 3) Leitner distribution (filter-dependent)
-      LeitnerDistribution? leitnerDist;
-      if (currentUser.langLearning != null && currentUser.langLearning!.isNotEmpty) {
+      // 3) Leitner distribution (filter-dependent) – used on learn page, skip for profile refresh
+      if (loadLeitner &&
+          currentUser.langLearning != null &&
+          currentUser.langLearning!.isNotEmpty) {
         const maxBins = 20;
         final leitnerResult = await StatisticsService.getLeitnerDistribution(
           userId: currentUser.id,
@@ -259,10 +249,9 @@ class ProfileController extends ChangeNotifier {
           learningStatus: _filterState.getLearningStatusParam(),
         );
         if (leitnerResult['success'] == true) {
-          leitnerDist = leitnerResult['data'] as LeitnerDistribution;
+          _leitnerDistribution = leitnerResult['data'] as LeitnerDistribution;
         }
       }
-      _leitnerDistribution = leitnerDist;
       _isRefreshingStats = false;
       _isLoadingStatistics = false;
       notifyListeners();
