@@ -49,5 +49,16 @@
 	<string>This app needs access to your camera to take photos for flashcards.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>This app needs access to your photo library to select images for flashcards.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.555077282104-0i17pljd3ittgnhgqigntmfh3ucthu01</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

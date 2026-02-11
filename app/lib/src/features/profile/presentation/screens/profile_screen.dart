@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/shared/providers/languages_provider.dar
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/profile/presentation/controllers/profile_controller.dart';
+import 'package:archipelago/src/features/profile/data/oauth_sign_in_service.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/auth/auth_view.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_header_card.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/exercises_daily_chart_card.dart';
@@ -91,6 +92,114 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  Future<void> _handleSignInWithGoogle({bool forceAccountPicker = true}) async {
+    setState(() => _isLoading = true);
+    try {
+      final result = await OAuthSignInService.signInWithGoogle(forceAccountPicker: forceAccountPicker);
+      if (result == null) {
+        setState(() => _isLoading = false);
+        return;
+      }
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      final loginResult = await authProvider.loginWithGoogle(result.idToken);
+      setState(() => _isLoading = false);
+      if (loginResult['success'] == true) {
+        _showSuccess(loginResult['message'] as String);
+      } else {
+        final code = loginResult['code'] as String?;
+        final message = loginResult['message'] as String? ?? '';
+        if (code == 'google_account_not_linked' && mounted) {
+          await _showGoogleAccountNotLinkedDialog(message);
+        } else {
+          _showError(message);
+        }
+      }
+    } catch (e) {
+      setState(() => _isLoading = false);
+      _showError('Google sign-in failed: ${e.toString()}');
+    }
+  }
+
+  Future<void> _showGoogleAccountNotLinkedDialog(String message) async {
+    if (!mounted) return;
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Google account not linked'),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop('password'),
+            child: const Text('Sign in with password'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop('retry'),
+            child: const Text('Choose another Google account'),
+          ),
+        ],
+      ),
+    );
+    if (choice == 'retry' && mounted) {
+      await _handleSignInWithGoogle(forceAccountPicker: true);
+    }
+  }
+
+  Future<void> _handleSignInWithApple() async {
+    setState(() => _isLoading = true);
+    try {
+      final result = await OAuthSignInService.signInWithApple();
+      if (result == null) {
+        setState(() => _isLoading = false);
+        return;
+      }
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      final loginResult = await authProvider.loginWithApple(
+        idToken: result.idToken,
+        email: result.email,
+        fullName: result.fullName,
+      );
+      setState(() => _isLoading = false);
+      if (loginResult['success'] == true) {
+        _showSuccess(loginResult['message'] as String);
+      } else {
+        final code = loginResult['code'] as String?;
+        final message = loginResult['message'] as String? ?? '';
+        if (code == 'apple_account_not_linked' && mounted) {
+          await _showAppleAccountNotLinkedDialog(message);
+        } else {
+          _showError(message);
+        }
+      }
+    } catch (e) {
+      setState(() => _isLoading = false);
+      _showError('Apple sign-in failed: ${e.toString()}');
+    }
+  }
+
+  Future<void> _showAppleAccountNotLinkedDialog(String message) async {
+    if (!mounted) return;
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Apple account not linked'),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop('password'),
+            child: const Text('Sign in with password'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop('retry'),
+            child: const Text('Use a different Apple ID'),
+          ),
+        ],
+      ),
+    );
+    if (choice == 'retry' && mounted) {
+      await _handleSignInWithApple();
+    }
+  }
+
   void _showError(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -107,6 +216,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
         backgroundColor: Colors.green,
       ),
     );
+  }
+
+  Future<void> _handleRegister(
+    String username,
+    String email,
+    String password,
+    String nativeLanguage,
+    String? learningLanguage,
+  ) async {
+    if (username.isEmpty || email.isEmpty || password.isEmpty) {
+      _showError('Please fill in all fields');
+      return;
+    }
+    if (password.length < 6) {
+      _showError('Password must be at least 6 characters');
+      return;
+    }
+    setState(() => _isLoading = true);
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final result = await authProvider.register(
+      username,
+      email,
+      password,
+      nativeLanguage,
+      learningLanguage,
+    );
+    setState(() => _isLoading = false);
+    if (result['success'] == true) {
+      _showSuccess(result['message'] as String);
+    } else {
+      _showError(result['message'] as String);
+    }
   }
 
   Future<void> _handleImageUpload() async {
@@ -352,6 +493,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     maxMonthsPerRow: 6,
                                     horizontalMargin: 0,
                                     showDailyGoalSelector: false,
+                                    practiceDaily: _controller.practiceDaily,
                                   ),
                                 ),
                               ),
@@ -398,6 +540,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             userCreatedAt: currentUser.createdAt,
                             dailyGoal: currentUser.dailyGoal,
                             showDailyGoalSelector: false,
+                            practiceDaily: _controller.practiceDaily,
                           ),
                         ),
                       ],
@@ -419,6 +562,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       passwordController: _loginPasswordController,
       isLoading: _isLoading,
       onLogin: _handleLogin,
+      onSignInWithGoogle: _handleSignInWithGoogle,
+      onSignInWithApple: _handleSignInWithApple,
+      onRegister: _handleRegister,
+      onShowError: _showError,
     );
   }
 }

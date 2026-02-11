@@ -38,6 +38,10 @@ class ProfileController extends ChangeNotifier {
   // Track previous user ID to detect login
   int? _previousUserId;
 
+  // Coalesce stats loading to a single run (avoid duplicate loads on login/reopen)
+  bool _isLoadingStatistics = false;
+  bool _loadStatisticsScheduled = false;
+
   ProfileController(
     this._authProvider,
     this._topicsProvider,
@@ -54,9 +58,9 @@ class ProfileController extends ChangeNotifier {
     _loadLanguages(_languagesProvider);
     _loadTopics(_topicsProvider);
 
-    // Load statistics if user is already logged in
+    // Schedule one stats load when already logged in (e.g. app reopen)
     if (_authProvider.isLoggedIn) {
-      loadStatistics();
+      _scheduleLoadStatistics();
     }
   }
 
@@ -93,29 +97,9 @@ class ProfileController extends ChangeNotifier {
         _filterState.resetFiltersToDefault(maxBins);
       }
       
-      // Load topics first, then wait for them to be available before loading statistics
       _loadTopics(_topicsProvider);
-      
-      // Wait for topics to load, then load statistics
-      // This ensures all data is available when statistics are loaded
-      Future.delayed(const Duration(milliseconds: 200), () async {
-        if (!_authProvider.isLoggedIn) return;
-        
-        // Wait for topics to be loaded if they're still loading
-        int retries = 0;
-        while (_topicsProvider.isLoading && retries < 10 && _authProvider.isLoggedIn) {
-          await Future.delayed(const Duration(milliseconds: 100));
-          retries++;
-        }
-        
-        // Reload topics to ensure we have the latest list
-        _loadTopics(_topicsProvider);
-        
-        // Now load statistics with the correct topic list
-        if (_authProvider.isLoggedIn) {
-          loadStatistics();
-        }
-      });
+      // Single scheduled load after topics are ready (coalesces with constructor/reopen)
+      _scheduleLoadStatistics();
     } else {
       // Clear statistics when logged out
       _summaryStats = null;
@@ -124,16 +108,35 @@ class ProfileController extends ChangeNotifier {
       notifyListeners();
     }
     
-    // Update previous user ID for next change
     _previousUserId = currentUserId;
+  }
+
+  /// Schedules one stats load after a short delay and when topics are ready.
+  /// Prevents duplicate loads on login/reopen/topics change.
+  void _scheduleLoadStatistics() {
+    if (_loadStatisticsScheduled || _isLoadingStatistics) return;
+    if (!_authProvider.isLoggedIn) return;
+    _loadStatisticsScheduled = true;
+
+    Future.delayed(const Duration(milliseconds: 100), () async {
+      _loadStatisticsScheduled = false;
+      if (!_authProvider.isLoggedIn) return;
+      int retries = 0;
+      while (_topicsProvider.isLoading && retries < 15 && _authProvider.isLoggedIn) {
+        await Future.delayed(const Duration(milliseconds: 100));
+        retries++;
+      }
+      if (_authProvider.isLoggedIn) {
+        loadStatistics();
+      }
+    });
   }
 
   void _onTopicsChanged() {
     _loadTopics(_topicsProvider);
-    // Reload statistics when topics change (e.g., after following/unfollowing a topic)
-    // This ensures the profile cards reflect the updated topic list
+    // Schedule one stats load when topics change (coalesced with other triggers)
     if (_authProvider.currentUser != null) {
-      loadStatistics();
+      _scheduleLoadStatistics();
     }
   }
 
@@ -149,14 +152,10 @@ class ProfileController extends ChangeNotifier {
     notifyListeners();
 
     // Set all topics as selected by default if nothing is selected
-    // This ensures all topics are ON by default
     if (_topics.isNotEmpty && wasEmpty) {
       final topicIds = _topics.map((t) => t.id).toSet();
       _filterState.updateFilters(topicIds: topicIds);
-      // Reload statistics after initializing topics
-      if (_authProvider.currentUser != null) {
-        loadStatistics();
-      }
+      // Stats load is already scheduled from constructor or _onAuthChanged
     }
   }
 
@@ -197,7 +196,10 @@ class ProfileController extends ChangeNotifier {
   Future<void> loadStatistics({bool isRefresh = false}) async {
     final currentUser = _authProvider.currentUser;
     if (currentUser == null) return;
+    // Prevent duplicate concurrent loads (allow explicit refresh)
+    if (_isLoadingStatistics && !isRefresh) return;
 
+    _isLoadingStatistics = true;
     if (isRefresh) {
       _isRefreshingStats = true;
     }
@@ -205,7 +207,7 @@ class ProfileController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // Load summary stats for current learning language only (no other languages calculated)
+      // 1) Summary first (so summary chart appears first)
       final learningLangOnly = currentUser.langLearning != null &&
           currentUser.langLearning!.isNotEmpty
           ? [currentUser.langLearning!]
@@ -214,11 +216,37 @@ class ProfileController extends ChangeNotifier {
         userId: currentUser.id,
         visibleLanguageCodes: learningLangOnly,
       );
+      if (summaryResult['success'] == true) {
+        _summaryStats = summaryResult['data'] as SummaryStats;
+        _statsError = null;
+      } else {
+        _statsError = summaryResult['message'] as String? ?? 'Failed to load statistics';
+        if (isRefresh &&
+            (_statsError!.contains('Authentication required') ||
+                _statsError!.contains('Invalid authentication'))) {
+          final hasToken = await TokenStorage.hasToken();
+          if (!hasToken && _authProvider.isLoggedIn) {
+            await _authProvider.logout();
+          }
+        }
+      }
+      notifyListeners();
 
-      // Load Leitner distribution for learning language - keep filters for bins
+      // 2) Day chart data (practice daily - shared by day chart and calendar)
+      final practiceDailyResult = await StatisticsService.getPracticeDaily(
+        userId: currentUser.id,
+      );
+      PracticeDaily? practiceDaily;
+      if (practiceDailyResult['success'] == true) {
+        practiceDaily = practiceDailyResult['data'] as PracticeDaily;
+      }
+      _practiceDaily = practiceDaily;
+      notifyListeners();
+
+      // 3) Leitner distribution (filter-dependent)
       LeitnerDistribution? leitnerDist;
       if (currentUser.langLearning != null && currentUser.langLearning!.isNotEmpty) {
-        const maxBins = 20; // Effective max for filter (Fibonacci has no cap)
+        const maxBins = 20;
         final leitnerResult = await StatisticsService.getLeitnerDistribution(
           userId: currentUser.id,
           languageCode: currentUser.langLearning!,
@@ -230,50 +258,18 @@ class ProfileController extends ChangeNotifier {
           leitnerBins: _filterState.getLeitnerBinsParam(maxBins),
           learningStatus: _filterState.getLearningStatusParam(),
         );
-
         if (leitnerResult['success'] == true) {
           leitnerDist = leitnerResult['data'] as LeitnerDistribution;
         }
       }
-
-      // Load practice daily data - always show everything (no filters, use defaults)
-      final practiceDailyResult = await StatisticsService.getPracticeDaily(
-        userId: currentUser.id,
-      );
-
-      PracticeDaily? practiceDaily;
-      if (practiceDailyResult['success'] == true) {
-        practiceDaily = practiceDailyResult['data'] as PracticeDaily;
-      }
-
-      if (summaryResult['success'] == true) {
-        _summaryStats = summaryResult['data'] as SummaryStats;
-        _statsError = null; // Clear any previous errors
-      } else {
-        final errorMessage = summaryResult['message'] as String? ?? 'Failed to load statistics';
-        _statsError = errorMessage;
-        
-        // Only log out on authentication errors if this is not the initial load
-        // (to avoid logging out immediately after login due to timing issues)
-        // Don't auto-logout on first load to avoid race conditions
-        if (isRefresh && 
-            (errorMessage.contains('Authentication required') || 
-             errorMessage.contains('Invalid authentication'))) {
-          // Token might be invalid - check if token exists
-          final hasToken = await TokenStorage.hasToken();
-          if (!hasToken && _authProvider.isLoggedIn) {
-            // No token but user is logged in - clear session
-            await _authProvider.logout();
-          }
-        }
-      }
       _leitnerDistribution = leitnerDist;
-      _practiceDaily = practiceDaily;
       _isRefreshingStats = false;
+      _isLoadingStatistics = false;
       notifyListeners();
     } catch (e) {
       _statsError = 'Error loading statistics: ${e.toString()}';
       _isRefreshingStats = false;
+      _isLoadingStatistics = false;
       notifyListeners();
     }
   }

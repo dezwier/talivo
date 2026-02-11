@@ -28,6 +28,13 @@ class TopicVisibility(str, Enum):
     PRIVATE = "private"
 
 
+class AuthProvider(str, Enum):
+    """Authentication provider for linked identities."""
+    PASSWORD = "password"
+    GOOGLE = "google"
+    APPLE = "apple"
+
+
 class ExerciseType(str, Enum):
     """Exercise type enum for learning exercises."""
     DISCOVERY = "discovery"

@@ -13,6 +13,7 @@ from app.models.concept import Concept
 from app.models.language import Language
 from app.models.lemma import Lemma
 from app.models.user import User
+from app.models.user_auth_identity import UserAuthIdentity
 from app.models.user_lemma import UserLemma
 from app.models.exercise import Exercise
 from app.models.lesson import Lesson
@@ -26,6 +27,7 @@ __all__ = [
     'Language',
     'Lemma',
     'User',
+    'UserAuthIdentity',
     'UserLemma',
     'Exercise',
     'Lesson',
