@@ -68,7 +68,13 @@ class _AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin
   void _loadLanguages(LanguagesProvider provider) {
     final languages = provider.languages;
     if (mounted) {
-      setState(() => _languages = languages);
+      setState(() {
+        _languages = languages;
+        if (_selectedNativeLanguage == null && languages.isNotEmpty) {
+          final enList = languages.where((l) => l.code == 'en').toList();
+          _selectedNativeLanguage = enList.isEmpty ? languages.first : enList.first;
+        }
+      });
     }
   }
 
@@ -157,22 +163,7 @@ class _AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const SizedBox(height: 32),
-              // Compact hero
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primaryContainer,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.person_outline,
-                  size: 32,
-                  color: Theme.of(context).colorScheme.onPrimaryContainer,
-                ),
-              ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               TabBar(
                 controller: _tabController,
                 tabs: const [
@@ -183,7 +174,7 @@ class _AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Expanded(
                 child: TabBarView(
                   controller: _tabController,
@@ -253,53 +244,15 @@ class _SignInTab extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const SizedBox(height: 10),
           Text(
             'Welcome back',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                  fontWeight: FontWeight.bold,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
           ),
           const SizedBox(height: 20),
-          Card(
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(
-                color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
-                width: 1,
-              ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: LoginForm(
-                usernameController: usernameController,
-                passwordController: passwordController,
-                isLoading: isLoading,
-                onLogin: onLogin,
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                  child:
-                      Divider(color: Theme.of(context).colorScheme.outline.withOpacity(0.5))),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(
-                  'or continue with',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-                      ),
-                ),
-              ),
-              Expanded(
-                  child:
-                      Divider(color: Theme.of(context).colorScheme.outline.withOpacity(0.5))),
-            ],
-          ),
-          const SizedBox(height: 16),
           Row(
             children: [
               if (onSignInWithGoogle != null)
@@ -337,6 +290,46 @@ class _SignInTab extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(
+                  child:
+                      Divider(color: Theme.of(context).colorScheme.outline.withOpacity(0.5))),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  'or continue with',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                      ),
+                ),
+              ),
+              Expanded(
+                  child:
+                      Divider(color: Theme.of(context).colorScheme.outline.withOpacity(0.5))),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Card(
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(
+                color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
+                width: 1,
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(20.0),
+              child: LoginForm(
+                usernameController: usernameController,
+                passwordController: passwordController,
+                isLoading: isLoading,
+                onLogin: onLogin,
+              ),
+            ),
           ),
           if (kDebugMode) ...[
             const SizedBox(height: 24),
@@ -399,69 +392,44 @@ class _SignUpTab extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const SizedBox(height: 10),
           Text(
             'Create an account',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                  fontWeight: FontWeight.bold,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
           ),
           const SizedBox(height: 16),
-          // Language dropdowns at top (required for any sign-up method)
-          _buildLanguageDropdown(
-            context,
-            label: 'Native language',
-            value: selectedNativeLanguage,
-            onChanged: (lang) {
-              if (lang != null) onNativeLanguageChanged(lang);
-            },
-            languages: languages,
-            isLoading: isLoading,
-          ),
-          const SizedBox(height: 12),
-          _buildLanguageDropdown(
-            context,
-            label: 'Learning language',
-            value: selectedLearningLanguage,
-            onChanged: (lang) => onLearningLanguageChanged(lang),
-            languages: languages,
-            isLoading: isLoading,
-          ),
-          const SizedBox(height: 20),
-          Card(
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(
-                color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
-                width: 1,
-              ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: _buildRegisterForm(context),
-            ),
-          ),
-          const SizedBox(height: 20),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                  child:
-                      Divider(color: Theme.of(context).colorScheme.outline.withOpacity(0.5))),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(
-                  'or continue with',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-                      ),
+                child: _buildLanguageDropdown(
+                  context,
+                  label: 'Native language',
+                  value: selectedNativeLanguage,
+                  onChanged: (lang) {
+                    if (lang != null) onNativeLanguageChanged(lang);
+                  },
+                  languages: languages,
+                  isLoading: isLoading,
                 ),
               ),
+              const SizedBox(width: 16),
               Expanded(
-                  child:
-                      Divider(color: Theme.of(context).colorScheme.outline.withOpacity(0.5))),
+                child: _buildLanguageDropdown(
+                  context,
+                  label: 'Learning language',
+                  value: selectedLearningLanguage,
+                  onChanged: (lang) => onLearningLanguageChanged(lang),
+                  languages: languages,
+                  isLoading: isLoading,
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           Row(
             children: [
               if (onSignInWithGoogle != null)
@@ -499,6 +467,41 @@ class _SignUpTab extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(
+                  child:
+                      Divider(color: Theme.of(context).colorScheme.outline.withOpacity(0.5))),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  'or continue with',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                      ),
+                ),
+              ),
+              Expanded(
+                  child:
+                      Divider(color: Theme.of(context).colorScheme.outline.withOpacity(0.5))),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Card(
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(
+                color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
+                width: 1,
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(20.0),
+              child: _buildRegisterForm(context),
+            ),
           ),
           const SizedBox(height: 24),
         ],
