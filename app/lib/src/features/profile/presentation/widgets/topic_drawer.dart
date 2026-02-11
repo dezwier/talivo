@@ -54,9 +54,6 @@ class _TopicDrawerState extends State<TopicDrawer> {
   bool _isSubscribing = false;
   Topic? _currentTopic; // Track current topic (may be updated)
 
-  // Track retrieving state per item/language combination
-  final Map<String, bool> _retrievingLemmas = {}; // Key: '${conceptId}_${languageCode}'
-
   @override
   void initState() {
     super.initState();
@@ -196,16 +193,32 @@ class _TopicDrawerState extends State<TopicDrawer> {
   }
 
   Future<void> _handleEdit(PairedDictionaryItem item) async {
-    // Show edit concept dialog
     final result = await showDialog<bool>(
       context: context,
       builder: (context) => EditConceptScreen(item: item),
     );
 
-    if (result == true && mounted) {
-      // Refresh the dictionary items to show updated concept
-      await _loadDictionaryItems();
-    }
+    if (result != true || !mounted) return;
+    await runPostEditRegenAndAudio(item);
+    if (!mounted) return;
+    Navigator.of(context).pop(); // close drawer
+    await _loadDictionaryItems();
+    if (!mounted) return;
+    _showConceptDrawerForItem(item);
+  }
+
+  void _showConceptDrawerForItem(PairedDictionaryItem item) {
+    showConceptDrawer(
+      context,
+      conceptId: item.conceptId,
+      languageVisibility: _languageVisibility,
+      languagesToShow: _languagesToShow,
+      targetLanguageCode: widget.currentUser.langLearning,
+      onEdit: (_) => _handleEdit(item),
+      onDelete: (_) => _handleDelete(item),
+      onItemUpdated: () => _handleItemUpdated(item),
+      userId: widget.currentUser.id,
+    );
   }
 
   Future<void> _handleDelete(PairedDictionaryItem item) async {
@@ -941,12 +954,6 @@ class _TopicDrawerState extends State<TopicDrawer> {
         }
 
         final item = _items[index];
-        // Build retrieving state map for this item
-        final retrievingMap = <String, bool>{};
-        for (final langCode in _languagesToShow) {
-          final key = '${item.conceptId}_$langCode';
-          retrievingMap[langCode] = _retrievingLemmas[key] ?? false;
-        }
         return DictionaryItemWidget(
           item: item,
           sourceLanguageCode: widget.currentUser.langNative,
@@ -959,24 +966,10 @@ class _TopicDrawerState extends State<TopicDrawer> {
           showConceptInfo: true,
           showActionButtons: true,
           allItems: _items,
-          onTap: () {
-            showConceptDrawer(
-              context,
-              conceptId: item.conceptId,
-              languageVisibility: _languageVisibility,
-              languagesToShow: _languagesToShow,
-              targetLanguageCode: widget.currentUser.langLearning,
-              onEdit: (_) => _handleEdit(item),
-              onDelete: (_) => _handleDelete(item),
-              onItemUpdated: () => _handleItemUpdated(item),
-              userId: widget.currentUser.id,
-            );
-          },
+          onTap: () => _showConceptDrawerForItem(item),
           onEdit: () => _handleEdit(item),
           onDelete: () => _handleDelete(item),
-          onRegenerate: null, // Only show regenerate in concept drawer, and only when user created the concept
           onItemUpdated: (updatedItem) => _handleItemUpdated(updatedItem),
-          isRetrieving: retrievingMap,
         );
       },
     );

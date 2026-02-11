@@ -9,6 +9,8 @@ import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart'
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
+import 'package:archipelago/src/core/api/api_client.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'slidable_lemma_widget.dart';
 import 'concept_image_widget.dart';
@@ -116,7 +118,6 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
   bool _isLoadingTopic = false;
   String? _errorMessage;
   bool _isEditing = false;
-  final Set<String> _retrievingLanguages = {};
   int? _userId;
   
   // Partial data for progressive loading
@@ -620,7 +621,6 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                             },
                                             onSave: _handleSave,
                                             onCancel: _handleCancel,
-                                            onRegenerate: null,
                                             onDelete: () {
                                               widget.onDelete?.call(_item);
                                             },
@@ -851,10 +851,6 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
           languageCode: languageCode,
           showDescription: true,
           showExtraInfo: true,
-          onRegenerate: (_item != null && _item!.userId == _userId)
-              ? () => _confirmAndRetrieveLemma(context, languageCode)
-              : null,
-          isRetrieving: _retrievingLanguages.contains(languageCode),
           onAudioUrlUpdated: (_) => _loadConcept(),
         ),
         // Notes
@@ -933,164 +929,72 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
             ),
           ),
         ),
-        // Retrieve button - only for placeholders when user created the concept
-        if (_item != null && _item!.userId == _userId)
-          if (_retrievingLanguages.contains(languageCode))
-            Padding(
-              padding: const EdgeInsets.only(top: 4.0),
-              child: SizedBox(
-                width: 14,
-                height: 14,
-                child: CircularProgressIndicator(
-                  strokeWidth: 1.5,
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(alpha: 0.6),
-                  ),
-                ),
-              ),
-            )
-          else
-            Padding(
-              padding: const EdgeInsets.only(left: 8.0, top: 4.0),
-              child: IconButton(
-                onPressed: () => _handleRetrieveLemma(languageCode),
-                icon: const Icon(Icons.auto_awesome, size: 16),
-                style: IconButton.styleFrom(
-                  foregroundColor: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.6),
-                  backgroundColor:
-                      Theme.of(context).colorScheme.surfaceContainerHighest,
-                  padding: const EdgeInsets.all(8),
-                  minimumSize: const Size(32, 32),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                tooltip: 'Retrieve lemma',
-              ),
-            ),
       ],
     );
   }
 
-  Future<void> _confirmAndRetrieveLemma(BuildContext context, String languageCode) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Overwrite lemma?'),
-        content: Text(
-          'This will replace the current $languageCode lemma. Continue?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Overwrite'),
-          ),
-        ],
-      ),
+}
+
+/// Runs lemma regeneration for all languages of the concept and collects audio,
+/// similar to the create flow. Call after editing a concept; then close and
+/// re-open the drawer to show updated content.
+Future<void> runPostEditRegenAndAudio(PairedDictionaryItem item) async {
+  final languageCodes = item.cards.map((c) => c.languageCode).toList();
+  if (languageCodes.isEmpty) return;
+
+  try {
+    final lemmaResult = await FlashcardService.generateCardsForConcepts(
+      conceptIds: [item.conceptId],
+      languages: languageCodes,
     );
-    if (confirmed == true && mounted) {
-      await _handleRetrieveLemma(languageCode);
+    final jobIds = lemmaResult['data']?['job_ids'] as List<dynamic>?;
+    if (jobIds != null && jobIds.isNotEmpty) {
+      await _pollForLemmaCompletionThenAudio(
+        jobIds.cast<String>(),
+        conceptId: item.conceptId,
+      );
+    } else if (lemmaResult['success'] == true) {
+      await LemmaAudioService.generateAudioForConcept(item.conceptId);
     }
+  } catch (_) {
+    // Ignore; drawer will show existing data
   }
+}
 
-  Future<void> _handleRetrieveLemma(String languageCode) async {
-    if (!mounted || _item == null) return;
+Future<void> _pollForLemmaCompletionThenAudio(
+  List<String> jobIds, {
+  required int conceptId,
+}) async {
+  const pollInterval = Duration(milliseconds: 500);
+  const maxAttempts = 240;
 
-    // Set loading state
-    setState(() {
-      _retrievingLanguages.add(languageCode);
-    });
-
+  int attempt = 0;
+  while (attempt < maxAttempts) {
+    await Future.delayed(pollInterval);
+    attempt++;
     try {
-      // Get concept term and description
-      final term = _item!.conceptTerm ?? _item!.sourceCard?.translation ?? '';
-      final description = _item!.conceptDescription;
-
-      if (term.isEmpty) {
-        if (!mounted) return;
-        setState(() {
-          _retrievingLanguages.remove(languageCode);
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Concept term is missing'),
-            backgroundColor: Colors.red,
-          ),
-        );
+      final statusData = await ApiClient().post(
+        '/lemmas/status-batch',
+        body: {'job_ids': jobIds},
+      ) as Map<String, dynamic>;
+      final jobs = statusData['jobs'] as List<dynamic>? ?? [];
+      int completed = 0;
+      int failed = 0;
+      for (final job in jobs) {
+        final status = (job as Map<String, dynamic>)['status'] as String?;
+        if (status == 'completed') completed++;
+        else if (status == 'failed') failed++;
+      }
+      if (completed + failed == jobIds.length) {
+        if (failed == 0) {
+          await LemmaAudioService.generateAudioForConcept(conceptId);
+        }
         return;
       }
-
-      final result = await FlashcardService.generateLemma(
-        term: term,
-        targetLanguage: languageCode,
-        description: description,
-        conceptId: _item!.conceptId,
-      );
-
-      if (!mounted) return;
-
-      // Clear loading state
-      setState(() {
-        _retrievingLanguages.remove(languageCode);
-      });
-
-      if (result['success'] == true) {
-        // Translate done. Now run audio (lemma id and term from result, or existing card for overwrite)
-        final data = result['data'] as Map<String, dynamic>?;
-        final lemmaId = data?['id'] as int? ?? _item?.getCardByLanguage(languageCode)?.id;
-        final term = data?['term'] as String? ?? _item?.getCardByLanguage(languageCode)?.translation;
-        final description = data?['description'] as String? ?? _item?.getCardByLanguage(languageCode)?.description;
-        if (lemmaId != null && term != null && mounted) {
-          await LemmaAudioService.generateAudio(
-            lemmaId: lemmaId,
-            term: term,
-            description: description,
-            languageCode: languageCode,
-          );
-        }
-        // Only then reload once so UI has lemma + audio_path
-        if (mounted) await _loadConcept();
-        widget.onItemUpdated?.call();
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Lemma regenerated for $languageCode'),
-              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-            ),
-          );
-        }
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              result['message'] as String? ?? 'Failed to retrieve lemma',
-            ),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
-      }
-    } catch (e) {
-      if (!mounted) return;
-
-      // Clear loading state
-      setState(() {
-        _retrievingLanguages.remove(languageCode);
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error retrieving lemma: ${e.toString()}'),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        ),
-      );
+    } on ApiException {
+      // continue polling
+    } catch (_) {
+      // continue polling
     }
   }
 }

@@ -55,9 +55,6 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   bool _isLoadingConcepts = false; // Loading state for the button
   bool _isLoadingExport = false; // Loading state for export
   
-  // Track retrieving state per item/language combination
-  final Map<String, bool> _retrievingLemmas = {}; // Key: '${conceptId}_${languageCode}'
-  
   // Track previous user ID to detect login
   int? _previousUserId;
   
@@ -431,12 +428,6 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                     delegate: SliverChildBuilderDelegate(
                       (context, index) {
                         final item = _controller.filteredItems[index];
-                        // Build retrieving state map for this item
-                        final retrievingMap = <String, bool>{};
-                        for (final langCode in _languageVisibilityManager.languagesToShow) {
-                          final key = '${item.conceptId}_$langCode';
-                          retrievingMap[langCode] = _retrievingLemmas[key] ?? false;
-                        }
                         return DictionaryItemWidget(
                           item: item,
                           sourceLanguageCode: _controller.sourceLanguageCode,
@@ -452,9 +443,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                           onTap: () => _handlersHelper.handleItemTap(item),
                           onEdit: () => _handlersHelper.handleEdit(item),
                           onDelete: () => _handlersHelper.handleDelete(item),
-                          onRegenerate: null, // Only show regenerate in concept drawer, and only when user created the concept
                           onItemUpdated: (updatedItem) => _handleItemUpdated(updatedItem),
-                          isRetrieving: retrievingMap,
                           currentUserId: _controller.currentUser?.id,
                         );
                       },

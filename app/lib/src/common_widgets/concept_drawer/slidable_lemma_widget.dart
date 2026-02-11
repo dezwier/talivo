@@ -7,8 +7,6 @@ class SlidableLemmaWidget extends StatelessWidget {
   final String languageCode;
   final bool showDescription;
   final bool showExtraInfo;
-  final VoidCallback? onRegenerate;
-  final bool isRetrieving;
   final void Function(String audioUrl)? onAudioUrlUpdated;
 
   const SlidableLemmaWidget({
@@ -17,8 +15,6 @@ class SlidableLemmaWidget extends StatelessWidget {
     required this.languageCode,
     this.showDescription = true,
     this.showExtraInfo = true,
-    this.onRegenerate,
-    this.isRetrieving = false,
     this.onAudioUrlUpdated,
   });
 
@@ -30,8 +26,6 @@ class SlidableLemmaWidget extends StatelessWidget {
       languageCode: languageCode,
       showDescription: showDescription,
       showExtraInfo: showExtraInfo,
-      onRegenerate: onRegenerate,
-      isRetrieving: isRetrieving,
       onAudioUrlUpdated: onAudioUrlUpdated,
     );
   }

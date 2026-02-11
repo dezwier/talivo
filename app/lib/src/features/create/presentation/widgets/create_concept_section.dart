@@ -96,9 +96,24 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
 
   Future<void> _handleDrawerEdit(PairedDictionaryItem? item) async {
     if (item == null || !mounted) return;
-    await showDialog<bool>(
+    final result = await showDialog<bool>(
       context: context,
       builder: (context) => EditConceptScreen(item: item),
+    );
+    if (result != true || !mounted) return;
+    // Regenerate lemmas for all languages and collect audio (like create flow), then rebuild drawer
+    await runPostEditRegenAndAudio(item);
+    if (!mounted) return;
+    Navigator.of(context).pop(); // close drawer
+    showConceptDrawer(
+      context,
+      conceptId: item.conceptId,
+      languageVisibility: {
+        for (final c in item.cards) c.languageCode: true,
+      },
+      languagesToShow: item.cards.map((c) => c.languageCode).toList(),
+      onEdit: _handleDrawerEdit,
+      onDelete: _handleDrawerDelete,
     );
   }
 
