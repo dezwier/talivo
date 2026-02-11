@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/card_generation_progress.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/card_generation_state.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
@@ -10,12 +11,15 @@ class GenerateLemmasDrawer extends StatefulWidget {
   final Future<void> Function() onConfirmGenerateAudio;
   final List<String> visibleLanguageCodes;
 
+  final ScrollController? scrollController;
+
   const GenerateLemmasDrawer({
     super.key,
     required this.cardGenerationState,
     required this.onConfirmGenerate,
     required this.onConfirmGenerateAudio,
     required this.visibleLanguageCodes,
+    this.scrollController,
   });
 
   @override
@@ -35,17 +39,20 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
         final isGenerating = widget.cardGenerationState.isGeneratingCards;
         final hasProgress = widget.cardGenerationState.totalConcepts != null;
 
-        return Container(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.9,
-          ),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final height = widget.scrollController != null
+                ? constraints.maxHeight
+                : MediaQuery.of(context).size.height * 0.9;
+            return Container(
+              height: height,
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
           // Handle bar
           Container(
             margin: const EdgeInsets.only(top: 12),
@@ -82,6 +89,7 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
           // Content
           Flexible(
             child: SingleChildScrollView(
+              controller: widget.scrollController,
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -323,7 +331,9 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
           ),
         ],
         ),
-      );
+            );
+          },
+        );
       },
     );
   }
@@ -343,11 +353,14 @@ void showGenerateLemmasDrawer({
     backgroundColor: Colors.transparent,
     isDismissible: true,
     enableDrag: true,
-    builder: (context) => GenerateLemmasDrawer(
-      cardGenerationState: cardGenerationState,
-      onConfirmGenerate: onConfirmGenerate,
-      onConfirmGenerateAudio: onConfirmGenerateAudio,
-      visibleLanguageCodes: visibleLanguageCodes,
+    builder: (context) => DraggableSheetWrapper(
+      childBuilder: (scrollController) => GenerateLemmasDrawer(
+        cardGenerationState: cardGenerationState,
+        onConfirmGenerate: onConfirmGenerate,
+        onConfirmGenerateAudio: onConfirmGenerateAudio,
+        visibleLanguageCodes: visibleLanguageCodes,
+        scrollController: scrollController,
+      ),
     ),
   );
 }

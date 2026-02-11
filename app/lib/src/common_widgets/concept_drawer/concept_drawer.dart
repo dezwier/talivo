@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -93,6 +94,8 @@ class ConceptDrawer extends StatefulWidget {
   final int? userId; // Optional user ID, will be loaded from SharedPreferences if not provided
   /// When set, refetch lemmas after this many ms (e.g. after worker finished generating).
   final int? refetchLemmasAfterMs;
+  /// When provided (e.g. by [DraggableSheetWrapper]), dragging down when content is at top dismisses the sheet.
+  final ScrollController? scrollController;
 
   const ConceptDrawer({
     super.key,
@@ -105,6 +108,7 @@ class ConceptDrawer extends StatefulWidget {
     this.onItemUpdated,
     this.userId,
     this.refetchLemmasAfterMs,
+    this.scrollController,
   });
 
   @override
@@ -468,16 +472,21 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
 
-    return Container(
-      height: screenHeight * 0.9,
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(20),
-          topRight: Radius.circular(20),
-        ),
-      ),
-      child: _errorMessage != null
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final height = widget.scrollController != null
+            ? constraints.maxHeight
+            : screenHeight * 0.9;
+        return Container(
+          height: height,
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(20),
+              topRight: Radius.circular(20),
+            ),
+          ),
+          child: _errorMessage != null
           ? Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -747,6 +756,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                         Expanded(
                           child: _shouldShowContent()
                               ? SingleChildScrollView(
+                                  controller: widget.scrollController,
                                   padding: const EdgeInsets.fromLTRB(16.0, 0, 16.0, 16.0),
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -770,6 +780,8 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                         ),
                       ],
                     ),
+        );
+      },
     );
   }
 
@@ -1026,16 +1038,21 @@ void showConceptDrawer(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (context) => ConceptDrawer(
-      conceptId: conceptId,
-      languageVisibility: languageVisibility,
-      languagesToShow: languagesToShow,
-      targetLanguageCode: targetLanguageCode,
-      onEdit: onEdit,
-      onDelete: onDelete,
-      onItemUpdated: onItemUpdated,
-      userId: userId,
-      refetchLemmasAfterMs: refetchLemmasAfterMs,
+    isDismissible: true,
+    enableDrag: true,
+    builder: (context) => DraggableSheetWrapper(
+      childBuilder: (scrollController) => ConceptDrawer(
+        conceptId: conceptId,
+        languageVisibility: languageVisibility,
+        languagesToShow: languagesToShow,
+        targetLanguageCode: targetLanguageCode,
+        onEdit: onEdit,
+        onDelete: onDelete,
+        onItemUpdated: onItemUpdated,
+        userId: userId,
+        refetchLemmasAfterMs: refetchLemmasAfterMs,
+        scrollController: scrollController,
+      ),
     ),
   );
 }

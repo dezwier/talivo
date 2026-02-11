@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
@@ -12,11 +13,14 @@ import 'package:archipelago/src/constants/app_colors.dart';
 class UserProfileDrawer extends StatefulWidget {
   final User viewedUser;
   final User currentUser; // Current logged-in user (for API calls)
+  /// When provided (e.g. by [DraggableSheetWrapper]), dragging down when content is at top dismisses the sheet.
+  final ScrollController? scrollController;
 
   const UserProfileDrawer({
     super.key,
     required this.viewedUser,
     required this.currentUser,
+    this.scrollController,
   });
 
   @override
@@ -110,19 +114,22 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.9,
-      ),
-      decoration: BoxDecoration(
-        color: Theme.of(context).brightness == Brightness.dark
-            ? AppColors.darkBackground
-            : AppColors.lightBackground,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final height = widget.scrollController != null
+            ? constraints.maxHeight
+            : MediaQuery.of(context).size.height * 0.9;
+        return Container(
+          height: height,
+          decoration: BoxDecoration(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? AppColors.darkBackground
+                : AppColors.lightBackground,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
           // Handle bar
           Container(
             margin: const EdgeInsets.only(top: 12),
@@ -136,6 +143,7 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
           // Content
           Flexible(
             child: SingleChildScrollView(
+              controller: widget.scrollController,
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Column(
@@ -194,6 +202,8 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
           ),
         ],
       ),
+        );
+      },
     );
   }
 }
@@ -210,9 +220,12 @@ void showUserProfileDrawer({
     backgroundColor: Colors.transparent,
     isDismissible: true,
     enableDrag: true,
-    builder: (context) => UserProfileDrawer(
-      viewedUser: viewedUser,
-      currentUser: currentUser,
+    builder: (context) => DraggableSheetWrapper(
+      childBuilder: (scrollController) => UserProfileDrawer(
+        viewedUser: viewedUser,
+        currentUser: currentUser,
+        scrollController: scrollController,
+      ),
     ),
   );
 }

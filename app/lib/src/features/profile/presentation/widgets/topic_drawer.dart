@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
@@ -18,12 +19,15 @@ class TopicDrawer extends StatefulWidget {
   final Topic topic;
   final User currentUser;
   final ValueChanged<Topic>? onTopicUpdated;
+  /// When provided (e.g. by [DraggableSheetWrapper]), dragging down when content is at top dismisses the sheet.
+  final ScrollController? scrollController;
 
   const TopicDrawer({
     super.key,
     required this.topic,
     required this.currentUser,
     this.onTopicUpdated,
+    this.scrollController,
   });
 
   @override
@@ -702,18 +706,21 @@ class _TopicDrawerState extends State<TopicDrawer> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.9,
-      ),
-      decoration: BoxDecoration(
-        color: Theme.of(context).brightness == Brightness.dark
-            ? AppColors.darkBackground
-            : AppColors.lightBackground,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final height = widget.scrollController != null
+            ? constraints.maxHeight
+            : MediaQuery.of(context).size.height * 0.9;
+        return Container(
+          height: height,
+          decoration: BoxDecoration(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? AppColors.darkBackground
+                : AppColors.lightBackground,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
         children: [
           // Handle bar
           Container(
@@ -854,6 +861,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
           ),
         ],
       ),
+        );
+      },
     );
   }
 
@@ -933,6 +942,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
     }
 
     return ListView.builder(
+      controller: widget.scrollController,
       padding: const EdgeInsets.symmetric(vertical: 8.0),
       itemCount: _items.length + (_hasNextPage ? 1 : 0),
       itemBuilder: (context, index) {
@@ -989,10 +999,13 @@ void showTopicDrawer({
     backgroundColor: Colors.transparent,
     isDismissible: true,
     enableDrag: true,
-    builder: (context) => TopicDrawer(
-      topic: topic,
-      currentUser: currentUser,
-      onTopicUpdated: onTopicUpdated,
+    builder: (context) => DraggableSheetWrapper(
+      childBuilder: (scrollController) => TopicDrawer(
+        topic: topic,
+        currentUser: currentUser,
+        onTopicUpdated: onTopicUpdated,
+        scrollController: scrollController,
+      ),
     ),
   );
 }

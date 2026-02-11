@@ -28,10 +28,35 @@ class LeitnerInfoDrawer extends StatefulWidget {
 class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
   // Callback to update modal state (for delete confirmation)
   StateSetter? _modalStateSetter;
-  
+  late final DraggableScrollableController _sheetController;
+
   // Delete data confirmation state
   bool _showDeleteConfirmation = false;
   bool _isDeletingData = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _sheetController = DraggableScrollableController();
+    _sheetController.addListener(_onSheetSizeChanged);
+  }
+
+  @override
+  void dispose() {
+    _sheetController.removeListener(_onSheetSizeChanged);
+    _sheetController.dispose();
+    super.dispose();
+  }
+
+  void _onSheetSizeChanged() {
+    if (!mounted) return;
+    // Only pop when the sheet has settled at the bottom (after user released).
+    // With snap: true, on release the sheet animates to either min or max.
+    if (_sheetController.size <= 0.25) {
+      _sheetController.removeListener(_onSheetSizeChanged);
+      Navigator.of(context).pop();
+    }
+  }
 
   /// Calculate Fibonacci interval for a given bin number
   int _calculateFibonacciInterval(int binNumber, int intervalStartHours) {
@@ -100,9 +125,11 @@ class _LeitnerInfoDrawerState extends State<LeitnerInfoDrawer> {
         // Store modal state setter for later use
         _modalStateSetter = setModalState;
         return DraggableScrollableSheet(
-          initialChildSize: 0.7,
-          minChildSize: 0.5,
-          maxChildSize: 0.95,
+          controller: _sheetController,
+          initialChildSize: 0.9,
+          minChildSize: 0.25,
+          maxChildSize: 0.9,
+          snap: true,
           builder: (context, scrollController) => Container(
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surface,

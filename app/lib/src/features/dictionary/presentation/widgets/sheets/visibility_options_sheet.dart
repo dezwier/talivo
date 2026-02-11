@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
@@ -18,6 +19,8 @@ class VisibilityOptionsSheet extends StatefulWidget {
   final ValueChanged<bool> onShowExtraInfoChanged;
   final ValueChanged<bool> onShowConceptInfoChanged;
 
+  final ScrollController? scrollController;
+
   const VisibilityOptionsSheet({
     super.key,
     required this.allLanguages,
@@ -31,6 +34,7 @@ class VisibilityOptionsSheet extends StatefulWidget {
     required this.onShowDescriptionChanged,
     required this.onShowExtraInfoChanged,
     required this.onShowConceptInfoChanged,
+    this.scrollController,
   });
 
   @override
@@ -366,17 +370,20 @@ class _VisibilityOptionsSheetState extends State<VisibilityOptionsSheet> {
           _applyPendingChanges();
         }
       },
-      child: Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.9,
-      ),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final height = widget.scrollController != null
+              ? constraints.maxHeight
+              : MediaQuery.of(context).size.height * 0.9;
+          return Container(
+            height: height,
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
           Container(
             margin: const EdgeInsets.only(top: 12),
             width: 40,
@@ -411,6 +418,7 @@ class _VisibilityOptionsSheetState extends State<VisibilityOptionsSheet> {
           ),
           Flexible(
             child: SingleChildScrollView(
+              controller: widget.scrollController,
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -429,6 +437,8 @@ class _VisibilityOptionsSheetState extends State<VisibilityOptionsSheet> {
           ),
         ],
       ),
+          );
+        },
       ),
     );
   }
@@ -501,18 +511,21 @@ void showVisibilityOptionsSheet({
     backgroundColor: Colors.transparent,
     isDismissible: true,
     enableDrag: true,
-    builder: (sheetContext) => VisibilityOptionsSheet(
-      allLanguages: allLanguages,
-      languageVisibility: languageVisibility,
-      showDescription: showDescription,
-      showExtraInfo: showExtraInfo,
-      showConceptInfo: showConceptInfo,
-      controller: controller,
-      firstVisibleLanguage: firstVisibleLanguage,
-      onLanguageVisibilityToggled: onLanguageVisibilityToggled,
-      onShowDescriptionChanged: onShowDescriptionChanged,
-      onShowExtraInfoChanged: onShowExtraInfoChanged,
-      onShowConceptInfoChanged: onShowConceptInfoChanged,
+    builder: (sheetContext) => DraggableSheetWrapper(
+      childBuilder: (scrollController) => VisibilityOptionsSheet(
+        allLanguages: allLanguages,
+        languageVisibility: languageVisibility,
+        showDescription: showDescription,
+        showExtraInfo: showExtraInfo,
+        showConceptInfo: showConceptInfo,
+        controller: controller,
+        firstVisibleLanguage: firstVisibleLanguage,
+        onLanguageVisibilityToggled: onLanguageVisibilityToggled,
+        onShowDescriptionChanged: onShowDescriptionChanged,
+        onShowExtraInfoChanged: onShowExtraInfoChanged,
+        onShowConceptInfoChanged: onShowConceptInfoChanged,
+        scrollController: scrollController,
+      ),
     ),
   );
 }
