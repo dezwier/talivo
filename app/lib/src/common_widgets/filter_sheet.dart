@@ -608,6 +608,7 @@ class _FilterSheetState extends State<FilterSheet> {
                             key: ValueKey('bin_$bin'),
                             label: bin.toString(),
                             isSelected: isSelected,
+                            minWidth: 28,
                             onTap: () {
                               setMenuState(() {
                                 final newSet = Set<int>.from(currentBins);
@@ -804,6 +805,7 @@ class _FilterSheetState extends State<FilterSheet> {
     required VoidCallback? onTap,
     bool isEnabled = true,
     String? icon,
+    double? minWidth,
   }) {
     final isDisabled = !isEnabled || onTap == null;
     
@@ -811,7 +813,8 @@ class _FilterSheetState extends State<FilterSheet> {
       onTap: isDisabled ? null : onTap,
       child: Container(
         key: key,
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+        constraints: minWidth != null ? BoxConstraints(minWidth: minWidth) : null,
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
         decoration: BoxDecoration(
           color: isDisabled
               ? Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5)

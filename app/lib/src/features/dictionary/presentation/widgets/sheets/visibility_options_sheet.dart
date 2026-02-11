@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
-import 'package:archipelago/src/constants/app_typography.dart';
 
 /// Bottom drawer that exposes visibility-related options (language toggles and
 /// card detail switches). Mirrors the look/feel of the filter drawer.
@@ -116,6 +115,247 @@ class _VisibilityOptionsSheetState extends State<VisibilityOptionsSheet> {
     widget.onShowConceptInfoChanged(value);
   }
 
+  // Match filter sheet topic chip padding and border
+  static const EdgeInsets _kChipPadding = EdgeInsets.symmetric(horizontal: 6, vertical: 6);
+
+  Widget _buildVerticalTitle(String title) {
+    return RotatedBox(
+      quarterTurns: -1,
+      child: Text(
+        title,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+          fontWeight: FontWeight.w500,
+          letterSpacing: 0.5,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSquareIconButton({
+    required IconData icon,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: _kChipPadding,
+        decoration: BoxDecoration(
+          color: isSelected
+              ? Theme.of(context).colorScheme.primaryContainer
+              : Theme.of(context).colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: isSelected
+                ? Theme.of(context).colorScheme.primary
+                : Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
+            width: 1,
+          ),
+        ),
+        child: Icon(
+          icon,
+          size: 22,
+          color: isSelected
+              ? Theme.of(context).colorScheme.onPrimaryContainer
+              : Theme.of(context).colorScheme.onSurface,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSortSection() {
+    if (widget.controller == null) return const SizedBox.shrink();
+    return StatefulBuilder(
+      builder: (context, setMenuState) {
+        final currentSortOption =
+            _pendingSortOption ?? widget.controller!.sortOption;
+        return Padding(
+          padding: const EdgeInsets.only(top: 12.0, bottom: 12.0),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildVerticalTitle('SORT'),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _buildSquareIconButton(
+                      icon: Icons.sort_by_alpha,
+                      isSelected: currentSortOption == SortOption.alphabetical,
+                      onTap: () {
+                        setMenuState(() {
+                          _pendingSortOption = SortOption.alphabetical;
+                        });
+                      },
+                    ),
+                    _buildSquareIconButton(
+                      icon: Icons.access_time,
+                      isSelected:
+                          currentSortOption == SortOption.timeCreatedRecentFirst,
+                      onTap: () {
+                        setMenuState(() {
+                          _pendingSortOption =
+                              SortOption.timeCreatedRecentFirst;
+                        });
+                      },
+                    ),
+                    _buildSquareIconButton(
+                      icon: Icons.category,
+                      isSelected:
+                          currentSortOption == SortOption.topicIsland,
+                      onTap: () {
+                        setMenuState(() {
+                          _pendingSortOption = SortOption.topicIsland;
+                        });
+                      },
+                    ),
+                    _buildSquareIconButton(
+                      icon: Icons.swap_vert,
+                      isSelected: _pendingSortReversed,
+                      onTap: () {
+                        setMenuState(() {
+                          _pendingSortReversed = !_pendingSortReversed;
+                        });
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildLanguageSection() {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12.0, bottom: 12.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildVerticalTitle('LANGUAGE'),
+          const SizedBox(width: 8),
+          Expanded(
+            child: widget.allLanguages.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.only(left: 8.0),
+                    child: Text(
+                      'No languages available',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.6),
+                      ),
+                    ),
+                  )
+                : Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: widget.allLanguages
+                        .map((language) => _LanguageFlagButton(
+                              language: language,
+                              isVisible:
+                                  _localVisibility[language.code] ?? false,
+                              onTap: () => _toggleLanguage(language.code),
+                            ))
+                        .toList(),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDisplaySection() {
+    return StatefulBuilder(
+      builder: (context, setMenuState) {
+        return Padding(
+          padding: const EdgeInsets.only(top: 12.0, bottom: 12.0),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildVerticalTitle('DISPLAY'),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _buildDisplayChip(
+                      label: 'Concept info',
+                      isSelected: _localShowConceptInfo,
+                      onTap: () {
+                        final next = !_localShowConceptInfo;
+                        setMenuState(() => _localShowConceptInfo = next);
+                        _toggleConceptInfo(next);
+                      },
+                    ),
+                    _buildDisplayChip(
+                      label: 'Extra info',
+                      isSelected: _localShowExtraInfo,
+                      onTap: () {
+                        final next = !_localShowExtraInfo;
+                        setMenuState(() => _localShowExtraInfo = next);
+                        _toggleExtraInfo(next);
+                      },
+                    ),
+                    _buildDisplayChip(
+                      label: 'Description',
+                      isSelected: _localShowDescription,
+                      onTap: () {
+                        final next = !_localShowDescription;
+                        setMenuState(() => _localShowDescription = next);
+                        _toggleDescription(next);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildDisplayChip({
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? Theme.of(context).colorScheme.primaryContainer
+              : Theme.of(context).colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: isSelected
+                ? Theme.of(context).colorScheme.primary
+                : Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
+            width: 1,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: isSelected
+                ? Theme.of(context).colorScheme.onPrimaryContainer
+                : Theme.of(context).colorScheme.onSurface,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -171,216 +411,18 @@ class _VisibilityOptionsSheetState extends State<VisibilityOptionsSheet> {
           ),
           Flexible(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Sort options (only show if controller is provided)
-                  if (widget.controller != null)
-                    StatefulBuilder(
-                      builder: (context, setMenuState) {
-                        final currentSortOption = _pendingSortOption ?? widget.controller!.sortOption;
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(top: 12.0, bottom: 8.0),
-                            child: Text(
-                              'Sort',
-                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 16.0),
-                            child: Row(
-                              children: [
-                                // Alphabetical
-                                Expanded(
-                                  child: GestureDetector(
-                                    onTap: () {
-                                      setMenuState(() {
-                                        _pendingSortOption = SortOption.alphabetical;
-                                      });
-                                    },
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                      decoration: BoxDecoration(
-                                        color: currentSortOption == SortOption.alphabetical
-                                            ? Theme.of(context).colorScheme.primaryContainer
-                                            : Theme.of(context).colorScheme.surfaceContainerHighest,
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(
-                                          color: currentSortOption == SortOption.alphabetical
-                                              ? Theme.of(context).colorScheme.primary
-                                              : Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
-                                        ),
-                                      ),
-                                      child: Icon(
-                                        Icons.sort_by_alpha,
-                                        size: 22,
-                                        color: currentSortOption == SortOption.alphabetical
-                                            ? Theme.of(context).colorScheme.onPrimaryContainer
-                                            : Theme.of(context).colorScheme.onSurface,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                // Recent
-                                Expanded(
-                                  child: GestureDetector(
-                                    onTap: () {
-                                      setMenuState(() {
-                                        _pendingSortOption = SortOption.timeCreatedRecentFirst;
-                                      });
-                                    },
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                      decoration: BoxDecoration(
-                                        color: currentSortOption == SortOption.timeCreatedRecentFirst
-                                            ? Theme.of(context).colorScheme.primaryContainer
-                                            : Theme.of(context).colorScheme.surfaceContainerHighest,
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(
-                                          color: currentSortOption == SortOption.timeCreatedRecentFirst
-                                              ? Theme.of(context).colorScheme.primary
-                                              : Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
-                                        ),
-                                      ),
-                                      child: Icon(
-                                        Icons.access_time,
-                                        size: 22,
-                                        color: currentSortOption == SortOption.timeCreatedRecentFirst
-                                            ? Theme.of(context).colorScheme.onPrimaryContainer
-                                            : Theme.of(context).colorScheme.onSurface,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                // Topic island
-                                Expanded(
-                                  child: GestureDetector(
-                                    onTap: () {
-                                      setMenuState(() {
-                                        _pendingSortOption = SortOption.topicIsland;
-                                      });
-                                    },
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                      decoration: BoxDecoration(
-                                        color: currentSortOption == SortOption.topicIsland
-                                            ? Theme.of(context).colorScheme.primaryContainer
-                                            : Theme.of(context).colorScheme.surfaceContainerHighest,
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(
-                                          color: currentSortOption == SortOption.topicIsland
-                                              ? Theme.of(context).colorScheme.primary
-                                              : Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
-                                        ),
-                                      ),
-                                      child: Icon(
-                                        Icons.category,
-                                        size: 22,
-                                        color: currentSortOption == SortOption.topicIsland
-                                            ? Theme.of(context).colorScheme.onPrimaryContainer
-                                            : Theme.of(context).colorScheme.onSurface,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                // Reverse
-                                Expanded(
-                                  child: GestureDetector(
-                                    onTap: () {
-                                      setMenuState(() {
-                                        _pendingSortReversed = !_pendingSortReversed;
-                                      });
-                                    },
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                      decoration: BoxDecoration(
-                                        color: _pendingSortReversed
-                                            ? Theme.of(context).colorScheme.primaryContainer
-                                            : Theme.of(context).colorScheme.surfaceContainerHighest,
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(
-                                          color: _pendingSortReversed
-                                              ? Theme.of(context).colorScheme.primary
-                                              : Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
-                                        ),
-                                      ),
-                                      child: Icon(
-                                        Icons.swap_vert,
-                                        size: 22,
-                                        color: _pendingSortReversed
-                                            ? Theme.of(context).colorScheme.onPrimaryContainer
-                                            : Theme.of(context).colorScheme.onSurface,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                    ),
-                  const SizedBox(height: 4),
-                  if (widget.controller != null) const Divider(height: 1),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Languages',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                  ),
-                  const SizedBox(height: 10),
-                  if (widget.allLanguages.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8.0),
-                      child: Text(
-                        'No languages available',
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                    )
-                  else
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: widget.allLanguages
-                          .map((language) => _LanguageChip(
-                                language: language,
-                                isVisible:
-                                    _localVisibility[language.code] ?? false,
-                                onTap: () => _toggleLanguage(language.code),
-                              ))
-                          .toList(),
-                    ),
-                  const SizedBox(height: 20),
-                  // Concept info section
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Concept info'),
-                    value: _localShowConceptInfo,
-                    onChanged: _toggleConceptInfo,
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Extra info'),
-                    value: _localShowExtraInfo,
-                    onChanged: _toggleExtraInfo,
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Description'),
-                    value: _localShowDescription,
-                    onChanged: _toggleDescription,
-                  ),
+                  if (widget.controller != null) ...[
+                    _buildSortSection(),
+                    const Divider(height: 1),
+                  ],
+                  _buildLanguageSection(),
+                  const Divider(height: 1),
+                  _buildDisplaySection(),
+                  SizedBox(height: MediaQuery.of(context).padding.bottom + 16),
                 ],
               ),
             ),
@@ -392,49 +434,46 @@ class _VisibilityOptionsSheetState extends State<VisibilityOptionsSheet> {
   }
 }
 
-class _LanguageChip extends StatelessWidget {
+class _LanguageFlagButton extends StatelessWidget {
   final Language language;
   final bool isVisible;
   final VoidCallback onTap;
 
-  const _LanguageChip({
+  const _LanguageFlagButton({
     required this.language,
     required this.isVisible,
     required this.onTap,
   });
+
+  static const EdgeInsets _padding = EdgeInsets.symmetric(horizontal: 6, vertical: 6);
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        padding: _padding,
         decoration: BoxDecoration(
           color: isVisible
               ? Theme.of(context).colorScheme.primaryContainer
               : Theme.of(context).colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: isVisible
                 ? Theme.of(context).colorScheme.primary
                 : Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
+            width: 1,
           ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              LanguageEmoji.getEmoji(language.code),
-              style: TextStyle(fontSize: AppTypography.scaleFontSize(18)),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              language.code.toUpperCase(),
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-            ),
-          ],
+        child: Text(
+          LanguageEmoji.getEmoji(language.code),
+          style: TextStyle(
+            fontSize: 18,
+            height: 1.2,
+            color: isVisible
+                ? Theme.of(context).colorScheme.onPrimaryContainer
+                : Theme.of(context).colorScheme.onSurface,
+          ),
         ),
       ),
     );
