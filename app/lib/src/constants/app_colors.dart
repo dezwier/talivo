@@ -35,6 +35,11 @@ class AppColors {
   static const Color lightInversePrimary = Color(0xFF9E9E9E);
   static const Color lightBackground = Color.fromARGB(255, 245, 245, 245); // Darker background behind cards
 
+  /// Darker background for selected item in bottom nav (light theme)
+  static const Color lightNavBarIndicator = Color.fromARGB(255, 214, 214, 214);
+  /// Darker background for selected item in bottom nav (dark theme)
+  static const Color darkNavBarIndicator = Color.fromARGB(255, 86, 86, 86);
+
   // Grey tones for dark theme
   static const Color darkPrimary = Color(0xFF757575); // Medium grey for dark theme top bars
   static const Color darkOnPrimary = Colors.white;
