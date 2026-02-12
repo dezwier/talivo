@@ -5,7 +5,7 @@ import 'package:archipelago/src/common_widgets/filter_interface.dart';
 /// 
 /// Classes using this mixin must implement FilterState interface.
 mixin BaseFilterStateMixin implements FilterState {
-  // These should be implemented by subclasses
+  // These should be implemented by subclasses (FilterState interface)
   @override
   Set<int> get selectedTopicIds;
 
@@ -13,28 +13,16 @@ mixin BaseFilterStateMixin implements FilterState {
   bool get showLemmasWithoutTopic;
 
   @override
-  bool get hasImages;
-
-  @override
-  bool get hasNoImages;
-
-  @override
-  bool get hasAudio;
-
-  @override
-  bool get hasNoAudio;
-
-  @override
-  bool get isComplete;
-
-  @override
-  bool get isIncomplete;
-
-  @override
-  Set<int> get selectedLeitnerBins;
-
-  @override
   Set<String> get selectedLearningStatus;
+
+  // Used by getEffective* methods for API params (not exposed in filter sheet)
+  bool get hasImages;
+  bool get hasNoImages;
+  bool get hasAudio;
+  bool get hasNoAudio;
+  bool get isComplete;
+  bool get isIncomplete;
+  Set<int> get selectedLeitnerBins;
 
   /// Get effective has_images filter (1, 0, or null)
   /// Returns: 1 = include only concepts with images, 0 = include only concepts without images, null = include all

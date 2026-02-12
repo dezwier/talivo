@@ -9,8 +9,6 @@ import 'package:archipelago/src/common_widgets/concept_drawer/concept_drawer.dar
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_delete.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
-import 'package:archipelago/src/features/profile/data/statistics_service.dart';
-import 'package:archipelago/src/features/profile/domain/statistics.dart';
 
 /// Helper class for event handlers in DictionaryScreen
 class DictionaryScreenHandlersHelper {
@@ -51,114 +49,31 @@ class DictionaryScreenHandlersHelper {
        _getAllTopics = getAllTopics,
        _getIsLoadingTopics = getIsLoadingTopics;
 
-  Future<void> showFilteringMenu() async {
-    // Load Leitner distribution if user and learning language are available
-    List<int> availableBins = [];
-    if (controller.currentUser?.id != null && 
-        controller.currentUser?.langLearning != null &&
-        controller.currentUser!.langLearning!.isNotEmpty) {
-      try {
-        final result = await StatisticsService.getLeitnerDistribution(
-          userId: controller.currentUser!.id,
-          languageCode: controller.currentUser!.langLearning!,
-          topicIds: controller.getEffectiveTopicIds(),
-          includeWithoutTopic: controller.showLemmasWithoutTopic,
-          hasImages: controller.getEffectiveHasImages(),
-          hasAudio: controller.getEffectiveHasAudio(),
-          isComplete: controller.getEffectiveIsComplete(),
-        );
-        
-        if (result['success'] == true) {
-          final distribution = result['data'] as LeitnerDistribution;
-          availableBins = distribution.distribution
-              .where((binData) => binData.count > 0)
-              .map((binData) => binData.bin)
-              .toList()
-            ..sort();
-          // Set available bins in controller
-          controller.setAvailableBins(availableBins);
-          // Initialize selected bins if empty
-          if (controller.selectedLeitnerBins.isEmpty && availableBins.isNotEmpty) {
-            controller.batchUpdateFilters(leitnerBins: availableBins.toSet());
-          }
-        }
-      } catch (e) {
-        // Silently fail - just don't show bins
-      }
-    }
-    
+  Future<void> showFilteringMenu({
+    Widget? trailingContent,
+    VoidCallback? onTrailingApplyPending,
+  }) async {
     showFilterSheet(
       context: context,
       filterState: controller,
       onApplyFilters: ({
         Set<int>? topicIds,
         bool? showLemmasWithoutTopic,
-        bool? hasImages,
-        bool? hasNoImages,
-        bool? hasAudio,
-        bool? hasNoAudio,
-        bool? isComplete,
-        bool? isIncomplete,
-        Set<int>? leitnerBins,
         Set<String>? learningStatus,
       }) {
         controller.batchUpdateFilters(
           topicIds: topicIds,
           showLemmasWithoutTopic: showLemmasWithoutTopic,
-          hasImages: hasImages,
-          hasNoImages: hasNoImages,
-          hasAudio: hasAudio,
-          hasNoAudio: hasNoAudio,
-          isComplete: isComplete,
-          isIncomplete: isIncomplete,
-          leitnerBins: leitnerBins,
           learningStatus: learningStatus,
         );
       },
       topics: allTopics,
       isLoadingTopics: isLoadingTopics,
-      availableBins: availableBins,
       userId: controller.currentUser?.id,
-      maxBins: 20, // Effective max for filter UI (Fibonacci has no cap)
       searchQuery: controller.searchQuery,
       onSearchQueryChanged: (value) => controller.setSearchQuery(value),
-    );
-  }
-
-  void showFilterMenu() {
-    // Get the first visible language for alphabetical sorting
-    final firstVisibleLanguage = languageVisibilityManager.languagesToShow.isNotEmpty 
-        ? languageVisibilityManager.languagesToShow.first 
-        : null;
-    showVisibilityOptionsSheet(
-      context: context,
-      allLanguages: allLanguages,
-      languageVisibility: languageVisibilityManager.languageVisibility,
-      showDescription: showDescription,
-      showExtraInfo: showExtraInfo,
-      showConceptInfo: showConceptInfo,
-      controller: controller,
-      firstVisibleLanguage: firstVisibleLanguage,
-      onLanguageVisibilityToggled: (languageCode) {
-        setState();
-        languageVisibilityManager.toggleLanguageVisibility(languageCode);
-        // Update language filter for search (concepts are no longer filtered by visibility)
-        controller.setLanguageCodes(languageVisibilityManager.getVisibleLanguageCodes());
-        // Update visible languages - this will refresh dictionary and counts
-        controller.setVisibleLanguageCodes(languageVisibilityManager.getVisibleLanguageCodes());
-      },
-      onShowDescriptionChanged: (value) {
-        setState();
-        setShowDescription(value);
-      },
-      onShowExtraInfoChanged: (value) {
-        setState();
-        setShowExtraInfo(value);
-      },
-      onShowConceptInfoChanged: (value) {
-        setState();
-        setShowConceptInfo(value);
-      },
+      trailingContent: trailingContent,
+      onTrailingApplyPending: onTrailingApplyPending,
     );
   }
 

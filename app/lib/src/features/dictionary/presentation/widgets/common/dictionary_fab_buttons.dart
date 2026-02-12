@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 class DictionaryFabButtons extends StatelessWidget {
-  final VoidCallback onFilterPressed;
   final VoidCallback onFilteringPressed;
   final VoidCallback? onGenerateLemmasPressed;
   final VoidCallback? onExportPressed;
@@ -11,7 +10,6 @@ class DictionaryFabButtons extends StatelessWidget {
 
   const DictionaryFabButtons({
     super.key,
-    required this.onFilterPressed,
     required this.onFilteringPressed,
     this.onGenerateLemmasPressed,
     this.onExportPressed,
@@ -63,19 +61,9 @@ class DictionaryFabButtons extends StatelessWidget {
           tooltip: 'Export Flashcards',
         ),
         const SizedBox(height: 4),
-        // Visibility button
+        // Filter button (topics, status, search + visibility options on dictionary)
         FloatingActionButton.small(
           key: filterButtonKey,
-          heroTag: 'filter_fab',
-          onPressed: onFilterPressed,
-          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-          foregroundColor: Theme.of(context).colorScheme.onSurface,
-          child: const Icon(Icons.visibility),
-          tooltip: 'Show/Hide',
-        ),
-        const SizedBox(height: 4),
-        // Filtering button
-        FloatingActionButton.small(
           heroTag: 'filtering_fab',
           onPressed: onFilteringPressed,
           backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,

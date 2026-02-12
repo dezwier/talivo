@@ -14,7 +14,7 @@ class ProfileFilterState with BaseFilterStateMixin implements FilterState {
   Set<int> _selectedLeitnerBins = {}; // Will be initialized with all bins (1 to maxBins)
   Set<String> _selectedLearningStatus = {'new', 'due', 'practiced', 'graduated'}; // All enabled by default
 
-  // Getters
+  // FilterState interface getters
   @override
   Set<int> get selectedTopicIds => _selectedTopicIds;
 
@@ -22,28 +22,16 @@ class ProfileFilterState with BaseFilterStateMixin implements FilterState {
   bool get showLemmasWithoutTopic => _showLemmasWithoutTopic;
 
   @override
-  bool get hasImages => _hasImages;
-
-  @override
-  bool get hasNoImages => _hasNoImages;
-
-  @override
-  bool get hasAudio => _hasAudio;
-
-  @override
-  bool get hasNoAudio => _hasNoAudio;
-
-  @override
-  bool get isComplete => _isComplete;
-
-  @override
-  bool get isIncomplete => _isIncomplete;
-
-  @override
-  Set<int> get selectedLeitnerBins => _selectedLeitnerBins;
-
-  @override
   Set<String> get selectedLearningStatus => _selectedLearningStatus;
+
+  // Used for API params (getEffective*), not in filter sheet UI
+  bool get hasImages => _hasImages;
+  bool get hasNoImages => _hasNoImages;
+  bool get hasAudio => _hasAudio;
+  bool get hasNoAudio => _hasNoAudio;
+  bool get isComplete => _isComplete;
+  bool get isIncomplete => _isIncomplete;
+  Set<int> get selectedLeitnerBins => _selectedLeitnerBins;
 
   // Setters
   void updateFilters({

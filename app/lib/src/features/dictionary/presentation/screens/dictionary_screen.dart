@@ -43,6 +43,8 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _filterButtonKey = GlobalKey();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  final GlobalKey<VisibilityOptionsContentState> _visibilityContentKey =
+      GlobalKey<VisibilityOptionsContentState>();
   Timer? _scrollDebounceTimer;
   
   // Filter state
@@ -304,13 +306,12 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     );
   }
   
-  void showFilterMenu(BuildContext context) {
-    // Get the first visible language for alphabetical sorting
-    final firstVisibleLanguage = _languageVisibilityManager.languagesToShow.isNotEmpty 
-        ? _languageVisibilityManager.languagesToShow.first 
+  void showFilteringMenu(BuildContext context) {
+    final firstVisibleLanguage = _languageVisibilityManager.languagesToShow.isNotEmpty
+        ? _languageVisibilityManager.languagesToShow.first
         : null;
-    showVisibilityOptionsSheet(
-      context: context,
+    final trailingContent = VisibilityOptionsContent(
+      key: _visibilityContentKey,
       allLanguages: _allLanguages,
       languageVisibility: _languageVisibilityManager.languageVisibility,
       showDescription: _showDescription,
@@ -321,9 +322,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       onLanguageVisibilityToggled: (languageCode) {
         setState(() {});
         _languageVisibilityManager.toggleLanguageVisibility(languageCode);
-        // Update language filter for search (concepts are no longer filtered by visibility)
         _controller.setLanguageCodes(_languageVisibilityManager.getVisibleLanguageCodes());
-        // Update visible languages - this will refresh dictionary and counts
         _controller.setVisibleLanguageCodes(_languageVisibilityManager.getVisibleLanguageCodes());
       },
       onShowDescriptionChanged: (value) {
@@ -336,15 +335,15 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
         setState(() => _showConceptInfo = value);
       },
     );
+    _handlersHelper.showFilteringMenu(
+      trailingContent: trailingContent,
+      onTrailingApplyPending: () => _visibilityContentKey.currentState?.applyPendingChanges(),
+    );
   }
 
   Future<void> _handleItemUpdated(PairedDictionaryItem item) async {
     // Refresh the dictionary list to get updated item
     await _controller.refresh();
-  }
-  
-  void showFilteringMenu(BuildContext context) {
-    _handlersHelper.showFilteringMenu();
   }
   
   void showExportDrawer(BuildContext context) {
@@ -482,7 +481,6 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                 bottom: MediaQuery.of(context).padding.bottom + 12,
                 child: DictionaryFabButtons(
                   filterButtonKey: _filterButtonKey,
-                  onFilterPressed: () => showFilterMenu(context),
                   onFilteringPressed: () => showFilteringMenu(context),
                   onGenerateLemmasPressed: () => openGenerateLemmasDrawer(context),
                   onExportPressed: () => showExportDrawer(context),

@@ -18,31 +18,24 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
   // Topic filter state
   Set<int> _selectedTopicIds = {}; // Selected topic IDs (empty means all topics) - will be set to all topics when loaded
   bool _showLemmasWithoutTopic = true; // Show concepts without a topic (topic_id is null) - default: true
-  Set<int> _selectedLeitnerBins = {}; // Will be populated with available bins
+  Set<int> _selectedLeitnerBins = {}; // Used for API (default all bins)
   Set<String> _selectedLearningStatus = {'new', 'due', 'practiced', 'graduated'}; // All enabled by default
-  List<int> _availableBins = []; // Available bins from Leitner distribution
 
-  // Implement FilterState interface getters
-  @override
-  bool get hasImages => _hasImages;
-  @override
-  bool get hasNoImages => _hasNoImages;
-  @override
-  bool get hasAudio => _hasAudio;
-  @override
-  bool get hasNoAudio => _hasNoAudio;
-  @override
-  bool get isComplete => _isComplete;
-  @override
-  bool get isIncomplete => _isIncomplete;
+  // FilterState interface getters
   @override
   Set<int> get selectedTopicIds => _selectedTopicIds;
   @override
   bool get showLemmasWithoutTopic => _showLemmasWithoutTopic;
   @override
-  Set<int> get selectedLeitnerBins => _selectedLeitnerBins;
-  @override
   Set<String> get selectedLearningStatus => _selectedLearningStatus;
+  // Used for API params (getEffective*), not in filter sheet UI
+  bool get hasImages => _hasImages;
+  bool get hasNoImages => _hasNoImages;
+  bool get hasAudio => _hasAudio;
+  bool get hasNoAudio => _hasNoAudio;
+  bool get isComplete => _isComplete;
+  bool get isIncomplete => _isIncomplete;
+  Set<int> get selectedLeitnerBins => _selectedLeitnerBins;
   
   LearnFilterController(this._authProvider) {
     _authProvider.addListener(_onAuthChanged);
@@ -126,14 +119,6 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
     if (_isIncomplete != isIncomplete) {
       _isIncomplete = isIncomplete;
       notifyListeners();
-    }
-  }
-  
-  void setAvailableBins(List<int> bins) {
-    _availableBins = bins;
-    if (_selectedLeitnerBins.isEmpty) {
-      final maxBins = bins.isEmpty ? defaultMaxBinsForFilter : (bins.reduce((a, b) => a > b ? a : b).clamp(10, 50));
-      _selectedLeitnerBins = Set<int>.from(List.generate(maxBins, (index) => index + 1));
     }
   }
   

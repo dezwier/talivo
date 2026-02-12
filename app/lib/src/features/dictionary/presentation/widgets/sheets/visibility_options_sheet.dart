@@ -3,15 +3,16 @@ import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
+import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_state_controller.dart' show SortOption;
 
-/// Bottom drawer that exposes visibility-related options (language toggles and
-/// card detail switches). Mirrors the look/feel of the filter drawer.
-class VisibilityOptionsSheet extends StatefulWidget {
+/// Embeddable content for visibility options (SORT, LANGUAGE, DISPLAY).
+/// Can be used inside [VisibilityOptionsSheet] or as [FilterSheet] trailing content.
+class VisibilityOptionsContent extends StatefulWidget {
   final List<Language> allLanguages;
   final Map<String, bool> languageVisibility;
   final bool showDescription;
   final bool showExtraInfo;
-  final bool showConceptInfo; // Controls images, concept info, and action buttons
+  final bool showConceptInfo;
   final DictionaryController? controller;
   final String? firstVisibleLanguage;
   final ValueChanged<String> onLanguageVisibilityToggled;
@@ -19,9 +20,7 @@ class VisibilityOptionsSheet extends StatefulWidget {
   final ValueChanged<bool> onShowExtraInfoChanged;
   final ValueChanged<bool> onShowConceptInfoChanged;
 
-  final ScrollController? scrollController;
-
-  const VisibilityOptionsSheet({
+  const VisibilityOptionsContent({
     super.key,
     required this.allLanguages,
     required this.languageVisibility,
@@ -34,14 +33,13 @@ class VisibilityOptionsSheet extends StatefulWidget {
     required this.onShowDescriptionChanged,
     required this.onShowExtraInfoChanged,
     required this.onShowConceptInfoChanged,
-    this.scrollController,
   });
 
   @override
-  State<VisibilityOptionsSheet> createState() => _VisibilityOptionsSheetState();
+  State<VisibilityOptionsContent> createState() => VisibilityOptionsContentState();
 }
 
-class _VisibilityOptionsSheetState extends State<VisibilityOptionsSheet> {
+class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
   late Map<String, bool> _localVisibility;
   late bool _localShowDescription;
   late bool _localShowExtraInfo;
@@ -60,7 +58,19 @@ class _VisibilityOptionsSheetState extends State<VisibilityOptionsSheet> {
     _pendingSortReversed = widget.controller?.sortReversed ?? false;
   }
 
-  void _applyPendingChanges() {
+  @override
+  void didUpdateWidget(VisibilityOptionsContent oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.languageVisibility != widget.languageVisibility) {
+      _localVisibility = Map<String, bool>.from(widget.languageVisibility);
+    }
+    if (oldWidget.showDescription != widget.showDescription) _localShowDescription = widget.showDescription;
+    if (oldWidget.showExtraInfo != widget.showExtraInfo) _localShowExtraInfo = widget.showExtraInfo;
+    if (oldWidget.showConceptInfo != widget.showConceptInfo) _localShowConceptInfo = widget.showConceptInfo;
+  }
+
+  /// Apply pending sort changes. Call when parent sheet is dismissed.
+  void applyPendingChanges() {
     if (widget.controller == null) return;
     final c = widget.controller!;
     if (_pendingSortOption != null && _pendingSortOption != c.sortOption) {
@@ -75,21 +85,14 @@ class _VisibilityOptionsSheetState extends State<VisibilityOptionsSheet> {
   }
 
   void _toggleLanguage(String languageCode) {
-    // Get current state - default to false if not in map
     final current = _localVisibility[languageCode] ?? false;
     final next = !current;
-
-    // Prevent disabling the last visible language
     if (current && !next) {
       final visibleCount =
           _localVisibility.values.where((isVisible) => isVisible).length;
-      if (visibleCount <= 1) {
-        return;
-      }
+      if (visibleCount <= 1) return;
     }
-
     setState(() {
-      // Ensure the language is in the map
       if (!_localVisibility.containsKey(languageCode)) {
         _localVisibility[languageCode] = false;
       }
@@ -99,27 +102,20 @@ class _VisibilityOptionsSheetState extends State<VisibilityOptionsSheet> {
   }
 
   void _toggleDescription(bool value) {
-    setState(() {
-      _localShowDescription = value;
-    });
+    setState(() => _localShowDescription = value);
     widget.onShowDescriptionChanged(value);
   }
 
   void _toggleExtraInfo(bool value) {
-    setState(() {
-      _localShowExtraInfo = value;
-    });
+    setState(() => _localShowExtraInfo = value);
     widget.onShowExtraInfoChanged(value);
   }
 
   void _toggleConceptInfo(bool value) {
-    setState(() {
-      _localShowConceptInfo = value;
-    });
+    setState(() => _localShowConceptInfo = value);
     widget.onShowConceptInfoChanged(value);
   }
 
-  // Match filter sheet topic chip padding and border
   static const EdgeInsets _kChipPadding = EdgeInsets.symmetric(horizontal: 6, vertical: 6);
 
   Widget _buildVerticalTitle(String title) {
@@ -362,12 +358,70 @@ class _VisibilityOptionsSheetState extends State<VisibilityOptionsSheet> {
 
   @override
   Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (widget.controller != null) ...[
+          _buildSortSection(),
+          const Divider(height: 1),
+        ],
+        _buildLanguageSection(),
+        const Divider(height: 1),
+        _buildDisplaySection(),
+      ],
+    );
+  }
+}
+
+/// Bottom drawer that exposes visibility-related options (language toggles and
+/// card detail switches). Mirrors the look/feel of the filter drawer.
+class VisibilityOptionsSheet extends StatefulWidget {
+  final List<Language> allLanguages;
+  final Map<String, bool> languageVisibility;
+  final bool showDescription;
+  final bool showExtraInfo;
+  final bool showConceptInfo; // Controls images, concept info, and action buttons
+  final DictionaryController? controller;
+  final String? firstVisibleLanguage;
+  final ValueChanged<String> onLanguageVisibilityToggled;
+  final ValueChanged<bool> onShowDescriptionChanged;
+  final ValueChanged<bool> onShowExtraInfoChanged;
+  final ValueChanged<bool> onShowConceptInfoChanged;
+
+  final ScrollController? scrollController;
+
+  const VisibilityOptionsSheet({
+    super.key,
+    required this.allLanguages,
+    required this.languageVisibility,
+    required this.showDescription,
+    required this.showExtraInfo,
+    required this.showConceptInfo,
+    required this.controller,
+    this.firstVisibleLanguage,
+    required this.onLanguageVisibilityToggled,
+    required this.onShowDescriptionChanged,
+    required this.onShowExtraInfoChanged,
+    required this.onShowConceptInfoChanged,
+    this.scrollController,
+  });
+
+  @override
+  State<VisibilityOptionsSheet> createState() => _VisibilityOptionsSheetState();
+}
+
+class _VisibilityOptionsSheetState extends State<VisibilityOptionsSheet> {
+  final GlobalKey<VisibilityOptionsContentState> _contentKey =
+      GlobalKey<VisibilityOptionsContentState>();
+
+  @override
+  Widget build(BuildContext context) {
     return PopScope(
       canPop: true,
       onPopInvoked: (didPop) {
         if (didPop) {
-          // Apply pending changes when the sheet is dismissed
-          _applyPendingChanges();
+          _contentKey.currentState?.applyPendingChanges();
         }
       },
       child: LayoutBuilder(
@@ -384,59 +438,61 @@ class _VisibilityOptionsSheetState extends State<VisibilityOptionsSheet> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-          Container(
-            margin: const EdgeInsets.only(top: 12),
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16.0, 12.0, 8.0, 0.0),
-            child: Row(
-              children: [
-                Text(
-                  'Visibility',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
+                Container(
+                  margin: const EdgeInsets.only(top: 12),
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16.0, 12.0, 8.0, 0.0),
+                  child: Row(
+                    children: [
+                      Text(
+                        'Visibility',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
                       ),
+                      const Spacer(),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        onPressed: () {
+                          _contentKey.currentState?.applyPendingChanges();
+                          Navigator.of(context).pop();
+                        },
+                      ),
+                    ],
+                  ),
                 ),
-                const Spacer(),
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  onPressed: () {
-                    _applyPendingChanges();
-                    Navigator.of(context).pop();
-                  },
+                Flexible(
+                  child: SingleChildScrollView(
+                    controller: widget.scrollController,
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    child: VisibilityOptionsContent(
+                      key: _contentKey,
+                      allLanguages: widget.allLanguages,
+                      languageVisibility: widget.languageVisibility,
+                      showDescription: widget.showDescription,
+                      showExtraInfo: widget.showExtraInfo,
+                      showConceptInfo: widget.showConceptInfo,
+                      controller: widget.controller,
+                      firstVisibleLanguage: widget.firstVisibleLanguage,
+                      onLanguageVisibilityToggled: widget.onLanguageVisibilityToggled,
+                      onShowDescriptionChanged: widget.onShowDescriptionChanged,
+                      onShowExtraInfoChanged: widget.onShowExtraInfoChanged,
+                      onShowConceptInfoChanged: widget.onShowConceptInfoChanged,
+                    ),
+                  ),
                 ),
+                SizedBox(height: MediaQuery.of(context).padding.bottom + 16),
               ],
             ),
-          ),
-          Flexible(
-            child: SingleChildScrollView(
-              controller: widget.scrollController,
-              padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (widget.controller != null) ...[
-                    _buildSortSection(),
-                    const Divider(height: 1),
-                  ],
-                  _buildLanguageSection(),
-                  const Divider(height: 1),
-                  _buildDisplaySection(),
-                  SizedBox(height: MediaQuery.of(context).padding.bottom + 16),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
           );
         },
       ),
