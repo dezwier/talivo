@@ -41,6 +41,8 @@ class ProfileController extends ChangeNotifier {
   // Coalesce stats loading to a single run (avoid duplicate loads on login/reopen)
   bool _isLoadingStatistics = false;
   bool _loadStatisticsScheduled = false;
+  /// When the last stats load completed; used to skip redundant schedule from _onTopicsChanged.
+  DateTime? _lastStatisticsLoadCompletedAt;
 
   ProfileController(
     this._authProvider,
@@ -116,6 +118,11 @@ class ProfileController extends ChangeNotifier {
   void _scheduleLoadStatistics() {
     if (_loadStatisticsScheduled || _isLoadingStatistics) return;
     if (!_authProvider.isLoggedIn) return;
+    // Skip if we completed a load very recently (e.g. topics finished after first callback)
+    if (_lastStatisticsLoadCompletedAt != null &&
+        DateTime.now().difference(_lastStatisticsLoadCompletedAt!) < const Duration(seconds: 2)) {
+      return;
+    }
     _loadStatisticsScheduled = true;
 
     Future.delayed(const Duration(milliseconds: 100), () async {
@@ -254,11 +261,13 @@ class ProfileController extends ChangeNotifier {
       }
       _isRefreshingStats = false;
       _isLoadingStatistics = false;
+      _lastStatisticsLoadCompletedAt = DateTime.now();
       notifyListeners();
     } catch (e) {
       _statsError = 'Error loading statistics: ${e.toString()}';
       _isRefreshingStats = false;
       _isLoadingStatistics = false;
+      _lastStatisticsLoadCompletedAt = DateTime.now();
       notifyListeners();
     }
   }

@@ -382,6 +382,9 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     return _loadUserAndDictionary(reset: true, isRefresh: true);
   }
 
+  void beginInitialization() => _filterController.beginInitialization();
+  void endInitialization() => _filterController.endInitialization();
+
   void initialize() {
     _stateController.setSortOption(SortOption.timeCreatedRecentFirst);
     _loadConceptCountTotal();

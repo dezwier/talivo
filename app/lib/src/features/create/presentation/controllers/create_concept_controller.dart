@@ -489,12 +489,21 @@ class CreateConceptController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Initialize the controller - load topics and languages
+  /// Initialize the controller - load topics and languages when not already loaded.
   Future<void> initialize() async {
-    await Future.wait([
-      loadTopics(),
-      loadLanguages(),
-    ]);
+    final needTopics = _topicsProvider.topics.isEmpty;
+    final needLanguages = !_languagesProvider.isInitialized;
+    if (needTopics && needLanguages) {
+      await Future.wait([loadTopics(), loadLanguages()]);
+    } else if (needTopics) {
+      await loadTopics();
+    } else if (needLanguages) {
+      await loadLanguages();
+    } else {
+      _updateTopics();
+      _updateLanguages();
+      notifyListeners();
+    }
   }
 }
 

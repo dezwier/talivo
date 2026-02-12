@@ -90,8 +90,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   }
 
   void _onAuthChanged() {
-    // Reload topics when auth state changes
-    _controller.loadTopics();
+    // TopicsProvider already reloads on auth; controller syncs via _onTopicsChanged.
+    // Do not call loadTopics() here to avoid a second topics fetch.
   }
 
   Future<void> _handleDrawerEdit(PairedDictionaryItem? item) async {

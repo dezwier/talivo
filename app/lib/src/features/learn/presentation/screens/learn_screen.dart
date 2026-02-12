@@ -169,17 +169,16 @@ class _LearnScreenState extends State<LearnScreen> {
       setState(() {});
     }
     
-    // Refresh user data to ensure we have the latest Leitner config
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    await authProvider.refreshUser();
-    
-    // Refresh controller's user-dependent state
+    // Do not call authProvider.refreshUser() here: it would notify and trigger
+    // _onAuthChanged -> _initializeController(), starting a second loadNewCards()
+    // that races with the single refresh() below (causing the lesson to interrupt/reload).
+    // Lesson completion does not change the User profile.
     await _controller.refreshUser();
     
     // Refresh Leitner distribution after lesson completion to show updated bin counts
     await _loadLeitnerDistribution();
     
-    // Generate a new lesson with the same settings (this will show old content while loading)
+    // Generate a new lesson with the same settings (single load, no duplicate)
     if (_getCurrentWidgetSettings != null) {
       final settings = _getCurrentWidgetSettings!();
       await _controller.refresh(
@@ -190,7 +189,6 @@ class _LearnScreenState extends State<LearnScreen> {
       await _controller.refresh();
     }
     
-    // Trigger UI update
     if (mounted) {
       setState(() {});
     }
