@@ -10,7 +10,7 @@ import traceback
 from app.core.config import settings
 from app.core.database import init_db
 from app.core.exceptions import (
-    ArchipelagoException,
+    TalivoException,
     ValidationError,
     NotFoundError,
     ConflictError,
@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 # Check if we're in development mode
 IS_DEVELOPMENT = os.getenv("ENVIRONMENT", "production").lower() in ("development", "dev", "local")
 
-app = FastAPI(title="Archipelago API", version="1.0.0")
+app = FastAPI(title="Talivo API", version="1.0.0")
 
 # Add exception handler for validation errors to log details
 @app.exception_handler(RequestValidationError)
@@ -55,8 +55,8 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     )
 
 # Add exception handler for custom application exceptions
-@app.exception_handler(ArchipelagoException)
-async def archipelago_exception_handler(request: Request, exc: ArchipelagoException):
+@app.exception_handler(TalivoException)
+async def talivo_exception_handler(request: Request, exc: TalivoException):
     """Handle custom application exceptions."""
     if isinstance(exc, ValidationError):
         status_code = status.HTTP_400_BAD_REQUEST
@@ -128,19 +128,19 @@ async def startup_event():
         redis_settings = RedisSettings.from_dsn(settings.redis_url)
         app.state.arq_redis = await create_pool(redis_settings)
         logger.info("Connected to Redis for job queue (worker runs separately)")
-        print("[Archipelago] Queue: Redis (worker runs separately)", flush=True)
+        print("[Talivo] Queue: Redis (worker runs separately)", flush=True)
     else:
         app.state.arq_redis = None
         from app.services.lemma_generation_queue import get_lemma_queue
         get_lemma_queue()  # In-process workers for local dev
         logger.info("Using in-process lemma queue (no REDIS_URL)")
-        print("[Archipelago] Queue: in-process (no REDIS_URL)", flush=True)
+        print("[Talivo] Queue: in-process (no REDIS_URL)", flush=True)
 
 
 @app.get("/")
 async def root():
     return {
-        "message": "Archipelago API",
+        "message": "Talivo API",
         "status": "running",
         "docs": {
             "swagger": "/docs",

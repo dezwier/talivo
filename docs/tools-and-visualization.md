@@ -1,6 +1,6 @@
 # Documentation Tools and Visualization
 
-This document describes tools and techniques for visualizing and maintaining documentation in the Archipelago project.
+This document describes tools and techniques for visualizing and maintaining documentation in the Talivo project.
 
 ## Current Tools
 

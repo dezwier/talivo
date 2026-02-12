@@ -2,7 +2,7 @@
 
 ## System Overview
 
-Archipelago is a language learning application with a Flutter mobile frontend and a FastAPI backend.
+Talivo is a language learning application with a Flutter mobile frontend and a FastAPI backend.
 
 ## High-Level Architecture
 
