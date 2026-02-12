@@ -3,32 +3,32 @@ Custom exceptions for the application.
 """
 
 
-class ArchipelagoException(Exception):
-    """Base exception for all Archipelago application exceptions."""
+class TalivoException(Exception):
+    """Base exception for all Talivo application exceptions."""
     pass
 
 
-class ValidationError(ArchipelagoException):
+class ValidationError(TalivoException):
     """Raised when validation fails."""
     pass
 
 
-class NotFoundError(ArchipelagoException):
+class NotFoundError(TalivoException):
     """Raised when a requested resource is not found."""
     pass
 
 
-class ConflictError(ArchipelagoException):
+class ConflictError(TalivoException):
     """Raised when there's a conflict (e.g., duplicate entry)."""
     pass
 
 
-class AuthenticationError(ArchipelagoException):
+class AuthenticationError(TalivoException):
     """Raised when authentication fails."""
     pass
 
 
-class AuthorizationError(ArchipelagoException):
+class AuthorizationError(TalivoException):
     """Raised when authorization fails."""
     pass
 

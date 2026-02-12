@@ -63,7 +63,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
                       ),
                       const SizedBox(width: 12),
                       Text(
-                        'About Archipelago',
+                        'About Talivo',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: AppTypography.scaleFontSize(24),
@@ -90,7 +90,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
                 children: [
                   const SizedBox(height: 8),
                   Text(
-                    'Welcome to Archipelago',
+                    'Welcome to Talivo',
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                       color: Theme.of(context).colorScheme.onSurface,

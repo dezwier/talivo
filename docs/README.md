@@ -1,6 +1,6 @@
-# Archipelago Documentation
+# Talivo Documentation
 
-This directory contains comprehensive documentation for the Archipelago project, including data models, API flows, and architecture diagrams.
+This directory contains comprehensive documentation for the Talivo project, including data models, API flows, and architecture diagrams.
 
 ## Documentation Structure
 

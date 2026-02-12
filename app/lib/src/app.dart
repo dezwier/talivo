@@ -25,14 +25,14 @@ import 'common_widgets/app_snackbar.dart';
 import 'constants/app_colors.dart';
 import 'constants/app_typography.dart';
 
-class ArchipelagoApp extends StatefulWidget {
-  const ArchipelagoApp({super.key});
+class TalivoApp extends StatefulWidget {
+  const TalivoApp({super.key});
 
   @override
-  State<ArchipelagoApp> createState() => _ArchipelagoAppState();
+  State<TalivoApp> createState() => _TalivoAppState();
 }
 
-class _ArchipelagoAppState extends State<ArchipelagoApp> {
+class _TalivoAppState extends State<TalivoApp> {
   int _currentIndex = 0;
   bool _isDarkMode = false;
   final GlobalKey<ScaffoldState> _wideScreenScaffoldKey = GlobalKey<ScaffoldState>();
@@ -169,7 +169,7 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
         final fontScale = AppTypography.getFontScale(screenWidth);
 
         return MaterialApp(
-          title: 'Archipelago',
+          title: 'Talivo',
           debugShowCheckedModeBanner: false,
           builder: (context, child) {
             // Prevent text scaling issues that can cause performance problems

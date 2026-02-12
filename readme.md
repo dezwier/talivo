@@ -1,4 +1,4 @@
-# Archipelago
+# Talivo
 
 A language learning application with spaced repetition (Leitner system) for vocabulary acquisition.
 

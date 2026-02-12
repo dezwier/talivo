@@ -2,7 +2,7 @@
 
 ## Overview
 
-Archipelago uses a relational database model with the following core entities:
+Talivo uses a relational database model with the following core entities:
 - **User**: Application users
 - **Language**: Supported languages
 - **Topic**: User-created topics for organizing concepts

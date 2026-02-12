@@ -15,7 +15,7 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   const TopAppBar({
     super.key,
-    this.title = 'Archipelago',
+    this.title = 'Talivo',
     this.currentIndex,
     this.onNavigationChanged,
     this.showNavigation = false,

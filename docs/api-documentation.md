@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Archipelago API is a RESTful API built with FastAPI. It provides endpoints for managing language learning data including concepts, lemmas, exercises, and user progress.
+The Talivo API is a RESTful API built with FastAPI. It provides endpoints for managing language learning data including concepts, lemmas, exercises, and user progress.
 
 ## Base URL
 

@@ -29,7 +29,7 @@ void main() {
         ChangeNotifierProvider(create: (_) => CardProcessingStore()),
         ChangeNotifierProvider(create: (_) => UserNotificationStore()),
       ],
-      child: const ArchipelagoApp(),
+      child: const TalivoApp(),
     ),
   );
 }
