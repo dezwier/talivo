@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/create/data/card_generation_background_service.dart';
 
-enum GenerationType { lemmas, audio }
+enum GenerationType { lemmas }
 
 class CardGenerationState extends ChangeNotifier {
   // Progress tracking for lemma/image generation
@@ -12,7 +12,6 @@ class CardGenerationState extends ChangeNotifier {
   List<String> _currentConceptMissingLanguages = [];
   int _conceptsProcessed = 0;
   int _cardsCreated = 0;
-  int _audioCreated = 0;
   List<String> _errors = [];
   bool _isCancelled = false;
   bool _isGeneratingCards = false;
@@ -28,7 +27,6 @@ class CardGenerationState extends ChangeNotifier {
   List<String> get currentConceptMissingLanguages => _currentConceptMissingLanguages;
   int get conceptsProcessed => _conceptsProcessed;
   int get cardsCreated => _cardsCreated;
-  int get audioCreated => _audioCreated;
   List<String> get errors => _errors;
   bool get isCancelled => _isCancelled;
   bool get isGeneratingCards => _isGeneratingCards;
@@ -123,7 +121,6 @@ class CardGenerationState extends ChangeNotifier {
     _currentConceptMissingLanguages = [];
     _conceptsProcessed = 0;
     _cardsCreated = 0;
-    _audioCreated = 0;
     _errors = [];
     _isCancelled = false;
     _isGeneratingCards = false;
@@ -159,27 +156,8 @@ class CardGenerationState extends ChangeNotifier {
     _currentConceptMissingLanguages = [];
     _conceptsProcessed = 0;
     _cardsCreated = 0;
-    _audioCreated = 0;
     _errors = [];
     _sessionCostUsd = 0.0;
-    notifyListeners();
-  }
-
-  void updateAudioGenerationProgress({
-    required int currentIndex,
-    required String? currentTerm,
-    required int audioCreated,
-    required List<String> errors,
-    bool isComplete = false,
-  }) {
-    _currentConceptIndex = currentIndex;
-    _currentConceptTerm = currentTerm;
-    _audioCreated = audioCreated;
-    _conceptsProcessed = currentIndex;
-    _errors = errors;
-    if (isComplete) {
-      _isGeneratingCards = false;
-    }
     notifyListeners();
   }
 

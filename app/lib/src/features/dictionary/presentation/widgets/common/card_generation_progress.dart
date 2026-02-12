@@ -10,12 +10,10 @@ class CardGenerationProgressWidget extends StatelessWidget {
   final List<String> currentConceptMissingLanguages;
   final int conceptsProcessed;
   final int cardsCreated;
-  final int audioCreated;
   final List<String> errors;
   final double sessionCostUsd;
   final bool isGenerating;
   final bool isCancelled;
-  final GenerationType generationType;
   final VoidCallback? onCancel;
   final VoidCallback? onDismiss;
 
@@ -27,11 +25,9 @@ class CardGenerationProgressWidget extends StatelessWidget {
     required this.currentConceptMissingLanguages,
     required this.conceptsProcessed,
     required this.cardsCreated,
-    required this.audioCreated,
     required this.errors,
     required this.sessionCostUsd,
     required this.isGenerating,
-    required this.generationType,
     this.isCancelled = false,
     this.onCancel,
     this.onDismiss,
@@ -69,9 +65,7 @@ class CardGenerationProgressWidget extends StatelessWidget {
               Expanded(
                 child: Text(
                   isGenerating 
-                      ? (generationType == GenerationType.audio
-                              ? 'Generating Audio'
-                              : 'Generating Lemmas')
+                      ? 'Generating Lemmas'
                       : (isCancelled ? 'Generation Cancelled' : 'Generation Complete'),
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.bold,
@@ -115,9 +109,7 @@ class CardGenerationProgressWidget extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  generationType == GenerationType.audio
-                      ? 'Found $totalConcepts lemma(s) without audio'
-                      : 'Found $totalConcepts concept(s) without missing languages',
+                  'Found $totalConcepts concept(s) without missing languages',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).colorScheme.primary,
                     fontWeight: FontWeight.w600,
@@ -242,18 +234,14 @@ class CardGenerationProgressWidget extends StatelessWidget {
               Column(
                 children: [
                   Text(
-                    generationType == GenerationType.audio
-                        ? '$audioCreated'
-                        : '$cardsCreated',
+                    '$cardsCreated',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                       color: Theme.of(context).colorScheme.secondary,
                     ),
                   ),
                   Text(
-                    generationType == GenerationType.audio
-                        ? 'Audio Created'
-                        : 'Lemmas Created',
+                    'Lemmas Created',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],

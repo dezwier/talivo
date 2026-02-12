@@ -21,7 +21,6 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 import 'helpers/dictionary_screen_data_helper.dart';
 import 'helpers/dictionary_screen_export_helper.dart';
 import 'helpers/dictionary_screen_generate_lemma_helper.dart';
-import 'helpers/dictionary_screen_generate_audio_helper.dart';
 import 'helpers/dictionary_screen_handlers_helper.dart';
 
 class DictionaryScreen extends StatefulWidget {
@@ -67,7 +66,6 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   late final DictionaryScreenDataHelper _dataHelper;
   late final DictionaryScreenExportHelper _exportHelper;
   late final DictionaryScreenGenerateLemmaHelper _generateLemmaHelper;
-  late final DictionaryScreenGenerateAudioHelper _generateAudioHelper;
   late final DictionaryScreenHandlersHelper _handlersHelper;
 
   @override
@@ -114,16 +112,6 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       mounted: () => mounted,
       setState: () => setState(() {}),
       onCardGenerationComplete: _onCardGenerationComplete,
-    );
-    
-    _generateAudioHelper = DictionaryScreenGenerateAudioHelper(
-      controller: _controller,
-      cardGenerationState: _cardGenerationState,
-      getIsLoadingConcepts: () => _isLoadingConcepts,
-      setIsLoadingConcepts: (value) => setState(() => _isLoadingConcepts = value),
-      context: context,
-      mounted: () => mounted,
-      setState: () => setState(() {}),
     );
     
     _handlersHelper = DictionaryScreenHandlersHelper(
@@ -301,7 +289,6 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       context: context,
       cardGenerationState: _cardGenerationState,
       onConfirmGenerate: () => _generateLemmaHelper.handleGenerateLemmas(),
-      onConfirmGenerateAudio: () => _generateAudioHelper.handleGenerateAudio(),
       visibleLanguageCodes: visibleLanguages,
     );
   }
