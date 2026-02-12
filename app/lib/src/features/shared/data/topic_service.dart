@@ -27,6 +27,18 @@ class SharedWithUser {
 }
 
 class TopicService {
+  /// Get a single topic by ID. Returns null if not found or on error.
+  static Future<Topic?> getTopic(int topicId) async {
+    try {
+      final data = await ApiClient().get('/topics/$topicId') as Map<String, dynamic>;
+      return Topic.fromJson(data);
+    } on ApiException {
+      return null;
+    } catch (e) {
+      return null;
+    }
+  }
+
   /// Get topics for a user, sorted by created_at descending (most recent first).
   /// The API uses authentication headers to identify the user, not query parameters.
   /// 

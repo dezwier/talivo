@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
+import 'package:archipelago/src/features/shared/providers/task_notification_store.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 
 class SettingsDrawer extends StatefulWidget {
@@ -23,6 +25,13 @@ class SettingsDrawer extends StatefulWidget {
 class _SettingsDrawerState extends State<SettingsDrawer> {
 
   Future<void> _handleLogout(AuthProvider authProvider) async {
+    // Clear user notifications; switch task notifications to no user (so they reappear for that user on next login)
+    if (mounted) {
+      try {
+        Provider.of<UserNotificationStore>(context, listen: false).clear();
+        Provider.of<TaskNotificationStore>(context, listen: false).setUserId(null);
+      } catch (_) {}
+    }
     // Close drawer first to avoid context issues
     if (mounted) {
       try {

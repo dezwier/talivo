@@ -16,6 +16,7 @@ from app.models.exercise import Exercise
 from app.models.lesson import Lesson
 from app.models.user_topic import UserTopic
 from app.models.concept_topic import ConceptTopic
+from app.models.user_notification import UserNotification
 
 # For backward compatibility: allow importing from models.models
 # This maintains existing imports like "from app.models.models import Concept"
@@ -37,6 +38,7 @@ _models_module.Exercise = Exercise
 _models_module.Lesson = Lesson
 _models_module.UserTopic = UserTopic
 _models_module.ConceptTopic = ConceptTopic
+_models_module.UserNotification = UserNotification
 
 # Add to sys.modules so imports work
 sys.modules['app.models.models'] = _models_module
@@ -55,5 +57,6 @@ __all__ = [
     'Lesson',
     'UserTopic',
     'ConceptTopic',
+    'UserNotification',
 ]
 
