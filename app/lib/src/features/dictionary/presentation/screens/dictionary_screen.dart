@@ -18,6 +18,8 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/features/shared/providers/task_notification_store.dart';
+import 'package:archipelago/src/features/shared/domain/task_notification.dart';
 import 'helpers/dictionary_screen_data_helper.dart';
 import 'helpers/dictionary_screen_export_helper.dart';
 import 'helpers/dictionary_screen_generate_lemma_helper.dart';
@@ -25,10 +27,13 @@ import 'helpers/dictionary_screen_handlers_helper.dart';
 
 class DictionaryScreen extends StatefulWidget {
   final int? topicId; // Optional topic ID to filter by
+  /// Called when screen is ready so the app can open the export drawer from notifications.
+  final void Function(VoidCallback openExportDrawer)? onRegisterExportDrawer;
 
   const DictionaryScreen({
     super.key,
     this.topicId,
+    this.onRegisterExportDrawer,
   });
 
   @override
@@ -114,6 +119,12 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       onCardGenerationComplete: _onCardGenerationComplete,
     );
     
+    // Defer so we don't call setState on parent during build
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      widget.onRegisterExportDrawer?.call(() => _exportHelper.showExportDrawer());
+    });
+
     _handlersHelper = DictionaryScreenHandlersHelper(
       controller: _controller,
       languageVisibilityManager: _languageVisibilityManager,
@@ -266,6 +277,9 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   }
   
   void _onCardGenerationComplete() {
+    Provider.of<TaskNotificationStore>(context, listen: false).addCompleted(
+      HeavyTaskType.generateLemmas,
+    );
     // Refresh dictionary to show new cards
     _controller.refresh();
     _cardGenerationState.clearCurrentConcept();
@@ -428,7 +442,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                           showActionButtons: _showConceptInfo, // Use showConceptInfo for buttons
                           allItems: _controller.filteredItems,
                           onTap: () => _handlersHelper.handleItemTap(item),
-                          onEdit: () => _handlersHelper.handleEdit(item),
+                          onEdit: () => _handlersHelper.handleEdit(item, null),
                           onDelete: () => _handlersHelper.handleDelete(item),
                           onItemUpdated: (updatedItem) => _handleItemUpdated(updatedItem),
                           currentUserId: _controller.currentUser?.id,

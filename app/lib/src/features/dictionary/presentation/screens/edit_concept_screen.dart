@@ -8,6 +8,14 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 
+/// Result of saving the edit dialog. [phraseChanged] is true when the concept term was changed.
+class EditResult {
+  final bool success;
+  final bool phraseChanged;
+
+  const EditResult({required this.success, required this.phraseChanged});
+}
+
 class EditConceptScreen extends StatefulWidget {
   final PairedDictionaryItem item;
 
@@ -194,20 +202,16 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
   }
 
   Future<void> _handleSave() async {
+    final originalTerm = (widget.item.conceptTerm ?? '').trim();
+    final newTerm = _controller.termController.text.trim();
+    final phraseChanged = newTerm != originalTerm;
+
     final success = await _controller.updateConcept();
-    
+
     if (!mounted) return;
 
     if (success) {
-      Navigator.of(context).pop(true); // Return true to indicate success
-      // Show success message after dialog closes
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Concept updated successfully'),
-          ),
-        );
-      }
+      Navigator.of(context).pop(EditResult(success: true, phraseChanged: phraseChanged));
     } else {
       // Error message is already shown in the dialog
       // No need to close the dialog on error
@@ -239,7 +243,7 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                   ),
                   IconButton(
                     icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.of(context).pop(false),
+                    onPressed: () => Navigator.of(context).pop(const EditResult(success: false, phraseChanged: false)),
                     tooltip: 'Close',
                   ),
                 ],
@@ -345,7 +349,7 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   TextButton(
-                    onPressed: () => Navigator.of(context).pop(false),
+                    onPressed: () => Navigator.of(context).pop(const EditResult(success: false, phraseChanged: false)),
                     child: const Text('Cancel'),
                   ),
                   const SizedBox(width: 8),

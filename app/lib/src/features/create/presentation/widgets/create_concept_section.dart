@@ -6,6 +6,8 @@ import 'package:archipelago/src/features/create/presentation/controllers/create_
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
+import 'package:archipelago/src/features/shared/providers/task_notification_store.dart';
+import 'package:archipelago/src/features/shared/domain/task_notification.dart';
 import 'image_selector_widget.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_drawer.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_delete.dart';
@@ -94,27 +96,43 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     // Do not call loadTopics() here to avoid a second topics fetch.
   }
 
-  Future<void> _handleDrawerEdit(PairedDictionaryItem? item) async {
+  Future<void> _handleDrawerEdit(PairedDictionaryItem? item, void Function()? onEditDoneWithoutRegen) async {
     if (item == null || !mounted) return;
-    final result = await showDialog<bool>(
+    final result = await showDialog<EditResult>(
       context: context,
       builder: (context) => EditConceptScreen(item: item),
     );
-    if (result != true || !mounted) return;
-    // Regenerate lemmas for all languages and collect audio (like create flow), then rebuild drawer
-    await runPostEditRegenAndAudio(item);
-    if (!mounted) return;
-    Navigator.of(context).pop(); // close drawer
-    showConceptDrawer(
-      context,
-      conceptId: item.conceptId,
-      languageVisibility: {
-        for (final c in item.cards) c.languageCode: true,
-      },
-      languagesToShow: item.cards.map((c) => c.languageCode).toList(),
-      onEdit: _handleDrawerEdit,
-      onDelete: _handleDrawerDelete,
-    );
+    if (result?.success != true || !mounted) return;
+    if (result!.phraseChanged) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('You\'ll be notified when the card is updated.'),
+            behavior: SnackBarBehavior.floating,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+      final store = Provider.of<TaskNotificationStore>(context, listen: false);
+      Navigator.of(context).pop(); // close drawer immediately
+      runPostEditRegenAndAudio(item).then((_) {
+        store.addCompleted(
+          HeavyTaskType.cardEdited,
+          payload: {'conceptId': item.conceptId, 'conceptTerm': item.conceptTerm ?? ''},
+        );
+      });
+    } else {
+      onEditDoneWithoutRegen?.call();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Changes saved.'),
+            behavior: SnackBarBehavior.floating,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _handleDrawerDelete(PairedDictionaryItem? item) async {
@@ -159,27 +177,29 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
 
   Future<void> _handleCreateConcept() async {
     if (_formKey.currentState!.validate()) {
-      // Show processing banner right away so user knows the request is in progress
+      // Show processing banner so user knows they'll be notified when done
       if (mounted) {
+        final willNotify = _controller.selectedLanguages.isNotEmpty;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('Creating card. Refresh dictionary to see it.'),
+            content: Text(
+              willNotify
+                  ? 'You\'ll be notified when your card is ready (~30 seconds).'
+                  : 'Your card will be available in the dictionary soon (~30 seconds).',
+            ),
             behavior: SnackBarBehavior.floating,
             margin: const EdgeInsets.only(top: 48, right: 16, left: 16, bottom: 16),
             duration: const Duration(seconds: 2),
           ),
         );
       }
-      // Set up callback to open drawer and show notification when lemma generation completes
+      final conceptTerm = _termController.text.trim();
+      // Set up callback to add notification when lemma generation completes (user opens drawer from notification)
       _controller.onLemmaGenerationComplete = (int conceptId, Map<String, bool>? languageVisibility, List<String>? languagesToShow) {
         if (mounted) {
-          showConceptDrawer(
-            context,
-            conceptId: conceptId,
-            languageVisibility: languageVisibility,
-            languagesToShow: languagesToShow,
-            onEdit: _handleDrawerEdit,
-            onDelete: _handleDrawerDelete,
+          Provider.of<TaskNotificationStore>(context, listen: false).addCompleted(
+            HeavyTaskType.cardCreated,
+            payload: {'conceptId': conceptId, 'conceptTerm': conceptTerm},
           );
         }
       };
@@ -218,7 +238,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
             conceptId: result.conceptId!,
             languageVisibility: result.languageVisibility,
             languagesToShow: result.languagesToShow,
-            onEdit: _handleDrawerEdit,
+            onEdit: (item, onEditDoneWithoutRegen) => _handleDrawerEdit(item, onEditDoneWithoutRegen),
             onDelete: _handleDrawerDelete,
           );
         }

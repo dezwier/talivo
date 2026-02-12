@@ -11,6 +11,8 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_delete.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_drawer.dart';
+import 'package:archipelago/src/features/shared/domain/task_notification.dart';
+import 'package:archipelago/src/features/shared/providers/task_notification_store.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_share_drawer.dart' show TopicShareContent;
@@ -196,19 +198,44 @@ class _TopicDrawerState extends State<TopicDrawer> {
     await _loadDictionaryItems();
   }
 
-  Future<void> _handleEdit(PairedDictionaryItem item) async {
-    final result = await showDialog<bool>(
+  Future<void> _handleEdit(PairedDictionaryItem item, void Function()? onEditDoneWithoutRegen) async {
+    final result = await showDialog<EditResult>(
       context: context,
       builder: (context) => EditConceptScreen(item: item),
     );
 
-    if (result != true || !mounted) return;
-    await runPostEditRegenAndAudio(item);
-    if (!mounted) return;
-    Navigator.of(context).pop(); // close drawer
-    await _loadDictionaryItems();
-    if (!mounted) return;
-    _showConceptDrawerForItem(item);
+    if (result?.success != true || !mounted) return;
+    if (result!.phraseChanged) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('You\'ll be notified when the card is updated.'),
+            behavior: SnackBarBehavior.floating,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+      final store = Provider.of<TaskNotificationStore>(context, listen: false);
+      Navigator.of(context).pop(); // close drawer immediately
+      runPostEditRegenAndAudio(item).then((_) {
+        store.addCompleted(
+          HeavyTaskType.cardEdited,
+          payload: {'conceptId': item.conceptId, 'conceptTerm': item.conceptTerm ?? ''},
+        );
+        if (mounted) _loadDictionaryItems();
+      });
+    } else {
+      onEditDoneWithoutRegen?.call();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Changes saved.'),
+            behavior: SnackBarBehavior.floating,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    }
   }
 
   void _showConceptDrawerForItem(PairedDictionaryItem item) {
@@ -218,7 +245,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
       languageVisibility: _languageVisibility,
       languagesToShow: _languagesToShow,
       targetLanguageCode: widget.currentUser.langLearning,
-      onEdit: (_) => _handleEdit(item),
+      onEdit: (_, onEditDoneWithoutRegen) => _handleEdit(item, onEditDoneWithoutRegen),
       onDelete: (_) => _handleDelete(item),
       onItemUpdated: () => _handleItemUpdated(item),
       userId: widget.currentUser.id,
@@ -977,7 +1004,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
           showActionButtons: true,
           allItems: _items,
           onTap: () => _showConceptDrawerForItem(item),
-          onEdit: () => _handleEdit(item),
+          onEdit: () => _handleEdit(item, null),
           onDelete: () => _handleDelete(item),
           onItemUpdated: (updatedItem) => _handleItemUpdated(updatedItem),
         );

@@ -4,6 +4,7 @@ import 'src/app.dart';
 import 'src/features/shared/providers/auth_provider.dart';
 import 'src/features/shared/providers/topics_provider.dart';
 import 'src/features/shared/providers/languages_provider.dart';
+import 'src/features/shared/providers/task_notification_store.dart';
 
 void main() {
   runApp(
@@ -22,6 +23,7 @@ void main() {
           },
         ),
         ChangeNotifierProvider(create: (_) => LanguagesProvider()),
+        ChangeNotifierProvider(create: (_) => TaskNotificationStore()),
       ],
       child: const ArchipelagoApp(),
     ),

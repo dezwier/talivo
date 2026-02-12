@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/language_visibility_manager.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
@@ -9,6 +10,8 @@ import 'package:archipelago/src/common_widgets/concept_drawer/concept_drawer.dar
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_delete.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
+import 'package:archipelago/src/features/shared/domain/task_notification.dart';
+import 'package:archipelago/src/features/shared/providers/task_notification_store.dart';
 
 /// Helper class for event handlers in DictionaryScreen
 class DictionaryScreenHandlersHelper {
@@ -77,20 +80,44 @@ class DictionaryScreenHandlersHelper {
     );
   }
 
-  Future<void> handleEdit(PairedDictionaryItem item) async {
-    final result = await showDialog<bool>(
+  Future<void> handleEdit(PairedDictionaryItem item, void Function()? onEditDoneWithoutRegen) async {
+    final result = await showDialog<EditResult>(
       context: context,
       builder: (context) => EditConceptScreen(item: item),
     );
 
-    if (result != true || !mounted()) return;
-    // Regenerate lemmas for all languages and collect audio, then rebuild drawer
-    await runPostEditRegenAndAudio(item);
-    if (!mounted()) return;
-    Navigator.of(context).pop(); // close drawer
-    await controller.refresh();
-    if (!mounted()) return;
-    _showConceptDrawerForItem(item);
+    if (result?.success != true || !mounted()) return;
+    if (result!.phraseChanged) {
+      if (mounted()) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('You\'ll be notified when the card is updated.'),
+            behavior: SnackBarBehavior.floating,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+      final store = Provider.of<TaskNotificationStore>(context, listen: false);
+      Navigator.of(context).pop(); // close drawer immediately
+      runPostEditRegenAndAudio(item).then((_) {
+        store.addCompleted(
+          HeavyTaskType.cardEdited,
+          payload: {'conceptId': item.conceptId, 'conceptTerm': item.conceptTerm ?? ''},
+        );
+        if (mounted()) controller.refresh();
+      });
+    } else {
+      onEditDoneWithoutRegen?.call();
+      if (mounted()) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Changes saved.'),
+            behavior: SnackBarBehavior.floating,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    }
   }
 
   Future<void> handleDelete(PairedDictionaryItem item) async {
@@ -133,7 +160,7 @@ class DictionaryScreenHandlersHelper {
       languageVisibility: languageVisibilityManager.languageVisibility,
       languagesToShow: languageVisibilityManager.languagesToShow,
       targetLanguageCode: controller.targetLanguageCode,
-      onEdit: (_) => handleEdit(item),
+      onEdit: (_, onEditDoneWithoutRegen) => handleEdit(item, onEditDoneWithoutRegen),
       onDelete: (_) => handleDelete(item),
       onItemUpdated: () => handleItemUpdated(item),
       userId: controller.currentUser?.id,

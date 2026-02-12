@@ -86,8 +86,9 @@ class ConceptDrawer extends StatefulWidget {
   final List<String>? languagesToShow;
   /// Learning (target) language code; used for header audio and info target card.
   final String? targetLanguageCode;
-  /// Called when user taps edit; receives the loaded item (may be null if not loaded yet).
-  final void Function(PairedDictionaryItem?)? onEdit;
+  /// Called when user taps edit; receives the loaded item and an optional callback to reload
+  /// the drawer when edit completed without phrase change (no lemma regen).
+  final void Function(PairedDictionaryItem?, void Function()? onEditDoneWithoutRegen)? onEdit;
   /// Called when user taps delete; receives the loaded item (may be null if not loaded yet).
   final void Function(PairedDictionaryItem?)? onDelete;
   final VoidCallback? onItemUpdated; // Called when item is updated (for parent to refresh)
@@ -415,13 +416,21 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
         topicIcon = (icon != null && icon.isNotEmpty) ? icon : null;
       }
 
+      // Deduplicate lemmas by language_code (first occurrence only) to avoid duplicate sections
+      final rawLemmas = _lemmasData ?? [];
+      final seenLangCodes = <String>{};
+      final dedupedLemmas = rawLemmas.where((lemma) {
+        final lang = (lemma as Map<String, dynamic>)['language_code'] as String?;
+        if (lang == null) return true;
+        return seenLangCodes.add(lang.toLowerCase());
+      }).toList();
+
       // Construct PairedDictionaryItem format
-      // Use empty list for lemmas if not loaded yet
       // Concept no longer has part_of_speech or level from backend
       final itemData = <String, dynamic>{
         'concept_id': widget.conceptId,
         'user_id': _conceptData!['user_id'],
-        'lemmas': _lemmasData ?? [],
+        'lemmas': dedupedLemmas,
         'concept_term': _conceptData!['term'],
         'concept_description': _conceptData!['description'],
         'concept_attribution': _conceptData!['attribution'],
@@ -626,7 +635,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                           DictionaryActionButtons(
                                             isEditing: _isEditing,
                                             onEdit: () {
-                                              widget.onEdit?.call(_item);
+                                              widget.onEdit?.call(_item, () => _loadConcept());
                                             },
                                             onSave: _handleSave,
                                             onCancel: _handleCancel,
@@ -685,7 +694,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                                         SizedBox(
                                                           height: 30,
                                                           child: OutlinedButton(
-                                                            onPressed: () => widget.onEdit?.call(_item),
+                                                            onPressed: () => widget.onEdit?.call(_item, () => _loadConcept()),
                                                             style: OutlinedButton.styleFrom(
                                                               padding: const EdgeInsets.symmetric(horizontal: 7),
                                                               minimumSize: const Size(0, 36),
@@ -795,10 +804,12 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
     // Show placeholders for missing cards
     final widgets = <Widget>[];
 
-    // If languagesToShow is empty, fall back to showing all languages from the item's cards
-    final languagesToDisplay = languagesToShow.isNotEmpty 
-        ? languagesToShow 
-        : _item!.cards.map((c) => c.languageCode).toList();
+    // If languagesToShow is empty, fall back to unique languages from the item's cards (preserve order, no duplicates)
+    final rawLangCodes = _item!.cards.map((c) => c.languageCode).toList();
+    final seenLang = <String>{};
+    final languagesToDisplay = languagesToShow.isNotEmpty
+        ? languagesToShow
+        : rawLangCodes.where((lang) => seenLang.add(lang)).toList();
 
     for (int i = 0; i < languagesToDisplay.length; i++) {
       final languageCode = languagesToDisplay[i];
@@ -950,8 +961,26 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
 /// Runs lemma regeneration for all languages of the concept and collects audio,
 /// similar to the create flow. Call after editing a concept; then close and
 /// re-open the drawer to show updated content.
+/// Uses all languages that have a lemma for this concept (not just visible ones).
 Future<void> runPostEditRegenAndAudio(PairedDictionaryItem item) async {
-  final languageCodes = item.cards.map((c) => c.languageCode).toList();
+  List<String> languageCodes;
+  try {
+    final allLemmas = await DictionaryService.instance.getLemmasOnly(
+      item.conceptId,
+      [], // empty = no filter, get all lemmas for the concept
+      userId: item.userId,
+    );
+    final codes = <String>{};
+    for (final lemma in allLemmas) {
+      final code = (lemma as Map<String, dynamic>)['language_code'] as String?;
+      if (code != null && code.isNotEmpty) {
+        codes.add(code.toLowerCase());
+      }
+    }
+    languageCodes = codes.toList();
+  } catch (_) {
+    languageCodes = item.cards.map((c) => c.languageCode).toList();
+  }
   if (languageCodes.isEmpty) return;
 
   try {
@@ -1028,7 +1057,7 @@ void showConceptDrawer(
   Map<String, bool>? languageVisibility,
   List<String>? languagesToShow,
   String? targetLanguageCode,
-  void Function(PairedDictionaryItem?)? onEdit,
+  void Function(PairedDictionaryItem?, void Function()? onEditDoneWithoutRegen)? onEdit,
   void Function(PairedDictionaryItem?)? onDelete,
   VoidCallback? onItemUpdated,
   int? userId,

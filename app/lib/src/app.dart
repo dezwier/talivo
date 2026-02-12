@@ -4,11 +4,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'features/create/presentation/screens/create_screen.dart';
 import 'features/learn/presentation/screens/learn_screen.dart';
 import 'features/dictionary/presentation/screens/dictionary_screen.dart';
+import 'features/dictionary/presentation/screens/edit_concept_screen.dart';
+import 'features/dictionary/domain/paired_dictionary_item.dart';
+import 'features/dictionary/data/dictionary_service.dart';
 import 'features/topics/presentation/screens/topics_screen.dart';
 import 'features/profile/presentation/screens/profile_screen.dart';
 import 'features/shared/providers/auth_provider.dart';
+import 'features/shared/providers/task_notification_store.dart';
+import 'features/shared/domain/task_notification.dart';
 import 'common_widgets/top_app_bar.dart';
 import 'common_widgets/info_drawer.dart';
+import 'common_widgets/notification_icon_button.dart';
+import 'common_widgets/concept_drawer/concept_drawer.dart';
+import 'common_widgets/concept_drawer/concept_delete.dart';
 import 'constants/app_colors.dart';
 import 'constants/app_typography.dart';
 
@@ -31,7 +39,7 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
     _loadThemePreference();
   }
 
-  List<Widget> _buildScreens() {
+  List<Widget> _buildScreens(BuildContext scaffoldContext) {
     return [
       const GenerateFlashcardsScreen(),
       const DictionaryScreen(),
@@ -43,6 +51,91 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
         onDarkModeChanged: _toggleDarkMode,
       ),
     ];
+  }
+
+  Future<void> _handleConceptDrawerEdit(BuildContext scaffoldContext, PairedDictionaryItem? item, void Function()? onEditDoneWithoutRegen) async {
+    if (item == null || !scaffoldContext.mounted) return;
+    final result = await showDialog<EditResult>(
+      context: scaffoldContext,
+      builder: (_) => EditConceptScreen(item: item),
+    );
+    if (result?.success != true || !scaffoldContext.mounted) return;
+    if (result!.phraseChanged) {
+      if (scaffoldContext.mounted) {
+        ScaffoldMessenger.of(scaffoldContext).showSnackBar(
+          const SnackBar(
+            content: Text('You\'ll be notified when the card is updated.'),
+            behavior: SnackBarBehavior.floating,
+            duration: Duration(seconds: 2),
+          ),
+        );
+        Navigator.of(scaffoldContext).pop(); // close drawer only after save when phrase changed
+      }
+      final store = Provider.of<TaskNotificationStore>(scaffoldContext, listen: false);
+      runPostEditRegenAndAudio(item).then((_) {
+        store.addCompleted(
+          HeavyTaskType.cardEdited,
+          payload: {'conceptId': item.conceptId, 'conceptTerm': item.conceptTerm ?? ''},
+        );
+      });
+    } else {
+      onEditDoneWithoutRegen?.call();
+      if (scaffoldContext.mounted) {
+        ScaffoldMessenger.of(scaffoldContext).showSnackBar(
+          const SnackBar(
+            content: Text('Changes saved.'),
+            behavior: SnackBarBehavior.floating,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _handleConceptDrawerDelete(BuildContext scaffoldContext, PairedDictionaryItem? item) async {
+    if (item == null || !scaffoldContext.mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: scaffoldContext,
+      builder: (_) => const DeleteDictionaryDialog(),
+    );
+    if (confirmed != true || !scaffoldContext.mounted) return;
+    Navigator.of(scaffoldContext).pop(); // close concept drawer first
+    try {
+      await DictionaryService.instance.deleteConcept(conceptId: item.conceptId);
+      if (scaffoldContext.mounted) {
+        ScaffoldMessenger.of(scaffoldContext).showSnackBar(
+          const SnackBar(content: Text('Concept deleted successfully')),
+        );
+      }
+    } catch (e) {
+      if (scaffoldContext.mounted) {
+        ScaffoldMessenger.of(scaffoldContext).showSnackBar(
+          SnackBar(
+            content: Text('Failed to delete: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  void _onNotificationTap(HeavyTaskType type, Map<String, dynamic>? payload, BuildContext scaffoldContext) {
+    if (type == HeavyTaskType.cardCreated || type == HeavyTaskType.cardEdited) {
+      final id = payload?['conceptId'] as int?;
+      if (id != null && scaffoldContext.mounted) {
+        showConceptDrawer(
+          scaffoldContext,
+          conceptId: id,
+          onEdit: (PairedDictionaryItem? item, void Function()? _) => _handleConceptDrawerEdit(scaffoldContext, item, _),
+          onDelete: (PairedDictionaryItem? item) => _handleConceptDrawerDelete(scaffoldContext, item),
+        );
+      }
+      return;
+    }
+    // Switch to Dictionary for generateLemmas
+    setState(() {
+      _currentIndex = 1;
+    });
   }
 
   Future<void> _loadThemePreference() async {
@@ -175,6 +268,11 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
                     onLogoPressed: () {
                       _wideScreenScaffoldKey.currentState?.openDrawer();
                     },
+                    actions: [
+                      NotificationIconButton(
+                        onTapItem: (type, payload) => _onNotificationTap(type, payload, context),
+                      ),
+                    ],
                   ),
                   drawer: const InfoDrawer(),
                   body: LayoutBuilder(
@@ -182,13 +280,13 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
                       final availableWidth = constraints.maxWidth;
                       final contentWidth = availableWidth < maxWidth ? availableWidth : maxWidth;
                       return Center(
-                        child: SizedBox(
-                          width: contentWidth,
-                          child: IndexedStack(
-                            index: _currentIndex,
-                            children: _buildScreens(),
+                          child: SizedBox(
+                            width: contentWidth,
+                            child: IndexedStack(
+                              index: _currentIndex,
+                              children: _buildScreens(context),
+                            ),
                           ),
-                        ),
                       );
                     },
                   ),
@@ -203,11 +301,16 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
                     onLogoPressed: () {
                       _smallScreenScaffoldKey.currentState?.openDrawer();
                     },
+                    actions: [
+                      NotificationIconButton(
+                        onTapItem: (type, payload) => _onNotificationTap(type, payload, context),
+                      ),
+                    ],
                   ),
                   drawer: const InfoDrawer(),
                   body: IndexedStack(
                     index: _currentIndex,
-                    children: _buildScreens(),
+                    children: _buildScreens(context),
                   ),
                   bottomNavigationBar: bottomNav,
                 );
