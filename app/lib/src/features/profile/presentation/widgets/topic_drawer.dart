@@ -739,7 +739,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Icon, title + count, avatar, follow/share count, public/private icon, cog on right
+                // Icon, title + count, avatar, globe/lock + count, share/cog or follow on right
                 Row(
                   mainAxisAlignment: MainAxisAlignment.start,
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -778,47 +778,21 @@ class _TopicDrawerState extends State<TopicDrawer> {
                     const SizedBox(width: 8),
                     _buildCreatorAvatar(context),
                     const SizedBox(width: 8),
-                    if (_currentTopic!.visibility == 'public') ...[
-                      Icon(
-                        _currentTopic!.userSubscribed == true
-                            ? Icons.people
-                            : Icons.people_outline,
-                        size: 14,
-                        color: _currentTopic!.userSubscribed == true
-                            ? Theme.of(context).colorScheme.primary
-                            : Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withValues(alpha: 0.6),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        _currentTopic!.subscribedCount.toString(),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              fontSize: 12,
-                            ),
-                      ),
-                    ] else ...[
-                      Icon(
-                        Icons.share_outlined,
-                        size: 14,
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        _currentTopic!.sharedCount.toString(),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              fontSize: 12,
-                            ),
-                      ),
-                    ],
-                    const SizedBox(width: 8),
                     Icon(
                       _currentTopic!.visibility == 'public'
-                          ? Icons.public
-                          : Icons.lock_outline,
+                          ? Icons.people
+                          : Icons.lock,
                       size: 14,
                       color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      _currentTopic!.visibility == 'public'
+                          ? _currentTopic!.subscribedCount.toString()
+                          : _currentTopic!.sharedCount.toString(),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontSize: 12,
+                          ),
                     ),
                     if (_currentTopic!.createdByUserId == widget.currentUser.id) ...[
                       const SizedBox(width: 12),

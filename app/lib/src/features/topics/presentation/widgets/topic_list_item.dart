@@ -90,18 +90,22 @@ class _TopicListItemState extends State<TopicListItem> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(
-          Icons.share_outlined,
+          Icons.lock_outline,
           size: 14,
           color: Theme.of(context)
               .colorScheme
               .onSurface
-              .withValues(alpha: 0.6),
+              .withValues(alpha: 0.5),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: 3),
         Text(
           _currentTopic.sharedCount.toString(),
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 fontSize: 12,
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withValues(alpha: 0.5),
               ),
         ),
       ],
@@ -163,40 +167,29 @@ class _TopicListItemState extends State<TopicListItem> {
                   _buildCreatorAvatar(context),
                   const SizedBox(width: 8),
                 ],
-                // Follower count: display-only (follow/unfollow in topic drawer)
+                // Count with visibility icon (people for public, lock for private)
                 if (_currentTopic.visibility == 'public') ...[
                   const SizedBox(width: 3),
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        _currentTopic.userSubscribed == true
-                            ? Icons.people
-                            : Icons.people_outline,
+                        Icons.people,
                         size: 14,
-                        color: isOwnTopic
-                            ? Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withValues(alpha: 0.3)
-                            : _currentTopic.userSubscribed == true
-                                ? Theme.of(context).colorScheme.primary
-                                : Theme.of(context)
-                                    .colorScheme
-                                    .onSurface
-                                    .withValues(alpha: 0.6),
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.6),
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: 3),
                       Text(
                         _currentTopic.subscribedCount.toString(),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               fontSize: 12,
-                              color: isOwnTopic
-                                  ? Theme.of(context)
+                              color: Theme.of(context)
                                       .colorScheme
                                       .onSurface
                                       .withValues(alpha: 0.5)
-                                  : null,
                             ),
                       ),
                     ],
@@ -205,19 +198,6 @@ class _TopicListItemState extends State<TopicListItem> {
                   // Private topic in own section: show shared count (tappable if onShareCountTap set)
                   const SizedBox(width: 8),
                   _buildShareCount(context),
-                ],
-                if (widget.isOwnTopicsSection) ...[
-                  const SizedBox(width: 8),
-                  Icon(
-                    _currentTopic.visibility == 'public'
-                        ? Icons.public
-                        : Icons.lock_outline,
-                    size: 16,
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(alpha: 0.6),
-                  ),
                 ],
               ],
             ),
