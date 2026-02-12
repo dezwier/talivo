@@ -671,7 +671,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
           else
             Text(
               _remainingToday != null && _dailyLimit != null
-                  ? '$_remainingToday of $_dailyLimit cards today.'
+                  ? 'You can still create $_remainingToday out of $_dailyLimit cards today.'
                   : 'Up to ${widget.currentUser.isSubscriber ? 20 : 5} cards per day.',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
