@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
-import 'package:archipelago/src/features/shared/data/topic_service.dart';
+import 'package:archipelago/src/features/shared/data/topic_service.dart' show TopicService, topicIconAlreadyUsed, duplicateTopicIconErrorMessage;
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
@@ -16,7 +16,8 @@ import 'package:archipelago/src/features/shared/providers/task_notification_stor
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
-import 'package:archipelago/src/features/topics/presentation/widgets/topic_share_drawer.dart' show TopicShareContent;
+import 'package:archipelago/src/features/topics/presentation/widgets/topic_share_drawer.dart'
+    show showTopicShareDrawer;
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
 class TopicDrawer extends StatefulWidget {
@@ -274,6 +275,18 @@ class _TopicDrawerState extends State<TopicDrawer> {
     }
   }
 
+  void _handleShareTap() {
+    showTopicShareDrawer(
+      context: context,
+      topic: _currentTopic!,
+      currentUser: widget.currentUser,
+      onTopicUpdated: (updated) {
+        setState(() => _currentTopic = updated);
+        widget.onTopicUpdated?.call(updated);
+      },
+    );
+  }
+
   void _handleSettingsTap() {
     _editTitleController.text = _currentTopic!.name;
     _editDescriptionController.text = _currentTopic!.description ?? '';
@@ -304,7 +317,6 @@ class _TopicDrawerState extends State<TopicDrawer> {
             child: ValueListenableBuilder<String?>(
               valueListenable: visibilityNotifier,
               builder: (_, visibilityValue, __) {
-                final showPrivate = visibilityValue == 'private';
                 return Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -313,8 +325,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
                       child: Row(
                         children: [
                           Text(
-                            'Edit Topic',
-                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            'Edit Topic Island',
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.bold,
                                 ),
                           ),
@@ -327,19 +339,12 @@ class _TopicDrawerState extends State<TopicDrawer> {
                       ),
                     ),
                     Flexible(
-                      child: GestureDetector(
-                        onTap: () {
-                          FocusScope.of(sheetContext).unfocus();
-                          _handleUpdateTopic(sheetContext, popOnSuccess: false);
-                        },
-                        behavior: HitTestBehavior.opaque,
-                        child: SingleChildScrollView(
+                      child: SingleChildScrollView(
                           padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              // Title (unfocus with Done/Enter or tap outside → saves)
                               TextField(
                                 controller: _editTitleController,
                                 textInputAction: TextInputAction.done,
@@ -351,12 +356,10 @@ class _TopicDrawerState extends State<TopicDrawer> {
                                   ),
                                   contentPadding: const EdgeInsets.symmetric(
                                       horizontal: 16, vertical: 14),
+                                  counterText: '',
                                 ),
                                 textCapitalization: TextCapitalization.none,
-                                onEditingComplete: () {
-                                  FocusScope.of(sheetContext).unfocus();
-                                  _handleUpdateTopic(sheetContext, popOnSuccess: false);
-                                },
+                                maxLength: 30,
                               ),
                               const SizedBox(height: 12),
                               TextField(
@@ -370,12 +373,10 @@ class _TopicDrawerState extends State<TopicDrawer> {
                                   ),
                                   contentPadding: const EdgeInsets.symmetric(
                                       horizontal: 16, vertical: 14),
+                                  counterText: '',
                                 ),
                                 textCapitalization: TextCapitalization.none,
-                                onEditingComplete: () {
-                                  FocusScope.of(sheetContext).unfocus();
-                                  _handleUpdateTopic(sheetContext, popOnSuccess: false);
-                                },
+                                maxLength: 1,
                               ),
                               const SizedBox(height: 12),
                               TextField(
@@ -389,14 +390,12 @@ class _TopicDrawerState extends State<TopicDrawer> {
                                   ),
                                   contentPadding: const EdgeInsets.symmetric(
                                       horizontal: 16, vertical: 14),
+                                  counterText: '',
                                 ),
                                 textCapitalization: TextCapitalization.none,
                                 minLines: 2,
                                 maxLines: 4,
-                                onEditingComplete: () {
-                                  FocusScope.of(sheetContext).unfocus();
-                                  _handleUpdateTopic(sheetContext, popOnSuccess: false);
-                                },
+                                maxLength: 200,
                               ),
                             const SizedBox(height: 12),
                             DropdownButtonFormField<String>(
@@ -421,58 +420,136 @@ class _TopicDrawerState extends State<TopicDrawer> {
                               ],
                               onChanged: (value) {
                                 if (value == null) return;
-                                _handleVisibilityChange(sheetContext, value, visibilityNotifier);
+                                _editVisibility = value;
+                                visibilityNotifier.value = value;
                               },
                             ),
-                            // Sharing settings (private topics only) – toggles immediately
-                            if (showPrivate) ...[
-                              const SizedBox(height: 16),
-                              TopicShareContent(
-                                topic: _currentTopic!,
-                                currentUser: widget.currentUser,
-                                onTopicUpdated: (updated) {
-                                  setState(() => _currentTopic = updated);
-                                  widget.onTopicUpdated?.call(updated);
-                                },
-                              ),
-                            ],
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 24),
                             Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                        TextButton(
-                          onPressed: (_isUpdating || _isDeleting)
-                              ? null
-                              : () => _handleDeleteTopic(sheetContext),
-                          style: TextButton.styleFrom(
-                            foregroundColor:
-                                Theme.of(context).colorScheme.error,
-                          ),
-                          child: _isDeleting
-                              ? const SizedBox(
-                                  height: 20,
-                                  width: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
+                                TextButton(
+                                  onPressed: (_isUpdating || _isDeleting)
+                                      ? null
+                                      : () => _handleDeleteTopic(sheetContext),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor:
+                                        Theme.of(context).colorScheme.error,
                                   ),
-                                )
-                              : const Text('Delete'),
+                                  child: _isDeleting
+                                      ? const SizedBox(
+                                          height: 20,
+                                          width: 20,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : const Text('Delete Topic'),
+                                ),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    TextButton(
+                                      onPressed: (_isUpdating || _isDeleting)
+                                          ? null
+                                          : () => Navigator.of(sheetContext).pop(),
+                                      child: const Text('Cancel'),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    ElevatedButton(
+                                      onPressed: (_isUpdating || _isDeleting)
+                                          ? null
+                                          : () => _saveSettingsSheet(sheetContext, visibilityNotifier),
+                                      child: _isUpdating
+                                          ? const SizedBox(
+                                              height: 20,
+                                              width: 20,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                              ),
+                                            )
+                                          : const Text('Save'),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ],
-                ),
-              ),
+                );
+              },
             ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Called when Save is tapped in the settings sheet. May show visibility
+  /// confirmation dialog, then updates topic and pops the sheet.
+  Future<void> _saveSettingsSheet(
+    BuildContext sheetContext,
+    ValueNotifier<String?> visibilityNotifier,
+  ) async {
+    final newVisibility = visibilityNotifier.value ?? _editVisibility;
+    final currentVisibility = _currentTopic?.visibility;
+    final sharedCount = _currentTopic?.sharedCount ?? 0;
+    final subscribedCount = _currentTopic?.subscribedCount ?? 0;
+
+    bool proceed = true;
+    if (newVisibility == 'public' &&
+        currentVisibility == 'private' &&
+        sharedCount > 0) {
+      proceed = await showDialog<bool>(
+        context: sheetContext,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Make topic public?'),
+          content: Text(
+            'This topic is shared with $sharedCount user(s). Making it public will remove all sharing. Continue?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Continue'),
             ),
           ],
-          );
-        },
-      ),
-    ),
-    );
-    },
-    );
+        ),
+      ) ?? false;
+    } else if (newVisibility == 'private' &&
+        currentVisibility == 'public' &&
+        subscribedCount > 0) {
+      proceed = await showDialog<bool>(
+        context: sheetContext,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Make topic private?'),
+          content: Text(
+            'This topic has $subscribedCount follower(s). Making it private will remove all followers. Continue?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Continue'),
+            ),
+          ],
+        ),
+      ) ?? false;
+    }
+
+    if (!proceed || !mounted) return;
+    _editVisibility = newVisibility;
+    await _handleUpdateTopic(sheetContext, popOnSuccess: true);
   }
 
   Future<void> _handleDeleteTopic(BuildContext dialogContext) async {
@@ -536,67 +613,6 @@ class _TopicDrawerState extends State<TopicDrawer> {
     }
   }
 
-  /// Handles visibility dropdown change: shows confirmation if switching to public
-  /// with shared users or to private with followers, then updates.
-  Future<void> _handleVisibilityChange(
-    BuildContext sheetContext,
-    String newValue,
-    ValueNotifier<String?> visibilityNotifier,
-  ) async {
-    if (_currentTopic == null) return;
-    final currentVisibility = _currentTopic!.visibility;
-    final sharedCount = _currentTopic!.sharedCount;
-    final subscribedCount = _currentTopic!.subscribedCount;
-
-    bool proceed = true;
-    if (newValue == 'public' && currentVisibility == 'private' && sharedCount > 0) {
-      proceed = await showDialog<bool>(
-        context: sheetContext,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Make topic public?'),
-          content: Text(
-            'This topic is shared with $sharedCount user(s). Making it public will remove all sharing. Continue?',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Continue'),
-            ),
-          ],
-        ),
-      ) ?? false;
-    } else if (newValue == 'private' && currentVisibility == 'public' && subscribedCount > 0) {
-      proceed = await showDialog<bool>(
-        context: sheetContext,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Make topic private?'),
-          content: Text(
-            'This topic has $subscribedCount follower(s). Making it private will remove all followers. Continue?',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Continue'),
-            ),
-          ],
-        ),
-      ) ?? false;
-    }
-
-    if (!proceed || !mounted) return;
-    _editVisibility = newValue;
-    visibilityNotifier.value = newValue;
-    await _handleUpdateTopic(sheetContext, popOnSuccess: false);
-  }
-
   Future<void> _handleUpdateTopic(BuildContext dialogContext,
       {bool popOnSuccess = true}) async {
     final title = _editTitleController.text.trim();
@@ -606,6 +622,19 @@ class _TopicDrawerState extends State<TopicDrawer> {
     }
 
     if (_currentTopic == null) {
+      return;
+    }
+
+    final iconTrimmed = _editIconController.text.trim();
+    final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
+    final ownTopics = topicsProvider.topics
+        .where((t) => t.createdByUserId == widget.currentUser.id)
+        .toList();
+    if (iconTrimmed.isNotEmpty &&
+        topicIconAlreadyUsed(ownTopics, iconTrimmed,
+            excludeTopicId: _currentTopic!.id)) {
+      AppSnackbar.showError(
+          context, duplicateTopicIconErrorMessage(iconTrimmed));
       return;
     }
 
@@ -619,9 +648,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
       description: _editDescriptionController.text.trim().isNotEmpty
           ? _editDescriptionController.text.trim()
           : null,
-      icon: _editIconController.text.trim().isNotEmpty
-          ? _editIconController.text.trim()
-          : null,
+      icon: iconTrimmed.isNotEmpty ? iconTrimmed : null,
       visibility: _editVisibility,
     );
 
@@ -794,7 +821,16 @@ class _TopicDrawerState extends State<TopicDrawer> {
                       color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                     ),
                     if (_currentTopic!.createdByUserId == widget.currentUser.id) ...[
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 12),
+                      if (_currentTopic!.visibility == 'private') ...[
+                        IconButton(
+                          icon: const Icon(Icons.share, size: 18),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          onPressed: _handleShareTap,
+                          tooltip: 'Share topic',
+                        ),
+                      ],
                       IconButton(
                         icon: const Icon(Icons.settings, size: 18),
                         padding: EdgeInsets.zero,

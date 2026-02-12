@@ -2,6 +2,28 @@ import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 
+/// Whether [icon] is already used by another topic in [userTopics].
+/// [excludeTopicId] optionally excludes one topic (e.g. when editing).
+bool topicIconAlreadyUsed(
+  List<Topic> userTopics,
+  String icon, {
+  int? excludeTopicId,
+}) {
+  if (icon.trim().isEmpty) return false;
+  final trimmed = icon.trim();
+  return userTopics.any((t) {
+    if (t.icon == null || t.icon!.trim().isEmpty) return false;
+    if (excludeTopicId != null && t.id == excludeTopicId) return false;
+    return t.icon!.trim() == trimmed;
+  });
+}
+
+/// Error message for duplicate topic icon (icon shown first so the badge appears in front of the popup).
+String duplicateTopicIconErrorMessage(String icon) {
+  final badge = icon.trim().isNotEmpty ? icon.trim() : '?';
+  return '$badge You already use this icon on another topic. Each topic must have a unique icon—please choose a different one.';
+}
+
 /// Minimal user info returned by GET /topics/{id}/shared-with.
 class SharedWithUser {
   final int id;

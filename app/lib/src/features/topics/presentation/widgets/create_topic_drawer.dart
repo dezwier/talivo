@@ -1,0 +1,296 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:archipelago/src/features/shared/data/topic_service.dart'
+    show TopicService, topicIconAlreadyUsed, duplicateTopicIconErrorMessage;
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
+import 'package:archipelago/src/constants/app_colors.dart';
+
+/// Drawer (bottom sheet) for creating a new topic. Controllers are owned by
+/// this State and disposed in [dispose], avoiding "used after disposed" errors.
+class CreateTopicDrawer extends StatefulWidget {
+  final ScrollController? scrollController;
+  final VoidCallback? onTopicCreated;
+
+  const CreateTopicDrawer({
+    super.key,
+    this.scrollController,
+    this.onTopicCreated,
+  });
+
+  @override
+  State<CreateTopicDrawer> createState() => _CreateTopicDrawerState();
+}
+
+class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
+  final _titleController = TextEditingController();
+  final _descriptionController = TextEditingController();
+  final _iconController = TextEditingController();
+  String? _visibility = 'private';
+  bool _isCreating = false;
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _descriptionController.dispose();
+    _iconController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
+    final userId = authProvider.currentUser?.id;
+    if (userId == null) return;
+
+    final title = _titleController.text.trim();
+    if (title.isEmpty) {
+      AppSnackbar.showError(context, 'Please enter a title');
+      return;
+    }
+    final iconTrimmed = _iconController.text.trim();
+    final ownTopics = topicsProvider.topics
+        .where((t) => t.createdByUserId == userId)
+        .toList();
+    if (iconTrimmed.isNotEmpty &&
+        topicIconAlreadyUsed(ownTopics, iconTrimmed)) {
+      AppSnackbar.showError(
+          context, duplicateTopicIconErrorMessage(iconTrimmed));
+      return;
+    }
+
+    setState(() => _isCreating = true);
+    FocusScope.of(context).unfocus(); // Dismiss keyboard so the drawer goes down
+
+    final result = await TopicService.createTopic(
+      title,
+      userId: userId,
+      description: _descriptionController.text.trim().isNotEmpty
+          ? _descriptionController.text.trim()
+          : null,
+      icon: iconTrimmed.isNotEmpty ? iconTrimmed : null,
+      visibility: _visibility,
+    );
+
+    if (!mounted) return;
+    setState(() => _isCreating = false);
+
+    if (result['success'] == true) {
+      await topicsProvider.refresh();
+      widget.onTopicCreated?.call();
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      AppSnackbar.showSuccess(context, 'Topic created successfully!');
+    } else {
+      final errorMessage =
+          result['error'] as String? ?? 'Failed to create topic';
+      AppSnackbar.showError(context, errorMessage);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.9,
+      ),
+      decoration: BoxDecoration(
+        color: Theme.of(context).brightness == Brightness.dark
+            ? AppColors.darkBackground
+            : AppColors.lightBackground,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            margin: const EdgeInsets.only(top: 12),
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.3),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16.0, 12.0, 8.0, 0.0),
+            child: Row(
+              children: [
+                Text(
+                  'Create Topic Island',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
+                const Spacer(),
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: _isCreating ? null : () => Navigator.of(context).pop(),
+                ),
+              ],
+            ),
+          ),
+          Flexible(
+            child: SingleChildScrollView(
+              controller: widget.scrollController,
+              padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 24.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: _titleController,
+                    enabled: !_isCreating,
+                    decoration: InputDecoration(
+                      labelText: 'Title',
+                      hintText: 'Enter topic title',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 14),
+                      counterText: '',
+                    ),
+                    textCapitalization: TextCapitalization.sentences,
+                    maxLength: 30,
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _iconController,
+                    enabled: !_isCreating,
+                    decoration: InputDecoration(
+                      labelText: 'Icon',
+                      hintText: 'Enter a single emoji',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 14),
+                      counterText: '',
+                    ),
+                    maxLength: 1,
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _descriptionController,
+                    enabled: !_isCreating,
+                    decoration: InputDecoration(
+                      labelText: 'Description (optional)',
+                      hintText: 'Enter topic description',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 14),
+                      counterText: '',
+                    ),
+                    textCapitalization: TextCapitalization.sentences,
+                    minLines: 2,
+                    maxLines: 4,
+                    maxLength: 200,
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    value: _visibility,
+                    decoration: InputDecoration(
+                      labelText: 'Visibility',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 14),
+                    ),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'private',
+                        child: Text('Private'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'public',
+                        child: Text('Public'),
+                      ),
+                    ],
+                    onChanged: _isCreating
+                        ? null
+                        : (value) {
+                            setState(() => _visibility = value);
+                          },
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton(
+                        onPressed: _isCreating
+                            ? null
+                            : () => Navigator.of(context).pop(),
+                        child: const Text('Cancel'),
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        onPressed: _isCreating ? null : _submit,
+                        child: _isCreating
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white),
+                                ),
+                              )
+                            : const Text('Create'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shows the create-topic drawer as a modal bottom sheet (same pattern as
+/// [showTopicDrawer]). Optional [onTopicCreated] is called after a topic
+/// is created and the topics list has been refreshed.
+void showCreateTopicDrawer(
+  BuildContext context, {
+  VoidCallback? onTopicCreated,
+}) {
+  final authProvider = Provider.of<AuthProvider>(context, listen: false);
+  final userId = authProvider.currentUser?.id;
+  if (userId == null) {
+    AppSnackbar.showError(context, 'Please log in to create topics');
+    return;
+  }
+
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    isDismissible: true,
+    enableDrag: true,
+    builder: (context) {
+      final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+      return Padding(
+        padding: EdgeInsets.only(bottom: bottomInset),
+        child: DraggableSheetWrapper(
+          initialChildSize: 0.6,
+          minChildSize: 0.25,
+          maxChildSize: 0.9,
+          childBuilder: (scrollController) => CreateTopicDrawer(
+            scrollController: scrollController,
+            onTopicCreated: onTopicCreated,
+          ),
+        ),
+      );
+    },
+  );
+}
