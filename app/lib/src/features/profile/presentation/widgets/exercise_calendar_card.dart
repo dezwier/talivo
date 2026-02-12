@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/profile/presentation/controllers/profil
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:intl/intl.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
 /// Widget displaying a full year calendar heatmap showing exercise time per day.
 /// When [practiceDaily] is provided (e.g. from ProfileController), the card uses it
@@ -347,12 +348,7 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
     } else {
       // Show error if update failed
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(result['message'] as String? ?? 'Failed to update daily goal'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
+        AppSnackbar.showError(context, result['message'] as String? ?? 'Failed to update daily goal');
       }
     }
   }

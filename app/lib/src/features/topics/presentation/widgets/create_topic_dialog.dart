@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
 void showCreateTopicDialog(BuildContext context) {
   final authProvider = Provider.of<AuthProvider>(context, listen: false);
@@ -10,11 +11,7 @@ void showCreateTopicDialog(BuildContext context) {
   final userId = authProvider.currentUser?.id;
   
   if (userId == null) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Please log in to create topics'),
-      ),
-    );
+    AppSnackbar.showError(context, 'Please log in to create topics');
     return;
   }
 
@@ -123,12 +120,7 @@ void showCreateTopicDialog(BuildContext context) {
             onPressed: isCreating ? null : () async {
               final title = titleController.text.trim();
               if (title.isEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Please enter a title'),
-                    backgroundColor: Colors.red,
-                  ),
-                );
+                AppSnackbar.showError(context, 'Please enter a title');
                 return;
               }
 
@@ -162,21 +154,11 @@ void showCreateTopicDialog(BuildContext context) {
                   descriptionController.dispose();
                   iconController.dispose();
                   
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Topic created successfully!'),
-                      backgroundColor: Colors.green,
-                    ),
-                  );
+                  AppSnackbar.showSuccess(context, 'Topic created successfully!');
                 }
               } else {
                 final errorMessage = result['error'] as String? ?? 'Failed to create topic';
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(errorMessage),
-                    backgroundColor: Colors.red,
-                  ),
-                );
+                AppSnackbar.showError(context, errorMessage);
               }
             },
             child: isCreating

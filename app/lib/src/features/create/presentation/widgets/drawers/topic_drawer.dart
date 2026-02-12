@@ -4,6 +4,7 @@ import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart' show TopicService;
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
 class TopicDrawer extends StatefulWidget {
   final List<Topic> topics;
@@ -397,22 +398,12 @@ class _TopicDrawerState extends State<TopicDrawer> {
   Future<void> _handleCreateTopic() async {
     final title = _titleController.text.trim();
     if (title.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a title'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      AppSnackbar.showError(context, 'Please enter a title');
       return;
     }
 
     if (widget.userId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('User ID is required to create a topic'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      AppSnackbar.showError(context, 'User ID is required to create a topic');
       return;
     }
 
@@ -454,20 +445,10 @@ class _TopicDrawerState extends State<TopicDrawer> {
       }
       widget.onTopicCreated();
       
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Topic created successfully!'),
-          backgroundColor: Colors.green,
-        ),
-      );
+      AppSnackbar.showSuccess(context, 'Topic created successfully!');
     } else {
       final errorMessage = result['error'] as String? ?? 'Failed to create topic';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(errorMessage),
-          backgroundColor: Colors.red,
-        ),
-      );
+      AppSnackbar.showError(context, errorMessage);
     }
   }
 
@@ -592,12 +573,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
   Future<void> _handleUpdateTopic(BuildContext dialogContext) async {
     final title = _editTitleController.text.trim();
     if (title.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a title'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      AppSnackbar.showError(context, 'Please enter a title');
       return;
     }
 
@@ -649,20 +625,10 @@ class _TopicDrawerState extends State<TopicDrawer> {
       
       widget.onTopicCreated(); // Refresh the topics list
       
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Topic updated successfully!'),
-          backgroundColor: Colors.green,
-        ),
-      );
+      AppSnackbar.showSuccess(context, 'Topic updated successfully!');
     } else {
       final errorMessage = result['error'] as String? ?? 'Failed to update topic';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(errorMessage),
-          backgroundColor: Colors.red,
-        ),
-      );
+      AppSnackbar.showError(context, errorMessage);
     }
   }
 }

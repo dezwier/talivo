@@ -12,6 +12,7 @@ import 'package:archipelago/src/features/shared/domain/task_notification.dart';
 import 'image_selector_widget.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_drawer.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_delete.dart';
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
@@ -106,13 +107,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     if (result?.success != true || !mounted) return;
     if (result!.phraseChanged) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('You\'ll be notified when the card is updated.'),
-            behavior: SnackBarBehavior.floating,
-            duration: Duration(seconds: 2),
-          ),
-        );
+        AppSnackbar.showSuccessShort(context, 'You\'ll be notified when the card is updated.');
       }
       final store = Provider.of<TaskNotificationStore>(context, listen: false);
       final processingStore = Provider.of<CardProcessingStore>(context, listen: false);
@@ -129,13 +124,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     } else {
       onEditDoneWithoutRegen?.call();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Changes saved.'),
-            behavior: SnackBarBehavior.floating,
-            duration: Duration(seconds: 2),
-          ),
-        );
+        AppSnackbar.showSuccessShort(context, 'Changes saved.');
       }
     }
   }
@@ -151,18 +140,11 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       await DictionaryService.instance.deleteConcept(conceptId: item.conceptId);
       if (mounted) {
         Navigator.of(context).pop(); // Close concept drawer
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Concept deleted successfully')),
-        );
+        AppSnackbar.showSuccess(context, 'Concept deleted successfully');
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to delete concept: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        AppSnackbar.showError(context, 'Failed to delete concept: $e');
       }
     }
   }
@@ -200,12 +182,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       if (!result.success) {
         _controller.onLemmaGenerationComplete = null;
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(result.message ?? 'Failed to create concept'),
-              backgroundColor: Colors.red,
-            ),
-          );
+          AppSnackbar.showError(context, result.message ?? 'Failed to create concept');
         }
         return;
       }
@@ -220,25 +197,12 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         final message = remaining != null
             ? '$notifyText You can create $remaining more cards today.'
             : notifyText;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(message),
-            backgroundColor: const Color(0xFF6B8E5A), // Pastel dark green (same as profile charts)
-            behavior: SnackBarBehavior.floating,
-            margin: const EdgeInsets.only(top: 48, right: 16, left: 16, bottom: 16),
-            duration: const Duration(seconds: 3),
-          ),
-        );
+        AppSnackbar.showSuccess(context, message);
       }
 
       // Show warning message if any (e.g., image upload failed)
       if (result.warningMessage != null && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(result.warningMessage!),
-            backgroundColor: Colors.orange,
-          ),
-        );
+        AppSnackbar.showWarning(context, result.warningMessage!);
       }
       
       // If no languages selected, open drawer immediately

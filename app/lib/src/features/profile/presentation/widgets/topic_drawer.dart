@@ -17,6 +17,7 @@ import 'package:archipelago/src/features/shared/providers/card_processing_store.
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_share_drawer.dart' show TopicShareContent;
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
 class TopicDrawer extends StatefulWidget {
   final Topic topic;
@@ -208,13 +209,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
     if (result?.success != true || !mounted) return;
     if (result!.phraseChanged) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('You\'ll be notified when the card is updated.'),
-            behavior: SnackBarBehavior.floating,
-            duration: Duration(seconds: 2),
-          ),
-        );
+        AppSnackbar.showSuccessShort(context, 'You\'ll be notified when the card is updated.');
       }
       final store = Provider.of<TaskNotificationStore>(context, listen: false);
       final processingStore = Provider.of<CardProcessingStore>(context, listen: false);
@@ -232,13 +227,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
     } else {
       onEditDoneWithoutRegen?.call();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Changes saved.'),
-            behavior: SnackBarBehavior.floating,
-            duration: Duration(seconds: 2),
-          ),
-        );
+        AppSnackbar.showSuccessShort(context, 'Changes saved.');
       }
     }
   }
@@ -275,22 +264,11 @@ class _TopicDrawerState extends State<TopicDrawer> {
         
         if (mounted) {
           Navigator.of(context).pop(); // Close concept drawer
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Translation deleted successfully'),
-            ),
-          );
+          AppSnackbar.showSuccess(context, 'Translation deleted successfully');
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Failed to delete translation: ${e.toString()}',
-              ),
-              backgroundColor: Theme.of(context).colorScheme.error,
-            ),
-          );
+          AppSnackbar.showError(context, 'Failed to delete translation: ${e.toString()}');
         }
       }
     }
@@ -550,21 +528,11 @@ class _TopicDrawerState extends State<TopicDrawer> {
       }
       
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Topic deleted successfully'),
-            backgroundColor: Colors.green,
-          ),
-        );
+        AppSnackbar.showSuccess(context, 'Topic deleted successfully');
       }
     } else {
       final errorMessage = result['error'] as String? ?? 'Failed to delete topic';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(errorMessage),
-          backgroundColor: Colors.red,
-        ),
-      );
+      AppSnackbar.showError(context, errorMessage);
     }
   }
 
@@ -633,12 +601,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
       {bool popOnSuccess = true}) async {
     final title = _editTitleController.text.trim();
     if (title.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a title'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      AppSnackbar.showError(context, 'Please enter a title');
       return;
     }
 
@@ -683,20 +646,10 @@ class _TopicDrawerState extends State<TopicDrawer> {
       }
       widget.onTopicUpdated?.call(updatedTopic);
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Topic updated'),
-          backgroundColor: Colors.green,
-        ),
-      );
+      AppSnackbar.showSuccess(context, 'Topic updated');
     } else {
       final errorMessage = result['error'] as String? ?? 'Failed to update topic';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(errorMessage),
-          backgroundColor: Colors.red,
-        ),
-      );
+      AppSnackbar.showError(context, errorMessage);
     }
   }
 
@@ -715,23 +668,12 @@ class _TopicDrawerState extends State<TopicDrawer> {
         widget.onTopicUpdated?.call(updatedTopic);
       } else {
         setState(() => _isSubscribing = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-                result['error'] as String? ?? 'Failed to update follow state'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
+        AppSnackbar.showError(context, result['error'] as String? ?? 'Failed to update follow state');
       }
     } catch (e) {
       if (mounted) {
         setState(() => _isSubscribing = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: ${e.toString()}'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
+        AppSnackbar.showError(context, 'Error: ${e.toString()}');
       }
     }
   }

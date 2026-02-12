@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/dictionary/data/flashcard_export_service.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 
@@ -35,12 +36,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
     final native = widget.nativeLanguageCode;
     final learning = widget.learningLanguageCode;
     if (native == null || native.isEmpty || learning == null || learning.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Set your native and learning language in Profile to export'),
-          backgroundColor: Colors.orange,
-        ),
-      );
+      AppSnackbar.showWarning(context, 'Set your native and learning language in Profile to export');
       return;
     }
     if (_isExporting) return;
@@ -52,22 +48,11 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
       if (!mounted) return;
       if (conceptIds.isEmpty) {
         setState(() => _isExporting = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('No concepts found to export with current filters'),
-            backgroundColor: Colors.orange,
-          ),
-        );
+        AppSnackbar.showWarning(context, 'No concepts found to export with current filters');
         return;
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Exporting…'),
-          behavior: SnackBarBehavior.floating,
-          duration: Duration(seconds: 2),
-        ),
-      );
+      AppSnackbar.showSuccessShort(context, 'Exporting…');
 
       final result = await FlashcardExportService.exportFlashcardsPdf(
         conceptIds: conceptIds,
@@ -81,31 +66,15 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
 
       final success = result['success'] == true;
       if (success) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Flashcards exported successfully'),
-            backgroundColor: Colors.green,
-          ),
-        );
+        AppSnackbar.showSuccess(context, 'Flashcards exported successfully');
         Navigator.of(context).pop();
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-                result['message'] as String? ?? 'Failed to export flashcards'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        AppSnackbar.showError(context, result['message'] as String? ?? 'Failed to export flashcards');
       }
     } catch (e) {
       if (!mounted) return;
       setState(() => _isExporting = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error: ${e.toString()}'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      AppSnackbar.showError(context, 'Error: ${e.toString()}');
     }
   }
 

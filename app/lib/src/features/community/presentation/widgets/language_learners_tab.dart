@@ -9,6 +9,7 @@ import 'package:archipelago/src/features/community/presentation/widgets/user_lea
 import 'package:archipelago/src/features/community/presentation/widgets/user_profile_drawer.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/community_filter_sheet.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
 class LanguageLearnersTab extends StatefulWidget {
   /// When provided (e.g. by [DraggableSheetWrapper]), dragging down when at top shrinks the sheet.
@@ -296,11 +297,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
     final currentUser = authProvider.currentUser;
     
     if (currentUser == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please log in to view user profiles'),
-        ),
-      );
+      AppSnackbar.showError(context, 'Please log in to view user profiles');
       return;
     }
 

@@ -27,6 +27,7 @@ import 'helpers/dictionary_screen_data_helper.dart';
 import 'helpers/dictionary_screen_export_helper.dart';
 import 'helpers/dictionary_screen_generate_lemma_helper.dart';
 import 'helpers/dictionary_screen_handlers_helper.dart';
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
 class DictionaryScreen extends StatefulWidget {
   final int? topicId; // Optional topic ID to filter by
@@ -317,12 +318,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     final visibleLanguages = _languageVisibilityManager.getVisibleLanguageCodes();
     
     if (visibleLanguages.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please select at least one visible language'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      AppSnackbar.showError(context, 'Please select at least one visible language');
       return;
     }
     
