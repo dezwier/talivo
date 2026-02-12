@@ -459,11 +459,11 @@ class _TopicListItem extends StatelessWidget {
                 ],
                 if (topic.visibility == 'public') ...[
                   Icon(
-                    Icons.people_outline,
+                    Icons.people,
                     size: 14,
                     color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 2),
                   Text(
                     topic.subscribedCount.toString(),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -472,7 +472,7 @@ class _TopicListItem extends StatelessWidget {
                   ),
                 ] else if (!hideAvatarAndVisibilityIcon) ...[
                   Icon(
-                    Icons.share_outlined,
+                    Icons.lock_outline,
                     size: 14,
                     color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                   ),
@@ -482,16 +482,6 @@ class _TopicListItem extends StatelessWidget {
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           fontSize: 12,
                         ),
-                  ),
-                ],
-                if (!hideAvatarAndVisibilityIcon) ...[
-                  const SizedBox(width: 8),
-                  Icon(
-                    topic.visibility == 'public'
-                        ? Icons.public
-                        : Icons.lock_outline,
-                    size: 16,
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                   ),
                 ],
               ],
