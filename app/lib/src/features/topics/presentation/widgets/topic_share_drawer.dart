@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
@@ -370,94 +369,65 @@ class _TopicShareContentState extends State<TopicShareContent> {
   }
 }
 
-class TopicShareDrawer extends StatefulWidget {
+class TopicShareDrawer extends StatelessWidget {
   final Topic topic;
   final User currentUser;
   final ValueChanged<Topic>? onTopicUpdated;
-
-  final ScrollController? scrollController;
 
   const TopicShareDrawer({
     super.key,
     required this.topic,
     required this.currentUser,
     this.onTopicUpdated,
-    this.scrollController,
   });
 
   @override
-  State<TopicShareDrawer> createState() => _TopicShareDrawerState();
-}
-
-class _TopicShareDrawerState extends State<TopicShareDrawer> {
-  @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-    return Padding(
-      padding: EdgeInsets.only(bottom: bottomInset),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final height = widget.scrollController != null
-              ? constraints.maxHeight
-              : MediaQuery.of(context).size.height * 0.7;
-          return Container(
-            height: height,
-            decoration: BoxDecoration(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? AppColors.darkBackground
-              : AppColors.lightBackground,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+    final maxContentHeight = MediaQuery.of(context).size.height * 0.6;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          margin: const EdgeInsets.only(top: 12),
+          width: 40,
+          height: 4,
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+            borderRadius: BorderRadius.circular(2),
+          ),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              margin: const EdgeInsets.only(top: 12),
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 8.0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Share: ${widget.topic.name}',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.of(context).pop(),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                  ),
-                ],
-              ),
-            ),
-            Flexible(
-              child: SingleChildScrollView(
-                controller: widget.scrollController,
-                padding: const EdgeInsets.fromLTRB(16.0, 0, 16.0, 24.0),
-                child: TopicShareContent(
-                  topic: widget.topic,
-                  currentUser: widget.currentUser,
-                  onTopicUpdated: widget.onTopicUpdated,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Share Topic Island',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-            ),
-          ],
+              IconButton(
+                icon: const Icon(Icons.close),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ],
+          ),
         ),
-      );
-        },
-      ),
+        ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxContentHeight),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16.0, 16, 16.0, 24.0),
+            child: TopicShareContent(
+              topic: topic,
+              currentUser: currentUser,
+              onTopicUpdated: onTopicUpdated,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -468,19 +438,33 @@ void showTopicShareDrawer({
   required User currentUser,
   ValueChanged<Topic>? onTopicUpdated,
 }) {
-  showModalBottomSheet(
+  showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     isDismissible: true,
     enableDrag: true,
-    builder: (context) => DraggableSheetWrapper(
-      childBuilder: (scrollController) => TopicShareDrawer(
-        topic: topic,
-        currentUser: currentUser,
-        onTopicUpdated: onTopicUpdated,
-        scrollController: scrollController,
-      ),
-    ),
+    builder: (sheetContext) {
+      final bottomInset = MediaQuery.of(sheetContext).viewInsets.bottom;
+      return Padding(
+        padding: EdgeInsets.only(bottom: bottomInset),
+        child: Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(sheetContext).size.height * 0.9,
+          ),
+          decoration: BoxDecoration(
+            color: Theme.of(sheetContext).brightness == Brightness.dark
+                ? AppColors.darkBackground
+                : AppColors.lightBackground,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: TopicShareDrawer(
+            topic: topic,
+            currentUser: currentUser,
+            onTopicUpdated: onTopicUpdated,
+          ),
+        ),
+      );
+    },
   );
 }

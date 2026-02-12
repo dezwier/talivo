@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:archipelago/src/features/shared/domain/topic.dart';
-import 'package:archipelago/src/features/shared/data/topic_service.dart' show TopicService;
+import 'package:archipelago/src/features/shared/data/topic_service.dart' show TopicService, topicIconAlreadyUsed, duplicateTopicIconErrorMessage;
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
@@ -325,8 +325,10 @@ class _TopicDrawerState extends State<TopicDrawer> {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                counterText: '',
               ),
               textCapitalization: TextCapitalization.sentences,
+              maxLength: 30,
             ),
             const SizedBox(height: 12),
             // Icon field
@@ -339,7 +341,9 @@ class _TopicDrawerState extends State<TopicDrawer> {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                counterText: '',
               ),
+              maxLength: 1,
             ),
             const SizedBox(height: 12),
             // Description field
@@ -352,10 +356,12 @@ class _TopicDrawerState extends State<TopicDrawer> {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                counterText: '',
               ),
               textCapitalization: TextCapitalization.sentences,
               minLines: 2,
               maxLines: 4,
+              maxLength: 200,
             ),
             const SizedBox(height: 16),
             // Action buttons
@@ -407,6 +413,17 @@ class _TopicDrawerState extends State<TopicDrawer> {
       return;
     }
 
+    final iconTrimmed = _iconController.text.trim();
+    final ownTopics = widget.topics
+        .where((t) => t.createdByUserId == widget.userId)
+        .toList();
+    if (iconTrimmed.isNotEmpty &&
+        topicIconAlreadyUsed(ownTopics, iconTrimmed)) {
+      AppSnackbar.showError(
+          context, duplicateTopicIconErrorMessage(iconTrimmed));
+      return;
+    }
+
     setState(() {
       _isCreating = true;
     });
@@ -417,9 +434,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
       description: _descriptionController.text.trim().isNotEmpty
           ? _descriptionController.text.trim()
           : null,
-      icon: _iconController.text.trim().isNotEmpty
-          ? _iconController.text.trim()
-          : null,
+      icon: iconTrimmed.isNotEmpty ? iconTrimmed : null,
     );
 
     setState(() {
@@ -478,8 +493,10 @@ class _TopicDrawerState extends State<TopicDrawer> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  counterText: '',
                 ),
                 textCapitalization: TextCapitalization.sentences,
+                maxLength: 30,
               ),
               const SizedBox(height: 12),
               // Icon field
@@ -492,7 +509,9 @@ class _TopicDrawerState extends State<TopicDrawer> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  counterText: '',
                 ),
+                maxLength: 1,
               ),
               const SizedBox(height: 12),
               // Description field
@@ -505,10 +524,12 @@ class _TopicDrawerState extends State<TopicDrawer> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  counterText: '',
                 ),
                 textCapitalization: TextCapitalization.sentences,
                 minLines: 2,
                 maxLines: 4,
+                maxLength: 200,
               ),
               const SizedBox(height: 12),
               // Visibility selector
@@ -581,6 +602,18 @@ class _TopicDrawerState extends State<TopicDrawer> {
       return;
     }
 
+    final iconTrimmed = _editIconController.text.trim();
+    final ownTopics = widget.topics
+        .where((t) => t.createdByUserId == widget.userId)
+        .toList();
+    if (iconTrimmed.isNotEmpty &&
+        topicIconAlreadyUsed(ownTopics, iconTrimmed,
+            excludeTopicId: _editingTopic!.id)) {
+      AppSnackbar.showError(
+          context, duplicateTopicIconErrorMessage(iconTrimmed));
+      return;
+    }
+
     setState(() {
       _isUpdating = true;
     });
@@ -591,9 +624,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
       description: _editDescriptionController.text.trim().isNotEmpty
           ? _editDescriptionController.text.trim()
           : null,
-      icon: _editIconController.text.trim().isNotEmpty
-          ? _editIconController.text.trim()
-          : null,
+      icon: iconTrimmed.isNotEmpty ? iconTrimmed : null,
       visibility: _editVisibility,
     );
 

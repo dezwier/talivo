@@ -218,6 +218,21 @@ async def create_topic(
     topic_name_stripped = request.name.strip()
     topic_name_lower = topic_name_stripped.lower()
 
+    # Enforce unique (user_id, icon): no two topics for this user with the same non-empty icon
+    icon_value = request.icon.strip() if request.icon else None
+    if icon_value:
+        existing_by_icon = session.exec(
+            select(Topic).where(
+                Topic.created_by_user_id == current_user.id,
+                Topic.icon == icon_value,
+            )
+        ).first()
+        if existing_by_icon:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="You already use this icon on another topic. Each topic must have a unique icon—please choose a different one.",
+            )
+
     # Check if topic already exists for this user (case-insensitive)
     existing_topic = session.exec(
         select(Topic).where(
@@ -233,7 +248,7 @@ async def create_topic(
     topic = Topic(
         name=topic_name_stripped,
         description=request.description,
-        icon=request.icon,
+        icon=icon_value,
         created_by_user_id=current_user.id,
         visibility=request.visibility or TopicVisibility.PRIVATE
     )
@@ -284,7 +299,22 @@ async def update_topic(
     if request.description is not None:
         topic.description = request.description if request.description.strip() else None
     if request.icon is not None:
-        topic.icon = request.icon.strip() if request.icon.strip() else None
+        new_icon = request.icon.strip() if request.icon.strip() else None
+        if new_icon:
+            # Enforce unique (user_id, icon): no other topic of this user may use this icon
+            other_with_icon = session.exec(
+                select(Topic).where(
+                    Topic.created_by_user_id == current_user.id,
+                    Topic.icon == new_icon,
+                    Topic.id != topic_id,
+                )
+            ).first()
+            if other_with_icon:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="You already use this icon on another topic. Each topic must have a unique icon—please choose a different one.",
+                )
+        topic.icon = new_icon
     if request.visibility is not None:
         from app.models.enums import TopicVisibility
         new_visibility = request.visibility

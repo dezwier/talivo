@@ -3,13 +3,11 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
-import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
-import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/constants/api_config.dart';
+import 'package:archipelago/src/features/topics/presentation/widgets/create_topic_drawer.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer.dart';
 import 'package:archipelago/src/common_widgets/topic_pagination_widget.dart';
-import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
 class TopicIslandCard extends StatefulWidget {
   final List<Topic> topics;
@@ -148,180 +146,14 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
   }
 
   void _openCreateTopicDialog(BuildContext context) {
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
-    final userId = authProvider.currentUser?.id;
-    
-    if (userId == null) return;
-
-    final titleController = TextEditingController();
-    final descriptionController = TextEditingController();
-    final iconController = TextEditingController();
-    String? visibility = 'private';
-    bool isCreating = false;
-
-    showDialog(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Create Topic Island'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Title field
-                TextField(
-                  controller: titleController,
-                  enabled: !isCreating,
-                  decoration: InputDecoration(
-                    labelText: 'Title',
-                    hintText: 'Enter topic title',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  ),
-                  textCapitalization: TextCapitalization.sentences,
-                ),
-                const SizedBox(height: 12),
-                // Icon field
-                TextField(
-                  controller: iconController,
-                  enabled: !isCreating,
-                  decoration: InputDecoration(
-                    labelText: 'Icon',
-                    hintText: 'Enter a single emoji',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                // Description field
-                TextField(
-                  controller: descriptionController,
-                  enabled: !isCreating,
-                  decoration: InputDecoration(
-                    labelText: 'Description (optional)',
-                    hintText: 'Enter topic description',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  ),
-                  textCapitalization: TextCapitalization.sentences,
-                  minLines: 2,
-                  maxLines: 4,
-                ),
-                const SizedBox(height: 12),
-                // Visibility selector
-                DropdownButtonFormField<String>(
-                  value: visibility,
-                  decoration: InputDecoration(
-                    labelText: 'Visibility',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  ),
-                  items: const [
-                    DropdownMenuItem(
-                      value: 'private',
-                      child: Text('Private'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'public',
-                      child: Text('Public'),
-                    ),
-                  ],
-                  onChanged: isCreating ? null : (value) {
-                    setDialogState(() {
-                      visibility = value;
-                    });
-                  },
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: isCreating ? null : () {
-                Navigator.of(dialogContext).pop();
-                titleController.dispose();
-                descriptionController.dispose();
-                iconController.dispose();
-              },
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: isCreating ? null : () async {
-                final title = titleController.text.trim();
-                if (title.isEmpty) {
-                  AppSnackbar.showError(context, 'Please enter a title');
-                  return;
-                }
-
-                setDialogState(() {
-                  isCreating = true;
-                });
-
-                final result = await TopicService.createTopic(
-                  title,
-                  userId: userId,
-                  description: descriptionController.text.trim().isNotEmpty
-                      ? descriptionController.text.trim()
-                      : null,
-                  icon: iconController.text.trim().isNotEmpty
-                      ? iconController.text.trim()
-                      : null,
-                  visibility: visibility,
-                );
-
-                setDialogState(() {
-                  isCreating = false;
-                });
-
-                if (result['success'] == true) {
-                  // Refresh topics provider to get the new topic
-                  await topicsProvider.refresh();
-                  
-                  if (mounted) {
-                    Navigator.of(dialogContext).pop();
-                    // Reset to first page to show new topic if needed
-                    setState(() {
-                      _currentPage = 1;
-                    });
-                    // Reload card counts for all topics
-                    _loadAllCardCounts();
-                    
-                    AppSnackbar.showSuccess(context, 'Topic created successfully!');
-                  }
-                } else {
-                  final errorMessage = result['error'] as String? ?? 'Failed to create topic';
-                  AppSnackbar.showError(context, errorMessage);
-                }
-                
-                titleController.dispose();
-                descriptionController.dispose();
-                iconController.dispose();
-              },
-              child: isCreating
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                      ),
-                    )
-                  : const Text('Create'),
-            ),
-          ],
-        ),
-      ),
-    );
+    showCreateTopicDrawer(context, onTopicCreated: () async {
+      final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
+      await topicsProvider.refresh();
+      if (mounted) {
+        setState(() => _currentPage = 1);
+        _loadAllCardCounts();
+      }
+    });
   }
 
   void _openTopicDrawer(BuildContext context, Topic topic) {
