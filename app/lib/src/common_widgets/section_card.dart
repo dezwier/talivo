@@ -3,7 +3,7 @@ import 'package:archipelago/src/common_widgets/section_pagination_widget.dart';
 
 /// Generic section card widget for displaying paginated lists
 /// Similar to TopicSectionCard but works with any type of items
-/// Supports both client-side and server-side pagination
+/// Supports both client-side and server-side pagination, or show more/show less (like TopicSectionCard).
 class SectionCard<T> extends StatefulWidget {
   final String title;
   final List<T> items;
@@ -15,7 +15,11 @@ class SectionCard<T> extends StatefulWidget {
   /// Optional icon shown in the vertical title (e.g. same as day chart metric buttons).
   final IconData? titleIcon;
 
-  // Server-side pagination support
+  /// When set, use show more/show less instead of pagination: show first [initialVisibleCount]
+  /// items, then "Show all" / "Show less" to expand/collapse. Same pattern as TopicSectionCard.
+  final int? initialVisibleCount;
+
+  // Server-side pagination support (ignored when [initialVisibleCount] is set)
   final int? currentPage; // If provided, uses server-side pagination
   final int? totalItems; // Total items for server-side pagination
   final ValueChanged<int>? onPageChanged; // Callback when page changes (for server-side)
@@ -31,6 +35,7 @@ class SectionCard<T> extends StatefulWidget {
     this.onCreateAction,
     this.showVerticalTitle = true,
     this.titleIcon,
+    this.initialVisibleCount,
     this.currentPage,
     this.totalItems,
     this.onPageChanged,
@@ -43,8 +48,12 @@ class SectionCard<T> extends StatefulWidget {
 
 class _SectionCardState<T> extends State<SectionCard<T>> {
   int _clientPage = 1;
+  bool _showAll = false;
 
-  bool get _isServerSidePagination => widget.currentPage != null && widget.totalItems != null;
+  bool get _useShowMoreLess => widget.initialVisibleCount != null;
+  bool get _isServerSidePagination => !_useShowMoreLess &&
+      widget.currentPage != null &&
+      widget.totalItems != null;
   int get _currentPage => _isServerSidePagination ? widget.currentPage! : _clientPage;
   int get _totalItems => _isServerSidePagination ? widget.totalItems! : widget.items.length;
   int get _totalPages => _totalItems <= widget.itemsPerPage
@@ -138,13 +147,21 @@ class _SectionCardState<T> extends State<SectionCard<T>> {
       );
     }
 
-    // For server-side pagination, use items directly; for client-side, paginate
-    final displayItems = _isServerSidePagination
-        ? widget.items
-        : SectionPaginationHelper.getPaginatedItems(widget.items, _currentPage);
+    // Display items: show-more-less, server-side pagination, or client-side pagination
+    final int initialCount = widget.initialVisibleCount ?? 0;
+    final showExpandCollapse = _useShowMoreLess &&
+        widget.items.length > initialCount;
+    final displayItems = _useShowMoreLess
+        ? (showExpandCollapse && !_showAll
+            ? widget.items.take(initialCount).toList()
+            : widget.items)
+        : (_isServerSidePagination
+            ? widget.items
+            : SectionPaginationHelper.getPaginatedItems(
+                widget.items, _currentPage));
 
     // Only validate page for client-side pagination
-    if (!_isServerSidePagination) {
+    if (!_useShowMoreLess && !_isServerSidePagination) {
       final validatedPage =
           SectionPaginationHelper.validatePage(_currentPage, widget.items.length);
       if (validatedPage != _currentPage) {
@@ -199,35 +216,80 @@ class _SectionCardState<T> extends State<SectionCard<T>> {
                     ],
                   );
                 }).toList(),
-                // Pagination controls
+                // Show more / Show less (when initialVisibleCount is set) or pagination
                 if (displayItems.isNotEmpty) ...[
                   const SizedBox(height: 2),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16.0, 0, 12.0, 8.0),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: SectionPaginationWidget(
-                            currentPage: _currentPage,
-                            totalItems: _totalItems,
-                            itemsPerPage: widget.itemsPerPage,
-                            onPrevious: _previousPage,
-                            onNext: _nextPage,
-                          ),
-                        ),
-                        if (widget.onCreateAction != null)
-                          Padding(
-                            padding: const EdgeInsets.only(left: 12.0),
-                            child: TextButton.icon(
-                              onPressed: widget.onCreateAction,
-                              icon: const Icon(Icons.add, size: 18),
-                              label: const Text('Create'),
+                  if (showExpandCollapse)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16.0, 6.0, 16.0, 10.0),
+                      child: Center(
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: () {
+                              setState(() {
+                                _showAll = !_showAll;
+                              });
+                            },
+                            borderRadius: BorderRadius.circular(16),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerHighest
+                                    .withValues(alpha: 0.5),
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Text(
+                                _showAll ? 'Show less' : 'Show all',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface
+                                          .withValues(alpha: 0.7),
+                                    ),
+                              ),
                             ),
                           ),
-                      ],
-                    ),
-                  ),
+                        ),
+                      ),
+                    )
+                  else if (!_useShowMoreLess)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16.0, 0, 12.0, 8.0),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: SectionPaginationWidget(
+                              currentPage: _currentPage,
+                              totalItems: _totalItems,
+                              itemsPerPage: widget.itemsPerPage,
+                              onPrevious: _previousPage,
+                              onNext: _nextPage,
+                            ),
+                          ),
+                          if (widget.onCreateAction != null)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 12.0),
+                              child: TextButton.icon(
+                                onPressed: widget.onCreateAction,
+                                icon: const Icon(Icons.add, size: 18),
+                                label: const Text('Create'),
+                              ),
+                            ),
+                        ],
+                      ),
+                    )
+                  else
+                    const SizedBox(height: 8),
                 ],
               ],
             ),

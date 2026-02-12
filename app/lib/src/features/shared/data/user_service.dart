@@ -135,12 +135,13 @@ class UserService {
     TimeFrame timeFrame,
     int page, {
     List<String>? languageCodes,
+    int pageSize = 10,
   }) async {
     try {
       final queryParams = {
         'time_frame': timeFrame.apiValue,
         'page': page.toString(),
-        'page_size': '3',
+        'page_size': pageSize.toString(),
       };
       if (languageCodes != null && languageCodes.isNotEmpty) {
         queryParams['language_codes'] = languageCodes.join(',');
@@ -182,12 +183,13 @@ class UserService {
     TimeFrame timeFrame,
     int page, {
     List<String>? languageCodes,
+    int pageSize = 10,
   }) async {
     try {
       final queryParams = {
         'time_frame': timeFrame.apiValue,
         'page': page.toString(),
-        'page_size': '3',
+        'page_size': pageSize.toString(),
       };
       if (languageCodes != null && languageCodes.isNotEmpty) {
         queryParams['language_codes'] = languageCodes.join(',');
@@ -229,12 +231,13 @@ class UserService {
     TimeFrame timeFrame,
     int page, {
     List<String>? languageCodes,
+    int pageSize = 10,
   }) async {
     try {
       final queryParams = {
         'time_frame': timeFrame.apiValue,
         'page': page.toString(),
-        'page_size': '3',
+        'page_size': pageSize.toString(),
       };
       if (languageCodes != null && languageCodes.isNotEmpty) {
         queryParams['language_codes'] = languageCodes.join(',');
@@ -276,12 +279,13 @@ class UserService {
     TimeFrame timeFrame,
     int page, {
     List<String>? languageCodes,
+    int pageSize = 10,
   }) async {
     try {
       final queryParams = {
         'time_frame': timeFrame.apiValue,
         'page': page.toString(),
-        'page_size': '3',
+        'page_size': pageSize.toString(),
       };
       if (languageCodes != null && languageCodes.isNotEmpty) {
         queryParams['language_codes'] = languageCodes.join(',');

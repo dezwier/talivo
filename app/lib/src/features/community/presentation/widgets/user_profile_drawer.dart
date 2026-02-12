@@ -176,6 +176,8 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
                         horizontalMargin: 0,
                         hideAvatarAndVisibilityIcon: true,
                         onTopicUpdated: (_) => _loadTopics(),
+                        initialVisibleCount: 3,
+                        compactListPadding: true,
                       ),
                       const SizedBox(height: 16),
                     ],

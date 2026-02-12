@@ -22,6 +22,11 @@ class TopicIslandCard extends StatefulWidget {
   final bool hideAvatarAndVisibilityIcon;
   /// Called when a topic is updated (e.g. follow/unfollow) so parent can refresh.
   final ValueChanged<Topic>? onTopicUpdated;
+  /// When set, use show more/show less instead of pagination (e.g. in user profile drawer).
+  /// Same pattern as TopicSectionCard: show first [initialVisibleCount] items, then "Show all" / "Show less".
+  final int? initialVisibleCount;
+  /// When true (e.g. user drawer), topic rows use no horizontal padding so content aligns with dividers.
+  final bool compactListPadding;
 
   const TopicIslandCard({
     super.key,
@@ -34,6 +39,8 @@ class TopicIslandCard extends StatefulWidget {
     this.isReadOnly = false,
     this.hideAvatarAndVisibilityIcon = false,
     this.onTopicUpdated,
+    this.initialVisibleCount,
+    this.compactListPadding = false,
   });
 
   @override
@@ -42,7 +49,8 @@ class TopicIslandCard extends StatefulWidget {
 
 class _TopicIslandCardState extends State<TopicIslandCard> {
   Map<int, int> _topicCardCounts = {}; // topicId -> cardCount
-  int _currentPage = 1; // Current page (1-indexed)
+  int _currentPage = 1; // Current page (1-indexed), used when not using show more/less
+  bool _showAll = false; // Used when initialVisibleCount is set
 
   @override
   void initState() {
@@ -382,19 +390,27 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
       );
     }
 
-    // Calculate pagination using helper
-    final paginatedTopics = TopicPaginationHelper.getPaginatedItems(sortedTopics, _currentPage);
-    
-    // Ensure current page is valid
-    final validatedPage = TopicPaginationHelper.validatePage(_currentPage, sortedTopics.length);
-    if (validatedPage != _currentPage) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          setState(() {
-            _currentPage = validatedPage;
-          });
-        }
-      });
+    final useShowMoreLess = widget.initialVisibleCount != null;
+    final initialCount = widget.initialVisibleCount ?? 3;
+    final showExpandCollapse = useShowMoreLess && sortedTopics.length > initialCount;
+    final displayedTopics = useShowMoreLess
+        ? (showExpandCollapse && !_showAll
+            ? sortedTopics.take(initialCount).toList()
+            : sortedTopics)
+        : TopicPaginationHelper.getPaginatedItems(sortedTopics, _currentPage);
+
+    // Ensure current page is valid (only when using pagination)
+    if (!useShowMoreLess) {
+      final validatedPage = TopicPaginationHelper.validatePage(_currentPage, sortedTopics.length);
+      if (validatedPage != _currentPage) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            setState(() {
+              _currentPage = validatedPage;
+            });
+          }
+        });
+      }
     }
 
     return Container(
@@ -428,7 +444,7 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
             const SizedBox(height: 12),
             if (sortedTopics.isNotEmpty)
               Column(
-                children: paginatedTopics.asMap().entries.map((entry) {
+                children: displayedTopics.asMap().entries.map((entry) {
                   final index = entry.key;
                   final topic = entry.value;
                   return Column(
@@ -446,23 +462,64 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
                         cardCount: _topicCardCounts[topic.id],
                         onTap: () => _openTopicDrawer(context, topic),
                         hideAvatarAndVisibilityIcon: widget.hideAvatarAndVisibilityIcon,
+                        compactPadding: widget.compactListPadding,
                       ),
                     ],
                   );
                 }).toList(),
               ),
-            // Pagination and Create buttons
+            // Show more/less or Pagination and Create buttons
             const SizedBox(height: 12),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                // Pagination controls
-                TopicPaginationWidget(
-                  currentPage: _currentPage,
-                  totalItems: sortedTopics.length,
-                  onPrevious: _previousPage,
-                  onNext: _nextPage,
-                ),
+                if (showExpandCollapse)
+                  Expanded(
+                    child: Center(
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () {
+                            setState(() {
+                              _showAll = !_showAll;
+                            });
+                          },
+                          borderRadius: BorderRadius.circular(16),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHighest
+                                  .withValues(alpha: 0.5),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Text(
+                              _showAll ? 'Show less' : 'Show all',
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.7),
+                                  ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                else if (!useShowMoreLess)
+                  TopicPaginationWidget(
+                    currentPage: _currentPage,
+                    totalItems: sortedTopics.length,
+                    onPrevious: _previousPage,
+                    onNext: _nextPage,
+                  )
+                else
+                  const SizedBox.shrink(),
                 if (widget.showCreateButton && !widget.isReadOnly)
                   TextButton.icon(
                     onPressed: () => _openCreateTopicDialog(context),
@@ -484,6 +541,7 @@ class _TopicListItem extends StatelessWidget {
   final int? cardCount;
   final VoidCallback onTap;
   final bool hideAvatarAndVisibilityIcon;
+  final bool compactPadding;
 
   const _TopicListItem({
     required this.topic,
@@ -491,6 +549,7 @@ class _TopicListItem extends StatelessWidget {
     this.cardCount,
     required this.onTap,
     this.hideAvatarAndVisibilityIcon = false,
+    this.compactPadding = false,
   });
 
   String? _getCreatorImageUrl(String? imageUrl) {
@@ -533,7 +592,10 @@ class _TopicListItem extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+        padding: EdgeInsets.symmetric(
+          horizontal: compactPadding ? 0.0 : 16.0,
+          vertical: 12.0,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
