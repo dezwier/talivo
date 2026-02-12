@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
-from app.models.models import Concept, Lemma, UserLemma, Topic
+from app.models.models import Concept, ConceptCreationLog, Lemma, UserLemma, Topic
 
 # Sentinel for "field not provided" in update (allows clearing with None)
 NOT_GIVEN: Any = object()
@@ -143,15 +143,16 @@ def get_daily_concept_creation_count(
     timezone_str: Optional[str] = None,
 ) -> int:
     """
-    Count concepts created by user today in the user's timezone.
+    Count concept creations by user today in the user's timezone.
+    Uses concept_creation_log so deletions do not reduce the count (quota is "created today").
     Server time is used; timezone only defines which calendar day "today" is.
     """
     start_naive, end_naive = _user_today_utc_range(timezone_str)
     count = session.exec(
-        select(func.count(Concept.id)).where(
-            Concept.user_id == user_id,
-            Concept.created_at >= start_naive,
-            Concept.created_at < end_naive,
+        select(func.count(ConceptCreationLog.id)).where(
+            ConceptCreationLog.user_id == user_id,
+            ConceptCreationLog.created_at >= start_naive,
+            ConceptCreationLog.created_at < end_naive,
         )
     ).one()
     return count or 0
@@ -226,6 +227,7 @@ def create_concept_with_topics(
     )
     
     session.add(concept)
+    session.add(ConceptCreationLog(user_id=user_id, created_at=now_utc))
     session.commit()
     session.refresh(concept)
     
