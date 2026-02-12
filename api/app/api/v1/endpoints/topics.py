@@ -12,6 +12,7 @@ from app.core.security import get_current_user, get_current_user_optional
 from app.models.models import Topic, User
 from app.models.concept_topic import ConceptTopic
 from app.models.user_topic import UserTopic
+from app.models.user_notification import UserNotification, UserNotificationType
 from app.schemas.topic import (
     TopicResponse,
     CreateTopicRequest,
@@ -388,9 +389,11 @@ async def toggle_subscribe_topic(
         )
     ).first()
     
+    newly_subscribed = False
     if user_topic:
         # Toggle subscribed status
         user_topic.subscribed = not user_topic.subscribed
+        newly_subscribed = user_topic.subscribed
         session.add(user_topic)
     else:
         # Create new UserTopic with subscribed=True
@@ -402,6 +405,18 @@ async def toggle_subscribe_topic(
             shared=False
         )
         session.add(user_topic)
+        newly_subscribed = True
+
+    if newly_subscribed:
+        # Notify topic owner that someone followed their public topic
+        session.add(
+            UserNotification(
+                user_id=topic.created_by_user_id,
+                type=UserNotificationType.TOPIC_FOLLOWED,
+                topic_id=topic_id,
+                actor_user_id=current_user.id,
+            )
+        )
     
     session.commit()
     session.refresh(topic)
@@ -481,6 +496,16 @@ async def share_topic(
             shared=True
         )
         session.add(user_topic)
+    
+    # Notify target user that a topic was shared with them
+    session.add(
+        UserNotification(
+            user_id=request.target_user_id,
+            type=UserNotificationType.TOPIC_SHARED,
+            topic_id=topic_id,
+            actor_user_id=current_user.id,
+        )
+    )
     
     session.commit()
     session.refresh(topic)

@@ -3,23 +3,35 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:archipelago/src/features/shared/domain/task_notification.dart';
 
-const String _keyNotifications = 'task_notifications';
+const String _keyPrefix = 'task_notifications';
 const int _maxPersistedNotifications = 20;
 const Duration _maxAge = Duration(hours: 24);
 
 /// Global store for heavy-task completion notifications.
-/// Persists last N notifications to SharedPreferences so badge survives app restart.
+/// Persists per user so they reappear when that user logs in; cleared on logout.
 class TaskNotificationStore extends ChangeNotifier {
-  TaskNotificationStore() {
-    _load();
-  }
+  TaskNotificationStore();
 
+  int? _currentUserId;
   final List<NotificationItem> _items = [];
 
   List<NotificationItem> get items => List.unmodifiable(_items);
   int get unreadCount => _items.where((e) => !e.read).length;
 
-  /// Add a completed task notification.
+  /// Switch to a user (or null on logout). Loads that user's notifications; idempotent if same id.
+  Future<void> setUserId(int? userId) async {
+    if (userId == _currentUserId) return;
+    _currentUserId = userId;
+    _items.clear();
+    if (userId != null) {
+      await _load();
+    }
+    notifyListeners();
+  }
+
+  String get _storageKey => '${_keyPrefix}_${_currentUserId ?? 'guest'}';
+
+  /// Add a completed task notification. Persists under current user (or 'guest' if logged out).
   void add(NotificationItem item) {
     _items.insert(0, item);
     _trimAndPersist();
@@ -86,6 +98,7 @@ class TaskNotificationStore extends ChangeNotifier {
     }
   }
 
+  /// Clear in-memory list (e.g. on logout). Prefer setUserId(null) so next login loads that user's list.
   void clear() {
     _items.clear();
     _persist();
@@ -104,7 +117,7 @@ class TaskNotificationStore extends ChangeNotifier {
   Future<void> _load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_keyNotifications);
+      final raw = prefs.getString(_storageKey);
       if (raw == null) return;
       final list = jsonDecode(raw) as List<dynamic>?;
       if (list == null) return;
@@ -127,7 +140,7 @@ class TaskNotificationStore extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       final list = _items.map((e) => e.toJson()).toList();
-      await prefs.setString(_keyNotifications, jsonEncode(list));
+      await prefs.setString(_storageKey, jsonEncode(list));
     } catch (_) {
       // ignore
     }

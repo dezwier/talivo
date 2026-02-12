@@ -13,6 +13,9 @@ import 'features/shared/providers/auth_provider.dart';
 import 'features/shared/providers/task_notification_store.dart';
 import 'features/shared/providers/card_processing_store.dart';
 import 'features/shared/domain/task_notification.dart';
+import 'features/shared/domain/user_notification.dart';
+import 'features/shared/data/topic_service.dart';
+import 'features/profile/presentation/widgets/topic_drawer.dart';
 import 'common_widgets/top_app_bar.dart';
 import 'common_widgets/info_drawer.dart';
 import 'common_widgets/notification_icon_button.dart';
@@ -143,6 +146,25 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
     });
   }
 
+  Future<void> _onUserNotificationTap(UserNotificationItem item, BuildContext scaffoldContext) async {
+    final auth = Provider.of<AuthProvider>(scaffoldContext, listen: false);
+    final currentUser = auth.currentUser;
+    if (currentUser == null || !scaffoldContext.mounted) return;
+    final topic = await TopicService.getTopic(item.topicId);
+    if (!scaffoldContext.mounted) return;
+    if (topic == null) {
+      ScaffoldMessenger.of(scaffoldContext).showSnackBar(
+        const SnackBar(content: Text('Topic not found')),
+      );
+      return;
+    }
+    showTopicDrawer(
+      context: scaffoldContext,
+      topic: topic,
+      currentUser: currentUser,
+    );
+  }
+
   Future<void> _loadThemePreference() async {
     final prefs = await SharedPreferences.getInstance();
     setState(() {
@@ -207,6 +229,11 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
           home: Selector<AuthProvider, bool>(
         selector: (context, authProvider) => authProvider.isLoggedIn,
         builder: (context, isLoggedIn, _) {
+          // Sync task notifications to current user so they reappear on login
+          final auth = Provider.of<AuthProvider>(context, listen: false);
+          if (!auth.isInitializing) {
+            Provider.of<TaskNotificationStore>(context, listen: false).setUserId(auth.currentUser?.id);
+          }
           // Determine title based on current screen
           final List<String> screenTitles = ['Create', 'Dictionary', 'Learn', 'Topic Islands', 'Profile'];
           final currentTitle = screenTitles[_currentIndex];
@@ -276,6 +303,7 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
                     actions: [
                       NotificationIconButton(
                         onTapItem: (type, payload) => _onNotificationTap(type, payload, context),
+                        onTapUserNotification: (item) => _onUserNotificationTap(item, context),
                       ),
                     ],
                   ),
@@ -309,6 +337,7 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
                     actions: [
                       NotificationIconButton(
                         onTapItem: (type, payload) => _onNotificationTap(type, payload, context),
+                        onTapUserNotification: (item) => _onUserNotificationTap(item, context),
                       ),
                     ],
                   ),

@@ -66,7 +66,7 @@ class NotificationItem {
       title: json['title'] as String,
       payload: json['payload'] as Map<String, dynamic>?,
       read: json['read'] as bool? ?? false,
-      createdAt: DateTime.parse(json['createdAt'] as String),
+      createdAt: DateTime.parse(json['createdAt'] as String).toLocal(),
     );
   }
 }
