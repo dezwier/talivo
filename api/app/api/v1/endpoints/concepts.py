@@ -13,6 +13,7 @@ from app.core.security import get_current_user, get_current_user_optional
 from app.models.models import Concept, Lemma, User
 from app.schemas.concept import (
     ConceptResponse, ConceptCountResponse, CreateConceptOnlyRequest,
+    CreateConceptOnlyResponse, DailyQuotaResponse,
     GetConceptsWithMissingLanguagesRequest, ConceptsWithMissingLanguagesResponse,
     ConceptWithMissingLanguages, UpdateConceptRequest
 )
@@ -31,6 +32,8 @@ from app.services.concept_service import (
     get_concept_count_with_lemmas_for_languages,
     get_concepts_with_missing_languages_data,
     create_concept_response,
+    get_daily_concept_creation_count,
+    get_daily_concept_limit,
     NOT_GIVEN,
 )
 from typing import List, Optional
@@ -60,7 +63,27 @@ async def get_concepts(
     return [create_concept_response(concept, session) for concept in concepts]
 
 
-@router.post("/generate-only", response_model=ConceptResponse, status_code=status.HTTP_201_CREATED)
+@router.get("/daily-quota", response_model=DailyQuotaResponse)
+async def get_daily_quota(
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """
+    Get daily concept creation quota (today = user's timezone; server time authoritative).
+    Free: 5/day, Subscriber: 20/day.
+    """
+    created_today = get_daily_concept_creation_count(
+        session, current_user.id, timezone_str=current_user.timezone
+    )
+    limit = get_daily_concept_limit(current_user.is_subscriber)
+    return DailyQuotaResponse(
+        created_today=created_today,
+        limit=limit,
+        remaining_today=max(0, limit - created_today),
+    )
+
+
+@router.post("/generate-only", response_model=CreateConceptOnlyResponse, status_code=status.HTTP_201_CREATED)
 async def create_concept_only(
     request: CreateConceptOnlyRequest,
     current_user: User = Depends(get_current_user),
@@ -68,17 +91,19 @@ async def create_concept_only(
 ):
     """
     Create a concept without generating lemmas.
+    Enforces daily limit (5 free, 20 subscriber). "Today" = user's timezone (server time).
     
-    This endpoint creates a concept with just the term, description, topic_id, and user_id.
-    No lemmas are generated - this is useful for creating concepts that will have lemmas
-    generated later.
-    
-    Args:
-        request: CreateConceptOnlyRequest with term, description, topic_id, and user_id
-    
-    Returns:
-        The created concept
+    Returns created concept plus cards_created_today and cards_remaining_today.
     """
+    created_today = get_daily_concept_creation_count(
+        session, current_user.id, timezone_str=current_user.timezone
+    )
+    limit = get_daily_concept_limit(current_user.is_subscriber)
+    if created_today >= limit:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Daily limit reached ({limit} cards per day). Resets at midnight in your timezone.",
+        )
     try:
         concept = create_concept_with_topics(
             session=session,
@@ -89,8 +114,14 @@ async def create_concept_only(
             topic_ids=request.topic_ids,
             photo_created_at=request.photo_created_at,
         )
-        # Use topic_ids from request to avoid extra database query
-        return create_concept_response(concept, session, topic_ids=request.topic_ids or [])
+        concept_response = create_concept_response(concept, session, topic_ids=request.topic_ids or [])
+        cards_created_today = created_today + 1
+        cards_remaining_today = max(0, limit - cards_created_today)
+        return CreateConceptOnlyResponse(
+            concept=concept_response,
+            cards_created_today=cards_created_today,
+            cards_remaining_today=cards_remaining_today,
+        )
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

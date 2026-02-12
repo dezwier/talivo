@@ -311,6 +311,8 @@ def process_user_stats(
             image_url=user.image_url,
             leitner_interval_start=user.leitner_interval_start,
             daily_goal=user.daily_goal,
+            is_subscriber=user.is_subscriber,
+            timezone=user.timezone,
         )
         
         users_with_stats.append(

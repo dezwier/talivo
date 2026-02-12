@@ -20,6 +20,10 @@ class CreateConceptResult {
   final Map<String, bool>? languageVisibility;
   final List<String>? languagesToShow;
   final String? warningMessage; // For non-critical errors (e.g., image upload failed)
+  /// Concepts created today (UTC); set when creation succeeds.
+  final int? cardsCreatedToday;
+  /// Remaining concept creations allowed today; set when creation succeeds.
+  final int? cardsRemainingToday;
 
   CreateConceptResult({
     required this.success,
@@ -28,6 +32,8 @@ class CreateConceptResult {
     this.languageVisibility,
     this.languagesToShow,
     this.warningMessage,
+    this.cardsCreatedToday,
+    this.cardsRemainingToday,
   });
 }
 
@@ -432,8 +438,11 @@ class CreateConceptController extends ChangeNotifier {
       );
     }
 
-    final conceptData = createResult['data'] as Map<String, dynamic>?;
+    final data = createResult['data'] as Map<String, dynamic>?;
+    final conceptData = data?['concept'] as Map<String, dynamic>? ?? data;
     final conceptId = conceptData?['id'] as int?;
+    final cardsCreatedToday = data?['cards_created_today'] as int?;
+    final cardsRemainingToday = data?['cards_remaining_today'] as int?;
 
     if (conceptId == null) {
       _isCreatingConcept = false;
@@ -475,6 +484,8 @@ class CreateConceptController extends ChangeNotifier {
       languageVisibility: languageVisibility.isNotEmpty ? languageVisibility : null,
       languagesToShow: languagesToShow.isNotEmpty ? languagesToShow : null,
       warningMessage: null, // Warnings handled in background tasks
+      cardsCreatedToday: cardsCreatedToday,
+      cardsRemainingToday: cardsRemainingToday,
     );
   }
 

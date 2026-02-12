@@ -119,6 +119,20 @@ class CreateConceptOnlyRequest(BaseModel):
     photo_created_at: Optional[datetime] = None
 
 
+class CreateConceptOnlyResponse(BaseModel):
+    """Response for create concept (with daily quota info)."""
+    concept: ConceptResponse
+    cards_created_today: int = Field(..., description="Concepts created by user today (UTC)")
+    cards_remaining_today: int = Field(..., description="Remaining creations allowed today")
+
+
+class DailyQuotaResponse(BaseModel):
+    """Daily creation quota (concepts per day, UTC)."""
+    created_today: int = Field(..., description="Concepts created today")
+    limit: int = Field(..., description="Daily limit (5 free, 20 subscriber)")
+    remaining_today: int = Field(..., description="Remaining creations allowed today")
+
+
 class ConceptWithMissingLanguages(BaseModel):
     """Schema for a concept with missing languages."""
     concept: ConceptResponse

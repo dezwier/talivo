@@ -382,6 +382,26 @@ class ConceptService {
     }
   }
 
+  /// Get daily concept creation quota (server UTC).
+  /// Returns created_today, limit, remaining_today.
+  static Future<Map<String, dynamic>> getDailyQuota() async {
+    try {
+      final data = await ApiClient().get('/concepts/daily-quota') as Map<String, dynamic>;
+      return {
+        'success': true,
+        'data': {
+          'created_today': data['created_today'] as int? ?? 0,
+          'limit': data['limit'] as int? ?? 5,
+          'remaining_today': data['remaining_today'] as int? ?? 0,
+        },
+      };
+    } on ApiException catch (e) {
+      return {'success': false, 'message': e.message};
+    } catch (e) {
+      return {'success': false, 'message': NetworkUtils.formatNetworkError(e)};
+    }
+  }
+
   /// Get concepts that are missing cards for the given list of languages.
   /// 
   /// Returns a map with:

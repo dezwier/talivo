@@ -9,7 +9,8 @@ from fastapi.responses import Response
 from sqlmodel import Session, select
 
 from app.core.database import get_session
-from app.models.models import Concept, Lemma
+from app.core.security import get_current_user
+from app.models.models import Concept, Lemma, User
 from app.schemas.flashcard import FlashcardExportRequest
 from app.services.flashcard_html_export_service import build_sides, export_flashcards
 
@@ -22,11 +23,18 @@ router = APIRouter(prefix="/flashcard-export", tags=["flashcard-export"])
 async def export_flashcards_pdf(
     request: FlashcardExportRequest,
     session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Export flashcards. Uses HTML/CSS for styling.
     Returns PDF (print-to-PDF for vector text, or WeasyPrint fallback), or HTML if no PDF path is available.
+    Subscribers only.
     """
+    if not current_user.is_subscriber:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Subscription required",
+        )
     if not request.concept_ids:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

@@ -9,6 +9,8 @@ class User {
   final String? imageUrl;
   final int leitnerIntervalStart;
   final int dailyGoal;
+  final bool isSubscriber;
+  final String? timezone; // IANA or "offset:MINUTES" for daily quota "today"
 
   User({
     required this.id,
@@ -21,6 +23,8 @@ class User {
     this.imageUrl,
     this.leitnerIntervalStart = 5,
     this.dailyGoal = 10,
+    this.isSubscriber = false,
+    this.timezone,
   });
 
   factory User.fromJson(Map<String, dynamic> json) {
@@ -35,6 +39,8 @@ class User {
       imageUrl: json['image_url'] as String?,
       leitnerIntervalStart: json['leitner_interval_start'] as int? ?? 5,
       dailyGoal: json['daily_goal'] as int? ?? 10,
+      isSubscriber: json['is_subscriber'] as bool? ?? false,
+      timezone: json['timezone'] as String?,
     );
   }
 
@@ -50,6 +56,8 @@ class User {
       'image_url': imageUrl,
       'leitner_interval_start': leitnerIntervalStart,
       'daily_goal': dailyGoal,
+      'is_subscriber': isSubscriber,
+      'timezone': timezone,
     };
   }
 }

@@ -29,6 +29,12 @@ class User(SQLModel, table=True):
     # Daily goal
     daily_goal: int = Field(default=15)  # Daily training goal in minutes
     
+    # Subscription (premium features, e.g. export)
+    is_subscriber: bool = Field(default=False)
+    
+    # IANA timezone for daily limits (e.g. "Europe/Brussels"). None = UTC.
+    timezone: Optional[str] = Field(default=None)
+    
     # Relationships
     user_lemmas: List["UserLemma"] = Relationship(back_populates="user")
     lessons: List["Lesson"] = Relationship(back_populates="user")

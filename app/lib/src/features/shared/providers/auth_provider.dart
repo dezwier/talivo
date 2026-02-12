@@ -31,6 +31,7 @@ class AuthProvider extends ChangeNotifier {
         if (hasToken) {
           final userMap = jsonDecode(userJson) as Map<String, dynamic>;
           _currentUser = User.fromJson(userMap);
+          syncTimezone(); // refresh timezone on app start (e.g. after travel)
         } else {
           // No token found - clear saved user (might be from before JWT was implemented)
           _currentUser = null;
@@ -84,6 +85,7 @@ class AuthProvider extends ChangeNotifier {
         if (hasToken) {
           _currentUser = user;
           await _saveUser(user);
+          syncTimezone(); // so daily quota uses user's timezone
         } else {
           // Token wasn't saved - login failed
           _isLoading = false;
@@ -120,6 +122,7 @@ class AuthProvider extends ChangeNotifier {
         if (hasToken) {
           _currentUser = user;
           await _saveUser(user);
+          syncTimezone(); // so daily quota uses user's timezone
         } else {
           _isLoading = false;
           notifyListeners();
@@ -156,6 +159,7 @@ class AuthProvider extends ChangeNotifier {
         if (hasToken) {
           _currentUser = user;
           await _saveUser(user);
+          syncTimezone(); // so daily quota uses user's timezone
         } else {
           _isLoading = false;
           notifyListeners();
@@ -196,6 +200,7 @@ class AuthProvider extends ChangeNotifier {
         final user = result['user'] as User;
         _currentUser = user;
         await _saveUser(user);
+        syncTimezone(); // so daily quota uses user's timezone
       }
       
       _isLoading = false;
@@ -411,6 +416,7 @@ class AuthProvider extends ChangeNotifier {
     String? password,
     String? currentPassword,
     String? fullName,
+    String? timezone,
   }) async {
     if (_currentUser == null) {
       return {
@@ -430,6 +436,7 @@ class AuthProvider extends ChangeNotifier {
         password: password,
         currentPassword: currentPassword,
         fullName: fullName,
+        timezone: timezone,
       );
       
       if (result['success'] == true) {
@@ -471,6 +478,19 @@ class AuthProvider extends ChangeNotifier {
         'message': 'Error checking username: ${e.toString()}',
       };
     }
+  }
+
+  /// Sync device timezone to server (for daily quota "today"). Fire-and-forget; no loading state.
+  void syncTimezone() {
+    if (_currentUser == null) return;
+    final offsetMinutes = DateTime.now().timeZoneOffset.inMinutes;
+    AuthService.updateUserProfile(timezone: 'offset:$offsetMinutes').then((result) {
+      if (result['success'] == true && result['user'] != null) {
+        _currentUser = result['user'] as User;
+        _saveUser(_currentUser!);
+        notifyListeners();
+      }
+    }).catchError((_) {});
   }
 
   /// Refresh user data from SharedPreferences
