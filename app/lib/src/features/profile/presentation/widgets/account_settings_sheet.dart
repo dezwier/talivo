@@ -5,6 +5,7 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/profile/data/oauth_sign_in_service.dart';
+import 'package:archipelago/src/features/create/data/concept_service.dart';
 import 'package:archipelago/src/common_widgets/language_button.dart';
 
 class AccountSettingsSheet extends StatefulWidget {
@@ -50,6 +51,11 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
   bool _isLoadingLinked = false;
   bool _isLinkingOrUnlinking = false;
 
+  // Daily quota for account tab (remaining and max per day)
+  int? _dailyLimit;
+  int? _remainingToday;
+  bool _quotaLoading = true;
+
   @override
   void initState() {
     super.initState();
@@ -61,6 +67,22 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
 
     _usernameController.addListener(_onUsernameChanged);
     _loadLinkedAccounts();
+    _loadDailyQuota();
+  }
+
+  Future<void> _loadDailyQuota() async {
+    setState(() => _quotaLoading = true);
+    final result = await ConceptService.getDailyQuota();
+    if (mounted) {
+      setState(() {
+        _quotaLoading = false;
+        if (result['success'] == true) {
+          final data = result['data'] as Map<String, dynamic>?;
+          _dailyLimit = data?['limit'] as int? ?? 5;
+          _remainingToday = data?['remaining_today'] as int? ?? 0;
+        }
+      });
+    }
   }
 
   Future<void> _loadLinkedAccounts() async {
@@ -458,329 +480,75 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
         final height = widget.scrollController != null
             ? constraints.maxHeight
             : MediaQuery.of(context).size.height * 0.9;
-        return Container(
-          height: height,
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Handle bar
-              Container(
-                margin: const EdgeInsets.only(top: 12),
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(2),
+        return DefaultTabController(
+          length: 2,
+          child: Container(
+            height: height,
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Handle bar
+                Container(
+                  margin: const EdgeInsets.only(top: 12),
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
-              ),
-              // Title
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16.0, 12.0, 8.0, 0.0),
-                child: Row(
-                  children: [
-                    Text(
-                      'Account Settings',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
+                // Title
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16.0, 12.0, 8.0, 0.0),
+                  child: Row(
+                    children: [
+                      Text(
+                        'Settings',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-                    const Spacer(),
-                    IconButton(
-                      icon: const Icon(Icons.close),
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                  ],
+                      const Spacer(),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                    ],
+                  ),
                 ),
+                // Tabs
+                TabBar(
+                labelColor: Theme.of(context).colorScheme.primary,
+                unselectedLabelColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                tabs: const [
+                  Tab(text: 'Account'),
+                  Tab(text: 'Profile'),
+                ],
               ),
               // Content
               Flexible(
                 child: Form(
                   key: _formKey,
-                  child: SingleChildScrollView(
-                    controller: widget.scrollController,
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: TabBarView(
+                    children: [
+                      _buildAccountTab(context),
+                      _buildProfileTab(context),
+                    ],
+                  ),
+                ),
+              ),
+              // Error and Save/Cancel (shared across tabs)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    const SizedBox(height: 16),
-                    // Full Name
-                    TextFormField(
-                      controller: _fullNameController,
-                      decoration: const InputDecoration(
-                        labelText: 'Full Name',
-                        border: OutlineInputBorder(),
-                      ),
-                      textCapitalization: TextCapitalization.words,
-                      maxLength: 200,
-                    ),
-                    const SizedBox(height: 16),
-                    // Username
-                    TextFormField(
-                      controller: _usernameController,
-                      decoration: InputDecoration(
-                        labelText: 'Username',
-                        border: const OutlineInputBorder(),
-                        suffixIcon: _isCheckingUsername
-                            ? const Padding(
-                                padding: EdgeInsets.all(12.0),
-                                child: SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
-                                ),
-                              )
-                            : _usernameAvailable == true
-                                ? const Icon(Icons.check_circle, color: Colors.green)
-                                : _usernameAvailable == false
-                                    ? const Icon(Icons.cancel, color: Colors.red)
-                                    : null,
-                        errorText: _usernameError,
-                      ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Username is required';
-                        }
-                        if (value.trim().length < 3) {
-                          return 'Username must be at least 3 characters';
-                        }
-                        if (value.trim().length > 50) {
-                          return 'Username must be at most 50 characters';
-                        }
-                        if (_usernameController.text.trim() != widget.currentUser.username &&
-                            _usernameAvailable != true) {
-                          return 'Username is not available';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    // Email
-                    TextFormField(
-                      controller: _emailController,
-                      decoration: const InputDecoration(
-                        labelText: 'Email',
-                        border: OutlineInputBorder(),
-                      ),
-                      keyboardType: TextInputType.emailAddress,
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Email is required';
-                        }
-                        if (!value.contains('@')) {
-                          return 'Please enter a valid email';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 24),
-                    // Password Section
-                    Text(
-                      'Change Password',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    TextFormField(
-                      controller: _currentPasswordController,
-                      decoration: const InputDecoration(
-                        labelText: 'Current Password',
-                        border: OutlineInputBorder(),
-                      ),
-                      obscureText: true,
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _newPasswordController,
-                      decoration: const InputDecoration(
-                        labelText: 'New Password',
-                        border: OutlineInputBorder(),
-                      ),
-                      obscureText: true,
-                      validator: (value) {
-                        if (_newPasswordController.text.isNotEmpty && 
-                            (value == null || value.length < 6)) {
-                          return 'Password must be at least 6 characters';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _confirmPasswordController,
-                      decoration: const InputDecoration(
-                        labelText: 'Confirm New Password',
-                        border: OutlineInputBorder(),
-                      ),
-                      obscureText: true,
-                      validator: (value) {
-                        if (_newPasswordController.text.isNotEmpty &&
-                            value != _newPasswordController.text) {
-                          return 'Passwords do not match';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 24),
-                    // Linked accounts / Sign-in methods
-                    Text(
-                      'Sign-in methods',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    if (_isLoadingLinked)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 12),
-                        child: Center(child: CircularProgressIndicator()),
-                      )
-                    else
-                      ..._buildLinkedAccountsRows(context),
-                    const SizedBox(height: 24),
-                    // Languages
-                    Consumer<LanguagesProvider>(
-                      builder: (context, languagesProvider, _) {
-                        final languages = languagesProvider.languages;
-                        final isLoadingLanguages = languagesProvider.isLoading;
-                        
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Native Language',
-                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            // Language buttons grid - 2 per row
-                            Column(
-                              children: [
-                                for (int i = 0; i < languages.length; i += 2)
-                                  Padding(
-                                    padding: EdgeInsets.only(
-                                      bottom: i + 2 < languages.length ? 2 : 0,
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Expanded(
-                                          child: LanguageButton(
-                                            language: languages[i],
-                                            isSelected: languages[i].code == _selectedNativeLanguage,
-                                            onPressed: isLoadingLanguages
-                                                ? null
-                                                : () {
-                                                    setState(() {
-                                                      _selectedNativeLanguage = languages[i].code;
-                                                    });
-                                                  },
-                                          ),
-                                        ),
-                                        if (i + 1 < languages.length) ...[
-                                          const SizedBox(width: 8),
-                                          Expanded(
-                                            child: LanguageButton(
-                                              language: languages[i + 1],
-                                              isSelected: languages[i + 1].code == _selectedNativeLanguage,
-                                              onPressed: isLoadingLanguages
-                                                  ? null
-                                                  : () {
-                                                      setState(() {
-                                                        _selectedNativeLanguage = languages[i + 1].code;
-                                                      });
-                                                    },
-                                            ),
-                                          ),
-                                        ] else
-                                          const Spacer(),
-                                      ],
-                                    ),
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              'Learning Language',
-                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            // Language buttons grid - 2 per row
-                            Column(
-                              children: [
-                                for (int i = 0; i < languages.length; i += 2)
-                                  Padding(
-                                    padding: EdgeInsets.only(
-                                      bottom: i + 2 < languages.length ? 2 : 0,
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Expanded(
-                                          child: LanguageButton(
-                                            language: languages[i],
-                                            isSelected: languages[i].code == _selectedLearningLanguage,
-                                            onPressed: isLoadingLanguages
-                                                ? null
-                                                : () {
-                                                    setState(() {
-                                                      _selectedLearningLanguage = languages[i].code;
-                                                    });
-                                                  },
-                                          ),
-                                        ),
-                                        if (i + 1 < languages.length) ...[
-                                          const SizedBox(width: 8),
-                                          Expanded(
-                                            child: LanguageButton(
-                                              language: languages[i + 1],
-                                              isSelected: languages[i + 1].code == _selectedLearningLanguage,
-                                              onPressed: isLoadingLanguages
-                                                  ? null
-                                                  : () {
-                                                      setState(() {
-                                                        _selectedLearningLanguage = languages[i + 1].code;
-                                                      });
-                                                    },
-                                            ),
-                                          ),
-                                        ] else
-                                          const Spacer(),
-                                      ],
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 24),
-                    // Theme
-                    Row(
-                      children: [
-                        Text(
-                          'Dark Theme',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const Spacer(),
-                        Switch(
-                          value: widget.isDarkMode,
-                          onChanged: widget.onDarkModeChanged,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    // Error message
                     if (_saveError != null)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8.0),
@@ -791,7 +559,6 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                           ),
                         ),
                       ),
-                    // Save/Cancel buttons
                     Row(
                       children: [
                         Expanded(
@@ -815,16 +582,439 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                         ),
                       ],
                     ),
-                    SizedBox(height: MediaQuery.of(context).padding.bottom + 16),
                   ],
                 ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
+        ),
         );
       },
+    );
+  }
+
+  Widget _buildAccountTab(BuildContext context) {
+    final isFree = !widget.currentUser.isSubscriber;
+    final primary = Theme.of(context).colorScheme.primary;
+    final surface = Theme.of(context).colorScheme.surface;
+    final outline = Theme.of(context).colorScheme.outline;
+    return SingleChildScrollView(
+      controller: widget.scrollController,
+      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 24),
+          // Subscription Status
+          Text(
+            'Subscription Status',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: isFree ? primary.withValues(alpha: 0.12) : surface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isFree ? primary : outline.withValues(alpha: 0.3),
+                      width: isFree ? 1.5 : 1,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.person_outline,
+                        size: 20,
+                        color: isFree ? primary : outline,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Free',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: isFree ? FontWeight.w600 : FontWeight.w500,
+                          color: isFree ? primary : outline,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: !isFree ? primary.withValues(alpha: 0.12) : surface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: !isFree ? primary : outline.withValues(alpha: 0.3),
+                      width: !isFree ? 1.5 : 1,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.workspace_premium,
+                        size: 20,
+                        color: !isFree ? primary : outline,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Subscribed',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: !isFree ? FontWeight.w600 : FontWeight.w500,
+                          color: !isFree ? primary : outline,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          // # of # cards today
+          if (_quotaLoading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: SizedBox(
+                height: 24,
+                width: 24,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            )
+          else
+            Text(
+              _remainingToday != null && _dailyLimit != null
+                  ? '$_remainingToday of $_dailyLimit cards today.'
+                  : 'Up to ${widget.currentUser.isSubscriber ? 20 : 5} cards per day.',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+              ),
+            ),
+          const SizedBox(height: 22),
+
+          Text(
+            'E-mail and password',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 16),
+          // Email
+          TextFormField(
+            controller: _emailController,
+            decoration: const InputDecoration(
+              labelText: 'Email',
+              border: OutlineInputBorder(),
+            ),
+            keyboardType: TextInputType.emailAddress,
+            validator: (value) {
+              if (value == null || value.trim().isEmpty) {
+                return 'Email is required';
+              }
+              if (!value.contains('@')) {
+                return 'Please enter a valid email';
+              }
+              return null;
+            },
+          ),
+          // Password Section
+          const SizedBox(height: 16),
+          TextFormField(
+            controller: _currentPasswordController,
+            decoration: const InputDecoration(
+              labelText: 'Current Password',
+              border: OutlineInputBorder(),
+            ),
+            obscureText: true,
+          ),
+          const SizedBox(height: 16),
+          TextFormField(
+            controller: _newPasswordController,
+            decoration: const InputDecoration(
+              labelText: 'New Password',
+              border: OutlineInputBorder(),
+            ),
+            obscureText: true,
+            validator: (value) {
+              if (_newPasswordController.text.isNotEmpty &&
+                  (value == null || value.length < 6)) {
+                return 'Password must be at least 6 characters';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 16),
+          TextFormField(
+            controller: _confirmPasswordController,
+            decoration: const InputDecoration(
+              labelText: 'Confirm New Password',
+              border: OutlineInputBorder(),
+            ),
+            obscureText: true,
+            validator: (value) {
+              if (_newPasswordController.text.isNotEmpty &&
+                  value != _newPasswordController.text) {
+                return 'Passwords do not match';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 24),
+          // Sign-in methods
+          Text(
+            'Sign-in methods',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (_isLoadingLinked)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else
+            ..._buildLinkedAccountsRows(context),
+          SizedBox(height: MediaQuery.of(context).padding.bottom + 24),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProfileTab(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 16),
+          // Theme at top
+          Row(
+            children: [
+              Text(
+                'Dark Theme',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const Spacer(),
+              Switch(
+                value: widget.isDarkMode,
+                onChanged: widget.onDarkModeChanged,
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          // Username
+          TextFormField(
+            controller: _usernameController,
+            decoration: InputDecoration(
+              labelText: 'Username',
+              border: const OutlineInputBorder(),
+              suffixIcon: _isCheckingUsername
+                  ? const Padding(
+                      padding: EdgeInsets.all(12.0),
+                      child: SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  : _usernameAvailable == true
+                      ? const Icon(Icons.check_circle, color: Colors.green)
+                      : _usernameAvailable == false
+                          ? const Icon(Icons.cancel, color: Colors.red)
+                          : null,
+              errorText: _usernameError,
+            ),
+            validator: (value) {
+              if (value == null || value.trim().isEmpty) {
+                return 'Username is required';
+              }
+              if (value.trim().length < 3) {
+                return 'Username must be at least 3 characters';
+              }
+              if (value.trim().length > 50) {
+                return 'Username must be at most 50 characters';
+              }
+              if (_usernameController.text.trim() != widget.currentUser.username &&
+                  _usernameAvailable != true) {
+                return 'Username is not available';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 16),
+          // Full Name
+          TextFormField(
+            controller: _fullNameController,
+            decoration: const InputDecoration(
+              labelText: 'Full Name',
+              border: OutlineInputBorder(),
+            ),
+            textCapitalization: TextCapitalization.words,
+            maxLength: 200,
+          ),
+          const SizedBox(height: 24),
+          // Languages
+          Consumer<LanguagesProvider>(
+            builder: (context, languagesProvider, _) {
+              final languages = languagesProvider.languages;
+              final isLoadingLanguages = languagesProvider.isLoading;
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Native Language',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Column(
+                    children: [
+                      for (int i = 0; i < languages.length; i += 3)
+                        Padding(
+                          padding: EdgeInsets.only(
+                            bottom: i + 3 < languages.length ? 2 : 0,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: LanguageButton(
+                                  language: languages[i],
+                                  isSelected: languages[i].code == _selectedNativeLanguage,
+                                  onPressed: isLoadingLanguages
+                                      ? null
+                                      : () {
+                                          setState(() {
+                                            _selectedNativeLanguage = languages[i].code;
+                                          });
+                                        },
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: i + 1 < languages.length
+                                    ? LanguageButton(
+                                        language: languages[i + 1],
+                                        isSelected: languages[i + 1].code == _selectedNativeLanguage,
+                                        onPressed: isLoadingLanguages
+                                            ? null
+                                            : () {
+                                                setState(() {
+                                                  _selectedNativeLanguage = languages[i + 1].code;
+                                                });
+                                              },
+                                      )
+                                    : const SizedBox.shrink(),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: i + 2 < languages.length
+                                    ? LanguageButton(
+                                        language: languages[i + 2],
+                                        isSelected: languages[i + 2].code == _selectedNativeLanguage,
+                                        onPressed: isLoadingLanguages
+                                            ? null
+                                            : () {
+                                                setState(() {
+                                                  _selectedNativeLanguage = languages[i + 2].code;
+                                                });
+                                              },
+                                      )
+                                    : const SizedBox.shrink(),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Learning Language',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Column(
+                    children: [
+                      for (int i = 0; i < languages.length; i += 3)
+                        Padding(
+                          padding: EdgeInsets.only(
+                            bottom: i + 3 < languages.length ? 2 : 0,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: LanguageButton(
+                                  language: languages[i],
+                                  isSelected: languages[i].code == _selectedLearningLanguage,
+                                  onPressed: isLoadingLanguages
+                                      ? null
+                                      : () {
+                                          setState(() {
+                                            _selectedLearningLanguage = languages[i].code;
+                                          });
+                                        },
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: i + 1 < languages.length
+                                    ? LanguageButton(
+                                        language: languages[i + 1],
+                                        isSelected: languages[i + 1].code == _selectedLearningLanguage,
+                                        onPressed: isLoadingLanguages
+                                            ? null
+                                            : () {
+                                                setState(() {
+                                                  _selectedLearningLanguage = languages[i + 1].code;
+                                                });
+                                              },
+                                      )
+                                    : const SizedBox.shrink(),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: i + 2 < languages.length
+                                    ? LanguageButton(
+                                        language: languages[i + 2],
+                                        isSelected: languages[i + 2].code == _selectedLearningLanguage,
+                                        onPressed: isLoadingLanguages
+                                            ? null
+                                            : () {
+                                                setState(() {
+                                                  _selectedLearningLanguage = languages[i + 2].code;
+                                                });
+                                              },
+                                      )
+                                    : const SizedBox.shrink(),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 24),
+        ],
+      ),
     );
   }
 }
