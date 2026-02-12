@@ -87,6 +87,9 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
               ThemeData.light(useMaterial3: true).textTheme,
               scale: fontScale,
             ),
+            navigationBarTheme: const NavigationBarThemeData(
+              indicatorColor: AppColors.lightNavBarIndicator,
+            ),
           ),
           // Set app icon/logo
           // Note: For actual app icon, update platform-specific files (ios/Runner/Assets.xcassets, android/app/src/main/res, etc.)
@@ -97,6 +100,9 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
             textTheme: AppTypography.getScaledTextTheme(
               ThemeData.dark(useMaterial3: true).textTheme,
               scale: fontScale,
+            ),
+            navigationBarTheme: const NavigationBarThemeData(
+              indicatorColor: AppColors.darkNavBarIndicator,
             ),
           ),
           themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,

@@ -25,9 +25,23 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    // Glossy gradient: highlight top-left, base mid, darker bottom-right
+    const glossLight = Color(0xFF656565);
+    const baseLight = Color.fromARGB(255, 74, 74, 74);
+    const glossDark = Color.fromARGB(255, 44, 44, 44);
+    const baseDark = Color(0xFF757575);
+    final gradient = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      stops: const [0.0, 0.6, 1.0],
+      colors: isDark
+          ? [glossDark, baseDark, Color(0xFF5C5C5C)]
+          : [glossLight, baseLight, Color(0xFF353535)],
+    );
     return Container(
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primary,
+        gradient: gradient,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.1),
