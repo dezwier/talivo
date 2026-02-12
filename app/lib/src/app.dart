@@ -11,6 +11,7 @@ import 'features/topics/presentation/screens/topics_screen.dart';
 import 'features/profile/presentation/screens/profile_screen.dart';
 import 'features/shared/providers/auth_provider.dart';
 import 'features/shared/providers/task_notification_store.dart';
+import 'features/shared/providers/card_processing_store.dart';
 import 'features/shared/domain/task_notification.dart';
 import 'common_widgets/top_app_bar.dart';
 import 'common_widgets/info_drawer.dart';
@@ -72,11 +73,15 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
         Navigator.of(scaffoldContext).pop(); // close drawer only after save when phrase changed
       }
       final store = Provider.of<TaskNotificationStore>(scaffoldContext, listen: false);
+      final processingStore = Provider.of<CardProcessingStore>(scaffoldContext, listen: false);
+      processingStore.addEditInProgress(item.conceptId);
       runPostEditRegenAndAudio(item).then((_) {
         store.addCompleted(
           HeavyTaskType.cardEdited,
           payload: {'conceptId': item.conceptId, 'conceptTerm': item.conceptTerm ?? ''},
         );
+      }).whenComplete(() {
+        processingStore.removeEditInProgress(item.conceptId);
       });
     } else {
       onEditDoneWithoutRegen?.call();

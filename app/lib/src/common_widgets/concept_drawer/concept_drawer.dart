@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
@@ -6,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
@@ -124,7 +126,11 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
   String? _errorMessage;
   bool _isEditing = false;
   int? _userId;
-  
+
+  /// True while this concept is in CardProcessingStore; when it becomes false we refetch lemmas.
+  bool _wasProcessingThisConcept = false;
+  CardProcessingStore? _cardProcessingStore;
+
   // Partial data for progressive loading
   Map<String, dynamic>? _conceptData;
   List<dynamic>? _lemmasData;
@@ -211,11 +217,30 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
   @override
   void initState() {
     super.initState();
+    _cardProcessingStore = Provider.of<CardProcessingStore>(context, listen: false);
+    _cardProcessingStore!.addListener(_onCardProcessingStoreChanged);
     _loadUserId().then((_) => _loadConcept());
     if (widget.refetchLemmasAfterMs != null && widget.refetchLemmasAfterMs! > 0) {
       Future.delayed(Duration(milliseconds: widget.refetchLemmasAfterMs!), () {
         if (mounted) _refetchLemmasOnly();
       });
+    }
+  }
+
+  @override
+  void dispose() {
+    _cardProcessingStore?.removeListener(_onCardProcessingStoreChanged);
+    super.dispose();
+  }
+
+  void _onCardProcessingStoreChanged() {
+    if (!mounted) return;
+    final store = _cardProcessingStore!;
+    if (store.isBeingProcessed(widget.conceptId)) {
+      setState(() => _wasProcessingThisConcept = true);
+    } else if (_wasProcessingThisConcept) {
+      setState(() => _wasProcessingThisConcept = false);
+      _loadConcept();
     }
   }
 
@@ -515,7 +540,17 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
             )
           : _item == null && !_isLoading
               ? const Center(child: Text('Concept not found'))
-              : Column(
+              : Consumer<CardProcessingStore>(
+                  builder: (context, store, _) {
+                    final isBeingProcessed = store.isBeingProcessed(widget.conceptId);
+                    if (isBeingProcessed && _item != null && !_wasProcessingThisConcept) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted && store.isBeingProcessed(widget.conceptId)) {
+                          setState(() => _wasProcessingThisConcept = true);
+                        }
+                      });
+                    }
+                    return Column(
                       mainAxisSize: MainAxisSize.max,
                       children: [
                         // Drag handle
@@ -532,6 +567,40 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                           ),
                         ),
                         const SizedBox(height: 20),
+                        if (isBeingProcessed && _item != null) ...[
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.6),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Row(
+                                children: [
+                                  SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        Theme.of(context).colorScheme.primary,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Text(
+                                    'Card is being updated…',
+                                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                      color: Theme.of(context).colorScheme.onPrimaryContainer,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                         // Images and buttons layout
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16.0),
@@ -626,7 +695,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                             });
                                             widget.onItemUpdated?.call();
                                           },
-                                          showEditButtons: true,
+                                          showEditButtons: !isBeingProcessed,
                                           onEditButtonsChanged: () {},
                                         ),
                                         const SizedBox(height: 12),
@@ -634,12 +703,12 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                         if (_item != null && _item!.userId == _userId)
                                           DictionaryActionButtons(
                                             isEditing: _isEditing,
-                                            onEdit: () {
+                                            onEdit: isBeingProcessed ? null : () {
                                               widget.onEdit?.call(_item, () => _loadConcept());
                                             },
                                             onSave: _handleSave,
                                             onCancel: _handleCancel,
-                                            onDelete: () {
+                                            onDelete: isBeingProcessed ? null : () {
                                               widget.onDelete?.call(_item);
                                             },
                                           ),
@@ -664,7 +733,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                                 });
                                                 widget.onItemUpdated?.call();
                                               },
-                                              showEditButtons: true,
+                                              showEditButtons: !isBeingProcessed,
                                               onEditButtonsChanged: () {},
                                             ),
                                             ),
@@ -693,49 +762,57 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                                       children: [
                                                         SizedBox(
                                                           height: 30,
-                                                          child: OutlinedButton(
-                                                            onPressed: () => widget.onEdit?.call(_item, () => _loadConcept()),
-                                                            style: OutlinedButton.styleFrom(
-                                                              padding: const EdgeInsets.symmetric(horizontal: 7),
-                                                              minimumSize: const Size(0, 36),
-                                                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                                              side: BorderSide(
-                                                                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
-                                                                width: 1,
+                                                          child: Opacity(
+                                                            opacity: isBeingProcessed ? 0.5 : 1.0,
+                                                            child: OutlinedButton(
+                                                              onPressed: isBeingProcessed ? null : () => widget.onEdit?.call(_item, () => _loadConcept()),
+                                                              style: OutlinedButton.styleFrom(
+                                                                padding: const EdgeInsets.symmetric(horizontal: 7),
+                                                                minimumSize: const Size(0, 36),
+                                                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                                                disabledForegroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38),
+                                                                side: BorderSide(
+                                                                  color: Theme.of(context).colorScheme.outline.withValues(alpha: isBeingProcessed ? 0.15 : 0.3),
+                                                                  width: 1,
+                                                                ),
+                                                                shape: RoundedRectangleBorder(
+                                                                  borderRadius: BorderRadius.circular(8),
+                                                                ),
                                                               ),
-                                                              shape: RoundedRectangleBorder(
-                                                                borderRadius: BorderRadius.circular(8),
+                                                              child: Row(
+                                                                mainAxisSize: MainAxisSize.min,
+                                                                children: [
+                                                                  Icon(Icons.edit, size: 18, color: isBeingProcessed ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38) : Theme.of(context).colorScheme.onSurface),
+                                                                ],
                                                               ),
-                                                            ),
-                                                            child: Row(
-                                                              mainAxisSize: MainAxisSize.min,
-                                                              children: [
-                                                                Icon(Icons.edit, size: 18, color: Theme.of(context).colorScheme.onSurface),
-                                                              ],
                                                             ),
                                                           ),
                                                         ),
                                                         SizedBox(
                                                           height: 30,
-                                                          child: OutlinedButton(
-                                                            onPressed: () => widget.onDelete?.call(_item),
-                                                            style: OutlinedButton.styleFrom(
-                                                              padding: const EdgeInsets.symmetric(horizontal: 7),
-                                                              minimumSize: const Size(0, 36),
-                                                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                                              side: BorderSide(
-                                                                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
-                                                                width: 1,
+                                                          child: Opacity(
+                                                            opacity: isBeingProcessed ? 0.5 : 1.0,
+                                                            child: OutlinedButton(
+                                                              onPressed: isBeingProcessed ? null : () => widget.onDelete?.call(_item),
+                                                              style: OutlinedButton.styleFrom(
+                                                                padding: const EdgeInsets.symmetric(horizontal: 7),
+                                                                minimumSize: const Size(0, 36),
+                                                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                                                disabledForegroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38),
+                                                                side: BorderSide(
+                                                                  color: Theme.of(context).colorScheme.outline.withValues(alpha: isBeingProcessed ? 0.15 : 0.3),
+                                                                  width: 1,
+                                                                ),
+                                                                shape: RoundedRectangleBorder(
+                                                                  borderRadius: BorderRadius.circular(8),
+                                                                ),
                                                               ),
-                                                              shape: RoundedRectangleBorder(
-                                                                borderRadius: BorderRadius.circular(8),
+                                                              child: Row(
+                                                                mainAxisSize: MainAxisSize.min,
+                                                                children: [
+                                                                  Icon(Icons.delete, size: 18, color: isBeingProcessed ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38) : Theme.of(context).colorScheme.error),
+                                                                ],
                                                               ),
-                                                            ),
-                                                            child: Row(
-                                                              mainAxisSize: MainAxisSize.min,
-                                                              children: [
-                                                                Icon(Icons.delete, size: 18, color: Theme.of(context).colorScheme.error),
-                                                              ],
                                                             ),
                                                           ),
                                                         ),
@@ -788,8 +865,10 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                               : const SizedBox.shrink(),
                         ),
                       ],
-                    ),
-        );
+                    );
+                  },
+                ),
+              );
       },
     );
   }

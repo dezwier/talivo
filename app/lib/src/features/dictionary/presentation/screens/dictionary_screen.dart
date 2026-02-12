@@ -19,7 +19,9 @@ import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/shared/providers/task_notification_store.dart';
+import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/shared/domain/task_notification.dart';
+import 'package:archipelago/src/features/create/data/card_generation_background_service.dart';
 import 'helpers/dictionary_screen_data_helper.dart';
 import 'helpers/dictionary_screen_export_helper.dart';
 import 'helpers/dictionary_screen_generate_lemma_helper.dart';
@@ -179,8 +181,17 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     });
     
     // Load existing task state and start polling
-    _cardGenerationState.loadExistingTaskState().then((_) {
-      _cardGenerationState.startProgressPolling(_onCardGenerationComplete);
+    _cardGenerationState.loadExistingTaskState().then((_) async {
+      if (_cardGenerationState.isGeneratingCards) {
+        final state = await CardGenerationBackgroundService.getTaskState();
+        if (mounted && state != null) {
+          final ids = state['conceptIds'] as List<dynamic>?;
+          if (ids != null) {
+            Provider.of<CardProcessingStore>(context, listen: false).setBatchConceptIds(ids.cast<int>().toSet());
+          }
+        }
+      }
+      if (mounted) _cardGenerationState.startProgressPolling(_onCardGenerationComplete);
     });
     
   }
@@ -277,6 +288,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   }
   
   void _onCardGenerationComplete() {
+    Provider.of<CardProcessingStore>(context, listen: false).clearBatchConceptIds();
     Provider.of<TaskNotificationStore>(context, listen: false).addCompleted(
       HeavyTaskType.generateLemmas,
     );

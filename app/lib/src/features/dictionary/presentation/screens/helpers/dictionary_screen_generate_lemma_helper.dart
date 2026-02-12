@@ -7,6 +7,8 @@ import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/features/create/data/card_generation_background_service.dart';
+import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
+import 'package:provider/provider.dart';
 
 /// Helper class for generate lemmas functionality in DictionaryScreen
 class DictionaryScreenGenerateLemmaHelper {
@@ -207,7 +209,8 @@ class DictionaryScreenGenerateLemmaHelper {
         conceptTerms: conceptTerms,
         conceptMissingLanguages: conceptMissingLanguages,
       );
-      
+      Provider.of<CardProcessingStore>(context, listen: false).setBatchConceptIds(conceptIds.toSet());
+
       // Start the background task
       await CardGenerationBackgroundService.startTask(
         conceptIds: conceptIds,

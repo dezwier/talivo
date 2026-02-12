@@ -12,6 +12,7 @@ import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/domain/task_notification.dart';
 import 'package:archipelago/src/features/shared/providers/task_notification_store.dart';
+import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 
 /// Helper class for event handlers in DictionaryScreen
 class DictionaryScreenHandlersHelper {
@@ -98,13 +99,17 @@ class DictionaryScreenHandlersHelper {
         );
       }
       final store = Provider.of<TaskNotificationStore>(context, listen: false);
+      final processingStore = Provider.of<CardProcessingStore>(context, listen: false);
       Navigator.of(context).pop(); // close drawer immediately
+      processingStore.addEditInProgress(item.conceptId);
       runPostEditRegenAndAudio(item).then((_) {
         store.addCompleted(
           HeavyTaskType.cardEdited,
           payload: {'conceptId': item.conceptId, 'conceptTerm': item.conceptTerm ?? ''},
         );
         if (mounted()) controller.refresh();
+      }).whenComplete(() {
+        processingStore.removeEditInProgress(item.conceptId);
       });
     } else {
       onEditDoneWithoutRegen?.call();

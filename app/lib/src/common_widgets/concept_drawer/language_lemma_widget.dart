@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
@@ -32,6 +33,49 @@ class LanguageLemmaWidget extends StatefulWidget {
 }
 
 class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
+  Offset? _longPressGlobalPosition;
+
+  void _showCopiedBadgeAt(BuildContext context, Offset globalPosition) {
+    final overlay = Overlay.of(context);
+    late OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (ctx) {
+        final theme = Theme.of(ctx);
+        return Positioned(
+          left: globalPosition.dx - 48,
+          top: globalPosition.dy - 40,
+          child: Material(
+            color: Colors.transparent,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.inverseSurface,
+                borderRadius: BorderRadius.circular(6),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black26,
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Text(
+                'Copied',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onInverseSurface,
+                  fontSize: 11,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+    overlay.insert(entry);
+    Future.delayed(const Duration(milliseconds: 800), () {
+      entry.remove();
+    });
+  }
 
   TextStyle _getTitleTextStyle(BuildContext context) {
     // Count how many sections are hidden
@@ -101,13 +145,24 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
                         isDense: true,
                       ),
                     )
-                  : Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: titleText,
-                            style: _getTitleTextStyle(context),
-                          ),
+                  : GestureDetector(
+                      onLongPressDown: (details) {
+                        _longPressGlobalPosition = details.globalPosition;
+                      },
+                      onLongPress: () {
+                        final position = _longPressGlobalPosition;
+                        Clipboard.setData(ClipboardData(text: titleText));
+                        if (position != null && context.mounted) {
+                          _showCopiedBadgeAt(context, position);
+                        }
+                      },
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: titleText,
+                              style: _getTitleTextStyle(context),
+                            ),
                           // If title is short, add IPA and tags inline
                           if (shouldShowInline) ...[
                             const TextSpan(text: ' '),
@@ -163,6 +218,7 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
                           ),
                         ],
                       ),
+                    ),
                     ),
               // Row 2: IPA and Tags (only if title is 12+ characters)
               if (!widget.isEditing && widget.showExtraInfo && !shouldShowInline) ...[
