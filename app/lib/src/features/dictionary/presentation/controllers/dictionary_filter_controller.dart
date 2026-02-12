@@ -31,27 +31,21 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
   Set<int> _selectedLeitnerBins = {}; // Will be populated with available bins
   Set<String> _selectedLearningStatus = {'new', 'due', 'practiced', 'graduated'}; // All enabled by default
 
-  // Implement FilterState interface getters
-  @override
-  bool get hasImages => _hasImages;
-  @override
-  bool get hasNoImages => _hasNoImages;
-  @override
-  bool get hasAudio => _hasAudio;
-  @override
-  bool get hasNoAudio => _hasNoAudio;
-  @override
-  bool get isComplete => _isComplete;
-  @override
-  bool get isIncomplete => _isIncomplete;
+  // FilterState interface getters
   @override
   Set<int> get selectedTopicIds => _selectedTopicIds;
   @override
   bool get showLemmasWithoutTopic => _showLemmasWithoutTopic;
   @override
-  Set<int> get selectedLeitnerBins => _selectedLeitnerBins;
-  @override
   Set<String> get selectedLearningStatus => _selectedLearningStatus;
+  // Used for API params (getEffective*), not in filter sheet UI
+  bool get hasImages => _hasImages;
+  bool get hasNoImages => _hasNoImages;
+  bool get hasAudio => _hasAudio;
+  bool get hasNoAudio => _hasNoAudio;
+  bool get isComplete => _isComplete;
+  bool get isIncomplete => _isIncomplete;
+  Set<int> get selectedLeitnerBins => _selectedLeitnerBins;
   
   // Concept counts - fetched separately and not affected by search
   int? _totalConceptCount; // Total count of all concepts (doesn't change during search)
@@ -194,12 +188,6 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
   
   void setAllAvailableTopicIds(Set<int> topicIds) {
     _allAvailableTopicIds = topicIds;
-  }
-  
-  void setAvailableBins(List<int> bins) {
-    if (_selectedLeitnerBins.isEmpty) {
-      _selectedLeitnerBins = Set<int>.from(List.generate(_defaultMaxBinsForFilter, (index) => index + 1));
-    }
   }
   
   void batchUpdateFilters({

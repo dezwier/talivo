@@ -349,19 +349,6 @@ class _LearnScreenState extends State<LearnScreen> {
             newConceptsCount: distribution.newConceptsCount,
           );
           
-          // Extract available bins and set them in controller
-          final availableBins = completeDistribution
-              .where((binData) => binData.count > 0)
-              .map((binData) => binData.bin)
-              .toList()
-            ..sort();
-          _controller.setAvailableBins(availableBins);
-          
-          // If selected bins is empty, initialize with all available bins
-          if (_controller.selectedLeitnerBins.isEmpty && availableBins.isNotEmpty) {
-            _controller.batchUpdateFilters(leitnerBins: availableBins.toSet());
-          }
-          
           setState(() {
             _leitnerDistribution = completeLeitnerDistribution;
             _isLoadingLeitner = false;
@@ -399,31 +386,6 @@ class _LearnScreenState extends State<LearnScreen> {
     }
   }
 
-  /// Extract available bins from Leitner distribution
-  List<int> _getAvailableBins() {
-    if (_leitnerDistribution == null) return [];
-    return _leitnerDistribution!.distribution
-        .where((binData) => binData.count > 0)
-        .map((binData) => binData.bin)
-        .toList()
-      ..sort();
-  }
-
-  /// Effective max bins for filter UI (from distribution or default 20).
-  /// Uses at least defaultMaxBinsForFilter so the filter always shows the full bin range
-  /// even when the distribution is filtered by bins/status.
-  int _getEffectiveMaxBinsForFilter() {
-    const defaultMax = 20; // Keep in sync with LearnFilterController.defaultMaxBinsForFilter
-    if (_leitnerDistribution == null || _leitnerDistribution!.distribution.isEmpty) {
-      return defaultMax;
-    }
-    final maxFromData = _leitnerDistribution!.distribution
-        .map((d) => d.bin)
-        .reduce((a, b) => a > b ? a : b);
-    final fromData = maxFromData < 10 ? 10 : (maxFromData > 50 ? 50 : maxFromData);
-    return fromData > defaultMax ? fromData : defaultMax;
-  }
-
   void _showFilterSheet() {
     // Reload topics if they're empty (in case they weren't loaded yet)
     if (_topics.isEmpty && !_isLoadingTopics) {
@@ -441,31 +403,15 @@ class _LearnScreenState extends State<LearnScreen> {
     showFilterSheet(
       context: context,
       filterState: _controller,
-      availableBins: _getAvailableBins(),
       userId: _controller.currentUser?.id,
-      maxBins: _getEffectiveMaxBinsForFilter(),
       onApplyFilters: ({
         Set<int>? topicIds,
         bool? showLemmasWithoutTopic,
-        bool? hasImages,
-        bool? hasNoImages,
-        bool? hasAudio,
-        bool? hasNoAudio,
-        bool? isComplete,
-        bool? isIncomplete,
-        Set<int>? leitnerBins,
         Set<String>? learningStatus,
       }) async {
         _controller.batchUpdateFilters(
           topicIds: topicIds,
           showLemmasWithoutTopic: showLemmasWithoutTopic,
-          hasImages: hasImages,
-          hasNoImages: hasNoImages,
-          hasAudio: hasAudio,
-          hasNoAudio: hasNoAudio,
-          isComplete: isComplete,
-          isIncomplete: isIncomplete,
-          leitnerBins: leitnerBins,
           learningStatus: learningStatus,
         );
         // Update counters after filters are applied - reload immediately to reflect filter changes

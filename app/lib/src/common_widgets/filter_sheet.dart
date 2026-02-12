@@ -10,14 +10,16 @@ class FilterSheet extends StatefulWidget {
   final FilterUpdateCallback onApplyFilters;
   final List<Topic> topics;
   final bool isLoadingTopics;
-  final List<int> availableBins; // Available Leitner bins for the user
-  final int? userId; // User ID for determining available bins
-  final int maxBins; // Maximum number of bins (from User.leitner_max_bins)
+  final int? userId; // User ID for determining my vs borrowed topics
   /// When set, shows a "Search" section at the top with a text field.
   final String? searchQuery;
   final ValueChanged<String>? onSearchQueryChanged;
   /// When provided (e.g. by [DraggableSheetWrapper]), dragging down when content is at top dismisses the sheet.
   final ScrollController? scrollController;
+  /// Optional content shown below the filter sections (e.g. visibility options for dictionary).
+  final Widget? trailingContent;
+  /// Called when the sheet is dismissed, after applying filter changes. Use to apply pending state from [trailingContent].
+  final VoidCallback? onTrailingApplyPending;
 
   const FilterSheet({
     super.key,
@@ -25,12 +27,12 @@ class FilterSheet extends StatefulWidget {
     required this.onApplyFilters,
     required this.topics,
     this.isLoadingTopics = false,
-    this.availableBins = const [],
     this.userId,
-    this.maxBins = 7, // Default to 7 if not provided
     this.searchQuery,
     this.onSearchQueryChanged,
     this.scrollController,
+    this.trailingContent,
+    this.onTrailingApplyPending,
   });
 
   @override
@@ -41,13 +43,6 @@ class _FilterSheetState extends State<FilterSheet> {
   // Pending filter changes - only applied when drawer is closed
   Set<int>? _pendingTopicIds;
   bool? _pendingShowLemmasWithoutTopic;
-  bool? _pendingHasImages;
-  bool? _pendingHasNoImages;
-  bool? _pendingHasAudio;
-  bool? _pendingHasNoAudio;
-  bool? _pendingIsComplete;
-  bool? _pendingIsIncomplete;
-  Set<int>? _pendingLeitnerBins;
   Set<String>? _pendingLearningStatus;
 
   TextEditingController? _searchController;
@@ -126,21 +121,6 @@ class _FilterSheetState extends State<FilterSheet> {
     }
     
     _pendingShowLemmasWithoutTopic = widget.filterState.showLemmasWithoutTopic;
-    _pendingHasImages = widget.filterState.hasImages;
-    _pendingHasNoImages = widget.filterState.hasNoImages;
-    _pendingHasAudio = widget.filterState.hasAudio;
-    _pendingHasNoAudio = widget.filterState.hasNoAudio;
-    _pendingIsComplete = widget.filterState.isComplete;
-    _pendingIsIncomplete = widget.filterState.isIncomplete;
-    
-    // Initialize Leitner bins - if empty, select all bins the user has cards for (availableBins)
-    if (widget.filterState.selectedLeitnerBins.isEmpty) {
-      _pendingLeitnerBins = widget.availableBins.isNotEmpty
-          ? Set<int>.from(widget.availableBins)
-          : <int>{};
-    } else {
-      _pendingLeitnerBins = Set<int>.from(widget.filterState.selectedLeitnerBins);
-    }
     
     // Initialize learning status - default to all if empty
     if (widget.filterState.selectedLearningStatus.isEmpty) {
@@ -173,18 +153,9 @@ class _FilterSheetState extends State<FilterSheet> {
 
   void _applyPendingChanges() {
     // Apply all pending filter changes via callback
-    // Use pending values if set, otherwise fall back to current filter state
-    // This ensures all filters are explicitly passed and topic selection doesn't affect other filters
     widget.onApplyFilters(
       topicIds: _pendingTopicIds ?? widget.filterState.selectedTopicIds,
       showLemmasWithoutTopic: _pendingShowLemmasWithoutTopic ?? widget.filterState.showLemmasWithoutTopic,
-      hasImages: _pendingHasImages ?? widget.filterState.hasImages,
-      hasNoImages: _pendingHasNoImages ?? widget.filterState.hasNoImages,
-      hasAudio: _pendingHasAudio ?? widget.filterState.hasAudio,
-      hasNoAudio: _pendingHasNoAudio ?? widget.filterState.hasNoAudio,
-      isComplete: _pendingIsComplete ?? widget.filterState.isComplete,
-      isIncomplete: _pendingIsIncomplete ?? widget.filterState.isIncomplete,
-      leitnerBins: _pendingLeitnerBins ?? widget.filterState.selectedLeitnerBins,
       learningStatus: _pendingLearningStatus ?? widget.filterState.selectedLearningStatus,
     );
   }
@@ -197,6 +168,7 @@ class _FilterSheetState extends State<FilterSheet> {
         if (didPop) {
           // Apply pending changes when the sheet is dismissed
           _applyPendingChanges();
+          widget.onTrailingApplyPending?.call();
         }
       },
       child: LayoutBuilder(
@@ -259,15 +231,13 @@ class _FilterSheetState extends State<FilterSheet> {
                       _buildSearchSection(),
                       const Divider(height: 1),
                     ],
-                    _buildIncludeWithFilter(),
-                    const Divider(height: 1),
                     _buildTopicsFilter(),
-                    if (widget.availableBins.isNotEmpty) ...[
-                      const Divider(height: 1),
-                      _buildLeitnerBinsFilter(),
-                    ],
                     const Divider(height: 1),
                     _buildLearningStatusFilter(),
+                    if (widget.trailingContent != null) ...[
+                      const Divider(height: 1),
+                      widget.trailingContent!,
+                    ],
                     // Bottom padding
                     SizedBox(height: MediaQuery.of(context).padding.bottom + 16),
                   ],
@@ -333,114 +303,6 @@ class _FilterSheetState extends State<FilterSheet> {
                       ),
                     ),
                   ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildIncludeWithFilter() {
-    return StatefulBuilder(
-      builder: (context, setMenuState) {
-        final currentHasImages = _pendingHasImages ?? widget.filterState.hasImages;
-        final currentHasNoImages = _pendingHasNoImages ?? widget.filterState.hasNoImages;
-        final currentHasAudio = _pendingHasAudio ?? widget.filterState.hasAudio;
-        final currentHasNoAudio = _pendingHasNoAudio ?? widget.filterState.hasNoAudio;
-        final currentIsComplete = _pendingIsComplete ?? widget.filterState.isComplete;
-        final currentIsIncomplete = _pendingIsIncomplete ?? widget.filterState.isIncomplete;
-        final allSelected = currentHasImages && currentHasNoImages && 
-            currentHasAudio && currentHasNoAudio && 
-            currentIsComplete && currentIsIncomplete;
-        return Padding(
-          padding: const EdgeInsets.only(top: 12.0, bottom: 12.0),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildVerticalTitle('INCLUDE'),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _buildFilterChip(
-                      key: const ValueKey('filter_has_images'),
-                      label: 'Image',
-                      isSelected: currentHasImages,
-                      onTap: () {
-                        setMenuState(() {
-                          _pendingHasImages = !currentHasImages;
-                        });
-                      },
-                    ),
-                    _buildFilterChip(
-                      key: const ValueKey('filter_no_images'),
-                      label: 'No Image',
-                      isSelected: currentHasNoImages,
-                      onTap: () {
-                        setMenuState(() {
-                          _pendingHasNoImages = !currentHasNoImages;
-                        });
-                      },
-                    ),
-                    _buildFilterChip(
-                      key: const ValueKey('filter_has_audio'),
-                      label: 'Audio',
-                      isSelected: currentHasAudio,
-                      onTap: () {
-                        setMenuState(() {
-                          _pendingHasAudio = !currentHasAudio;
-                        });
-                      },
-                    ),
-                    _buildFilterChip(
-                      key: const ValueKey('filter_no_audio'),
-                      label: 'No Audio',
-                      isSelected: currentHasNoAudio,
-                      onTap: () {
-                        setMenuState(() {
-                          _pendingHasNoAudio = !currentHasNoAudio;
-                        });
-                      },
-                    ),
-                    _buildFilterChip(
-                      key: const ValueKey('filter_complete'),
-                      label: 'Complete',
-                      isSelected: currentIsComplete,
-                      onTap: () {
-                        setMenuState(() {
-                          _pendingIsComplete = !currentIsComplete;
-                        });
-                      },
-                    ),
-                    _buildFilterChip(
-                      key: const ValueKey('filter_incomplete'),
-                      label: 'Incomplete',
-                      isSelected: currentIsIncomplete,
-                      onTap: () {
-                        setMenuState(() {
-                          _pendingIsIncomplete = !currentIsIncomplete;
-                        });
-                      },
-                    ),
-                    _buildAllOnButton(
-                      allSelected: allSelected,
-                      onPressed: () {
-                        setMenuState(() {
-                          final newValue = !allSelected;
-                          _pendingHasImages = newValue;
-                          _pendingHasNoImages = newValue;
-                          _pendingHasAudio = newValue;
-                          _pendingHasNoAudio = newValue;
-                          _pendingIsComplete = newValue;
-                          _pendingIsIncomplete = newValue;
-                        });
-                      },
-                    ),
-                  ],
                 ),
               ),
             ],
@@ -583,78 +445,6 @@ class _FilterSheetState extends State<FilterSheet> {
           );
       });
     }
-
-  Widget _buildLeitnerBinsFilter() {
-    // Only called when widget.availableBins.isNotEmpty (BINS section shown conditionally)
-    return StatefulBuilder(
-      builder: (context, setMenuState) {
-        final currentBins = _pendingLeitnerBins ?? widget.filterState.selectedLeitnerBins;
-        final allBins = List<int>.from(widget.availableBins);
-        final allBinsSet = allBins.toSet();
-        
-        // Check if all bins are selected
-        final allBinsSelected = allBinsSet.isNotEmpty && 
-            currentBins.length == allBinsSet.length &&
-            currentBins.containsAll(allBinsSet);
-        
-        return Padding(
-          padding: const EdgeInsets.only(top: 12.0, bottom: 12.0),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildVerticalTitle('BINS'),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        ...allBins.map((bin) {
-                          final isSelected = currentBins.contains(bin);
-                          return _buildFilterChip(
-                            key: ValueKey('bin_$bin'),
-                            label: bin.toString(),
-                            isSelected: isSelected,
-                            minWidth: 28,
-                            onTap: () {
-                              setMenuState(() {
-                                final newSet = Set<int>.from(currentBins);
-                                if (isSelected) {
-                                  newSet.remove(bin);
-                                } else {
-                                  newSet.add(bin);
-                                }
-                                _pendingLeitnerBins = newSet;
-                              });
-                            },
-                          );
-                        }),
-                        _buildAllOnButton(
-                          allSelected: allBinsSelected,
-                          onPressed: () {
-                            setMenuState(() {
-                              if (allBinsSelected) {
-                                _pendingLeitnerBins = <int>{};
-                              } else {
-                                _pendingLeitnerBins = Set<int>.from(allBinsSet);
-                              }
-                            });
-                          },
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
 
   Widget _buildLearningStatusFilter() {
     return StatefulBuilder(
@@ -876,11 +666,11 @@ void showFilterSheet({
   required FilterUpdateCallback onApplyFilters,
   required List<Topic> topics,
   bool isLoadingTopics = false,
-  List<int> availableBins = const [],
   int? userId,
-  int maxBins = 7, // Default to 7 if not provided
   String? searchQuery,
   ValueChanged<String>? onSearchQueryChanged,
+  Widget? trailingContent,
+  VoidCallback? onTrailingApplyPending,
 }) {
   showModalBottomSheet(
     context: context,
@@ -894,12 +684,12 @@ void showFilterSheet({
         onApplyFilters: onApplyFilters,
         topics: topics,
         isLoadingTopics: isLoadingTopics,
-        availableBins: availableBins,
         userId: userId,
-        maxBins: maxBins,
         searchQuery: searchQuery,
         onSearchQueryChanged: onSearchQueryChanged,
         scrollController: scrollController,
+        trailingContent: trailingContent,
+        onTrailingApplyPending: onTrailingApplyPending,
       ),
     ),
   );

@@ -127,26 +127,20 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   
   // Filter getters - delegate to filter controller
   @override
-  bool get hasImages => _filterController.hasImages;
-  @override
-  bool get hasNoImages => _filterController.hasNoImages;
-  @override
-  bool get hasAudio => _filterController.hasAudio;
-  @override
-  bool get hasNoAudio => _filterController.hasNoAudio;
-  @override
-  bool get isComplete => _filterController.isComplete;
-  @override
-  bool get isIncomplete => _filterController.isIncomplete;
-  @override
   Set<int> get selectedTopicIds => _filterController.selectedTopicIds;
   Set<int>? get allAvailableTopicIds => _filterController.allAvailableTopicIds;
   @override
   bool get showLemmasWithoutTopic => _filterController.showLemmasWithoutTopic;
   @override
-  Set<int> get selectedLeitnerBins => _filterController.selectedLeitnerBins;
-  @override
   Set<String> get selectedLearningStatus => _filterController.selectedLearningStatus;
+  // Used for API params (getEffective*), not in filter sheet UI
+  bool get hasImages => _filterController.hasImages;
+  bool get hasNoImages => _filterController.hasNoImages;
+  bool get hasAudio => _filterController.hasAudio;
+  bool get hasNoAudio => _filterController.hasNoAudio;
+  bool get isComplete => _filterController.isComplete;
+  bool get isIncomplete => _filterController.isIncomplete;
+  Set<int> get selectedLeitnerBins => _filterController.selectedLeitnerBins;
   
   // Filtered items
   List<PairedDictionaryItem> get filteredItems => _stateController.pairedItems;
@@ -176,7 +170,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   void setIsIncomplete(bool isIncomplete) => _filterController.setIsIncomplete(isIncomplete);
   
   void setAllAvailableTopicIds(Set<int> topicIds) => _filterController.setAllAvailableTopicIds(topicIds);
-  void setAvailableBins(List<int> bins) => _filterController.setAvailableBins(bins);
   
   void batchUpdateFilters({
     Set<int>? topicIds,
