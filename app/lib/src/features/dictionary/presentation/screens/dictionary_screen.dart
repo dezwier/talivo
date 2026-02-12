@@ -141,27 +141,28 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       setState: () => setState(() {}),
     );
     
-    _controller.initialize();
-    
     // Initialize previous user ID
     _previousUserId = authProvider.currentUser?.id;
-    
-    // Apply topic filter if topicId is provided
-    if (widget.topicId != null) {
-      // Set topic filter after initialization
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _controller.batchUpdateFilters(
-          topicIds: {widget.topicId!},
-          showLemmasWithoutTopic: false, // Only show items with this topic
-        );
-      });
-    }
-    
-    _scrollController.addListener(_onScroll);
-    
-    // Load initial data from providers
+
+    // Defer first load so language/topic filters are applied first (single initial load).
+    _controller.beginInitialization();
     _dataHelper.loadLanguages();
     _dataHelper.loadTopics();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (widget.topicId != null) {
+          _controller.batchUpdateFilters(
+            topicIds: {widget.topicId!},
+            showLemmasWithoutTopic: false,
+          );
+        }
+        _controller.initialize();
+        _controller.endInitialization();
+        if (mounted) setState(() {});
+      });
+    });
+    
+    _scrollController.addListener(_onScroll);
     
     // Listen to provider changes
     authProvider.addListener(_onAuthChanged);

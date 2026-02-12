@@ -58,7 +58,10 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
   
   // Callback for when filters change (to trigger reload)
   VoidCallback? onFiltersChanged;
-  
+
+  /// When true, filter changes do not trigger a reload (used during initial setup).
+  bool _isInitializing = false;
+
   DictionaryFilterController(this._authProvider, this._stateController) {
     _authProvider.addListener(_onAuthChanged);
     _updateUserDependentState();
@@ -314,6 +317,15 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
   }
   
   void _triggerReload() {
+    if (_isInitializing) return;
     onFiltersChanged?.call();
+  }
+
+  void beginInitialization() {
+    _isInitializing = true;
+  }
+
+  void endInitialization() {
+    _isInitializing = false;
   }
 }
