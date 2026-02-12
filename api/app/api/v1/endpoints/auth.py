@@ -30,7 +30,9 @@ def _auth_response_for_user(user: User, access_token: str, message: str) -> Auth
             full_name=user.full_name,
             image_url=user.image_url,
             leitner_interval_start=user.leitner_interval_start,
-            daily_goal=user.daily_goal
+            daily_goal=user.daily_goal,
+            is_subscriber=user.is_subscriber,
+            timezone=user.timezone,
         ),
         access_token=access_token,
         message=message
@@ -100,7 +102,9 @@ async def login(
             full_name=user.full_name,
             image_url=user.image_url,
             leitner_interval_start=user.leitner_interval_start,
-            daily_goal=user.daily_goal
+            daily_goal=user.daily_goal,
+            is_subscriber=user.is_subscriber,
+            timezone=user.timezone,
         ),
         access_token=access_token,
         message="Login successful"
@@ -527,7 +531,9 @@ async def update_user_languages(
             full_name=user.full_name,
             image_url=user.image_url,
             leitner_interval_start=user.leitner_interval_start,
-            daily_goal=user.daily_goal
+            daily_goal=user.daily_goal,
+            is_subscriber=user.is_subscriber,
+            timezone=user.timezone,
         ),
         access_token="",  # Token not changed on update
         message="Languages updated successfully"
@@ -567,7 +573,9 @@ async def update_leitner_config(
             full_name=user.full_name,
             image_url=user.image_url,
             leitner_interval_start=user.leitner_interval_start,
-            daily_goal=user.daily_goal
+            daily_goal=user.daily_goal,
+            is_subscriber=user.is_subscriber,
+            timezone=user.timezone,
         ),
         access_token="",  # Token not changed on update
         message="Leitner configuration updated successfully"
@@ -632,7 +640,9 @@ async def upload_profile_image(
                 full_name=user.full_name,
                 image_url=user.image_url,
                 leitner_interval_start=user.leitner_interval_start,
-                daily_goal=user.daily_goal
+                daily_goal=user.daily_goal,
+                is_subscriber=user.is_subscriber,
+                timezone=user.timezone,
             ),
             access_token="",  # Token not changed on update
             message="Profile image uploaded successfully"
@@ -681,7 +691,9 @@ async def update_daily_goal(
             full_name=user.full_name,
             image_url=user.image_url,
             leitner_interval_start=user.leitner_interval_start,
-            daily_goal=user.daily_goal
+            daily_goal=user.daily_goal,
+            is_subscriber=user.is_subscriber,
+            timezone=user.timezone,
         ),
         access_token="",  # Token not changed on update
         message="Daily goal updated successfully"
@@ -774,7 +786,35 @@ async def update_profile(
     # Update full_name if provided
     if update_data.full_name is not None:
         user.full_name = update_data.full_name
-    
+
+    # Update timezone if provided (IANA e.g. Europe/Brussels, or "offset:MINUTES" from device)
+    if update_data.timezone is not None:
+        tz_val = update_data.timezone.strip() if update_data.timezone.strip() else None
+        if tz_val:
+            if tz_val.startswith("offset:"):
+                try:
+                    offset_minutes = int(tz_val.split(":", 1)[1])
+                    if not -720 <= offset_minutes <= 720:
+                        raise ValueError("Offset out of range")
+                    user.timezone = tz_val
+                except (ValueError, IndexError):
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail='Invalid timezone. Use IANA (e.g. Europe/Brussels) or "offset:MINUTES".',
+                    ) from None
+            else:
+                try:
+                    from zoneinfo import ZoneInfo
+                    ZoneInfo(tz_val)  # validate
+                    user.timezone = tz_val
+                except Exception:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail="Invalid timezone. Use IANA name (e.g. Europe/Brussels).",
+                    ) from None
+        else:
+            user.timezone = None
+
     session.add(user)
     session.commit()
     session.refresh(user)
@@ -790,7 +830,9 @@ async def update_profile(
             full_name=user.full_name,
             image_url=user.image_url,
             leitner_interval_start=user.leitner_interval_start,
-            daily_goal=user.daily_goal
+            daily_goal=user.daily_goal,
+            is_subscriber=user.is_subscriber,
+            timezone=user.timezone,
         ),
         access_token="",  # Token not changed on update
         message="Profile updated successfully"

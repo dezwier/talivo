@@ -92,6 +92,8 @@ async def get_all_users_list(
             image_url=user.image_url,
             leitner_interval_start=user.leitner_interval_start,
             daily_goal=user.daily_goal,
+            is_subscriber=user.is_subscriber,
+            timezone=user.timezone,
         )
         leaderboard_entries.append(
             LeaderboardEntry(
@@ -170,6 +172,8 @@ async def get_cards_made_leaderboard(
                 image_url=user.image_url,
                 leitner_interval_start=user.leitner_interval_start,
                 daily_goal=user.daily_goal,
+                is_subscriber=user.is_subscriber,
+                timezone=user.timezone,
             )
             entries.append({
                 'user': user_response,
@@ -268,6 +272,8 @@ async def get_words_learned_leaderboard(
                 image_url=user.image_url,
                 leitner_interval_start=user.leitner_interval_start,
                 daily_goal=user.daily_goal,
+                is_subscriber=user.is_subscriber,
+                timezone=user.timezone,
             )
             entries.append({
                 'user': user_response,
@@ -337,9 +343,11 @@ def _build_leaderboard_response(
                 created_at=user.created_at.isoformat(),
                 full_name=user.full_name,
                 image_url=user.image_url,
-            leitner_interval_start=user.leitner_interval_start,
-            daily_goal=user.daily_goal,
-        )
+                leitner_interval_start=user.leitner_interval_start,
+                daily_goal=user.daily_goal,
+                is_subscriber=user.is_subscriber,
+                timezone=user.timezone,
+            )
             entries.append({"user": user_response, "count": count})
     entries.sort(key=lambda x: x["count"], reverse=True)
     total = len(entries)

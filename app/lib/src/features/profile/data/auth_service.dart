@@ -407,6 +407,7 @@ class AuthService {
     String? password,
     String? currentPassword,
     String? fullName,
+    String? timezone,
   }) async {
     try {
       final body = <String, dynamic>{};
@@ -424,6 +425,9 @@ class AuthService {
       }
       if (fullName != null) {
         body['full_name'] = fullName;
+      }
+      if (timezone != null) {
+        body['timezone'] = timezone;
       }
 
       final data = await ApiClient().patch('/auth/update-profile', body: body) as Map<String, dynamic>;

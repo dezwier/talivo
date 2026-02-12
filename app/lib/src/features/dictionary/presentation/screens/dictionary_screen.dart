@@ -22,6 +22,7 @@ import 'package:archipelago/src/features/shared/providers/task_notification_stor
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/shared/domain/task_notification.dart';
 import 'package:archipelago/src/features/create/data/card_generation_background_service.dart';
+import 'package:archipelago/src/features/create/data/concept_service.dart';
 import 'helpers/dictionary_screen_data_helper.dart';
 import 'helpers/dictionary_screen_export_helper.dart';
 import 'helpers/dictionary_screen_generate_lemma_helper.dart';
@@ -289,12 +290,26 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   
   void _onCardGenerationComplete() {
     Provider.of<CardProcessingStore>(context, listen: false).clearBatchConceptIds();
-    Provider.of<TaskNotificationStore>(context, listen: false).addCompleted(
-      HeavyTaskType.generateLemmas,
-    );
+    final cardsCreated = _cardGenerationState.cardsCreated;
+    _addBatchCompleteNotification(cardsCreated);
     // Refresh dictionary to show new cards
     _controller.refresh();
     _cardGenerationState.clearCurrentConcept();
+  }
+
+  void _addBatchCompleteNotification(int cardsCreated) {
+    final store = Provider.of<TaskNotificationStore>(context, listen: false);
+    ConceptService.getDailyQuota().then((quota) {
+      if (!mounted) return;
+      final data = quota['data'] as Map<String, dynamic>?;
+      final remaining = data?['remaining_today'] as int?;
+      final title = remaining != null
+          ? 'Generated $cardsCreated lemmas. $remaining cards left to create today.'
+          : 'Lemma generation done';
+      store.addCompleted(HeavyTaskType.generateLemmas, title: title);
+    }).catchError((_) {
+      if (mounted) store.addCompleted(HeavyTaskType.generateLemmas);
+    });
   }
   
   // Open generate lemmas drawer
@@ -488,7 +503,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
               ],
                   ),
                 ),
-              // FAB buttons positioned at bottom
+              // FAB buttons positioned at bottom (export visible to subscribers only)
               Positioned(
                 right: 12,
                 bottom: MediaQuery.of(context).padding.bottom + 12,
@@ -496,7 +511,9 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                   filterButtonKey: _filterButtonKey,
                   onFilteringPressed: () => showFilteringMenu(context),
                   onGenerateLemmasPressed: () => openGenerateLemmasDrawer(context),
-                  onExportPressed: () => showExportDrawer(context),
+                  onExportPressed: context.watch<AuthProvider>().currentUser?.isSubscriber == true
+                      ? () => showExportDrawer(context)
+                      : null,
                   isLoadingConcepts: _isLoadingConcepts,
                   isLoadingExport: _isLoadingExport,
                 ),

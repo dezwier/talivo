@@ -4,7 +4,9 @@ Concept service for business logic related to concept operations.
 import logging
 from sqlmodel import Session, select
 from typing import Optional, List, Tuple, Any
-from datetime import datetime, timezone
+from datetime import datetime, time, timezone, timedelta
+from zoneinfo import ZoneInfo
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
 from app.models.models import Concept, Lemma, UserLemma, Topic
@@ -80,6 +82,81 @@ def delete_concept_and_associated_resources(
     logger.info(f"Deleted concept {concept_id} and all associated resources")
 
 
+# Daily creation limits: free 5, subscriber 20 (cards = concepts per day)
+DAILY_LIMIT_FREE = 5
+DAILY_LIMIT_SUBSCRIBER = 20
+
+
+def get_daily_concept_limit(is_subscriber: bool) -> int:
+    """Return max concepts a user can create per day."""
+    return DAILY_LIMIT_SUBSCRIBER if is_subscriber else DAILY_LIMIT_FREE
+
+
+def _user_today_utc_range(timezone_str: Optional[str]) -> tuple[datetime, datetime]:
+    """
+    Return (start_naive, end_naive) in UTC for "today" in the user's timezone.
+    Server time is authoritative; we only use timezone to decide which calendar day.
+    timezone_str can be:
+    - IANA name (e.g. "Europe/Brussels")
+    - "offset:MINUTES" (e.g. "offset:60" for UTC+1) from device
+    If None or invalid, use UTC.
+    """
+    now_utc = datetime.now(timezone.utc)
+    try:
+        if timezone_str and timezone_str.strip():
+            s = timezone_str.strip()
+            # Device sent UTC offset in minutes (e.g. "offset:60" for UTC+1)
+            if s.startswith("offset:"):
+                try:
+                    offset_minutes = int(s.split(":", 1)[1])
+                    offset_minutes = max(-720, min(720, offset_minutes))  # clamp
+                    user_now = now_utc + timedelta(minutes=offset_minutes)
+                    user_date = user_now.date()
+                    # Midnight user's day in UTC: user_date 00:00 - offset
+                    start_naive = datetime(
+                        user_date.year, user_date.month, user_date.day
+                    ) - timedelta(minutes=offset_minutes)
+                    end_naive = start_naive + timedelta(days=1)
+                    return (start_naive, end_naive)
+                except (ValueError, IndexError):
+                    pass
+            else:
+                tz = ZoneInfo(s)
+                user_now = now_utc.astimezone(tz)
+                user_date = user_now.date()
+                start_local = datetime.combine(user_date, time(0, 0, 0), tzinfo=tz)
+                end_local = start_local + timedelta(days=1)
+                start_utc = start_local.astimezone(timezone.utc)
+                end_utc = end_local.astimezone(timezone.utc)
+                return (start_utc.replace(tzinfo=None), end_utc.replace(tzinfo=None))
+    except Exception:
+        pass
+    # Fallback: UTC today
+    start_utc = now_utc.replace(hour=0, minute=0, second=0, microsecond=0)
+    end_utc = start_utc + timedelta(days=1)
+    return (start_utc.replace(tzinfo=None), end_utc.replace(tzinfo=None))
+
+
+def get_daily_concept_creation_count(
+    session: Session,
+    user_id: int,
+    timezone_str: Optional[str] = None,
+) -> int:
+    """
+    Count concepts created by user today in the user's timezone.
+    Server time is used; timezone only defines which calendar day "today" is.
+    """
+    start_naive, end_naive = _user_today_utc_range(timezone_str)
+    count = session.exec(
+        select(func.count(Concept.id)).where(
+            Concept.user_id == user_id,
+            Concept.created_at >= start_naive,
+            Concept.created_at < end_naive,
+        )
+    ).one()
+    return count or 0
+
+
 def validate_user_owns_topics(session: Session, topic_ids: List[int], user_id: int) -> None:
     """
     Validate that a user owns all provided topics.
@@ -137,14 +214,15 @@ def create_concept_with_topics(
     if topic_ids:
         validate_user_owns_topics(session, topic_ids, user_id)
 
-    # Create concept
+    # Create concept (naive UTC so daily count uses same timebase; prevents device time cheating)
+    now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
     concept = Concept(
         term=term_stripped,
         description=description.strip() if description else None,
         attribution=attribution.strip() if attribution else None,
         user_id=user_id,
         photo_created_at=photo_created_at,
-        created_at=datetime.now(timezone.utc)
+        created_at=now_utc,
     )
     
     session.add(concept)

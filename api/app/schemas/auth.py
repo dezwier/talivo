@@ -30,6 +30,8 @@ class UserResponse(BaseModel):
     image_url: Optional[str] = None
     leitner_interval_start: int = 23
     daily_goal: int = 15
+    is_subscriber: bool = False
+    timezone: Optional[str] = None  # IANA e.g. "Europe/Brussels"; for daily quota "today"
 
     class Config:
         from_attributes = True
@@ -58,6 +60,7 @@ class UpdateProfileRequest(BaseModel):
     current_password: Optional[str] = Field(None, description="Current password (required if password is provided)")
     password: Optional[str] = Field(None, min_length=6, description="New password (minimum 6 characters)")
     full_name: Optional[str] = Field(None, max_length=200, description="User's full name")
+    timezone: Optional[str] = Field(None, max_length=64, description="IANA timezone (e.g. Europe/Brussels) for daily quota")
 
 
 class GoogleLoginRequest(BaseModel):

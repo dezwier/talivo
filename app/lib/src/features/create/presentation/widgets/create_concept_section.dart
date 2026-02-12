@@ -182,25 +182,9 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
 
   Future<void> _handleCreateConcept() async {
     if (_formKey.currentState!.validate()) {
-      // Show processing banner so user knows they'll be notified when done
-      if (mounted) {
-        final willNotify = _controller.selectedLanguages.isNotEmpty;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              willNotify
-                  ? 'You\'ll be notified when your card is ready (~30 seconds).'
-                  : 'Your card will be available in the dictionary soon (~30 seconds).',
-            ),
-            behavior: SnackBarBehavior.floating,
-            margin: const EdgeInsets.only(top: 48, right: 16, left: 16, bottom: 16),
-            duration: const Duration(seconds: 2),
-          ),
-        );
-      }
       final conceptTerm = _termController.text.trim();
       final processingStore = Provider.of<CardProcessingStore>(context, listen: false);
-      // Set up callback to remove from processing store and add notification when lemma generation completes
+      // When lemma generation completes, remove from processing and add notification
       _controller.onLemmaGenerationComplete = (int conceptId, Map<String, bool>? languageVisibility, List<String>? languagesToShow) {
         processingStore.removeEditInProgress(conceptId);
         if (mounted) {
@@ -214,7 +198,6 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       final result = await _controller.createConcept();
 
       if (!result.success) {
-        // Clear callback on error
         _controller.onLemmaGenerationComplete = null;
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -226,7 +209,28 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         }
         return;
       }
-      
+
+      // One green SnackBar: merge "you'll be notified" + "X cards left today"
+      if (mounted) {
+        final willNotify = _controller.selectedLanguages.isNotEmpty;
+        final notifyText = willNotify
+            ? 'You\'ll be notified when your card is ready.'
+            : 'Your card will be available in the dictionary soon.';
+        final remaining = result.cardsRemainingToday;
+        final message = remaining != null
+            ? '$notifyText You can create $remaining more cards today.'
+            : notifyText;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: const Color(0xFF6B8E5A), // Pastel dark green (same as profile charts)
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.only(top: 48, right: 16, left: 16, bottom: 16),
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+
       // Show warning message if any (e.g., image upload failed)
       if (result.warningMessage != null && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
