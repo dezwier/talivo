@@ -21,6 +21,7 @@ import 'common_widgets/info_drawer.dart';
 import 'common_widgets/notification_icon_button.dart';
 import 'common_widgets/concept_drawer/concept_drawer.dart';
 import 'common_widgets/concept_drawer/concept_delete.dart';
+import 'common_widgets/app_snackbar.dart';
 import 'constants/app_colors.dart';
 import 'constants/app_typography.dart';
 
@@ -66,13 +67,7 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
     if (result?.success != true || !scaffoldContext.mounted) return;
     if (result!.phraseChanged) {
       if (scaffoldContext.mounted) {
-        ScaffoldMessenger.of(scaffoldContext).showSnackBar(
-          const SnackBar(
-            content: Text('You\'ll be notified when the card is updated.'),
-            behavior: SnackBarBehavior.floating,
-            duration: Duration(seconds: 2),
-          ),
-        );
+        AppSnackbar.showSuccessShort(scaffoldContext, 'You\'ll be notified when the card is updated.');
         Navigator.of(scaffoldContext).pop(); // close drawer only after save when phrase changed
       }
       final store = Provider.of<TaskNotificationStore>(scaffoldContext, listen: false);
@@ -89,13 +84,7 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
     } else {
       onEditDoneWithoutRegen?.call();
       if (scaffoldContext.mounted) {
-        ScaffoldMessenger.of(scaffoldContext).showSnackBar(
-          const SnackBar(
-            content: Text('Changes saved.'),
-            behavior: SnackBarBehavior.floating,
-            duration: Duration(seconds: 2),
-          ),
-        );
+        AppSnackbar.showSuccessShort(scaffoldContext, 'Changes saved.');
       }
     }
   }
@@ -111,18 +100,11 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
     try {
       await DictionaryService.instance.deleteConcept(conceptId: item.conceptId);
       if (scaffoldContext.mounted) {
-        ScaffoldMessenger.of(scaffoldContext).showSnackBar(
-          const SnackBar(content: Text('Concept deleted successfully')),
-        );
+        AppSnackbar.showSuccess(scaffoldContext, 'Concept deleted successfully');
       }
     } catch (e) {
       if (scaffoldContext.mounted) {
-        ScaffoldMessenger.of(scaffoldContext).showSnackBar(
-          SnackBar(
-            content: Text('Failed to delete: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        AppSnackbar.showError(scaffoldContext, 'Failed to delete: $e');
       }
     }
   }
@@ -153,9 +135,7 @@ class _ArchipelagoAppState extends State<ArchipelagoApp> {
     final topic = await TopicService.getTopic(item.topicId);
     if (!scaffoldContext.mounted) return;
     if (topic == null) {
-      ScaffoldMessenger.of(scaffoldContext).showSnackBar(
-        const SnackBar(content: Text('Topic not found')),
-      );
+      AppSnackbar.showError(scaffoldContext, 'Topic not found');
       return;
     }
     showTopicDrawer(

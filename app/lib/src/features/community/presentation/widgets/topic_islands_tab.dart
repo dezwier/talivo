@@ -8,6 +8,7 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer.dart';
 import 'package:archipelago/src/common_widgets/topic_pagination_widget.dart';
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
 class TopicIslandsTab extends StatefulWidget {
   const TopicIslandsTab({super.key});
@@ -202,11 +203,7 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
     final currentUser = authProvider.currentUser;
 
     if (currentUser == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please log in to view topic details'),
-        ),
-      );
+      AppSnackbar.showError(context, 'Please log in to view topic details');
       return;
     }
 

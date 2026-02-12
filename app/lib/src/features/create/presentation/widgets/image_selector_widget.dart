@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
 class ImageSelectorWidget extends StatefulWidget {
   final File? initialImage;
@@ -58,12 +59,7 @@ class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to pick image: ${e.toString()}'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        AppSnackbar.showError(context, 'Failed to pick image: ${e.toString()}');
       }
     }
   }
@@ -93,13 +89,7 @@ class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
           errorMessage = 'Failed to capture image: ${e.toString()}';
         }
         
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(errorMessage),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 4),
-          ),
-        );
+        AppSnackbar.showError(context, errorMessage);
       }
     }
   }
@@ -116,12 +106,7 @@ class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
     final term = widget.term?.trim();
     if (term == null || term.isEmpty) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Please enter a word or phrase first'),
-            backgroundColor: Colors.orange,
-          ),
-        );
+        AppSnackbar.showWarning(context, 'Please enter a word or phrase first');
       }
       return;
     }
@@ -149,29 +134,14 @@ class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
           });
           widget.onImageChanged?.call(generatedImage);
           
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Image generated successfully'),
-              backgroundColor: Colors.green,
-            ),
-          );
+          AppSnackbar.showSuccess(context, 'Image generated successfully');
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(result['message'] as String? ?? 'Failed to generate image'),
-              backgroundColor: Colors.red,
-            ),
-          );
+          AppSnackbar.showError(context, result['message'] as String? ?? 'Failed to generate image');
         }
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to generate image: ${e.toString()}'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        AppSnackbar.showError(context, 'Failed to generate image: ${e.toString()}');
       }
     } finally {
       if (mounted) {

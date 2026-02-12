@@ -10,6 +10,7 @@ import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
 import 'package:archipelago/src/utils/exif_utils.dart';
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
 class ConceptImageWidget extends StatefulWidget {
   final PairedDictionaryItem item;
@@ -122,12 +123,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
       final term = widget.item.conceptTerm ?? widget.item.sourceCard?.translation ?? '';
       if (term.isEmpty) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Concept term is missing'),
-              backgroundColor: Colors.red,
-            ),
-          );
+          AppSnackbar.showError(context, 'Concept term is missing');
         }
         return;
       }
@@ -188,23 +184,13 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
                 if (status == 'failed' || statusJson?['error'] != null) {
                   final err = statusJson?['error'] as String? ?? 'Generation failed';
                   if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Error generating image: $err'),
-                        backgroundColor: Theme.of(context).colorScheme.error,
-                      ),
-                    );
+                    AppSnackbar.showError(context, 'Error generating image: $err');
                   }
                   return;
                 }
               }
               if (imageUrl == null && mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Image generation timed out'),
-                    backgroundColor: Colors.orange,
-                  ),
-                );
+                AppSnackbar.showWarning(context, 'Image generation timed out');
                 return;
               }
             }
@@ -227,12 +213,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
           );
         } catch (e) {
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Image generated but failed to load: $e'),
-                backgroundColor: Theme.of(context).colorScheme.error,
-              ),
-            );
+            AppSnackbar.showError(context, 'Image generated but failed to load: $e');
           }
           return;
         }
@@ -264,32 +245,17 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
         widget.onItemUpdated?.call(updatedItem);
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Image generated successfully'),
-              backgroundColor: Colors.green,
-            ),
-          );
+          AppSnackbar.showSuccess(context, 'Image generated successfully');
         }
       } on ApiException catch (e) {
         if (!mounted) return;
-        
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error generating image: ${e.message}'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
+
+        AppSnackbar.showError(context, 'Error generating image: ${e.message}');
       }
     } catch (e) {
       if (!mounted) return;
-      
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error generating image: ${e.toString()}'),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        ),
-      );
+
+      AppSnackbar.showError(context, 'Error generating image: ${e.toString()}');
     } finally {
       if (mounted) {
         setState(() {
@@ -376,30 +342,15 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
         }
         _loadNetworkImageIfNeeded();
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Image uploaded successfully'),
-            backgroundColor: Colors.green,
-          ),
-        );
+        AppSnackbar.showSuccess(context, 'Image uploaded successfully');
       } else {
         final errorMessage = uploadResult['message'] as String? ?? 'Failed to upload image';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(errorMessage),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
+        AppSnackbar.showError(context, errorMessage);
       }
     } catch (e) {
       if (!mounted) return;
-      
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error picking/uploading image: ${e.toString()}'),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        ),
-      );
+
+      AppSnackbar.showError(context, 'Error picking/uploading image: ${e.toString()}');
     } finally {
       if (mounted) {
         setState(() {
@@ -486,24 +437,14 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
         }
         _loadNetworkImageIfNeeded();
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Image uploaded successfully'),
-            backgroundColor: Colors.green,
-          ),
-        );
+        AppSnackbar.showSuccess(context, 'Image uploaded successfully');
       } else {
         final errorMessage = uploadResult['message'] as String? ?? 'Failed to upload image';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(errorMessage),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
+        AppSnackbar.showError(context, errorMessage);
       }
     } catch (e) {
       if (!mounted) return;
-      
+
       String errorMessage = 'Failed to capture image';
       if (e.toString().contains('permission') || e.toString().contains('Permission')) {
         errorMessage = 'Camera permission denied. Please enable camera access in settings.';
@@ -512,14 +453,8 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
       } else {
         errorMessage = 'Error capturing/uploading image: ${e.toString()}';
       }
-      
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(errorMessage),
-          backgroundColor: Theme.of(context).colorScheme.error,
-          duration: const Duration(seconds: 4),
-        ),
-      );
+
+      AppSnackbar.showError(context, errorMessage);
     } finally {
       if (mounted) {
         setState(() {

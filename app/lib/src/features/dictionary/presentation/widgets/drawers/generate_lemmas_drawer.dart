@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/card_generation_progress.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/card_generation_state.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
@@ -217,12 +218,7 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                                     setState(() {
                                       _isLoadingLemmas = false;
                                     });
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text('Error: ${e.toString()}'),
-                                        backgroundColor: Colors.red,
-                                      ),
-                                    );
+                                    AppSnackbar.showError(context, 'Error: ${e.toString()}');
                                   }
                                 }
                               },

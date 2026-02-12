@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
 /// Widget for playing lemma audio recordings.
 ///
@@ -156,9 +157,7 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
         setState(() {
           _isPlayingAudio = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error playing audio: $e')),
-        );
+        AppSnackbar.showError(context, 'Error playing audio: $e');
       }
     }
   }
@@ -182,12 +181,7 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
         setState(() {
           _isGeneratingAudio = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(result['message'] ?? 'Failed to generate audio'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        AppSnackbar.showError(context, result['message'] ?? 'Failed to generate audio');
         return;
       }
 
@@ -196,9 +190,7 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
         setState(() {
           _isGeneratingAudio = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to generate audio')),
-        );
+        AppSnackbar.showError(context, 'Failed to generate audio');
         return;
       }
 
@@ -226,9 +218,7 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
         setState(() {
           _isGeneratingAudio = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error generating audio: $e')),
-        );
+        AppSnackbar.showError(context, 'Error generating audio: $e');
       }
     }
   }

@@ -8,6 +8,7 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/sheets/
 import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_drawer.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_delete.dart';
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/domain/task_notification.dart';
@@ -90,13 +91,7 @@ class DictionaryScreenHandlersHelper {
     if (result?.success != true || !mounted()) return;
     if (result!.phraseChanged) {
       if (mounted()) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('You\'ll be notified when the card is updated.'),
-            behavior: SnackBarBehavior.floating,
-            duration: Duration(seconds: 2),
-          ),
-        );
+        AppSnackbar.showSuccessShort(context, 'You\'ll be notified when the card is updated.');
       }
       final store = Provider.of<TaskNotificationStore>(context, listen: false);
       final processingStore = Provider.of<CardProcessingStore>(context, listen: false);
@@ -114,13 +109,7 @@ class DictionaryScreenHandlersHelper {
     } else {
       onEditDoneWithoutRegen?.call();
       if (mounted()) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Changes saved.'),
-            behavior: SnackBarBehavior.floating,
-            duration: Duration(seconds: 2),
-          ),
-        );
+        AppSnackbar.showSuccessShort(context, 'Changes saved.');
       }
     }
   }
@@ -138,18 +127,11 @@ class DictionaryScreenHandlersHelper {
         if (success) {
           Navigator.of(context).pop(); // Close concept drawer
         }
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              success
-                  ? 'Translation deleted successfully'
-                  : controller.errorMessage ?? 'Failed to delete translation',
-            ),
-            backgroundColor: success
-                ? null
-                : Theme.of(context).colorScheme.error,
-          ),
-        );
+        if (success) {
+          AppSnackbar.showSuccess(context, 'Translation deleted successfully');
+        } else {
+          AppSnackbar.showError(context, controller.errorMessage ?? 'Failed to delete translation');
+        }
       }
     }
   }

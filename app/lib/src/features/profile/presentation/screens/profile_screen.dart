@@ -16,6 +16,7 @@ import 'package:archipelago/src/features/profile/presentation/widgets/exercises_
 import 'package:archipelago/src/features/profile/presentation/widgets/exercise_calendar_card.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/account_settings_sheet.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/language_learners_tab.dart';
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool isDarkMode;
@@ -225,21 +226,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _showError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.red,
-      ),
-    );
+    AppSnackbar.showError(context, message);
   }
 
   void _showSuccess(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.green,
-      ),
-    );
+    AppSnackbar.showSuccess(context, message);
   }
 
   Future<void> _handleRegister(

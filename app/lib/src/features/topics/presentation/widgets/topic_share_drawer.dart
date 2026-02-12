@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/shared/data/user_service.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
 /// Inline share section: "Shared with" list + "Share with" search and user list.
 /// Can be embedded in the edit-topic sheet or used inside [TopicShareDrawer].
@@ -145,20 +146,10 @@ class _TopicShareContentState extends State<TopicShareContent> {
       }
       await _loadSharedWith();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Access removed for ${_displayName(user)}'),
-            backgroundColor: Colors.green,
-          ),
-        );
+        AppSnackbar.showSuccess(context, 'Access removed for ${_displayName(user)}');
       }
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(result['error'] as String? ?? 'Failed to unshare'),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        ),
-      );
+      AppSnackbar.showError(context, result['error'] as String? ?? 'Failed to unshare');
     }
   }
 
@@ -177,20 +168,10 @@ class _TopicShareContentState extends State<TopicShareContent> {
       }
       await _loadSharedWith();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Shared with ${userWithStats.user.username}'),
-            backgroundColor: Colors.green,
-          ),
-        );
+        AppSnackbar.showSuccess(context, 'Shared with ${userWithStats.user.username}');
       }
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(result['error'] as String? ?? 'Failed to share'),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        ),
-      );
+      AppSnackbar.showError(context, result['error'] as String? ?? 'Failed to share');
     }
   }
 

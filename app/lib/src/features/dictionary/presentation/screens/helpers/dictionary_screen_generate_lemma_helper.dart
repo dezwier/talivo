@@ -8,6 +8,7 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/features/create/data/card_generation_background_service.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:provider/provider.dart';
 
 /// Helper class for generate lemmas functionality in DictionaryScreen
@@ -39,12 +40,7 @@ class DictionaryScreenGenerateLemmaHelper {
     final visibleLanguages = controller.visibleLanguageCodes;
     
     if (visibleLanguages.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please select at least one visible language'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      AppSnackbar.showError(context, 'Please select at least one visible language');
       return;
     }
     
@@ -114,12 +110,7 @@ class DictionaryScreenGenerateLemmaHelper {
           setState();
           setIsLoadingConcepts(false);
           if (mounted()) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Failed to load concepts for generation'),
-                backgroundColor: Colors.red,
-              ),
-            );
+            AppSnackbar.showError(context, 'Failed to load concepts for generation');
           }
           return;
         }
@@ -179,12 +170,7 @@ class DictionaryScreenGenerateLemmaHelper {
         setState();
         setIsLoadingConcepts(false);
         if (mounted()) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: const Text('No concepts found that need cards for the visible languages'),
-              backgroundColor: Theme.of(context).colorScheme.primary,
-            ),
-          );
+          AppSnackbar.showWarning(context, 'No concepts found that need cards for the visible languages');
         }
         return;
       }
@@ -194,13 +180,7 @@ class DictionaryScreenGenerateLemmaHelper {
       setIsLoadingConcepts(false);
 
       if (mounted()) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('You\'ll be notified when lemma generation is done.'),
-            behavior: SnackBarBehavior.floating,
-            duration: Duration(seconds: 2),
-          ),
-        );
+        AppSnackbar.showSuccessShort(context, 'You\'ll be notified when lemma generation is done.');
       }
 
       cardGenerationState.startGeneration(
@@ -234,12 +214,7 @@ class DictionaryScreenGenerateLemmaHelper {
       setState();
       setIsLoadingConcepts(false);
       if (mounted()) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: ${e.toString()}'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        AppSnackbar.showError(context, 'Error: ${e.toString()}');
       }
     }
   }

@@ -7,6 +7,7 @@ import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/profile/data/oauth_sign_in_service.dart';
 import 'package:archipelago/src/features/create/data/concept_service.dart';
 import 'package:archipelago/src/common_widgets/language_button.dart';
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
 class AccountSettingsSheet extends StatefulWidget {
   final User currentUser;
@@ -185,7 +186,6 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
   }
 
   Future<void> _linkGoogle(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     setState(() => _isLinkingOrUnlinking = true);
     try {
@@ -200,25 +200,18 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
       setState(() => _isLinkingOrUnlinking = false);
       if (linkResult['success'] == true) {
         setState(() => _linkedProviders = linkResult['providers'] as List<String>? ?? _linkedProviders);
-        messenger.showSnackBar(
-          const SnackBar(content: Text('Google account linked'), backgroundColor: Colors.green),
-        );
+        AppSnackbar.showSuccess(context, 'Google account linked');
       } else {
-        messenger.showSnackBar(
-          SnackBar(content: Text(linkResult['message'] as String? ?? 'Failed to link'), backgroundColor: Colors.red),
-        );
+        AppSnackbar.showError(context, linkResult['message'] as String? ?? 'Failed to link');
       }
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLinkingOrUnlinking = false);
-      messenger.showSnackBar(
-        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-      );
+      AppSnackbar.showError(context, 'Error: $e');
     }
   }
 
   Future<void> _linkApple(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     setState(() => _isLinkingOrUnlinking = true);
     try {
@@ -237,25 +230,18 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
       setState(() => _isLinkingOrUnlinking = false);
       if (linkResult['success'] == true) {
         setState(() => _linkedProviders = linkResult['providers'] as List<String>? ?? _linkedProviders);
-        messenger.showSnackBar(
-          const SnackBar(content: Text('Apple account linked'), backgroundColor: Colors.green),
-        );
+        AppSnackbar.showSuccess(context, 'Apple account linked');
       } else {
-        messenger.showSnackBar(
-          SnackBar(content: Text(linkResult['message'] as String? ?? 'Failed to link'), backgroundColor: Colors.red),
-        );
+        AppSnackbar.showError(context, linkResult['message'] as String? ?? 'Failed to link');
       }
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLinkingOrUnlinking = false);
-      messenger.showSnackBar(
-        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-      );
+      AppSnackbar.showError(context, 'Error: $e');
     }
   }
 
   Future<void> _unlinkProvider(BuildContext dialogContext, String provider) async {
-    final messenger = ScaffoldMessenger.of(dialogContext);
     final authProvider = Provider.of<AuthProvider>(dialogContext, listen: false);
     final confirmed = await showDialog<bool>(
       context: dialogContext,
@@ -283,13 +269,9 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
     setState(() => _isLinkingOrUnlinking = false);
     if (result['success'] == true) {
       setState(() => _linkedProviders = result['providers'] as List<String>? ?? _linkedProviders);
-      messenger.showSnackBar(
-        SnackBar(content: Text(result['message'] as String? ?? 'Unlinked'), backgroundColor: Colors.green),
-      );
+      AppSnackbar.showSuccess(context, result['message'] as String? ?? 'Unlinked');
     } else {
-      messenger.showSnackBar(
-        SnackBar(content: Text(result['message'] as String? ?? 'Cannot unlink'), backgroundColor: Colors.red),
-      );
+      AppSnackbar.showError(context, result['message'] as String? ?? 'Cannot unlink');
     }
   }
 
@@ -462,13 +444,8 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
         _isSaving = false;
       });
       
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Settings saved successfully'),
-          backgroundColor: Colors.green,
-        ),
-      );
-      
+      AppSnackbar.showSuccess(context, 'Settings saved successfully');
+
       Navigator.of(context).pop();
     }
   }

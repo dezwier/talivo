@@ -7,6 +7,7 @@ import 'package:archipelago/src/features/topics/presentation/controllers/topics_
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_section_card.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/empty_section_placeholder.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/create_topic_dialog.dart';
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
 class TopicsTabContent extends StatefulWidget {
   const TopicsTabContent({
@@ -52,11 +53,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
     final currentUser = authProvider.currentUser;
 
     if (currentUser == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please log in to view topic details'),
-        ),
-      );
+      AppSnackbar.showError(context, 'Please log in to view topic details');
       return;
     }
 
