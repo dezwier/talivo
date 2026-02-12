@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/common_widgets/app_logo.dart';
 
 // Fixed color for top bars - same in light and dark theme
 const Color _topBarTextColor = Colors.white;
@@ -60,10 +61,10 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
                     borderRadius: BorderRadius.circular(8),
                     child: Padding(
                       padding: const EdgeInsets.all(4.0),
-                      child: Image.asset(
-                        'assets/images/translate_icon.png',
-                        height: 28,
-                        width: 28,
+                      child: const AppLogo(
+                        assetPath: 'assets/images/app_logo_transparant.png',
+                        width: 40,
+                        height: 32,
                       ),
                     ),
                   ),

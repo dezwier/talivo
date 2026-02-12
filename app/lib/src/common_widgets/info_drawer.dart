@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/common_widgets/app_logo.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 
@@ -56,10 +57,10 @@ class _InfoDrawerState extends State<InfoDrawer> {
                 children: [
                   Row(
                     children: [
-                      Image.asset(
-                        'assets/images/translate_icon.png',
+                      const AppLogo(
+                        assetPath: 'assets/images/app_logo_transparant.png',
+                        width: 40,
                         height: 32,
-                        width: 32,
                       ),
                       const SizedBox(width: 12),
                       Text(
