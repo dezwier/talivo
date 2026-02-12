@@ -7,6 +7,7 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/providers/task_notification_store.dart';
+import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/shared/domain/task_notification.dart';
 import 'image_selector_widget.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_drawer.dart';
@@ -114,12 +115,16 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         );
       }
       final store = Provider.of<TaskNotificationStore>(context, listen: false);
+      final processingStore = Provider.of<CardProcessingStore>(context, listen: false);
       Navigator.of(context).pop(); // close drawer immediately
+      processingStore.addEditInProgress(item.conceptId);
       runPostEditRegenAndAudio(item).then((_) {
         store.addCompleted(
           HeavyTaskType.cardEdited,
           payload: {'conceptId': item.conceptId, 'conceptTerm': item.conceptTerm ?? ''},
         );
+      }).whenComplete(() {
+        processingStore.removeEditInProgress(item.conceptId);
       });
     } else {
       onEditDoneWithoutRegen?.call();
@@ -194,8 +199,10 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         );
       }
       final conceptTerm = _termController.text.trim();
-      // Set up callback to add notification when lemma generation completes (user opens drawer from notification)
+      final processingStore = Provider.of<CardProcessingStore>(context, listen: false);
+      // Set up callback to remove from processing store and add notification when lemma generation completes
       _controller.onLemmaGenerationComplete = (int conceptId, Map<String, bool>? languageVisibility, List<String>? languagesToShow) {
+        processingStore.removeEditInProgress(conceptId);
         if (mounted) {
           Provider.of<TaskNotificationStore>(context, listen: false).addCompleted(
             HeavyTaskType.cardCreated,
@@ -203,9 +210,9 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
           );
         }
       };
-      
+
       final result = await _controller.createConcept();
-      
+
       if (!result.success) {
         // Clear callback on error
         _controller.onLemmaGenerationComplete = null;
@@ -231,6 +238,9 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       }
       
       // If no languages selected, open drawer immediately
+      if (result.conceptId != null) {
+        processingStore.addEditInProgress(result.conceptId!);
+      }
       if (result.conceptId != null && _controller.selectedLanguages.isEmpty) {
         if (mounted) {
           showConceptDrawer(
@@ -242,8 +252,6 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
             onDelete: _handleDrawerDelete,
           );
         }
-        // Clear callback since we already opened the drawer
-        _controller.onLemmaGenerationComplete = null;
       }
       // If languages are selected, drawer will open via callback when lemmas are done
       

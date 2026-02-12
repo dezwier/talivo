@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 class DictionaryActionButtons extends StatelessWidget {
   final bool isEditing;
-  final VoidCallback onEdit;
+  final VoidCallback? onEdit;
   final VoidCallback onSave;
   final VoidCallback onCancel;
   final VoidCallback? onDelete;
@@ -10,7 +10,7 @@ class DictionaryActionButtons extends StatelessWidget {
   const DictionaryActionButtons({
     super.key,
     required this.isEditing,
-    required this.onEdit,
+    this.onEdit,
     required this.onSave,
     required this.onCancel,
     this.onDelete,
@@ -90,36 +90,43 @@ class DictionaryActionButtons extends StatelessWidget {
     double buttonWidth = 36,
     double iconSize = 18,
   }) {
+    final disabled = onPressed == null;
+    final colorScheme = Theme.of(context).colorScheme;
     return Tooltip(
       message: tooltip,
       waitDuration: Duration.zero,
       excludeFromSemantics: true,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(8),
-          child: Container(
-            width: buttonWidth,
-            height: buttonWidth,
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
-                width: 1,
-              ),
-            ),
-            child: child ??
-                Icon(
-                  icon,
-                  size: iconSize,
-                  color: onPressed == null
-                      ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38)
-                      : icon == Icons.delete
-                          ? Theme.of(context).colorScheme.error
-                          : Theme.of(context).colorScheme.onSurface,
+      child: Opacity(
+        opacity: disabled ? 0.5 : 1.0,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: BorderRadius.circular(8),
+            child: Container(
+              width: buttonWidth,
+              height: buttonWidth,
+              decoration: BoxDecoration(
+                color: disabled
+                    ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.5)
+                    : colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: colorScheme.outline.withValues(alpha: disabled ? 0.15 : 0.2),
+                  width: 1,
                 ),
+              ),
+              child: child ??
+                  Icon(
+                    icon,
+                    size: iconSize,
+                    color: disabled
+                        ? colorScheme.onSurface.withValues(alpha: 0.38)
+                        : icon == Icons.delete
+                            ? colorScheme.error
+                            : colorScheme.onSurface,
+                  ),
+            ),
           ),
         ),
       ),
