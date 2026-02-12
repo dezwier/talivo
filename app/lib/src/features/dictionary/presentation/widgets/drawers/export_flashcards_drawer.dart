@@ -61,6 +61,14 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
         return;
       }
 
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Exporting…'),
+          behavior: SnackBarBehavior.floating,
+          duration: Duration(seconds: 2),
+        ),
+      );
+
       final result = await FlashcardExportService.exportFlashcardsPdf(
         conceptIds: conceptIds,
         languagesFront: [native],
@@ -71,7 +79,8 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
 
       setState(() => _isExporting = false);
 
-      if (result['success'] == true) {
+      final success = result['success'] == true;
+      if (success) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Flashcards exported successfully'),

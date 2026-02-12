@@ -190,7 +190,17 @@ class DictionaryScreenGenerateLemmaHelper {
       // Set initial progress state
       setState();
       setIsLoadingConcepts(false);
-      
+
+      if (mounted()) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('You\'ll be notified when lemma generation is done.'),
+            behavior: SnackBarBehavior.floating,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+
       cardGenerationState.startGeneration(
         totalConcepts: conceptIds.length,
         conceptIds: conceptIds,
