@@ -1,3 +1,4 @@
+from pydantic import Field
 from pydantic_settings import BaseSettings
 import os
 from pathlib import Path
@@ -43,9 +44,13 @@ class Settings(BaseSettings):
     # API
     api_v1_prefix: str = "/api/v1"
     
-    # CORS - can be set via CORS_ORIGINS environment variable (comma-separated)
-    # Defaults to "*" (all origins) for development
-    cors_origins: list[str] = ["*"]
+    # CORS - set via CORS_ORIGINS env var as comma-separated (e.g. "https://a.com,https://b.com")
+    # Stored as str to avoid pydantic JSON parse; parsed to list via property
+    _cors_origins_str: str = Field(default="*", validation_alias="CORS_ORIGINS")
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return [o.strip() for o in self._cors_origins_str.split(",") if o.strip()]
     
     # Google Cloud Translation API
     google_translate_api_key: str = ""
@@ -115,10 +120,9 @@ class Settings(BaseSettings):
             kwargs["apple_client_id"] = os.getenv("APPLE_CLIENT_ID", "")
         if not kwargs.get("api_client_secret"):
             kwargs["api_client_secret"] = (os.getenv("API_CLIENT_SECRET", "") or "").strip()
-        # Parse CORS origins from environment variable if provided
-        cors_origins_env = os.getenv("CORS_ORIGINS", "")
-        if cors_origins_env and not kwargs.get("cors_origins"):
-            kwargs["cors_origins"] = [origin.strip() for origin in cors_origins_env.split(",") if origin.strip()]
+        cors_env = os.getenv("CORS_ORIGINS", "").strip()
+        if cors_env:
+            kwargs["_cors_origins_str"] = cors_env
         super().__init__(**kwargs)
 
 
