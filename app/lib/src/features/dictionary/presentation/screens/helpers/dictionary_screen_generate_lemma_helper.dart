@@ -6,7 +6,10 @@ import 'package:archipelago/src/features/dictionary/presentation/controllers/car
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
+import 'dart:math';
+
 import 'package:archipelago/src/features/create/data/card_generation_background_service.dart';
+import 'package:archipelago/src/features/create/data/concept_service.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:provider/provider.dart';
@@ -170,9 +173,9 @@ class DictionaryScreenGenerateLemmaHelper {
         return;
       }
 
-      final conceptIds = data['conceptIds'] as List<int>;
-      final conceptTerms = data['conceptTerms'] as Map<int, String>;
-      final conceptMissingLanguages = data['conceptMissingLanguages'] as Map<int, List<String>>;
+      List<int> conceptIds = data['conceptIds'] as List<int>;
+      Map<int, String> conceptTerms = data['conceptTerms'] as Map<int, String>;
+      Map<int, List<String>> conceptMissingLanguages = data['conceptMissingLanguages'] as Map<int, List<String>>;
 
       if (conceptIds.isEmpty) {
         setState();
@@ -181,6 +184,30 @@ class DictionaryScreenGenerateLemmaHelper {
           AppSnackbar.showWarning(context, 'No concepts found that need cards for the visible languages');
         }
         return;
+      }
+
+      // Cap at daily quota so we generate the first N cards the user has quota for
+      final quotaResult = await ConceptService.getDailyQuota();
+      final remaining = (quotaResult['success'] == true && quotaResult['data'] != null)
+          ? (quotaResult['data'] as Map<String, dynamic>)['remaining_today'] as int?
+          : null;
+      final cap = (remaining != null && remaining > 0)
+          ? min(conceptIds.length, remaining)
+          : 0;
+
+      if (cap <= 0) {
+        setState();
+        setIsLoadingConcepts(false);
+        if (mounted()) {
+          AppSnackbar.showError(context, 'No cards left for generation today. Try again tomorrow.');
+        }
+        return;
+      }
+
+      if (cap < conceptIds.length) {
+        conceptIds = conceptIds.sublist(0, cap);
+        conceptTerms = Map.fromEntries(conceptTerms.entries.where((e) => conceptIds.contains(e.key)));
+        conceptMissingLanguages = Map.fromEntries(conceptMissingLanguages.entries.where((e) => conceptIds.contains(e.key)));
       }
 
       setState();
