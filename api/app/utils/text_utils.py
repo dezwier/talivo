@@ -17,7 +17,9 @@ def strip_emojis(text: str) -> str:
     """
     if not text:
         return text
-    # Emoji and symbol ranges (comprehensive set for Unicode emoji)
+    # Emoji and symbol ranges (comprehensive set for Unicode emoji).
+    # NOTE: Do NOT use broad ranges like U+24C2-U+1F251 - that wrongly strips
+    # CJK/Japanese (Kanji U+4E00-U+9FFF, Hiragana U+3040-U+309F, Katakana U+30A0-U+30FF).
     emoji_pattern = re.compile(
         "["
         "\U0001F600-\U0001F64F"  # emoticons
@@ -25,7 +27,7 @@ def strip_emojis(text: str) -> str:
         "\U0001F680-\U0001F6FF"  # transport & map
         "\U0001F1E0-\U0001F1FF"  # flags
         "\U00002702-\U000027B0"
-        "\U000024C2-\U0001F251"
+        "\U0001F200-\U0001F251"  # enclosed ideographic (squared kana etc) - NOT 24C2-1F251!
         "\U0001F900-\U0001F9FF"  # supplemental symbols (e.g. 🤖)
         "\U0001FA00-\U0001FA6F"
         "\U0001FA70-\U0001FAFF"

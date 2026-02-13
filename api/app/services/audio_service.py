@@ -330,15 +330,24 @@ def generate_and_store_lemma_audio(
     term = (term_override if term_override is not None else (lemma.term or "")).strip()
     if not term:
         logger.warning("Skipping audio for lemma %s: no term", lemma.id)
-        return
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Lemma has no term to speak",
+        )
     text_to_speak = strip_emojis(term)
     if not text_to_speak:
         logger.warning("Skipping audio for lemma %s: no speakable text after stripping emojis", lemma.id)
-        return
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No speakable text after removing emojis. Check that the term contains valid characters for the language.",
+        )
     language_code = lemma.language_code or ""
     if not language_code:
         logger.warning("Skipping audio for lemma %s: no language_code", lemma.id)
-        return
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Lemma has no language code",
+        )
     try:
         audio_bytes = generate_audio_with_google_tts(text_to_speak, language_code)
     except HTTPException:
