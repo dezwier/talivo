@@ -84,6 +84,10 @@ class Settings(BaseSettings):
     # Empty = check disabled (e.g. local dev). Set API_CLIENT_SECRET on Railway for production.
     api_client_secret: str = ""
 
+    # Daily concept/card creation limits (concepts per day). Override with DAILY_LIMIT_FREE, DAILY_LIMIT_SUBSCRIBER env vars.
+    daily_limit_free: int = 5
+    daily_limit_subscriber: int = 50
+
     class Config:
         env_file = ".env"
         case_sensitive = False

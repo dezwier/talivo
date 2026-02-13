@@ -329,13 +329,14 @@ class AuthService {
     }
   }
 
+  /// [imageInput] can be a [File] (mobile/desktop) or ({List<int> bytes, String filename}) (e.g. web).
   static Future<Map<String, dynamic>> uploadUserProfileImage(
-    File imageFile,
+    dynamic imageInput,
   ) async {
     try {
       final data = await ApiClient().postMultipart(
         '/auth/upload-profile-image',
-        files: {'file': imageFile},
+        files: {'file': imageInput},
       ) as Map<String, dynamic>;
       
       return {

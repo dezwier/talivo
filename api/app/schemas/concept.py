@@ -4,6 +4,8 @@ from pydantic import BaseModel, Field, computed_field
 from typing import Optional, List, TYPE_CHECKING, Any
 from datetime import datetime
 
+from app.core.config import settings
+
 if TYPE_CHECKING:
     from app.schemas.lemma import LemmaResponse, LemmaWithUserDataResponse
 
@@ -129,7 +131,10 @@ class CreateConceptOnlyResponse(BaseModel):
 class DailyQuotaResponse(BaseModel):
     """Daily creation quota (concepts per day, UTC)."""
     created_today: int = Field(..., description="Concepts created today")
-    limit: int = Field(..., description="Daily limit (5 free, 20 subscriber)")
+    limit: int = Field(
+        ...,
+        description=f"Daily limit ({settings.daily_limit_free} free, {settings.daily_limit_subscriber} subscriber)",
+    )
     remaining_today: int = Field(..., description="Remaining creations allowed today")
 
 

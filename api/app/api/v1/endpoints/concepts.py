@@ -21,6 +21,7 @@ from app.services.filter_service import (
     parse_topic_ids,
     build_base_filtered_query,
 )
+from app.core.config import settings
 from app.services.concept_service import (
     delete_concept_and_associated_resources,
     create_concept_with_topics,
@@ -68,9 +69,9 @@ async def get_daily_quota(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    """
+    f"""
     Get daily concept creation quota (today = user's timezone; server time authoritative).
-    Free: 5/day, Subscriber: 20/day.
+    Free: {settings.daily_limit_free}/day, Subscriber: {settings.daily_limit_subscriber}/day.
     """
     created_today = get_daily_concept_creation_count(
         session, current_user.id, timezone_str=current_user.timezone
@@ -91,8 +92,8 @@ async def create_concept_only(
 ):
     """
     Create a concept without generating lemmas.
-    Enforces daily limit (5 free, 20 subscriber). "Today" = user's timezone (server time).
-    
+    Enforces daily limit (from app.core.config settings). "Today" = user's timezone (server time).
+
     Returns created concept plus cards_created_today and cards_remaining_today.
     """
     created_today = get_daily_concept_creation_count(

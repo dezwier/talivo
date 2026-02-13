@@ -1,7 +1,7 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
+import 'package:archipelago/src/features/create/domain/selected_image_data.dart';
 import 'package:archipelago/src/utils/exif_utils.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
@@ -48,7 +48,7 @@ class CreateConceptController extends ChangeNotifier {
   String _attribution = '';
   List<Topic> _selectedTopics = [];
   List<String> _selectedLanguages = [];
-  File? _selectedImage;
+  SelectedImageData? _selectedImage;
   /// EXIF read when image was selected (used at create time so we don't lose metadata if file is re-encoded)
   ExifPhotoMetadata? _cachedExifMetadata;
 
@@ -115,7 +115,7 @@ class CreateConceptController extends ChangeNotifier {
   String get attribution => _attribution;
   List<Topic> get selectedTopics => _selectedTopics;
   List<String> get selectedLanguages => _selectedLanguages;
-  File? get selectedImage => _selectedImage;
+  SelectedImageData? get selectedImage => _selectedImage;
   bool get isCreatingConcept => _isCreatingConcept;
   bool get isLemmaGenerationInProgress => _isLemmaGenerationInProgress;
   bool get isLoadingTopics => _topicsProvider.isLoading;
@@ -182,13 +182,13 @@ class CreateConceptController extends ChangeNotifier {
     }
   }
 
-  void setSelectedImage(File? image) {
+  void setSelectedImage(SelectedImageData? image) {
     if (_selectedImage != image) {
       _selectedImage = image;
       _cachedExifMetadata = null;
       if (image != null) {
-        // Read EXIF as soon as we have the file so we keep it even if the file is later re-encoded
-        readExifPhotoMetadata(image).then((meta) {
+        // Read EXIF from bytes (no-op on web; uses temp file on mobile/desktop)
+        readExifPhotoMetadataFromBytes(image.bytes).then((meta) {
           if (_selectedImage == image && meta.photoCreatedAt != null) {
             _cachedExifMetadata = meta;
             notifyListeners();
@@ -253,9 +253,11 @@ class CreateConceptController extends ChangeNotifier {
   void _handlePostCreationTasks(int conceptId) {
     // Handle image upload in background if provided
     if (_selectedImage != null) {
+      final imageData = _selectedImage!;
       FlashcardService.uploadConceptImage(
         conceptId: conceptId,
-        imageFile: _selectedImage!,
+        bytes: imageData.bytes,
+        filename: imageData.filename,
       ).then((uploadResult) {
         if (uploadResult['success'] != true) {
           // Image upload failed - could show a notification here if needed
@@ -414,7 +416,8 @@ class CreateConceptController extends ChangeNotifier {
     // Use EXIF from when image was selected, or read now if not cached (e.g. from before we cached)
     DateTime? photoCreatedAt;
     if (_selectedImage != null) {
-      final exifMeta = _cachedExifMetadata ?? await readExifPhotoMetadata(_selectedImage!);
+      final exifMeta = _cachedExifMetadata ??
+          await readExifPhotoMetadataFromBytes(_selectedImage!.bytes);
       photoCreatedAt = exifMeta.photoCreatedAt;
     }
 

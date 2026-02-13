@@ -83,14 +83,12 @@ def delete_concept_and_associated_resources(
     logger.info(f"Deleted concept {concept_id} and all associated resources")
 
 
-# Daily creation limits: free 5, subscriber 20 (cards = concepts per day)
-DAILY_LIMIT_FREE = 5
-DAILY_LIMIT_SUBSCRIBER = 20
+from app.core.config import settings
 
 
 def get_daily_concept_limit(is_subscriber: bool) -> int:
     """Return max concepts a user can create per day."""
-    return DAILY_LIMIT_SUBSCRIBER if is_subscriber else DAILY_LIMIT_FREE
+    return settings.daily_limit_subscriber if is_subscriber else settings.daily_limit_free
 
 
 def log_concept_creation_for_quota(session: Session, user_id: int) -> None:
