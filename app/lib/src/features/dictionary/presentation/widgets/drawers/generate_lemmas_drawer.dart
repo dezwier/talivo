@@ -265,9 +265,7 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                                   const Icon(Icons.auto_awesome),
                                   const SizedBox(width: 8),
                                   Text(
-                                    _costCards != null && _costCards! > 0
-                                        ? 'Generate ($_costCards card${_costCards == 1 ? '' : 's'})'
-                                        : 'Generate Lemmas',
+                                    'Generate Lemmas',
                                     style: TextStyle(
                                       fontSize: AppTypography.scaleFontSize(16),
                                       fontWeight: FontWeight.w600,

@@ -145,7 +145,7 @@ class CardGenerationProgressWidget extends StatelessWidget {
           if (totalConcepts != null && totalConcepts! > 0) ...[
             Text(
               (isGenerating || isCancelling)
-                  ? 'processing ${(conceptsProcessed + 1).clamp(1, totalConcepts!)} of $totalConcepts'
+                  ? 'Processing ${(conceptsProcessed + 1).clamp(1, totalConcepts!)} of $totalConcepts'
                   : (isCancelled
                       ? '$conceptsProcessed of $totalConcepts cards generated'
                       : '$totalConcepts of $totalConcepts cards generated'),
