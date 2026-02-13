@@ -8,6 +8,9 @@ import 'package:archipelago/src/features/shared/data/token_storage.dart';
 
 bool _apiKeyConfigLogged = false;
 
+// Must be const: String.fromEnvironment can only be used in const context
+const _apiKeyFromDefine = String.fromEnvironment('API_CLIENT_KEY', defaultValue: '');
+
 class ApiConfig {
   // Public Railway API URL - Update this with your actual Railway deployment URL
   // Example: 'https://your-api.railway.app' or 'https://archipelago-production.up.railway.app'
@@ -36,8 +39,7 @@ class ApiConfig {
   /// 2. assets/config/api_key.txt (debug, run tool/prepare_api_key.sh first)
   /// 3. API_CLIENT_KEY env var (desktop/simulator only)
   static String get apiClientKey {
-    final fromDefine = String.fromEnvironment('API_CLIENT_KEY', defaultValue: '');
-    if (fromDefine.isNotEmpty) return fromDefine;
+    if (_apiKeyFromDefine.isNotEmpty) return _apiKeyFromDefine;
     if (_apiKeyFromAsset != null && _apiKeyFromAsset!.isNotEmpty) return _apiKeyFromAsset!;
     if (kDebugMode) {
       final fromEnv = api_key_env.apiClientKeyFromEnvironment();
