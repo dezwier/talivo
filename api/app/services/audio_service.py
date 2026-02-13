@@ -86,8 +86,8 @@ def get_voice_name_for_language(language_code: str) -> str:
         'it': 'it-IT-Neural2-F',  # Male voice (Neural2-D doesn't exist for Italian)
         'pt': 'pt-BR-Wavenet-A',  # Neural2-D doesn't exist for pt-BR
         'ar': 'ar-XA-Wavenet-A',
-        'ja': 'ja-JP-Wavenet-A',  # Neural2-D does not exist for Japanese
-        'jp': 'ja-JP-Wavenet-A',  # Japanese (DB uses 'jp')
+        'ja': 'ja-JP-Standard-A',  # Neural2-D does not exist for Japanese
+        'jp': 'ja-JP-Standard-A',  # Japanese (DB uses 'jp')
         'zh': 'zh-CN-Neural2-D',
         'ko': 'ko-KR-Neural2-D',
         'ru': 'ru-RU-Neural2-D',
