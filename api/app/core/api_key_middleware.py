@@ -5,8 +5,13 @@ When API_CLIENT_SECRET is set (e.g. in production), only requests that send
 X-API-Key header matching the secret are allowed to protected paths.
 Excluded: /, /health, /assets/*. In development (ENVIRONMENT=development|dev|local)
 the check is skipped so devs can use /docs and curl without the key.
+
+For lemma-audio streaming (GET /api/v1/lemma-audio/{id}), the API key may also be
+passed as `api_key` query param. This allows AVPlayer (audioplayers on iOS/macOS)
+to load the URL, since it cannot send custom headers.
 """
 import os
+import re
 import logging
 
 from fastapi import Request, status
@@ -20,6 +25,9 @@ logger = logging.getLogger(__name__)
 # Paths that never require the API key (health checks, root, static assets)
 EXCLUDED_EXACT_PATHS = {"/", "/health"}
 
+# Paths where api_key may be provided via query param (for media players that can't send headers)
+LEMMA_AUDIO_STREAM_PATTERN = re.compile(r"^/api/v1/lemma-audio/\d+$")
+
 
 def _is_excluded_path(path: str) -> bool:
     if path in EXCLUDED_EXACT_PATHS:
@@ -27,6 +35,11 @@ def _is_excluded_path(path: str) -> bool:
     if path.startswith("/assets"):
         return True
     return False
+
+
+def _is_lemma_audio_stream(path: str) -> bool:
+    """True if path is lemma-audio GET by ID (not /generate or /generate-for-concept)."""
+    return bool(LEMMA_AUDIO_STREAM_PATTERN.match(path))
 
 
 class APIKeyMiddleware(BaseHTTPMiddleware):
@@ -50,11 +63,17 @@ class APIKeyMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         key = request.headers.get("X-API-Key", "").strip()
-        if key != secret:
-            logger.warning(f"API key check failed for path={path}")
-            return JSONResponse(
-                status_code=status.HTTP_403_FORBIDDEN,
-                content={"detail": "Forbidden", "type": "InvalidOrMissingApiKey"},
-            )
+        if key == secret:
+            return await call_next(request)
 
-        return await call_next(request)
+        # For lemma-audio streaming, allow api_key in query (AVPlayer can't send headers)
+        if key == "" and _is_lemma_audio_stream(path):
+            key = request.query_params.get("api_key", "").strip()
+        if key == secret:
+            return await call_next(request)
+
+        logger.warning("API key check failed for path=%s", path)
+        return JSONResponse(
+            status_code=status.HTTP_403_FORBIDDEN,
+            content={"detail": "Forbidden", "type": "InvalidOrMissingApiKey"},
+        )

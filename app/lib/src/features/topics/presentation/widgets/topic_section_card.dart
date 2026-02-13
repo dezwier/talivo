@@ -31,10 +31,15 @@ class _TopicSectionCardState extends State<TopicSectionCard> {
   static const int _initialCount = 3;
   bool _showAll = false;
 
+  /// Breakpoint for "show all topics" without expand/collapse (tablets, desktops).
+  /// Lower than wideScreenBreakpoint (1024) so tablets in landscape (e.g. 768–900px) get full list.
+  static const double _showAllBreakpoint = 600.0;
+
   @override
   Widget build(BuildContext context) {
     final topics = widget.topics;
-    final showExpandCollapse = topics.length > _initialCount;
+    final isBigScreen = MediaQuery.sizeOf(context).width >= _showAllBreakpoint;
+    final showExpandCollapse = !isBigScreen && topics.length > _initialCount;
     final displayedTopics = showExpandCollapse && !_showAll
         ? topics.take(_initialCount).toList()
         : topics;
