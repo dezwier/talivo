@@ -20,12 +20,23 @@ class ImageSelectorWidget extends StatefulWidget {
 
 class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
   SelectedImageData? _selectedImage;
+  /// Cached so Image.memory gets a stable reference across parent rebuilds (avoids flicker when typing in caption).
+  Uint8List? _cachedBytes;
   final ImagePicker _imagePicker = ImagePicker();
+
+  void _syncFromSelectedImage() {
+    if (_selectedImage == null) {
+      _cachedBytes = null;
+    } else {
+      _cachedBytes = Uint8List.fromList(_selectedImage!.bytes);
+    }
+  }
 
   @override
   void initState() {
     super.initState();
     _selectedImage = widget.initialImage;
+    _syncFromSelectedImage();
   }
 
   @override
@@ -33,6 +44,7 @@ class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
     super.didUpdateWidget(oldWidget);
     if (widget.initialImage != oldWidget.initialImage) {
       _selectedImage = widget.initialImage;
+      _syncFromSelectedImage();
     }
   }
 
@@ -46,10 +58,11 @@ class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
 
       if (image != null) {
         final bytes = await image.readAsBytes();
-        final filename = image.name ?? 'image.jpg';
+        final filename = image.name.isEmpty ? 'image.jpg' : image.name;
         final data = SelectedImageData(bytes: bytes, filename: filename);
         setState(() {
           _selectedImage = data;
+          _syncFromSelectedImage();
         });
         widget.onImageChanged?.call(data);
       }
@@ -63,6 +76,7 @@ class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
   void _removeSelectedImage() {
     setState(() {
       _selectedImage = null;
+      _cachedBytes = null;
     });
     widget.onImageChanged?.call(null);
   }
@@ -137,7 +151,7 @@ class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: Image.memory(
-                    Uint8List.fromList(_selectedImage!.bytes),
+                    _cachedBytes!,
                     fit: BoxFit.cover,
                   ),
                 )
