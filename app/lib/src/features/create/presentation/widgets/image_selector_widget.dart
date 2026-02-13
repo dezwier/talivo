@@ -1,11 +1,12 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/features/create/domain/selected_image_data.dart';
 
 class ImageSelectorWidget extends StatefulWidget {
-  final File? initialImage;
-  final ValueChanged<File?>? onImageChanged;
+  final SelectedImageData? initialImage;
+  final ValueChanged<SelectedImageData?>? onImageChanged;
 
   const ImageSelectorWidget({
     super.key,
@@ -18,7 +19,7 @@ class ImageSelectorWidget extends StatefulWidget {
 }
 
 class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
-  File? _selectedImage;
+  SelectedImageData? _selectedImage;
   final ImagePicker _imagePicker = ImagePicker();
 
   @override
@@ -42,12 +43,15 @@ class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
         source: ImageSource.gallery,
         imageQuality: 100,
       );
-      
+
       if (image != null) {
+        final bytes = await image.readAsBytes();
+        final filename = image.name ?? 'image.jpg';
+        final data = SelectedImageData(bytes: bytes, filename: filename);
         setState(() {
-          _selectedImage = File(image.path);
+          _selectedImage = data;
         });
-        widget.onImageChanged?.call(_selectedImage);
+        widget.onImageChanged?.call(data);
       }
     } catch (e) {
       if (mounted) {
@@ -83,7 +87,7 @@ class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
           child: Container(
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: isDisabled 
+              color: isDisabled
                   ? Colors.black.withValues(alpha: 0.2)
                   : Colors.black.withValues(alpha: 0.4),
               borderRadius: BorderRadius.circular(4),
@@ -99,7 +103,7 @@ class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
                   )
                 : Icon(
                     icon,
-                    color: isDisabled 
+                    color: isDisabled
                         ? Colors.white.withValues(alpha: 0.5)
                         : Colors.white,
                     size: 18,
@@ -124,13 +128,16 @@ class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.15),
+                      color: Theme.of(context)
+                          .colorScheme
+                          .outline
+                          .withValues(alpha: 0.15),
                       width: 1,
                     ),
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child: Image.file(
-                    _selectedImage!,
+                  child: Image.memory(
+                    Uint8List.fromList(_selectedImage!.bytes),
                     fit: BoxFit.cover,
                   ),
                 )
@@ -145,16 +152,24 @@ class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.15),
+                          color: Theme.of(context)
+                              .colorScheme
+                              .outline
+                              .withValues(alpha: 0.15),
                           width: 1,
                         ),
-                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHighest,
                       ),
                       child: Center(
                         child: Icon(
                           Icons.add_photo_alternate,
                           size: 48,
-                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withValues(alpha: 0.4),
                         ),
                       ),
                     ),
@@ -182,4 +197,3 @@ class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
     );
   }
 }
-

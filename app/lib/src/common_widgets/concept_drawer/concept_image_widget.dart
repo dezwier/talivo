@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -120,19 +119,21 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
         _isLoadingGallery = true;
       });
 
-      final imageFile = File(image.path);
+      final bytes = await image.readAsBytes();
+      final filename = image.name ?? 'image.jpg';
 
-      // Upload the selected image
+      // Upload the selected image (bytes work on web and mobile)
       final uploadResult = await FlashcardService.uploadConceptImage(
         conceptId: widget.item.conceptId,
-        imageFile: imageFile,
+        bytes: bytes,
+        filename: filename,
       );
 
       if (!mounted) return;
 
       if (uploadResult['success'] == true) {
-        // Read EXIF from the new image and update concept photo metadata
-        final exifMeta = await readExifPhotoMetadata(imageFile);
+        // Read EXIF from bytes (no-op on web; uses temp file on mobile/desktop)
+        final exifMeta = await readExifPhotoMetadataFromBytes(bytes);
         try {
           await DictionaryService.instance.updateConcept(
             conceptId: widget.item.conceptId,

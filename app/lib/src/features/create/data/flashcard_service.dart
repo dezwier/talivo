@@ -134,11 +134,15 @@ class FlashcardService {
   // Image operations
   static Future<Map<String, dynamic>> uploadConceptImage({
     required int conceptId,
-    required File imageFile,
+    File? imageFile,
+    List<int>? bytes,
+    String? filename,
   }) =>
       ImageService.uploadConceptImage(
         conceptId: conceptId,
         imageFile: imageFile,
+        bytes: bytes,
+        filename: filename,
       );
 
   static Future<Map<String, dynamic>> generateImagePreview({

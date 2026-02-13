@@ -7,17 +7,31 @@ import 'package:archipelago/src/features/create/data/network_utils.dart';
 class ImageService {
   /// Upload an image for a concept.
   /// 
+  /// Provide either [imageFile] (mobile/desktop) or [bytes] + [filename] (e.g. web).
   /// Returns a map with:
   /// - 'success': bool
   /// - 'message': String
   static Future<Map<String, dynamic>> uploadConceptImage({
     required int conceptId,
-    required File imageFile,
+    File? imageFile,
+    List<int>? bytes,
+    String? filename,
   }) async {
     try {
+      final Map<String, dynamic> files;
+      if (bytes != null && filename != null) {
+        files = {'file': (bytes: bytes, filename: filename)};
+      } else if (imageFile != null) {
+        files = {'file': imageFile};
+      } else {
+        return {
+          'success': false,
+          'message': 'Either imageFile or bytes and filename must be provided',
+        };
+      }
       await ApiClient().postMultipart(
         '/concept-image/upload/$conceptId',
-        files: {'file': imageFile},
+        files: files,
       );
       return {
         'success': true,

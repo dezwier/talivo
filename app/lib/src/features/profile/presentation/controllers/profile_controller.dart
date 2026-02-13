@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import 'package:archipelago/src/features/profile/data/statistics_service.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
@@ -316,7 +315,11 @@ class ProfileController extends ChangeNotifier {
       _isUploadingImage = true;
       notifyListeners();
 
-      final result = await _authProvider.uploadProfileImage(File(image.path));
+      final bytes = await image.readAsBytes();
+      final filename = image.name ?? 'profile.jpg';
+      final result = await _authProvider.uploadProfileImage(
+        (bytes: bytes, filename: filename),
+      );
 
       _isUploadingImage = false;
       notifyListeners();

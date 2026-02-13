@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'dart:io';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/create/presentation/controllers/create_concept_controller.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -411,7 +410,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   Widget _buildImageSelector() {
     return ImageSelectorWidget(
       initialImage: _controller.selectedImage,
-      onImageChanged: (File? image) {
+      onImageChanged: (image) {
         _controller.setSelectedImage(image);
       },
     );
