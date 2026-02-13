@@ -1,7 +1,7 @@
 """
 Filter configuration schema for concept filtering across endpoints.
 """
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional, List
 
 
