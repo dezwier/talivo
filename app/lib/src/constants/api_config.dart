@@ -1,4 +1,12 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/services.dart' show rootBundle;
+
+import 'package:archipelago/src/constants/api_key_env_stub.dart'
+    if (dart.library.io) 'package:archipelago/src/constants/api_key_env_io.dart'
+    as api_key_env;
 import 'package:archipelago/src/features/shared/data/token_storage.dart';
+
+bool _apiKeyConfigLogged = false;
 
 class ApiConfig {
   // Public Railway API URL - Update this with your actual Railway deployment URL
@@ -11,11 +19,47 @@ class ApiConfig {
   
   static String get apiBaseUrl => '$baseUrl$apiPrefix';
 
-  /// Get default headers for API requests (includes Content-Type)
+  static String? _apiKeyFromAsset;
+
+  /// Call before runApp to load API key from assets/config/api_key.txt (used when dart-define fails on iOS).
+  static Future<void> loadApiKeyFromAsset() async {
+    try {
+      final s = await rootBundle.loadString('assets/config/api_key.txt');
+      _apiKeyFromAsset = s.trim();
+    } catch (_) {
+      _apiKeyFromAsset = null;
+    }
+  }
+
+  /// App-level API key for backend gate.
+  /// 1. --dart-define=API_CLIENT_KEY (production builds)
+  /// 2. assets/config/api_key.txt (debug, run tool/prepare_api_key.sh first)
+  /// 3. API_CLIENT_KEY env var (desktop/simulator only)
+  static String get apiClientKey {
+    final fromDefine = String.fromEnvironment('API_CLIENT_KEY', defaultValue: '');
+    if (fromDefine.isNotEmpty) return fromDefine;
+    if (_apiKeyFromAsset != null && _apiKeyFromAsset!.isNotEmpty) return _apiKeyFromAsset!;
+    if (kDebugMode) {
+      final fromEnv = api_key_env.apiClientKeyFromEnvironment();
+      if (fromEnv.isNotEmpty) return fromEnv;
+    }
+    return '';
+  }
+
+  /// Get default headers for API requests (Content-Type and X-API-Key when set)
   static Map<String, String> getDefaultHeaders() {
-    return {
+    final headers = <String, String>{
       'Content-Type': 'application/json',
     };
+    final key = apiClientKey;
+    if (key.isNotEmpty) {
+      headers['X-API-Key'] = key;
+    }
+    if (!_apiKeyConfigLogged) {
+      _apiKeyConfigLogged = true;
+      print('flutter: API key sent with requests: ${key.isNotEmpty}');
+    }
+    return headers;
   }
 
   /// Get headers with authentication token

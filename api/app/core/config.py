@@ -75,6 +75,10 @@ class Settings(BaseSettings):
     google_oauth_client_ids: str = ""
     apple_client_id: str = ""  # Apple App ID or Services ID (audience for token verification)
 
+    # App-level API key: if set, only requests with X-API-Key header matching this value are allowed (except excluded paths).
+    # Empty = check disabled (e.g. local dev). Set API_CLIENT_SECRET on Railway for production.
+    api_client_secret: str = ""
+
     class Config:
         env_file = ".env"
         case_sensitive = False
@@ -109,6 +113,8 @@ class Settings(BaseSettings):
             kwargs["google_oauth_client_ids"] = os.getenv("GOOGLE_OAUTH_CLIENT_IDS", "") or os.getenv("GOOGLE_OAUTH_CLIENT_ID", "")
         if not kwargs.get("apple_client_id"):
             kwargs["apple_client_id"] = os.getenv("APPLE_CLIENT_ID", "")
+        if not kwargs.get("api_client_secret"):
+            kwargs["api_client_secret"] = (os.getenv("API_CLIENT_SECRET", "") or "").strip()
         # Parse CORS origins from environment variable if provided
         cors_origins_env = os.getenv("CORS_ORIGINS", "")
         if cors_origins_env and not kwargs.get("cors_origins"):

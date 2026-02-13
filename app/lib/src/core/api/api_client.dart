@@ -20,11 +20,9 @@ class ApiClient {
   /// Base URL for API requests
   String get baseUrl => ApiConfig.apiBaseUrl;
 
-  /// Get default headers (Content-Type)
+  /// Get default headers (Content-Type and X-API-Key from ApiConfig when set)
   Map<String, String> _getDefaultHeaders() {
-    return {
-      'Content-Type': 'application/json',
-    };
+    return Map<String, String>.from(ApiConfig.getDefaultHeaders());
   }
 
   /// Get headers with authentication token
