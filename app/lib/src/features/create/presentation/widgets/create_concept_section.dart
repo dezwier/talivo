@@ -233,8 +233,10 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   static const double _topicButtonGap = 8;
 
   static const int _topicButtonsPerRow = 4;
+  static const double _widePlaceholderSize = 450;
+  static const double _wideBreakpoint = 1024;
 
-  Widget _buildTopicButtons(BuildContext context) {
+  Widget _buildTopicButtons(BuildContext context, {bool singleRow = false}) {
     if (_controller.isLoadingTopics) {
       return Center(
         child: Padding(
@@ -255,6 +257,13 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       for (final topic in topics) _buildTopicButton(context, topic),
       _buildAddTopicButton(context),
     ];
+    if (singleRow) {
+      return Wrap(
+        spacing: _topicButtonGap,
+        runSpacing: _topicButtonGap,
+        children: topicWidgets,
+      );
+    }
     final rows = <Widget>[];
     for (var i = 0; i < topicWidgets.length; i += _topicButtonsPerRow) {
       final rowChildren = topicWidgets
@@ -399,26 +408,260 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     );
   }
 
-  Widget _buildCreateCard(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.symmetric(horizontal: 0.0),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
-          width: 1.0,
-          style: BorderStyle.solid,
+  Widget _buildImageSelector() {
+    return ImageSelectorWidget(
+      initialImage: _controller.selectedImage,
+      onImageChanged: (File? image) {
+        _controller.setSelectedImage(image);
+      },
+    );
+  }
+
+  Widget _buildCaptionField(BuildContext context) {
+    return TextFormField(
+      controller: _termController,
+      focusNode: _termFocusNode,
+      autofocus: false,
+      enabled: true,
+      textCapitalization: TextCapitalization.sentences,
+      onTap: () {
+        _termFocusNode.canRequestFocus = true;
+        _termFocusNode.requestFocus();
+      },
+      decoration: InputDecoration(
+        labelText: 'Caption',
+        hintText: 'Enter a phrase in any language',
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: BorderSide(
+            color: Theme.of(context).brightness == Brightness.light
+                ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+                : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+          ),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: BorderSide(
+            color: Theme.of(context).brightness == Brightness.light
+                ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+                : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: BorderSide(
+            color: Theme.of(context).colorScheme.primary,
+            width: 2,
+          ),
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      ),
+      minLines: 1,
+      maxLines: 8,
+      validator: (value) {
+        if (value == null || value.trim().isEmpty) {
+          return 'Please enter a caption';
+        }
+        return null;
+      },
+    );
+  }
+
+  Widget _buildAdvancedOptions(BuildContext context) {
+    return Theme(
+      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      child: ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        childrenPadding: const EdgeInsets.only(top: 0, bottom: 4),
+        title: Text(
+          'Advanced',
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+          ),
+        ),
+        children: [
+          TextFormField(
+            controller: _descriptionController,
+            decoration: InputDecoration(
+              labelText: 'Description',
+              hintText: 'Optional concept description',
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide(
+                  color: Theme.of(context).brightness == Brightness.light
+                      ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+                      : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+                ),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide(
+                  color: Theme.of(context).brightness == Brightness.light
+                      ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+                      : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide(
+                  color: Theme.of(context).colorScheme.primary,
+                  width: 2,
+                ),
+              ),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            ),
+            minLines: 1,
+            maxLines: 3,
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _attributionController,
+            decoration: InputDecoration(
+              labelText: 'Attribution',
+              hintText: 'e.g. photo credit',
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide(
+                  color: Theme.of(context).brightness == Brightness.light
+                      ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+                      : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+                ),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide(
+                  color: Theme.of(context).brightness == Brightness.light
+                      ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+                      : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide(
+                  color: Theme.of(context).colorScheme.primary,
+                  width: 2,
+                ),
+              ),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            ),
+            minLines: 1,
+            maxLines: 2,
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildCreateButton(BuildContext context, {bool compact = false}) {
+    return SizedBox(
+      width: compact ? null : double.infinity,
+      child: ElevatedButton(
+        onPressed: (_controller.isCreatingConcept || !_controller.isLoggedIn) ? null : _handleCreateConcept,
+        style: ElevatedButton.styleFrom(
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 16 : 24,
+            vertical: compact ? 10 : 14,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+        child: _controller.isCreatingConcept
+            ? SizedBox(
+                height: compact ? 16 : 20,
+                width: compact ? 16 : 20,
+                child: const CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              )
+            : Text(
+                compact ? 'Create Concept' : 'Create Card',
+                style: TextStyle(
+                  fontSize: AppTypography.scaleFontSize(compact ? 14 : 16),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+      ),
+    );
+  }
+
+  Widget _buildCreateCard(BuildContext context, {required bool isWide}) {
+    final decoration = BoxDecoration(
+      color: Theme.of(context).colorScheme.surface,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(
+        color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+        width: 1.0,
+        style: BorderStyle.solid,
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.05),
+          blurRadius: 4,
+          offset: const Offset(0, 2),
+        ),
+      ],
+    );
+
+    if (isWide) {
+      // Big screen: 200px placeholder left, right column = topics row, caption, advanced, button, smallprint
+      return Container(
+        width: double.infinity,
+        margin: const EdgeInsets.symmetric(horizontal: 0.0),
+        decoration: decoration,
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: _widePlaceholderSize,
+                height: _widePlaceholderSize,
+                child: _buildImageSelector(),
+              ),
+              const SizedBox(width: 24),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Create a card',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Add an image, optional topics and a caption',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _buildTopicButtons(context, singleRow: true),
+                    const SizedBox(height: 12),
+                    _buildCaptionField(context),
+                    const SizedBox(height: 8),
+                    _buildAdvancedOptions(context),
+                    const SizedBox(height: 16),
+                    _buildCreateButton(context, compact: true),
+                    _buildLanguagesMessage(context),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // Narrow: stacked layout, button and smallprint below card
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.symmetric(horizontal: 0.0),
+      decoration: decoration,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
         child: Column(
@@ -438,17 +681,11 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
               ),
             ),
             const SizedBox(height: 12),
-            // Image on left, topics on right
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: ImageSelectorWidget(
-                    initialImage: _controller.selectedImage,
-                    onImageChanged: (File? image) {
-                      _controller.setSelectedImage(image);
-                    },
-                  ),
+                  child: _buildImageSelector(),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -462,139 +699,10 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                 ),
               ],
             ),
-            // Caption below image row
             const SizedBox(height: 16),
-            TextFormField(
-              controller: _termController,
-              focusNode: _termFocusNode,
-              autofocus: false,
-              enabled: true,
-              textCapitalization: TextCapitalization.sentences,
-              onTap: () {
-                _termFocusNode.canRequestFocus = true;
-                _termFocusNode.requestFocus();
-              },
-              decoration: InputDecoration(
-                labelText: 'Caption',
-                hintText: 'Enter a phrase in any language',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide(
-                    color: Theme.of(context).brightness == Brightness.light
-                        ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
-                        : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
-                  ),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide(
-                    color: Theme.of(context).brightness == Brightness.light
-                        ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
-                        : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
-                  ),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide(
-                    color: Theme.of(context).colorScheme.primary,
-                    width: 2,
-                  ),
-                ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              ),
-              minLines: 1,
-              maxLines: 8,
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Please enter a caption';
-                }
-                return null;
-              },
-            ),
-            // Advanced: description and attribution (subtle expandable)
+            _buildCaptionField(context),
             const SizedBox(height: 8),
-            Theme(
-              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-              child: ExpansionTile(
-                tilePadding: EdgeInsets.zero,
-                childrenPadding: const EdgeInsets.only(top: 0, bottom: 4),
-                title: Text(
-                  'Advanced',
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                  ),
-                ),
-                children: [
-                  TextFormField(
-                    controller: _descriptionController,
-                    decoration: InputDecoration(
-                      labelText: 'Description',
-                      hintText: 'Optional concept description',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(
-                          color: Theme.of(context).brightness == Brightness.light
-                              ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
-                              : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
-                        ),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(
-                          color: Theme.of(context).brightness == Brightness.light
-                              ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
-                              : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
-                        ),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(
-                          color: Theme.of(context).colorScheme.primary,
-                          width: 2,
-                        ),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    ),
-                    minLines: 1,
-                    maxLines: 3,
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _attributionController,
-                    decoration: InputDecoration(
-                      labelText: 'Attribution',
-                      hintText: 'e.g. photo credit',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(
-                          color: Theme.of(context).brightness == Brightness.light
-                              ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
-                              : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
-                        ),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(
-                          color: Theme.of(context).brightness == Brightness.light
-                              ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
-                              : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
-                        ),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(
-                          color: Theme.of(context).colorScheme.primary,
-                          width: 2,
-                        ),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    ),
-                    minLines: 1,
-                    maxLines: 2,
-                  ),
-                ],
-              ),
-            ),
+            _buildAdvancedOptions(context),
           ],
         ),
       ),
@@ -608,6 +716,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       builder: (context, child) {
         return LayoutBuilder(
           builder: (context, constraints) {
+            final isWide = constraints.maxWidth >= _wideBreakpoint;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -616,87 +725,12 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildCreateCard(context),
-                      const SizedBox(height: 16),
-
-                      // Create Concept button
-                      LayoutBuilder(
-                        builder: (context, constraints) {
-                          final isWideScreen = constraints.maxWidth >= 1024;
-                          if (isWideScreen) {
-                            // Match the width of one card (half width minus gap)
-                            return Row(
-                              children: [
-                                Expanded(
-                                  child: ElevatedButton(
-                                    onPressed: (_controller.isCreatingConcept || !_controller.isLoggedIn) ? null : _handleCreateConcept,
-                                    style: ElevatedButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 16,
-                                        vertical: 10,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                    ),
-                                    child: _controller.isCreatingConcept
-                                        ? const SizedBox(
-                                            height: 16,
-                                            width: 16,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                                            ),
-                                          )
-                                        : Text(
-                                            'Create Concept',
-                                            style: TextStyle(
-                                              fontSize: AppTypography.scaleFontSize(14),
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                  ),
-                                ),
-                                const SizedBox(width: 16),
-                                const Expanded(child: SizedBox()),
-                              ],
-                            );
-                          } else {
-                            return SizedBox(
-                              width: double.infinity,
-                              child: ElevatedButton(
-                                onPressed: (_controller.isCreatingConcept || !_controller.isLoggedIn) ? null : _handleCreateConcept,
-                                style: ElevatedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 24,
-                                    vertical: 14,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                ),
-                                child: _controller.isCreatingConcept
-                                    ? const SizedBox(
-                                        height: 20,
-                                        width: 20,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                                        ),
-                                      )
-                                    : Text(
-                                        'Create Card',
-                                        style: TextStyle(
-                                          fontSize: AppTypography.scaleFontSize(16),
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                              ),
-                            );
-                          }
-                        },
-                      ),
-                      _buildLanguagesMessage(context),
+                      _buildCreateCard(context, isWide: isWide),
+                      if (!isWide) ...[
+                        const SizedBox(height: 16),
+                        _buildCreateButton(context, compact: false),
+                        _buildLanguagesMessage(context),
+                      ],
                     ],
                   ),
                 ),
