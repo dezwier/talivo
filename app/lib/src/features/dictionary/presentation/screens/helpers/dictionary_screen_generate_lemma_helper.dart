@@ -80,11 +80,15 @@ class DictionaryScreenGenerateLemmaHelper {
         !isFieldMissing(card.ipa) &&
         !isFieldMissing(card.description);
 
+    final currentUserId = controller.currentUser?.id;
     final conceptIds = <int>[];
     final conceptTerms = <int, String>{};
     final conceptMissingLanguages = <int, List<String>>{};
 
     for (final item in allFilteredItems) {
+      // Only generate for concepts owned by the current user
+      if (currentUserId != null && item.userId != currentUserId) continue;
+
       final missingLanguages = <String>[];
       for (final lang in visibleLanguages) {
         final matchingCards = item.cards.where(
@@ -119,6 +123,7 @@ class DictionaryScreenGenerateLemmaHelper {
   }
 
   /// Returns card count and lemmas per language from the generate-preview API (same filters as dictionary).
+  /// Only counts concepts owned by the current user (onlyOwnConcepts: true).
   /// Keys: cardCount (int), lemmasPerLanguage (Map<String, int>). Returns null on error.
   Future<Map<String, dynamic>?> getConceptsToGeneratePreview() async {
     final visibleLanguages = controller.visibleLanguageCodes;
@@ -135,6 +140,7 @@ class DictionaryScreenGenerateLemmaHelper {
       isComplete: controller.getEffectiveIsComplete(),
       leitnerBins: controller.getEffectiveLeitnerBinsForUser(),
       learningStatus: controller.getEffectiveLearningStatus(),
+      onlyOwnConcepts: true,
     );
     if (result == null) return null;
     return {
