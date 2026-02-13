@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/constants/api_config.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
@@ -333,6 +334,9 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
       );
     }
 
+    final isBigScreen = MediaQuery.of(context).size.width >= AppTypography.wideScreenBreakpoint;
+    final showAllOnBigScreen = isBigScreen;
+
     return RefreshIndicator(
       onRefresh: _loadTopics,
       child: !hasAnyTopics
@@ -342,31 +346,75 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
                 _EmptyTopicCard(),
               ],
             )
-          : ListView(
-              padding: const EdgeInsets.all(16.0),
-              children: [
-                // Own Topics (created + followed + shared as one list)
-                if (ownTopics.isNotEmpty) ...[
-                  _buildSectionTitle('Your Topic Islands', Icons.folder_special_outlined),
-                  _TopicSectionCard(
-                    topics: ownTopics,
-                    topicCardCounts: _topicCardCounts,
-                    onTopicTap: (topic) => _openTopicDrawer(context, topic),
-                    onTopicUpdated: _onTopicUpdated,
-                  ),
-                ],
-                // Public Topics
-                if (allPublicTopics.isNotEmpty) ...[
-                  _buildSectionTitle('Public Topic Islands', Icons.public_outlined),
-                  _TopicSectionCard(
-                    topics: allPublicTopics,
-                    topicCardCounts: _topicCardCounts,
-                    onTopicTap: (topic) => _openTopicDrawer(context, topic),
-                    onTopicUpdated: _onTopicUpdated,
-                  ),
-                ],
-              ],
-            ),
+          : isBigScreen && ownTopics.isNotEmpty && allPublicTopics.isNotEmpty
+              ? ListView(
+                  padding: const EdgeInsets.all(16.0),
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildSectionTitle('Your Topic Islands', Icons.folder_special_outlined),
+                              _TopicSectionCard(
+                                topics: ownTopics,
+                                topicCardCounts: _topicCardCounts,
+                                onTopicTap: (topic) => _openTopicDrawer(context, topic),
+                                onTopicUpdated: _onTopicUpdated,
+                                showAll: showAllOnBigScreen,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildSectionTitle('Public Topic Islands', Icons.public_outlined),
+                              _TopicSectionCard(
+                                topics: allPublicTopics,
+                                topicCardCounts: _topicCardCounts,
+                                onTopicTap: (topic) => _openTopicDrawer(context, topic),
+                                onTopicUpdated: _onTopicUpdated,
+                                showAll: showAllOnBigScreen,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                )
+              : ListView(
+                  padding: const EdgeInsets.all(16.0),
+                  children: [
+                    // Own Topics (created + followed + shared as one list)
+                    if (ownTopics.isNotEmpty) ...[
+                      _buildSectionTitle('Your Topic Islands', Icons.folder_special_outlined),
+                      _TopicSectionCard(
+                        topics: ownTopics,
+                        topicCardCounts: _topicCardCounts,
+                        onTopicTap: (topic) => _openTopicDrawer(context, topic),
+                        onTopicUpdated: _onTopicUpdated,
+                        showAll: showAllOnBigScreen,
+                      ),
+                    ],
+                    // Public Topics
+                    if (allPublicTopics.isNotEmpty) ...[
+                      _buildSectionTitle('Public Topic Islands', Icons.public_outlined),
+                      _TopicSectionCard(
+                        topics: allPublicTopics,
+                        topicCardCounts: _topicCardCounts,
+                        onTopicTap: (topic) => _openTopicDrawer(context, topic),
+                        onTopicUpdated: _onTopicUpdated,
+                        showAll: showAllOnBigScreen,
+                      ),
+                    ],
+                  ],
+                ),
     );
   }
 }
@@ -376,12 +424,15 @@ class _TopicSectionCard extends StatefulWidget {
   final Map<int, int> topicCardCounts;
   final ValueChanged<Topic> onTopicTap;
   final ValueChanged<Topic> onTopicUpdated;
+  /// When true (e.g. on big screens), show all topics and hide pagination.
+  final bool showAll;
 
   const _TopicSectionCard({
     required this.topics,
     required this.topicCardCounts,
     required this.onTopicTap,
     required this.onTopicUpdated,
+    this.showAll = false,
   });
 
   @override
@@ -428,19 +479,23 @@ class _TopicSectionCardState extends State<_TopicSectionCard> {
 
   @override
   Widget build(BuildContext context) {
-    // Calculate pagination using helper
-    final paginatedTopics = TopicPaginationHelper.getPaginatedItems(widget.topics, _currentPage);
-    
-    // Ensure current page is valid
-    final validatedPage = TopicPaginationHelper.validatePage(_currentPage, widget.topics.length);
-    if (validatedPage != _currentPage) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          setState(() {
-            _currentPage = validatedPage;
+    // On big screens (showAll), display all topics; otherwise paginate
+    final displayedTopics = widget.showAll
+        ? widget.topics
+        : TopicPaginationHelper.getPaginatedItems(widget.topics, _currentPage);
+
+    // Ensure current page is valid (only when paginating)
+    if (!widget.showAll) {
+      final validatedPage = TopicPaginationHelper.validatePage(_currentPage, widget.topics.length);
+      if (validatedPage != _currentPage) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            setState(() {
+              _currentPage = validatedPage;
+            });
           });
-        }
-      });
+        });
+      }
     }
 
     return Card(
@@ -448,7 +503,7 @@ class _TopicSectionCardState extends State<_TopicSectionCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ...paginatedTopics.asMap().entries.map((entry) {
+          ...displayedTopics.asMap().entries.map((entry) {
             final index = entry.key;
             final topic = entry.value;
             return Column(
@@ -469,8 +524,8 @@ class _TopicSectionCardState extends State<_TopicSectionCard> {
               ],
             );
           }).toList(),
-          // Pagination controls
-          if (paginatedTopics.isNotEmpty) ...[
+          // Pagination controls (hidden when showAll)
+          if (!widget.showAll && displayedTopics.isNotEmpty) ...[
             const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
