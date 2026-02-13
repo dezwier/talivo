@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
-import 'package:archipelago/src/constants/api_config.dart';
 
 /// Display mode for the selectable concept card
 enum CardDisplayMode {
@@ -76,14 +75,6 @@ class _SelectableConceptCardWidgetState extends State<SelectableConceptCardWidge
     }
   }
 
-  String? _getFullAudioUrl(String? audioPath) {
-    if (audioPath == null || audioPath.isEmpty) return null;
-    if (audioPath.startsWith('http://') || audioPath.startsWith('https://')) {
-      return audioPath;
-    }
-    return '${ApiConfig.baseUrl}$audioPath';
-  }
-
   Future<void> _playAudio() async {
     final learningAudioPath = widget.learningLemma['audio_path'] as String?;
     final learningLemmaId = widget.learningLemma['id'] as int?;
@@ -95,25 +86,23 @@ class _SelectableConceptCardWidgetState extends State<SelectableConceptCardWidge
     // Check if audio already exists
     final audioPath = learningAudioPath ?? _generatedAudioPath;
     if (audioPath != null && audioPath.isNotEmpty) {
-      // Audio exists, play it
-      await _playExistingAudio(audioPath);
+      // Audio exists, play via API stream URL (works in production; AVPlayer can't send headers)
+      await _playExistingAudio(learningLemmaId, audioPath);
     } else {
       // No audio, generate it first
       await _generateAndPlayAudio(learningLemmaId, learningTerm, learningLanguageCode);
     }
   }
 
-  Future<void> _playExistingAudio(String audioPath) async {
+  Future<void> _playExistingAudio(int lemmaId, String audioPath) async {
     try {
-      final audioUrl = _getFullAudioUrl(audioPath);
-      if (audioUrl != null) {
-        await _audioPlayer.play(UrlSource(audioUrl));
-        _audioPlayer.onPlayerComplete.first.then((_) {
-          if (mounted) {
-            widget.onPlaybackComplete?.call();
-          }
-        });
-      }
+      final audioUrl = LemmaAudioService.getPlaybackUrl(lemmaId);
+      await _audioPlayer.play(UrlSource(audioUrl, mimeType: LemmaAudioService.lemmaAudioMimeType));
+      _audioPlayer.onPlayerComplete.first.then((_) {
+        if (mounted) {
+          widget.onPlaybackComplete?.call();
+        }
+      });
     } catch (e) {
       // Silently fail - don't show errors for audio playback
     }
@@ -137,7 +126,7 @@ class _SelectableConceptCardWidgetState extends State<SelectableConceptCardWidge
       }
 
       _generatedAudioPath = audioUrl;
-      await _playExistingAudio(audioUrl);
+      await _playExistingAudio(lemmaId, audioUrl);
     } catch (e) {
       // Silently fail - don't show errors for audio generation
     }

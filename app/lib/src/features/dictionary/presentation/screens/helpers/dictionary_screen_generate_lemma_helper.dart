@@ -200,7 +200,15 @@ class DictionaryScreenGenerateLemmaHelper {
         selectedLanguages: visibleLanguages,
       );
 
-      CardGenerationBackgroundService.executeTask().catchError((error) {
+      // Pass state in memory so executeTask doesn't rely on reading back from SharedPreferences
+      CardGenerationBackgroundService.executeTask(
+        initialState: {
+          'conceptIds': conceptIds,
+          'conceptTerms': conceptTerms,
+          'conceptMissingLanguages': conceptMissingLanguages,
+          'selectedLanguages': visibleLanguages,
+        },
+      ).catchError((error) {
         print('Error in background task: $error');
         return <String, dynamic>{
           'success': false,
