@@ -131,25 +131,22 @@ class CreateConceptController extends ChangeNotifier {
   User? get currentUser => _authProvider.currentUser;
   bool get isLoggedIn => _authProvider.isLoggedIn;
 
-  // Setters
+  // Setters (no notifyListeners so typing in caption/term/attribution doesn't rebuild the section)
   void setTerm(String value) {
     if (_term != value) {
       _term = value;
-      notifyListeners();
     }
   }
 
   void setDescription(String value) {
     if (_description != value) {
       _description = value;
-      notifyListeners();
     }
   }
 
   void setAttribution(String value) {
     if (_attribution != value) {
       _attribution = value;
-      notifyListeners();
     }
   }
 
