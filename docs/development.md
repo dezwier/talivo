@@ -66,6 +66,12 @@ cd app
 flutter build ipa   # or flutter build ios --release
 ```
 
+**For Docker build (web):** pass the key via build arg:
+
+```bash
+docker build --build-arg API_CLIENT_KEY=<your-64-char-hex-key> -t myapp ./app
+```
+
 **Performance Note**: For web development, always use release mode for optimal performance:
 
 ```bash
