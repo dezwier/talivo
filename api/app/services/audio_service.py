@@ -40,7 +40,8 @@ def get_language_code_for_tts(language_code: str) -> str:
         'it': 'it-IT',
         'pt': 'pt-BR',
         'ar': 'ar-XA',  # Arabic
-        'ja': 'ja-JP',  # Japanese
+        'ja': 'ja-JP',  # Japanese (ISO 639-1)
+        'jp': 'ja-JP',  # Japanese (DB uses 'jp' - 004_insert_languages)
         'zh': 'zh-CN',  # Chinese
         'ko': 'ko-KR',  # Korean
         'ru': 'ru-RU',  # Russian
@@ -85,7 +86,8 @@ def get_voice_name_for_language(language_code: str) -> str:
         'it': 'it-IT-Neural2-F',  # Male voice (Neural2-D doesn't exist for Italian)
         'pt': 'pt-BR-Wavenet-A',  # Neural2-D doesn't exist for pt-BR
         'ar': 'ar-XA-Wavenet-A',
-        'ja': 'ja-JP-Standard-B',  # Neural2-D does not exist for Japanese
+        'ja': 'ja-JP-Wavenet-A',  # Neural2-D does not exist for Japanese
+        'jp': 'ja-JP-Wavenet-A',  # Japanese (DB uses 'jp')
         'zh': 'zh-CN-Neural2-D',
         'ko': 'ko-KR-Neural2-D',
         'ru': 'ru-RU-Neural2-D',
