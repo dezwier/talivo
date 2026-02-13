@@ -163,90 +163,112 @@ class _TopicsTabContentState extends State<TopicsTabContent>
 
     return RefreshIndicator(
       onRefresh: () => _controller.loadTopics(),
-      child: ListView(
-        padding: const EdgeInsets.all(16.0),
-        children: isBigScreen
-            ? [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildSectionTitle(
-                            'Your Topic Islands',
-                            Icons.folder_special_outlined,
-                            trailing: _buildCreateTopicButton(),
-                          ),
-                          if (hasOwnTopics)
-                            TopicSectionCard(
-                              topics: ownTopics,
-                              topicCardCounts: _controller.topicCardCounts,
-                              onTopicTap: (topic) =>
-                                  _openTopicDrawer(context, topic),
-                              onTopicUpdated: _controller.updateTopicInState,
-                              isOwnTopicsSection: true,
-                            )
-                          else
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                      0.0, 0.0, 0.0, 8.0),
-                                  child: Text(
-                                    'These are your owned topics: created, shared with you, and followed by you. They show up in dictionary and lessons.',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodySmall
-                                        ?.copyWith(
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .onSurface
-                                              .withValues(alpha: 0.6),
+      child: isBigScreen
+          ? LayoutBuilder(
+              builder: (context, constraints) {
+                return SizedBox(
+                  height: constraints.maxHeight,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildSectionTitle(
+                                'Your Topic Islands',
+                                Icons.folder_special_outlined,
+                                trailing: _buildCreateTopicButton(),
+                              ),
+                              Expanded(
+                                child: SingleChildScrollView(
+                                  child: hasOwnTopics
+                                      ? TopicSectionCard(
+                                          topics: ownTopics,
+                                          topicCardCounts:
+                                              _controller.topicCardCounts,
+                                          onTopicTap: (topic) =>
+                                              _openTopicDrawer(context, topic),
+                                          onTopicUpdated: _controller
+                                              .updateTopicInState,
+                                          isOwnTopicsSection: true,
+                                        )
+                                      : Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Padding(
+                                              padding: const EdgeInsets
+                                                  .fromLTRB(0.0, 0.0, 0.0, 8.0),
+                                              child: Text(
+                                                'These are your owned topics: created, shared with you, and followed by you. They show up in dictionary and lessons.',
+                                                style: Theme.of(context)
+                                                    .textTheme
+                                                    .bodySmall
+                                                    ?.copyWith(
+                                                      color: Theme.of(context)
+                                                          .colorScheme
+                                                          .onSurface
+                                                          .withValues(
+                                                              alpha: 0.6),
+                                                    ),
+                                              ),
+                                            ),
+                                            EmptySectionPlaceholder(
+                                              message: 'Empty',
+                                              onCreateTopic: () =>
+                                                  showCreateTopicDialog(
+                                                      context),
+                                            ),
+                                          ],
                                         ),
-                                  ),
                                 ),
-                                EmptySectionPlaceholder(
-                                  message: 'Empty',
-                                  onCreateTopic: () =>
-                                      showCreateTopicDialog(context),
-                                ),
-                              ],
-                            ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildSectionTitle(
-                            'Public Topic Islands',
-                            Icons.public_outlined,
+                              ),
+                            ],
                           ),
-                          if (publicTopics.isNotEmpty)
-                            TopicSectionCard(
-                              topics: publicTopics,
-                              topicCardCounts: _controller.topicCardCounts,
-                              onTopicTap: (topic) =>
-                                  _openTopicDrawer(context, topic),
-                              onTopicUpdated: _controller.updateTopicInState,
-                              isOwnTopicsSection: false,
-                            )
-                          else
-                            const EmptySectionPlaceholder(
-                              message: 'No public topics available',
-                            ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildSectionTitle(
+                                'Public Topic Islands',
+                                Icons.public_outlined,
+                              ),
+                              Expanded(
+                                child: SingleChildScrollView(
+                                  child: publicTopics.isNotEmpty
+                                      ? TopicSectionCard(
+                                          topics: publicTopics,
+                                          topicCardCounts:
+                                              _controller.topicCardCounts,
+                                          onTopicTap: (topic) =>
+                                              _openTopicDrawer(context, topic),
+                                          onTopicUpdated: _controller
+                                              .updateTopicInState,
+                                          isOwnTopicsSection: false,
+                                        )
+                                      : const EmptySectionPlaceholder(
+                                          message:
+                                              'No public topics available',
+                                        ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ]
-            : [
+                  ),
+                );
+              },
+            )
+          : ListView(
+              padding: const EdgeInsets.all(16.0),
+              children: [
                 if (hasOwnTopics) ...[
                   _buildSectionTitle(
                     'Your Topic Islands',
