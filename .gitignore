@@ -8,7 +8,9 @@ app/.flutter-plugins-dependencies
 app/.packages
 app/.pub-cache/
 app/.pub/
+# Keep app/web/ - it's required for Flutter web (Railway/Docker build)
 web/
+!app/web/
 
 # Python
 **/__pycache__/
