@@ -139,7 +139,20 @@ def _run_batch_lemma_generation_sync(
     concept_id: int | None,
     user_id: int | None = None,
 ) -> GenerateLemmasBatchResponse:
-    """Sync batch lemma generation (run in thread pool so API event loop is not blocked)."""
+    """Sync batch lemma generation (run in thread pool so API event loop is not blocked).
+    Quota is logged at the start so cancelling does not cause a surprise deduction."""
+    # Log one card toward daily quota at the start (before generating). When the user cancels,
+    # we only have spent credits for concepts we already started; no extra deduction when we stop.
+    if concept_id is not None and user_id is not None:
+        try:
+            with Session(engine) as session:
+                log_concept_creation_for_quota(session, user_id)
+                session.commit()
+            logger.info("Logged concept creation for quota (concept_id=%s, user_id=%s)", concept_id, user_id)
+        except Exception as e:
+            logger.exception("Failed to log concept creation for quota: %s", e)
+            raise  # Do not generate if we could not reserve the credit
+
     system_instruction = generate_lemma_system_instruction(term=term, description=description)
     generated_lemmas = []
     total_prompt_tokens = 0
@@ -200,15 +213,6 @@ def _run_batch_lemma_generation_sync(
             ))
         except Exception as e:
             logger.error(f"Failed to generate lemma for language {target_language_code}: {str(e)}")
-    # Log one card toward daily quota when we generated lemmas for an existing concept
-    if concept_id is not None and user_id is not None and len(generated_lemmas) > 0:
-        try:
-            with Session(engine) as session:
-                log_concept_creation_for_quota(session, user_id)
-                session.commit()
-            logger.info("Logged concept creation for quota (concept_id=%s, user_id=%s)", concept_id, user_id)
-        except Exception as e:
-            logger.exception("Failed to log concept creation for quota: %s", e)
     logger.info(f"Batch lemma generation completed. Generated {len(generated_lemmas)}/{len(target_language_codes)} lemmas. Cost: ${total_cost_usd:.6f}")
     return GenerateLemmasBatchResponse(
         lemmas=generated_lemmas,
