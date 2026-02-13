@@ -228,6 +228,15 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4.0),
+                              child: Text(
+                                'Only your own cards are included.',
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                                ),
+                              ),
+                            ),
                             if (_lemmasPerLanguage.isNotEmpty) ...[
                               const SizedBox(height: 8),
                               Wrap(

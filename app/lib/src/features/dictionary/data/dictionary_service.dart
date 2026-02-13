@@ -71,6 +71,7 @@ class DictionaryService {
   }
 
   /// Get generate-preview counts (affected cards and lemmas per language). Same filters as dictionary.
+  /// When [onlyOwnConcepts] is true, only concepts owned by [userId] are counted (for generation).
   /// Returns { total_affected_cards: int, lemmas_per_language: [ { language_code, count } ] } or null on error.
   Future<Map<String, dynamic>?> getGeneratePreview({
     int? userId,
@@ -83,6 +84,7 @@ class DictionaryService {
     int? isComplete,
     String? leitnerBins,
     String? learningStatus,
+    bool onlyOwnConcepts = false,
   }) async {
     final filterConfig = FilterConfig(
       userId: userId,
@@ -95,6 +97,7 @@ class DictionaryService {
       search: search,
       leitnerBins: leitnerBins,
       learningStatus: learningStatus,
+      onlyOwnConcepts: onlyOwnConcepts ? true : null,
     );
     final requestBody = {
       'filter_config': filterConfig.toJson(),

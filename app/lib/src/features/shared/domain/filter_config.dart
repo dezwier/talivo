@@ -13,6 +13,8 @@ class FilterConfig {
   final String? search; // Optional search query for concept.term and lemma.term
   final String? leitnerBins; // Comma-separated list of bin numbers (e.g., "0,1,2,3"), or null if all bins selected
   final String? learningStatus; // Comma-separated list (e.g., "new,due,practiced,graduated"), or null if all statuses selected
+  /// When true, restrict to concepts owned by userId (for generation: only cards you own).
+  final bool? onlyOwnConcepts;
 
   const FilterConfig({
     this.userId,
@@ -25,6 +27,7 @@ class FilterConfig {
     this.search,
     this.leitnerBins,
     this.learningStatus,
+    this.onlyOwnConcepts,
   });
 
   /// Create FilterConfig from JSON
@@ -40,6 +43,7 @@ class FilterConfig {
       search: json['search'] as String?,
       leitnerBins: json['leitner_bins'] as String?,
       learningStatus: json['learning_status'] as String?,
+      onlyOwnConcepts: json['only_own_concepts'] as bool?,
     );
   }
 
@@ -56,6 +60,7 @@ class FilterConfig {
     if (search != null) json['search'] = search;
     if (leitnerBins != null) json['leitner_bins'] = leitnerBins;
     if (learningStatus != null) json['learning_status'] = learningStatus;
+    if (onlyOwnConcepts != null) json['only_own_concepts'] = onlyOwnConcepts;
     return json;
   }
 
@@ -71,6 +76,7 @@ class FilterConfig {
     String? search,
     String? leitnerBins,
     String? learningStatus,
+    bool? onlyOwnConcepts,
   }) {
     return FilterConfig(
       userId: userId ?? this.userId,
@@ -83,6 +89,7 @@ class FilterConfig {
       search: search ?? this.search,
       leitnerBins: leitnerBins ?? this.leitnerBins,
       learningStatus: learningStatus ?? this.learningStatus,
+      onlyOwnConcepts: onlyOwnConcepts ?? this.onlyOwnConcepts,
     );
   }
 }

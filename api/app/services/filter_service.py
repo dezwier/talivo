@@ -82,6 +82,7 @@ def parse_filter_config(filter_config: FilterConfig) -> dict:
         "search": filter_config.search,
         "leitner_bin_list": parse_leitner_bins(filter_config.leitner_bins),
         "learning_status_list": parse_learning_status(filter_config.learning_status),
+        "only_own_concepts": getattr(filter_config, "only_own_concepts", None),
     }
 
 
@@ -89,17 +90,22 @@ def parse_filter_config(filter_config: FilterConfig) -> dict:
 # Query Filter Building Helpers
 # ============================================================================
 
-def apply_user_id_filter(query, user_id: Optional[int]):
+def apply_user_id_filter(query, user_id: Optional[int], only_own_concepts: bool = False):
     """Apply user_id filter to concept query.
 
-    All concepts have a required user_id. When user_id is set, show:
-    1. Concepts belonging to this user (Concept.user_id == user_id)
-    2. Concepts from public topics where user has subscribed=True (concept belongs to topic owner)
-    3. Concepts from private topics where user has shared=True (concept belongs to topic owner)
+    All concepts have a required user_id. When user_id is set:
+    - If only_own_concepts is True: only concepts belonging to this user (Concept.user_id == user_id).
+    - Otherwise show:
+      1. Concepts belonging to this user (Concept.user_id == user_id)
+      2. Concepts from public topics where user has subscribed=True (concept belongs to topic owner)
+      3. Concepts from private topics where user has shared=True (concept belongs to topic owner)
     When user_id is None (logged out), show no concepts.
     """
     if user_id is None:
         return query.where(False)  # Logged out: no concepts
+
+    if only_own_concepts:
+        return query.where(Concept.user_id == user_id)
 
     # Build subquery for concepts in topics where user has subscribed (public topics only)
     subscribed_topics_subquery = (
@@ -554,7 +560,11 @@ def build_filtered_query(filter_config: FilterConfig):
     parsed = parse_filter_config(filter_config)
 
     query = select(Concept)
-    query = apply_user_id_filter(query, parsed["user_id"])
+    query = apply_user_id_filter(
+        query,
+        parsed["user_id"],
+        only_own_concepts=bool(parsed.get("only_own_concepts")),
+    )
     query = apply_topic_filter(query, parsed["topic_id_list"], parsed["include_without_topic"])
     query = apply_has_images_filter(query, parsed["has_images"])
     query = apply_has_audio_filter(query, parsed["has_audio"], parsed["visible_language_codes"])
