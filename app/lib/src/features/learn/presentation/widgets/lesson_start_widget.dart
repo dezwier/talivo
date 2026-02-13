@@ -412,6 +412,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
             ),
             const SizedBox(height: 16),
             // Filter button (left) and Start Lesson button (right), same height
+            // On wide screens, constrain to same width as leitner chart above
             LayoutBuilder(
               builder: (context, constraints) {
                 const buttonHeight = 48.0;
@@ -445,7 +446,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                     ),
                   ),
                 );
-                return SizedBox(
+                final buttonRow = SizedBox(
                   height: buttonHeight,
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -467,6 +468,18 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                     ],
                   ),
                 );
+                if (isWideScreen) {
+                  // Match leitner chart width: first column of side-by-side layout
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: buttonRow),
+                      const SizedBox(width: 16),
+                      const Expanded(child: SizedBox.shrink()),
+                    ],
+                  );
+                }
+                return buttonRow;
               },
             ),
             const SizedBox(height: 8),
