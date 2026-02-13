@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer.dart';
@@ -140,86 +141,165 @@ class _TopicsTabContentState extends State<TopicsTabContent>
     );
   }
 
+  Widget _buildCreateTopicButton() => IconButton(
+        icon: const Icon(Icons.add, size: 22),
+        onPressed: () => showCreateTopicDialog(context),
+        tooltip: 'Create topic',
+        style: IconButton.styleFrom(
+          visualDensity: VisualDensity.compact,
+          minimumSize: Size.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          padding: const EdgeInsets.all(4),
+        ),
+      );
+
   Widget _buildTopicsView() {
     final ownTopics = _controller.getMergedOwnTopics();
     final categorizedCommunity = _controller.categorizeCommunityTopics();
     final publicTopics = categorizedCommunity['public'] ?? [];
     final hasOwnTopics = ownTopics.isNotEmpty;
+    final isBigScreen =
+        MediaQuery.sizeOf(context).width >= AppTypography.wideScreenBreakpoint;
 
     return RefreshIndicator(
       onRefresh: () => _controller.loadTopics(),
       child: ListView(
         padding: const EdgeInsets.all(16.0),
-        children: [
-          // Own Topics (created + shared with you + followed as one list)
-          if (hasOwnTopics) ...[
-            _buildSectionTitle(
-              'Your Topic Islands',
-              Icons.folder_special_outlined,
-              trailing: IconButton(
-                icon: const Icon(Icons.add, size: 22),
-                onPressed: () => showCreateTopicDialog(context),
-                tooltip: 'Create topic',
-                style: IconButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  padding: const EdgeInsets.all(4),
-                ),
-              ),
-            ),
-            TopicSectionCard(
-              topics: ownTopics,
-              topicCardCounts: _controller.topicCardCounts,
-              onTopicTap: (topic) => _openTopicDrawer(context, topic),
-              onTopicUpdated: _controller.updateTopicInState,
-              isOwnTopicsSection: true,
-            ),
-          ] else ...[
-            _buildSectionTitle(
-              'Your Topic Islands',
-              Icons.folder_special_outlined,
-              trailing: IconButton(
-                icon: const Icon(Icons.add, size: 22),
-                onPressed: () => showCreateTopicDialog(context),
-                tooltip: 'Create topic',
-                style: IconButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  padding: const EdgeInsets.all(4),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(0.0, 0.0, 0.0, 8.0),
-              child: Text(
-                'These are your owned topics: created, shared with you, and followed by you. They show up in dictionary and lessons.',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+        children: isBigScreen
+            ? [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildSectionTitle(
+                            'Your Topic Islands',
+                            Icons.folder_special_outlined,
+                            trailing: _buildCreateTopicButton(),
+                          ),
+                          if (hasOwnTopics)
+                            TopicSectionCard(
+                              topics: ownTopics,
+                              topicCardCounts: _controller.topicCardCounts,
+                              onTopicTap: (topic) =>
+                                  _openTopicDrawer(context, topic),
+                              onTopicUpdated: _controller.updateTopicInState,
+                              isOwnTopicsSection: true,
+                            )
+                          else
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                      0.0, 0.0, 0.0, 8.0),
+                                  child: Text(
+                                    'These are your owned topics: created, shared with you, and followed by you. They show up in dictionary and lessons.',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface
+                                              .withValues(alpha: 0.6),
+                                        ),
+                                  ),
+                                ),
+                                EmptySectionPlaceholder(
+                                  message: 'Empty',
+                                  onCreateTopic: () =>
+                                      showCreateTopicDialog(context),
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
                     ),
-              ),
-            ),
-            EmptySectionPlaceholder(
-              message: 'Empty',
-              onCreateTopic: () => showCreateTopicDialog(context),
-            ),
-          ],
-          // Public Topics section
-          _buildSectionTitle('Public Topic Islands', Icons.public_outlined),
-          if (publicTopics.isNotEmpty)
-            TopicSectionCard(
-              topics: publicTopics,
-              topicCardCounts: _controller.topicCardCounts,
-              onTopicTap: (topic) => _openTopicDrawer(context, topic),
-              onTopicUpdated: _controller.updateTopicInState,
-              isOwnTopicsSection: false,
-            )
-          else
-            const EmptySectionPlaceholder(
-              message: 'No public topics available',
-            ),
-        ],
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildSectionTitle(
+                            'Public Topic Islands',
+                            Icons.public_outlined,
+                          ),
+                          if (publicTopics.isNotEmpty)
+                            TopicSectionCard(
+                              topics: publicTopics,
+                              topicCardCounts: _controller.topicCardCounts,
+                              onTopicTap: (topic) =>
+                                  _openTopicDrawer(context, topic),
+                              onTopicUpdated: _controller.updateTopicInState,
+                              isOwnTopicsSection: false,
+                            )
+                          else
+                            const EmptySectionPlaceholder(
+                              message: 'No public topics available',
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ]
+            : [
+                if (hasOwnTopics) ...[
+                  _buildSectionTitle(
+                    'Your Topic Islands',
+                    Icons.folder_special_outlined,
+                    trailing: _buildCreateTopicButton(),
+                  ),
+                  TopicSectionCard(
+                    topics: ownTopics,
+                    topicCardCounts: _controller.topicCardCounts,
+                    onTopicTap: (topic) => _openTopicDrawer(context, topic),
+                    onTopicUpdated: _controller.updateTopicInState,
+                    isOwnTopicsSection: true,
+                  ),
+                ] else ...[
+                  _buildSectionTitle(
+                    'Your Topic Islands',
+                    Icons.folder_special_outlined,
+                    trailing: _buildCreateTopicButton(),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(0.0, 0.0, 0.0, 8.0),
+                    child: Text(
+                      'These are your owned topics: created, shared with you, and followed by you. They show up in dictionary and lessons.',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.6),
+                          ),
+                    ),
+                  ),
+                  EmptySectionPlaceholder(
+                    message: 'Empty',
+                    onCreateTopic: () => showCreateTopicDialog(context),
+                  ),
+                ],
+                _buildSectionTitle(
+                  'Public Topic Islands',
+                  Icons.public_outlined,
+                ),
+                if (publicTopics.isNotEmpty)
+                  TopicSectionCard(
+                    topics: publicTopics,
+                    topicCardCounts: _controller.topicCardCounts,
+                    onTopicTap: (topic) => _openTopicDrawer(context, topic),
+                    onTopicUpdated: _controller.updateTopicInState,
+                    isOwnTopicsSection: false,
+                  )
+                else
+                  const EmptySectionPlaceholder(
+                    message: 'No public topics available',
+                  ),
+              ],
       ),
     );
   }
