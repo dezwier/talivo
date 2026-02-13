@@ -109,28 +109,6 @@ def get_voice_name_for_language(language_code: str) -> str:
     return voice_map.get(language_code.lower(), 'en-US-Neural2-D')
 
 
-def get_ssml_gender_for_voice(voice_name: str):
-    """
-    Get the SSML gender that matches the given voice.
-    Google Cloud TTS returns 400 if ssml_gender doesn't match the voice's actual gender.
-    Neural2-D voices are female (e.g. es-ES-Neural2-D), Neural2-F and Neural2-B are male.
-    """
-    from google.cloud import texttospeech
-
-    voice_upper = voice_name.upper()
-    # Neural2-D voices are female (e.g. es-ES-Neural2-D)
-    if "-NEURAL2-D" in voice_upper or voice_upper.endswith("-D"):
-        return texttospeech.SsmlVoiceGender.FEMALE
-    # Neural2-F and Neural2-B are male
-    if "-NEURAL2-F" in voice_upper or "-NEURAL2-B" in voice_upper:
-        return texttospeech.SsmlVoiceGender.MALE
-    # Wavenet-A is typically female
-    if "-WAVENET-A" in voice_upper:
-        return texttospeech.SsmlVoiceGender.FEMALE
-    # Default: Neural2-D and most -D voices are female
-    return texttospeech.SsmlVoiceGender.FEMALE
-
-
 def _get_tts_client():
     """
     Get a Google Cloud TTS client with proper credentials.
@@ -257,12 +235,10 @@ def generate_audio_with_google_tts(text: str, language_code: str) -> bytes:
         # Configure the synthesis input
         synthesis_input = texttospeech.SynthesisInput(text=text)
         
-        # Configure the voice (ssml_gender must match the voice's actual gender or API returns 400)
-        ssml_gender = get_ssml_gender_for_voice(voice_name)
+        # Configure the voice - omit ssml_gender to allow any gender (avoids 400 when voice gender doesn't match)
         voice = texttospeech.VoiceSelectionParams(
             language_code=tts_language_code,
             name=voice_name,
-            ssml_gender=ssml_gender
         )
         
         # Configure the audio output
