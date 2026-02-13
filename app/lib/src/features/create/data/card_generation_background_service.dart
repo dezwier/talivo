@@ -45,12 +45,12 @@ class CardGenerationBackgroundService {
     await prefs.setBool(_keyIsCancelled, false);
   }
 
-  /// Get current task state
+  /// Get current task state. Returns state even when task has stopped (isRunning false) so client can read final conceptsProcessed etc.
   static Future<Map<String, dynamic>?> getTaskState() async {
     final prefs = await SharedPreferences.getInstance();
     final isRunning = prefs.getBool(_keyIsRunning) ?? false;
-    
-    if (!isRunning) {
+    final hasTaskData = prefs.getInt(_keyTotalConcepts) != null || (prefs.getStringList(_keyConceptIds) ?? []).isNotEmpty;
+    if (!hasTaskData) {
       return null;
     }
 
@@ -138,22 +138,11 @@ class CardGenerationBackgroundService {
     return prefs.getBool(_keyIsCancelled) ?? false;
   }
 
-  /// Complete the task and clear state
+  /// Mark task as complete but keep progress keys so the client can read final counts (e.g. when cancelled).
+  /// Progress keys are overwritten on next startTask().
   static Future<void> completeTask() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_keyIsRunning, false);
-    await prefs.remove(_keyTotalConcepts);
-    await prefs.remove(_keyCurrentIndex);
-    await prefs.remove(_keyCurrentTerm);
-    await prefs.remove(_keyConceptsProcessed);
-    await prefs.remove(_keyCardsCreated);
-    await prefs.remove(_keySessionCost);
-    await prefs.remove(_keyErrors);
-    await prefs.remove(_keySelectedLanguages);
-    await prefs.remove(_keyConceptIds);
-    await prefs.remove(_keyConceptTerms);
-    await prefs.remove(_keyConceptMissingLanguages);
-    await prefs.remove(_keyIsCancelled);
   }
 
   /// Execute the lemma generation task.

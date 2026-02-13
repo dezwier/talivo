@@ -11,6 +11,7 @@ class CardGenerationProgressWidget extends StatelessWidget {
   final double sessionCostUsd;
   final bool isGenerating;
   final bool isCancelled;
+  final bool isCancelling;
   final VoidCallback? onCancel;
   final VoidCallback? onDismiss;
 
@@ -26,6 +27,7 @@ class CardGenerationProgressWidget extends StatelessWidget {
     required this.sessionCostUsd,
     required this.isGenerating,
     this.isCancelled = false,
+    this.isCancelling = false,
     this.onCancel,
     this.onDismiss,
   });
@@ -51,22 +53,56 @@ class CardGenerationProgressWidget extends StatelessWidget {
           Row(
             children: [
               Icon(
-                isGenerating ? Icons.auto_awesome : Icons.check_circle,
+                (isGenerating || isCancelling) ? Icons.auto_awesome : Icons.check_circle,
                 color: Theme.of(context).colorScheme.primary,
                 size: 20,
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  isGenerating
-                      ? 'Generating Lemmas'
-                      : (isCancelled ? 'Generation Cancelled' : 'Generation Complete'),
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      isCancelling
+                          ? 'Cancelling…'
+                          : (isGenerating
+                              ? 'Generating Lemmas'
+                              : (isCancelled ? 'Generation Cancelled' : 'Generation Complete')),
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    if (isCancelling)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2.0),
+                        child: Text(
+                          currentConceptTerm != null && currentConceptTerm!.isNotEmpty
+                              ? 'Finishing current card: $currentConceptTerm'
+                              : 'Finishing current card…',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      )
+                    else if (!isGenerating && currentConceptTerm != null && currentConceptTerm!.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2.0),
+                        child: Text(
+                          'Last card: $currentConceptTerm',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
                 ),
               ),
-              if (isGenerating && onCancel != null)
+              if (isGenerating && !isCancelling && onCancel != null)
                 TextButton.icon(
                   onPressed: onCancel,
                   icon: const Icon(Icons.cancel, size: 18),
@@ -86,7 +122,7 @@ class CardGenerationProgressWidget extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          if (isGenerating)
+          if (isGenerating && !isCancelling)
             Padding(
               padding: const EdgeInsets.only(bottom: 12.0),
               child: Text(
@@ -96,29 +132,37 @@ class CardGenerationProgressWidget extends StatelessWidget {
                 ),
               ),
             ),
+          if (isCancelling)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12.0),
+              child: Text(
+                'Waiting for the current card to finish, then generation will stop.',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+                ),
+              ),
+            ),
           if (totalConcepts != null && totalConcepts! > 0) ...[
             Text(
-              isGenerating
+              (isGenerating || isCancelling)
                   ? '$conceptsProcessed of $totalConcepts cards done'
                   : (isCancelled
-                      ? '$conceptsProcessed of $totalConcepts cards done'
-                      : '$totalConcepts of $totalConcepts cards done'),
+                      ? '$conceptsProcessed of $totalConcepts cards generated'
+                      : '$totalConcepts of $totalConcepts cards generated'),
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 8),
             LinearProgressIndicator(
               value: totalConcepts! > 0
-                  ? (isGenerating
-                      ? (currentConceptIndex + 1) / totalConcepts!
-                      : (isCancelled ? conceptsProcessed / totalConcepts! : 1.0))
+                  ? ((isGenerating || isCancelling)
+                      ? (conceptsProcessed / totalConcepts!).clamp(0.0, 1.0)
+                      : (isCancelled
+                          ? conceptsProcessed / totalConcepts!
+                          : 1.0))
                   : 0,
               backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
               valueColor: AlwaysStoppedAnimation<Color>(
-                isGenerating
-                    ? Theme.of(context).colorScheme.primary
-                    : (isCancelled
-                        ? Theme.of(context).colorScheme.error
-                        : Theme.of(context).colorScheme.primary),
+                Theme.of(context).colorScheme.primary,
               ),
             ),
           ],

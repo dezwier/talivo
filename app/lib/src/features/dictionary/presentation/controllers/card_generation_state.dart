@@ -14,6 +14,7 @@ class CardGenerationState extends ChangeNotifier {
   int _cardsCreated = 0;
   List<String> _errors = [];
   bool _isCancelled = false;
+  bool _isCancelling = false;  // true after user tapped Cancel, until the in-flight card finishes
   bool _isGeneratingCards = false;
   GenerationType _generationType = GenerationType.lemmas;
   double _sessionCostUsd = 0.0;
@@ -29,6 +30,7 @@ class CardGenerationState extends ChangeNotifier {
   int get cardsCreated => _cardsCreated;
   List<String> get errors => _errors;
   bool get isCancelled => _isCancelled;
+  bool get isCancelling => _isCancelling;
   bool get isGeneratingCards => _isGeneratingCards;
   GenerationType get generationType => _generationType;
   double get sessionCostUsd => _sessionCostUsd;
@@ -57,6 +59,7 @@ class CardGenerationState extends ChangeNotifier {
       _sessionCostUsd = state['sessionCostUsd'] as double? ?? 0.0;
       _errors = List<String>.from(state['errors'] as List? ?? []);
       _isCancelled = state['isCancelled'] as bool? ?? false;
+      _isCancelling = _isCancelled;  // if we restored and task is cancelled, we're in cancelling until task stops
       notifyListeners();
     }
   }
@@ -76,22 +79,19 @@ class CardGenerationState extends ChangeNotifier {
 
       final state = await CardGenerationBackgroundService.getTaskState();
 
-      // Check if cancelled first
-      final isCancelled = state?['isCancelled'] as bool? ?? false;
-      if (isCancelled) {
-        timer.cancel();
-        _isCancelled = true;
-        _isGeneratingCards = false;
-        onProgressUpdate?.call(null, totalConcepts);
-        notifyListeners();
-        onComplete();
-        return;
-      }
-
+      // Task has stopped (completed or finished after cancel) - only then show done/cancelled
       if (state == null || state['isRunning'] != true) {
-        // Task completed (not cancelled)
         timer.cancel();
+        _isCancelled = state?['isCancelled'] as bool? ?? false;
+        _isCancelling = false;
         _isGeneratingCards = false;
+        // Apply final state from prefs
+        _currentConceptIndex = state?['currentIndex'] as int? ?? _currentConceptIndex;
+        _currentConceptTerm = state?['currentTerm'] as String? ?? _currentConceptTerm;
+        _conceptsProcessed = state?['conceptsProcessed'] as int? ?? _conceptsProcessed;
+        _cardsCreated = state?['cardsCreated'] as int? ?? _cardsCreated;
+        _sessionCostUsd = state?['sessionCostUsd'] as double? ?? _sessionCostUsd;
+        _errors = List<String>.from(state?['errors'] as List? ?? _errors);
         onProgressUpdate?.call(null, totalConcepts);
         notifyListeners();
         onComplete();
@@ -133,6 +133,7 @@ class CardGenerationState extends ChangeNotifier {
     _cardsCreated = 0;
     _errors = [];
     _isCancelled = false;
+    _isCancelling = false;
     _isGeneratingCards = false;
     _generationType = GenerationType.lemmas;
     _sessionCostUsd = 0.0;
@@ -140,13 +141,11 @@ class CardGenerationState extends ChangeNotifier {
   }
   
   Future<void> handleCancel() async {
-    // Stop polling immediately
-    _progressPollTimer?.cancel();
+    // Ask background to stop after the current card; keep polling until task actually finishes
     if (_generationType == GenerationType.lemmas) {
       await CardGenerationBackgroundService.cancelTask();
     }
-    _isCancelled = true;
-    _isGeneratingCards = false;
+    _isCancelling = true;
     notifyListeners();
   }
 

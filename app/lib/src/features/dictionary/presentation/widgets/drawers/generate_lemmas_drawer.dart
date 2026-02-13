@@ -35,11 +35,30 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
   bool _isLoadingLemmas = false;
   int? _remainingToday;
   Map<String, dynamic>? _preview; // cardCount, lemmasPerLanguage
+  bool _wasGenerating = false;
 
   @override
   void initState() {
     super.initState();
     _loadQuotaAndPreview();
+    _wasGenerating = widget.cardGenerationState.isGeneratingCards;
+    widget.cardGenerationState.addListener(_onGenerationStateChanged);
+  }
+
+  @override
+  void dispose() {
+    widget.cardGenerationState.removeListener(_onGenerationStateChanged);
+    super.dispose();
+  }
+
+  void _onGenerationStateChanged() {
+    final isGenerating = widget.cardGenerationState.isGeneratingCards;
+    if (_wasGenerating && !isGenerating && mounted) {
+      _wasGenerating = false;
+      _loadQuotaAndPreview();
+    } else if (isGenerating) {
+      _wasGenerating = true;
+    }
   }
 
   Future<void> _loadQuotaAndPreview() async {
@@ -63,8 +82,16 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
     return ListenableBuilder(
       listenable: widget.cardGenerationState,
       builder: (context, _) {
-        final isGenerating = widget.cardGenerationState.isGeneratingCards;
         final hasProgress = widget.cardGenerationState.totalConcepts != null;
+        final isActivelyGenerating = widget.cardGenerationState.isGeneratingCards;
+        final conceptsProcessed = widget.cardGenerationState.conceptsProcessed;
+        // While actively generating: show initial remaining minus one per completed lemma (-1 per finish).
+        // When run has ended we've refetched _remainingToday, so show it as-is (no double subtract).
+        final remainingForDisplay = _remainingToday != null
+            ? (hasProgress && isActivelyGenerating
+                ? (_remainingToday! - conceptsProcessed).clamp(0, 0x7FFFFFFF)
+                : _remainingToday)
+            : null;
 
         return LayoutBuilder(
           builder: (context, constraints) {
@@ -123,172 +150,89 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                 children: [
                   const SizedBox(height: 16),
                   
-                  // Progress widget (shown when generating or has progress)
-                  if (hasProgress)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 16.0),
-                      child: CardGenerationProgressWidget(
-                        totalConcepts: widget.cardGenerationState.totalConcepts,
-                        currentConceptIndex: widget.cardGenerationState.currentConceptIndex,
-                        currentConceptTerm: widget.cardGenerationState.currentConceptTerm,
-                        currentConceptMissingLanguages: widget.cardGenerationState.currentConceptMissingLanguages,
-                        conceptsProcessed: widget.cardGenerationState.conceptsProcessed,
-                        cardsCreated: widget.cardGenerationState.cardsCreated,
-                        errors: widget.cardGenerationState.errors,
-                        sessionCostUsd: widget.cardGenerationState.sessionCostUsd,
-                        isGenerating: widget.cardGenerationState.isGeneratingCards,
-                        isCancelled: widget.cardGenerationState.isCancelled,
-                        onCancel: widget.cardGenerationState.isGeneratingCards 
-                            ? () => widget.cardGenerationState.handleCancel()
-                            : null,
-                        onDismiss: !widget.cardGenerationState.isGeneratingCards 
-                            ? () {
-                                widget.cardGenerationState.dismissProgress();
-                                if (mounted) setState(() {});
-                              }
-                            : null,
+                  // Summary text (no card wrapper; stays visible when generating)
+                  if (_preview != null) ...[
+                    Text(
+                      'Generation requested for $_costCards card${_costCards == 1 ? '' : 's'}',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                  
-                  // Confirmation section (shown when not generating or when there's no progress)
-                  if (!isGenerating && !hasProgress) ...[
-                    // Quota and cost: inline text with small spinners when loading
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8.0),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              _remainingToday != null
-                                  ? 'You have $_remainingToday card${_remainingToday == 1 ? '' : 's'} left to create today.'
-                                  : 'Checking quota…',
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                          if (_remainingToday == null)
-                            SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
-                            ),
-                        ],
+                    if (_lemmasPerLanguage.isNotEmpty) ...[
+                      const SizedBox(height: 1),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 4,
+                        children: _lemmasPerLanguage.entries.map((e) {
+                          final flag = LanguageEmoji.getEmoji(e.key);
+                          return Text(
+                            '$flag ${e.key.toUpperCase()}: ${e.value}',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          );
+                        }).toList(),
                       ),
-                    ),
+                    ],
+                    const SizedBox(height: 3),
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 16.0),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              _preview != null
-                                  ? 'This will use $_costCards card${_costCards == 1 ? '' : 's'} from your daily limit.'
-                                  : 'Checking concepts…',
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: Theme.of(context).colorScheme.primary,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                          if (_preview == null)
-                            SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    // Grey box: cards affected + lemmas per language
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.5),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+                      padding: const EdgeInsets.only(top: 4.0),
+                      child: Text(
+                        'Only your own cards with current filters are considered',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                         ),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (_preview != null) ...[
-                            Text(
-                              '$_costCards card${_costCards == 1 ? '' : 's'} affected.',
-                              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.only(top: 4.0),
-                              child: Text(
-                                'Only your own cards are included.',
-                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                                ),
-                              ),
-                            ),
-                            if (_lemmasPerLanguage.isNotEmpty) ...[
-                              const SizedBox(height: 8),
-                              Wrap(
-                                spacing: 12,
-                                runSpacing: 4,
-                                children: _lemmasPerLanguage.entries.map((e) {
-                                  final flag = LanguageEmoji.getEmoji(e.key);
-                                  return Text(
-                                    '$flag ${e.key.toUpperCase()}: ${e.value}',
-                                    style: Theme.of(context).textTheme.bodySmall,
-                                  );
-                                }).toList(),
-                              ),
-                            ],
-                          ] else
-                            Row(
-                              children: [
-                                Text(
-                                  'Loading…',
-                                  style: Theme.of(context).textTheme.bodyMedium,
-                                ),
-                                const SizedBox(width: 8),
-                                SizedBox(
-                                  width: 14,
-                                  height: 14,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Theme.of(context).colorScheme.primary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                        ],
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      remainingForDisplay != null
+                          ? 'You have $remainingForDisplay card${remainingForDisplay == 1 ? '' : 's'} left for generation today'
+                          : 'Checking quota…',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
+                    if (remainingForDisplay == null && _remainingToday == null)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 4.0),
+                        child: SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      ),
                     const SizedBox(height: 24),
-                    // Generate Lemmas button (disabled if over quota)
+                  ] else
+                    Row(
+                      children: [
+                        Text(
+                          'Loading…',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  if (_preview != null) ...[
+                    // Generate Lemmas button
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
-                        onPressed: (_isLoadingLemmas || widget.visibleLanguageCodes.isEmpty ||
-                                _costCards == null || _remainingToday == null ||
-                                _costCards! <= 0 || _remainingToday! < _costCards!)
-                            ? null
-                            : () async {
+                        onPressed: (!hasProgress && !_isLoadingLemmas && widget.visibleLanguageCodes.isNotEmpty &&
+                                _costCards != null && _remainingToday != null &&
+                                _costCards! > 0 && _remainingToday! >= _costCards!)
+                            ? () async {
                                 setState(() {
                                   _isLoadingLemmas = true;
                                 });
-                                
                                 try {
                                   await widget.onConfirmGenerate();
-                                  // Don't close drawer - let progress show
                                   if (mounted) {
                                     setState(() {
                                       _isLoadingLemmas = false;
@@ -302,7 +246,8 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                                     AppSnackbar.showError(context, 'Error: ${e.toString()}');
                                   }
                                 }
-                              },
+                              }
+                            : null,
                         style: ElevatedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           shape: RoundedRectangleBorder(
@@ -349,24 +294,32 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                               ),
                       ),
                     ),
-                    // Why button is disabled
-                    if ((_costCards == null || _remainingToday == null ||
-                            _costCards! <= 0 || _remainingToday! < _costCards!) &&
-                        _preview != null &&
-                        !_isLoadingLemmas)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 12.0),
-                        child: Text(
-                          _costCards == null || _costCards! <= 0
-                              ? 'Generate is disabled: no lemmas to generate for the current filters.'
-                              : _remainingToday == null
-                                  ? 'Generate is disabled: checking daily quota…'
-                                  : 'Generate is disabled: you need $_costCards card${_costCards == 1 ? '' : 's'} but only have $_remainingToday left today.',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                        ),
+                    // Progress / cancel info below the button
+                    if (hasProgress) ...[
+                      const SizedBox(height: 16),
+                      CardGenerationProgressWidget(
+                        totalConcepts: widget.cardGenerationState.totalConcepts,
+                        currentConceptIndex: widget.cardGenerationState.currentConceptIndex,
+                        currentConceptTerm: widget.cardGenerationState.currentConceptTerm,
+                        currentConceptMissingLanguages: widget.cardGenerationState.currentConceptMissingLanguages,
+                        conceptsProcessed: widget.cardGenerationState.conceptsProcessed,
+                        cardsCreated: widget.cardGenerationState.cardsCreated,
+                        errors: widget.cardGenerationState.errors,
+                        sessionCostUsd: widget.cardGenerationState.sessionCostUsd,
+                        isGenerating: widget.cardGenerationState.isGeneratingCards,
+                        isCancelled: widget.cardGenerationState.isCancelled,
+                        isCancelling: widget.cardGenerationState.isCancelling,
+                        onCancel: widget.cardGenerationState.isGeneratingCards && !widget.cardGenerationState.isCancelling
+                            ? () => widget.cardGenerationState.handleCancel()
+                            : null,
+                        onDismiss: !widget.cardGenerationState.isGeneratingCards
+                            ? () {
+                                widget.cardGenerationState.dismissProgress();
+                                if (mounted) setState(() {});
+                              }
+                            : null,
                       ),
+                    ],
                   ],
                   
                   // Bottom padding
