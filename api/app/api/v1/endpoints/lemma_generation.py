@@ -201,9 +201,13 @@ def _run_batch_lemma_generation_sync(
             logger.error(f"Failed to generate lemma for language {target_language_code}: {str(e)}")
     # Log one card toward daily quota when we generated lemmas for an existing concept
     if concept_id is not None and user_id is not None and len(generated_lemmas) > 0:
-        with Session(engine) as session:
-            log_concept_creation_for_quota(session, user_id)
-            session.commit()
+        try:
+            with Session(engine) as session:
+                log_concept_creation_for_quota(session, user_id)
+                session.commit()
+            logger.info("Logged concept creation for quota (concept_id=%s, user_id=%s)", concept_id, user_id)
+        except Exception as e:
+            logger.exception("Failed to log concept creation for quota: %s", e)
     logger.info(f"Batch lemma generation completed. Generated {len(generated_lemmas)}/{len(target_language_codes)} lemmas. Cost: ${total_cost_usd:.6f}")
     return GenerateLemmasBatchResponse(
         lemmas=generated_lemmas,

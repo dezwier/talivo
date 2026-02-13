@@ -56,6 +56,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
   int? _dailyLimit;
   int? _remainingToday;
   bool _quotaLoading = true;
+  bool _quotaRefetchedSinceVisible = false;
 
   @override
   void initState() {
@@ -69,6 +70,20 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
     _usernameController.addListener(_onUsernameChanged);
     _loadLinkedAccounts();
     _loadDailyQuota();
+    _quotaRefetchedSinceVisible = true;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    final isCurrent = route?.isCurrent ?? false;
+    if (isCurrent && !_quotaRefetchedSinceVisible) {
+      _quotaRefetchedSinceVisible = true;
+      _loadDailyQuota();
+    } else if (!isCurrent) {
+      _quotaRefetchedSinceVisible = false;
+    }
   }
 
   Future<void> _loadDailyQuota() async {
