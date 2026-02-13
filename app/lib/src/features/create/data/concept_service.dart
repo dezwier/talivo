@@ -384,15 +384,21 @@ class ConceptService {
 
   /// Get daily concept creation quota (server UTC).
   /// Returns created_today, limit, remaining_today.
+  /// Accepts snake_case or camelCase keys. If remaining_today is missing, derives as max(0, limit - created_today).
   static Future<Map<String, dynamic>> getDailyQuota() async {
     try {
       final data = await ApiClient().get('/concepts/daily-quota') as Map<String, dynamic>;
+      final createdToday = data['created_today'] as int? ?? data['createdToday'] as int? ?? 0;
+      final limit = data['limit'] as int? ?? 5;
+      final remainingFromApi = data['remaining_today'] as int? ?? data['remainingToday'] as int?;
+      final remainingToday = remainingFromApi ??
+          (limit - createdToday).clamp(0, 0x7FFFFFFF);
       return {
         'success': true,
         'data': {
-          'created_today': data['created_today'] as int? ?? 0,
-          'limit': data['limit'] as int? ?? 5,
-          'remaining_today': data['remaining_today'] as int? ?? 0,
+          'created_today': createdToday,
+          'limit': limit,
+          'remaining_today': remainingToday,
         },
       };
     } on ApiException catch (e) {
