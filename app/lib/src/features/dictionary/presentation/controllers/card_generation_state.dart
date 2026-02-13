@@ -61,8 +61,13 @@ class CardGenerationState extends ChangeNotifier {
     }
   }
 
-  void startProgressPolling(VoidCallback onComplete) {
+  /// [onProgressUpdate] is called on each poll with the concept ID currently being generated, or null when task ends.
+  void startProgressPolling(
+    VoidCallback onComplete, {
+    void Function(int? currentConceptId, int totalConcepts)? onProgressUpdate,
+  }) {
     _progressPollTimer?.cancel();
+    final totalConcepts = _totalConcepts ?? 0;
     _progressPollTimer = Timer.periodic(const Duration(seconds: 2), (timer) async {
       if (!_isGeneratingCards) {
         timer.cancel();
@@ -70,22 +75,24 @@ class CardGenerationState extends ChangeNotifier {
       }
 
       final state = await CardGenerationBackgroundService.getTaskState();
-      
+
       // Check if cancelled first
       final isCancelled = state?['isCancelled'] as bool? ?? false;
       if (isCancelled) {
         timer.cancel();
         _isCancelled = true;
         _isGeneratingCards = false;
+        onProgressUpdate?.call(null, totalConcepts);
         notifyListeners();
         onComplete();
         return;
       }
-      
+
       if (state == null || state['isRunning'] != true) {
         // Task completed (not cancelled)
         timer.cancel();
         _isGeneratingCards = false;
+        onProgressUpdate?.call(null, totalConcepts);
         notifyListeners();
         onComplete();
         return;
@@ -96,10 +103,13 @@ class CardGenerationState extends ChangeNotifier {
       final conceptMissingLanguagesMap = state['conceptMissingLanguages'] as Map<int, List<String>>? ?? {};
       final currentIndex = state['currentIndex'] as int? ?? 0;
       final currentConceptMissingLanguages = <String>[];
-      
+
       if (currentIndex < conceptIds.length) {
         final currentConceptId = conceptIds[currentIndex];
         currentConceptMissingLanguages.addAll(conceptMissingLanguagesMap[currentConceptId] ?? []);
+        onProgressUpdate?.call(currentConceptId, totalConcepts);
+      } else {
+        onProgressUpdate?.call(null, totalConcepts);
       }
 
       _currentConceptIndex = currentIndex;
@@ -109,7 +119,7 @@ class CardGenerationState extends ChangeNotifier {
       _cardsCreated = state['cardsCreated'] as int? ?? 0;
       _sessionCostUsd = state['sessionCostUsd'] as double? ?? 0.0;
       _errors = List<String>.from(state['errors'] as List? ?? []);
-      _isCancelled = false; // Only set to false if we're still running and not cancelled
+      _isCancelled = false;
       notifyListeners();
     });
   }

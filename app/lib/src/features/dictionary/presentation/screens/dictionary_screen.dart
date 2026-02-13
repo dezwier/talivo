@@ -188,12 +188,24 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
         final state = await CardGenerationBackgroundService.getTaskState();
         if (mounted && state != null) {
           final ids = state['conceptIds'] as List<dynamic>?;
-          if (ids != null) {
-            Provider.of<CardProcessingStore>(context, listen: false).setBatchConceptIds(ids.cast<int>().toSet());
+          final currentIndex = state['currentIndex'] as int? ?? 0;
+          final store = Provider.of<CardProcessingStore>(context, listen: false);
+          if (ids != null && ids.isNotEmpty && currentIndex < ids.length) {
+            store.setCurrentlyGeneratingConceptId((ids[currentIndex] as int));
+          } else {
+            store.setCurrentlyGeneratingConceptId(null);
           }
         }
       }
-      if (mounted) _cardGenerationState.startProgressPolling(_onCardGenerationComplete);
+      if (mounted) {
+        final store = Provider.of<CardProcessingStore>(context, listen: false);
+        _cardGenerationState.startProgressPolling(
+          _onCardGenerationComplete,
+          onProgressUpdate: (currentConceptId, _) {
+            store.setCurrentlyGeneratingConceptId(currentConceptId);
+          },
+        );
+      }
     });
     
   }
@@ -290,22 +302,22 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   }
   
   void _onCardGenerationComplete() {
-    Provider.of<CardProcessingStore>(context, listen: false).clearBatchConceptIds();
-    final cardsCreated = _cardGenerationState.cardsCreated;
-    _addBatchCompleteNotification(cardsCreated);
+    Provider.of<CardProcessingStore>(context, listen: false).setCurrentlyGeneratingConceptId(null);
+    final cardsProcessed = _cardGenerationState.conceptsProcessed;
+    _addBatchCompleteNotification(cardsProcessed);
     // Refresh dictionary to show new cards
     _controller.refresh();
     _cardGenerationState.clearCurrentConcept();
   }
 
-  void _addBatchCompleteNotification(int cardsCreated) {
+  void _addBatchCompleteNotification(int cardsProcessed) {
     final store = Provider.of<TaskNotificationStore>(context, listen: false);
     ConceptService.getDailyQuota().then((quota) {
       if (!mounted) return;
       final data = quota['data'] as Map<String, dynamic>?;
       final remaining = data?['remaining_today'] as int?;
       final title = remaining != null
-          ? 'Generated $cardsCreated lemmas. $remaining cards left to create today.'
+          ? 'Generated lemmas for $cardsProcessed card${cardsProcessed == 1 ? '' : 's'}. $remaining cards left today.'
           : 'Lemma generation done';
       store.addCompleted(HeavyTaskType.generateLemmas, title: title);
     }).catchError((_) {
@@ -327,6 +339,12 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       cardGenerationState: _cardGenerationState,
       onConfirmGenerate: () => _generateLemmaHelper.handleGenerateLemmas(),
       visibleLanguageCodes: visibleLanguages,
+      getRemainingToday: () async {
+        final quota = await ConceptService.getDailyQuota();
+        final data = quota['data'] as Map<String, dynamic>?;
+        return data?['remaining_today'] as int?;
+      },
+      getConceptsToGeneratePreview: () => _generateLemmaHelper.getConceptsToGeneratePreview(),
     );
   }
   
