@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'flashcard_service.dart';
 
@@ -73,9 +74,18 @@ class CardGenerationBackgroundService {
     });
     
     final conceptMissingLanguagesStr = prefs.getString(_keyConceptMissingLanguages) ?? '{}';
-    final conceptMissingLanguagesMap = jsonDecode(conceptMissingLanguagesStr) as Map<String, dynamic>;
-    final conceptMissingLanguages = conceptMissingLanguagesMap.map((k, v) => 
-      MapEntry(int.parse(k), (v as List<dynamic>).map((e) => e.toString()).toList()));
+    final conceptMissingLanguagesMap = jsonDecode(conceptMissingLanguagesStr) as Map<String, dynamic>? ?? {};
+    final conceptMissingLanguages = <int, List<String>>{};
+    for (final entry in conceptMissingLanguagesMap.entries) {
+      final key = int.tryParse(entry.key.toString()) ?? -1;
+      if (key < 0) continue;
+      final v = entry.value;
+      if (v is List) {
+        conceptMissingLanguages[key] = v.map((e) => e.toString()).toList();
+      } else if (v != null) {
+        conceptMissingLanguages[key] = [v.toString()];
+      }
+    }
 
     return {
       'isRunning': isRunning,
@@ -169,6 +179,7 @@ class CardGenerationBackgroundService {
     final conceptIds = state['conceptIds'] as List<int>;
     final conceptTerms = state['conceptTerms'] as Map<int, String>;
     final conceptMissingLanguages = state['conceptMissingLanguages'] as Map<int, List<String>>;
+    final selectedLanguages = List<String>.from(state['selectedLanguages'] as List? ?? []);
     final currentIndex = state['currentIndex'] as int;
     int conceptsProcessed = state['conceptsProcessed'] as int;
     int cardsCreated = state['cardsCreated'] as int;
@@ -197,15 +208,26 @@ class CardGenerationBackgroundService {
       );
 
       // Get missing languages for this concept (only generate for languages that are actually missing)
-      final missingLanguagesForConcept = conceptMissingLanguages[conceptId] ?? [];
-      
-      // Only generate cards for languages that are actually missing
+      List<String> missingLanguagesForConcept = conceptMissingLanguages[conceptId] ?? [];
+      if (missingLanguagesForConcept.isEmpty && selectedLanguages.isNotEmpty) {
+        // Fallback: stored map was empty for this concept (e.g. decode bug); use selected languages
+        if (kDebugMode) {
+          debugPrint(
+            '[CardGeneration] concept $conceptId had no missing languages in stored state; '
+            'using selectedLanguages (${selectedLanguages.length} langs)',
+          );
+        }
+        missingLanguagesForConcept = selectedLanguages;
+      }
+
       if (missingLanguagesForConcept.isEmpty) {
-        // No missing languages - skip this concept
+        if (kDebugMode) {
+          debugPrint('[CardGeneration] Skipping concept $conceptId: no languages to generate');
+        }
         conceptsProcessed++;
         continue;
       }
-      
+
       // Generate cards for this concept (only for missing languages)
       final generateResult = await FlashcardService.generateCardsForConcept(
         conceptId: conceptId,
@@ -222,9 +244,15 @@ class CardGenerationBackgroundService {
         conceptsProcessed++;
         cardsCreated += cardsCreatedForConcept;
         sessionCostUsd += costUsd;
+        if (kDebugMode) {
+          debugPrint('[CardGeneration] Concept $conceptId ($conceptTerm): ${cardsCreatedForConcept} lemmas, \$${costUsd.toStringAsFixed(4)}');
+        }
       } else {
         final errorMsg = generateResult['message'] as String? ?? 'Unknown error';
         errors.add('Concept $conceptId ($conceptTerm): $errorMsg');
+        if (kDebugMode) {
+          debugPrint('[CardGeneration] Concept $conceptId failed: $errorMsg');
+        }
       }
 
       // Update progress after each concept
