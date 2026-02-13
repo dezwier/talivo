@@ -448,11 +448,6 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                     onImageChanged: (File? image) {
                       _controller.setSelectedImage(image);
                     },
-                    term: _controller.term,
-                    description: null,
-                    topicDescription: _controller.selectedTopics.isNotEmpty
-                        ? _controller.selectedTopics.first.description
-                        : null,
                   ),
                 ),
                 const SizedBox(width: 16),
