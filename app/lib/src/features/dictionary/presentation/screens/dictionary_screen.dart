@@ -303,8 +303,10 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   
   void _onCardGenerationComplete() {
     Provider.of<CardProcessingStore>(context, listen: false).setCurrentlyGeneratingConceptId(null);
-    final cardsProcessed = _cardGenerationState.conceptsProcessed;
-    _addBatchCompleteNotification(cardsProcessed);
+    if (!_cardGenerationState.isCancelled) {
+      final cardsProcessed = _cardGenerationState.conceptsProcessed;
+      _addBatchCompleteNotification(cardsProcessed);
+    }
     // Refresh dictionary to show new cards
     _controller.refresh();
     _cardGenerationState.clearCurrentConcept();
