@@ -346,75 +346,33 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
                 _EmptyTopicCard(),
               ],
             )
-          : isBigScreen && ownTopics.isNotEmpty && allPublicTopics.isNotEmpty
-              ? ListView(
-                  padding: const EdgeInsets.all(16.0),
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _buildSectionTitle('Your Topic Islands', Icons.folder_special_outlined),
-                              _TopicSectionCard(
-                                topics: ownTopics,
-                                topicCardCounts: _topicCardCounts,
-                                onTopicTap: (topic) => _openTopicDrawer(context, topic),
-                                onTopicUpdated: _onTopicUpdated,
-                                showAll: showAllOnBigScreen,
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _buildSectionTitle('Public Topic Islands', Icons.public_outlined),
-                              _TopicSectionCard(
-                                topics: allPublicTopics,
-                                topicCardCounts: _topicCardCounts,
-                                onTopicTap: (topic) => _openTopicDrawer(context, topic),
-                                onTopicUpdated: _onTopicUpdated,
-                                showAll: showAllOnBigScreen,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                )
-              : ListView(
-                  padding: const EdgeInsets.all(16.0),
-                  children: [
-                    // Own Topics (created + followed + shared as one list)
-                    if (ownTopics.isNotEmpty) ...[
-                      _buildSectionTitle('Your Topic Islands', Icons.folder_special_outlined),
-                      _TopicSectionCard(
-                        topics: ownTopics,
-                        topicCardCounts: _topicCardCounts,
-                        onTopicTap: (topic) => _openTopicDrawer(context, topic),
-                        onTopicUpdated: _onTopicUpdated,
-                        showAll: showAllOnBigScreen,
-                      ),
-                    ],
-                    // Public Topics
-                    if (allPublicTopics.isNotEmpty) ...[
-                      _buildSectionTitle('Public Topic Islands', Icons.public_outlined),
-                      _TopicSectionCard(
-                        topics: allPublicTopics,
-                        topicCardCounts: _topicCardCounts,
-                        onTopicTap: (topic) => _openTopicDrawer(context, topic),
-                        onTopicUpdated: _onTopicUpdated,
-                        showAll: showAllOnBigScreen,
-                      ),
-                    ],
-                  ],
-                ),
+          : ListView(
+              padding: const EdgeInsets.all(16.0),
+              children: [
+                // Own Topics (created + followed + shared as one list)
+                if (ownTopics.isNotEmpty) ...[
+                  _buildSectionTitle('Your Topic Islands', Icons.folder_special_outlined),
+                  _TopicSectionCard(
+                    topics: ownTopics,
+                    topicCardCounts: _topicCardCounts,
+                    onTopicTap: (topic) => _openTopicDrawer(context, topic),
+                    onTopicUpdated: _onTopicUpdated,
+                    showAll: showAllOnBigScreen,
+                  ),
+                ],
+                // Public Topics
+                if (allPublicTopics.isNotEmpty) ...[
+                  _buildSectionTitle('Public Topic Islands', Icons.public_outlined),
+                  _TopicSectionCard(
+                    topics: allPublicTopics,
+                    topicCardCounts: _topicCardCounts,
+                    onTopicTap: (topic) => _openTopicDrawer(context, topic),
+                    onTopicUpdated: _onTopicUpdated,
+                    showAll: showAllOnBigScreen,
+                  ),
+                ],
+              ],
+            ),
     );
   }
 }

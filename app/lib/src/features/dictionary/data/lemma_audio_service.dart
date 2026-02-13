@@ -68,8 +68,14 @@ class LemmaAudioService {
   /// Get the playback URL for a lemma by ID.
   /// Use this for playing audio so the file is streamed via the API (works when
   /// static /assets is not reachable, e.g. worker vs web on Railway).
+  /// Appends api_key query param when set, since AVPlayer (audioplayers on iOS/macOS)
+  /// cannot send custom headers.
   static String getPlaybackUrl(int lemmaId) {
-    return '${ApiConfig.apiBaseUrl}/lemma-audio/$lemmaId';
+    final base = '${ApiConfig.apiBaseUrl}/lemma-audio/$lemmaId';
+    final key = ApiConfig.apiClientKey;
+    if (key.isEmpty) return base;
+    final separator = base.contains('?') ? '&' : '?';
+    return '$base${separator}api_key=${Uri.encodeComponent(key)}';
   }
 
   /// Generate audio for all lemmas of a concept (web process). Call after lemma

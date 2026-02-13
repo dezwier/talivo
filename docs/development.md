@@ -72,6 +72,8 @@ flutter build ipa   # or flutter build ios --release
 docker build --build-arg API_CLIENT_KEY=<your-64-char-hex-key> -t myapp ./app
 ```
 
+**For Railway (web service):** add `API_CLIENT_KEY` as a Variable in the web service settings. Railway passes it as a build arg to the Dockerfile.
+
 **Performance Note**: For web development, always use release mode for optimal performance:
 
 ```bash
@@ -198,6 +200,13 @@ flutter test
 5. Update `docs/api-flows.md` if new API interactions
 
 ## Troubleshooting
+
+### Railway web deployment fails (flutter build web)
+
+1. **Ensure `API_CLIENT_KEY` is set** in the web service Variables on Railway. Without it, the app builds but API calls will fail.
+2. **Check build logs** – the actual error is often higher up in the logs than the final "Docker build failed" message.
+3. **Dockerfile must be used** – the web service uses `app/railway.toml` with `builder = "DOCKERFILE"`. If Railway uses Nixpacks instead, set `RAILWAY_DOCKERFILE_PATH` to `Dockerfile` in the web service Variables.
+4. **Memory** – Flutter web builds can use 2–4 GB. If the build OOMs, consider upgrading the Railway plan.
 
 ### Database Connection Issues
 
