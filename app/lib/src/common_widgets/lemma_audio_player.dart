@@ -141,7 +141,7 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
 
     try {
       final audioUrl = _getPlaybackUrl();
-      await _audioPlayer.play(UrlSource(audioUrl));
+      await _audioPlayer.play(UrlSource(audioUrl, mimeType: LemmaAudioService.lemmaAudioMimeType));
       if (!mounted) return;
       widget.onPlayStart?.call();
       _audioPlayer.onPlayerComplete.listen((_) {
@@ -202,7 +202,7 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
       widget.onAudioUrlUpdated?.call(audioUrl);
 
       final playbackUrl = _getPlaybackUrl();
-      await _audioPlayer.play(UrlSource(playbackUrl));
+      await _audioPlayer.play(UrlSource(playbackUrl, mimeType: LemmaAudioService.lemmaAudioMimeType));
       if (!mounted) return;
       widget.onPlayStart?.call();
       _audioPlayer.onPlayerComplete.listen((_) {

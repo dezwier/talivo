@@ -181,20 +181,18 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
     // Check if audio already exists
     final audioPath = learningAudioPath ?? _generatedAudioPath;
     if (audioPath != null && audioPath.isNotEmpty) {
-      // Audio exists, play it
-      await _playExistingAudio(audioPath);
+      // Audio exists, play via API stream URL (works in production; AVPlayer can't send headers)
+      await _playExistingAudio(learningLemmaId, audioPath);
     } else {
       // No audio, generate it first
       await _generateAndPlayAudio(learningLemmaId, learningTerm, learningDescription, learningLanguageCode);
     }
   }
 
-  Future<void> _playExistingAudio(String audioPath) async {
+  Future<void> _playExistingAudio(int lemmaId, String audioPath) async {
     try {
-      final audioUrl = LemmaAudioService.getAudioUrl(audioPath);
-      if (audioUrl != null) {
-        await _audioPlayer.play(UrlSource(audioUrl));
-      }
+      final audioUrl = LemmaAudioService.getPlaybackUrl(lemmaId);
+      await _audioPlayer.play(UrlSource(audioUrl, mimeType: LemmaAudioService.lemmaAudioMimeType));
     } catch (e) {
       // Silently fail - don't show errors for audio playback
     }
@@ -219,7 +217,7 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
       }
 
       _generatedAudioPath = audioUrl;
-      await _playExistingAudio(audioUrl);
+      await _playExistingAudio(lemmaId, audioUrl);
     } catch (e) {
       // Silently fail - don't show errors for audio generation
     }

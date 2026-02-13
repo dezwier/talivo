@@ -170,9 +170,8 @@ class _SummaryConceptCardState extends State<_SummaryConceptCard> {
     super.dispose();
   }
 
-  String? _getFullAudioUrl(String? audioPath) {
-    return LemmaAudioService.getAudioUrl(audioPath);
-  }
+  /// Use API playback URL for streaming (works in production; AVPlayer can't send headers).
+  String _getPlaybackUrl() => LemmaAudioService.getPlaybackUrl(widget.learningLemmaId!);
 
   Future<void> _playAudio() async {
     if (widget.learningLemmaId == null) return;
@@ -195,25 +194,21 @@ class _SummaryConceptCardState extends State<_SummaryConceptCard> {
     });
 
     try {
-      final audioUrl = _getFullAudioUrl(audioPath);
-      if (audioUrl != null) {
-        await _audioPlayer.play(UrlSource(audioUrl));
-        _audioPlayer.onPlayerComplete.listen((_) {
-          if (mounted) {
-            setState(() {
-              _isPlayingAudio = false;
-            });
-          }
-        });
-      } else {
+      final audioUrl = _getPlaybackUrl();
+      await _audioPlayer.play(UrlSource(audioUrl, mimeType: LemmaAudioService.lemmaAudioMimeType));
+      _audioPlayer.onPlayerComplete.listen((_) {
+        if (mounted) {
+          setState(() {
+            _isPlayingAudio = false;
+          });
+        }
+      });
+    } catch (e) {
+      if (mounted) {
         setState(() {
           _isPlayingAudio = false;
         });
       }
-    } catch (e) {
-      setState(() {
-        _isPlayingAudio = false;
-      });
     }
   }
 
@@ -255,21 +250,15 @@ class _SummaryConceptCardState extends State<_SummaryConceptCard> {
       // Stop all other audio players before starting this one
       widget.onAudioPlayStart?.call(_audioPlayer);
 
-      final fullAudioUrl = _getFullAudioUrl(audioUrl);
-      if (fullAudioUrl != null) {
-        await _audioPlayer.play(UrlSource(fullAudioUrl));
-        _audioPlayer.onPlayerComplete.listen((_) {
-          if (mounted) {
-            setState(() {
-              _isPlayingAudio = false;
-            });
-          }
-        });
-      } else {
-        setState(() {
-          _isPlayingAudio = false;
-        });
-      }
+      final fullAudioUrl = _getPlaybackUrl();
+      await _audioPlayer.play(UrlSource(fullAudioUrl, mimeType: LemmaAudioService.lemmaAudioMimeType));
+      _audioPlayer.onPlayerComplete.listen((_) {
+        if (mounted) {
+          setState(() {
+            _isPlayingAudio = false;
+          });
+        }
+      });
     } catch (e) {
       setState(() {
         _isGeneratingAudio = false;

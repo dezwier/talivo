@@ -172,41 +172,37 @@ class _LessonReportCardWidgetState extends State<LessonReportCardWidget> {
     
     // Check if audio already exists
     if (learningAudioPath != null && learningAudioPath.isNotEmpty) {
-      await _playExistingAudio(conceptId, learningAudioPath);
+      await _playExistingAudio(conceptId, learningLemmaId, learningAudioPath);
     } else {
       // Generate audio first
       await _generateAndPlayAudio(conceptId, learningLemmaId, learningTerm, learningLanguageCode);
     }
   }
 
-  Future<void> _playExistingAudio(dynamic conceptId, String audioPath) async {
+  Future<void> _playExistingAudio(dynamic conceptId, int lemmaId, String audioPath) async {
     setState(() {
       _isPlayingAudio = true;
     });
     
     try {
-      final audioUrl = LemmaAudioService.getAudioUrl(audioPath);
-      if (audioUrl != null) {
-        await _audioPlayer.play(UrlSource(audioUrl));
-        _audioPlayer.onPlayerComplete.listen((_) {
-          if (mounted) {
-            setState(() {
-              _isPlayingAudio = false;
-              _currentPlayingConceptId = null;
-            });
-          }
-        });
-      } else {
+      // Use API playback URL (with api_key) so streaming works in production; AVPlayer can't send headers.
+      final audioUrl = LemmaAudioService.getPlaybackUrl(lemmaId);
+      await _audioPlayer.play(UrlSource(audioUrl, mimeType: LemmaAudioService.lemmaAudioMimeType));
+      _audioPlayer.onPlayerComplete.listen((_) {
+        if (mounted) {
+          setState(() {
+            _isPlayingAudio = false;
+            _currentPlayingConceptId = null;
+          });
+        }
+      });
+    } catch (e) {
+      if (mounted) {
         setState(() {
           _isPlayingAudio = false;
           _currentPlayingConceptId = null;
         });
       }
-    } catch (e) {
-      setState(() {
-        _isPlayingAudio = false;
-        _currentPlayingConceptId = null;
-      });
     }
   }
 
@@ -244,23 +240,17 @@ class _LessonReportCardWidgetState extends State<LessonReportCardWidget> {
         _isPlayingAudio = true;
       });
       
-      final fullAudioUrl = LemmaAudioService.getAudioUrl(audioUrl);
-      if (fullAudioUrl != null) {
-        await _audioPlayer.play(UrlSource(fullAudioUrl));
-        _audioPlayer.onPlayerComplete.listen((_) {
-          if (mounted) {
-            setState(() {
-              _isPlayingAudio = false;
-              _currentPlayingConceptId = null;
-            });
-          }
-        });
-      } else {
-        setState(() {
-          _isPlayingAudio = false;
-          _currentPlayingConceptId = null;
-        });
-      }
+      // Use API playback URL (with api_key) so streaming works in production.
+      final fullAudioUrl = LemmaAudioService.getPlaybackUrl(lemmaId);
+      await _audioPlayer.play(UrlSource(fullAudioUrl, mimeType: LemmaAudioService.lemmaAudioMimeType));
+      _audioPlayer.onPlayerComplete.listen((_) {
+        if (mounted) {
+          setState(() {
+            _isPlayingAudio = false;
+            _currentPlayingConceptId = null;
+          });
+        }
+      });
     } catch (e) {
       setState(() {
         _isGeneratingAudio = false;

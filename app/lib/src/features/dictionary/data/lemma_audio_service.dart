@@ -4,6 +4,10 @@ import 'package:archipelago/src/constants/api_config.dart';
 
 /// Service for generating and retrieving lemma audio recordings.
 class LemmaAudioService {
+  /// MIME type for lemma audio (MP3). Pass to [UrlSource] so AVPlayer on Darwin
+  /// can set the source correctly; otherwise playback may fail with "Unknown error".
+  static const String lemmaAudioMimeType = 'audio/mpeg';
+
   /// Generate audio for a lemma using TTS.
   /// 
   /// Returns a map with:

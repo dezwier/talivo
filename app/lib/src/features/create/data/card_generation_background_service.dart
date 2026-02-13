@@ -156,16 +156,24 @@ class CardGenerationBackgroundService {
     await prefs.remove(_keyIsCancelled);
   }
 
-  /// Execute the lemma generation task
-  /// This should be called from a background isolate or service
-  static Future<Map<String, dynamic>> executeTask() async {
-    final state = await getTaskState();
-    if (state == null) {
+  /// Execute the lemma generation task.
+  /// [initialState] optional: when provided (e.g. right after startTask), use this for
+  /// conceptIds, conceptTerms, conceptMissingLanguages, selectedLanguages so we don't
+  /// rely on reading them back from SharedPreferences (avoids decode/race issues).
+  static Future<Map<String, dynamic>> executeTask({
+    Map<String, dynamic>? initialState,
+  }) async {
+    final prefsState = await getTaskState();
+    if (prefsState == null) {
       return {
         'success': false,
         'message': 'No task state found',
       };
     }
+    // Use in-memory state from caller when available so we never rely on prefs decode for the first run
+    final state = initialState != null
+        ? <String, dynamic>{...prefsState, ...initialState}
+        : prefsState;
 
     final taskCancelled = await isCancelled();
     if (taskCancelled) {
@@ -210,20 +218,9 @@ class CardGenerationBackgroundService {
       // Get missing languages for this concept (only generate for languages that are actually missing)
       List<String> missingLanguagesForConcept = conceptMissingLanguages[conceptId] ?? [];
       if (missingLanguagesForConcept.isEmpty && selectedLanguages.isNotEmpty) {
-        // Fallback: stored map was empty for this concept (e.g. decode bug); use selected languages
-        if (kDebugMode) {
-          debugPrint(
-            '[CardGeneration] concept $conceptId had no missing languages in stored state; '
-            'using selectedLanguages (${selectedLanguages.length} langs)',
-          );
-        }
         missingLanguagesForConcept = selectedLanguages;
       }
-
       if (missingLanguagesForConcept.isEmpty) {
-        if (kDebugMode) {
-          debugPrint('[CardGeneration] Skipping concept $conceptId: no languages to generate');
-        }
         conceptsProcessed++;
         continue;
       }
