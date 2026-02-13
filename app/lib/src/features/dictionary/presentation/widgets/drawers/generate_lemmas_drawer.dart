@@ -56,8 +56,16 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
     if (_wasGenerating && !isGenerating && mounted) {
       _wasGenerating = false;
       _loadQuotaAndPreview();
-    } else if (isGenerating) {
+    } else if (isGenerating && mounted) {
       _wasGenerating = true;
+      _refetchRemainingOnly();
+    }
+  }
+
+  Future<void> _refetchRemainingOnly() async {
+    final remaining = await widget.getRemainingToday();
+    if (mounted) {
+      setState(() => _remainingToday = remaining);
     }
   }
 
@@ -83,15 +91,8 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
       listenable: widget.cardGenerationState,
       builder: (context, _) {
         final hasProgress = widget.cardGenerationState.totalConcepts != null;
-        final isActivelyGenerating = widget.cardGenerationState.isGeneratingCards;
-        final conceptsProcessed = widget.cardGenerationState.conceptsProcessed;
-        // While actively generating: show initial remaining minus one per completed lemma (-1 per finish).
-        // When run has ended we've refetched _remainingToday, so show it as-is (no double subtract).
-        final remainingForDisplay = _remainingToday != null
-            ? (hasProgress && isActivelyGenerating
-                ? (_remainingToday! - conceptsProcessed).clamp(0, 0x7FFFFFFF)
-                : _remainingToday)
-            : null;
+        // Remaining count: we refetch from server when generating so no client-side math.
+        final remainingForDisplay = _remainingToday;
 
         return LayoutBuilder(
           builder: (context, constraints) {
@@ -183,24 +184,6 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    Text(
-                      remainingForDisplay != null
-                          ? 'You have $remainingForDisplay card${remainingForDisplay == 1 ? '' : 's'} left for generation today'
-                          : 'Checking quota…',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    if (remainingForDisplay == null && _remainingToday == null)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 4.0),
-                        child: SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      ),
-                    const SizedBox(height: 24),
                   ] else
                     Row(
                       children: [
@@ -320,6 +303,28 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                             : null,
                       ),
                     ],
+                    // "Cards left" below the button (and below progress when visible)
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        if (remainingForDisplay == null && _remainingToday == null) ...[
+                          SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        Text(
+                          remainingForDisplay != null
+                              ? 'You have $remainingForDisplay card${remainingForDisplay == 1 ? '' : 's'} left for generation today'
+                              : 'Checking quota…',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                   
                   // Bottom padding
