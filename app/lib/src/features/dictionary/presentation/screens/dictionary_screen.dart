@@ -472,7 +472,6 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                                         _controller.filteredItems[firstIndex],
                                       ),
                                     ),
-                                    const SizedBox(width: 16),
                                     Expanded(
                                       child: hasSecond
                                           ? _buildDictionaryItem(

@@ -104,7 +104,7 @@ def get_voice_name_for_language(language_code: str) -> str:
         'hi': 'hi-IN-Neural2-D',
         'th': 'th-TH-Neural2-D',
         'vi': 'vi-VN-Neural2-D',
-        'lt': 'lt-LT-Wavenet-A',  # Native Lithuanian (Neural2 may not exist)
+        'lt': 'lt-LT-Standard-B',  # Native Lithuanian (Neural2 may not exist)
     }
     
     # Return mapped voice or default to en-US
