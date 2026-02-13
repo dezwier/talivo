@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
@@ -6,7 +5,6 @@ import 'package:image_picker/image_picker.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/core/api/api_client.dart';
-import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
 import 'package:archipelago/src/utils/exif_utils.dart';
@@ -33,16 +31,11 @@ class ConceptImageWidget extends StatefulWidget {
 }
 
 class _ConceptImageWidgetState extends State<ConceptImageWidget> {
-  bool _isGenerating = false;
-  bool _isLoadingCamera = false;
   bool _isLoadingGallery = false;
   bool _showButtons = false;
   final ImagePicker _imagePicker = ImagePicker();
 
   String? _previousImageUrl;
-  /// After generate we fetch bytes and show with Image.memory so cache never shows old image.
-  Uint8List? _overrideImageBytes;
-  int? _overrideForConceptId;
   /// Fetched with no-cache so refresh always shows current file (no HTTP/image cache).
   Uint8List? _fetchedImageBytes;
   String? _fetchedForImageUrl;
@@ -65,8 +58,6 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
     final changed = currentImageUrl != _previousImageUrl || widget.item.conceptId != oldWidget.item.conceptId;
     if (changed) {
       _previousImageUrl = currentImageUrl;
-      _overrideImageBytes = null;
-      _overrideForConceptId = null;
       _fetchedImageBytes = null;
       _fetchedForImageUrl = null;
       setState(() {});
@@ -84,7 +75,6 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
   Future<void> _loadNetworkImageIfNeeded() async {
     final fullUrl = _fullAssetUrl;
     if (fullUrl == null || fullUrl.isEmpty) return;
-    if (_overrideImageBytes != null && _overrideForConceptId == widget.item.conceptId) return;
     if (_fetchedForImageUrl == fullUrl) return;
 
     final urlToFetch = fullUrl;
@@ -111,162 +101,8 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
     }
   }
 
-  Future<void> _generateImage() async {
-    if (_isGenerating || _isLoadingCamera || _isLoadingGallery) return;
-    
-    setState(() {
-      _isGenerating = true;
-    });
-
-    try {
-      // Get concept data
-      final term = widget.item.conceptTerm ?? widget.item.sourceCard?.translation ?? '';
-      if (term.isEmpty) {
-        if (mounted) {
-          AppSnackbar.showError(context, 'Concept term is missing');
-        }
-        return;
-      }
-
-      final description = widget.item.conceptDescription;
-      final topicId = widget.item.topicId;
-      final topicDescription = widget.item.topicDescription;
-
-      final requestBody = <String, dynamic>{
-        'concept_id': widget.item.conceptId,
-        'term': term,
-      };
-      
-      if (description != null && description.isNotEmpty) {
-        requestBody['description'] = description;
-      }
-      
-      if (topicId != null) {
-        requestBody['topic_id'] = topicId;
-      }
-      
-      if (topicDescription != null && topicDescription.isNotEmpty) {
-        requestBody['topic_description'] = topicDescription;
-      }
-
-      try {
-        // When Redis is set, the API returns JSON with job_id and we must poll for completion.
-        // Otherwise it returns the image bytes synchronously.
-        final bodyBytes = await ApiClient().postBytes('/concept-image/generate', body: requestBody);
-
-        if (!mounted) return;
-
-        String? imageUrl;
-        // Check if response is JSON (async job) — small response starting with '{'
-        if (bodyBytes.length < 1024 &&
-            bodyBytes.isNotEmpty &&
-            bodyBytes[0] == 0x7B /* '{' */) {
-          try {
-            final json = jsonDecode(utf8.decode(bodyBytes)) as Map<String, dynamic>?;
-            final jobId = json?['job_id'] as String?;
-            if (jobId != null && jobId.isNotEmpty) {
-              // Poll until completed or failed
-              const pollInterval = Duration(milliseconds: 1500);
-              const timeout = Duration(minutes: 2);
-              final deadline = DateTime.now().add(timeout);
-              while (DateTime.now().isBefore(deadline)) {
-                if (!mounted) return;
-                await Future<void>.delayed(pollInterval);
-                if (!mounted) return;
-                final statusJson = await ApiClient().get('/concept-image/status/$jobId')
-                    as Map<String, dynamic>?;
-                final status = statusJson?['status'] as String?;
-                if (status == 'completed') {
-                  final result = statusJson?['result'] as Map<String, dynamic>?;
-                  imageUrl = result?['image_url'] as String?;
-                  break;
-                }
-                if (status == 'failed' || statusJson?['error'] != null) {
-                  final err = statusJson?['error'] as String? ?? 'Generation failed';
-                  if (mounted) {
-                    AppSnackbar.showError(context, 'Error generating image: $err');
-                  }
-                  return;
-                }
-              }
-              if (imageUrl == null && mounted) {
-                AppSnackbar.showWarning(context, 'Image generation timed out');
-                return;
-              }
-            }
-          } catch (_) {
-            // Not JSON or parse error — treat as non-job response, fall through
-          }
-        }
-        // Sync path or async result: use returned image_url or default pattern
-        imageUrl ??= '/assets/${widget.item.conceptId}.jpg';
-
-        // Fetch the new image bytes (same URL, backend just overwrote the file) so we never show cache.
-        // Assets are served at app root (/assets/...), not under /api/v1.
-        final assetPath = imageUrl.startsWith('/') ? imageUrl : '/$imageUrl';
-        final fullAssetUrl = '${ApiConfig.baseUrl}$assetPath';
-        List<int> imageBytes;
-        try {
-          imageBytes = await ApiClient().getBytesFromUrl(
-            fullAssetUrl,
-            additionalHeaders: const {'Cache-Control': 'no-cache', 'Pragma': 'no-cache'},
-          );
-        } catch (e) {
-          if (mounted) {
-            AppSnackbar.showError(context, 'Image generated but failed to load: $e');
-          }
-          return;
-        }
-        if (!mounted) return;
-
-        final updatedItem = PairedDictionaryItem(
-          conceptId: widget.item.conceptId,
-          userId: widget.item.userId,
-          cards: widget.item.cards,
-          sourceCard: widget.item.sourceCard,
-          targetCard: widget.item.targetCard,
-          imagePath1: widget.item.imagePath1,
-          imageUrl: imageUrl,
-          conceptTerm: widget.item.conceptTerm,
-          conceptDescription: widget.item.conceptDescription,
-          topicName: widget.item.topicName,
-          topicId: widget.item.topicId,
-          topicDescription: widget.item.topicDescription,
-          topicIcon: widget.item.topicIcon,
-          topics: widget.item.topics,
-        );
-
-        setState(() {
-          _overrideImageBytes = Uint8List.fromList(imageBytes);
-          _overrideForConceptId = widget.item.conceptId;
-          _showButtons = false;
-          _previousImageUrl = updatedItem.imageUrl;
-        });
-        widget.onItemUpdated?.call(updatedItem);
-
-        if (mounted) {
-          AppSnackbar.showSuccess(context, 'Image generated successfully');
-        }
-      } on ApiException catch (e) {
-        if (!mounted) return;
-
-        AppSnackbar.showError(context, 'Error generating image: ${e.message}');
-      }
-    } catch (e) {
-      if (!mounted) return;
-
-      AppSnackbar.showError(context, 'Error generating image: ${e.toString()}');
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isGenerating = false;
-        });
-      }
-    }
-  }
-
   Future<void> _reloadFromLibrary() async {
-    if (_isLoadingGallery || _isLoadingCamera || _isGenerating) return;
+    if (_isLoadingGallery) return;
     
     try {
       // Use full quality to preserve EXIF (photo date, GPS)
@@ -360,110 +196,6 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
     }
   }
 
-  Future<void> _pickImageFromCamera() async {
-    if (_isLoadingCamera || _isLoadingGallery || _isGenerating) return;
-    
-    try {
-      // Use full quality to preserve EXIF (photo date)
-      final XFile? image = await _imagePicker.pickImage(
-        source: ImageSource.camera,
-        imageQuality: 100,
-      );
-      
-      if (image == null) {
-        // User cancelled image picker
-        return;
-      }
-      
-      setState(() {
-        _isLoadingCamera = true;
-      });
-
-      final imageFile = File(image.path);
-
-      // Upload the selected image
-      final uploadResult = await FlashcardService.uploadConceptImage(
-        conceptId: widget.item.conceptId,
-        imageFile: imageFile,
-      );
-
-      if (!mounted) return;
-
-      if (uploadResult['success'] == true) {
-        // Read EXIF from the new image and update concept photo metadata
-        final exifMeta = await readExifPhotoMetadata(imageFile);
-        try {
-          await DictionaryService.instance.updateConcept(
-            conceptId: widget.item.conceptId,
-            updatePhotoMetadata: true,
-            photoCreatedAt: exifMeta.photoCreatedAt,
-          );
-        } catch (_) {
-          // Non-fatal: image is uploaded; metadata update may fail
-        }
-
-        if (!mounted) return;
-
-        // Update the item with the new image URL and photo metadata
-        final updatedItem = PairedDictionaryItem(
-          conceptId: widget.item.conceptId,
-          userId: widget.item.userId,
-          cards: widget.item.cards,
-          sourceCard: widget.item.sourceCard,
-          targetCard: widget.item.targetCard,
-          imagePath1: widget.item.imagePath1,
-          imageUrl: '/assets/${widget.item.conceptId}.jpg',
-          conceptTerm: widget.item.conceptTerm,
-          conceptDescription: widget.item.conceptDescription,
-          photoCreatedAt: exifMeta.photoCreatedAt,
-          topicName: widget.item.topicName,
-          topicId: widget.item.topicId,
-          topicDescription: widget.item.topicDescription,
-          topicIcon: widget.item.topicIcon,
-          topics: widget.item.topics,
-        );
-        
-        // Notify parent that item was updated
-        widget.onItemUpdated?.call(updatedItem);
-        
-        // Force image reload by updating the key and cache-bust timestamp
-        if (mounted) {
-          setState(() {
-            _fetchedImageBytes = null;
-            _fetchedForImageUrl = null;
-            _showButtons = false;
-            _previousImageUrl = updatedItem.imageUrl;
-          });
-        }
-        _loadNetworkImageIfNeeded();
-
-        AppSnackbar.showSuccess(context, 'Image uploaded successfully');
-      } else {
-        final errorMessage = uploadResult['message'] as String? ?? 'Failed to upload image';
-        AppSnackbar.showError(context, errorMessage);
-      }
-    } catch (e) {
-      if (!mounted) return;
-
-      String errorMessage = 'Failed to capture image';
-      if (e.toString().contains('permission') || e.toString().contains('Permission')) {
-        errorMessage = 'Camera permission denied. Please enable camera access in settings.';
-      } else if (e.toString().contains('camera') || e.toString().contains('Camera')) {
-        errorMessage = 'Camera not available. Please check your device settings.';
-      } else {
-        errorMessage = 'Error capturing/uploading image: ${e.toString()}';
-      }
-
-      AppSnackbar.showError(context, errorMessage);
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoadingCamera = false;
-        });
-      }
-    }
-  }
-
   Widget _buildOverlayButton({
     required IconData icon,
     required VoidCallback? onTap,
@@ -507,16 +239,15 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
   @override
   Widget build(BuildContext context) {
     final size = widget.size ?? 185.0;
-    final hasOverrideBytes = _overrideImageBytes != null && _overrideForConceptId == widget.item.conceptId;
     final fullUrl = _fullAssetUrl;
     final hasFetchedBytes = fullUrl != null && _fetchedForImageUrl == fullUrl && _fetchedImageBytes != null;
-    final hasImage = hasOverrideBytes || hasFetchedBytes;
-    final isLoading = fullUrl != null && !hasOverrideBytes && _fetchedForImageUrl == fullUrl && _fetchedImageBytes == null;
+    final hasImage = hasFetchedBytes;
+    final isLoading = fullUrl != null && _fetchedForImageUrl == fullUrl && _fetchedImageBytes == null;
     final shouldShowButtons = widget.showEditButtons &&
         (!hasImage && !isLoading || _showButtons);
 
     if (hasImage) {
-      final bytes = hasOverrideBytes ? _overrideImageBytes! : _fetchedImageBytes!;
+      final bytes = _fetchedImageBytes!;
       final imageContent = Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
@@ -528,7 +259,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
         clipBehavior: Clip.antiAlias,
         child: Image.memory(
           bytes,
-          key: ValueKey('mem_${widget.item.conceptId}_${hasOverrideBytes}_$_fetchedForImageUrl'),
+          key: ValueKey('mem_${widget.item.conceptId}_$_fetchedForImageUrl'),
           fit: BoxFit.cover,
           width: double.infinity,
           height: double.infinity,
@@ -575,22 +306,8 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
                     // Gallery button
                     _buildOverlayButton(
                       icon: Icons.photo_library,
-                      onTap: (_isLoadingGallery || _isLoadingCamera || _isGenerating) ? null : _reloadFromLibrary,
+                      onTap: _isLoadingGallery ? null : _reloadFromLibrary,
                       isLoading: _isLoadingGallery,
-                    ),
-                    const SizedBox(width: 8),
-                    // Camera button
-                    _buildOverlayButton(
-                      icon: Icons.camera_alt,
-                      onTap: (_isLoadingCamera || _isLoadingGallery || _isGenerating) ? null : _pickImageFromCamera,
-                      isLoading: _isLoadingCamera,
-                    ),
-                    const SizedBox(width: 8),
-                    // Generate button
-                    _buildOverlayButton(
-                      icon: Icons.auto_awesome,
-                      onTap: (_isGenerating || _isLoadingCamera || _isLoadingGallery) ? null : _generateImage,
-                      isLoading: _isGenerating,
                     ),
                     const SizedBox(width: 4),
                   ],
@@ -616,7 +333,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
               ),
               color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
             ),
-            child: (_isLoadingCamera || _isLoadingGallery || isLoading)
+            child: (_isLoadingGallery || isLoading)
                 ? Center(
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
@@ -637,22 +354,8 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
                   // Gallery button
                   _buildOverlayButton(
                     icon: Icons.photo_library,
-                    onTap: (_isLoadingGallery || _isLoadingCamera || _isGenerating) ? null : _reloadFromLibrary,
+                    onTap: _isLoadingGallery ? null : _reloadFromLibrary,
                     isLoading: _isLoadingGallery,
-                  ),
-                  const SizedBox(width: 8),
-                  // Camera button
-                  _buildOverlayButton(
-                    icon: Icons.camera_alt,
-                    onTap: (_isLoadingCamera || _isLoadingGallery || _isGenerating) ? null : _pickImageFromCamera,
-                    isLoading: _isLoadingCamera,
-                  ),
-                  const SizedBox(width: 8),
-                  // Generate button
-                  _buildOverlayButton(
-                    icon: Icons.auto_awesome,
-                    onTap: (_isGenerating || _isLoadingCamera || _isLoadingGallery) ? null : _generateImage,
-                    isLoading: _isGenerating,
                   ),
                   const SizedBox(width: 4),
                 ],

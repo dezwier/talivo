@@ -1,23 +1,16 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'dart:io';
-import 'package:archipelago/src/features/create/data/flashcard_service.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
 class ImageSelectorWidget extends StatefulWidget {
   final File? initialImage;
   final ValueChanged<File?>? onImageChanged;
-  final String? term;
-  final String? description;
-  final String? topicDescription;
 
   const ImageSelectorWidget({
     super.key,
     this.initialImage,
     this.onImageChanged,
-    this.term,
-    this.description,
-    this.topicDescription,
   });
 
   @override
@@ -27,7 +20,6 @@ class ImageSelectorWidget extends StatefulWidget {
 class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
   File? _selectedImage;
   final ImagePicker _imagePicker = ImagePicker();
-  bool _isGeneratingImage = false;
 
   @override
   void initState() {
@@ -64,92 +56,11 @@ class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
     }
   }
 
-  Future<void> _pickImageFromCamera() async {
-    try {
-      // Use full quality to preserve EXIF (photo date) for concept metadata
-      final XFile? image = await _imagePicker.pickImage(
-        source: ImageSource.camera,
-        imageQuality: 100,
-      );
-      
-      if (image != null) {
-        setState(() {
-          _selectedImage = File(image.path);
-        });
-        widget.onImageChanged?.call(_selectedImage);
-      }
-    } catch (e) {
-      if (mounted) {
-        String errorMessage = 'Failed to capture image';
-        if (e.toString().contains('permission') || e.toString().contains('Permission')) {
-          errorMessage = 'Camera permission denied. Please enable camera access in settings.';
-        } else if (e.toString().contains('camera') || e.toString().contains('Camera')) {
-          errorMessage = 'Camera not available. Please check your device settings.';
-        } else {
-          errorMessage = 'Failed to capture image: ${e.toString()}';
-        }
-        
-        AppSnackbar.showError(context, errorMessage);
-      }
-    }
-  }
-
   void _removeSelectedImage() {
     setState(() {
       _selectedImage = null;
     });
     widget.onImageChanged?.call(null);
-  }
-
-  Future<void> _generateImageWithGemini() async {
-    // Check if term exists
-    final term = widget.term?.trim();
-    if (term == null || term.isEmpty) {
-      if (mounted) {
-        AppSnackbar.showWarning(context, 'Please enter a word or phrase first');
-      }
-      return;
-    }
-
-    setState(() {
-      _isGeneratingImage = true;
-    });
-
-    try {
-      final result = await FlashcardService.generateImagePreview(
-        term: term,
-        description: widget.description?.trim().isNotEmpty == true 
-            ? widget.description!.trim() 
-            : null,
-        topicDescription: widget.topicDescription?.trim().isNotEmpty == true
-            ? widget.topicDescription!.trim()
-            : null,
-      );
-
-      if (mounted) {
-        if (result['success'] == true && result['data'] != null) {
-          final generatedImage = result['data'] as File;
-          setState(() {
-            _selectedImage = generatedImage;
-          });
-          widget.onImageChanged?.call(generatedImage);
-          
-          AppSnackbar.showSuccess(context, 'Image generated successfully');
-        } else {
-          AppSnackbar.showError(context, result['message'] as String? ?? 'Failed to generate image');
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        AppSnackbar.showError(context, 'Failed to generate image: ${e.toString()}');
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isGeneratingImage = false;
-        });
-      }
-    }
   }
 
   Widget _buildOverlayButton({
@@ -223,68 +134,49 @@ class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
                     fit: BoxFit.cover,
                   ),
                 )
-              : Container(
-                  decoration: BoxDecoration(
+              : Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: _pickImageFromGallery,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.15),
-                      width: 1,
-                    ),
-                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                  ),
-                  child: Center(
-                    child: Icon(
-                      Icons.add_photo_alternate,
-                      size: 48,
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
+                    child: Container(
+                      width: double.infinity,
+                      height: double.infinity,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.15),
+                          width: 1,
+                        ),
+                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                      ),
+                      child: Center(
+                        child: Icon(
+                          Icons.add_photo_alternate,
+                          size: 48,
+                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
+                        ),
+                      ),
                     ),
                   ),
                 ),
-          // Buttons overlay at top right
-          Positioned(
-            top: 8,
-            right: 4,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: _selectedImage == null
-                  ? [
-                      // Gallery button
-                      _buildOverlayButton(
-                        icon: Icons.photo_library,
-                        onTap: _pickImageFromGallery,
-                        tooltip: 'Gallery',
-                      ),
-                      const SizedBox(width: 8),
-                      // Camera button
-                      _buildOverlayButton(
-                        icon: Icons.camera_alt,
-                        onTap: _pickImageFromCamera,
-                        tooltip: 'Camera',
-                      ),
-                      const SizedBox(width: 8),
-                      // Gemini generate button
-                      _buildOverlayButton(
-                        icon: Icons.auto_awesome,
-                        onTap: _isGeneratingImage ? null : _generateImageWithGemini,
-                        tooltip: (widget.term?.trim().isEmpty ?? true) 
-                            ? 'Enter a word or phrase first'
-                            : 'Generate with Gemini',
-                        isEnabled: (widget.term?.trim().isNotEmpty ?? false) && !_isGeneratingImage,
-                        isLoading: _isGeneratingImage,
-                      ),
-                      const SizedBox(width: 4),
-                    ]
-                  : [
-                      // Discard button
-                      _buildOverlayButton(
-                        icon: Icons.close,
-                        onTap: _removeSelectedImage,
-                        tooltip: 'Discard',
-                      ),
-                      const SizedBox(width: 4),
-                    ],
+          // Discard button overlay only when image is selected
+          if (_selectedImage != null)
+            Positioned(
+              top: 8,
+              right: 4,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildOverlayButton(
+                    icon: Icons.close,
+                    onTap: _removeSelectedImage,
+                    tooltip: 'Discard',
+                  ),
+                  const SizedBox(width: 4),
+                ],
+              ),
             ),
-          ),
         ],
       ),
     );
