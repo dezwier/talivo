@@ -82,13 +82,13 @@ def get_voice_name_for_language(language_code: str) -> str:
         'es': 'es-ES-Neural2-D',
         'de': 'de-DE-Neural2-D',
         'it': 'it-IT-Neural2-F',  # Male voice (Neural2-D doesn't exist for Italian)
-        'pt': 'pt-BR-Neural2-D',
+        'pt': 'pt-BR-Wavenet-A',  # Neural2-D doesn't exist for pt-BR
         'ar': 'ar-XA-Wavenet-A',
         'ja': 'ja-JP-Neural2-D',
         'zh': 'zh-CN-Neural2-D',
         'ko': 'ko-KR-Neural2-D',
         'ru': 'ru-RU-Neural2-D',
-        'nl': 'nl-NL-Neural2-B',  # Male voice (Neural2-D doesn't exist for Dutch)
+        'nl': 'nl-NL-Wavenet-A',  # Neural2 voices don't exist for nl-NL
         'pl': 'pl-PL-Neural2-D',
         'tr': 'tr-TR-Neural2-D',
         'sv': 'sv-SE-Neural2-D',
