@@ -2,7 +2,7 @@
 Filter configuration schema for concept filtering across endpoints.
 """
 from pydantic import BaseModel
-from typing import Optional
+from typing import Optional, List
 
 
 class FilterConfig(BaseModel):
@@ -47,6 +47,18 @@ class DictionaryFilterRequest(BaseModel):
     page_size: int = 20
     # Options: "alphabetical", "alphabetical_desc", "recent", "recent_asc", "topic", "topic_desc", "random"
     sort_by: str = "alphabetical"
+
+
+class LemmaCountByLanguage(BaseModel):
+    """Count of lemmas to generate for one language."""
+    language_code: str = Field(..., description="Language code (e.g. en, fr)")
+    count: int = Field(..., description="Number of lemmas to generate for this language")
+
+
+class GeneratePreviewCountsResponse(BaseModel):
+    """Response for dictionary generate-preview: counts only, no item list."""
+    total_affected_cards: int = Field(..., description="Number of concepts (cards) that have at least one missing/incomplete lemma in visible languages")
+    lemmas_per_language: List[LemmaCountByLanguage] = Field(..., description="Per-language counts")
 
 
 class LessonGenerateRequest(BaseModel):

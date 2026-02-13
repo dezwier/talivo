@@ -35,137 +35,139 @@ class DictionaryScreenGenerateLemmaHelper {
     required this.onCardGenerationComplete,
   });
 
-  Future<void> handleGenerateLemmas() async {
-    // Get visible languages - use controller's visible language codes to ensure consistency
+  /// Fetches filtered concepts and returns those that need lemma generation (card-level).
+  /// Returns a map with conceptIds, conceptTerms, conceptMissingLanguages, or null on error/empty.
+  Future<Map<String, dynamic>?> fetchConceptsToGenerate() async {
     final visibleLanguages = controller.visibleLanguageCodes;
-    
+    if (visibleLanguages.isEmpty) return null;
+
+    final List<PairedDictionaryItem> allFilteredItems = [];
+    int currentPage = 1;
+    bool hasMorePages = true;
+    final effectiveTopicIds = controller.getEffectiveTopicIds();
+
+    while (hasMorePages) {
+      final result = await DictionaryService.instance.getDictionary(
+        userId: controller.currentUser?.id,
+        page: currentPage,
+        pageSize: 100,
+        sortBy: controller.getSortByParameter(),
+        search: controller.searchQuery.trim().isNotEmpty ? controller.searchQuery.trim() : null,
+        visibleLanguageCodes: visibleLanguages,
+        topicIds: effectiveTopicIds,
+        includeWithoutTopic: controller.showLemmasWithoutTopic,
+        hasImages: controller.getEffectiveHasImages(),
+        hasAudio: controller.getEffectiveHasAudio(),
+        isComplete: controller.getEffectiveIsComplete(),
+        leitnerBins: controller.getEffectiveLeitnerBinsForUser(),
+        learningStatus: controller.getEffectiveLearningStatus(),
+      );
+
+      final List<dynamic>? itemsData = result['items'] as List<dynamic>?;
+      if (itemsData == null) return null;
+
+      final items = itemsData
+          .map((json) => PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
+          .toList();
+      allFilteredItems.addAll(items);
+      hasMorePages = result['has_next'] as bool? ?? false;
+      currentPage++;
+    }
+
+    bool isFieldMissing(String? field) => field == null || field.trim().isEmpty;
+    bool isCardComplete(DictionaryCard card) =>
+        !isFieldMissing(card.translation) &&
+        !isFieldMissing(card.ipa) &&
+        !isFieldMissing(card.description);
+
+    final conceptIds = <int>[];
+    final conceptTerms = <int, String>{};
+    final conceptMissingLanguages = <int, List<String>>{};
+
+    for (final item in allFilteredItems) {
+      final missingLanguages = <String>[];
+      for (final lang in visibleLanguages) {
+        final matchingCards = item.cards.where(
+          (card) => card.languageCode.toLowerCase() == lang.toLowerCase(),
+        );
+        if (matchingCards.isEmpty) {
+          missingLanguages.add(lang.toUpperCase());
+        } else {
+          final card = matchingCards.first;
+          if (!isCardComplete(card)) missingLanguages.add(lang.toUpperCase());
+        }
+      }
+      if (missingLanguages.isNotEmpty) {
+        conceptIds.add(item.conceptId);
+        conceptTerms[item.conceptId] = item.conceptTerm ?? 'Unknown';
+        conceptMissingLanguages[item.conceptId] = missingLanguages;
+      }
+    }
+
+    if (conceptIds.isEmpty) return null;
+    return {
+      'conceptIds': conceptIds,
+      'conceptTerms': conceptTerms,
+      'conceptMissingLanguages': conceptMissingLanguages,
+    };
+  }
+
+  /// Returns the number of cards (concepts) that would be generated, or null on error/empty.
+  Future<int?> getConceptsToGenerateCount() async {
+    final preview = await getConceptsToGeneratePreview();
+    return preview?['cardCount'] as int?;
+  }
+
+  /// Returns card count and lemmas per language from the generate-preview API (same filters as dictionary).
+  /// Keys: cardCount (int), lemmasPerLanguage (Map<String, int>). Returns null on error.
+  Future<Map<String, dynamic>?> getConceptsToGeneratePreview() async {
+    final visibleLanguages = controller.visibleLanguageCodes;
+    if (visibleLanguages.isEmpty) return null;
+    final effectiveTopicIds = controller.getEffectiveTopicIds();
+    final result = await DictionaryService.instance.getGeneratePreview(
+      userId: controller.currentUser?.id,
+      visibleLanguageCodes: visibleLanguages,
+      search: controller.searchQuery.trim().isNotEmpty ? controller.searchQuery.trim() : null,
+      topicIds: effectiveTopicIds,
+      includeWithoutTopic: controller.showLemmasWithoutTopic,
+      hasImages: controller.getEffectiveHasImages(),
+      hasAudio: controller.getEffectiveHasAudio(),
+      isComplete: controller.getEffectiveIsComplete(),
+      leitnerBins: controller.getEffectiveLeitnerBinsForUser(),
+      learningStatus: controller.getEffectiveLearningStatus(),
+    );
+    if (result == null) return null;
+    return {
+      'cardCount': result['cardCount'] as int? ?? 0,
+      'lemmasPerLanguage': result['lemmasPerLanguage'] as Map<String, int>? ?? {},
+    };
+  }
+
+  Future<void> handleGenerateLemmas() async {
+    final visibleLanguages = controller.visibleLanguageCodes;
     if (visibleLanguages.isEmpty) {
       AppSnackbar.showError(context, 'Please select at least one visible language');
       return;
     }
-    
-    // Set loading state
+
     setState();
     setIsLoadingConcepts(true);
-    
+
     try {
-      // Get all concepts from DictionaryResponse with current filters applied
-      // Loop through all pages to get all concepts that match the filters
-      final List<PairedDictionaryItem> allFilteredItems = [];
-      int currentPage = 1;
-      bool hasMorePages = true;
-      
-      // Get effective filters (same logic as controller)
-      final effectiveTopicIds = controller.getEffectiveTopicIds();
-      
-      print('🔵 [Generate] Starting to fetch all pages with filters...');
-      print('🔵 [Generate] Using same parameters as controller:');
-      print('  - userId: ${controller.currentUser?.id}');
-      print('  - visibleLanguageCodes: $visibleLanguages');
-      print('  - search: ${controller.searchQuery.trim().isNotEmpty ? controller.searchQuery.trim() : null}');
-      print('  - topicIds: $effectiveTopicIds');
-      print('  - includeWithoutTopic: ${controller.showLemmasWithoutTopic}');
-      print('  - hasImages: ${controller.getEffectiveHasImages()}');
-      print('  - hasAudio: ${controller.getEffectiveHasAudio()}');
-      print('  - isComplete: ${controller.getEffectiveIsComplete()}');
-      
-      while (hasMorePages) {
-        print('🔵 [Generate] Fetching page $currentPage...');
-        final result = await DictionaryService.instance.getDictionary(
-          userId: controller.currentUser?.id,
-          page: currentPage,
-          pageSize: 100, // Maximum allowed page size
-          sortBy: controller.getSortByParameter(),
-          search: controller.searchQuery.trim().isNotEmpty ? controller.searchQuery.trim() : null,
-          visibleLanguageCodes: visibleLanguages,
-          topicIds: effectiveTopicIds,
-          includeWithoutTopic: controller.showLemmasWithoutTopic,
-          hasImages: controller.getEffectiveHasImages(),
-          hasAudio: controller.getEffectiveHasAudio(),
-          isComplete: controller.getEffectiveIsComplete(),
-          leitnerBins: controller.getEffectiveLeitnerBinsForUser(),
-          learningStatus: controller.getEffectiveLearningStatus(),
-        );
-        
-        final List<dynamic>? itemsData = result['items'] as List<dynamic>?;
-        print('🔵 [Generate] Page $currentPage result - items: ${itemsData?.length ?? 0}');
-        
-        if (itemsData != null) {
-          print('🔵 [Generate] Page $currentPage has ${itemsData.length} items');
-          
-          // Convert to PairedDictionaryItem
-          final items = itemsData
-              .map((json) => PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
-              .toList();
-          
-          allFilteredItems.addAll(items);
-          
-          // Check if there are more pages
-          hasMorePages = result['has_next'] as bool? ?? false;
-          currentPage++;
-          
-          print('🔵 [Generate] Has more pages: $hasMorePages');
-        } else {
-          // Error or empty response, break the loop
-          setState();
-          setIsLoadingConcepts(false);
-          if (mounted()) {
-            AppSnackbar.showError(context, 'Failed to load concepts for generation');
-          }
-          return;
+      final data = await fetchConceptsToGenerate();
+      if (data == null || !mounted()) {
+        setState();
+        setIsLoadingConcepts(false);
+        if (mounted()) {
+          AppSnackbar.showError(context, 'Failed to load concepts for generation');
         }
+        return;
       }
-      
-      print('🔵 [Generate] Finished fetching. Total items: ${allFilteredItems.length}');
-      
-      // For each concept, check which visible languages are missing or incomplete
-      final conceptIds = <int>[];
-      final conceptTerms = <int, String>{};
-      final conceptMissingLanguages = <int, List<String>>{};
-      
-      // Helper function to check if a field is missing (null, empty, or whitespace only)
-      bool isFieldMissing(String? field) {
-        return field == null || field.trim().isEmpty;
-      }
-      
-      // Helper function to check if a card is complete (has all 3 required fields)
-      bool isCardComplete(DictionaryCard card) {
-        return !isFieldMissing(card.translation) &&
-               !isFieldMissing(card.ipa) &&
-               !isFieldMissing(card.description);
-      }
-      
-      for (final item in allFilteredItems) {
-        // Find which visible languages are missing or have incomplete cards
-        final missingLanguages = <String>[];
-        
-        for (final lang in visibleLanguages) {
-          // Find card for this language
-          final matchingCards = item.cards.where(
-            (card) => card.languageCode.toLowerCase() == lang.toLowerCase(),
-          );
-          
-          // If no card exists, or card is incomplete, add to missing languages
-          if (matchingCards.isEmpty) {
-            missingLanguages.add(lang.toUpperCase());
-          } else {
-            final card = matchingCards.first;
-            if (!isCardComplete(card)) {
-              missingLanguages.add(lang.toUpperCase());
-            }
-          }
-        }
-        
-        // Only include concepts that have at least one missing or incomplete language
-        if (missingLanguages.isNotEmpty) {
-          conceptIds.add(item.conceptId);
-          conceptTerms[item.conceptId] = item.conceptTerm ?? 'Unknown';
-          conceptMissingLanguages[item.conceptId] = missingLanguages;
-        }
-      }
-      
-      print('🔵 [Generate] Found ${conceptIds.length} concepts with missing languages');
-      
+
+      final conceptIds = data['conceptIds'] as List<int>;
+      final conceptTerms = data['conceptTerms'] as Map<int, String>;
+      final conceptMissingLanguages = data['conceptMissingLanguages'] as Map<int, List<String>>;
+
       if (conceptIds.isEmpty) {
         setState();
         setIsLoadingConcepts(false);
@@ -174,8 +176,7 @@ class DictionaryScreenGenerateLemmaHelper {
         }
         return;
       }
-      
-      // Set initial progress state
+
       setState();
       setIsLoadingConcepts(false);
 
@@ -189,17 +190,16 @@ class DictionaryScreenGenerateLemmaHelper {
         conceptTerms: conceptTerms,
         conceptMissingLanguages: conceptMissingLanguages,
       );
-      Provider.of<CardProcessingStore>(context, listen: false).setBatchConceptIds(conceptIds.toSet());
+      final store = Provider.of<CardProcessingStore>(context, listen: false);
+      store.setCurrentlyGeneratingConceptId(conceptIds.isNotEmpty ? conceptIds[0] : null);
 
-      // Start the background task
       await CardGenerationBackgroundService.startTask(
         conceptIds: conceptIds,
         conceptTerms: conceptTerms,
         conceptMissingLanguages: conceptMissingLanguages,
         selectedLanguages: visibleLanguages,
       );
-      
-      // Run the task asynchronously
+
       CardGenerationBackgroundService.executeTask().catchError((error) {
         print('Error in background task: $error');
         return <String, dynamic>{
@@ -207,9 +207,13 @@ class DictionaryScreenGenerateLemmaHelper {
           'message': 'Task failed: $error',
         };
       });
-      
-      // Start polling for progress updates
-      cardGenerationState.startProgressPolling(onCardGenerationComplete);
+
+      cardGenerationState.startProgressPolling(
+        onCardGenerationComplete,
+        onProgressUpdate: (currentConceptId, _) {
+          store.setCurrentlyGeneratingConceptId(currentConceptId);
+        },
+      );
     } catch (e) {
       setState();
       setIsLoadingConcepts(false);

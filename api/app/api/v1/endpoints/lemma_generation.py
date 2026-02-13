@@ -8,7 +8,12 @@ import asyncio
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session
 from app.core.database import get_session, engine
-from app.models.models import Concept
+from app.models.models import Concept, User
+from app.services.concept_service import (
+    get_daily_concept_creation_count,
+    get_daily_concept_limit,
+    log_concept_creation_for_quota,
+)
 from app.schemas.lemma import (
     GenerateLemmaRequest,
     GenerateLemmaResponse,
@@ -131,6 +136,7 @@ def _run_batch_lemma_generation_sync(
     target_language_codes: list,
     description: str | None,
     concept_id: int | None,
+    user_id: int | None = None,
 ) -> GenerateLemmasBatchResponse:
     """Sync batch lemma generation (run in thread pool so API event loop is not blocked)."""
     system_instruction = generate_lemma_system_instruction(term=term, description=description)
@@ -193,6 +199,11 @@ def _run_batch_lemma_generation_sync(
             ))
         except Exception as e:
             logger.error(f"Failed to generate lemma for language {target_language_code}: {str(e)}")
+    # Log one card toward daily quota when we generated lemmas for an existing concept
+    if concept_id is not None and user_id is not None and len(generated_lemmas) > 0:
+        with Session(engine) as session:
+            log_concept_creation_for_quota(session, user_id)
+            session.commit()
     logger.info(f"Batch lemma generation completed. Generated {len(generated_lemmas)}/{len(target_language_codes)} lemmas. Cost: ${total_cost_usd:.6f}")
     return GenerateLemmasBatchResponse(
         lemmas=generated_lemmas,
@@ -217,6 +228,7 @@ async def generate_lemmas_batch(
     """
     target_language_codes = [lang.lower() for lang in request.target_languages]
     validate_language_codes(session, target_language_codes)
+    user_id_for_quota: int | None = None
     if request.concept_id is not None:
         concept = session.get(Concept, request.concept_id)
         if not concept:
@@ -224,6 +236,22 @@ async def generate_lemmas_batch(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Concept with id {request.concept_id} not found"
             )
+        user = session.get(User, concept.user_id)
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Concept owner not found"
+            )
+        created_today = get_daily_concept_creation_count(
+            session, concept.user_id, timezone_str=user.timezone
+        )
+        limit = get_daily_concept_limit(user.is_subscriber)
+        if created_today >= limit:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Daily limit reached ({limit} cards per day). Resets at midnight in your timezone.",
+            )
+        user_id_for_quota = concept.user_id
     logger.info(f"Batch lemma generation (thread): term='{request.term}', languages={target_language_codes}")
     return await asyncio.to_thread(
         _run_batch_lemma_generation_sync,
@@ -231,5 +259,6 @@ async def generate_lemmas_batch(
         target_language_codes,
         request.description,
         request.concept_id,
+        user_id_for_quota,
     )
 
