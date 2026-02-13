@@ -80,7 +80,15 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
     }
   }
 
-  int? get _costCards => _preview?['cardCount'] as int?;
+  /// Card count from preview (0 when none). Used for summary and button visibility.
+  int get _impactCardCount {
+    final v = _preview?['cardCount'];
+    if (v == null) return 0;
+    if (v is int) return v;
+    if (v is num) return v.toInt();
+    return 0;
+  }
+
   Map<String, int> get _lemmasPerLanguage =>
       Map<String, int>.from(_preview?['lemmasPerLanguage'] as Map? ?? {});
 
@@ -154,7 +162,7 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                   // Summary text (no card wrapper; stays visible when generating)
                   if (_preview != null) ...[
                     Text(
-                      'Generation requested for $_costCards card${_costCards == 1 ? '' : 's'}',
+                      'Generation requested for $_impactCardCount card${_impactCardCount == 1 ? '' : 's'}',
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -203,78 +211,78 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                       ],
                     ),
                   if (_preview != null) ...[
-                    // Generate Lemmas button
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: (!hasProgress && !_isLoadingLemmas && widget.visibleLanguageCodes.isNotEmpty &&
-                                _costCards != null && _costCards! > 0 &&
-                                _remainingToday != null && _remainingToday! > 0)
-                            ? () async {
-                                setState(() {
-                                  _isLoadingLemmas = true;
-                                });
-                                try {
-                                  await widget.onConfirmGenerate();
-                                  if (mounted) {
-                                    setState(() {
-                                      _isLoadingLemmas = false;
-                                    });
-                                  }
-                                } catch (e) {
-                                  if (mounted) {
-                                    setState(() {
-                                      _isLoadingLemmas = false;
-                                    });
-                                    AppSnackbar.showError(context, 'Error: ${e.toString()}');
+                    // Generate Lemmas button (only when at least 1 card would be impacted)
+                    if (_impactCardCount >= 1)
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: (!hasProgress && !_isLoadingLemmas && widget.visibleLanguageCodes.isNotEmpty &&
+                                  _remainingToday != null && _remainingToday! > 0)
+                              ? () async {
+                                  setState(() {
+                                    _isLoadingLemmas = true;
+                                  });
+                                  try {
+                                    await widget.onConfirmGenerate();
+                                    if (mounted) {
+                                      setState(() {
+                                        _isLoadingLemmas = false;
+                                      });
+                                    }
+                                  } catch (e) {
+                                    if (mounted) {
+                                      setState(() {
+                                        _isLoadingLemmas = false;
+                                      });
+                                      AppSnackbar.showError(context, 'Error: ${e.toString()}');
+                                    }
                                   }
                                 }
-                              }
-                            : null,
-                        style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                              : null,
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                           ),
+                          child: _isLoadingLemmas
+                              ? Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Text(
+                                      'Starting…',
+                                      style: TextStyle(
+                                        fontSize: AppTypography.scaleFontSize(16),
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(Icons.auto_awesome),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      'Generate Lemmas',
+                                      style: TextStyle(
+                                        fontSize: AppTypography.scaleFontSize(16),
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                         ),
-                        child: _isLoadingLemmas
-                            ? Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Text(
-                                    'Starting…',
-                                    style: TextStyle(
-                                      fontSize: AppTypography.scaleFontSize(16),
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              )
-                            : Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(Icons.auto_awesome),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    'Generate Lemmas',
-                                    style: TextStyle(
-                                      fontSize: AppTypography.scaleFontSize(16),
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
                       ),
-                    ),
                     // Progress / cancel info below the button
                     if (hasProgress) ...[
                       const SizedBox(height: 16),

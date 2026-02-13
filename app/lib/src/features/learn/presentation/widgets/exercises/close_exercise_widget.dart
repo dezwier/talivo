@@ -209,24 +209,22 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     
     // Calculate number of blanks to use
     int numBlanks;
-    if (blankCount != null) {
-      // Use exact number (but ensure at least 1 word remains visible)
-      numBlanks = min(blankCount, _allWords.length - 1);
+    // Single-word sentence: always blank it regardless of config
+    if (_allWords.length == 1) {
+      numBlanks = 1;
+    } else if (blankCount != null) {
+      numBlanks = min(blankCount, _allWords.length);
     } else if (blankPercentage != null) {
-      // Calculate based on percentage, rounded to nearest whole number
-      numBlanks = (_allWords.length * blankPercentage).round();
-      // Ensure at least 1 word remains visible
-      numBlanks = min(numBlanks, _allWords.length - 1);
-      // Ensure at least 1 word is blank (if there are 2+ words)
-      if (_allWords.length > 1) {
-        numBlanks = max(numBlanks, 1);
+      if (blankPercentage >= 1.0) {
+        // 100% missing: all words blank
+        numBlanks = _allWords.length;
       } else {
-        // If only 1 word, don't blank it
-        numBlanks = 0;
+        numBlanks = (_allWords.length * blankPercentage).round();
+        numBlanks = min(numBlanks, _allWords.length - 1);
+        numBlanks = max(numBlanks, 1);
       }
     } else {
-      // Default: use 1 blank if no configuration provided (and at least 2 words)
-      numBlanks = _allWords.length > 1 ? min(1, _allWords.length - 1) : 0;
+      numBlanks = min(1, _allWords.length - 1);
     }
 
     // Select random indices to blank out
@@ -397,18 +395,22 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     // Unfocus input field
     _inputFocusNode?.unfocus();
 
-    // Audio will be played by LemmaAudioPlayer widget
-    // onPlaybackComplete callback will handle moving to next card when audio finishes
-    // Add a longer timeout fallback only in case audio fails to play or complete
+    // Audio will be played by LemmaAudioPlayer widget.
+    // onPlaybackComplete only clears _waitingForAudio so the Next button appears;
+    // user must press Next to continue (same as cloze free exercise).
     Future.delayed(const Duration(seconds: 10), () {
       if (mounted && _isComplete && _waitingForAudio) {
-        // Audio didn't complete within timeout, proceed anyway as fallback
         setState(() {
           _waitingForAudio = false;
         });
-        widget.onComplete();
       }
     });
+  }
+
+  /// Called when user presses Next after audio has finished; continues to next exercise.
+  void _handleSecondNext() {
+    if (!_hasAnswered || _waitingForAudio) return;
+    widget.onComplete();
   }
 
   /// Handle tap on a blank word
@@ -686,19 +688,24 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     final learningTerm = learningLemma['translation'] as String?;
     final learningLanguageCode = (learningLemma['language_code'] as String? ?? '').toLowerCase();
 
+    final showNextButton = (!_hasAnswered && !_waitingForAudio && _areAllWordsFilled()) ||
+        (_hasAnswered && !_waitingForAudio);
+
     return Shortcuts(
       shortcuts: {
-        if (!_hasAnswered && !_waitingForAudio && _areAllWordsFilled())
+        if (showNextButton)
           const SingleActivator(LogicalKeyboardKey.enter): _NextButtonIntent(),
       },
       child: Actions(
         actions: {
           _NextButtonIntent: CallbackAction<_NextButtonIntent>(
             onInvoke: (_) {
-              // Evaluate all words first
-              _evaluateAllWords();
-              // Then handle completion
-              _handleComplete();
+              if (_hasAnswered && !_waitingForAudio) {
+                _handleSecondNext();
+              } else {
+                _evaluateAllWords();
+                _handleComplete();
+              }
               return null;
             },
           ),
@@ -793,6 +800,31 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                         }
                       }),
                     ),
+                    // Show correct answer when there was an error
+                    if (_hasAnswered && _hasRedLetters && _originalPhrase.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Text(
+                              'Correct:',
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _originalPhrase,
+                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: Colors.green,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      ),
                     // Hidden TextField to capture input
                     if (!_hasAnswered && !_waitingForAudio && _inputController != null && _inputFocusNode != null)
                       SizedBox(
@@ -845,13 +877,12 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                       setState(() {
                         _waitingForAudio = false;
                       });
-                      widget.onComplete();
                     }
                   },
                 ),
               ),
-            // Next button - Bottom Right (only show when all words are filled)
-            if (!_hasAnswered && !_waitingForAudio && _areAllWordsFilled())
+            // Next button - Bottom Right (when all words filled to submit, or after audio to continue)
+            if (showNextButton)
               Positioned(
                 right: 16,
                 bottom: 0,
@@ -865,10 +896,12 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                       shadowColor: Colors.black.withValues(alpha: 0.2),
                       child: InkWell(
                         onTap: () {
-                          // Evaluate all words first
-                          _evaluateAllWords();
-                          // Then handle completion
-                          _handleComplete();
+                          if (_hasAnswered && !_waitingForAudio) {
+                            _handleSecondNext();
+                          } else {
+                            _evaluateAllWords();
+                            _handleComplete();
+                          }
                         },
                         borderRadius: BorderRadius.circular(28),
                         child: Padding(

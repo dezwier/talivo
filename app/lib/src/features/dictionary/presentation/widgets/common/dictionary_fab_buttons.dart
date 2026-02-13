@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 class DictionaryFabButtons extends StatelessWidget {
   final VoidCallback onFilteringPressed;
+  /// When false, the generate lemmas FAB is hidden (e.g. when 0 cards would be impacted).
+  final bool showGenerateFab;
   final VoidCallback? onGenerateLemmasPressed;
   final VoidCallback? onExportPressed;
   final bool isLoadingConcepts;
@@ -11,6 +13,7 @@ class DictionaryFabButtons extends StatelessWidget {
   const DictionaryFabButtons({
     super.key,
     required this.onFilteringPressed,
+    this.showGenerateFab = true,
     this.onGenerateLemmasPressed,
     this.onExportPressed,
     this.isLoadingConcepts = false,
@@ -21,28 +24,28 @@ class DictionaryFabButtons extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final children = <Widget>[
-      // Generate lemmas button (always enabled to allow viewing progress)
-      FloatingActionButton.small(
-        heroTag: 'generate_lemmas_fab',
-        onPressed: onGenerateLemmasPressed,
-        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-        foregroundColor: Theme.of(context).colorScheme.onSurface,
-        child: isLoadingConcepts
-            ? const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
-              )
-            : const Icon(Icons.auto_awesome),
-        tooltip: 'Generate Lemmas',
-      ),
+      if (showGenerateFab)
+        FloatingActionButton.small(
+          heroTag: 'generate_lemmas_fab',
+          onPressed: onGenerateLemmasPressed,
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
+          child: isLoadingConcepts
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  ),
+                )
+              : const Icon(Icons.auto_awesome),
+          tooltip: 'Generate Lemmas',
+        ),
     ];
     // Export button (subscribers only; hidden when onExportPressed is null)
     if (onExportPressed != null) {
-      children.add(const SizedBox(height: 4));
+      if (children.isNotEmpty) children.add(const SizedBox(height: 4));
       children.add(
         FloatingActionButton.small(
           heroTag: 'export_fab',

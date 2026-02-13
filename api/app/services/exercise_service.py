@@ -330,50 +330,47 @@ def calculate_cloze_blanks(
 ) -> List[int]:
     """
     Calculate which word indices to blank in a cloze exercise.
-    
+
     Args:
         phrase: The phrase to process (words separated by spaces)
-        blank_percentage: Percentage of words to blank (0.0-1.0)
+        blank_percentage: Percentage of words to blank (0.0-1.0). 1.0 = all words blank.
         blank_count: Exact number of words to blank
-    
+
     Returns:
         List of word indices to blank (0-based), sorted
-    
+
     Note:
-        - At least 1 word must remain visible
-        - If only 1 word, no blanks are created
+        - 100% (blank_percentage >= 1.0) blanks all words.
+        - Single-word phrase is always blanked regardless of config.
         - Word parsing (separating punctuation) is handled by the frontend
     """
     # Split phrase by spaces and filter out empty strings
     words = [w.strip() for w in phrase.split(' ') if w.strip()]
-    
-    if len(words) <= 1:
-        # If only 1 word or empty, don't blank anything
+
+    if len(words) == 0:
         return []
-    
+
+    # Single word: always blank it regardless of config
+    if len(words) == 1:
+        return [0]
+
     # Calculate number of blanks to use
     if blank_count is not None:
-        # Use exact number (but ensure at least 1 word remains visible)
-        num_blanks = min(blank_count, len(words) - 1)
+        num_blanks = min(blank_count, len(words))
     elif blank_percentage is not None:
-        # Calculate based on percentage, rounded to nearest whole number
-        num_blanks = round(len(words) * blank_percentage)
-        # Ensure at least 1 word remains visible
-        num_blanks = min(num_blanks, len(words) - 1)
-        # Ensure at least 1 word is blank (if there are 2+ words)
-        if len(words) > 1:
-            num_blanks = max(num_blanks, 1)
+        if blank_percentage >= 1.0:
+            num_blanks = len(words)  # 100% missing: all words blank
         else:
-            # If only 1 word, don't blank it
-            num_blanks = 0
+            num_blanks = round(len(words) * blank_percentage)
+            num_blanks = min(num_blanks, len(words) - 1)
+            num_blanks = max(num_blanks, 1)
     else:
-        # Default: use 1 blank if no configuration provided (and at least 2 words)
-        num_blanks = min(1, len(words) - 1) if len(words) > 1 else 0
-    
+        num_blanks = min(1, len(words) - 1)
+
     # Select random indices to blank out
     available_indices = list(range(len(words)))
     random.shuffle(available_indices)
     blank_indices = sorted(available_indices[:num_blanks])
-    
+
     return blank_indices
 

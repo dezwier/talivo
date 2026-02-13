@@ -71,6 +71,10 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   // Track if we need to reset visibility on login (in case languages load after login)
   bool _needsResetOnLogin = false;
 
+  /// Card count from generate preview; used to show/hide generate FAB. Fetched once when screen is ready.
+  int? _generatePreviewCardCount;
+  bool _hasFetchedGeneratePreview = false;
+
   // Helper instances
   late final DictionaryScreenDataHelper _dataHelper;
   late final DictionaryScreenExportHelper _exportHelper;
@@ -368,6 +372,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
         _languageVisibilityManager.toggleLanguageVisibility(languageCode);
         _controller.setLanguageCodes(_languageVisibilityManager.getVisibleLanguageCodes());
         _controller.setVisibleLanguageCodes(_languageVisibilityManager.getVisibleLanguageCodes());
+        _refetchGeneratePreviewCount();
       },
       onShowDescriptionChanged: (value) {
         setState(() => _showDescription = value);
@@ -408,6 +413,20 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     });
   }
 
+  /// Refetches generate preview count (e.g. after language visibility changes) so FAB visibility updates.
+  Future<void> _refetchGeneratePreviewCount() async {
+    final visibleLanguages = _languageVisibilityManager.getVisibleLanguageCodes();
+    if (!mounted) return;
+    if (visibleLanguages.isEmpty) {
+      setState(() => _generatePreviewCardCount = 0);
+      return;
+    }
+    final preview = await _generateLemmaHelper.getConceptsToGeneratePreview();
+    if (!mounted) return;
+    final v = preview?['cardCount'];
+    final count = v is int ? v : (v is num ? v.toInt() : 0);
+    setState(() => _generatePreviewCardCount = count);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -421,6 +440,23 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
               child: CircularProgressIndicator(),
             ),
           );
+        }
+        // One-time fetch of generate preview count for FAB visibility
+        if (!_hasFetchedGeneratePreview) {
+          _hasFetchedGeneratePreview = true;
+          final visibleLanguages = _languageVisibilityManager.getVisibleLanguageCodes();
+          WidgetsBinding.instance.addPostFrameCallback((_) async {
+            if (!mounted) return;
+            if (visibleLanguages.isEmpty) {
+              setState(() => _generatePreviewCardCount = 0);
+              return;
+            }
+            final preview = await _generateLemmaHelper.getConceptsToGeneratePreview();
+            if (!mounted) return;
+            final v = preview?['cardCount'];
+            final count = v is int ? v : (v is num ? v.toInt() : 0);
+            setState(() => _generatePreviewCardCount = count);
+          });
         }
 
         if (_controller.errorMessage != null) {
@@ -552,6 +588,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                 child: DictionaryFabButtons(
                   filterButtonKey: _filterButtonKey,
                   onFilteringPressed: () => showFilteringMenu(context),
+                  showGenerateFab: _generatePreviewCardCount != null && _generatePreviewCardCount! >= 1,
                   onGenerateLemmasPressed: () => openGenerateLemmasDrawer(context),
                   onExportPressed: context.watch<AuthProvider>().currentUser?.isSubscriber == true
                       ? () => showExportDrawer(context)
