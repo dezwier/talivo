@@ -45,6 +45,10 @@ class APIKeyMiddleware(BaseHTTPMiddleware):
         if _is_excluded_path(path):
             return await call_next(request)
 
+        # OPTIONS = CORS preflight; browser doesn't send custom headers, so skip API key check
+        if request.method == "OPTIONS":
+            return await call_next(request)
+
         key = request.headers.get("X-API-Key", "").strip()
         if key != secret:
             logger.warning(f"API key check failed for path={path}")
