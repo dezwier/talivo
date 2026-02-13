@@ -208,8 +208,8 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                       width: double.infinity,
                       child: ElevatedButton(
                         onPressed: (!hasProgress && !_isLoadingLemmas && widget.visibleLanguageCodes.isNotEmpty &&
-                                _costCards != null && _remainingToday != null &&
-                                _costCards! > 0 && _remainingToday! >= _costCards!)
+                                _costCards != null && _costCards! > 0 &&
+                                _remainingToday != null && _remainingToday! > 0)
                             ? () async {
                                 setState(() {
                                   _isLoadingLemmas = true;
