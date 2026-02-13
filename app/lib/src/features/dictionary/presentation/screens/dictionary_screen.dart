@@ -448,31 +448,58 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                 ),
                 // Paired dictionary items
                 if (_controller.filteredItems.isNotEmpty)
-                  SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        final item = _controller.filteredItems[index];
-                        return DictionaryItemWidget(
-                          item: item,
-                          sourceLanguageCode: _controller.sourceLanguageCode,
-                          targetLanguageCode: _controller.targetLanguageCode,
-                          languageVisibility: _languageVisibilityManager.languageVisibility,
-                          languagesToShow: _languageVisibilityManager.languagesToShow,
-                          showDescription: _showDescription,
-                          showExtraInfo: _showExtraInfo,
-                          showImage: _showConceptInfo, // Use showConceptInfo for images
-                          showConceptInfo: _showConceptInfo,
-                          showActionButtons: _showConceptInfo, // Use showConceptInfo for buttons
-                          allItems: _controller.filteredItems,
-                          onTap: () => _handlersHelper.handleItemTap(item),
-                          onEdit: () => _handlersHelper.handleEdit(item, null),
-                          onDelete: () => _handlersHelper.handleDelete(item),
-                          onItemUpdated: (updatedItem) => _handleItemUpdated(updatedItem),
-                          currentUserId: _controller.currentUser?.id,
+                  SliverLayoutBuilder(
+                    builder: (context, constraints) {
+                      final screenWidth = MediaQuery.of(context).size.width;
+                      final isWideScreen = screenWidth >= 1024;
+                      if (isWideScreen) {
+                        // Big screens: 2 cards per row
+                        final itemCount = _controller.filteredItems.length;
+                        final rowCount = (itemCount + 1) ~/ 2;
+                        return SliverList(
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) {
+                              final firstIndex = index * 2;
+                              final secondIndex = firstIndex + 1;
+                              final hasSecond = secondIndex < itemCount;
+                              return Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 0),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: _buildDictionaryItem(
+                                        _controller.filteredItems[firstIndex],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 16),
+                                    Expanded(
+                                      child: hasSecond
+                                          ? _buildDictionaryItem(
+                                              _controller.filteredItems[secondIndex],
+                                            )
+                                          : const SizedBox.shrink(),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                            childCount: rowCount,
+                          ),
                         );
-                      },
-                      childCount: _controller.filteredItems.length,
-                    ),
+                      } else {
+                        // Small screens: 1 card per row
+                        return SliverList(
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) {
+                              final item = _controller.filteredItems[index];
+                              return _buildDictionaryItem(item);
+                            },
+                            childCount: _controller.filteredItems.length,
+                          ),
+                        );
+                      }
+                    },
                   ),
                 // Empty state
                 if (_controller.filteredItems.isEmpty)
@@ -519,6 +546,27 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
         ),
       );
       },
+    );
+  }
+
+  Widget _buildDictionaryItem(PairedDictionaryItem item) {
+    return DictionaryItemWidget(
+      item: item,
+      sourceLanguageCode: _controller.sourceLanguageCode,
+      targetLanguageCode: _controller.targetLanguageCode,
+      languageVisibility: _languageVisibilityManager.languageVisibility,
+      languagesToShow: _languageVisibilityManager.languagesToShow,
+      showDescription: _showDescription,
+      showExtraInfo: _showExtraInfo,
+      showImage: _showConceptInfo,
+      showConceptInfo: _showConceptInfo,
+      showActionButtons: _showConceptInfo,
+      allItems: _controller.filteredItems,
+      onTap: () => _handlersHelper.handleItemTap(item),
+      onEdit: () => _handlersHelper.handleEdit(item, null),
+      onDelete: () => _handlersHelper.handleDelete(item),
+      onItemUpdated: (updatedItem) => _handleItemUpdated(updatedItem),
+      currentUserId: _controller.currentUser?.id,
     );
   }
 
