@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:archipelago/src/constants/api_config.dart';
 import 'src/app.dart';
 import 'src/features/shared/providers/auth_provider.dart';
 import 'src/features/shared/providers/topics_provider.dart';
@@ -8,7 +9,9 @@ import 'src/features/shared/providers/task_notification_store.dart';
 import 'src/features/shared/providers/card_processing_store.dart';
 import 'src/features/shared/providers/user_notification_store.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await ApiConfig.loadApiKeyFromAsset();
   runApp(
     MultiProvider(
       providers: [

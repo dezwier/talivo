@@ -117,6 +117,11 @@ app.add_middleware(
 from app.core.rate_limit import RateLimitMiddleware
 app.add_middleware(RateLimitMiddleware, default_limit=300, default_window=60)
 
+# API key middleware: when API_CLIENT_SECRET is set, only requests with X-API-Key are allowed (except /, /health, /assets).
+# Added last so it runs first (before rate limit).
+from app.core.api_key_middleware import APIKeyMiddleware
+app.add_middleware(APIKeyMiddleware)
+
 
 @app.on_event("startup")
 async def startup_event():

@@ -37,6 +37,35 @@ flutter pub get
 flutter run
 ```
 
+#### Running with API key (production API)
+
+The API is protected by an app-level API key. When running against production (Railway), you must provide the key before the build so it gets bundled. Use the wrapper script:
+
+```bash
+cd app
+./run_with_api_key.sh -d <device_id>         # debug
+./run_with_api_key.sh --release -d <device_id>  # release
+```
+
+The script reads the key from (in order): `API_CLIENT_KEY` env var, then `api_key_dart_defines.json`.
+
+**One-time setup for simpler runs:** add to `~/.zshrc`:
+
+```bash
+export API_CLIENT_KEY=<your-64-char-hex-key>
+alias fr='cd /path/to/archipelago/app && ./run_with_api_key.sh'
+```
+
+Then: `fr -d <device_id>` or `fr --release -d <device_id>`.
+
+**For release builds (IPA/App Store):**
+
+```bash
+cd app
+./tool/prepare_api_key.sh
+flutter build ipa   # or flutter build ios --release
+```
+
 **Performance Note**: For web development, always use release mode for optimal performance:
 
 ```bash
