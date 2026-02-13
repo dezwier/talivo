@@ -36,6 +36,7 @@ from app.services.lemma_service import (
 )
 from app.services import job_queue as jq
 from app.core.dependencies import get_redis
+from app.core.security import get_current_user
 
 logger = logging.getLogger(__name__)
 
@@ -224,11 +225,13 @@ def _run_batch_lemma_generation_sync(
 @router.post("/generate-batch", response_model=GenerateLemmasBatchResponse)
 async def generate_lemmas_batch(
     request: GenerateLemmasBatchRequest,
-    session: Session = Depends(get_session)
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Generate lemmas for a term in multiple languages.
     Runs the blocking Gemini calls in a thread pool so the API stays responsive.
+    Uses the authenticated user's subscription for the daily limit.
     """
     target_language_codes = [lang.lower() for lang in request.target_languages]
     validate_language_codes(session, target_language_codes)
@@ -240,22 +243,21 @@ async def generate_lemmas_batch(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Concept with id {request.concept_id} not found"
             )
-        user = session.get(User, concept.user_id)
-        if not user:
+        if concept.user_id != current_user.id:
             raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Concept owner not found"
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Concept does not belong to you",
             )
         created_today = get_daily_concept_creation_count(
-            session, concept.user_id, timezone_str=user.timezone
+            session, current_user.id, timezone_str=current_user.timezone
         )
-        limit = get_daily_concept_limit(user.is_subscriber)
+        limit = get_daily_concept_limit(current_user.is_subscriber)
         if created_today >= limit:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=f"Daily limit reached ({limit} cards per day). Resets at midnight in your timezone.",
             )
-        user_id_for_quota = concept.user_id
+        user_id_for_quota = current_user.id
     logger.info(f"Batch lemma generation (thread): term='{request.term}', languages={target_language_codes}")
     return await asyncio.to_thread(
         _run_batch_lemma_generation_sync,
