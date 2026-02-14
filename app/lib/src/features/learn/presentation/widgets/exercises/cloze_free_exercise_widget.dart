@@ -436,30 +436,30 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
                           ),
                         ] else if (_isEvaluated) ...[
                           const SizedBox(height: 8),
-                          Text(
-                            'You wrote:',
-                            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                                ),
-                          ),
-                          const SizedBox(height: 4),
-                          _buildColoredUserLine(_inputController.text.trim()),
-                          const SizedBox(height: 12),
-                          Text(
-                            'Correct:',
-                            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                                ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            _originalPhrase,
-                            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                  color: Colors.green,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                          ),
                           if (_hasRedLetters) ...[
+                            Text(
+                              'You wrote:',
+                              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                                  ),
+                            ),
+                            const SizedBox(height: 4),
+                            _buildColoredUserLine(_inputController.text.trim()),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Correct:',
+                              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                                  ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _originalPhrase,
+                              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                    color: Colors.green,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                            ),
                             const SizedBox(height: 16),
                             CheckboxListTile(
                               value: _userOverruleCorrect,
@@ -474,6 +474,14 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
                               ),
                               controlAffinity: ListTileControlAffinity.leading,
                               contentPadding: EdgeInsets.zero,
+                            ),
+                          ] else ...[
+                            Text(
+                              _originalPhrase,
+                              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                    color: Colors.green,
+                                    fontWeight: FontWeight.w500,
+                                  ),
                             ),
                           ],
                         ],
