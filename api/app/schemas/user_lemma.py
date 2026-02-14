@@ -2,6 +2,7 @@
 User Lemma statistics schemas.
 """
 from pydantic import BaseModel
+from datetime import datetime
 from typing import List
 
 
@@ -34,6 +35,7 @@ class LeitnerDistributionResponse(BaseModel):
     language_code: str
     distribution: List[LeitnerBinData]
     new_concepts_count: int = 0  # Concepts (after filter) with no user_lemma for this user/language
+    first_next_review_at: datetime | None = None  # Earliest next_review_at among not-due lemmas (learning language)
 
 
 class PracticeDailyData(BaseModel):

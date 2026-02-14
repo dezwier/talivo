@@ -320,7 +320,6 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                         distribution: widget.leitnerDistribution!,
                         languages: widget.languages,
                         userId: widget.userId ?? 0,
-                        onRefresh: widget.onRefreshLeitner,
                       )
                     : widget.isLoadingLeitner
                         ? Container(
