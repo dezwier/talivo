@@ -20,6 +20,7 @@ from app.services.image_service import (
     delete_concept_image_file,
     build_image_prompt,
     generate_image_with_gemini,
+    extract_exif_photo_date,
 )
 from app.services.concept_service import get_concept_by_id
 from app.services import job_queue as jq
@@ -131,6 +132,9 @@ async def upload_concept_image(
         # Read the file content
         file_content = await file.read()
         
+        # Extract EXIF photo date from original file (before processing strips it)
+        photo_created_at = extract_exif_photo_date(file_content)
+        
         # Process the uploaded image
         image_bytes = process_uploaded_image(file_content)
         
@@ -154,9 +158,11 @@ async def upload_concept_image(
             if concept.image_url and concept.image_url != image_url:
                 delete_concept_image_file(concept.image_url)
             
-            # Update concept with new image URL
+            # Update concept with new image URL and EXIF photo date when present
             concept.image_url = image_url
             concept.updated_at = datetime.now(timezone.utc)
+            if photo_created_at is not None:
+                concept.photo_created_at = photo_created_at
             session.add(concept)
             session.commit()
         else:
@@ -227,6 +233,9 @@ async def upload_concept_image_with_id(
     # Read the file content
     file_content = await file.read()
     
+    # Extract EXIF photo date from original file (before processing strips it)
+    photo_created_at = extract_exif_photo_date(file_content)
+    
     # Process the uploaded image
     image_bytes = process_uploaded_image(file_content)
     
@@ -239,9 +248,11 @@ async def upload_concept_image_with_id(
     if concept.image_url and concept.image_url != image_url:
         delete_concept_image_file(concept.image_url)
     
-    # Update concept with new image URL
+    # Update concept with new image URL and EXIF photo date when present
     concept.image_url = image_url
     concept.updated_at = datetime.now(timezone.utc)
+    if photo_created_at is not None:
+        concept.photo_created_at = photo_created_at
     session.add(concept)
     session.commit()
     session.refresh(concept)
