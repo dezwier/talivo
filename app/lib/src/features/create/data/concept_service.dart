@@ -127,43 +127,7 @@ class ConceptService {
               : card['description']?.toString().trim();
           if (cleanCard['description'] == '') cleanCard.remove('description');
         }
-        if (card.containsKey('gender') && card['gender'] != null) {
-          cleanCard['gender'] = card['gender'] is String
-              ? (card['gender'] as String).trim()
-              : card['gender']?.toString().trim();
-          if (cleanCard['gender'] == '') cleanCard.remove('gender');
-        }
-        if (card.containsKey('article') && card['article'] != null) {
-          cleanCard['article'] = card['article'] is String
-              ? (card['article'] as String).trim()
-              : card['article']?.toString().trim();
-          if (cleanCard['article'] == '') cleanCard.remove('article');
-        }
-        if (card.containsKey('plural_form') && card['plural_form'] != null) {
-          cleanCard['plural_form'] = card['plural_form'] is String
-              ? (card['plural_form'] as String).trim()
-              : card['plural_form']?.toString().trim();
-          if (cleanCard['plural_form'] == '') cleanCard.remove('plural_form');
-        }
-        if (card.containsKey('verb_type') && card['verb_type'] != null) {
-          cleanCard['verb_type'] = card['verb_type'] is String
-              ? (card['verb_type'] as String).trim()
-              : card['verb_type']?.toString().trim();
-          if (cleanCard['verb_type'] == '') cleanCard.remove('verb_type');
-        }
-        if (card.containsKey('auxiliary_verb') && card['auxiliary_verb'] != null) {
-          cleanCard['auxiliary_verb'] = card['auxiliary_verb'] is String
-              ? (card['auxiliary_verb'] as String).trim()
-              : card['auxiliary_verb']?.toString().trim();
-          if (cleanCard['auxiliary_verb'] == '') cleanCard.remove('auxiliary_verb');
-        }
-        if (card.containsKey('register') && card['register'] != null) {
-          cleanCard['register'] = card['register'] is String
-              ? (card['register'] as String).trim()
-              : card['register']?.toString().trim();
-          if (cleanCard['register'] == '') cleanCard.remove('register');
-        }
-        
+
         return cleanCard;
       }).toList();
       

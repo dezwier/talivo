@@ -68,12 +68,6 @@ async def run_lemma_generation(
             'term': llm_data.get('term'),
             'ipa': llm_data.get('ipa'),
             'description': llm_data.get('description'),
-            'gender': llm_data.get('gender'),
-            'article': llm_data.get('article'),
-            'plural_form': llm_data.get('plural_form'),
-            'verb_type': llm_data.get('verb_type'),
-            'auxiliary_verb': llm_data.get('auxiliary_verb'),
-            'register': llm_data.get('register'),
             'token_usage': {
                 'prompt_tokens': token_usage.get('prompt_tokens', 0),
                 'output_tokens': token_usage.get('output_tokens', 0),

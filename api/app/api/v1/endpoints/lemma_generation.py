@@ -110,12 +110,6 @@ async def get_lemma_generation_status(
             term=result_data.get('term'),
             ipa=result_data.get('ipa'),
             description=result_data.get('description'),
-            gender=result_data.get('gender'),
-            article=result_data.get('article'),
-            plural_form=result_data.get('plural_form'),
-            verb_type=result_data.get('verb_type'),
-            auxiliary_verb=result_data.get('auxiliary_verb'),
-            formality_register=result_data.get('register'),
             token_usage=result_data.get('token_usage'),
         )
     
@@ -203,12 +197,6 @@ def _run_batch_lemma_generation_sync(
                 term=llm_data.get('term'),
                 ipa=llm_data.get('ipa'),
                 description=llm_data.get('description'),
-                gender=llm_data.get('gender'),
-                article=llm_data.get('article'),
-                plural_form=llm_data.get('plural_form'),
-                verb_type=llm_data.get('verb_type'),
-                auxiliary_verb=llm_data.get('auxiliary_verb'),
-                formality_register=llm_data.get('register'),
                 token_usage=token_usage
             ))
         except Exception as e:

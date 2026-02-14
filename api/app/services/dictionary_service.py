@@ -220,12 +220,6 @@ def build_lemma_response(lemma: Lemma, user_lemma: Optional[UserLemma] = None) -
         "description": lemma.description,
         "ipa": lemma.ipa,
         "audio_path": lemma.audio_url,
-        "gender": lemma.gender,
-        "article": lemma.article,
-        "plural_form": lemma.plural_form,
-        "verb_type": lemma.verb_type,
-        "auxiliary_verb": lemma.auxiliary_verb,
-        "formality_register": lemma.formality_register,
         "notes": lemma.notes
     }
     if user_lemma is not None:

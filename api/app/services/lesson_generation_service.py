@@ -357,12 +357,6 @@ def generate_lesson_concepts(
             description=learning_lemma.description,
             ipa=learning_lemma.ipa,
             audio_path=learning_lemma.audio_url,
-            gender=learning_lemma.gender,
-            article=learning_lemma.article,
-            plural_form=learning_lemma.plural_form,
-            verb_type=learning_lemma.verb_type,
-            auxiliary_verb=learning_lemma.auxiliary_verb,
-            formality_register=learning_lemma.formality_register,
             notes=learning_lemma.notes
         )
         
@@ -378,12 +372,6 @@ def generate_lesson_concepts(
                 description=native_lemma.description,
                 ipa=native_lemma.ipa,
                 audio_path=native_lemma.audio_url,
-                gender=native_lemma.gender,
-                article=native_lemma.article,
-                plural_form=native_lemma.plural_form,
-                verb_type=native_lemma.verb_type,
-                auxiliary_verb=native_lemma.auxiliary_verb,
-                formality_register=native_lemma.formality_register,
                 notes=native_lemma.notes
             )
         

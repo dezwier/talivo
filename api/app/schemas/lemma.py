@@ -12,12 +12,6 @@ class LemmaResponse(BaseModel):
     description: Optional[str] = None
     ipa: Optional[str] = None
     audio_path: Optional[str] = None
-    gender: Optional[str] = None
-    article: Optional[str] = None
-    plural_form: Optional[str] = None
-    verb_type: Optional[str] = None
-    auxiliary_verb: Optional[str] = None
-    formality_register: Optional[str] = None
     notes: Optional[str] = None
 
     class Config:
@@ -60,13 +54,7 @@ class LLMLemmaData(BaseModel):
     term: str
     ipa: Optional[str] = None
     description: str
-    gender: Optional[str] = None
-    article: Optional[str] = None
-    plural_form: Optional[str] = None
-    verb_type: Optional[str] = None
-    auxiliary_verb: Optional[str] = None
-    formality_register: Optional[str] = Field(default=None, alias="register")
-    
+
     @field_validator('term')
     @classmethod
     def validate_term(cls, v):
@@ -74,7 +62,7 @@ class LLMLemmaData(BaseModel):
         if not v or not v.strip():
             raise ValueError("term cannot be missing or empty")
         return v.strip()
-    
+
     @field_validator('description')
     @classmethod
     def validate_description(cls, v):
@@ -82,25 +70,6 @@ class LLMLemmaData(BaseModel):
         if not v or not v.strip():
             raise ValueError("description cannot be missing or empty")
         return v.strip()
-    
-    @field_validator('gender', mode='before')
-    @classmethod
-    def validate_gender(cls, v):
-        """Validate gender field if provided."""
-        if v is not None and v not in ['masculine', 'feminine', 'neuter']:
-            raise ValueError(f"gender must be one of: masculine, feminine, neuter, or null. Got: {v}")
-        return v
-    
-    @field_validator('formality_register', mode='before')
-    @classmethod
-    def validate_formality_register(cls, v):
-        """Validate formality_register field if provided."""
-        if v is not None and v not in ['neutral', 'formal', 'informal', 'slang']:
-            raise ValueError(f"formality_register must be one of: neutral, formal, informal, slang, or null. Got: {v}")
-        return v
-    
-    class Config:
-        populate_by_name = True  # Allow both 'register' and 'formality_register' in JSON
 
 
 class GenerateLemmaRequest(BaseModel):
@@ -117,18 +86,7 @@ class GenerateLemmaResponse(BaseModel):
     term: str = Field(..., description="The translated term in the target language")
     ipa: Optional[str] = Field(None, description="IPA pronunciation")
     description: str = Field(..., description="Description in the target language")
-    gender: Optional[str] = Field(None, description="Gender (masculine, feminine, neuter, or null)")
-    article: Optional[str] = Field(None, description="Article (for languages with articles)")
-    plural_form: Optional[str] = Field(None, description="Plural form (for nouns)")
-    verb_type: Optional[str] = Field(None, description="Verb type (for verbs)")
-    auxiliary_verb: Optional[str] = Field(None, description="Auxiliary verb (for verbs in languages like French)")
-    formality_register: Optional[str] = Field(
-        None, alias="register", description="Register (neutral, formal, informal, slang, or null)"
-    )
     token_usage: Optional[dict] = Field(None, description="Token usage information from LLM call")
-
-    class Config:
-        populate_by_name = True  # Allow both 'register' and 'formality_register' in JSON
 
 
 class GenerateLemmasBatchRequest(BaseModel):
