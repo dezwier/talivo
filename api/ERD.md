@@ -67,12 +67,6 @@ erDiagram
         string term
         string ipa
         string description
-        string gender
-        string article
-        string plural_form
-        string verb_type
-        string auxiliary_verb
-        string formality_register
         float confidence_score
         string status
         string source

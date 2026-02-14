@@ -82,12 +82,6 @@ async def get_lemmas(
             description=lemma.description,
             ipa=lemma.ipa,
             audio_path=lemma.audio_url,
-            gender=lemma.gender,
-            article=lemma.article,
-            plural_form=lemma.plural_form,
-            verb_type=lemma.verb_type,
-            auxiliary_verb=lemma.auxiliary_verb,
-            formality_register=lemma.formality_register,
             notes=lemma.notes
         )
         for lemma in lemmas
@@ -150,12 +144,6 @@ async def get_lemmas_by_concept_id(
             'description': lemma.description,
             'ipa': lemma.ipa,
             'audio_path': lemma.audio_url,
-            'gender': lemma.gender,
-            'article': lemma.article,
-            'plural_form': lemma.plural_form,
-            'verb_type': lemma.verb_type,
-            'auxiliary_verb': lemma.auxiliary_verb,
-            'formality_register': lemma.formality_register,
             'notes': lemma.notes,
         }
         
@@ -387,15 +375,9 @@ async def get_lemma_generation_status(
             term=result_data.get('term'),
             ipa=result_data.get('ipa'),
             description=result_data.get('description'),
-            gender=result_data.get('gender'),
-            article=result_data.get('article'),
-            plural_form=result_data.get('plural_form'),
-            verb_type=result_data.get('verb_type'),
-            auxiliary_verb=result_data.get('auxiliary_verb'),
-            formality_register=result_data.get('register'),
             token_usage=result_data.get('token_usage'),
         )
-    
+
     return JobStatusResponse(
         job_id=job_status['job_id'],
         status=job_status['status'],
@@ -450,14 +432,8 @@ async def get_batch_lemma_generation_status(
                     term=result_data.get('term'),
                     ipa=result_data.get('ipa'),
                     description=result_data.get('description'),
-                    gender=result_data.get('gender'),
-                    article=result_data.get('article'),
-                    plural_form=result_data.get('plural_form'),
-                    verb_type=result_data.get('verb_type'),
-                    auxiliary_verb=result_data.get('auxiliary_verb'),
-                    formality_register=result_data.get('register'),
                     token_usage=result_data.get('token_usage'),
-            )
+                )
         job_statuses.append(JobStatusResponse(
                 job_id=job_status['job_id'],
                 status=job_status['status'],
@@ -501,12 +477,6 @@ async def get_lemma(
         description=lemma.description,
         ipa=lemma.ipa,
         audio_path=lemma.audio_url,
-        gender=lemma.gender,
-        article=lemma.article,
-        plural_form=lemma.plural_form,
-        verb_type=lemma.verb_type,
-        auxiliary_verb=lemma.auxiliary_verb,
-        formality_register=lemma.formality_register,
         notes=lemma.notes
     )
 
@@ -582,12 +552,6 @@ async def update_lemma(
         description=lemma.description,
         ipa=lemma.ipa,
         audio_path=lemma.audio_url,
-        gender=lemma.gender,
-        article=lemma.article,
-        plural_form=lemma.plural_form,
-        verb_type=lemma.verb_type,
-        auxiliary_verb=lemma.auxiliary_verb,
-        formality_register=lemma.formality_register,
         notes=lemma.notes
     )
 

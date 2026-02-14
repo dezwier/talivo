@@ -55,8 +55,8 @@ See [ERD.md](../api/ERD.md) for the visual diagram.
   - `language_code`: Language code (FK to Language)
   - `term`: The word/phrase in the target language
   - `ipa`: International Phonetic Alphabet pronunciation
+  - `description`: Description in the target language
   - `audio_url`: URL to audio pronunciation
-  - `gender`, `article`, `plural_form`: Language-specific grammatical info
 - **Constraints**:
   - Unique constraint: (concept_id, language_code, LOWER(TRIM(term))) - case-insensitive
   - One lemma per language per concept

@@ -40,17 +40,6 @@ def validate_llm_lemma_data(llm_data: Any, language_code: Optional[str] = None) 
         if field not in llm_data or not llm_data[field]:
             raise ValueError(f"Missing or empty required field: {field}{lang_suffix}")
     
-    # Validate optional fields
-    if 'gender' in llm_data and llm_data['gender'] is not None:
-        valid_genders = ['masculine', 'feminine', 'neuter']
-        if llm_data['gender'] not in valid_genders:
-            raise ValueError(f"Invalid gender value: {llm_data['gender']}. Must be one of: {', '.join(valid_genders)}{lang_suffix}")
-    
-    if 'register' in llm_data and llm_data['register'] is not None:
-        valid_registers = ['neutral', 'formal', 'informal', 'slang']
-        if llm_data['register'] not in valid_registers:
-            raise ValueError(f"Invalid register value: {llm_data['register']}. Must be one of: {', '.join(valid_registers)}{lang_suffix}")
-    
     return llm_data
 
 
@@ -113,12 +102,6 @@ def create_or_update_lemma_from_llm_data(
             existing_lemma.term = term
             existing_lemma.ipa = llm_data.get('ipa')
             existing_lemma.description = llm_data.get('description')
-            existing_lemma.gender = llm_data.get('gender')
-            existing_lemma.article = llm_data.get('article')
-            existing_lemma.plural_form = llm_data.get('plural_form')
-            existing_lemma.verb_type = llm_data.get('verb_type')
-            existing_lemma.auxiliary_verb = llm_data.get('auxiliary_verb')
-            existing_lemma.formality_register = llm_data.get('register')
             existing_lemma.status = "active"
             existing_lemma.source = "llm"
             existing_lemma.updated_at = datetime.utcnow()
@@ -146,22 +129,16 @@ def create_or_update_lemma_from_llm_data(
                 term=term,
                 ipa=llm_data.get('ipa'),
                 description=llm_data.get('description'),
-                gender=llm_data.get('gender'),
-                article=llm_data.get('article'),
-                plural_form=llm_data.get('plural_form'),
-                verb_type=llm_data.get('verb_type'),
-                auxiliary_verb=llm_data.get('auxiliary_verb'),
-                formality_register=llm_data.get('register'),
                 status="active",
                 source="llm"
             )
-            
+
             try:
                 session.add(lemma)
                 session.commit()
                 session.refresh(lemma)
                 topic_ids = [ct.topic_id for ct in concept_topics]
-                logger.info("Lemma created for concept %d, language %s (topic_ids: %s)", 
+                logger.info("Lemma created for concept %d, language %s (topic_ids: %s)",
                            concept_id, language_code, topic_ids)
                 return lemma
             except Exception as e:
@@ -205,12 +182,6 @@ def create_or_update_lemma_from_llm_data(
         term=term,
         ipa=llm_data.get('ipa'),
         description=llm_data.get('description'),
-        gender=llm_data.get('gender'),
-        article=llm_data.get('article'),
-        plural_form=llm_data.get('plural_form'),
-        verb_type=llm_data.get('verb_type'),
-        auxiliary_verb=llm_data.get('auxiliary_verb'),
-        formality_register=llm_data.get('register'),
         status="active",
         source="llm"
     )

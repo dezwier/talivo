@@ -175,30 +175,6 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
                                   color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                                 ),
                               ),
-                            if (widget.card.article != null && widget.card.article!.isNotEmpty) ...[
-                              const TextSpan(text: ' '),
-                              WidgetSpan(
-                                alignment: PlaceholderAlignment.middle,
-                                child: _buildDictionaryTag(
-                                  context,
-                                  widget.card.article!,
-                                  const Color(0xFFE0E0E0),
-                                  const Color(0xFF424242),
-                                ),
-                              ),
-                            ],
-                            if (widget.card.pluralForm != null && widget.card.pluralForm!.isNotEmpty) ...[
-                              const TextSpan(text: ' '),
-                              WidgetSpan(
-                                alignment: PlaceholderAlignment.middle,
-                                child: _buildDictionaryTag(
-                                  context,
-                                  'pl. ${widget.card.pluralForm}',
-                                  const Color(0xFFE0E0E0),
-                                  const Color(0xFF424242),
-                                ),
-                              ),
-                            ],
                           ],
                           // Audio button inline at end of phrase
                           const TextSpan(text: ' '),
@@ -238,27 +214,6 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
                         overflow: TextOverflow.visible,
                       ),
                     if (widget.card.ipa != null && widget.card.ipa!.isNotEmpty) const SizedBox(height: 4),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                    if (widget.card.article != null && widget.card.article!.isNotEmpty)
-                      _buildDictionaryTag(
-                        context,
-                        widget.card.article!,
-                        const Color(0xFFE0E0E0), // Neutral grey
-                        const Color(0xFF424242),
-                      ),
-                    if (widget.card.pluralForm != null && widget.card.pluralForm!.isNotEmpty)
-                      _buildDictionaryTag(
-                        context,
-                        'pl. ${widget.card.pluralForm}',
-                        const Color(0xFFE0E0E0), // Neutral grey
-                        const Color(0xFF424242),
-                      ),
-                        ],
-                      ),
                   ],
                 ),
               ],
@@ -280,29 +235,6 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildDictionaryTag(
-    BuildContext context,
-    String text,
-    Color backgroundColor,
-    Color textColor,
-  ) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: AppTypography.scaleFontSize(10),
-          fontWeight: FontWeight.w500,
-          color: textColor,
-        ),
-      ),
     );
   }
 }

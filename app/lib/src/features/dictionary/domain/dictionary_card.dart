@@ -6,12 +6,6 @@ class DictionaryCard {
   final String? description;
   final String? ipa;
   final String? audioPath;
-  final String? gender;
-  final String? article;
-  final String? pluralForm;
-  final String? verbType;
-  final String? auxiliaryVerb;
-  final String? formalityRegister;
   final String? notes;
   final int? userLemmaId;
   final int? leitnerBin;
@@ -26,12 +20,6 @@ class DictionaryCard {
     this.description,
     this.ipa,
     this.audioPath,
-    this.gender,
-    this.article,
-    this.pluralForm,
-    this.verbType,
-    this.auxiliaryVerb,
-    this.formalityRegister,
     this.notes,
     this.userLemmaId,
     this.leitnerBin,
@@ -67,12 +55,6 @@ class DictionaryCard {
       description: json['description'] as String?,
       ipa: json['ipa'] as String?,
       audioPath: json['audio_path'] as String?,
-      gender: json['gender'] as String?,
-      article: json['article'] as String?,
-      pluralForm: json['plural_form'] as String?,
-      verbType: json['verb_type'] as String?,
-      auxiliaryVerb: json['auxiliary_verb'] as String?,
-      formalityRegister: json['formality_register'] as String?,
       notes: json['notes'] as String?,
       userLemmaId: json['user_lemma_id'] as int?,
       leitnerBin: json['leitner_bin'] as int?,
