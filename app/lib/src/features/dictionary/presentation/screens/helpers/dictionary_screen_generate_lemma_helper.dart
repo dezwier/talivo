@@ -125,8 +125,9 @@ class DictionaryScreenGenerateLemmaHelper {
     return preview?['cardCount'] as int?;
   }
 
-  /// Returns card count and lemmas per language from the generate-preview API (same filters as dictionary).
-  /// Only counts concepts owned by the current user (onlyOwnConcepts: true).
+  /// Returns card count and lemmas per language from the generate-preview API.
+  /// Count is: cards that (1) are owned by the logged-in user and (2) match the current
+  /// filters (topic, search, visible languages, hasImages, hasAudio, etc.).
   /// Keys: cardCount (int), lemmasPerLanguage (Map<String, int>). Returns null on error.
   Future<Map<String, dynamic>?> getConceptsToGeneratePreview() async {
     final visibleLanguages = controller.visibleLanguageCodes;
