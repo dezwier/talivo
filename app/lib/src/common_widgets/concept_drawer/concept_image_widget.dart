@@ -12,6 +12,8 @@ import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 class ConceptImageWidget extends StatefulWidget {
   final PairedDictionaryItem item;
   final Function(PairedDictionaryItem)? onItemUpdated;
+  /// Called after a successful upload (e.g. to refetch concept and show server-extracted EXIF date).
+  final VoidCallback? onUploadComplete;
   final double? size;
   final bool showEditButtons;
   final VoidCallback? onEditButtonsChanged;
@@ -20,6 +22,7 @@ class ConceptImageWidget extends StatefulWidget {
     super.key,
     required this.item,
     this.onItemUpdated,
+    this.onUploadComplete,
     this.size,
     this.showEditButtons = false,
     this.onEditButtonsChanged,
@@ -132,21 +135,26 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
       if (!mounted) return;
 
       if (uploadResult['success'] == true) {
-        // Read EXIF from bytes (no-op on web; uses temp file on mobile/desktop)
+        // Read EXIF from bytes (no-op on web; uses temp file on mobile/desktop).
+        // Server also extracts EXIF on upload, so date will be set even when client cannot read it.
         final exifMeta = await readExifPhotoMetadataFromBytes(bytes);
-        try {
-          await DictionaryService.instance.updateConcept(
-            conceptId: widget.item.conceptId,
-            updatePhotoMetadata: true,
-            photoCreatedAt: exifMeta.photoCreatedAt,
-          );
-        } catch (_) {
-          // Non-fatal: image is uploaded; metadata update may fail
+        if (exifMeta.photoCreatedAt != null) {
+          try {
+            await DictionaryService.instance.updateConcept(
+              conceptId: widget.item.conceptId,
+              updatePhotoMetadata: true,
+              photoCreatedAt: exifMeta.photoCreatedAt,
+            );
+          } catch (_) {
+            // Non-fatal: image is uploaded; metadata update may fail
+          }
         }
+        // When client could not read EXIF (e.g. web), refetch so drawer shows server-extracted date
+        widget.onUploadComplete?.call();
 
         if (!mounted) return;
 
-        // Update the item with the new image URL and photo metadata
+        // Update the item with the new image URL and photo metadata (client EXIF when available)
         final updatedItem = PairedDictionaryItem(
           conceptId: widget.item.conceptId,
           userId: widget.item.userId,

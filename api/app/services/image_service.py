@@ -13,6 +13,10 @@ from PIL import Image as PILImage, ImageOps
 from sqlmodel import Session, select
 from datetime import datetime, timezone
 
+# EXIF tag IDs for date/time
+_EXIF_DATETIME_ORIGINAL = 36867
+_EXIF_DATETIME = 306
+
 from app.core.config import settings
 from app.utils.assets_utils import ensure_assets_directory
 from app.models.models import Concept, Topic
@@ -237,6 +241,35 @@ def generate_image_with_gemini(prompt: str) -> bytes:
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to generate image: {error_detail}"
         )
+
+
+def extract_exif_photo_date(file_content: bytes) -> Optional[datetime]:
+    """
+    Extract the photo taken date/time from EXIF metadata in image bytes.
+    Tries DateTimeOriginal first, then DateTime. Returns timezone-aware UTC.
+
+    Args:
+        file_content: Raw image file bytes
+
+    Returns:
+        Parsed datetime in UTC, or None if no valid EXIF date found
+    """
+    try:
+        img = PILImage.open(io.BytesIO(file_content))
+        exif = img.getexif()
+        if exif is None:
+            return None
+        # Prefer DateTimeOriginal (when photo was taken), fallback to DateTime
+        date_str = exif.get(_EXIF_DATETIME_ORIGINAL) or exif.get(_EXIF_DATETIME)
+        if not date_str or not isinstance(date_str, str):
+            return None
+        # EXIF format: "YYYY:MM:DD HH:MM:SS"
+        parsed = datetime.strptime(date_str.strip(), "%Y:%m:%d %H:%M:%S")
+        # EXIF typically has no timezone; treat as UTC for consistent storage
+        return parsed.replace(tzinfo=timezone.utc)
+    except Exception as e:
+        logger.debug("Could not extract EXIF date from image: %s", e)
+        return None
 
 
 def process_uploaded_image(file_content: bytes) -> bytes:

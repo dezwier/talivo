@@ -722,6 +722,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                             });
                                             widget.onItemUpdated?.call();
                                           },
+                                          onUploadComplete: _loadConcept,
                                           showEditButtons: !isBeingProcessed,
                                           onEditButtonsChanged: () {},
                                         ),
@@ -760,6 +761,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                                 });
                                                 widget.onItemUpdated?.call();
                                               },
+                                              onUploadComplete: _loadConcept,
                                               showEditButtons: !isBeingProcessed,
                                               onEditButtonsChanged: () {},
                                             ),
