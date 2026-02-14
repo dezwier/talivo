@@ -111,8 +111,6 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
   @override
   Widget build(BuildContext context) {
     final titleText = HtmlEntityDecoder.decode(widget.card.translation);
-    final titleLength = titleText.length;
-    final shouldShowInline = titleLength < 12 && !widget.isEditing && widget.showExtraInfo;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -163,21 +161,8 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
                               text: titleText,
                               style: _getTitleTextStyle(context),
                             ),
-                          // If title is short, add IPA and tags inline
-                          if (shouldShowInline) ...[
+                            // Audio button inline at end of phrase
                             const TextSpan(text: ' '),
-                            if (widget.card.ipa != null && widget.card.ipa!.isNotEmpty)
-                              TextSpan(
-                                text: '/${widget.card.ipa}/',
-                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  fontFamily: 'monospace',
-                                  fontSize: AppTypography.scaleFontSize(13),
-                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                                ),
-                              ),
-                          ],
-                          // Audio button inline at end of phrase
-                          const TextSpan(text: ' '),
                           WidgetSpan(
                             alignment: PlaceholderAlignment.middle,
                             child: LemmaAudioPlayer(
@@ -196,25 +181,21 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
                       ),
                     ),
                     ),
-              // Row 2: IPA and Tags (only if title is 12+ characters)
-              if (!widget.isEditing && widget.showExtraInfo && !shouldShowInline) ...[
-                const SizedBox(height: 6),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (widget.card.ipa != null && widget.card.ipa!.isNotEmpty)
-                      Text(
-                        '/${widget.card.ipa}/',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          fontFamily: 'monospace',
-                          fontSize: AppTypography.scaleFontSize(13),
-                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                        ),
-                        softWrap: true,
-                        overflow: TextOverflow.visible,
-                      ),
-                    if (widget.card.ipa != null && widget.card.ipa!.isNotEmpty) const SizedBox(height: 4),
-                  ],
+              // Row 2: IPA (always below title when present)
+              if (!widget.isEditing &&
+                  widget.showExtraInfo &&
+                  widget.card.ipa != null &&
+                  widget.card.ipa!.isNotEmpty) ...[
+                const SizedBox(height: 1),
+                Text(
+                  '/${widget.card.ipa}/',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    fontFamily: 'monospace',
+                    fontSize: AppTypography.scaleFontSize(13),
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                  ),
+                  softWrap: true,
+                  overflow: TextOverflow.visible,
                 ),
               ],
               // Row 3: Description
