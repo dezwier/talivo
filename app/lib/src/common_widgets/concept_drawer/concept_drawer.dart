@@ -15,6 +15,10 @@ import 'package:archipelago/src/features/create/data/flashcard_service.dart';
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/data/topic_service.dart';
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'slidable_lemma_widget.dart';
 import 'concept_image_widget.dart';
 import 'concept_image_buttons.dart';
@@ -212,6 +216,29 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
     final bin = card.leitnerBin?.toString() ?? (hasUserData ? '0' : 'NA');
     final next = hasUserData ? _formatFutureDate(card.nextReviewAt) : 'NA';
     return (bin != 'NA') ? 'Bin $bin · review $next' : '';
+  }
+
+  Future<void> _openTopicDrawer(BuildContext context, int topicId) async {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final currentUser = authProvider.currentUser;
+
+    if (currentUser == null) {
+      AppSnackbar.showError(context, 'Please log in to view topic details');
+      return;
+    }
+
+    final topic = await TopicService.getTopic(topicId);
+    if (!context.mounted) return;
+    if (topic == null) {
+      AppSnackbar.showError(context, 'Could not load topic');
+      return;
+    }
+
+    showTopicDrawer(
+      context: context,
+      topic: topic,
+      currentUser: currentUser,
+    );
   }
 
   @override
@@ -746,13 +773,51 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                                 children: [
                                                   if (_item!.topics.isNotEmpty)
                                                     Padding(
-                                                      padding: const EdgeInsets.only(bottom: 12.0),
-                                                      child: Text(
-                                                        _item!.topics.first['icon'] != null &&
-                                                                (_item!.topics.first['icon'] as String).isNotEmpty
-                                                            ? _item!.topics.first['icon'] as String
-                                                            : '📁',
-                                                        style: TextStyle(fontSize: AppTypography.scaleFontSize(36)),
+                                                      padding: const EdgeInsets.only(bottom: 1.0),
+                                                      child: Column(
+                                                        mainAxisSize: MainAxisSize.min,
+                                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                                        children: _item!
+                                                            .topics
+                                                            .take(5)
+                                                            .map<Widget>((t) {
+                                                          final topicId = t['id'] as int?;
+                                                          final icon = t['icon'];
+                                                          final iconStr = (icon is String && icon.isNotEmpty)
+                                                              ? icon
+                                                              : '📁';
+                                                          return Padding(
+                                                            padding: const EdgeInsets.only(bottom: 8.0),
+                                                            child: SizedBox(
+                                                              width: 32,
+                                                              height: 30,
+                                                              child: OutlinedButton(
+                                                                onPressed: topicId == null
+                                                                    ? null
+                                                                    : () => _openTopicDrawer(context, topicId),
+                                                                style: OutlinedButton.styleFrom(
+                                                                  padding: EdgeInsets.zero,
+                                                                  minimumSize: const Size(32, 36),
+                                                                  maximumSize: const Size(32, 36),
+                                                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                                                  side: BorderSide(
+                                                                    color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
+                                                                    width: 1,
+                                                                  ),
+                                                                  shape: RoundedRectangleBorder(
+                                                                    borderRadius: BorderRadius.circular(8),
+                                                                  ),
+                                                                ),
+                                                                child: Text(
+                                                                  iconStr,
+                                                                  style: TextStyle(
+                                                                    fontSize: AppTypography.scaleFontSize(20),
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          );
+                                                        }).toList(),
                                                       ),
                                                     ),
                                                   if (_item!.userId == _userId)
