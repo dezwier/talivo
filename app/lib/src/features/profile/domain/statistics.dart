@@ -103,20 +103,40 @@ class LeitnerDistribution {
   final List<LeitnerBinData> distribution;
   /// Concepts (after filter) with no user_lemma for this user/language ("new" cards).
   final int newConceptsCount;
+  /// Earliest next_review_at among lemmas that are not due (learning language).
+  final DateTime? firstNextReviewAt;
 
   LeitnerDistribution({
     required this.languageCode,
     required this.distribution,
     this.newConceptsCount = 0,
+    this.firstNextReviewAt,
   });
+
+  static DateTime? _parseDateTime(dynamic value) {
+    if (value == null) return null;
+    if (value is String) {
+      try {
+        final s = value.trim();
+        if (s.isEmpty) return null;
+        final hasTz = s.endsWith('Z') || s.contains('+') || RegExp(r'-\d{2}:?\d{2}$').hasMatch(s);
+        return DateTime.parse(hasTz ? s : '${s}Z').toLocal();
+      } catch (_) {
+        return null;
+      }
+    }
+    return null;
+  }
 
   factory LeitnerDistribution.fromJson(Map<String, dynamic> json) {
     return LeitnerDistribution(
       languageCode: json['language_code'] as String,
-      distribution: (json['distribution'] as List<dynamic>)
-          .map((item) => LeitnerBinData.fromJson(item as Map<String, dynamic>))
-          .toList(),
+      distribution: (json['distribution'] as List<dynamic>?)
+              ?.map((item) => LeitnerBinData.fromJson(item as Map<String, dynamic>))
+              .toList() ??
+          [],
       newConceptsCount: json['new_concepts_count'] as int? ?? 0,
+      firstNextReviewAt: _parseDateTime(json['first_next_review_at']),
     );
   }
 
@@ -125,6 +145,7 @@ class LeitnerDistribution {
       'language_code': languageCode,
       'distribution': distribution.map((data) => data.toJson()).toList(),
       'new_concepts_count': newConceptsCount,
+      if (firstNextReviewAt != null) 'first_next_review_at': firstNextReviewAt!.toIso8601String(),
     };
   }
 }

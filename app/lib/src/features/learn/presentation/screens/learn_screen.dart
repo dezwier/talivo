@@ -347,6 +347,7 @@ class _LearnScreenState extends State<LearnScreen> {
             languageCode: distribution.languageCode,
             distribution: completeDistribution,
             newConceptsCount: distribution.newConceptsCount,
+            firstNextReviewAt: distribution.firstNextReviewAt,
           );
           
           setState(() {

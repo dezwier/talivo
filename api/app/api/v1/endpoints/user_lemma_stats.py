@@ -633,11 +633,37 @@ async def get_leitner_distribution(
         )
     )
     new_concepts_count = session.exec(new_concepts_count_query).one() or 0
-    
+
+    # Earliest next_review_at among all lemmas (due or not). If that time is <= now, cards are due → show "Now".
+    first_next_review_query = (
+        select(func.min(user_lemma_alias2.next_review_at))
+        .select_from(lemma_alias2)
+        .join(
+            user_lemma_alias2,
+            and_(
+                user_lemma_alias2.lemma_id == lemma_alias2.id,
+                user_lemma_alias2.user_id == user_id,
+            ),
+        )
+        .where(
+            lemma_alias2.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
+            lemma_alias2.language_code == language_code,
+            lemma_alias2.term.isnot(None),
+            lemma_alias2.term != "",
+            user_lemma_alias2.next_review_at.isnot(None),
+        )
+    )
+    first_next_review_result = session.exec(first_next_review_query).one()
+    try:
+        first_next_review_at = first_next_review_result[0]
+    except (TypeError, KeyError):
+        first_next_review_at = first_next_review_result
+
     return LeitnerDistributionResponse(
         language_code=language_code,
         distribution=distribution,
         new_concepts_count=new_concepts_count,
+        first_next_review_at=first_next_review_at,
     )
 
 
