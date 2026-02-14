@@ -90,6 +90,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   int _hintCount = 0;
   bool _hasRedLetters = false;
   bool _isEvaluated = false;
+  bool _userOverruleCorrect = false;
+  bool _outcomeReported = false;
 
   /// Get concept ID from a concept map, checking both 'id' and 'concept_id' fields
   dynamic _getConceptId(Map<String, dynamic> concept) {
@@ -142,6 +144,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         _hintCount = 0;
         _hasRedLetters = false;
         _isEvaluated = false;
+        _userOverruleCorrect = false;
+        _outcomeReported = false;
       });
     } else {
       _isComplete = false;
@@ -151,7 +155,59 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
       _hintCount = 0;
       _hasRedLetters = false;
       _isEvaluated = false;
+      _userOverruleCorrect = false;
+      _outcomeReported = false;
     }
+  }
+
+  /// Build the full phrase as the user entered it (blanks filled with _blankInputs).
+  String get _userPhrase {
+    final parts = <String>[];
+    for (int i = 0; i < _allWords.length; i++) {
+      final isBlank = _blankIndices.contains(i);
+      final blankIdx = _blankIndices.indexOf(i);
+      final word = isBlank && blankIdx >= 0 && blankIdx < _blankInputs.length
+          ? _blankInputs[blankIdx]
+          : _allWords[i];
+      final punct = i < _wordPunctuation.length ? _wordPunctuation[i] : '';
+      parts.add(word + punct);
+    }
+    return parts.join(' ');
+  }
+
+  List<String> _splitWords(String phrase) {
+    final parts = phrase.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+    return parts.toList();
+  }
+
+  /// Build colored "You wrote" line: user phrase with per-character colors by word (same as cloze free).
+  Widget _buildColoredUserLine(String userText) {
+    final userWords = _splitWords(userText);
+    final expectedWords = _splitWords(_originalPhrase);
+    final baseStyle = Theme.of(context).textTheme.bodyLarge?.copyWith(
+          fontWeight: FontWeight.w500,
+          letterSpacing: 0.5,
+        ) ?? const TextStyle(fontWeight: FontWeight.w500);
+
+    final spans = <TextSpan>[];
+    for (int wi = 0; wi < userWords.length; wi++) {
+      final userWord = userWords[wi];
+      final expectedWord = wi < expectedWords.length ? expectedWords[wi] : '';
+      final colors = getClozeLetterColors(userWord, expectedWord);
+      for (int i = 0; i < userWord.length; i++) {
+        final color = i < colors.length ? colors[i] : Colors.red;
+        spans.add(TextSpan(
+          text: userWord[i],
+          style: baseStyle.copyWith(color: color),
+        ));
+      }
+      if (wi < userWords.length - 1) {
+        spans.add(TextSpan(text: ' ', style: baseStyle));
+      }
+    }
+    return RichText(
+      text: TextSpan(children: spans),
+    );
   }
 
   void _initializeWords() {
@@ -372,23 +428,14 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
       _waitingForAudio = true;
     });
 
-    // Determine outcome
-    ExerciseOutcome outcome;
-    if (_hasRedLetters) {
-      outcome = ExerciseOutcome.failed;
-    } else if (_hintCount > 0) {
-      outcome = ExerciseOutcome.neededHints;
-    } else {
-      outcome = ExerciseOutcome.succeeded;
-    }
-    
-    // Report completion
-    if (widget.onExerciseComplete != null) {
+    // Report outcome immediately only when no errors (same as cloze free); defer if _hasRedLetters so user can overrule
+    if (!_hasRedLetters && widget.onExerciseComplete != null) {
+      _outcomeReported = true;
+      final outcome = _hintCount > 0 ? ExerciseOutcome.neededHints : ExerciseOutcome.succeeded;
       widget.onExerciseComplete!(
         widget.exercise,
         outcome,
         hintCount: _hintCount,
-        failureReason: _hasRedLetters ? 'Red letters shown' : null,
       );
     }
 
@@ -410,6 +457,15 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   /// Called when user presses Next after audio has finished; continues to next exercise.
   void _handleSecondNext() {
     if (!_hasAnswered || _waitingForAudio) return;
+    if (!_outcomeReported && widget.onExerciseComplete != null) {
+      _outcomeReported = true;
+      widget.onExerciseComplete!(
+        widget.exercise,
+        _userOverruleCorrect ? ExerciseOutcome.succeeded : ExerciseOutcome.failed,
+        hintCount: _hintCount,
+        failureReason: _hasRedLetters ? 'Red letters shown' : null,
+      );
+    }
     widget.onComplete();
   }
 
@@ -772,59 +828,87 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
 
               const SizedBox(height: 16),
 
-              // Learning language phrase with underscores
+              // Learning language phrase: blanks while answering, or "You wrote" / "Correct" block when done (same as cloze free)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 48.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    // Build phrase with words and underscores
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      alignment: WrapAlignment.center,
-                      children: List.generate(_allWords.length, (index) {
-                        final isBlank = _blankIndices.contains(index);
-                        final blankIndex = isBlank ? _blankIndices.indexOf(index) : -1;
-                        final punctuation = index < _wordPunctuation.length ? _wordPunctuation[index] : '';
+                    if (!_hasAnswered || !_isEvaluated) ...[
+                      // Build phrase with words and underscores (while answering)
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        alignment: WrapAlignment.center,
+                        children: List.generate(_allWords.length, (index) {
+                          final isBlank = _blankIndices.contains(index);
+                          final blankIndex = isBlank ? _blankIndices.indexOf(index) : -1;
+                          final punctuation = index < _wordPunctuation.length ? _wordPunctuation[index] : '';
 
-                        if (isBlank && blankIndex >= 0) {
-                          // Show blank word - _buildColoredWord handles both incomplete and complete cases
-                          return _buildColoredWord(blankIndex);
-                        } else {
-                          // Show word as text with punctuation
-                          return Text(
-                            _allWords[index] + punctuation,
-                            style: Theme.of(context).textTheme.bodyLarge,
-                          );
-                        }
-                      }),
-                    ),
-                    // Show correct answer when there was an error
-                    if (_hasAnswered && _hasRedLetters && _originalPhrase.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 12.0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            Text(
-                              'Correct:',
-                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              _originalPhrase,
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: Colors.green,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                          ],
-                        ),
+                          if (isBlank && blankIndex >= 0) {
+                            return _buildColoredWord(blankIndex);
+                          } else {
+                            return Text(
+                              _allWords[index] + punctuation,
+                              style: Theme.of(context).textTheme.bodyLarge,
+                            );
+                          }
+                        }),
                       ),
+                    ] else ...[
+                      // After submit: error = You wrote / Correct / overrule; correct = one phrase in green
+                      const SizedBox(height: 8),
+                      if (_hasRedLetters) ...[
+                        Text(
+                          'You wrote:',
+                          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        _buildColoredUserLine(_userPhrase),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Correct:',
+                          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _originalPhrase,
+                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                            color: Colors.green,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        CheckboxListTile(
+                          value: _userOverruleCorrect,
+                          onChanged: (value) {
+                            setState(() {
+                              _userOverruleCorrect = value ?? false;
+                            });
+                          },
+                          title: Text(
+                            'My answer was correct',
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                          controlAffinity: ListTileControlAffinity.leading,
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                      ] else ...[
+                        Text(
+                          _originalPhrase,
+                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                            color: Colors.green,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ],
                     // Hidden TextField to capture input
                     if (!_hasAnswered && !_waitingForAudio && _inputController != null && _inputFocusNode != null)
                       SizedBox(
