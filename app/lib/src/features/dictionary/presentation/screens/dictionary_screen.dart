@@ -71,7 +71,8 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   // Track if we need to reset visibility on login (in case languages load after login)
   bool _needsResetOnLogin = false;
 
-  /// Card count from generate preview; used to show/hide generate FAB. Fetched once when screen is ready.
+  /// Count of cards that are (1) owned by the logged-in user and (2) match current filters.
+  /// Used to show generate FAB only when this count is > 0.
   int? _generatePreviewCardCount;
   bool _hasFetchedGeneratePreview = false;
 
@@ -153,6 +154,9 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     // Initialize previous user ID
     _previousUserId = authProvider.currentUser?.id;
 
+    // Refetch generate count when filters change so FAB visibility stays in sync (own cards + current filters).
+    _controller.addListener(_onControllerChangedForGenerateCount);
+
     // Defer first load so language/topic filters are applied first (single initial load).
     _controller.beginInitialization();
     _dataHelper.loadLanguages();
@@ -221,7 +225,16 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       _needsResetOnLogin = false;
     }
   }
-  
+
+  /// Refetch generate count when controller state changes (e.g. filters, load completed) so FAB reflects own cards matching current filters.
+  void _onControllerChangedForGenerateCount() {
+    if (!_hasFetchedGeneratePreview || _controller.isLoading || !mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _refetchGeneratePreviewCount();
+    });
+  }
+
   void _onAuthChanged() {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final currentUser = authProvider.currentUser;
@@ -299,6 +312,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     topicsProvider.removeListener(_onTopicsChanged);
     languagesProvider.removeListener(_onLanguagesChanged);
     _controller.removeListener(_onControllerChanged);
+    _controller.removeListener(_onControllerChangedForGenerateCount);
     _cardGenerationState.dispose();
     _scrollController.dispose();
     _controller.dispose();
@@ -588,7 +602,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                 child: DictionaryFabButtons(
                   filterButtonKey: _filterButtonKey,
                   onFilteringPressed: () => showFilteringMenu(context),
-                  showGenerateFab: _generatePreviewCardCount != null && _generatePreviewCardCount! >= 1,
+                  showGenerateFab: _generatePreviewCardCount != null && _generatePreviewCardCount! > 0,
                   onGenerateLemmasPressed: () => openGenerateLemmasDrawer(context),
                   onExportPressed: context.watch<AuthProvider>().currentUser?.isSubscriber == true
                       ? () => showExportDrawer(context)
