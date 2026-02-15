@@ -117,7 +117,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
 
   Widget _buildSectionTitle(String title, IconData icon, {Widget? trailing}) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(0.0, 16.0, 0.0, 12.0),
+      padding: const EdgeInsets.fromLTRB(0.0, 16.0, 0.0, 16.0),
       child: Row(
         children: [
           Icon(
@@ -169,7 +169,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                 return SizedBox(
                   height: constraints.maxHeight,
                   child: Padding(
-                    padding: const EdgeInsets.all(16.0),
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -267,7 +267,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
               },
             )
           : ListView(
-              padding: const EdgeInsets.all(16.0),
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 6),
               children: [
                 if (hasOwnTopics) ...[
                   _buildSectionTitle(

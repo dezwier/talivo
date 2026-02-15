@@ -50,9 +50,16 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   late final LanguageVisibilityManager _languageVisibilityManager;
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _filterButtonKey = GlobalKey();
+  final GlobalKey _tutorialFirstCardKey = GlobalKey();
+  final GlobalKey _tutorialConceptInfoKey = GlobalKey();
+  final GlobalKey _tutorialLemmasKey = GlobalKey();
+  final GlobalKey _tutorialGenerateKey = GlobalKey();
+  final GlobalKey _tutorialExportKey = GlobalKey();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final GlobalKey<VisibilityOptionsContentState> _visibilityContentKey =
       GlobalKey<VisibilityOptionsContentState>();
+  OverlayEntry? _tutorialOverlayEntry;
+  int _tutorialStep = 0;
   Timer? _scrollDebounceTimer;
   Timer? _topicsDebounceTimer;
 
@@ -309,6 +316,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
 
   @override
   void dispose() {
+    _removeTutorialOverlay();
     _scrollDebounceTimer?.cancel();
     _topicsDebounceTimer?.cancel();
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
@@ -419,6 +427,166 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     _exportHelper.showExportDrawer();
   }
 
+  void _removeTutorialOverlay() {
+    _tutorialOverlayEntry?.remove();
+    _tutorialOverlayEntry = null;
+  }
+
+  void _startDictionaryTutorial() {
+    _tutorialStep = 0;
+    _showTutorialStep();
+  }
+
+  (List<GlobalKey>, List<String>, List<double>) _buildTutorialSteps() {
+    // Built fresh each time so we reflect current state (e.g. FABs visible).
+    // Inflate amounts: smaller for FABs (0) so highlight is tight; 8 for card areas.
+    final hasCards = _controller.filteredItems.isNotEmpty;
+    final showGenerate = _generatePreviewCardCount != null && _generatePreviewCardCount! > 0;
+    final showExport = context.read<AuthProvider>().currentUser?.isSubscriber == true;
+    final keys = <GlobalKey>[];
+    final messages = <String>[];
+    final inflates = <double>[];
+    if (hasCards) {
+      keys.addAll([_tutorialFirstCardKey, _tutorialConceptInfoKey, _tutorialLemmasKey]);
+      messages.addAll([
+        'This is one of your cards! Tap it for a better view.',
+        'This is the image and caption you (or somebody else) provided.',
+        'This is the generated part: the translation, IPA pronunciation symbols, and a description, by default in both your native and learning language.',
+      ]);
+      inflates.addAll([8.0, 8.0, 8.0]);
+    }
+    if (showGenerate) {
+      keys.add(_tutorialGenerateKey);
+      messages.add('Generate lemmas for new languages here!');
+      inflates.add(0.0);
+    }
+    if (showExport) {
+      keys.add(_tutorialExportKey);
+      messages.add('Export the visible cards to a nice PDF format for printing!');
+      inflates.add(0.0);
+    }
+    keys.add(_filterButtonKey);
+    messages.add('Filter which cards are shown as well as what information is being displayed.');
+    inflates.add(0.0);
+    return (keys, messages, inflates);
+  }
+
+  void _showTutorialStep() {
+    _removeTutorialOverlay();
+    final overlay = Overlay.of(context);
+    final (keys, messages, inflates) = _buildTutorialSteps();
+    if (keys.isEmpty) return;
+    final step = _tutorialStep.clamp(0, keys.length - 1);
+    _tutorialStep = step;
+    if (step >= keys.length) return;
+    final key = keys[step];
+    final message = messages[step];
+    final inflateAmount = step < inflates.length ? inflates[step] : 8.0;
+    final isLast = step == keys.length - 1;
+
+    _tutorialOverlayEntry = OverlayEntry(
+      builder: (overlayContext) {
+        final box = key.currentContext?.findRenderObject() as RenderBox?;
+        final size = MediaQuery.sizeOf(overlayContext);
+        Rect? targetRect;
+        if (box != null && box.hasSize) {
+          targetRect = box.localToGlobal(Offset.zero) & box.size;
+        }
+        final highlightRect = targetRect != null
+            ? (inflateAmount > 0 ? targetRect.inflate(inflateAmount) : targetRect)
+            : null;
+        final effectiveHighlightRect = highlightRect ?? Rect.fromLTWH(24, 100, size.width - 48, 120);
+        return SizedBox.expand(
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    if (isLast) {
+                      _removeTutorialOverlay();
+                    } else {
+                      setState(() {
+                        _tutorialStep++;
+                        _showTutorialStep();
+                      });
+                    }
+                  },
+                ),
+              ),
+              IgnorePointer(
+                child: CustomPaint(
+                  size: size,
+                  painter: _DictionaryTutorialBarrierPainter(
+                    barrierColor: Theme.of(overlayContext).colorScheme.scrim.withValues(alpha: 0.2),
+                    highlightRect: effectiveHighlightRect,
+                    highlightRadius: 8,
+                  ),
+                ),
+              ),
+              Positioned(
+                left: effectiveHighlightRect.left.clamp(16.0, size.width - 280),
+                top: effectiveHighlightRect.bottom + 12,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 280),
+                  child: Material(
+                    elevation: 8,
+                    borderRadius: BorderRadius.circular(12),
+                    color: Theme.of(overlayContext).colorScheme.surfaceContainerHighest,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            message,
+                            style: Theme.of(overlayContext).textTheme.bodyMedium,
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              if (step > 0)
+                                TextButton(
+                                  onPressed: () {
+                                    setState(() {
+                                      _tutorialStep--;
+                                      _showTutorialStep();
+                                    });
+                                  },
+                                  child: const Text('Previous'),
+                                ),
+                              if (step > 0) const SizedBox(width: 8),
+                              TextButton(
+                                onPressed: () {
+                                  if (isLast) {
+                                    _removeTutorialOverlay();
+                                  } else {
+                                    setState(() {
+                                      _tutorialStep++;
+                                      _showTutorialStep();
+                                    });
+                                  }
+                                },
+                                child: Text(isLast ? 'Done' : 'Next'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    overlay.insert(_tutorialOverlayEntry!);
+  }
+
   void _onScroll() {
     // Cancel previous timer
     _scrollDebounceTimer?.cancel();
@@ -510,15 +678,50 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                     icon: Icons.book_rounded,
                   ),
                 ),
-                // Concept count at top of cards
+                // Title (like Learn) + info button, counts inline right
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 4.0),
-                    child: Text(
-                      _buildPhraseCountText(),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                      ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.book_rounded,
+                          size: 20,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Dictionary',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        IconButton(
+                          icon: Icon(
+                            Icons.info_outline,
+                            size: 20,
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                          ),
+                          onPressed: _startDictionaryTutorial,
+                          style: IconButton.styleFrom(
+                            padding: const EdgeInsets.all(4),
+                            minimumSize: const Size(32, 32),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          tooltip: 'How to use the Dictionary',
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _buildPhraseCountText(),
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                            ),
+                            textAlign: TextAlign.end,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -538,6 +741,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                               final firstIndex = index * 2;
                               final secondIndex = firstIndex + 1;
                               final hasSecond = secondIndex < itemCount;
+                              final isFirstCard = firstIndex == 0;
                               return Padding(
                                 padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 0),
                                 child: Row(
@@ -546,12 +750,15 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                                     Expanded(
                                       child: _buildDictionaryItem(
                                         _controller.filteredItems[firstIndex],
+                                        isFirstCard: isFirstCard,
                                       ),
                                     ),
+                                    const SizedBox(width: 12),
                                     Expanded(
                                       child: hasSecond
                                           ? _buildDictionaryItem(
                                               _controller.filteredItems[secondIndex],
+                                              isFirstCard: false,
                                             )
                                           : const SizedBox.shrink(),
                                     ),
@@ -568,7 +775,10 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                           delegate: SliverChildBuilderDelegate(
                             (context, index) {
                               final item = _controller.filteredItems[index];
-                              return _buildDictionaryItem(item);
+                              return Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                                child: _buildDictionaryItem(item, isFirstCard: index == 0),
+                              );
                             },
                             childCount: _controller.filteredItems.length,
                           ),
@@ -607,6 +817,8 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                 bottom: MediaQuery.of(context).padding.bottom + 12,
                 child: DictionaryFabButtons(
                   filterButtonKey: _filterButtonKey,
+                  generateButtonKey: _tutorialGenerateKey,
+                  exportButtonKey: _tutorialExportKey,
                   onFilteringPressed: () => showFilteringMenu(context),
                   showGenerateFab: _generatePreviewCardCount != null && _generatePreviewCardCount! > 0,
                   onGenerateLemmasPressed: () => openGenerateLemmasDrawer(context),
@@ -625,7 +837,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     );
   }
 
-  Widget _buildDictionaryItem(PairedDictionaryItem item) {
+  Widget _buildDictionaryItem(PairedDictionaryItem item, {bool isFirstCard = false}) {
     return DictionaryItemWidget(
       item: item,
       sourceLanguageCode: _controller.sourceLanguageCode,
@@ -643,6 +855,9 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       onDelete: () => _handlersHelper.handleDelete(item),
       onItemUpdated: (updatedItem) => _handleItemUpdated(updatedItem),
       currentUserId: _controller.currentUser?.id,
+      tutorialCardKey: isFirstCard ? _tutorialFirstCardKey : null,
+      tutorialConceptInfoKey: isFirstCard ? _tutorialConceptInfoKey : null,
+      tutorialLemmasKey: isFirstCard ? _tutorialLemmasKey : null,
     );
   }
 
@@ -656,5 +871,33 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     return '$totalConcepts ${totalConcepts == 1 ? 'concept' : 'concepts'} • $filteredLemmas filtered';
   }
 
+}
+
+class _DictionaryTutorialBarrierPainter extends CustomPainter {
+  final Color barrierColor;
+  final Rect highlightRect;
+  final double highlightRadius;
+
+  _DictionaryTutorialBarrierPainter({
+    required this.barrierColor,
+    required this.highlightRect,
+    required this.highlightRadius,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fullPath = Path()..addRect(Rect.fromLTWH(0, 0, size.width, size.height));
+    final highlightPath = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(highlightRect, Radius.circular(highlightRadius)),
+      );
+    final path = Path.combine(PathOperation.difference, fullPath, highlightPath);
+    canvas.drawPath(path, Paint()..color = barrierColor);
+  }
+
+  @override
+  bool shouldRepaint(covariant _DictionaryTutorialBarrierPainter oldDelegate) =>
+      oldDelegate.highlightRect != highlightRect ||
+      oldDelegate.barrierColor != barrierColor;
 }
 

@@ -314,7 +314,7 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
 
     Widget _buildSectionTitle(String title, IconData icon) {
       return Padding(
-        padding: const EdgeInsets.fromLTRB(0.0, 16.0, 0.0, 12.0),
+        padding: const EdgeInsets.fromLTRB(0.0, 8.0, 0.0, 12.0),
         child: Row(
           children: [
             Icon(
@@ -341,13 +341,13 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
       onRefresh: _loadTopics,
       child: !hasAnyTopics
           ? ListView(
-              padding: const EdgeInsets.all(16.0),
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8),
               children: [
                 _EmptyTopicCard(),
               ],
             )
           : ListView(
-              padding: const EdgeInsets.all(16.0),
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8),
               children: [
                 // Own Topics (created + followed + shared as one list)
                 if (ownTopics.isNotEmpty) ...[
@@ -375,6 +375,26 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
             ),
     );
   }
+}
+
+/// Same card decoration as create screen: border, shadow, 12px radius.
+BoxDecoration _topicIslandCardDecoration(BuildContext context) {
+  return BoxDecoration(
+    color: Theme.of(context).colorScheme.surface,
+    borderRadius: BorderRadius.circular(12),
+    border: Border.all(
+      color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+      width: 1.0,
+      style: BorderStyle.solid,
+    ),
+    boxShadow: [
+      BoxShadow(
+        color: Colors.black.withValues(alpha: 0.05),
+        blurRadius: 4,
+        offset: const Offset(0, 2),
+      ),
+    ],
+  );
 }
 
 class _TopicSectionCard extends StatefulWidget {
@@ -451,51 +471,55 @@ class _TopicSectionCardState extends State<_TopicSectionCard> {
             setState(() {
               _currentPage = validatedPage;
             });
-          });
+          }
         });
       }
     }
 
-    return Card(
+    return Container(
       margin: const EdgeInsets.only(bottom: 12.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ...displayedTopics.asMap().entries.map((entry) {
-            final index = entry.key;
-            final topic = entry.value;
-            return Column(
-              children: [
-                if (index > 0)
-                  Divider(
-                    height: 1,
-                    thickness: 1,
-                    indent: 16,
-                    endIndent: 16,
+      decoration: _topicIslandCardDecoration(context),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ...displayedTopics.asMap().entries.map((entry) {
+              final index = entry.key;
+              final topic = entry.value;
+              return Column(
+                children: [
+                  if (index > 0)
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      indent: 16,
+                      endIndent: 16,
+                    ),
+                  _TopicListItem(
+                    topic: topic,
+                    cardCount: widget.topicCardCounts[topic.id],
+                    onTap: () => widget.onTopicTap(topic),
+                    onTopicUpdated: widget.onTopicUpdated,
                   ),
-                _TopicListItem(
-                  topic: topic,
-                  cardCount: widget.topicCardCounts[topic.id],
-                  onTap: () => widget.onTopicTap(topic),
-                  onTopicUpdated: widget.onTopicUpdated,
+                ],
+              );
+            }).toList(),
+            // Pagination controls (hidden when showAll)
+            if (!widget.showAll && displayedTopics.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                child: TopicPaginationWidget(
+                  currentPage: _currentPage,
+                  totalItems: widget.topics.length,
+                  onPrevious: _previousPage,
+                  onNext: _nextPage,
                 ),
-              ],
-            );
-          }).toList(),
-          // Pagination controls (hidden when showAll)
-          if (!widget.showAll && displayedTopics.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              child: TopicPaginationWidget(
-                currentPage: _currentPage,
-                totalItems: widget.topics.length,
-                onPrevious: _previousPage,
-                onNext: _nextPage,
               ),
-            ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -506,26 +530,30 @@ class _EmptyTopicCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.start,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // Topic Icon
-                Text(
-                  '📚',
-                  style: const TextStyle(fontSize: 20),
-                ),
-                const SizedBox(width: 12),
-                // Title
-                Expanded(
-                  child: Text(
-                    'No topics created yet',
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12.0),
+      decoration: _topicIslandCardDecoration(context),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  // Topic Icon
+                  Text(
+                    '📚',
+                    style: const TextStyle(fontSize: 20),
+                  ),
+                  const SizedBox(width: 12),
+                  // Title
+                  Expanded(
+                    child: Text(
+                      'No topics created yet',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                           color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
@@ -608,6 +636,7 @@ class _EmptyTopicCard extends StatelessWidget {
           ],
         ),
       ),
+    ),
     );
   }
 }
