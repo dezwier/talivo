@@ -202,10 +202,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
   }
 
   Future<void> _handleEdit(PairedDictionaryItem item, void Function()? onEditDoneWithoutRegen) async {
-    final result = await showDialog<EditResult>(
-      context: context,
-      builder: (context) => EditConceptScreen(item: item),
-    );
+    final result = await showEditConceptDrawer(context, item);
 
     if (result?.success != true || !mounted) return;
     if (result!.phraseChanged) {

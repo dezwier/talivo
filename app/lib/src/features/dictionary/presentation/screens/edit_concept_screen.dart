@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/edit_concept_controller.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
@@ -19,10 +20,12 @@ class EditResult {
 
 class EditConceptScreen extends StatefulWidget {
   final PairedDictionaryItem item;
+  final ScrollController? scrollController;
 
   const EditConceptScreen({
     super.key,
     required this.item,
+    this.scrollController,
   });
 
   @override
@@ -91,6 +94,9 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
     });
   }
 
+  static const double _topicButtonSize = 30;
+  static const double _topicButtonGap = 8;
+
   Widget _buildTopicButtons(BuildContext context) {
     if (_controller.isLoadingTopics) {
       return Center(
@@ -108,44 +114,13 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
     }
 
     final topics = _controller.topics;
-    const itemsPerRow = 4;
-    final int rowCount = (topics.length / itemsPerRow).ceil();
-
-    return Column(
+    return Wrap(
+      spacing: _topicButtonGap,
+      runSpacing: _topicButtonGap,
       children: [
-        const SizedBox(height: 2),
-        // Topic buttons in grid
-        for (int row = 0; row < rowCount; row++)
-          Padding(
-            padding: EdgeInsets.only(bottom: row < rowCount - 1 ? 8 : 0),
-            child: Row(
-              children: [
-                for (int col = 0; col < itemsPerRow; col++)
-                  Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        right: col < itemsPerRow - 1 ? 8 : 8,
-                      ),
-                      child: _buildTopicItem(context, row, col, itemsPerRow, topics),
-                    ),
-                  ),
-              ],
-            ),
-          ),
+        for (final topic in topics) _buildTopicButton(context, topic),
       ],
     );
-  }
-
-  Widget _buildTopicItem(BuildContext context, int row, int col, int itemsPerRow, List<Topic> topics) {
-    final index = row * itemsPerRow + col;
-    
-    // If this index is beyond the topics list, show empty space
-    if (index >= topics.length) {
-      return const SizedBox.shrink();
-    }
-    
-    // Show the topic button
-    return _buildTopicButton(context, topics[index]);
   }
 
   Future<void> _pickPhotoDateTime() async {
@@ -203,18 +178,20 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
     final isSelected = _controller.selectedTopics.any((t) => t.id == topic.id);
 
     return SizedBox(
-      height: 35,
+      width: _topicButtonSize,
+      height: _topicButtonSize,
       child: OutlinedButton(
         onPressed: () {
           _controller.toggleTopic(topic);
         },
         style: OutlinedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          padding: EdgeInsets.zero,
+          minimumSize: const Size(_topicButtonSize, _topicButtonSize),
           side: BorderSide(
             color: isSelected
                 ? Theme.of(context).colorScheme.primary
                 : Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
-            width: isSelected ? 1 : 1,
+            width: 1,
           ),
           backgroundColor: isSelected
               ? Theme.of(context).colorScheme.primaryContainer
@@ -223,13 +200,11 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
             borderRadius: BorderRadius.circular(8),
           ),
         ),
-        child: Center(
-          child: Text(
-            topic.icon != null && topic.icon!.isNotEmpty
-                ? topic.icon!
-                : '📁',
-            style: TextStyle(fontSize: AppTypography.scaleFontSize(20), height: 1.0),
-          ),
+        child: Text(
+          topic.icon != null && topic.icon!.isNotEmpty
+              ? topic.icon!
+              : '📁',
+          style: TextStyle(fontSize: AppTypography.scaleFontSize(20), height: 1.0),
         ),
       ),
     );
@@ -252,46 +227,11 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.9,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Header
-            Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Edit Concept',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.of(context).pop(const EditResult(success: false, phraseChanged: false)),
-                    tooltip: 'Close',
-                  ),
-                ],
-              ),
-            ),
-            const Divider(height: 1),
-            // Content
-            Flexible(
-              child: ListenableBuilder(
-                listenable: _controller,
-                builder: (context, _) {
-                  return SingleChildScrollView(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Column(
+  Widget _buildContent(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _controller,
+      builder: (context, _) {
+        return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         // Term field (caption)
@@ -303,9 +243,11 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                             return TextField(
                               controller: _controller.termController,
                               maxLength: maxTerm,
+                              minLines: 1,
+                              maxLines: 3,
                               decoration: InputDecoration(
-                                labelText: 'Term',
-                                hintText: 'Enter concept term',
+                                labelText: 'Caption',
+                                hintText: 'Enter concept phrase',
                                 border: const OutlineInputBorder(),
                                 counterText: len >= maxTerm ? '$len / $maxTerm' : '',
                               ),
@@ -391,13 +333,14 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                             return TextField(
                               controller: _controller.descriptionController,
                               maxLength: maxDescription,
+                              minLines: 1,
+                              maxLines: 5,
                               decoration: InputDecoration(
                                 labelText: 'Description',
                                 hintText: 'Enter concept description',
                                 border: const OutlineInputBorder(),
                                 counterText: len >= maxDescription ? '$len / $maxDescription' : '',
                               ),
-                              maxLines: 5,
                               enabled: !_controller.isLoading,
                             );
                           },
@@ -412,13 +355,14 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                             return TextField(
                               controller: _controller.attributionController,
                               maxLength: maxAttribution,
+                              minLines: 1,
+                              maxLines: 3,
                               decoration: InputDecoration(
                                 labelText: 'Attribution',
                                 hintText: 'e.g. photo credit',
                                 border: const OutlineInputBorder(),
                                 counterText: len >= maxAttribution ? '$len / $maxAttribution' : '',
                               ),
-                              maxLines: 2,
                               enabled: !_controller.isLoading,
                             );
                           },
@@ -464,16 +408,15 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                           ),
                         ],
                       ],
-                    ),
-                  );
-                },
-              ),
-            ),
-            // Footer with save button
-            const Divider(height: 1),
-            Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: ValueListenableBuilder<TextEditingValue>(
+                    );
+                  },
+                );
+  }
+
+  Widget _buildFooter(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(16.0),
+      child: ValueListenableBuilder<TextEditingValue>(
                 valueListenable: _controller.termController,
                 builder: (context, termValue, _) {
                   final phraseChanged = termValue.text.trim() != (widget.item.conceptTerm ?? '').trim();
@@ -521,7 +464,117 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                   );
                 },
               ),
+            );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scrollController = widget.scrollController;
+    if (scrollController != null) {
+      // Bottom drawer layout (same pattern as other drawers)
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final height = constraints.maxHeight;
+          return Container(
+            height: height,
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
             ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Handle bar
+                Container(
+                  margin: const EdgeInsets.only(top: 12),
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                // Header
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16.0, 12.0, 8.0, 0.0),
+                  child: Row(
+                    children: [
+                      Text(
+                        'Edit Concept',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const Spacer(),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        onPressed: () => Navigator.of(context).pop(const EditResult(success: false, phraseChanged: false)),
+                      ),
+                    ],
+                  ),
+                ),
+                // Content
+                Flexible(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => FocusScope.of(context).unfocus(),
+                    child: SingleChildScrollView(
+                      controller: scrollController,
+                      padding: const EdgeInsets.all(16.0),
+                      child: _buildContent(context),
+                    ),
+                  ),
+                ),
+                _buildFooter(context),
+              ],
+            ),
+          );
+        },
+      );
+    }
+    // Legacy dialog layout (when no scrollController)
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.9,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Edit Concept',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(context).pop(const EditResult(success: false, phraseChanged: false)),
+                    tooltip: 'Close',
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => FocusScope.of(context).unfocus(),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(16.0),
+                  child: _buildContent(context),
+                ),
+              ),
+            ),
+            const Divider(height: 1),
+            _buildFooter(context),
           ],
         ),
       ),
@@ -529,3 +582,19 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
   }
 }
 
+/// Shows the edit concept UI as a bottom drawer (same pattern as concept drawer, filter sheet, etc.).
+Future<EditResult?> showEditConceptDrawer(BuildContext context, PairedDictionaryItem item) {
+  return showModalBottomSheet<EditResult>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    isDismissible: true,
+    enableDrag: true,
+    builder: (context) => DraggableSheetWrapper(
+      childBuilder: (scrollController) => EditConceptScreen(
+        item: item,
+        scrollController: scrollController,
+      ),
+    ),
+  );
+}
