@@ -20,6 +20,7 @@ from app.services.filter_service import (
     build_filtered_query,
     apply_user_id_filter,
 )
+from app.services.image_service import get_concept_image_url
 
 logger = logging.getLogger(__name__)
 
@@ -356,7 +357,6 @@ def generate_lesson_concepts(
             translation=ensure_capitalized(learning_lemma.term),
             description=learning_lemma.description,
             ipa=learning_lemma.ipa,
-            audio_path=learning_lemma.audio_url,
             notes=learning_lemma.notes
         )
         
@@ -371,13 +371,12 @@ def generate_lesson_concepts(
                 translation=ensure_capitalized(native_lemma.term),
                 description=native_lemma.description,
                 ipa=native_lemma.ipa,
-                audio_path=native_lemma.audio_url,
                 notes=native_lemma.notes
             )
         
-        # Get concept to retrieve image_url
+        # Get concept image URL (generated on the fly from concept id)
         concept = concept_map.get(learning_lemma.concept_id)
-        image_url = concept.image_url if concept else None
+        image_url = get_concept_image_url(concept.id) if concept else None
         
         # Create concept with both lemmas (include leitner_bin for learned cards so review lessons can pick exercise by bin)
         leitner_bin = None

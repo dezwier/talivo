@@ -13,7 +13,6 @@ from app.schemas.lemma import GenerateAudioRequest, GenerateAudioForConceptReque
 from app.services.audio_service import (
     generate_and_store_lemma_audio,
     get_audio_file_path,
-    get_audio_file_path_from_url,
 )
 
 logger = logging.getLogger(__name__)
@@ -32,9 +31,8 @@ async def generate_lemma_audio(
     This endpoint:
     1. Takes the lemma term (and optionally description for context)
     2. Generates audio using Google Cloud Text-to-Speech API
-    3. Saves it to the assets/audio folder as {lemma_id}.mp3
-    4. Updates the lemma's audio_url field
-    5. Returns the audio file
+    3. Saves it to the assets/audio folder as {lemma_id}.mp3 (path generated on the fly)
+    4. Returns the audio file
     
     Args:
         request: GenerateAudioRequest with lemma_id, optional term and description
@@ -68,7 +66,6 @@ async def generate_lemma_audio(
         )
     
     generate_and_store_lemma_audio(session, lemma, term_override=request.term)
-    session.refresh(lemma)
     audio_path = get_audio_file_path(request.lemma_id)
     audio_filename = audio_path.name
     
@@ -129,26 +126,18 @@ async def get_lemma_audio(
             detail=f"Lemma with ID {lemma_id} not found"
         )
 
-    need_generate = False
     if not lemma.term or not lemma.language_code:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Lemma has no term or language code"
         )
-    if not lemma.audio_url:
-        need_generate = True
-    else:
-        audio_path = get_audio_file_path_from_url(lemma.audio_url)
-        if not audio_path or not audio_path.exists():
-            need_generate = True
 
-    if need_generate:
+    audio_path = get_audio_file_path(lemma_id)
+    if not audio_path.exists():
         logger.info("Lazy-generating audio for lemma %s (missing or not on this volume)", lemma_id)
         generate_and_store_lemma_audio(session, lemma)
-        session.refresh(lemma)
-
-    audio_path = get_audio_file_path_from_url(lemma.audio_url)
-    if not audio_path or not audio_path.exists():
+        audio_path = get_audio_file_path(lemma_id)
+    if not audio_path.exists():
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Audio file not found for lemma {lemma_id}"

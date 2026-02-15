@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, computed_field
 from typing import Optional, List
 from datetime import datetime
 
@@ -11,8 +11,14 @@ class LemmaResponse(BaseModel):
     translation: str
     description: Optional[str] = None
     ipa: Optional[str] = None
-    audio_path: Optional[str] = None
     notes: Optional[str] = None
+
+    # Generated on the fly from lemma id + extension (no longer stored in DB)
+    @computed_field
+    @property
+    def audio_path(self) -> Optional[str]:
+        from app.services.audio_service import get_lemma_audio_url
+        return get_lemma_audio_url(self.id)
 
     class Config:
         from_attributes = True

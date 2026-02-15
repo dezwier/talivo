@@ -14,6 +14,7 @@ from app.schemas.concept import PairedDictionaryItem
 from app.utils.text_utils import ensure_capitalized
 from app.services.filter_service import build_filtered_query
 from app.schemas.filter import FilterConfig
+from app.services.image_service import get_concept_image_url
 
 
 # ============================================================================
@@ -219,7 +220,6 @@ def build_lemma_response(lemma: Lemma, user_lemma: Optional[UserLemma] = None) -
         "translation": ensure_capitalized(lemma.term),
         "description": lemma.description,
         "ipa": lemma.ipa,
-        "audio_path": lemma.audio_url,
         "notes": lemma.notes
     }
     if user_lemma is not None:
@@ -362,7 +362,7 @@ def build_paired_dictionary_items(
                 lemmas=visible_lemmas_list,
                 source_lemma=source_lemma_response,
                 target_lemma=target_lemma_response,
-                image_url=concept.image_url,
+                image_url=get_concept_image_url(concept.id),
                 concept_term=concept.term if concept.term and concept.term.strip() else None,
                 concept_description=concept.description if concept.description and concept.description.strip() else None,
                 concept_attribution=concept.attribution if concept.attribution and concept.attribution.strip() else None,

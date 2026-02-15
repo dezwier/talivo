@@ -35,10 +35,16 @@ class ConceptResponse(BaseModel):
     term: Optional[str] = None
     description: Optional[str] = None
     attribution: Optional[str] = None
-    image_url: Optional[str] = None  # URL of the concept's image
     photo_created_at: Optional[datetime] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
+
+    # Generated on the fly from concept id + extension (no longer stored in DB)
+    @computed_field
+    @property
+    def image_url(self) -> Optional[str]:
+        from app.services.image_service import get_concept_image_url
+        return get_concept_image_url(self.id)
 
     # Backward compatibility: computed field for image_path_1
     @computed_field

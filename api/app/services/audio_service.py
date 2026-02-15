@@ -7,7 +7,7 @@ import base64
 import json
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Set
 
 from fastapi import HTTPException, status
 from google.oauth2 import service_account
@@ -298,6 +298,35 @@ def get_audio_file_path(lemma_id: int) -> Path:
     return audio_dir / f"{lemma_id}.mp3"
 
 
+def get_lemma_audio_url(lemma_id: int) -> Optional[str]:
+    """
+    Get the audio URL for a lemma if the file exists (generated on the fly from id + extension).
+    
+    Args:
+        lemma_id: The lemma ID
+        
+    Returns:
+        URL like "/assets/audio/{lemma_id}.mp3" if file exists, else None
+    """
+    path = get_audio_file_path(lemma_id)
+    return f"/assets/audio/{lemma_id}.mp3" if path.exists() else None
+
+
+def get_lemma_ids_with_audio() -> Set[int]:
+    """
+    Return set of lemma IDs that have an audio file on disk (for has_audio filter).
+    """
+    assets_dir = ensure_assets_directory(subdirectories=["audio"])
+    audio_dir = assets_dir / "audio"
+    result: Set[int] = set()
+    for p in audio_dir.glob("*.mp3"):
+        try:
+            result.add(int(p.stem))
+        except ValueError:
+            continue
+    return result
+
+
 def get_audio_file_path_from_url(audio_url: str) -> Optional[Path]:
     """
     Get the file path from an audio URL.
@@ -366,20 +395,7 @@ def generate_and_store_lemma_audio(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to save audio file: {str(e)}",
         )
-    audio_url = f"/assets/audio/{audio_path.name}"
-    if lemma.audio_url and lemma.audio_url != audio_url:
-        existing_audio_path = get_audio_file_path_from_url(lemma.audio_url)
-        if existing_audio_path and existing_audio_path.exists() and existing_audio_path != audio_path:
-            try:
-                existing_audio_path.unlink()
-                logger.info("Removed old audio file: %s", existing_audio_path)
-            except Exception as e:
-                logger.warning("Failed to remove old audio file %s: %s", existing_audio_path, e)
-    lemma.audio_url = audio_url
-    lemma.updated_at = datetime.now(timezone.utc)
-    session.add(lemma)
-    session.commit()
-    session.refresh(lemma)
+    # Path is lemma_id.mp3; no DB URL stored
 
 
 def generate_and_store_lemma_audio_by_id(lemma_id: int) -> None:

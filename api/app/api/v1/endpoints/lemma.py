@@ -81,7 +81,6 @@ async def get_lemmas(
             translation=ensure_capitalized(lemma.term),
             description=lemma.description,
             ipa=lemma.ipa,
-            audio_path=lemma.audio_url,
             notes=lemma.notes
         )
         for lemma in lemmas
@@ -143,7 +142,6 @@ async def get_lemmas_by_concept_id(
             'translation': ensure_capitalized(lemma.term),
             'description': lemma.description,
             'ipa': lemma.ipa,
-            'audio_path': lemma.audio_url,
             'notes': lemma.notes,
         }
         
@@ -476,7 +474,6 @@ async def get_lemma(
         translation=ensure_capitalized(lemma.term),
         description=lemma.description,
         ipa=lemma.ipa,
-        audio_path=lemma.audio_url,
         notes=lemma.notes
     )
 
@@ -551,7 +548,6 @@ async def update_lemma(
         translation=ensure_capitalized(lemma.term),
         description=lemma.description,
         ipa=lemma.ipa,
-        audio_path=lemma.audio_url,
         notes=lemma.notes
     )
 

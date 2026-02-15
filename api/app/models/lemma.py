@@ -22,7 +22,6 @@ class Lemma(SQLModel, table=True):
     confidence_score: Optional[float] = None  # Confidence score for the lemma
     status: Optional[str] = None  # Status of the lemma
     source: Optional[str] = None  # Source of the lemma data
-    audio_url: Optional[str] = None  # Audio URL for pronunciation
     notes: Optional[str] = None  # Additional notes for the lemma
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: Optional[datetime] = None
