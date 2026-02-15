@@ -30,7 +30,12 @@ class CreateConceptSection extends StatefulWidget {
 
 class _CreateConceptSectionState extends State<CreateConceptSection> {
   final _formKey = GlobalKey<FormState>();
+  final _tutorialImageKey = GlobalKey();
+  final _tutorialCaptionKey = GlobalKey();
+  final _tutorialTopicsKey = GlobalKey();
   final _termController = TextEditingController();
+  OverlayEntry? _tutorialOverlayEntry;
+  int _tutorialStep = 0;
   final _descriptionController = TextEditingController();
   final _attributionController = TextEditingController();
   final _termFocusNode = FocusNode();
@@ -145,8 +150,136 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     }
   }
 
+  void _removeTutorialOverlay() {
+    _tutorialOverlayEntry?.remove();
+    _tutorialOverlayEntry = null;
+  }
+
+  void _startCreateTutorial() {
+    _tutorialStep = 0;
+    _showTutorialStep();
+  }
+
+  void _showTutorialStep() {
+    _removeTutorialOverlay();
+    final overlay = Overlay.of(context);
+    final step = _tutorialStep;
+    final messages = [
+      'Tap the image preview to select an image from your gallery!',
+      'Enter a caption in any language. Translations will be generated to make a card.',
+      'Optionally, create topic islands to categorize your cards!',
+    ];
+    final keys = [_tutorialImageKey, _tutorialCaptionKey, _tutorialTopicsKey];
+    if (step >= keys.length) return;
+    final key = keys[step];
+    final message = messages[step];
+    final isLast = step == keys.length - 1;
+
+    _tutorialOverlayEntry = OverlayEntry(
+      builder: (overlayContext) {
+        final box = key.currentContext?.findRenderObject() as RenderBox?;
+        final size = MediaQuery.sizeOf(overlayContext);
+        Rect? targetRect;
+        if (box != null && box.hasSize) {
+          targetRect = box.localToGlobal(Offset.zero) & box.size;
+        }
+        final highlightRect = targetRect?.inflate(8);
+        return SizedBox.expand(
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    if (isLast) {
+                      _removeTutorialOverlay();
+                    } else {
+                      setState(() {
+                        _tutorialStep++;
+                        _showTutorialStep();
+                      });
+                    }
+                  },
+                ),
+              ),
+            if (highlightRect != null) ...[
+              IgnorePointer(
+                child: CustomPaint(
+                  size: size,
+                  painter: _TutorialBarrierPainter(
+                  barrierColor: Theme.of(overlayContext).colorScheme.scrim.withValues(alpha: 0.2),
+                  highlightRect: highlightRect,
+                  highlightRadius: 8,
+                ),
+                ),
+              ),
+              Positioned(
+                left: highlightRect.left.clamp(16.0, size.width - 280),
+                top: highlightRect.bottom + 12,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 280),
+                  child: Material(
+                    elevation: 8,
+                    borderRadius: BorderRadius.circular(12),
+                    color: Theme.of(overlayContext).colorScheme.surfaceContainerHighest,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            message,
+                            style: Theme.of(overlayContext).textTheme.bodyMedium,
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              if (step > 0)
+                                TextButton(
+                                  onPressed: () {
+                                    setState(() {
+                                      _tutorialStep--;
+                                      _showTutorialStep();
+                                    });
+                                  },
+                                  child: const Text('Previous'),
+                                ),
+                              if (step > 0) const SizedBox(width: 8),
+                              TextButton(
+                                onPressed: () {
+                                  if (isLast) {
+                                    _removeTutorialOverlay();
+                                  } else {
+                                    setState(() {
+                                      _tutorialStep++;
+                                      _showTutorialStep();
+                                    });
+                                  }
+                                },
+                                child: Text(isLast ? 'Done' : 'Next'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            ],
+          ),
+        );
+      },
+    );
+    overlay.insert(_tutorialOverlayEntry!);
+  }
+
   @override
   void dispose() {
+    _removeTutorialOverlay();
     _controller.removeListener(_onControllerChanged);
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     authProvider.removeListener(_onAuthChanged);
@@ -404,6 +537,35 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     );
   }
 
+  Widget _buildTitleRow(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Text(
+          'Create a card',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(width: 4),
+        IconButton(
+          icon: Icon(
+            Icons.info_outline,
+            size: 20,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+          ),
+          onPressed: _startCreateTutorial,
+          style: IconButton.styleFrom(
+            padding: const EdgeInsets.all(4),
+            minimumSize: const Size(32, 32),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          tooltip: 'How to create a card',
+        ),
+      ],
+    );
+  }
+
   Widget _buildImageSelector() {
     return ImageSelectorWidget(
       initialImage: _controller.selectedImage,
@@ -640,10 +802,13 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
-                width: _widePlaceholderSize,
-                height: _widePlaceholderSize,
-                child: _buildImageSelector(),
+              RepaintBoundary(
+                key: _tutorialImageKey,
+                child: SizedBox(
+                  width: _widePlaceholderSize,
+                  height: _widePlaceholderSize,
+                  child: _buildImageSelector(),
+                ),
               ),
               const SizedBox(width: 24),
               Expanded(
@@ -651,12 +816,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Create a card',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    _buildTitleRow(context),
                     const SizedBox(height: 4),
                     Text(
                       'Add an image, optional topics and a caption',
@@ -665,9 +825,15 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    _buildTopicButtons(context, singleRow: true),
+                    RepaintBoundary(
+                      key: _tutorialTopicsKey,
+                      child: _buildTopicButtons(context, singleRow: true),
+                    ),
                     const SizedBox(height: 12),
-                    _buildCaptionField(context),
+                    RepaintBoundary(
+                      key: _tutorialCaptionKey,
+                      child: _buildCaptionField(context),
+                    ),
                     const SizedBox(height: 8),
                     _buildAdvancedOptions(context),
                     const SizedBox(height: 16),
@@ -689,15 +855,10 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       decoration: decoration,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
-        child: Column(
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Create a card',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            _buildTitleRow(context),
             const SizedBox(height: 4),
             Text(
               'Add an image, optional topics and a caption',
@@ -710,22 +871,31 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: _buildImageSelector(),
+                  child: RepaintBoundary(
+                    key: _tutorialImageKey,
+                    child: _buildImageSelector(),
+                  ),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildTopicButtons(context),
-                    ],
+                  child: RepaintBoundary(
+                    key: _tutorialTopicsKey,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildTopicButtons(context),
+                      ],
+                    ),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 16),
-            _buildCaptionField(context),
+            RepaintBoundary(
+              key: _tutorialCaptionKey,
+              child: _buildCaptionField(context),
+            ),
             const SizedBox(height: 8),
             _buildAdvancedOptions(context),
           ],
@@ -766,4 +936,32 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       },
     );
   }
+}
+
+class _TutorialBarrierPainter extends CustomPainter {
+  final Color barrierColor;
+  final Rect highlightRect;
+  final double highlightRadius;
+
+  _TutorialBarrierPainter({
+    required this.barrierColor,
+    required this.highlightRect,
+    required this.highlightRadius,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fullPath = Path()..addRect(Rect.fromLTWH(0, 0, size.width, size.height));
+    final highlightPath = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(highlightRect, Radius.circular(highlightRadius)),
+      );
+    final path = Path.combine(PathOperation.difference, fullPath, highlightPath);
+    canvas.drawPath(path, Paint()..color = barrierColor);
+  }
+
+  @override
+  bool shouldRepaint(covariant _TutorialBarrierPainter oldDelegate) =>
+      oldDelegate.highlightRect != highlightRect ||
+      oldDelegate.barrierColor != barrierColor;
 }

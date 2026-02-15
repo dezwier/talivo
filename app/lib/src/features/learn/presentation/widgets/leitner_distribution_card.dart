@@ -25,121 +25,6 @@ class LeitnerDistributionCard extends StatefulWidget {
 class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
   /// When true, show bins 1..max (including bin 10+ in gold). When false, only bins 1..9.
   bool _showGraduated = true;
-  final GlobalKey _infoButtonKey = GlobalKey();
-  OverlayEntry? _infoTooltipEntry;
-
-  /// Average bin for new (0), learning and graduated lemmas. New cards count as bin 0.
-  static double? _averageBin(LeitnerDistribution d) {
-    int totalCount = d.newConceptsCount;
-    int weightedSum = 0;
-    for (final binData in d.distribution) {
-      totalCount += binData.count;
-      weightedSum += binData.bin * binData.count;
-    }
-    if (totalCount == 0) return null;
-    return weightedSum / totalCount;
-  }
-
-  /// Formats the "first next review" time. API returns the earliest next_review_at (any card).
-  /// Only show "Now" when that time is in the past (cards are due). If <1 min in the future, show "in 1m" so it matches due count.
-  static String _formatFirstNextReview(DateTime? date) {
-    if (date == null) return 'No upcoming review';
-    final now = DateTime.now();
-    final difference = date.difference(now);
-    if (difference.isNegative) return 'Now';
-    if (difference.inMinutes == 0) return 'in 1m'; // <1 min away: not due yet, don't say "Now"
-    if (difference.inDays == 0) {
-      if (difference.inHours == 0) {
-        return 'in ${difference.inMinutes}m';
-      }
-      final hours = difference.inHours;
-      final minutes = difference.inMinutes.remainder(60);
-      if (minutes == 0) return 'in ${hours}h';
-      return 'in ${hours}h ${minutes}m';
-    } else if (difference.inDays == 1) {
-      return 'Tomorrow';
-    } else if (difference.inDays < 7) {
-      return 'in ${difference.inDays}d';
-    } else if (difference.inDays < 30) {
-      final weeks = (difference.inDays / 7).floor();
-      return weeks == 1 ? 'in 1 week' : 'in $weeks weeks';
-    } else if (difference.inDays < 365) {
-      final months = (difference.inDays / 30).floor();
-      return months == 1 ? 'in 1 month' : 'in $months months';
-    } else {
-      final years = (difference.inDays / 365).floor();
-      return years == 1 ? 'in 1 year' : 'in $years years';
-    }
-  }
-
-  void _showLeitnerInfoTooltip(BuildContext context) {
-    if (_infoTooltipEntry != null) {
-      _infoTooltipEntry!.remove();
-      _infoTooltipEntry = null;
-      return;
-    }
-    final firstReview = _formatFirstNextReview(widget.distribution.firstNextReviewAt);
-    final avg = _averageBin(widget.distribution);
-    final avgStr = avg == null ? '—' : avg.toStringAsFixed(3);
-    final renderBox = _infoButtonKey.currentContext?.findRenderObject() as RenderBox?;
-    if (renderBox == null || !renderBox.hasSize) return;
-    final position = renderBox.localToGlobal(Offset.zero);
-    final buttonSize = renderBox.size;
-    final theme = Theme.of(context);
-    const double tooltipWidth = 130;
-    const double tooltipHeight = 52;
-    const double margin = 8;
-    final screenSize = MediaQuery.sizeOf(context);
-    // Above the button, and to the left (right edge of tooltip aligned with button's right edge; clamp so we stay on screen)
-    final left = (position.dx + buttonSize.width - tooltipWidth).clamp(margin, screenSize.width - tooltipWidth - margin);
-    final top = (position.dy - tooltipHeight - 4).clamp(margin, screenSize.height - tooltipHeight - margin);
-    _infoTooltipEntry = OverlayEntry(
-      builder: (context) => Stack(
-        children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () {
-              _infoTooltipEntry?.remove();
-              _infoTooltipEntry = null;
-              setState(() {});
-            },
-          ),
-          Positioned(
-            left: left,
-            top: top,
-            child: Material(
-              color: theme.colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(8),
-              elevation: 4,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                child: SizedBox(
-                  width: tooltipWidth,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Next review: $firstReview',
-                        style: theme.textTheme.bodySmall,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Average bin: $avgStr',
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-    Overlay.of(context).insert(_infoTooltipEntry!);
-    setState(() {});
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -266,21 +151,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 4),
                 ],
-                IconButton(
-                  key: _infoButtonKey,
-                  icon: Icon(
-                    Icons.info_outline,
-                    size: 18,
-                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-                  ),
-                  onPressed: () => _showLeitnerInfoTooltip(context),
-                  tooltip: 'Leitner info',
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  visualDensity: VisualDensity.compact,
-                ),
               ],
             ),
             const SizedBox(height: 8),
