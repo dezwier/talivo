@@ -169,10 +169,15 @@ class _TalivoAppState extends State<TalivoApp> {
           title: 'Talivo',
           debugShowCheckedModeBanner: false,
           builder: (context, child) {
-            // Prevent text scaling issues that can cause performance problems
+            // Respect device font size (accessibility) and apply config scale factor
             final mediaQuery = MediaQuery.of(context);
+            final deviceScale = mediaQuery.textScaler.scale(1.0);
+            final effectiveScale =
+                deviceScale * AppTypography.relativeFontScaleFactor;
             return MediaQuery(
-              data: mediaQuery.copyWith(textScaler: TextScaler.linear(1.0)),
+              data: mediaQuery.copyWith(
+                textScaler: TextScaler.linear(effectiveScale),
+              ),
               child: child!,
             );
           },
