@@ -99,10 +99,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
 
   Future<void> _handleDrawerEdit(PairedDictionaryItem? item, void Function()? onEditDoneWithoutRegen) async {
     if (item == null || !mounted) return;
-    final result = await showDialog<EditResult>(
-      context: context,
-      builder: (context) => EditConceptScreen(item: item),
-    );
+    final result = await showEditConceptDrawer(context, item);
     if (result?.success != true || !mounted) return;
     if (result!.phraseChanged) {
       if (mounted) {

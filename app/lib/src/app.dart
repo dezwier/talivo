@@ -60,10 +60,7 @@ class _TalivoAppState extends State<TalivoApp> {
 
   Future<void> _handleConceptDrawerEdit(BuildContext scaffoldContext, PairedDictionaryItem? item, void Function()? onEditDoneWithoutRegen) async {
     if (item == null || !scaffoldContext.mounted) return;
-    final result = await showDialog<EditResult>(
-      context: scaffoldContext,
-      builder: (_) => EditConceptScreen(item: item),
-    );
+    final result = await showEditConceptDrawer(scaffoldContext, item);
     if (result?.success != true || !scaffoldContext.mounted) return;
     if (result!.phraseChanged) {
       if (scaffoldContext.mounted) {
