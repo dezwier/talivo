@@ -142,56 +142,77 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  TextField(
-                    controller: _titleController,
-                    enabled: !_isCreating,
-                    decoration: InputDecoration(
-                      labelText: 'Title',
-                      hintText: 'Enter topic title',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 14),
-                      counterText: '',
-                    ),
-                    textCapitalization: TextCapitalization.sentences,
-                    maxLength: 30,
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _titleController,
+                    builder: (context, value, _) {
+                      const maxTitle = 100;
+                      final len = value.text.length;
+                      return TextField(
+                        controller: _titleController,
+                        enabled: !_isCreating,
+                        maxLength: maxTitle,
+                        decoration: InputDecoration(
+                          labelText: 'Title',
+                          hintText: 'Enter topic title',
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 14),
+                          counterText: len >= maxTitle ? '$len / $maxTitle' : '',
+                        ),
+                        textCapitalization: TextCapitalization.sentences,
+                      );
+                    },
                   ),
                   const SizedBox(height: 12),
-                  TextField(
-                    controller: _iconController,
-                    enabled: !_isCreating,
-                    decoration: InputDecoration(
-                      labelText: 'Icon',
-                      hintText: 'Enter a single emoji',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 14),
-                      counterText: '',
-                    ),
-                    maxLength: 1,
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _iconController,
+                    builder: (context, value, _) {
+                      const maxIcon = 1;
+                      final len = value.text.length;
+                      return TextField(
+                        controller: _iconController,
+                        enabled: !_isCreating,
+                        maxLength: maxIcon,
+                        decoration: InputDecoration(
+                          labelText: 'Icon',
+                          hintText: 'Enter a single emoji',
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 14),
+                          counterText: len >= maxIcon ? '$len / $maxIcon' : '',
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(height: 12),
-                  TextField(
-                    controller: _descriptionController,
-                    enabled: !_isCreating,
-                    decoration: InputDecoration(
-                      labelText: 'Description (optional)',
-                      hintText: 'Enter topic description',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 14),
-                      counterText: '',
-                    ),
-                    textCapitalization: TextCapitalization.sentences,
-                    minLines: 2,
-                    maxLines: 4,
-                    maxLength: 200,
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _descriptionController,
+                    builder: (context, value, _) {
+                      const maxDescription = 300;
+                      final len = value.text.length;
+                      return TextField(
+                        controller: _descriptionController,
+                        enabled: !_isCreating,
+                        maxLength: maxDescription,
+                        decoration: InputDecoration(
+                          labelText: 'Description (optional)',
+                          hintText: 'Enter topic description',
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 14),
+                          counterText: len >= maxDescription ? '$len / $maxDescription' : '',
+                        ),
+                        textCapitalization: TextCapitalization.sentences,
+                        minLines: 2,
+                        maxLines: 4,
+                      );
+                    },
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(

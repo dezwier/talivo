@@ -260,40 +260,67 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // Term field
-                        TextField(
-                          controller: _controller.termController,
-                          decoration: const InputDecoration(
-                            labelText: 'Term',
-                            hintText: 'Enter concept term',
-                            border: OutlineInputBorder(),
-                          ),
-                          enabled: !_controller.isLoading,
+                        // Term field (caption)
+                        ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: _controller.termController,
+                          builder: (context, value, _) {
+                            const maxTerm = 200;
+                            final len = value.text.length;
+                            return TextField(
+                              controller: _controller.termController,
+                              maxLength: maxTerm,
+                              decoration: InputDecoration(
+                                labelText: 'Term',
+                                hintText: 'Enter concept term',
+                                border: const OutlineInputBorder(),
+                                counterText: len >= maxTerm ? '$len / $maxTerm' : '',
+                              ),
+                              enabled: !_controller.isLoading,
+                            );
+                          },
                         ),
                         const SizedBox(height: 16),
                         
                         // Description field
-                        TextField(
-                          controller: _controller.descriptionController,
-                          decoration: const InputDecoration(
-                            labelText: 'Description',
-                            hintText: 'Enter concept description',
-                            border: OutlineInputBorder(),
-                          ),
-                          maxLines: 5,
-                          enabled: !_controller.isLoading,
+                        ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: _controller.descriptionController,
+                          builder: (context, value, _) {
+                            const maxDescription = 500;
+                            final len = value.text.length;
+                            return TextField(
+                              controller: _controller.descriptionController,
+                              maxLength: maxDescription,
+                              decoration: InputDecoration(
+                                labelText: 'Description',
+                                hintText: 'Enter concept description',
+                                border: const OutlineInputBorder(),
+                                counterText: len >= maxDescription ? '$len / $maxDescription' : '',
+                              ),
+                              maxLines: 5,
+                              enabled: !_controller.isLoading,
+                            );
+                          },
                         ),
                         const SizedBox(height: 16),
                         // Attribution field
-                        TextField(
-                          controller: _controller.attributionController,
-                          decoration: const InputDecoration(
-                            labelText: 'Attribution',
-                            hintText: 'e.g. photo credit',
-                            border: OutlineInputBorder(),
-                          ),
-                          maxLines: 2,
-                          enabled: !_controller.isLoading,
+                        ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: _controller.attributionController,
+                          builder: (context, value, _) {
+                            const maxAttribution = 200;
+                            final len = value.text.length;
+                            return TextField(
+                              controller: _controller.attributionController,
+                              maxLength: maxAttribution,
+                              decoration: InputDecoration(
+                                labelText: 'Attribution',
+                                hintText: 'e.g. photo credit',
+                                border: const OutlineInputBorder(),
+                                counterText: len >= maxAttribution ? '$len / $maxAttribution' : '',
+                              ),
+                              maxLines: 2,
+                              enabled: !_controller.isLoading,
+                            );
+                          },
                         ),
                         const SizedBox(height: 16),
                         

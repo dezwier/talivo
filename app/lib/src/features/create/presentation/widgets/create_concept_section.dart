@@ -416,55 +416,68 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     );
   }
 
+  static const int _maxCaption = 200;
+
   Widget _buildCaptionField(BuildContext context) {
-    return TextFormField(
-      controller: _termController,
-      focusNode: _termFocusNode,
-      autofocus: false,
-      enabled: true,
-      textCapitalization: TextCapitalization.sentences,
-      onTap: () {
-        _termFocusNode.canRequestFocus = true;
-        _termFocusNode.requestFocus();
-      },
-      decoration: InputDecoration(
-        labelText: 'Caption',
-        hintText: 'Enter a phrase in any language',
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(
-            color: Theme.of(context).brightness == Brightness.light
-                ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
-                : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: _termController,
+      builder: (context, value, _) {
+        final len = value.text.length;
+        return TextFormField(
+          controller: _termController,
+          focusNode: _termFocusNode,
+          autofocus: false,
+          enabled: true,
+          textCapitalization: TextCapitalization.sentences,
+          maxLength: _maxCaption,
+          onTap: () {
+            _termFocusNode.canRequestFocus = true;
+            _termFocusNode.requestFocus();
+          },
+          decoration: InputDecoration(
+            labelText: 'Caption',
+            hintText: 'Enter a phrase in any language',
+            counterText: len >= _maxCaption ? '$len / $_maxCaption' : '',
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(
+                color: Theme.of(context).brightness == Brightness.light
+                    ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+                    : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+              ),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(
+                color: Theme.of(context).brightness == Brightness.light
+                    ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+                    : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+              ),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(
+                color: Theme.of(context).colorScheme.primary,
+                width: 2,
+              ),
+            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           ),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(
-            color: Theme.of(context).brightness == Brightness.light
-                ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
-                : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(
-            color: Theme.of(context).colorScheme.primary,
-            width: 2,
-          ),
-        ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      ),
-      minLines: 1,
-      maxLines: 8,
-      validator: (value) {
-        if (value == null || value.trim().isEmpty) {
-          return 'Please enter a caption';
-        }
-        return null;
+          minLines: 1,
+          maxLines: 8,
+          validator: (value) {
+            if (value == null || value.trim().isEmpty) {
+              return 'Please enter a caption';
+            }
+            return null;
+          },
+        );
       },
     );
   }
+
+  static const int _maxDescription = 500;
+  static const int _maxAttribution = 200;
 
   Widget _buildAdvancedOptions(BuildContext context) {
     return Theme(
@@ -479,72 +492,88 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
           ),
         ),
         children: [
-          TextFormField(
-            controller: _descriptionController,
-            decoration: InputDecoration(
-              labelText: 'Description',
-              hintText: 'Optional concept description',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(
-                  color: Theme.of(context).brightness == Brightness.light
-                      ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
-                      : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _descriptionController,
+            builder: (context, value, _) {
+              final len = value.text.length;
+              return TextFormField(
+                controller: _descriptionController,
+                maxLength: _maxDescription,
+                decoration: InputDecoration(
+                  labelText: 'Description',
+                  hintText: 'Optional concept description',
+                  counterText: len >= _maxDescription ? '$len / $_maxDescription' : '',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide(
+                      color: Theme.of(context).brightness == Brightness.light
+                          ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+                          : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+                    ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide(
+                      color: Theme.of(context).brightness == Brightness.light
+                          ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+                          : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide(
+                      color: Theme.of(context).colorScheme.primary,
+                      width: 2,
+                    ),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 ),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(
-                  color: Theme.of(context).brightness == Brightness.light
-                      ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
-                      : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
-                ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(
-                  color: Theme.of(context).colorScheme.primary,
-                  width: 2,
-                ),
-              ),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            ),
-            minLines: 1,
-            maxLines: 3,
+                minLines: 1,
+                maxLines: 3,
+              );
+            },
           ),
           const SizedBox(height: 12),
-          TextFormField(
-            controller: _attributionController,
-            decoration: InputDecoration(
-              labelText: 'Attribution',
-              hintText: 'e.g. photo credit',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(
-                  color: Theme.of(context).brightness == Brightness.light
-                      ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
-                      : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _attributionController,
+            builder: (context, value, _) {
+              final len = value.text.length;
+              return TextFormField(
+                controller: _attributionController,
+                maxLength: _maxAttribution,
+                decoration: InputDecoration(
+                  labelText: 'Attribution',
+                  hintText: 'e.g. photo credit',
+                  counterText: len >= _maxAttribution ? '$len / $_maxAttribution' : '',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide(
+                      color: Theme.of(context).brightness == Brightness.light
+                          ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+                          : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+                    ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide(
+                      color: Theme.of(context).brightness == Brightness.light
+                          ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+                          : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide(
+                      color: Theme.of(context).colorScheme.primary,
+                      width: 2,
+                    ),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 ),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(
-                  color: Theme.of(context).brightness == Brightness.light
-                      ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
-                      : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
-                ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(
-                  color: Theme.of(context).colorScheme.primary,
-                  width: 2,
-                ),
-              ),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            ),
-            minLines: 1,
-            maxLines: 2,
+                minLines: 1,
+                maxLines: 2,
+              );
+            },
           ),
         ],
       ),

@@ -316,52 +316,73 @@ class _TopicDrawerState extends State<TopicDrawer> {
             ),
             const SizedBox(height: 16),
             // Title field
-            TextField(
-              controller: _titleController,
-              decoration: InputDecoration(
-                labelText: 'Title',
-                hintText: 'Enter topic title',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                counterText: '',
-              ),
-              textCapitalization: TextCapitalization.sentences,
-              maxLength: 30,
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _titleController,
+              builder: (context, value, _) {
+                const maxTitle = 100;
+                final len = value.text.length;
+                return TextField(
+                  controller: _titleController,
+                  maxLength: maxTitle,
+                  decoration: InputDecoration(
+                    labelText: 'Title',
+                    hintText: 'Enter topic title',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    counterText: len >= maxTitle ? '$len / $maxTitle' : '',
+                  ),
+                  textCapitalization: TextCapitalization.sentences,
+                );
+              },
             ),
             const SizedBox(height: 12),
             // Icon field
-            TextField(
-              controller: _iconController,
-              decoration: InputDecoration(
-                labelText: 'Icon',
-                hintText: 'Enter a single emoji',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                counterText: '',
-              ),
-              maxLength: 1,
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _iconController,
+              builder: (context, value, _) {
+                const maxIcon = 1;
+                final len = value.text.length;
+                return TextField(
+                  controller: _iconController,
+                  maxLength: maxIcon,
+                  decoration: InputDecoration(
+                    labelText: 'Icon',
+                    hintText: 'Enter a single emoji',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    counterText: len >= maxIcon ? '$len / $maxIcon' : '',
+                  ),
+                );
+              },
             ),
             const SizedBox(height: 12),
             // Description field
-            TextField(
-              controller: _descriptionController,
-              decoration: InputDecoration(
-                labelText: 'Description (optional)',
-                hintText: 'Enter topic description',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                counterText: '',
-              ),
-              textCapitalization: TextCapitalization.sentences,
-              minLines: 2,
-              maxLines: 4,
-              maxLength: 200,
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _descriptionController,
+              builder: (context, value, _) {
+                const maxDescription = 300;
+                final len = value.text.length;
+                return TextField(
+                  controller: _descriptionController,
+                  maxLength: maxDescription,
+                  decoration: InputDecoration(
+                    labelText: 'Description (optional)',
+                    hintText: 'Enter topic description',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    counterText: len >= maxDescription ? '$len / $maxDescription' : '',
+                  ),
+                  textCapitalization: TextCapitalization.sentences,
+                  minLines: 2,
+                  maxLines: 4,
+                );
+              },
             ),
             const SizedBox(height: 16),
             // Action buttons
@@ -484,52 +505,73 @@ class _TopicDrawerState extends State<TopicDrawer> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Name field
-              TextField(
-                controller: _editTitleController,
-                decoration: InputDecoration(
-                  labelText: 'Title',
-                  hintText: 'Enter topic title',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  counterText: '',
-                ),
-                textCapitalization: TextCapitalization.sentences,
-                maxLength: 30,
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _editTitleController,
+                builder: (context, value, _) {
+                  const maxTitle = 100;
+                  final len = value.text.length;
+                  return TextField(
+                    controller: _editTitleController,
+                    maxLength: maxTitle,
+                    decoration: InputDecoration(
+                      labelText: 'Title',
+                      hintText: 'Enter topic title',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      counterText: len >= maxTitle ? '$len / $maxTitle' : '',
+                    ),
+                    textCapitalization: TextCapitalization.sentences,
+                  );
+                },
               ),
               const SizedBox(height: 12),
               // Icon field
-              TextField(
-                controller: _editIconController,
-                decoration: InputDecoration(
-                  labelText: 'Icon',
-                  hintText: 'Enter a single emoji',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  counterText: '',
-                ),
-                maxLength: 1,
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _editIconController,
+                builder: (context, value, _) {
+                  const maxIcon = 1;
+                  final len = value.text.length;
+                  return TextField(
+                    controller: _editIconController,
+                    maxLength: maxIcon,
+                    decoration: InputDecoration(
+                      labelText: 'Icon',
+                      hintText: 'Enter a single emoji',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      counterText: len >= maxIcon ? '$len / $maxIcon' : '',
+                    ),
+                  );
+                },
               ),
               const SizedBox(height: 12),
               // Description field
-              TextField(
-                controller: _editDescriptionController,
-                decoration: InputDecoration(
-                  labelText: 'Description (optional)',
-                  hintText: 'Enter topic description',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  counterText: '',
-                ),
-                textCapitalization: TextCapitalization.sentences,
-                minLines: 2,
-                maxLines: 4,
-                maxLength: 200,
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _editDescriptionController,
+                builder: (context, value, _) {
+                  const maxDescription = 300;
+                  final len = value.text.length;
+                  return TextField(
+                    controller: _editDescriptionController,
+                    maxLength: maxDescription,
+                    decoration: InputDecoration(
+                      labelText: 'Description (optional)',
+                      hintText: 'Enter topic description',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      counterText: len >= maxDescription ? '$len / $maxDescription' : '',
+                    ),
+                    textCapitalization: TextCapitalization.sentences,
+                    minLines: 2,
+                    maxLines: 4,
+                  );
+                },
               ),
               const SizedBox(height: 12),
               // Visibility selector
