@@ -133,6 +133,9 @@ class DictionaryItemWidget extends StatefulWidget {
   final VoidCallback? onDelete;
   final Function(PairedDictionaryItem)? onItemUpdated;
   final int? currentUserId; // Current logged-in user ID
+  final GlobalKey? tutorialCardKey;
+  final GlobalKey? tutorialConceptInfoKey;
+  final GlobalKey? tutorialLemmasKey;
 
   const DictionaryItemWidget({
     super.key,
@@ -152,6 +155,9 @@ class DictionaryItemWidget extends StatefulWidget {
     this.onDelete,
     this.onItemUpdated,
     this.currentUserId,
+    this.tutorialCardKey,
+    this.tutorialConceptInfoKey,
+    this.tutorialLemmasKey,
   });
 
   @override
@@ -162,32 +168,23 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
 
   @override
   Widget build(BuildContext context) {
-    // Check if screen is small (typically phones)
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isSmallScreen = screenWidth < 600;
-    
+    // Same horizontal margin (from list padding) and corner radius as create / topic islands
     final cardContent = Container(
-      margin: isSmallScreen 
-          ? EdgeInsets.zero 
-          : const EdgeInsets.symmetric(horizontal: 16.0),
+      margin: EdgeInsets.zero,
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        borderRadius: isSmallScreen 
-            ? BorderRadius.zero 
-            : BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
           width: 1,
         ),
-        boxShadow: isSmallScreen
-            ? []
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 4,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -196,50 +193,51 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Row with image on left and concept info on right
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        // Calculate max width: 50% of available width or 300px, whichever is smaller
-                        final maxImageWidth = (constraints.maxWidth * 0.55).clamp(0.0, 300.0);
-                        
-                        return Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Image - max 50% or 300px, 1:1 aspect ratio
-                            ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxWidth: maxImageWidth,
-                              ),
-                              child: AspectRatio(
-                                aspectRatio: 1.0,
-                                child: ConceptImageWidget(
-                                  item: widget.item,
-                                  onItemUpdated: (updatedItem) {
-                                    widget.onItemUpdated?.call(updatedItem);
-                                  },
-                                  showEditButtons: false,
-                                  onEditButtonsChanged: () {},
+                    _wrapConceptInfo(
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          // Calculate max width: 50% of available width or 300px, whichever is smaller
+                          final maxImageWidth = (constraints.maxWidth * 0.55).clamp(0.0, 300.0);
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // Image - max 50% or 300px, 1:1 aspect ratio
+                              ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: maxImageWidth,
+                                ),
+                                child: AspectRatio(
+                                  aspectRatio: 1.0,
+                                  child: ConceptImageWidget(
+                                    item: widget.item,
+                                    onItemUpdated: (updatedItem) {
+                                      widget.onItemUpdated?.call(updatedItem);
+                                    },
+                                    showEditButtons: false,
+                                    onEditButtonsChanged: () {},
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            // Concept info and buttons on right - takes remaining space
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  if (widget.showConceptInfo)
-                                    _OverviewConceptInfo(item: widget.item, targetLanguageCode: widget.targetLanguageCode),
-                                ],
+                              const SizedBox(width: 12),
+                              // Concept info and buttons on right - takes remaining space
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    if (widget.showConceptInfo)
+                                      _OverviewConceptInfo(item: widget.item, targetLanguageCode: widget.targetLanguageCode),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
-                        );
-                      },
+                            ],
+                          );
+                        },
+                      ),
                     ),
                     // Language sections below both (full width)
                     if (_buildLanguageSections(context).isNotEmpty) ...[
                       const SizedBox(height: 18),
-                      ..._buildLanguageSections(context),
+                      ..._wrapLemmas(_buildLanguageSections(context)),
                     ],
                   ],
                 )
@@ -247,11 +245,13 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (widget.showConceptInfo)
-                      _OverviewConceptInfo(item: widget.item, targetLanguageCode: widget.targetLanguageCode),
+                      _wrapConceptInfo(
+                        _OverviewConceptInfo(item: widget.item, targetLanguageCode: widget.targetLanguageCode),
+                      ),
                     if (widget.showConceptInfo)
                       const SizedBox(height: 12),
                     // Language sections
-                    ..._buildLanguageSections(context),
+                    ..._wrapLemmas(_buildLanguageSections(context)),
                   ],
                 ),
       ),
@@ -265,10 +265,33 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
           )
         : cardContent;
 
+    final result = widget.tutorialCardKey != null
+        ? RepaintBoundary(key: widget.tutorialCardKey, child: wrappedCard)
+        : wrappedCard;
+
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12.0),
-      child: wrappedCard,
+      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      child: result,
     );
+  }
+
+  Widget _wrapConceptInfo(Widget child) {
+    if (widget.tutorialConceptInfoKey == null) return child;
+    return RepaintBoundary(key: widget.tutorialConceptInfoKey, child: child);
+  }
+
+  List<Widget> _wrapLemmas(List<Widget> children) {
+    if (widget.tutorialLemmasKey == null) return children;
+    return [
+      RepaintBoundary(
+        key: widget.tutorialLemmasKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: children,
+        ),
+      ),
+    ];
   }
 
   List<Widget> _buildLanguageSections(BuildContext context) {

@@ -35,6 +35,26 @@ class _TopicSectionCardState extends State<TopicSectionCard> {
   /// Lower than wideScreenBreakpoint (1024) so tablets in landscape (e.g. 768–900px) get full list.
   static const double _showAllBreakpoint = 600.0;
 
+  /// Same card decoration as create screen: border, shadow, 12px radius.
+  static BoxDecoration _cardDecoration(BuildContext context) {
+    return BoxDecoration(
+      color: Theme.of(context).colorScheme.surface,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(
+        color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+        width: 1.0,
+        style: BorderStyle.solid,
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.05),
+          blurRadius: 4,
+          offset: const Offset(0, 2),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final topics = widget.topics;
@@ -44,11 +64,14 @@ class _TopicSectionCardState extends State<TopicSectionCard> {
         ? topics.take(_initialCount).toList()
         : topics;
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+    return Container(
+      margin: const EdgeInsets.only(bottom: 4.0),
+      decoration: _cardDecoration(context),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
           ...displayedTopics.asMap().entries.map((entry) {
             final index = entry.key;
             final topic = entry.value;
@@ -115,6 +138,7 @@ class _TopicSectionCardState extends State<TopicSectionCard> {
             ),
         ],
       ),
+    ),
     );
   }
 }

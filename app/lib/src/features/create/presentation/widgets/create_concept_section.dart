@@ -33,6 +33,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   final _tutorialImageKey = GlobalKey();
   final _tutorialCaptionKey = GlobalKey();
   final _tutorialTopicsKey = GlobalKey();
+  final _tutorialCreateButtonKey = GlobalKey();
   final _termController = TextEditingController();
   OverlayEntry? _tutorialOverlayEntry;
   int _tutorialStep = 0;
@@ -168,8 +169,9 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       'Tap the image preview to select an image from your gallery!',
       'Enter a caption in any language. Translations will be generated to make a card.',
       'Optionally, create topic islands to categorize your cards!',
+      'Tap here to create your card. It will be available in the dictionary soon.',
     ];
-    final keys = [_tutorialImageKey, _tutorialCaptionKey, _tutorialTopicsKey];
+    final keys = [_tutorialImageKey, _tutorialCaptionKey, _tutorialTopicsKey, _tutorialCreateButtonKey];
     if (step >= keys.length) return;
     final key = keys[step];
     final message = messages[step];
@@ -541,6 +543,12 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
+        Icon(
+          Icons.edit_outlined,
+          size: 20,
+          color: Theme.of(context).colorScheme.primary,
+        ),
+        const SizedBox(width: 8),
         Text(
           'Create a card',
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -740,9 +748,11 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   }
 
   Widget _buildCreateButton(BuildContext context, {bool compact = false}) {
-    return SizedBox(
-      width: compact ? null : double.infinity,
-      child: ElevatedButton(
+    return RepaintBoundary(
+      key: _tutorialCreateButtonKey,
+      child: SizedBox(
+        width: compact ? null : double.infinity,
+        child: ElevatedButton(
         onPressed: (_controller.isCreatingConcept || !_controller.isLoggedIn) ? null : _handleCreateConcept,
         style: ElevatedButton.styleFrom(
           padding: EdgeInsets.symmetric(
@@ -769,6 +779,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                   fontWeight: FontWeight.w600,
                 ),
               ),
+        ),
       ),
     );
   }
@@ -816,15 +827,6 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildTitleRow(context),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Add an image, optional topics and a caption',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
                     RepaintBoundary(
                       key: _tutorialTopicsKey,
                       child: _buildTopicButtons(context, singleRow: true),
@@ -858,15 +860,6 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
           child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildTitleRow(context),
-            const SizedBox(height: 4),
-            Text(
-              'Add an image, optional topics and a caption',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-              ),
-            ),
-            const SizedBox(height: 12),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -915,6 +908,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                _buildTitleRow(context),
+                const SizedBox(height: 12),
                 Form(
                   key: _formKey,
                   child: Column(

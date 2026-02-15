@@ -9,6 +9,8 @@ class DictionaryFabButtons extends StatelessWidget {
   final bool isLoadingConcepts;
   final bool isLoadingExport;
   final Key? filterButtonKey;
+  final Key? generateButtonKey;
+  final Key? exportButtonKey;
 
   const DictionaryFabButtons({
     super.key,
@@ -19,6 +21,8 @@ class DictionaryFabButtons extends StatelessWidget {
     this.isLoadingConcepts = false,
     this.isLoadingExport = false,
     this.filterButtonKey,
+    this.generateButtonKey,
+    this.exportButtonKey,
   });
 
   @override
@@ -26,6 +30,7 @@ class DictionaryFabButtons extends StatelessWidget {
     final children = <Widget>[
       if (showGenerateFab)
         FloatingActionButton.small(
+          key: generateButtonKey,
           heroTag: 'generate_lemmas_fab',
           onPressed: onGenerateLemmasPressed,
           backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
@@ -48,6 +53,7 @@ class DictionaryFabButtons extends StatelessWidget {
       if (children.isNotEmpty) children.add(const SizedBox(height: 4));
       children.add(
         FloatingActionButton.small(
+          key: exportButtonKey,
           heroTag: 'export_fab',
           onPressed: (isLoadingConcepts || isLoadingExport) ? null : onExportPressed,
           backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
