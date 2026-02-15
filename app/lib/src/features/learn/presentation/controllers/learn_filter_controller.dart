@@ -37,6 +37,9 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
   bool get isIncomplete => _isIncomplete;
   Set<int> get selectedLeitnerBins => _selectedLeitnerBins;
   
+  /// Tracks the last user id so we can reset topic selection when user switches.
+  int? _previousUserId;
+
   LearnFilterController(this._authProvider) {
     _authProvider.addListener(_onAuthChanged);
     _updateUserDependentState();
@@ -52,6 +55,16 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
 
   void _updateUserDependentState() {
     final user = _authProvider.currentUser;
+    final userId = user?.id;
+
+    // On login, logout, or user switch: reset topic selection so the learn screen
+    // will set "all topics" for the new user when topics load (all cards + all topic
+    // buttons enabled in filter sheet).
+    if (userId != _previousUserId) {
+      _previousUserId = userId;
+      _selectedTopicIds = {};
+    }
+
     if (user != null) {
       if (_selectedLeitnerBins.isEmpty) {
         _selectedLeitnerBins = Set<int>.from(List.generate(defaultMaxBinsForFilter, (index) => index + 1));
