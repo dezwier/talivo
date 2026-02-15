@@ -4,17 +4,17 @@ import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 
 /// Provider that manages topics list and loading state.
-/// Automatically reloads topics when user logs in/out.
+/// Automatically reloads topics when user logs in/out (not on auth init).
 class TopicsProvider extends ChangeNotifier {
   final AuthProvider _authProvider;
   List<Topic> _topics = [];
   bool _isLoading = false;
   String? _errorMessage;
+  bool? _previousLoggedIn;
 
   TopicsProvider(this._authProvider) {
-    // Listen to auth changes to reload topics
     _authProvider.addListener(_onAuthChanged);
-    // Load topics initially
+    // Load topics initially (single load on app start)
     _loadTopics();
   }
 
@@ -23,7 +23,12 @@ class TopicsProvider extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
 
   void _onAuthChanged() {
-    // Reload topics when user logs in/out
+    // Only reload when login state actually changes (not when auth finishes initialising)
+    final isLoggedIn = _authProvider.isLoggedIn;
+    if (_previousLoggedIn != null && _previousLoggedIn == isLoggedIn) {
+      return;
+    }
+    _previousLoggedIn = isLoggedIn;
     _loadTopics();
   }
 

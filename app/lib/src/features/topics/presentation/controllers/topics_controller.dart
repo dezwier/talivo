@@ -1,6 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
-import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
@@ -80,6 +80,8 @@ class TopicsController extends ChangeNotifier {
     }
   }
 
+  /// Sync topic list from TopicsProvider (single app-wide source), then load
+  /// card counts in background so the list appears first (staged load).
   Future<void> loadTopics({bool showLoading = true}) async {
     if (showLoading) {
       _isLoading = true;
@@ -89,39 +91,32 @@ class TopicsController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final isLoggedIn = _authProvider.isLoggedIn;
-
-      if (isLoggedIn) {
-        // Load all topics
-        final allTopics = await TopicService.getTopics();
-        _allTopics = allTopics;
-        _sharedTopics = []; // No longer needed since we removed "shared with others" section
-        await _loadAllCardCounts();
-
-        if (showLoading) {
-          _isLoading = false;
-        }
-        _hasLoadedOnce = true;
-      } else {
-        // When logged out, only load public topics
-        final publicTopics = await TopicService.getTopics();
-        _allTopics = publicTopics;
-        _sharedTopics = [];
-        await _loadAllCardCounts();
-
-        if (showLoading) {
-          _isLoading = false;
-        }
-        _hasLoadedOnce = true;
+      // Wait for TopicsProvider to finish its load (e.g. after auth init)
+      int waitCount = 0;
+      while (_topicsProvider.isLoading && waitCount < 100) {
+        await Future.delayed(const Duration(milliseconds: 50));
+        waitCount++;
       }
+
+      _allTopics = List<Topic>.from(_topicsProvider.topics);
+      _sharedTopics = [];
+      _errorMessage = _topicsProvider.errorMessage;
+      if (showLoading) {
+        _isLoading = false;
+      }
+      _hasLoadedOnce = true;
+      notifyListeners();
+
+      // Load card counts in background (step 2); UI already shows topic list
+      unawaited(_loadAllCardCounts());
     } catch (e) {
       _errorMessage = 'Error loading topics: ${e.toString()}';
       if (showLoading) {
         _isLoading = false;
       }
       _isLoadingCounts = false;
+      notifyListeners();
     }
-    notifyListeners();
   }
 
   Future<void> _loadAllCardCounts() async {

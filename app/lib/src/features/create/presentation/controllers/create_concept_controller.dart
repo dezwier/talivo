@@ -500,21 +500,17 @@ class CreateConceptController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Initialize the controller - load topics and languages when not already loaded.
+  /// Initialize the controller - sync from providers. Do not trigger provider
+  /// refresh when they are still loading (avoids duplicate loads on app open).
   Future<void> initialize() async {
-    final needTopics = _topicsProvider.topics.isEmpty;
-    final needLanguages = !_languagesProvider.isInitialized;
-    if (needTopics && needLanguages) {
-      await Future.wait([loadTopics(), loadLanguages()]);
-    } else if (needTopics) {
+    if (!_topicsProvider.isLoading && _topicsProvider.topics.isEmpty) {
       await loadTopics();
-    } else if (needLanguages) {
+    } else if (!_languagesProvider.isLoading && !_languagesProvider.isInitialized) {
       await loadLanguages();
-    } else {
-      _updateTopics();
-      _updateLanguages();
-      notifyListeners();
     }
+    _updateTopics();
+    _updateLanguages();
+    notifyListeners();
   }
 }
 

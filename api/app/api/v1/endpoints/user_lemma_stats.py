@@ -261,7 +261,11 @@ async def get_public_user_exercises_daily(
     
     visible_language_codes = get_visible_language_codes(request.filter_config)
     language_data_map: Dict[str, List[PracticeDailyData]] = {}
-    
+
+    # Limit date range to reduce payload and query time (day chart + calendar need ~1 year)
+    days_back = request.days_back if request.days_back is not None else 365
+    cutoff_date = date.today() - timedelta(days=days_back)
+
     lesson_alias = aliased(Lesson)
     time_query = (
         select(
@@ -275,7 +279,8 @@ async def get_public_user_exercises_daily(
         .where(
             lesson_alias.user_id == user_id,
             lesson_alias.end_time.isnot(None),
-            lesson_alias.start_time.isnot(None)
+            lesson_alias.start_time.isnot(None),
+            cast(lesson_alias.end_time, Date) >= cutoff_date,
         )
     )
     if visible_language_codes:
@@ -303,7 +308,7 @@ async def get_public_user_exercises_daily(
         language_data_map[lang_code].append(
             PracticeDailyData(date=date_str, count=count)
         )
-    
+
     language_data = [
         LanguagePracticeData(
             language_code=lang_code,
@@ -311,7 +316,7 @@ async def get_public_user_exercises_daily(
         )
         for lang_code, daily_data in sorted(language_data_map.items())
     ]
-    
+
     return PracticeDailyResponse(language_data=language_data)
 
 
@@ -691,7 +696,10 @@ async def get_exercises_daily(
     
     visible_language_codes = get_visible_language_codes(request.filter_config)
     language_data_map: Dict[str, List[PracticeDailyData]] = {}
-    
+
+    days_back = request.days_back if request.days_back is not None else 365
+    cutoff_date = date.today() - timedelta(days=days_back)
+
     lesson_alias = aliased(Lesson)
     time_query = (
         select(
@@ -705,7 +713,8 @@ async def get_exercises_daily(
         .where(
             lesson_alias.user_id == user_id,
             lesson_alias.end_time.isnot(None),
-            lesson_alias.start_time.isnot(None)
+            lesson_alias.start_time.isnot(None),
+            cast(lesson_alias.end_time, Date) >= cutoff_date,
         )
     )
     if visible_language_codes:
@@ -733,7 +742,7 @@ async def get_exercises_daily(
         language_data_map[lang_code].append(
             PracticeDailyData(date=date_str, count=count)
         )
-    
+
     # Build response
     language_data = [
         LanguagePracticeData(
@@ -742,6 +751,6 @@ async def get_exercises_daily(
         )
         for lang_code, daily_data in sorted(language_data_map.items())
     ]
-    
+
     return PracticeDailyResponse(language_data=language_data)
 

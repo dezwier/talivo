@@ -26,7 +26,8 @@ class _LearnScreenState extends State<LearnScreen> {
   List<Topic> _topics = [];
   bool _isLoadingTopics = false;
   Map<String, dynamic> Function()? _getCurrentWidgetSettings;
-  
+  Set<int>? _previousTopicIds;
+
   // Leitner distribution state
   LeitnerDistribution? _leitnerDistribution;
   bool _isLoadingLeitner = false;
@@ -160,25 +161,15 @@ class _LearnScreenState extends State<LearnScreen> {
   }
 
   Future<void> _handleReportCardDone() async {
-    // Wait for DB update to complete if it's still in progress
     await _controller.waitForDbUpdate();
-    
-    // Dismiss the report card first so old content is visible while refreshing
+
     _controller.dismissReportCard();
-    if (mounted) {
-      setState(() {});
-    }
-    
+
     // Do not call authProvider.refreshUser() here: it would notify and trigger
     // _onAuthChanged -> _initializeController(), starting a second loadNewCards()
-    // that races with the single refresh() below (causing the lesson to interrupt/reload).
-    // Lesson completion does not change the User profile.
+    // that races with the single refresh() below.
     await _controller.refreshUser();
-    
-    // Refresh Leitner distribution after lesson completion to show updated bin counts
     await _loadLeitnerDistribution();
-    
-    // Generate a new lesson with the same settings (single load, no duplicate)
     if (_getCurrentWidgetSettings != null) {
       final settings = _getCurrentWidgetSettings!();
       await _controller.refresh(
@@ -188,7 +179,8 @@ class _LearnScreenState extends State<LearnScreen> {
     } else {
       await _controller.refresh();
     }
-    
+
+    // Single setState at the end to reduce "reloading multiple times" feeling
     if (mounted) {
       setState(() {});
     }
@@ -244,10 +236,14 @@ class _LearnScreenState extends State<LearnScreen> {
   void _onTopicsChanged() {
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
     _loadTopics(topicsProvider);
-    // Refresh cards when topics change (e.g., after following/unfollowing a topic)
-    // This ensures the filter sheet and card counts reflect the updated topic list
+    // Only refresh when the set of available topic IDs actually changed (e.g. new topic followed),
+    // not on every notify (avoids duplicate load when TopicsProvider notifies after app start).
+    final currentTopicIds = topicsProvider.topics.map((t) => t.id).toSet();
+    if (_previousTopicIds != null && _previousTopicIds == currentTopicIds) {
+      return;
+    }
+    _previousTopicIds = currentTopicIds;
     if (_controller.currentUser != null && !_controller.isLoading) {
-      // Only refresh if we have cards loaded (not on initial load)
       if (_controller.concepts.isNotEmpty || _controller.totalConceptsCount > 0) {
         _controller.refresh();
       }
