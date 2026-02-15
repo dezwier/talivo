@@ -361,6 +361,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   Future<bool> deleteItem(PairedDictionaryItem item) async {
     try {
       await _dictionaryService.deleteConcept(conceptId: item.conceptId);
+      await _loadConceptCountTotal();
       await _loadUserAndDictionary(reset: true);
       return true;
     } catch (e) {
