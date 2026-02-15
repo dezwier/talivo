@@ -218,6 +218,171 @@ class _LessonCountsWidget extends StatelessWidget {
 }
 
 class _LessonStartWidgetState extends State<LessonStartWidget> {
+  final _tutorialLeitnerKey = GlobalKey();
+  final _tutorialCountersKey = GlobalKey();
+  final _tutorialFiltersKey = GlobalKey();
+  final _tutorialStartKey = GlobalKey();
+  OverlayEntry? _tutorialOverlayEntry;
+  int _tutorialStep = 0;
+
+  void _removeTutorialOverlay() {
+    _tutorialOverlayEntry?.remove();
+    _tutorialOverlayEntry = null;
+  }
+
+  void _startLearnTutorial() {
+    _tutorialStep = 0;
+    _showTutorialStep();
+  }
+
+  void _showTutorialStep() {
+    _removeTutorialOverlay();
+    final overlay = Overlay.of(context);
+    final step = _tutorialStep;
+    final messages = [
+      'These are your bins!\n\nAs you learn and review cards, they move up to the next bin. Move them all the way to bin 10 to graduate them 🎓',
+      'These counters keep track of how many cards you have with their respective status.',
+      'Filter your cards to focus your learning on a particular topic or cards with a specific status.',
+      'Review cards when cards are due for review, or start a lesson of new cards when none are due!',
+    ];
+    final keys = [_tutorialLeitnerKey, _tutorialCountersKey, _tutorialFiltersKey, _tutorialStartKey];
+    if (step >= keys.length) return;
+    final key = keys[step];
+    final message = messages[step];
+    final isLast = step == keys.length - 1;
+
+    _tutorialOverlayEntry = OverlayEntry(
+      builder: (overlayContext) {
+        final box = key.currentContext?.findRenderObject() as RenderBox?;
+        final size = MediaQuery.sizeOf(overlayContext);
+        Rect? targetRect;
+        if (box != null && box.hasSize) {
+          targetRect = box.localToGlobal(Offset.zero) & box.size;
+        }
+        final highlightRect = targetRect?.inflate(8);
+        final effectiveHighlightRect = highlightRect ?? Rect.fromLTWH(24, 100, size.width - 48, 120);
+        return SizedBox.expand(
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    if (isLast) {
+                      _removeTutorialOverlay();
+                    } else {
+                      setState(() {
+                        _tutorialStep++;
+                        _showTutorialStep();
+                      });
+                    }
+                  },
+                ),
+              ),
+              IgnorePointer(
+                child: CustomPaint(
+                  size: size,
+                  painter: _LearnTutorialBarrierPainter(
+                    barrierColor: Theme.of(overlayContext).colorScheme.scrim.withValues(alpha: 0.3),
+                    highlightRect: effectiveHighlightRect,
+                    highlightRadius: 12,
+                  ),
+                ),
+              ),
+              Positioned(
+                left: effectiveHighlightRect.left.clamp(16.0, size.width - 280),
+                top: effectiveHighlightRect.bottom + 12,
+                child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 280),
+                    child: Material(
+                      elevation: 8,
+                      borderRadius: BorderRadius.circular(12),
+                      color: Theme.of(overlayContext).colorScheme.surfaceContainerHighest,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              message,
+                              style: Theme.of(overlayContext).textTheme.bodyMedium,
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                if (step > 0)
+                                  TextButton(
+                                    onPressed: () {
+                                      setState(() {
+                                        _tutorialStep--;
+                                        _showTutorialStep();
+                                      });
+                                    },
+                                    child: const Text('Previous'),
+                                  ),
+                                if (step > 0) const SizedBox(width: 8),
+                                TextButton(
+                                  onPressed: () {
+                                    if (isLast) {
+                                      _removeTutorialOverlay();
+                                    } else {
+                                      setState(() {
+                                        _tutorialStep++;
+                                        _showTutorialStep();
+                                      });
+                                    }
+                                  },
+                                  child: Text(isLast ? 'Done' : 'Next'),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+    overlay.insert(_tutorialOverlayEntry!);
+  }
+
+  /// Formats the "first next review" time for small print below the start button.
+  static String _formatFirstNextReview(DateTime? date) {
+    if (date == null) return 'No upcoming review';
+    final now = DateTime.now();
+    final difference = date.difference(now);
+    if (difference.isNegative) return 'Now';
+    if (difference.inMinutes == 0) return 'in 1m';
+    if (difference.inDays == 0) {
+      if (difference.inHours == 0) {
+        return 'in ${difference.inMinutes}m';
+      }
+      final hours = difference.inHours;
+      final minutes = difference.inMinutes.remainder(60);
+      if (minutes == 0) return 'in ${hours}h';
+      return 'in ${hours}h ${minutes}m';
+    } else if (difference.inDays == 1) {
+      return 'Tomorrow';
+    } else if (difference.inDays < 7) {
+      return 'in ${difference.inDays}d';
+    } else if (difference.inDays < 30) {
+      final weeks = (difference.inDays / 7).floor();
+      return weeks == 1 ? 'in 1 week' : 'in $weeks weeks';
+    } else if (difference.inDays < 365) {
+      final months = (difference.inDays / 30).floor();
+      return months == 1 ? 'in 1 month' : 'in $months months';
+    } else {
+      final years = (difference.inDays / 365).floor();
+      return years == 1 ? 'in 1 year' : 'in $years years';
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -231,6 +396,12 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
         };
       });
     });
+  }
+
+  @override
+  void dispose() {
+    _removeTutorialOverlay();
+    super.dispose();
   }
 
   @override
@@ -258,10 +429,24 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-
+                const SizedBox(width: 4),
+                IconButton(
+                  icon: Icon(
+                    Icons.info_outline,
+                    size: 20,
+                    color: colorScheme.onSurface.withValues(alpha: 0.6),
+                  ),
+                  onPressed: _startLearnTutorial,
+                  style: IconButton.styleFrom(
+                    padding: const EdgeInsets.all(4),
+                    minimumSize: const Size(32, 32),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  tooltip: 'How to use the Learn page',
+                ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
 
             // Responsive layout for funnel and leitner
             Builder(
@@ -388,11 +573,17 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
-                        child: leitnerCard,
+                        child: RepaintBoundary(
+                          key: _tutorialLeitnerKey,
+                          child: leitnerCard,
+                        ),
                       ),
                       const SizedBox(width: 16),
                       Expanded(
-                        child: funnelCard,
+                        child: RepaintBoundary(
+                          key: _tutorialCountersKey,
+                          child: funnelCard,
+                        ),
                       ),
                     ],
                   );
@@ -401,9 +592,15 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      leitnerCard,
+                      RepaintBoundary(
+                        key: _tutorialLeitnerKey,
+                        child: leitnerCard,
+                      ),
                       const SizedBox(height: 16),
-                      funnelCard,
+                      RepaintBoundary(
+                        key: _tutorialCountersKey,
+                        child: funnelCard,
+                      ),
                     ],
                   );
                 }
@@ -445,14 +642,25 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                     ),
                   ),
                 );
-                final buttonRow = SizedBox(
-                  height: buttonHeight,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (widget.onFilterPressed != null) ...[
-                        Padding(
-                          padding: const EdgeInsets.only(right: 12),
+                final nextReviewText = widget.leitnerDistribution?.firstNextReviewAt != null
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          'Next review: ${_formatFirstNextReview(widget.leitnerDistribution!.firstNextReviewAt)}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurface.withValues(alpha: 0.6),
+                          ),
+                        ),
+                      )
+                    : null;
+                final buttonRow = Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (widget.onFilterPressed != null) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(right: 12),
+                        child: RepaintBoundary(
+                          key: _tutorialFiltersKey,
                           child: _buildFilterChip(
                             context: context,
                             label: '',
@@ -462,10 +670,26 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                             fixedHeight: buttonHeight,
                           ),
                         ),
-                      ],
-                      Expanded(child: startLessonButton),
+                      ),
                     ],
-                  ),
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          RepaintBoundary(
+                            key: _tutorialStartKey,
+                            child: SizedBox(
+                              width: double.infinity,
+                              height: buttonHeight,
+                              child: startLessonButton,
+                            ),
+                          ),
+                          if (nextReviewText != null) nextReviewText,
+                        ],
+                      ),
+                    ),
+                  ],
                 );
                 if (isWideScreen) {
                   // Match leitner chart width: first column of side-by-side layout
@@ -541,5 +765,33 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
     );
   }
 
+}
+
+class _LearnTutorialBarrierPainter extends CustomPainter {
+  final Color barrierColor;
+  final Rect highlightRect;
+  final double highlightRadius;
+
+  _LearnTutorialBarrierPainter({
+    required this.barrierColor,
+    required this.highlightRect,
+    required this.highlightRadius,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fullPath = Path()..addRect(Rect.fromLTWH(0, 0, size.width, size.height));
+    final highlightPath = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(highlightRect, Radius.circular(highlightRadius)),
+      );
+    final path = Path.combine(PathOperation.difference, fullPath, highlightPath);
+    canvas.drawPath(path, Paint()..color = barrierColor);
+  }
+
+  @override
+  bool shouldRepaint(covariant _LearnTutorialBarrierPainter oldDelegate) =>
+      oldDelegate.highlightRect != highlightRect ||
+      oldDelegate.barrierColor != barrierColor;
 }
 
