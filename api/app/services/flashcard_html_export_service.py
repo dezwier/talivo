@@ -20,6 +20,7 @@ from app.services.flashcard_service import (
     process_arabic_text,
     should_use_unicode_font,
 )
+from app.services.image_service import get_concept_image_url
 
 logger = logging.getLogger(__name__)
 
@@ -110,8 +111,9 @@ def build_sides(
             continue
 
         image_base64: Optional[str] = None
-        if concept.image_url:
-            img_data = download_image(concept.image_url)
+        concept_image_url = get_concept_image_url(concept.id)
+        if concept_image_url:
+            img_data = download_image(concept_image_url)
             if img_data:
                 image_base64 = _encode_image_to_base64(img_data)
 

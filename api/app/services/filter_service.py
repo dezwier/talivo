@@ -10,6 +10,8 @@ from app.models.models import Concept, Lemma, ConceptTopic, Topic, UserTopic
 from app.models.user_lemma import UserLemma
 from app.models.enums import TopicVisibility
 from app.schemas.filter import FilterConfig
+from app.services.image_service import get_concept_ids_with_images
+from app.services.audio_service import get_lemma_ids_with_audio
 
 
 # ============================================================================
@@ -178,35 +180,27 @@ def apply_topic_filter(query, topic_id_list: Optional[List[int]], include_withou
 
 
 def apply_has_images_filter(query, has_images: Optional[int]):
-    """Apply has_images filter to concept query."""
+    """Apply has_images filter to concept query (based on image file existence on disk)."""
+    if has_images is None:
+        return query
+    ids_with_images = get_concept_ids_with_images()
     if has_images == 1:
-        # Include only concepts with images (image_url is not None and not empty)
-        return query.where(
-            and_(
-                Concept.image_url.isnot(None),
-                Concept.image_url != ""
-            )
-        )
+        return query.where(Concept.id.in_(ids_with_images))
     elif has_images == 0:
-        # Include only concepts without images (image_url is None or empty)
-        return query.where(
-            or_(
-                Concept.image_url.is_(None),
-                Concept.image_url == ""
-            )
-        )
-    # If has_images is None, include all (no filter)
+        return query.where(~Concept.id.in_(ids_with_images))
     return query
 
 
-def build_audio_lemma_subquery(visible_language_codes: List[str]):
+def build_audio_lemma_subquery(visible_language_codes: List[str], lemma_ids_with_audio: set):
     """Build subquery to find concepts with audio for all visible languages."""
+    if not lemma_ids_with_audio:
+        # No lemmas have audio files; subquery returns no concept_id
+        return select(Lemma.concept_id).where(Lemma.id.in_([])).subquery()
     return (
         select(Lemma.concept_id)
         .where(
             Lemma.language_code.in_(visible_language_codes),
-            Lemma.audio_url.isnot(None),
-            Lemma.audio_url != ""
+            Lemma.id.in_(lemma_ids_with_audio)
         )
         .group_by(Lemma.concept_id)
         .having(func.count(func.distinct(Lemma.language_code)) == len(visible_language_codes))
@@ -217,40 +211,36 @@ def build_audio_lemma_subquery(visible_language_codes: List[str]):
 def apply_has_audio_filter(query, has_audio: Optional[int], visible_language_codes: Optional[List[str]]):
     """Apply has_audio filter to concept query.
     
-    Audio is stored in lemmas (audio_url field). If visible_language_codes is provided,
-    checks that ALL visible languages have audio. Otherwise checks if any lemma has audio.
+    Audio is determined by lemma audio file existence on disk. If visible_language_codes
+    is provided, checks that ALL visible languages have audio. Otherwise checks if any lemma has audio.
     """
     if has_audio is None:
-        # If has_audio is None, include all (no filter)
         return query
-    
+
+    lemma_ids_with_audio = get_lemma_ids_with_audio()
+
     if visible_language_codes and len(visible_language_codes) > 0:
-        # Check that all visible languages have audio
-        audio_lemma_subquery = build_audio_lemma_subquery(visible_language_codes)
-        
+        audio_lemma_subquery = build_audio_lemma_subquery(visible_language_codes, lemma_ids_with_audio)
         if has_audio == 1:
-            # Include only concepts with audio for ALL visible languages
             return query.where(Concept.id.in_(select(audio_lemma_subquery.c.concept_id)))
         elif has_audio == 0:
-            # Include only concepts without audio for at least one visible language
-            # (i.e., concepts NOT in the "all audio" subquery)
             return query.where(~Concept.id.in_(select(audio_lemma_subquery.c.concept_id)))
     else:
-        # No visible languages specified - check if any lemma has audio
-        audio_lemma_subquery = select(Lemma.concept_id).where(
-            and_(
-                Lemma.audio_url.isnot(None),
-                Lemma.audio_url != ""
+        if not lemma_ids_with_audio:
+            # No lemmas have audio; "with audio" = none, "without audio" = all
+            if has_audio == 1:
+                return query.where(False)
+            elif has_audio == 0:
+                return query
+        else:
+            audio_lemma_subquery = (
+                select(Lemma.concept_id).where(Lemma.id.in_(lemma_ids_with_audio)).distinct().subquery()
             )
-        ).distinct().subquery()
-        
-        if has_audio == 1:
-            # Include only concepts with audio (have at least one lemma with audio_url)
-            return query.where(Concept.id.in_(select(audio_lemma_subquery.c.concept_id)))
-        elif has_audio == 0:
-            # Include only concepts without audio (do NOT have any lemma with audio_url)
-            return query.where(~Concept.id.in_(select(audio_lemma_subquery.c.concept_id)))
-    
+            if has_audio == 1:
+                return query.where(Concept.id.in_(select(audio_lemma_subquery.c.concept_id)))
+            elif has_audio == 0:
+                return query.where(~Concept.id.in_(select(audio_lemma_subquery.c.concept_id)))
+
     return query
 
 

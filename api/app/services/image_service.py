@@ -6,7 +6,7 @@ import base64
 import io
 import requests
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Set
 
 from fastapi import HTTPException, status
 from PIL import Image as PILImage, ImageOps
@@ -321,6 +321,34 @@ def get_concept_image_path(concept_id: int) -> Path:
     return assets_dir / f"{concept_id}.jpg"
 
 
+def get_concept_image_url(concept_id: int) -> Optional[str]:
+    """
+    Get the image URL for a concept if the file exists (generated on the fly from id + extension).
+    
+    Args:
+        concept_id: The concept ID
+        
+    Returns:
+        URL like "/assets/{concept_id}.jpg" if file exists, else None
+    """
+    path = get_concept_image_path(concept_id)
+    return f"/assets/{concept_id}.jpg" if path.exists() else None
+
+
+def get_concept_ids_with_images() -> Set[int]:
+    """
+    Return set of concept IDs that have an image file on disk (for has_images filter).
+    """
+    assets_dir = ensure_assets_directory()
+    result: Set[int] = set()
+    for p in assets_dir.glob("*.jpg"):
+        try:
+            result.add(int(p.stem))
+        except ValueError:
+            continue
+    return result
+
+
 def get_image_path_from_url(image_url: str) -> Optional[Path]:
     """
     Get the file path from an image URL.
@@ -610,21 +638,7 @@ def generate_concept_image_logic(
             detail="Image generation returned no data"
         )
     
-    # Save image to assets folder
+    # Save image to assets folder (path is concept_id.jpg; no DB URL stored)
     image_path = save_concept_image(request.concept_id, image_bytes)
-    image_filename = image_path.name
-    image_url = f"/assets/{image_filename}"
-    
-    # Delete existing image file if it exists (different filename)
-    if concept.image_url and concept.image_url != image_url:
-        delete_concept_image_file(concept.image_url)
-    
-    # Update concept with new image URL
-    concept.image_url = image_url
-    concept.updated_at = datetime.now(timezone.utc)
-    session.add(concept)
-    session.commit()
-    session.refresh(concept)
-    
     return image_path
 

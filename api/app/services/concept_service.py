@@ -14,7 +14,7 @@ from app.models.models import Concept, ConceptCreationLog, Lemma, UserLemma, Top
 # Sentinel for "field not provided" in update (allows clearing with None)
 NOT_GIVEN: Any = object()
 from app.models.concept_topic import ConceptTopic
-from app.services.image_service import delete_concept_image_file
+from app.services.image_service import get_concept_image_path
 from app.services.filter_service import apply_user_id_filter, build_filtered_query
 from app.schemas.concept import ConceptResponse
 from app.schemas.filter import FilterConfig
@@ -47,9 +47,13 @@ def delete_concept_and_associated_resources(
     if not concept:
         raise ValueError(f"Concept with id {concept_id} not found")
     
-    # Delete concept's image file if it exists
-    if concept.image_url:
-        delete_concept_image_file(concept.image_url)
+    # Delete concept's image file if it exists (path is concept_id.jpg)
+    image_path = get_concept_image_path(concept_id)
+    if image_path.exists():
+        try:
+            image_path.unlink()
+        except OSError:
+            pass
     
     # Delete all ConceptTopic records for this concept
     concept_topics = session.exec(

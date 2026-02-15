@@ -17,7 +17,7 @@ from app.services.image_service import (
     generate_concept_image_logic,
     process_uploaded_image,
     save_concept_image,
-    delete_concept_image_file,
+    get_concept_image_path,
     build_image_prompt,
     generate_image_with_gemini,
     extract_exif_photo_date,
@@ -149,22 +149,15 @@ async def upload_concept_image(
                     detail=f"Concept with ID {concept_id} not found"
                 )
             
-            # Save image for concept
+            # Save image for concept (path is concept_id.jpg; no DB URL stored)
             image_path = save_concept_image(concept_id, image_bytes)
             image_filename = image_path.name
-            image_url = f"/assets/{image_filename}"
-            
-            # Delete existing image file if it exists (different filename)
-            if concept.image_url and concept.image_url != image_url:
-                delete_concept_image_file(concept.image_url)
-            
-            # Update concept with new image URL and EXIF photo date when present
-            concept.image_url = image_url
-            concept.updated_at = datetime.now(timezone.utc)
+            # Update concept EXIF photo date when present
             if photo_created_at is not None:
                 concept.photo_created_at = photo_created_at
-            session.add(concept)
-            session.commit()
+                concept.updated_at = datetime.now(timezone.utc)
+                session.add(concept)
+                session.commit()
         else:
             # Use original filename but ensure .jpg extension
             from pathlib import Path
@@ -239,23 +232,16 @@ async def upload_concept_image_with_id(
     # Process the uploaded image
     image_bytes = process_uploaded_image(file_content)
     
-    # Save image for concept
+    # Save image for concept (path is concept_id.jpg; no DB URL stored)
     image_path = save_concept_image(concept_id, image_bytes)
     image_filename = image_path.name
-    image_url = f"/assets/{image_filename}"
-    
-    # Delete existing image file if it exists (different filename)
-    if concept.image_url and concept.image_url != image_url:
-        delete_concept_image_file(concept.image_url)
-    
-    # Update concept with new image URL and EXIF photo date when present
-    concept.image_url = image_url
-    concept.updated_at = datetime.now(timezone.utc)
+    # Update concept EXIF photo date when present
     if photo_created_at is not None:
         concept.photo_created_at = photo_created_at
-    session.add(concept)
-    session.commit()
-    session.refresh(concept)
+        concept.updated_at = datetime.now(timezone.utc)
+        session.add(concept)
+        session.commit()
+        session.refresh(concept)
     
     # Return the image file
     return FileResponse(
@@ -362,30 +348,18 @@ async def delete_concept_images(
             detail=f"Concept with ID {concept_id} not found"
         )
     
-    # Check if concept has an image
-    if not concept.image_url:
-        return {
-            "success": True,
-            "message": f"No image found for concept {concept_id}",
-            "deleted_count": 0,
-            "deleted_files": 0
-        }
-    
-    # Delete image file from assets directory if it's a local asset
+    # Delete image file if it exists (path is concept_id.jpg; no DB field to clear)
+    image_path = get_concept_image_path(concept_id)
     deleted_files = 0
-    if concept.image_url:
-        if delete_concept_image_file(concept.image_url):
+    if image_path.exists():
+        try:
+            image_path.unlink()
             deleted_files = 1
-    
-    # Clear the image URL from the concept
-    concept.image_url = None
-    concept.updated_at = datetime.now(timezone.utc)
-    session.add(concept)
-    session.commit()
-    
+        except OSError as e:
+            logger.warning("Failed to delete image file %s: %s", image_path, e)
     return {
         "success": True,
-        "message": f"Deleted image for concept {concept_id}",
-        "deleted_count": 1,
+        "message": f"Deleted image for concept {concept_id}" if deleted_files else f"No image found for concept {concept_id}",
+        "deleted_count": 1 if deleted_files else 0,
         "deleted_files": deleted_files
     }

@@ -12,7 +12,7 @@ from arq.connections import ArqRedis, RedisSettings
 from app.core.config import settings
 from app.core.database import engine
 from app.services.lemma_generation_queue import run_lemma_generation
-from app.services.image_service import generate_concept_image_logic
+from app.services.image_service import generate_concept_image_logic, get_concept_image_url
 from app.schemas.concept import GenerateImageRequest
 from sqlmodel import Session
 
@@ -112,7 +112,7 @@ async def image_task(
         with Session(engine) as session:
             image_path = generate_concept_image_logic(session=session, request=request)
         completed_at = datetime.utcnow()
-        image_url = f"/assets/{image_path.name}" if image_path else None
+        image_url = get_concept_image_url(concept_id) if image_path else None
         created_at_str = completed_at.isoformat()
         if raw:
             prev = json.loads(raw.decode("utf-8") if isinstance(raw, bytes) else raw)
