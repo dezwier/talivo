@@ -7,6 +7,7 @@ import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/features/create/data/concept_service.dart';
 
 /// Result of saving the edit dialog. [phraseChanged] is true when the concept term was changed.
 class EditResult {
@@ -31,6 +32,11 @@ class EditConceptScreen extends StatefulWidget {
 class _EditConceptScreenState extends State<EditConceptScreen> {
   late EditConceptController _controller;
 
+  int? _remainingToday;
+  int? _dailyLimit;
+  bool _quotaLoading = false;
+  bool _quotaLoadedForPhraseChange = false;
+
   @override
   void initState() {
     super.initState();
@@ -53,8 +59,36 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
 
   void _onControllerChanged() {
     if (mounted) {
-      setState(() {});
+      setState(() {
+        if (!_phraseChanged) {
+          _quotaLoadedForPhraseChange = false;
+          _remainingToday = null;
+          _dailyLimit = null;
+        }
+      });
     }
+  }
+
+  bool get _phraseChanged {
+    final original = (widget.item.conceptTerm ?? '').trim();
+    final current = _controller.termController.text.trim();
+    return current != original;
+  }
+
+  Future<void> _loadQuotaForPhraseChange() async {
+    if (_quotaLoading || _quotaLoadedForPhraseChange || !mounted) return;
+    setState(() => _quotaLoading = true);
+    final result = await ConceptService.getDailyQuota();
+    if (!mounted) return;
+    setState(() {
+      _quotaLoading = false;
+      _quotaLoadedForPhraseChange = true;
+      if (result['success'] == true && result['data'] != null) {
+        final data = result['data'] as Map<String, dynamic>;
+        _remainingToday = data['remaining_today'] as int? ?? data['remainingToday'] as int?;
+        _dailyLimit = data['limit'] as int? ?? data['dailyLimit'] as int?;
+      }
+    });
   }
 
   Widget _buildTopicButtons(BuildContext context) {
@@ -279,6 +313,73 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                             );
                           },
                         ),
+                        // Phrase-changed quota info (only when term differs from original)
+                        ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: _controller.termController,
+                          builder: (context, value, _) {
+                            final phraseChanged = value.text.trim() != (widget.item.conceptTerm ?? '').trim();
+                            if (!phraseChanged) return const SizedBox.shrink();
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (mounted && !_quotaLoading && !_quotaLoadedForPhraseChange) {
+                                _loadQuotaForPhraseChange();
+                              }
+                            });
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const SizedBox(height: 12),
+                                Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: _remainingToday != null && _remainingToday! <= 0
+                                        ? Theme.of(context).colorScheme.errorContainer
+                                        : Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Icon(
+                                        _remainingToday != null && _remainingToday! <= 0
+                                            ? Icons.warning_amber_rounded
+                                            : Icons.info_outline,
+                                        size: 20,
+                                        color: _remainingToday != null && _remainingToday! <= 0
+                                            ? Theme.of(context).colorScheme.onErrorContainer
+                                            : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: _quotaLoading
+                                            ? Text(
+                                                'Checking quota…',
+                                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                                                ),
+                                              )
+                                            : _remainingToday != null && _remainingToday! <= 0
+                                                ? Text(
+                                                    'You have no cards left today. Changing the phrase would generate new lemmas but your daily limit is reached. Try again tomorrow.',
+                                                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                                      color: Theme.of(context).colorScheme.onErrorContainer,
+                                                    ),
+                                                  )
+                                                : _remainingToday != null
+                                                    ? Text(
+                                                        'Proceeding with this edit will generate new lemmas and use 1 of your daily limit. You have $_remainingToday${_dailyLimit != null ? ' of $_dailyLimit' : ''} left today.',
+                                                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+                                                        ),
+                                                      )
+                                                    : const SizedBox.shrink(),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
                         const SizedBox(height: 16),
                         
                         // Description field
@@ -372,34 +473,53 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
             const Divider(height: 1),
             Padding(
               padding: const EdgeInsets.all(16.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(const EditResult(success: false, phraseChanged: false)),
-                    child: const Text('Cancel'),
-                  ),
-                  const SizedBox(width: 8),
-                  ListenableBuilder(
+              child: ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _controller.termController,
+                builder: (context, termValue, _) {
+                  final phraseChanged = termValue.text.trim() != (widget.item.conceptTerm ?? '').trim();
+                  final saveDisabled = phraseChanged &&
+                      _remainingToday != null &&
+                      _remainingToday! <= 0;
+                  return ListenableBuilder(
                     listenable: _controller,
                     builder: (context, _) {
                       if (_controller.isLoading) {
-                        return const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 16.0),
-                          child: SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
+                        return Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            TextButton(
+                              onPressed: () => Navigator.of(context).pop(const EditResult(success: false, phraseChanged: false)),
+                              child: const Text('Cancel'),
+                            ),
+                            const SizedBox(width: 8),
+                            const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 16.0),
+                              child: SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                            ),
+                          ],
                         );
                       }
-                      return ElevatedButton(
-                        onPressed: _handleSave,
-                        child: const Text('Save'),
+                      return Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          TextButton(
+                            onPressed: () => Navigator.of(context).pop(const EditResult(success: false, phraseChanged: false)),
+                            child: const Text('Cancel'),
+                          ),
+                          const SizedBox(width: 8),
+                          ElevatedButton(
+                            onPressed: saveDisabled ? null : _handleSave,
+                            child: const Text('Save'),
+                          ),
+                        ],
                       );
                     },
-                  ),
-                ],
+                  );
+                },
               ),
             ),
           ],

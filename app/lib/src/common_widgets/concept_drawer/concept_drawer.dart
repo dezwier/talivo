@@ -128,6 +128,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
   bool _isLoadingLemmas = true;
   bool _isLoadingTopic = false;
   String? _errorMessage;
+  bool _isConceptNotFound = false;
   bool _isEditing = false;
   int? _userId;
 
@@ -321,6 +322,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
       _isLoadingLemmas = true;
       _isLoadingTopic = false;
       _errorMessage = null;
+      _isConceptNotFound = false;
       _conceptData = null;
       _lemmasData = null;
       _topicData = null;
@@ -405,8 +407,10 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
       }
     }).catchError((e) {
       if (!mounted) return;
+      final msg = e.toString();
       setState(() {
-        _errorMessage = 'Error loading concept: ${e.toString()}';
+        _errorMessage = 'Error loading concept: $msg';
+        _isConceptNotFound = msg.toLowerCase().contains('concept not found');
         _isLoading = false;
       });
     });
@@ -422,10 +426,12 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
       _tryBuildItem();
     }).catchError((e) {
       if (!mounted) return;
+      final msg = e.toString();
       setState(() {
         _isLoadingLemmas = false;
         if (_conceptData == null) {
-          _errorMessage = 'Error loading lemmas: ${e.toString()}';
+          _errorMessage = 'Error loading lemmas: $msg';
+          _isConceptNotFound = msg.toLowerCase().contains('concept not found');
           _isLoading = false;
         }
       });
@@ -549,20 +555,47 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
           ),
           child: _errorMessage != null
           ? Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    _errorMessage!,
-                    style: Theme.of(context).textTheme.bodyLarge,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: _loadConcept,
-                    child: const Text('Retry'),
-                  ),
-                ],
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_isConceptNotFound) ...[
+                      Icon(
+                        Icons.help_outline_rounded,
+                        size: 48,
+                        color: Theme.of(context).colorScheme.outline,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        "Couldn't find this card",
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'It may have been deleted.',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ] else
+                      Text(
+                        _errorMessage!,
+                        style: Theme.of(context).textTheme.bodyLarge,
+                        textAlign: TextAlign.center,
+                      ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: _loadConcept,
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
               ),
             )
           : _item == null && !_isLoading

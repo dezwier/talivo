@@ -33,6 +33,11 @@ from app.services.lemma_service import (
     validate_language_codes,
     find_concept_by_term,
 )
+from app.services.concept_service import (
+    get_daily_concept_creation_count,
+    get_daily_concept_limit,
+    log_concept_creation_for_quota,
+)
 from app.services import job_queue as jq
 from app.core.dependencies import get_redis
 
@@ -168,6 +173,7 @@ async def generate_lemmas_for_concept(
     http_request: Request,
     session: Session = Depends(get_session),
     redis=Depends(get_redis),
+    current_user: Optional[User] = Depends(get_current_user_optional),
 ):
     """
     Generate lemmas for concepts in multiple languages.
@@ -188,9 +194,14 @@ async def generate_lemmas_for_concept(
     
     # Check if this is a GenerateLemmasForConceptsRequest (has concept_ids)
     if 'concept_ids' in body:
-        # Handle GenerateLemmasForConceptsRequest
+        # Handle GenerateLemmasForConceptsRequest (requires auth and applies quota)
+        if current_user is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Authentication required",
+            )
         request = GenerateLemmasForConceptsRequest(**body)
-        return await _generate_lemmas_for_concepts_list(request, session, redis)
+        return await _generate_lemmas_for_concepts_list(request, session, redis, current_user)
     
     # Handle CreateConceptRequest (now uses async queue)
     request = CreateConceptRequest(**body)
@@ -266,14 +277,17 @@ async def _generate_lemmas_for_concepts_list(
     request: GenerateLemmasForConceptsRequest,
     session: Session,
     redis,
+    current_user: User,
 ):
     """
     Internal function to generate lemmas for multiple concepts.
     Now uses background queue for non-blocking generation.
+    Requires authenticated user; enforces ownership and daily quota.
     
     Args:
         request: GenerateLemmasForConceptsRequest with concept_ids and languages
         session: Database session
+        current_user: Authenticated user (for ownership and quota)
     
     Returns:
         GenerateLemmasForConceptsJobResponse with job IDs for tracking
@@ -296,7 +310,7 @@ async def _generate_lemmas_for_concepts_list(
     language_codes = [lang.lower() for lang in request.languages]
     validate_language_codes(session, language_codes)
     
-    # Verify all concepts exist
+    # Verify all concepts exist and belong to current user
     concepts = []
     for concept_id in request.concept_ids:
         concept = session.get(Concept, concept_id)
@@ -305,7 +319,28 @@ async def _generate_lemmas_for_concepts_list(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Concept with id {concept_id} not found"
             )
+        if concept.user_id != current_user.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Concept does not belong to you",
+            )
         concepts.append(concept)
+    
+    # Enforce daily quota (one deduction per concept)
+    created_today = get_daily_concept_creation_count(
+        session, current_user.id, timezone_str=current_user.timezone
+    )
+    limit = get_daily_concept_limit(current_user.is_subscriber)
+    if created_today + len(concepts) > limit:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Daily limit reached ({limit} cards per day). Resets at midnight in your timezone.",
+        )
+    
+    # Log one concept creation per concept for quota (caller path commits)
+    for _ in concepts:
+        log_concept_creation_for_quota(session, current_user.id)
+    session.commit()
     
     # Enqueue jobs immediately without checking for existing lemmas
     # The worker will check for existing lemmas and skip if complete
