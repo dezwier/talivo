@@ -206,17 +206,11 @@ class ProfileController extends ChangeNotifier {
           ? [currentUser.langLearning!]
           : null;
 
-      // 1) Summary and 2) Practice daily in parallel (profile tab only needs these)
-      final results = await Future.wait([
-        StatisticsService.getLanguageSummaryStats(
-          userId: currentUser.id,
-          visibleLanguageCodes: learningLangOnly,
-        ),
-        StatisticsService.getPracticeDaily(userId: currentUser.id),
-      ]);
-      final summaryResult = results[0];
-      final practiceDailyResult = results[1];
-
+      // Step 1: Summary first so the summary section paints immediately
+      final summaryResult = await StatisticsService.getLanguageSummaryStats(
+        userId: currentUser.id,
+        visibleLanguageCodes: learningLangOnly,
+      );
       if (summaryResult['success'] == true) {
         _summaryStats = summaryResult['data'] as SummaryStats;
         _statsError = null;
@@ -231,6 +225,12 @@ class ProfileController extends ChangeNotifier {
           }
         }
       }
+      notifyListeners();
+
+      // Step 2: Time/day (practice daily); calendar uses same data, no separate API
+      final practiceDailyResult = await StatisticsService.getPracticeDaily(
+        userId: currentUser.id,
+      );
       PracticeDaily? practiceDaily;
       if (practiceDailyResult['success'] == true) {
         practiceDaily = practiceDailyResult['data'] as PracticeDaily;
@@ -238,7 +238,7 @@ class ProfileController extends ChangeNotifier {
       _practiceDaily = practiceDaily;
       notifyListeners();
 
-      // 3) Leitner distribution (filter-dependent) – used on learn page, skip for profile refresh
+      // Step 3: Leitner distribution (filter-dependent) – used on learn page, skip for profile refresh
       if (loadLeitner &&
           currentUser.langLearning != null &&
           currentUser.langLearning!.isNotEmpty) {

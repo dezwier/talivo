@@ -87,4 +87,5 @@ class StatsExercisesDailyRequest(BaseModel):
     """Request model for exercises daily stats endpoint (day chart: time only)."""
     filter_config: FilterConfig
     metric_type: str = "time"  # Day chart only uses time (minutes per language per day)
+    days_back: int | None = 365  # Limit to last N days (reduces payload and query time; None = no limit)
 

@@ -52,52 +52,20 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
     }
   }
 
+  static const int _chartDays = 42;
+
   @override
   Widget build(BuildContext context) {
-    // Collect all unique dates and sort them
-    final allDates = <String>{};
-    if (widget.practiceDaily != null && widget.practiceDaily!.languageData.isNotEmpty) {
-      for (final langData in widget.practiceDaily!.languageData) {
-        for (final dailyData in langData.dailyData) {
-          allDates.add(dailyData.date);
-        }
-      }
-    }
-    List<String> sortedDates = allDates.toList()..sort();
-    
-    // Fill in every day in the range so days with 0 value are shown
-    if (sortedDates.isNotEmpty) {
-      final minDate = DateTime.parse(sortedDates.first);
-      final maxDate = DateTime.parse(sortedDates.last);
-      final fullRange = <String>[];
-      for (var d = DateTime(minDate.year, minDate.month, minDate.day);
-          !d.isAfter(DateTime(maxDate.year, maxDate.month, maxDate.day));
-          d = d.add(const Duration(days: 1))) {
-        fullRange.add(d.toIso8601String().split('T')[0]);
-      }
-      sortedDates = fullRange;
-    }
-    
-    // If no data, create empty chart with default date range (last 7 days)
-    final bool isEmpty = widget.practiceDaily == null || 
-                        widget.practiceDaily!.languageData.isEmpty || 
-                        sortedDates.isEmpty;
-    
-    if (isEmpty) {
-      // Generate default dates for empty chart (last 7 days)
-      final now = DateTime.now();
-      sortedDates.clear();
-      for (int i = 6; i >= 0; i--) {
-        final date = now.subtract(Duration(days: i));
-        sortedDates.add(date.toIso8601String().split('T')[0]);
-      }
-    }
+    final bool isEmpty = widget.practiceDaily == null ||
+        widget.practiceDaily!.languageData.isEmpty;
 
-    // Chart only: show last 30 days (data unchanged)
-    const int chartDays = 42;
-    final List<String> chartDates = sortedDates.length > chartDays
-        ? sortedDates.sublist(sortedDates.length - chartDays)
-        : List<String>.from(sortedDates);
+    // Build only the date range we display (last _chartDays days) so we don't
+    // process a full year of dates — keeps build() fast like the calendar.
+    final now = DateTime.now();
+    final List<String> chartDates = List.generate(_chartDays, (i) {
+      final d = now.subtract(Duration(days: _chartDays - 1 - i));
+      return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    });
 
     // Create a map of language code to color
     final languageColorMap = <String, Color>{};

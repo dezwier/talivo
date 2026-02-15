@@ -155,6 +155,8 @@ class StatisticsService {
     required int userId,
     bool usePublicEndpoint = false,
     String metricType = 'time',
+    /// Limit to last N days (reduces payload and speeds up the API). Default 365 for day chart + calendar.
+    int? daysBack,
     List<String>? visibleLanguageCodes,
     List<int>? topicIds,
     bool includeWithoutTopic = true,
@@ -181,10 +183,11 @@ class StatisticsService {
       learningStatus: learningStatus,
     );
     
-    // Create request body
+    // Create request body (days_back limits query/response size for long-time users)
     final requestBody = {
       'filter_config': filterConfig.toJson(),
       'metric_type': metricType,
+      if (daysBack != null) 'days_back': daysBack,
     };
     
     final path = usePublicEndpoint

@@ -54,7 +54,8 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   final GlobalKey<VisibilityOptionsContentState> _visibilityContentKey =
       GlobalKey<VisibilityOptionsContentState>();
   Timer? _scrollDebounceTimer;
-  
+  Timer? _topicsDebounceTimer;
+
   // Filter state
   bool _showDescription = true;
   bool _showExtraInfo = true;
@@ -289,11 +290,15 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   }
   
   void _onTopicsChanged() {
-    // Update topics when provider changes
-    _dataHelper.loadTopics();
-    // Reload dictionary to reflect any changes in available topics (e.g., newly followed topics)
-    // Use refresh mode to avoid showing loading spinner, but still update the data
-    _controller.refresh();
+    // Debounce: avoid duplicate refresh when TopicsProvider notifies multiple times (e.g. on app start)
+    _topicsDebounceTimer?.cancel();
+    _topicsDebounceTimer = Timer(const Duration(milliseconds: 400), () {
+      _topicsDebounceTimer = null;
+      if (!mounted) return;
+      _dataHelper.loadTopics();
+      _controller.refresh();
+      if (mounted) setState(() {});
+    });
   }
   
   void _onLanguagesChanged() {
@@ -305,6 +310,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   @override
   void dispose() {
     _scrollDebounceTimer?.cancel();
+    _topicsDebounceTimer?.cancel();
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
     final languagesProvider = Provider.of<LanguagesProvider>(context, listen: false);
