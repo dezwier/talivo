@@ -240,27 +240,59 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
     final overlay = Overlay.of(context);
     final step = _tutorialStep;
     final messages = [
-      'These are your bins!\n\nAs you learn and review cards, they move up to the next bin. Move them all the way to bin 10 to graduate them 🎓',
-      'These counters keep track of how many cards you have with their respective status.',
+      'Ready to Learn\n\nThis is your Learning center. Cards are placed into bins based on how well you know them. Keep track here, and start your lessons and reviews.\n\nTap anywhere to continue.',
+      'These are your learning bins.\n\nAs you learn and review cards, they move up to the next bin. Each next bin requires less frequent review. Move them all the way to bin 10 to graduate them 🎓',
+      'These counters keep track of how many cards you have per learning status.',
       'Filter your cards to focus your learning on a particular topic or cards with a specific status.',
-      'Review cards when cards are due for review, or start a lesson of new cards when none are due!',
+      'Review cards when cards are due for review, or start a lesson of new cards.',
     ];
     final keys = [_tutorialLeitnerKey, _tutorialCountersKey, _tutorialFiltersKey, _tutorialStartKey];
-    if (step >= keys.length) return;
-    final key = keys[step];
+    final isIntroStep = step == 0;
+    if (!isIntroStep && step > keys.length) return;
+    final key = isIntroStep ? null : keys[step - 1];
     final message = messages[step];
-    final isLast = step == keys.length - 1;
+    final isLast = step == messages.length - 1;
 
     _tutorialOverlayEntry = OverlayEntry(
       builder: (overlayContext) {
-        final box = key.currentContext?.findRenderObject() as RenderBox?;
         final size = MediaQuery.sizeOf(overlayContext);
-        Rect? targetRect;
-        if (box != null && box.hasSize) {
-          targetRect = box.localToGlobal(Offset.zero) & box.size;
+        Rect? highlightRect;
+        double? tooltipTop;
+        double? tooltipBottom;
+        double? tooltipLeft;
+        double? tooltipRight;
+        if (isIntroStep) {
+          tooltipTop = 48.0;
+          tooltipLeft = 24.0;
+          tooltipRight = 24.0;
+        } else {
+          final box = key!.currentContext?.findRenderObject() as RenderBox?;
+          Rect? targetRect;
+          if (box != null && box.hasSize) {
+            targetRect = box.localToGlobal(Offset.zero) & box.size;
+          }
+          highlightRect = targetRect?.inflate(8);
+          final effectiveHighlightRect = highlightRect ?? Rect.fromLTWH(24, 100, size.width - 48, 120);
+          if (highlightRect != null) {
+            const topMargin = 16.0;
+            const bottomMargin = 24.0;
+            const maxTooltipHeight = 320.0;
+            final rect = effectiveHighlightRect;
+            final bottomLimit = size.height - bottomMargin;
+            final preferredBelow = rect.bottom + 12;
+            if (preferredBelow + maxTooltipHeight <= bottomLimit) {
+              tooltipTop = preferredBelow.clamp(topMargin, bottomLimit - maxTooltipHeight);
+            } else if (rect.top - 12 - maxTooltipHeight >= topMargin) {
+              tooltipBottom = size.height - (rect.top - 12);
+            } else {
+              tooltipTop = (rect.bottom - maxTooltipHeight).clamp(topMargin, bottomLimit - maxTooltipHeight);
+            }
+            tooltipLeft = effectiveHighlightRect.left.clamp(16.0, size.width - 280);
+          }
         }
-        final highlightRect = targetRect?.inflate(8);
-        final effectiveHighlightRect = highlightRect ?? Rect.fromLTWH(24, 100, size.width - 48, 120);
+        final introParts = isIntroStep && message.contains('\n\n')
+            ? message.split('\n\n')
+            : null;
         return SizedBox.expand(
           child: Stack(
             children: [
@@ -279,35 +311,60 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                   },
                 ),
               ),
-              IgnorePointer(
-                child: CustomPaint(
-                  size: size,
-                  painter: _LearnTutorialBarrierPainter(
-                    barrierColor: Theme.of(overlayContext).colorScheme.scrim.withValues(alpha: 0.3),
-                    highlightRect: effectiveHighlightRect,
-                    highlightRadius: 12,
+              if (!isIntroStep && highlightRect != null)
+                IgnorePointer(
+                  child: CustomPaint(
+                    size: size,
+                    painter: _LearnTutorialBarrierPainter(
+                      barrierColor: Theme.of(overlayContext).colorScheme.scrim.withValues(alpha: 0.3),
+                      highlightRect: highlightRect!,
+                      highlightRadius: 12,
+                    ),
                   ),
                 ),
-              ),
-              Positioned(
-                left: effectiveHighlightRect.left.clamp(16.0, size.width - 280),
-                top: effectiveHighlightRect.bottom + 12,
-                child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 280),
+              if (isIntroStep)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: Container(
+                      color: Theme.of(overlayContext).colorScheme.scrim.withValues(alpha: 0.3),
+                    ),
+                  ),
+                ),
+              if (isIntroStep || tooltipTop != null || tooltipBottom != null)
+                Positioned(
+                  left: tooltipLeft ?? 16.0,
+                  top: tooltipBottom == null ? tooltipTop : null,
+                  bottom: tooltipBottom,
+                  right: tooltipRight,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: tooltipRight != null ? size.width - 48 : 280),
                     child: Material(
                       elevation: 8,
                       borderRadius: BorderRadius.circular(12),
                       color: Theme.of(overlayContext).colorScheme.surfaceContainerHighest,
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(
-                              message,
-                              style: Theme.of(overlayContext).textTheme.bodyMedium,
-                            ),
+                            if (introParts != null && introParts.length >= 2) ...[
+                              Text(
+                                introParts[0],
+                                style: Theme.of(overlayContext).textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                introParts.sublist(1).join('\n\n'),
+                                style: Theme.of(overlayContext).textTheme.bodyMedium,
+                              ),
+                            ] else
+                              Text(
+                                message,
+                                style: Theme.of(overlayContext).textTheme.bodyMedium,
+                              ),
                             const SizedBox(height: 4),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.end,
@@ -428,7 +485,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(width: 4),
+                const Spacer(),
                 IconButton(
                   icon: Icon(
                     Icons.info_outline,
@@ -641,13 +698,18 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                     ),
                   ),
                 );
-                final nextReviewText = widget.leitnerDistribution?.firstNextReviewAt != null
+                final firstNextAt = widget.leitnerDistribution?.firstNextReviewAt;
+                final showNextReview = firstNextAt != null &&
+                    firstNextAt.isAfter(DateTime.now());
+                final nextReviewText = showNextReview
                     ? Padding(
                         padding: const EdgeInsets.only(top: 8),
-                        child: Text(
-                          'Next review: ${_formatFirstNextReview(widget.leitnerDistribution!.firstNextReviewAt)}',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurface.withValues(alpha: 0.6),
+                        child: Center(
+                          child: Text(
+                            'Next review: ${_formatFirstNextReview(firstNextAt)}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurface.withValues(alpha: 0.6),
+                            ),
                           ),
                         ),
                       )

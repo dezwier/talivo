@@ -166,26 +166,58 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     final overlay = Overlay.of(context);
     final step = _tutorialStep;
     final messages = [
-      'Tap the image preview to select an image from your gallery!',
-      'Enter a caption in any language. Translations will be generated to make a card.',
-      'Optionally, create topic islands to categorize your cards!',
+      'Create a card\n\nThis is where you create new flashcards. Add an image, write a caption in any language, and optionally assign topic islands.\n\nYour card will be generated with translations, IPA symbols, descriptions, and audio.\n\nTap anywhere to continue.',
+      'Tap the image preview to select an image from your gallery.',
+      'Enter a caption in any language. This will be translated to make a card.',
+      'Optionally, create topic islands to categorize your cards.',
       'Tap here to create your card. It will be available in the dictionary soon.',
     ];
     final keys = [_tutorialImageKey, _tutorialCaptionKey, _tutorialTopicsKey, _tutorialCreateButtonKey];
-    if (step >= keys.length) return;
-    final key = keys[step];
+    final isIntroStep = step == 0;
+    if (!isIntroStep && step > keys.length) return;
+    final key = isIntroStep ? null : keys[step - 1];
     final message = messages[step];
-    final isLast = step == keys.length - 1;
+    final isLast = step == messages.length - 1;
 
     _tutorialOverlayEntry = OverlayEntry(
       builder: (overlayContext) {
-        final box = key.currentContext?.findRenderObject() as RenderBox?;
         final size = MediaQuery.sizeOf(overlayContext);
-        Rect? targetRect;
-        if (box != null && box.hasSize) {
-          targetRect = box.localToGlobal(Offset.zero) & box.size;
+        Rect? highlightRect;
+        double? tooltipTop;
+        double? tooltipBottom;
+        double? tooltipLeft;
+        double? tooltipRight;
+        if (isIntroStep) {
+          tooltipTop = 48.0;
+          tooltipLeft = 24.0;
+          tooltipRight = 24.0;
+        } else {
+          final box = key!.currentContext?.findRenderObject() as RenderBox?;
+          Rect? targetRect;
+          if (box != null && box.hasSize) {
+            targetRect = box.localToGlobal(Offset.zero) & box.size;
+          }
+          highlightRect = targetRect?.inflate(8);
+          if (highlightRect != null) {
+            const topMargin = 16.0;
+            const bottomMargin = 24.0;
+            const maxTooltipHeight = 320.0;
+            final rect = highlightRect!;
+            final bottomLimit = size.height - bottomMargin;
+            final preferredBelow = rect.bottom + 12;
+            if (preferredBelow + maxTooltipHeight <= bottomLimit) {
+              tooltipTop = preferredBelow.clamp(topMargin, bottomLimit - maxTooltipHeight);
+            } else if (rect.top - 12 - maxTooltipHeight >= topMargin) {
+              tooltipBottom = size.height - (rect.top - 12);
+            } else {
+              tooltipTop = (rect.bottom - maxTooltipHeight).clamp(topMargin, bottomLimit - maxTooltipHeight);
+            }
+            tooltipLeft = rect.left.clamp(16.0, size.width - 280);
+          }
         }
-        final highlightRect = targetRect?.inflate(8);
+        final introParts = isIntroStep && message.contains('\n\n')
+            ? message.split('\n\n')
+            : null;
         return SizedBox.expand(
           child: Stack(
             children: [
@@ -204,73 +236,96 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                   },
                 ),
               ),
-            if (highlightRect != null) ...[
-              IgnorePointer(
-                child: CustomPaint(
-                  size: size,
-                  painter: _TutorialBarrierPainter(
-                  barrierColor: Theme.of(overlayContext).colorScheme.scrim.withValues(alpha: 0.2),
-                  highlightRect: highlightRect,
-                  highlightRadius: 8,
+              if (!isIntroStep && highlightRect != null)
+                IgnorePointer(
+                  child: CustomPaint(
+                    size: size,
+                    painter: _TutorialBarrierPainter(
+                      barrierColor: Theme.of(overlayContext).colorScheme.scrim.withValues(alpha: 0.2),
+                      highlightRect: highlightRect!,
+                      highlightRadius: 8,
+                    ),
+                  ),
                 ),
+              if (isIntroStep)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: Container(
+                      color: Theme.of(overlayContext).colorScheme.scrim.withValues(alpha: 0.2),
+                    ),
+                  ),
                 ),
-              ),
-              Positioned(
-                left: highlightRect.left.clamp(16.0, size.width - 280),
-                top: highlightRect.bottom + 12,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 280),
-                  child: Material(
-                    elevation: 8,
-                    borderRadius: BorderRadius.circular(12),
-                    color: Theme.of(overlayContext).colorScheme.surfaceContainerHighest,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            message,
-                            style: Theme.of(overlayContext).textTheme.bodyMedium,
-                          ),
-                          const SizedBox(height: 4),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              if (step > 0)
+              if (isIntroStep || tooltipTop != null || tooltipBottom != null)
+                Positioned(
+                  left: tooltipLeft ?? 16.0,
+                  top: tooltipBottom == null ? tooltipTop : null,
+                  bottom: tooltipBottom,
+                  right: tooltipRight,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: tooltipRight != null ? size.width - 48 : 280),
+                    child: Material(
+                      elevation: 8,
+                      borderRadius: BorderRadius.circular(12),
+                      color: Theme.of(overlayContext).colorScheme.surfaceContainerHighest,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (introParts != null && introParts.length >= 2) ...[
+                              Text(
+                                introParts[0],
+                                style: Theme.of(overlayContext).textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                introParts.sublist(1).join('\n\n'),
+                                style: Theme.of(overlayContext).textTheme.bodyMedium,
+                              ),
+                            ] else
+                              Text(
+                                message,
+                                style: Theme.of(overlayContext).textTheme.bodyMedium,
+                              ),
+                            const SizedBox(height: 4),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                if (step > 0)
+                                  TextButton(
+                                    onPressed: () {
+                                      setState(() {
+                                        _tutorialStep--;
+                                        _showTutorialStep();
+                                      });
+                                    },
+                                    child: const Text('Previous'),
+                                  ),
+                                if (step > 0) const SizedBox(width: 8),
                                 TextButton(
                                   onPressed: () {
-                                    setState(() {
-                                      _tutorialStep--;
-                                      _showTutorialStep();
-                                    });
+                                    if (isLast) {
+                                      _removeTutorialOverlay();
+                                    } else {
+                                      setState(() {
+                                        _tutorialStep++;
+                                        _showTutorialStep();
+                                      });
+                                    }
                                   },
-                                  child: const Text('Previous'),
+                                  child: Text(isLast ? 'Done' : 'Next'),
                                 ),
-                              if (step > 0) const SizedBox(width: 8),
-                              TextButton(
-                                onPressed: () {
-                                  if (isLast) {
-                                    _removeTutorialOverlay();
-                                  } else {
-                                    setState(() {
-                                      _tutorialStep++;
-                                      _showTutorialStep();
-                                    });
-                                  }
-                                },
-                                child: Text(isLast ? 'Done' : 'Next'),
-                              ),
-                            ],
-                          ),
-                        ],
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
             ],
           ),
         );
@@ -555,7 +610,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
             fontWeight: FontWeight.w600,
           ),
         ),
-        const SizedBox(width: 4),
+        const Spacer(),
         IconButton(
           icon: Icon(
             Icons.info_outline,
@@ -748,16 +803,19 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   }
 
   Widget _buildCreateButton(BuildContext context, {bool compact = false}) {
+    const buttonHeight = 48.0; // Match lesson start button height
     return RepaintBoundary(
       key: _tutorialCreateButtonKey,
       child: SizedBox(
         width: compact ? null : double.infinity,
+        height: buttonHeight,
         child: ElevatedButton(
         onPressed: (_controller.isCreatingConcept || !_controller.isLoggedIn) ? null : _handleCreateConcept,
         style: ElevatedButton.styleFrom(
+          minimumSize: const Size(0, buttonHeight),
           padding: EdgeInsets.symmetric(
             horizontal: compact ? 16 : 24,
-            vertical: compact ? 10 : 14,
+            vertical: 0,
           ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
