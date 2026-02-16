@@ -123,8 +123,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         # Rate limit rules per path pattern
         # Format: {path_pattern: (max_requests, window_seconds)}
         self.rules = {
-            "/api/v1/lemma/generate": (120, 60),  # 10 requests per minute
-            "/api/v1/lemma/generate-batch": (120, 60),  # 120 batch requests per minute (batch workflow)
+            "/api/v1/lemma/generate": (300, 60),  # 300 per minute (lemma generation)
+            "/api/v1/lemma/generate-batch": (300, 60),  # 300 per minute (batch workflow, dictionary generate)
             "/api/v1/concept-image/generate": (200, 60),  # 200 requests per minute (increased for image generation)
             "/api/v1/concept-image/upload": (200, 60),  # 200 requests per minute (increased for image uploads)
             "/api/v1/lemma/audio/generate": (30, 60),  # 30 requests per minute

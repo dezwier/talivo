@@ -9,6 +9,9 @@ import 'flashcard_service.dart';
 class CardGenerationBackgroundService {
   static const String _keyPrefix = 'card_generation_';
 
+  /// Prevents duplicate executeTask loops for the same user (e.g. resume after login while original run still active).
+  static final Set<int> _runningUserIds = <int>{};
+
   static String _key(int userId, String suffix) => '${_keyPrefix}${userId}_$suffix';
 
   /// Start a background lemma generation task
@@ -141,33 +144,38 @@ class CardGenerationBackgroundService {
   /// [initialState] optional: when provided (e.g. right after startTask), use this for
   /// conceptIds, conceptTerms, conceptMissingLanguages, selectedLanguages so we don't
   /// rely on reading them back from SharedPreferences (avoids decode/race issues).
+  /// Only one executeTask loop runs per userId at a time; duplicate calls (e.g. resume after login) return immediately.
   static Future<Map<String, dynamic>> executeTask({
     required int userId,
     String? taskAuthToken,
     Map<String, dynamic>? initialState,
   }) async {
-    final prefsState = await getTaskState(userId);
-    if (prefsState == null) {
-      return {
-        'success': false,
-        'message': 'No task state found',
-      };
+    if (_runningUserIds.contains(userId)) {
+      return {'success': true, 'message': 'Task already running for user'};
     }
-    // Use in-memory state from caller when available so we never rely on prefs decode for the first run
-    final state = initialState != null
-        ? <String, dynamic>{...prefsState, ...initialState}
-        : prefsState;
+    _runningUserIds.add(userId);
+    try {
+      final prefsState = await getTaskState(userId);
+      if (prefsState == null) {
+        return {
+          'success': false,
+          'message': 'No task state found',
+        };
+      }
+      final state = initialState != null
+          ? <String, dynamic>{...prefsState, ...initialState}
+          : prefsState;
 
-    final taskCancelled = await isCancelled(userId: userId);
-    if (taskCancelled) {
-      await completeTask(userId: userId);
-      return {
-        'success': false,
-        'message': 'Task was cancelled',
-      };
-    }
+      final taskCancelled = await isCancelled(userId: userId);
+      if (taskCancelled) {
+        await completeTask(userId: userId);
+        return {
+          'success': false,
+          'message': 'Task was cancelled',
+        };
+      }
 
-    final conceptIds = state['conceptIds'] as List<int>;
+      final conceptIds = state['conceptIds'] as List<int>;
     final conceptTerms = state['conceptTerms'] as Map<int, String>;
     final conceptMissingLanguages = state['conceptMissingLanguages'] as Map<int, List<String>>;
     final selectedLanguages = List<String>.from(state['selectedLanguages'] as List? ?? []);
@@ -178,7 +186,7 @@ class CardGenerationBackgroundService {
     List<String> errors = List<String>.from(state['errors'] as List);
 
     // Throttle to stay under API rate limit (120 requests per 60s for /lemma/generate-batch)
-    const throttleDelay = Duration(milliseconds: 600); // ~100 requests/min, under 120/min
+    const throttleDelay = Duration(milliseconds: 700); // ~85/min, safe margin under 120/min
 
     // Process remaining concepts
     for (int i = currentIndex; i < conceptIds.length; i++) {
@@ -188,10 +196,8 @@ class CardGenerationBackgroundService {
         break;
       }
 
-      // Delay before each request (except the first) to avoid rate limit
-      if (i > currentIndex) {
-        await Future.delayed(throttleDelay);
-      }
+      // Delay before every request to avoid rate limit (including first, to avoid burst after resume)
+      await Future.delayed(throttleDelay);
 
       final conceptId = conceptIds[i];
       final conceptTerm = conceptTerms[conceptId] ?? 'Unknown';
@@ -258,19 +264,22 @@ class CardGenerationBackgroundService {
       );
     }
 
-    // Complete the task
-    await completeTask(userId: userId);
+      // Complete the task
+      await completeTask(userId: userId);
 
-    return {
-      'success': true,
-      'message': 'Task completed',
-      'data': {
-        'conceptsProcessed': conceptsProcessed,
-        'cardsCreated': cardsCreated,
-        'sessionCostUsd': sessionCostUsd,
-        'errors': errors,
-      },
-    };
+      return {
+        'success': true,
+        'message': 'Task completed',
+        'data': {
+          'conceptsProcessed': conceptsProcessed,
+          'cardsCreated': cardsCreated,
+          'sessionCostUsd': sessionCostUsd,
+          'errors': errors,
+        },
+      };
+    } finally {
+      _runningUserIds.remove(userId);
+    }
   }
 }
 
