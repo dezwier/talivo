@@ -25,26 +25,26 @@ class ApiClient {
     return Map<String, String>.from(ApiConfig.getDefaultHeaders());
   }
 
-  /// Get headers with authentication token
+  /// Get headers with authentication token.
+  /// [authTokenOverride] if set, use this token instead of TokenStorage (e.g. for background tasks after logout).
   Future<Map<String, String>> _getHeaders({
     Map<String, String>? additionalHeaders,
     bool skipAuth = false,
+    String? authTokenOverride,
   }) async {
     final headers = Map<String, String>.from(_getDefaultHeaders());
-    
-    // Add authentication token if available and not skipped
+
     if (!skipAuth) {
-      final token = await TokenStorage.getToken();
+      final token = authTokenOverride ?? await TokenStorage.getToken();
       if (token != null && token.isNotEmpty) {
         headers['Authorization'] = 'Bearer $token';
       }
     }
-    
-    // Add any additional headers
+
     if (additionalHeaders != null) {
       headers.addAll(additionalHeaders);
     }
-    
+
     return headers;
   }
 
@@ -111,12 +111,13 @@ class ApiClient {
   }
 
   /// Perform GET request
-  /// 
+  ///
   /// [path] - API endpoint path (e.g., '/topics' or '/concepts/123')
   /// [queryParameters] - Optional query parameters
   /// [additionalHeaders] - Optional additional headers
   /// [skipAuth] - If true, skip adding authentication token
-  /// 
+  /// [authTokenOverride] - If set, use this token instead of TokenStorage (e.g. background task after logout)
+  ///
   /// Returns decoded JSON response
   /// Throws [ApiException] on error
   Future<dynamic> get(
@@ -124,6 +125,7 @@ class ApiClient {
     Map<String, String>? queryParameters,
     Map<String, String>? additionalHeaders,
     bool skipAuth = false,
+    String? authTokenOverride,
   }) async {
     try {
       var uri = Uri.parse('$baseUrl$path');
@@ -131,7 +133,11 @@ class ApiClient {
         uri = uri.replace(queryParameters: queryParameters);
       }
 
-      final headers = await _getHeaders(additionalHeaders: additionalHeaders, skipAuth: skipAuth);
+      final headers = await _getHeaders(
+        additionalHeaders: additionalHeaders,
+        skipAuth: skipAuth,
+        authTokenOverride: authTokenOverride,
+      );
       
       final response = await http.get(uri, headers: headers);
 
@@ -157,12 +163,13 @@ class ApiClient {
   }
 
   /// Perform POST request
-  /// 
+  ///
   /// [path] - API endpoint path
   /// [body] - Request body (will be JSON encoded)
   /// [additionalHeaders] - Optional additional headers
   /// [skipAuth] - If true, skip adding authentication token
-  /// 
+  /// [authTokenOverride] - If set, use this token instead of TokenStorage
+  ///
   /// Returns decoded JSON response
   /// Throws [ApiException] on error
   Future<dynamic> post(
@@ -170,10 +177,15 @@ class ApiClient {
     dynamic body,
     Map<String, String>? additionalHeaders,
     bool skipAuth = false,
+    String? authTokenOverride,
   }) async {
     try {
       final uri = Uri.parse('$baseUrl$path');
-      final headers = await _getHeaders(additionalHeaders: additionalHeaders, skipAuth: skipAuth);
+      final headers = await _getHeaders(
+        additionalHeaders: additionalHeaders,
+        skipAuth: skipAuth,
+        authTokenOverride: authTokenOverride,
+      );
 
       final response = await http.post(
         uri,
@@ -224,10 +236,15 @@ class ApiClient {
     dynamic body,
     Map<String, String>? additionalHeaders,
     bool skipAuth = false,
+    String? authTokenOverride,
   }) async {
     try {
       final uri = Uri.parse('$baseUrl$path');
-      final headers = await _getHeaders(additionalHeaders: additionalHeaders, skipAuth: skipAuth);
+      final headers = await _getHeaders(
+        additionalHeaders: additionalHeaders,
+        skipAuth: skipAuth,
+        authTokenOverride: authTokenOverride,
+      );
 
       final response = await http.put(
         uri,
@@ -270,10 +287,15 @@ class ApiClient {
     dynamic body,
     Map<String, String>? additionalHeaders,
     bool skipAuth = false,
+    String? authTokenOverride,
   }) async {
     try {
       final uri = Uri.parse('$baseUrl$path');
-      final headers = await _getHeaders(additionalHeaders: additionalHeaders, skipAuth: skipAuth);
+      final headers = await _getHeaders(
+        additionalHeaders: additionalHeaders,
+        skipAuth: skipAuth,
+        authTokenOverride: authTokenOverride,
+      );
 
       final response = await http.patch(
         uri,
@@ -314,10 +336,15 @@ class ApiClient {
     String path, {
     Map<String, String>? additionalHeaders,
     bool skipAuth = false,
+    String? authTokenOverride,
   }) async {
     try {
       final uri = Uri.parse('$baseUrl$path');
-      final headers = await _getHeaders(additionalHeaders: additionalHeaders, skipAuth: skipAuth);
+      final headers = await _getHeaders(
+        additionalHeaders: additionalHeaders,
+        skipAuth: skipAuth,
+        authTokenOverride: authTokenOverride,
+      );
 
       final response = await http.delete(uri, headers: headers);
 
@@ -358,10 +385,15 @@ class ApiClient {
     Map<String, dynamic>? files, // Can be ({List<int> bytes, String filename}) or File
     Map<String, String>? additionalHeaders,
     bool skipAuth = false,
+    String? authTokenOverride,
   }) async {
     try {
       final uri = Uri.parse('$baseUrl$path');
-      final headers = await _getHeaders(additionalHeaders: additionalHeaders, skipAuth: skipAuth);
+      final headers = await _getHeaders(
+        additionalHeaders: additionalHeaders,
+        skipAuth: skipAuth,
+        authTokenOverride: authTokenOverride,
+      );
       
       // Remove Content-Type header for multipart (http package will set it)
       headers.remove('Content-Type');
@@ -453,12 +485,14 @@ class ApiClient {
     dynamic body,
     Map<String, String>? additionalHeaders,
     bool skipAuth = false,
+    String? authTokenOverride,
   }) async {
     final result = await postBytesWithHeaders(
       path,
       body: body,
       additionalHeaders: additionalHeaders,
       skipAuth: skipAuth,
+      authTokenOverride: authTokenOverride,
     );
     return result.bytes;
   }
@@ -469,12 +503,14 @@ class ApiClient {
     dynamic body,
     Map<String, String>? additionalHeaders,
     bool skipAuth = false,
+    String? authTokenOverride,
   }) async {
     try {
       final uri = Uri.parse('$baseUrl$path');
       final requestHeaders = await _getHeaders(
         additionalHeaders: additionalHeaders,
         skipAuth: skipAuth,
+        authTokenOverride: authTokenOverride,
       );
 
       final response = await http.post(
@@ -512,10 +548,15 @@ class ApiClient {
     String path, {
     Map<String, String>? additionalHeaders,
     bool skipAuth = false,
+    String? authTokenOverride,
   }) async {
     try {
       final uri = Uri.parse('$baseUrl$path');
-      final headers = await _getHeaders(additionalHeaders: additionalHeaders, skipAuth: skipAuth);
+      final headers = await _getHeaders(
+        additionalHeaders: additionalHeaders,
+        skipAuth: skipAuth,
+        authTokenOverride: authTokenOverride,
+      );
       final response = await http.get(uri, headers: headers);
       if (response.statusCode >= 200 && response.statusCode < 300) {
         return response.bodyBytes;
@@ -538,10 +579,15 @@ class ApiClient {
     String fullUrl, {
     Map<String, String>? additionalHeaders,
     bool skipAuth = false,
+    String? authTokenOverride,
   }) async {
     try {
       final uri = Uri.parse(fullUrl);
-      final headers = await _getHeaders(additionalHeaders: additionalHeaders, skipAuth: skipAuth);
+      final headers = await _getHeaders(
+        additionalHeaders: additionalHeaders,
+        skipAuth: skipAuth,
+        authTokenOverride: authTokenOverride,
+      );
       final response = await http.get(uri, headers: headers);
       if (response.statusCode >= 200 && response.statusCode < 300) {
         return response.bodyBytes;

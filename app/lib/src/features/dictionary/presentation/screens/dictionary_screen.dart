@@ -21,6 +21,7 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 import 'package:archipelago/src/features/shared/providers/task_notification_store.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/shared/domain/task_notification.dart';
+import 'package:archipelago/src/features/shared/data/token_storage.dart';
 import 'package:archipelago/src/features/create/data/card_generation_background_service.dart';
 import 'package:archipelago/src/features/create/data/concept_service.dart';
 import 'helpers/dictionary_screen_data_helper.dart';
@@ -225,7 +226,11 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
         );
         // Resume the background loop if we restored a running task (e.g. after app was killed)
         if (currentUserId != null && _cardGenerationState.isGeneratingCards) {
-          CardGenerationBackgroundService.executeTask(userId: currentUserId).catchError((error) {
+          final token = await TokenStorage.getToken();
+          CardGenerationBackgroundService.executeTask(
+            userId: currentUserId,
+            taskAuthToken: token,
+          ).catchError((error) {
             print('Error resuming background task: $error');
             return <String, dynamic>{
               'success': false,
@@ -299,7 +304,11 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
             },
           );
           if (currentUserId != null && _cardGenerationState.isGeneratingCards) {
-            CardGenerationBackgroundService.executeTask(userId: currentUserId).catchError((error) {
+            final token = await TokenStorage.getToken();
+            CardGenerationBackgroundService.executeTask(
+              userId: currentUserId,
+              taskAuthToken: token,
+            ).catchError((error) {
               print('Error resuming background task: $error');
               return <String, dynamic>{'success': false, 'message': 'Task failed: $error'};
             });

@@ -116,10 +116,12 @@ class FlashcardService {
   static Future<Map<String, dynamic>> generateCardsForConcept({
     required int conceptId,
     required List<String> languages,
+    String? authToken,
   }) =>
       LemmaService.generateCardsForConcept(
         conceptId: conceptId,
         languages: languages,
+        authToken: authToken,
       );
 
   static Future<Map<String, dynamic>> generateCardsForConcepts({
