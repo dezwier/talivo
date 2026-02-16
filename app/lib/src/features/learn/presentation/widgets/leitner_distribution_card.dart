@@ -23,33 +23,45 @@ class LeitnerDistributionCard extends StatefulWidget {
 }
 
 class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
-  /// When true, show bins 1..max (including bin 10+ in gold). When false, only bins 1..9.
-  bool _showGraduated = true;
+  /// When false, show full range (New through 10 or max). When true, zoom to learning only (bins 1..9).
+  bool _zoomToLearning = false;
 
   @override
   Widget build(BuildContext context) {
     final emoji = LanguageEmoji.getEmoji(widget.distribution.languageCode);
-    
-    // Derive max bin from distribution data (minimum 10 for empty state)
-    const minBin = 1;
+    final newConceptsCount = widget.distribution.newConceptsCount;
+    final hasGraduatedBins = widget.distribution.distribution.any((d) => d.bin >= 10 && d.count > 0);
+
+    // Always show New (0) to 10 bins; if user has higher bins, show New to max. When zoomed: bins 1..9 only.
     final maxBinFromData = widget.distribution.distribution.isEmpty
         ? 10
         : widget.distribution.distribution.map((d) => d.bin).reduce((a, b) => a > b ? a : b);
-    final maxBin = maxBinFromData < 10 ? 10 : maxBinFromData;
-    final hasGraduatedBins = widget.distribution.distribution.any((d) => d.bin >= 10 && d.count > 0);
-    final effectiveMaxBin = _showGraduated ? maxBin : (9.clamp(minBin, maxBin));
-    final newConceptsCount = widget.distribution.newConceptsCount;
-    final showNewBar = newConceptsCount > 0;
-    
+    const defaultMaxBin = 10;
+    final fullRangeMaxBin = maxBinFromData < defaultMaxBin ? defaultMaxBin : maxBinFromData;
+
+    final int effectiveMinBin;
+    final int effectiveMaxBin;
+    final bool showNewBar;
+    if (_zoomToLearning) {
+      effectiveMinBin = 1;
+      effectiveMaxBin = 9;
+      showNewBar = false;
+    } else {
+      effectiveMinBin = 0;
+      effectiveMaxBin = fullRangeMaxBin;
+      showNewBar = true; // Always show New (0) slot when showing full range
+    }
+
     // Create a map of bin -> LeitnerBinData for quick lookup
     final binDataMap = <int, LeitnerBinData>{};
     for (final binData in widget.distribution.distribution) {
       binDataMap[binData.bin] = binData;
     }
-    
-    // Bins 1..effectiveMaxBin (with 0 for missing)
+
+    // Bins effectiveMinBin..effectiveMaxBin (with placeholders for missing). When showing New bar, start at 1 to avoid duplicating bin 0.
     final binsDistribution = <LeitnerBinData>[];
-    for (int bin = minBin; bin <= effectiveMaxBin; bin++) {
+    final rangeStart = showNewBar ? 1 : effectiveMinBin;
+    for (int bin = rangeStart; bin <= effectiveMaxBin; bin++) {
       final existingBinData = binDataMap[bin];
       if (existingBinData != null) {
         binsDistribution.add(existingBinData);
@@ -64,8 +76,8 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
         );
       }
     }
-    
-    // Chart data: optional "New" bar at x=0, then bins 1..effectiveMaxBin
+
+    // Chart data: optional "New" bar at x=0 when not zoomed, then bins
     final chartDistribution = <LeitnerBinData>[
       if (showNewBar)
         LeitnerBinData(
@@ -122,28 +134,28 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                 ),
                 if (hasGraduatedBins) ...[
                   Tooltip(
-                    message: 'Graduated',
+                    message: _zoomToLearning ? 'Show all bins' : 'Zoom to learning bins (1–9)',
                     waitDuration: Duration.zero,
                     excludeFromSemantics: true,
                     child: Material(
                       color: Colors.transparent,
                       child: InkWell(
                         onTap: () {
-                          setState(() => _showGraduated = !_showGraduated);
+                          setState(() => _zoomToLearning = !_zoomToLearning);
                         },
                         borderRadius: BorderRadius.circular(4),
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
                           decoration: BoxDecoration(
-                            color: _showGraduated
+                            color: _zoomToLearning
                                 ? Theme.of(context).colorScheme.primaryContainer
                                 : Colors.transparent,
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Icon(
-                            Icons.school,
+                            Icons.zoom_in_map,
                             size: 15,
-                            color: _showGraduated
+                            color: _zoomToLearning
                                 ? Theme.of(context).colorScheme.onPrimaryContainer
                                 : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                           ),
@@ -228,7 +240,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                               ),
                             );
                           }
-                          if (binValue >= minBin && binValue <= effectiveMaxBin) {
+                          if (binValue >= effectiveMinBin && binValue <= effectiveMaxBin) {
                             return Padding(
                               padding: const EdgeInsets.only(top: 8.0),
                               child: Text(

@@ -62,7 +62,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
     final overlay = Overlay.of(context);
     final step = _tutorialStep;
     const messages = [
-      'Topic Islands\n\nThis is your Topics Island screen. A topic Island is a collection of cards they lets you be fluent in a particular topic in your language.\n\nHere you can manage your topics: create your own, follow topics others created, share private ones with others and see public community topics.\n\nTap anywhere to continue.',
+      'Topic Islands\n\nThis is your Topics Island screen. A topic Island is a collection of cards they lets you talk comfortably about a particular topic in your language.\n\nHere you can manage your topics: create your own, follow topics others created, share private ones with others and see public community topics.\n\nTap anywhere to continue.',
       'These are your topic islands. These are topics you created, you followed, or topics that someone shared with you. All of these will show up by default in your dictionary and your lessons.',
       'Create new topic islands here! You can add existing or new cards to them.',
       'These are public topic islands made by the community. Following them will automatically add their cards to your dictionary and lessons.',
