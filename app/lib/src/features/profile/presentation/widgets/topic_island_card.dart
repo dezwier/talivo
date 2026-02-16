@@ -255,7 +255,7 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Topics Islands',
+              AppLocalizations.of(context)!.topicIslands,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),

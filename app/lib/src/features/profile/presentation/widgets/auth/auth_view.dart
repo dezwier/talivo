@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/auth/login_form.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
+import 'package:archipelago/src/utils/language_display_name.dart';
 
 typedef OnRegisterCallback = Future<void> Function(
   String username,
@@ -545,7 +546,7 @@ class _SignUpTab extends StatelessWidget {
         ...languages.map(
           (lang) => DropdownMenuItem<Language?>(
             value: lang,
-            child: Text('${LanguageEmoji.getEmoji(lang.code)} ${lang.name}'),
+            child: Text('${LanguageEmoji.getEmoji(lang.code)} ${getLanguageDisplayName(context, lang)}'),
           ),
         ),
       ],

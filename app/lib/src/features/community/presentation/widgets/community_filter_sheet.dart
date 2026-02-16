@@ -3,6 +3,7 @@ import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Filter sheet for community leaderboard
 class CommunityFilterSheet extends StatefulWidget {
@@ -160,7 +161,7 @@ class _CommunityFilterSheetState extends State<CommunityFilterSheet> {
           ),
         ),
         child: Text(
-          allSelected ? 'All Off' : 'All On',
+          allSelected ? AppLocalizations.of(context)!.allOff : AppLocalizations.of(context)!.allOn,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
             color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
             fontSize: AppTypography.scaleFontSize(12),
@@ -177,7 +178,7 @@ class _CommunityFilterSheetState extends State<CommunityFilterSheet> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildVerticalTitle('LANGUAGES'),
+            _buildVerticalTitle(AppLocalizations.of(context)!.visibilityLanguageLabel),
             const SizedBox(width: 8),
             const Expanded(
               child: Padding(
@@ -202,7 +203,7 @@ class _CommunityFilterSheetState extends State<CommunityFilterSheet> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildVerticalTitle('LANGUAGES'),
+              _buildVerticalTitle(AppLocalizations.of(context)!.visibilityLanguageLabel),
               const SizedBox(width: 8),
               Expanded(
                 child: Wrap(
@@ -288,7 +289,7 @@ class _CommunityFilterSheetState extends State<CommunityFilterSheet> {
               child: Row(
                 children: [
                   Text(
-                    'Filters',
+                    AppLocalizations.of(context)!.filtersTitle,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),

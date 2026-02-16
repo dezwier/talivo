@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/common_widgets/language_button.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/utils/language_display_name.dart';
 
 class RegisterScreen extends StatefulWidget {
   final VoidCallback? onRegisterSuccess;
@@ -256,6 +257,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         Expanded(
                           child: LanguageButton(
                             language: _languages[i],
+                            displayName: getLanguageDisplayName(context, _languages[i]),
                             isSelected: _languages[i].code == _selectedLanguage?.code,
                             onPressed: _isLoading
                                 ? null
@@ -275,6 +277,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           Expanded(
                             child: LanguageButton(
                               language: _languages[i + 1],
+                              displayName: getLanguageDisplayName(context, _languages[i + 1]),
                               isSelected: _languages[i + 1].code == _selectedLanguage?.code,
                               onPressed: _isLoading
                                   ? null
@@ -321,6 +324,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         Expanded(
                           child: LanguageButton(
                             language: _languages[i],
+                            displayName: getLanguageDisplayName(context, _languages[i]),
                             isSelected: _languages[i].code == _selectedLearningLanguage?.code,
                             onPressed: _isLoading
                                 ? null
@@ -338,6 +342,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           Expanded(
                             child: LanguageButton(
                               language: _languages[i + 1],
+                              displayName: getLanguageDisplayName(context, _languages[i + 1]),
                               isSelected: _languages[i + 1].code == _selectedLearningLanguage?.code,
                               onPressed: _isLoading
                                   ? null

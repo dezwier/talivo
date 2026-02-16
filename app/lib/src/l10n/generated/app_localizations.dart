@@ -184,6 +184,48 @@ abstract class AppLocalizations {
   /// **'Lithuanian'**
   String get appLanguageLithuanian;
 
+  /// No description provided for @languageNameEs.
+  ///
+  /// In en, this message translates to:
+  /// **'Spanish'**
+  String get languageNameEs;
+
+  /// No description provided for @languageNameIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Italian'**
+  String get languageNameIt;
+
+  /// No description provided for @languageNameFr.
+  ///
+  /// In en, this message translates to:
+  /// **'French'**
+  String get languageNameFr;
+
+  /// No description provided for @languageNameDe.
+  ///
+  /// In en, this message translates to:
+  /// **'German'**
+  String get languageNameDe;
+
+  /// No description provided for @languageNameJa.
+  ///
+  /// In en, this message translates to:
+  /// **'Japanese'**
+  String get languageNameJa;
+
+  /// No description provided for @languageNamePt.
+  ///
+  /// In en, this message translates to:
+  /// **'Portuguese'**
+  String get languageNamePt;
+
+  /// No description provided for @languageNameAr.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic'**
+  String get languageNameAr;
+
   /// No description provided for @aboutTalivo.
   ///
   /// In en, this message translates to:
@@ -1573,13 +1615,13 @@ abstract class AppLocalizations {
   /// No description provided for @notificationLemmaDone.
   ///
   /// In en, this message translates to:
-  /// **'Lemma generation done'**
+  /// **'Card generation done'**
   String get notificationLemmaDone;
 
   /// No description provided for @lemmaGeneratedWithRemaining.
   ///
   /// In en, this message translates to:
-  /// **'Generated lemmas for {count} card(s). {remaining} cards left today.'**
+  /// **'Generated {count} card(s). {remaining} cards left today.'**
   String lemmaGeneratedWithRemaining(Object count, Object remaining);
 
   /// No description provided for @visibilitySortLabel.

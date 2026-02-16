@@ -10,6 +10,7 @@ import 'package:archipelago/src/features/profile/data/oauth_sign_in_service.dart
 import 'package:archipelago/src/features/create/data/concept_service.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/common_widgets/language_button.dart';
+import 'package:archipelago/src/utils/language_display_name.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
 class AccountSettingsSheet extends StatefulWidget {
@@ -908,6 +909,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                               Expanded(
                                 child: LanguageButton(
                                   language: languages[i],
+                                  displayName: getLanguageDisplayName(context, languages[i]),
                                   isSelected: languages[i].code == _selectedNativeLanguage,
                                   onPressed: isLoadingLanguages
                                       ? null
@@ -923,6 +925,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                                 child: i + 1 < languages.length
                                     ? LanguageButton(
                                         language: languages[i + 1],
+                                        displayName: getLanguageDisplayName(context, languages[i + 1]),
                                         isSelected: languages[i + 1].code == _selectedNativeLanguage,
                                         onPressed: isLoadingLanguages
                                             ? null
@@ -939,6 +942,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                                 child: i + 2 < languages.length
                                     ? LanguageButton(
                                         language: languages[i + 2],
+                                        displayName: getLanguageDisplayName(context, languages[i + 2]),
                                         isSelected: languages[i + 2].code == _selectedNativeLanguage,
                                         onPressed: isLoadingLanguages
                                             ? null
@@ -975,6 +979,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                               Expanded(
                                 child: LanguageButton(
                                   language: languages[i],
+                                  displayName: getLanguageDisplayName(context, languages[i]),
                                   isSelected: languages[i].code == _selectedLearningLanguage,
                                   onPressed: isLoadingLanguages
                                       ? null
@@ -990,6 +995,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                                 child: i + 1 < languages.length
                                     ? LanguageButton(
                                         language: languages[i + 1],
+                                        displayName: getLanguageDisplayName(context, languages[i + 1]),
                                         isSelected: languages[i + 1].code == _selectedLearningLanguage,
                                         onPressed: isLoadingLanguages
                                             ? null
@@ -1006,6 +1012,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                                 child: i + 2 < languages.length
                                     ? LanguageButton(
                                         language: languages[i + 2],
+                                        displayName: getLanguageDisplayName(context, languages[i + 2]),
                                         isSelected: languages[i + 2].code == _selectedLearningLanguage,
                                         onPressed: isLoadingLanguages
                                             ? null

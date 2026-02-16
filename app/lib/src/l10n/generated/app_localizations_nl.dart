@@ -18,7 +18,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get learn => 'Leren';
 
   @override
-  String get topicIslands => 'Topic Eilanden';
+  String get topicIslands => 'Topics';
 
   @override
   String get profile => 'Profiel';
@@ -49,6 +49,27 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get appLanguageLithuanian => 'Litouws';
+
+  @override
+  String get languageNameEs => 'Spaans';
+
+  @override
+  String get languageNameIt => 'Italiaans';
+
+  @override
+  String get languageNameFr => 'Frans';
+
+  @override
+  String get languageNameDe => 'Duits';
+
+  @override
+  String get languageNameJa => 'Japans';
+
+  @override
+  String get languageNamePt => 'Portugees';
+
+  @override
+  String get languageNameAr => 'Arabisch';
 
   @override
   String get aboutTalivo => 'Over Talivo';
@@ -821,11 +842,11 @@ class AppLocalizationsNl extends AppLocalizations {
   String get notificationCardUpdated => 'Kaart bijgewerkt';
 
   @override
-  String get notificationLemmaDone => 'Lemmageneratie voltooid';
+  String get notificationLemmaDone => 'Kaartgeneratie voltooid';
 
   @override
   String lemmaGeneratedWithRemaining(Object count, Object remaining) {
-    return 'Lemma\'s gegenereerd voor $count kaart(en). Vandaag nog $remaining kaarten over.';
+    return '$count kaart(en) gegenereerd. Vandaag nog $remaining kaarten over.';
   }
 
   @override

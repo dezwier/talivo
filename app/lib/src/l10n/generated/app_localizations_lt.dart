@@ -51,6 +51,27 @@ class AppLocalizationsLt extends AppLocalizations {
   String get appLanguageLithuanian => 'Lietuvių';
 
   @override
+  String get languageNameEs => 'Ispanų';
+
+  @override
+  String get languageNameIt => 'Italų';
+
+  @override
+  String get languageNameFr => 'Prancūzų';
+
+  @override
+  String get languageNameDe => 'Vokiečių';
+
+  @override
+  String get languageNameJa => 'Japonų';
+
+  @override
+  String get languageNamePt => 'Portugalų';
+
+  @override
+  String get languageNameAr => 'Arabų';
+
+  @override
   String get aboutTalivo => 'Apie Talivo';
 
   @override
@@ -822,11 +843,11 @@ class AppLocalizationsLt extends AppLocalizations {
   String get notificationCardUpdated => 'Kortelė atnaujinta';
 
   @override
-  String get notificationLemmaDone => 'Lemų generavimas baigtas';
+  String get notificationLemmaDone => 'Kortelių generavimas baigtas';
 
   @override
   String lemmaGeneratedWithRemaining(Object count, Object remaining) {
-    return 'Sugeneruoti lemai $count kortelei(-ų). Šiandien liko $remaining kortelių.';
+    return 'Sugeneruota $count kortelių. Šiandien liko $remaining kortelių.';
   }
 
   @override
