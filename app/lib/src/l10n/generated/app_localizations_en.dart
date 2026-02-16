@@ -51,6 +51,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appLanguageLithuanian => 'Lithuanian';
 
   @override
+  String get languageNameEs => 'Spanish';
+
+  @override
+  String get languageNameIt => 'Italian';
+
+  @override
+  String get languageNameFr => 'French';
+
+  @override
+  String get languageNameDe => 'German';
+
+  @override
+  String get languageNameJa => 'Japanese';
+
+  @override
+  String get languageNamePt => 'Portuguese';
+
+  @override
+  String get languageNameAr => 'Arabic';
+
+  @override
   String get aboutTalivo => 'About Talivo';
 
   @override
@@ -818,11 +839,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationCardUpdated => 'Card updated';
 
   @override
-  String get notificationLemmaDone => 'Lemma generation done';
+  String get notificationLemmaDone => 'Card generation done';
 
   @override
   String lemmaGeneratedWithRemaining(Object count, Object remaining) {
-    return 'Generated lemmas for $count card(s). $remaining cards left today.';
+    return 'Generated $count card(s). $remaining cards left today.';
   }
 
   @override

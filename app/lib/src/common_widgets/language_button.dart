@@ -7,12 +7,15 @@ class LanguageButton extends StatelessWidget {
   final Language language;
   final bool isSelected;
   final VoidCallback? onPressed;
+  /// When set, used instead of [language].name for the label (e.g. localized name).
+  final String? displayName;
 
   const LanguageButton({
     super.key,
     required this.language,
     required this.isSelected,
     this.onPressed,
+    this.displayName,
   });
 
   @override
@@ -52,7 +55,7 @@ class LanguageButton extends StatelessWidget {
             const SizedBox(width: 6),
             Flexible(
               child: Text(
-                language.name,
+                displayName ?? language.name,
                 style: TextStyle(
                   fontSize: AppTypography.scaleFontSize(14),
                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
