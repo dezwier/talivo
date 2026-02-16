@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer.dart';
@@ -61,11 +62,12 @@ class _TopicsTabContentState extends State<TopicsTabContent>
     _removeTutorialOverlay();
     final overlay = Overlay.of(context);
     final step = _tutorialStep;
-    const messages = [
-      'Topic Islands\n\nThis is your Topics Island screen. A topic Island is a collection of cards they lets you talk comfortably about a particular topic in your language.\n\nHere you can manage your topics: create your own, follow topics others created, share private ones with others and see public community topics.\n\nTap anywhere to continue.',
-      'These are your topic islands. These are topics you created, you followed, or topics that someone shared with you. All of these will show up by default in your dictionary and your lessons.',
-      'Create new topic islands here! You can add existing or new cards to them.',
-      'These are public topic islands made by the community. Following them will automatically add their cards to your dictionary and lessons.',
+    final l10n = AppLocalizations.of(context)!;
+    final messages = [
+      l10n.tutorialTopicsIntro,
+      l10n.tutorialTopicsYourIslands,
+      l10n.tutorialTopicsAddButton,
+      l10n.tutorialTopicsPublic,
     ];
     final keys = [_tutorialYourTopicsKey, _tutorialAddButtonKey, _tutorialPublicTopicsKey];
     final isIntroStep = step == 0;
@@ -197,21 +199,21 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                                       _showTutorialStep();
                                     });
                                   },
-                                  child: const Text('Previous'),
-                                ),
-                              if (step > 0) const SizedBox(width: 8),
-                              TextButton(
-                                onPressed: () {
-                                  if (isLast) {
-                                    _removeTutorialOverlay();
-                                  } else {
-                                    setState(() {
-                                      _tutorialStep++;
-                                      _showTutorialStep();
-                                    });
-                                  }
-                                },
-                                child: Text(isLast ? 'Done' : 'Next'),
+                                    child: Text(l10n.tutorialPrevious),
+                                  ),
+                                if (step > 0) const SizedBox(width: 8),
+                                TextButton(
+                                  onPressed: () {
+                                    if (isLast) {
+                                      _removeTutorialOverlay();
+                                    } else {
+                                      setState(() {
+                                        _tutorialStep++;
+                                        _showTutorialStep();
+                                      });
+                                    }
+                                  },
+                                  child: Text(isLast ? l10n.tutorialDone : l10n.tutorialNext),
                               ),
                             ],
                           ),
@@ -454,7 +456,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               _buildSectionTitle(
-                                'Public Topic Islands',
+                                AppLocalizations.of(context)!.publicTopicIslands,
                                 Icons.public_outlined,
                               ),
                               Expanded(
@@ -472,9 +474,9 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                                                 .updateTopicInState,
                                             isOwnTopicsSection: false,
                                           )
-                                        : const EmptySectionPlaceholder(
+                                        : EmptySectionPlaceholder(
                                             message:
-                                                'No public topics available',
+                                                AppLocalizations.of(context)!.noPublicTopicsAvailable,
                                           ),
                                   ),
                                 ),
@@ -493,7 +495,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
               children: [
                 if (hasOwnTopics) ...[
                   _buildSectionTitle(
-                    'Your Topic Islands',
+                    AppLocalizations.of(context)!.yourTopicIslands,
                     Icons.folder_special_outlined,
                     inlineAfterTitle: _buildCreateTopicButton(),
                     trailing: _buildInfoButton(),
@@ -510,7 +512,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                   ),
                 ] else ...[
                   _buildSectionTitle(
-                    'Your Topic Islands',
+                    AppLocalizations.of(context)!.yourTopicIslands,
                     Icons.folder_special_outlined,
                     inlineAfterTitle: _buildCreateTopicButton(),
                     trailing: _buildInfoButton(),
@@ -523,7 +525,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                         Padding(
                           padding: const EdgeInsets.fromLTRB(0.0, 0.0, 0.0, 8.0),
                           child: Text(
-                            'These are your owned topics: created, shared with you, and followed by you. They show up in dictionary and lessons.',
+                            AppLocalizations.of(context)!.yourTopicsEmptyDescription,
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                   color: Theme.of(context)
                                       .colorScheme
@@ -533,7 +535,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                           ),
                         ),
                         EmptySectionPlaceholder(
-                          message: 'Empty',
+                          message: AppLocalizations.of(context)!.emptyLabel,
                           onCreateTopic: () => showCreateTopicDialog(context),
                         ),
                       ],
@@ -541,7 +543,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                   ),
                 ],
                 _buildSectionTitle(
-                  'Public Topic Islands',
+                  AppLocalizations.of(context)!.publicTopicIslands,
                   Icons.public_outlined,
                 ),
                 if (publicTopics.isNotEmpty)
@@ -558,8 +560,8 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                 else
                   RepaintBoundary(
                     key: _tutorialPublicTopicsKey,
-                    child: const EmptySectionPlaceholder(
-                      message: 'No public topics available',
+                    child: EmptySectionPlaceholder(
+                      message: AppLocalizations.of(context)!.noPublicTopicsAvailable,
                     ),
                   ),
               ],

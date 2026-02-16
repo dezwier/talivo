@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
@@ -60,7 +61,7 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
                 ],
               ),
               child: Text(
-                'Copied',
+                AppLocalizations.of(context)!.copiedToClipboard,
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.onInverseSurface,
                   fontSize: 11,

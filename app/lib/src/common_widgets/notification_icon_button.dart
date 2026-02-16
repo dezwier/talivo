@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/task_notification.dart';
 import 'package:archipelago/src/features/shared/domain/user_notification.dart';
 import 'package:archipelago/src/features/shared/providers/task_notification_store.dart';
@@ -198,7 +199,7 @@ class _NotificationListContent extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.all(24),
             child: Text(
-              'No notifications yet',
+              AppLocalizations.of(context)!.noNotificationsYet,
               style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: AppTypography.scaleFontSize(14),
@@ -269,7 +270,7 @@ class _NotificationListContent extends StatelessWidget {
         ),
       ),
       subtitle: Text(
-        _taskSubtitle(item),
+        _taskSubtitle(context, item),
         style: TextStyle(
           fontSize: AppTypography.scaleFontSize(12),
           color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -284,9 +285,10 @@ class _NotificationListContent extends StatelessWidget {
     UserNotificationItem item,
     void Function(UserNotificationItem item)? onTap,
   ) {
+    final l10n = AppLocalizations.of(context)!;
     final titleText = item.type == 'topic_followed'
-        ? '${item.actorUsername} followed your topic "${item.topicName}"'
-        : '${item.actorUsername} shared "${item.topicName}" with you';
+        ? l10n.notificationFollowedTopic(item.actorUsername, item.topicName)
+        : l10n.notificationSharedTopic(item.actorUsername, item.topicName);
     final timeText = DateFormat.Hm().format(item.createdAt.toLocal());
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
@@ -320,7 +322,7 @@ class _NotificationListContent extends StatelessWidget {
         ),
       ),
       subtitle: Text(
-        'Tap to open topic',
+        AppLocalizations.of(context)!.tapToOpenTopic,
         style: TextStyle(
           fontSize: AppTypography.scaleFontSize(12),
           color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -340,14 +342,15 @@ class _NotificationListContent extends StatelessWidget {
     }
   }
 
-  static String _taskSubtitle(NotificationItem item) {
+  static String _taskSubtitle(BuildContext context, NotificationItem item) {
+    final l10n = AppLocalizations.of(context)!;
     switch (item.type) {
       case HeavyTaskType.cardCreated:
-        return 'Tap to open card';
+        return l10n.tapToOpenCard;
       case HeavyTaskType.cardEdited:
-        return 'Tap to open card';
+        return l10n.tapToOpenCard;
       case HeavyTaskType.generateLemmas:
-        return 'Tap to go to Dictionary';
+        return l10n.tapToGoToDictionary;
     }
   }
 }

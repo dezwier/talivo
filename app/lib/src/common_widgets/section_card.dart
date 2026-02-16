@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/section_pagination_widget.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Generic section card widget for displaying paginated lists
 /// Similar to TopicSectionCard but works with any type of items
@@ -245,7 +246,7 @@ class _SectionCardState<T> extends State<SectionCard<T>> {
                                 borderRadius: BorderRadius.circular(16),
                               ),
                               child: Text(
-                                _showAll ? 'Show less' : 'Show all',
+                                _showAll ? AppLocalizations.of(context)!.showLess : AppLocalizations.of(context)!.showAll,
                                 style: Theme.of(context)
                                     .textTheme
                                     .bodySmall

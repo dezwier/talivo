@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/card_generation_progress.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/card_generation_state.dart';
@@ -135,7 +136,7 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
             child: Row(
               children: [
                 Text(
-                  'Generate with AI',
+                  AppLocalizations.of(context)!.generateWithAITitle,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -165,7 +166,7 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                   // Summary text (no card wrapper; stays visible when generating)
                   if (_preview != null) ...[
                     Text(
-                      'Generation requested for $_impactCardCount card${_impactCardCount == 1 ? '' : 's'}',
+                      AppLocalizations.of(context)!.generationRequestedForCards(_impactCardCount.toString()),
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -188,7 +189,7 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                     Padding(
                       padding: const EdgeInsets.only(top: 4.0),
                       child: Text(
-                        'Only your own cards with current filters are considered',
+                        AppLocalizations.of(context)!.generateOnlyOwnCardsHint,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                         ),
@@ -199,7 +200,7 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                     Row(
                       children: [
                         Text(
-                          'Loading…',
+                          AppLocalizations.of(context)!.loading,
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
                         const SizedBox(width: 8),
@@ -237,7 +238,7 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                                       setState(() {
                                         _isLoadingLemmas = false;
                                       });
-                                      AppSnackbar.showError(context, 'Error: ${e.toString()}');
+                                      AppSnackbar.showError(context, AppLocalizations.of(context)!.generateError(e.toString()));
                                     }
                                   }
                                 }
@@ -262,7 +263,7 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                                     ),
                                     const SizedBox(width: 10),
                                     Text(
-                                      'Starting…',
+                                      AppLocalizations.of(context)!.generateStarting,
                                       style: TextStyle(
                                         fontSize: AppTypography.scaleFontSize(16),
                                         fontWeight: FontWeight.w600,
@@ -276,7 +277,7 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                                     const Icon(Icons.auto_awesome),
                                     const SizedBox(width: 8),
                                     Text(
-                                      'Generate Lemmas',
+                                      AppLocalizations.of(context)!.generateLemmasButton,
                                       style: TextStyle(
                                         fontSize: AppTypography.scaleFontSize(16),
                                         fontWeight: FontWeight.w600,
@@ -332,8 +333,8 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                         ],
                         Text(
                           remainingForDisplay != null
-                              ? 'You have $remainingForDisplay card${remainingForDisplay == 1 ? '' : 's'} left for generation today'
-                              : 'Checking quota…',
+                              ? AppLocalizations.of(context)!.cardsLeftForGenerationToday(remainingForDisplay.toString())
+                              : AppLocalizations.of(context)!.checkingQuota,
                           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                             fontWeight: FontWeight.w500,
                           ),

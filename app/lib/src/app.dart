@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:archipelago/src/features/shared/providers/app_locale_provider.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'features/create/presentation/screens/create_screen.dart';
 import 'features/learn/presentation/screens/learn_screen.dart';
 import 'features/dictionary/presentation/screens/dictionary_screen.dart';
@@ -70,9 +72,11 @@ class _TalivoAppState extends State<TalivoApp> {
       final store = Provider.of<TaskNotificationStore>(scaffoldContext, listen: false);
       final processingStore = Provider.of<CardProcessingStore>(scaffoldContext, listen: false);
       processingStore.addEditInProgress(item.conceptId);
+      final notificationTitle = AppLocalizations.of(scaffoldContext)!.notificationCardUpdated;
       runPostEditRegenAndAudio(item).then((_) {
         store.addCompleted(
           HeavyTaskType.cardEdited,
+          title: notificationTitle,
           payload: {'conceptId': item.conceptId, 'conceptTerm': item.conceptTerm ?? ''},
         );
       }).whenComplete(() {
@@ -159,16 +163,22 @@ class _TalivoAppState extends State<TalivoApp> {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // Get screen width for responsive font scaling
-        final screenWidth = constraints.maxWidth;
-        final fontScale = AppTypography.getFontScale(screenWidth);
+    return Consumer<AppLocaleProvider>(
+      builder: (context, appLocaleProvider, _) {
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            // Get screen width for responsive font scaling
+            final screenWidth = constraints.maxWidth;
+            final fontScale = AppTypography.getFontScale(screenWidth);
+            final locale = appLocaleProvider.locale ?? defaultAppLocale;
 
-        return MaterialApp(
-          title: 'Talivo',
-          debugShowCheckedModeBanner: false,
-          builder: (context, child) {
+            return MaterialApp(
+              title: 'Talivo',
+              debugShowCheckedModeBanner: false,
+              locale: locale,
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              builder: (context, child) {
             // Respect device font size (accessibility) and apply config scale factor
             final mediaQuery = MediaQuery.of(context);
             final deviceScale = mediaQuery.textScaler.scale(1.0);
@@ -216,8 +226,15 @@ class _TalivoAppState extends State<TalivoApp> {
           if (!auth.isInitializing) {
             Provider.of<TaskNotificationStore>(context, listen: false).setUserId(auth.currentUser?.id);
           }
-          // Determine title based on current screen
-          final List<String> screenTitles = ['Create', 'Dictionary', 'Learn', 'Topic Islands', 'Profile'];
+          // Determine title based on current screen (localized)
+          final l10n = AppLocalizations.of(context)!;
+          final List<String> screenTitles = [
+            l10n.create,
+            l10n.dictionary,
+            l10n.learn,
+            l10n.topicIslands,
+            l10n.profile,
+          ];
           final currentTitle = screenTitles[_currentIndex];
 
           // Create bottom navigation bar
@@ -228,31 +245,31 @@ class _TalivoAppState extends State<TalivoApp> {
                 _currentIndex = index;
               });
             },
-            destinations: const [
+            destinations: [
               NavigationDestination(
-                icon: Icon(Icons.edit_outlined),
-                selectedIcon: Icon(Icons.edit),
-                label: 'Create',
+                icon: const Icon(Icons.edit_outlined),
+                selectedIcon: const Icon(Icons.edit),
+                label: l10n.create,
               ),
               NavigationDestination(
-                icon: Icon(Icons.menu_book_outlined),
-                selectedIcon: Icon(Icons.menu_book),
-                label: 'Dictionary',
+                icon: const Icon(Icons.menu_book_outlined),
+                selectedIcon: const Icon(Icons.menu_book),
+                label: l10n.dictionary,
               ),
               NavigationDestination(
-                icon: Icon(Icons.school_outlined),
-                selectedIcon: Icon(Icons.school),
-                label: 'Learn',
+                icon: const Icon(Icons.school_outlined),
+                selectedIcon: const Icon(Icons.school),
+                label: l10n.learn,
               ),
               NavigationDestination(
-                icon: Icon(Icons.folder_special_outlined),
-                selectedIcon: Icon(Icons.folder_special),
-                label: 'Topic Islands',
+                icon: const Icon(Icons.folder_special_outlined),
+                selectedIcon: const Icon(Icons.folder_special),
+                label: l10n.topicIslands,
               ),
               NavigationDestination(
-                icon: Icon(Icons.person_outline),
-                selectedIcon: Icon(Icons.person),
-                label: 'Profile',
+                icon: const Icon(Icons.person_outline),
+                selectedIcon: const Icon(Icons.person),
+                label: l10n.profile,
               ),
             ],
           );
@@ -335,6 +352,8 @@ class _TalivoAppState extends State<TalivoApp> {
           );
         },
       ),
+            );
+          },
         );
       },
     );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'filter_interface.dart';
@@ -201,7 +202,7 @@ class _FilterSheetState extends State<FilterSheet> {
               child: Row(
                 children: [
                   Text(
-                    'Filters',
+                    AppLocalizations.of(context)!.filtersTitle,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -262,7 +263,7 @@ class _FilterSheetState extends State<FilterSheet> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildVerticalTitle('SEARCH'),
+              _buildVerticalTitle(AppLocalizations.of(context)!.searchSectionLabel),
               const SizedBox(width: 8),
               Expanded(
                 child: Container(
@@ -278,7 +279,7 @@ class _FilterSheetState extends State<FilterSheet> {
                       setMenuState(() {});
                     },
                     decoration: InputDecoration(
-                      hintText: 'Search...',
+                      hintText: AppLocalizations.of(context)!.searchHint,
                       prefixIcon: Icon(
                         Icons.search,
                         color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
@@ -329,7 +330,7 @@ class _FilterSheetState extends State<FilterSheet> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildVerticalTitle('TOPICS'),
+            _buildVerticalTitle(AppLocalizations.of(context)!.topicsSectionLabel),
             const SizedBox(width: 8),
             const Expanded(
               child: Padding(
@@ -347,13 +348,13 @@ class _FilterSheetState extends State<FilterSheet> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildVerticalTitle('TOPICS'),
+            _buildVerticalTitle(AppLocalizations.of(context)!.topicsSectionLabel),
             const SizedBox(width: 8),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.only(left: 8.0),
                 child: Text(
-                  'No topics available',
+                  AppLocalizations.of(context)!.noTopicsAvailable,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                   ),
@@ -375,7 +376,7 @@ class _FilterSheetState extends State<FilterSheet> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildVerticalTitle('TOPICS'),
+              _buildVerticalTitle(AppLocalizations.of(context)!.topicsSectionLabel),
               const SizedBox(width: 8),
               Expanded(
                 child: Wrap(
@@ -458,7 +459,7 @@ class _FilterSheetState extends State<FilterSheet> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildVerticalTitle('STATUS'),
+              _buildVerticalTitle(AppLocalizations.of(context)!.statusSectionLabel),
               const SizedBox(width: 8),
               Expanded(
                 child: Wrap(
@@ -467,7 +468,7 @@ class _FilterSheetState extends State<FilterSheet> {
                   children: [
                     _buildFilterChip(
                       key: const ValueKey('filter_status_new'),
-                      label: 'New',
+                      label: AppLocalizations.of(context)!.filterStatusNew,
                       isSelected: currentStatus.contains('new'),
                       onTap: () {
                         setMenuState(() {
@@ -483,7 +484,7 @@ class _FilterSheetState extends State<FilterSheet> {
                     ),
                     _buildFilterChip(
                       key: const ValueKey('filter_status_practiced'),
-                      label: 'Learning',
+                      label: AppLocalizations.of(context)!.filterStatusLearning,
                       isSelected: currentStatus.contains('practiced'),
                       onTap: () {
                         setMenuState(() {
@@ -499,7 +500,7 @@ class _FilterSheetState extends State<FilterSheet> {
                     ),
                     _buildFilterChip(
                       key: const ValueKey('filter_status_graduated'),
-                      label: 'Graduated',
+                      label: AppLocalizations.of(context)!.filterStatusGraduated,
                       isSelected: currentStatus.contains('graduated'),
                       onTap: () {
                         setMenuState(() {
@@ -515,7 +516,7 @@ class _FilterSheetState extends State<FilterSheet> {
                     ),
                     _buildFilterChip(
                       key: const ValueKey('filter_status_due'),
-                      label: 'Due',
+                      label: AppLocalizations.of(context)!.filterStatusDue,
                       isSelected: currentStatus.contains('due'),
                       onTap: () {
                         setMenuState(() {
@@ -586,7 +587,7 @@ class _FilterSheetState extends State<FilterSheet> {
           ),
         ),
         child: Text(
-          allSelected ? 'All Off' : 'All On',
+          allSelected ? AppLocalizations.of(context)!.allOff : AppLocalizations.of(context)!.allOn,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
             color: isDisabled
                 ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3)

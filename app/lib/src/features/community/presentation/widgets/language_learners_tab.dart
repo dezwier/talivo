@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/data/user_service.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
@@ -96,7 +97,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
           });
         } else {
           setState(() {
-            _cardsMadeError = result['message'] as String? ?? 'Failed to load cards made leaderboard';
+            _cardsMadeError = result['message'] as String? ?? AppLocalizations.of(context)!.leaderboardLoadFailed;
             _isLoadingCardsMade = false;
           });
         }
@@ -140,7 +141,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
           });
         } else {
           setState(() {
-            _wordsLearnedError = result['message'] as String? ?? 'Failed to load words learned leaderboard';
+            _wordsLearnedError = result['message'] as String? ?? AppLocalizations.of(context)!.leaderboardLoadFailed;
             _isLoadingWordsLearned = false;
           });
         }
@@ -203,7 +204,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
           });
         } else {
           setState(() {
-            _cardsLearnedError = result['message'] as String? ?? 'Failed to load cards learned leaderboard';
+            _cardsLearnedError = result['message'] as String? ?? AppLocalizations.of(context)!.leaderboardLoadFailed;
             _isLoadingCardsLearned = false;
           });
         }
@@ -246,7 +247,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
           });
         } else {
           setState(() {
-            _graduatedError = result['message'] as String? ?? 'Failed to load graduated leaderboard';
+            _graduatedError = result['message'] as String? ?? AppLocalizations.of(context)!.leaderboardLoadFailed;
             _isLoadingGraduated = false;
           });
         }
@@ -297,7 +298,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
     final currentUser = authProvider.currentUser;
     
     if (currentUser == null) {
-      AppSnackbar.showError(context, 'Please log in to view user profiles');
+      AppSnackbar.showError(context, AppLocalizations.of(context)!.pleaseLogInToViewProfiles);
       return;
     }
 
@@ -408,7 +409,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
                   ? Theme.of(context).colorScheme.primary
                   : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
             ),
-            tooltip: 'Filter',
+            tooltip: AppLocalizations.of(context)!.filterTooltip,
           ),
           // Show world emoji (all languages) or single language flag
           if (allSelected)
@@ -422,13 +423,13 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
               style: Theme.of(context).textTheme.bodyLarge,
             ),
           const SizedBox(width: 30),
-          _buildRankingButton(0, Icons.edit_outlined, 'Created'),
+          _buildRankingButton(0, Icons.edit_outlined, AppLocalizations.of(context)!.leaderboardCreated),
           const SizedBox(width: 2),
-          _buildRankingButton(1, Icons.fitness_center, 'Learning'),
+          _buildRankingButton(1, Icons.fitness_center, AppLocalizations.of(context)!.leaderboardLearning),
           const SizedBox(width: 2),
-          _buildRankingButton(2, Icons.school, 'Graduated'),
+          _buildRankingButton(2, Icons.school, AppLocalizations.of(context)!.leaderboardGraduated),
           const SizedBox(width: 2),
-          _buildRankingButton(3, Icons.abc, 'Words'),
+          _buildRankingButton(3, Icons.abc, AppLocalizations.of(context)!.leaderboardWords),
         ],
       ),
     );
@@ -436,7 +437,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
 
   Widget _buildCardsMadeSection() {
     return SectionCard<LeaderboardEntry>(
-      title: 'Created',
+      title: AppLocalizations.of(context)!.leaderboardCreated,
       titleIcon: Icons.edit_outlined,
       items: _cardsMadeEntries,
       isLoading: _isLoadingCardsMade,
@@ -444,7 +445,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
       itemBuilder: (context, entry, index) {
         return UserLeaderboardItem(
           entry: entry,
-          countLabel: 'cards',
+          countLabel: AppLocalizations.of(context)!.countLabelCards,
           onTap: () => _openUserProfile(entry),
         );
       },
@@ -453,7 +454,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
 
   Widget _buildWordsLearnedSection() {
     return SectionCard<LeaderboardEntry>(
-      title: 'Words',
+      title: AppLocalizations.of(context)!.leaderboardWords,
       titleIcon: Icons.abc,
       items: _wordsLearnedEntries,
       isLoading: _isLoadingWordsLearned,
@@ -461,7 +462,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
       itemBuilder: (context, entry, index) {
         return UserLeaderboardItem(
           entry: entry,
-          countLabel: 'words',
+          countLabel: AppLocalizations.of(context)!.countLabelWords,
           onTap: () => _openUserProfile(entry),
         );
       },
@@ -470,7 +471,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
 
   Widget _buildCardsLearnedSection() {
     return SectionCard<LeaderboardEntry>(
-      title: 'Learning',
+      title: AppLocalizations.of(context)!.leaderboardLearning,
       titleIcon: Icons.fitness_center,
       items: _cardsLearnedEntries,
       isLoading: _isLoadingCardsLearned,
@@ -478,7 +479,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
       itemBuilder: (context, entry, index) {
         return UserLeaderboardItem(
           entry: entry,
-          countLabel: 'cards',
+          countLabel: AppLocalizations.of(context)!.countLabelCards,
           onTap: () => _openUserProfile(entry),
         );
       },
@@ -487,7 +488,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
 
   Widget _buildGraduatedSection() {
     return SectionCard<LeaderboardEntry>(
-      title: 'Graduated',
+      title: AppLocalizations.of(context)!.leaderboardGraduated,
       titleIcon: Icons.school,
       items: _graduatedEntries,
       isLoading: _isLoadingGraduated,
@@ -495,7 +496,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
       itemBuilder: (context, entry, index) {
         return UserLeaderboardItem(
           entry: entry,
-          countLabel: 'cards',
+          countLabel: AppLocalizations.of(context)!.countLabelCards,
           onTap: () => _openUserProfile(entry),
         );
       },
@@ -506,9 +507,9 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionTitle('Language Learners', Icons.people_outline),
+        _buildSectionTitle(AppLocalizations.of(context)!.languageLearnersTitle, Icons.people_outline),
         SectionCard<LeaderboardEntry>(
-          title: 'Language Learners',
+          title: AppLocalizations.of(context)!.languageLearnersTitle,
           titleIcon: Icons.people_outline,
           items: _languageLearnersEntries,
           isLoading: _isLoadingLanguageLearners,
@@ -544,7 +545,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                'Error loading leaderboards',
+                AppLocalizations.of(context)!.errorLoadingLeaderboards,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -555,7 +556,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
                     _wordsLearnedError ??
                     _cardsLearnedError ??
                     _graduatedError ??
-                    'Unknown error',
+                    AppLocalizations.of(context)!.unknownError,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: Theme.of(context).colorScheme.error,
                     ),
@@ -569,7 +570,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
                   _loadCardsLearned(showLoading: true);
                   _loadGraduated(showLoading: true);
                 },
-                child: const Text('Retry'),
+                child: Text(AppLocalizations.of(context)!.retry),
               ),
             ],
           ),
@@ -591,7 +592,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         controller: widget.scrollController,
         padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 16.0),
         children: [
-          _buildSectionTitle('Rankings', Icons.leaderboard_outlined),
+          _buildSectionTitle(AppLocalizations.of(context)!.rankingsTitle, Icons.leaderboard_outlined),
           _buildFiltersSection(),
           // Show only the selected ranking
           if (_selectedRankingIndex == 0) _buildCardsMadeSection(),

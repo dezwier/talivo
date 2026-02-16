@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 class LoginForm extends StatelessWidget {
   final TextEditingController usernameController;
@@ -22,8 +23,8 @@ class LoginForm extends StatelessWidget {
         TextField(
           controller: usernameController,
           decoration: InputDecoration(
-            labelText: 'Username or Email',
-            hintText: 'Enter your username or email',
+            labelText: AppLocalizations.of(context)!.usernameOrEmail,
+            hintText: AppLocalizations.of(context)!.usernameOrEmailHint,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
             ),
@@ -42,8 +43,8 @@ class LoginForm extends StatelessWidget {
         TextField(
           controller: passwordController,
           decoration: InputDecoration(
-            labelText: 'Password',
-            hintText: 'Enter your password',
+            labelText: AppLocalizations.of(context)!.passwordLabel,
+            hintText: AppLocalizations.of(context)!.passwordHint,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
             ),
@@ -85,7 +86,7 @@ class LoginForm extends StatelessWidget {
                     ),
                   )
                 : Text(
-                    'Sign In',
+                    AppLocalizations.of(context)!.signIn,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w600,
                           color: Theme.of(context).colorScheme.onPrimary,

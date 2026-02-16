@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/language_visibility_manager.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
@@ -94,9 +95,11 @@ class DictionaryScreenHandlersHelper {
       final processingStore = Provider.of<CardProcessingStore>(context, listen: false);
       Navigator.of(context).pop(); // close drawer immediately
       processingStore.addEditInProgress(item.conceptId);
+      final notificationTitle = AppLocalizations.of(context)!.notificationCardUpdated;
       runPostEditRegenAndAudio(item).then((_) {
         store.addCompleted(
           HeavyTaskType.cardEdited,
+          title: notificationTitle,
           payload: {'conceptId': item.conceptId, 'conceptTerm': item.conceptTerm ?? ''},
         );
         if (mounted()) controller.refresh();

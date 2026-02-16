@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_distribution_card.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
@@ -110,12 +111,13 @@ class _LessonCountsWidget extends StatelessWidget {
       Color.fromARGB(255, 222, 222, 222), // Due - orange
       null, // Total - no box
     ];
+    final l10n = AppLocalizations.of(context)!;
     final labels = [
-      'New cards',
-      'Learning cards',
-      'Graduated cards',
-      'Due for review',
-      'Total',
+      l10n.newCards,
+      l10n.learningCards,
+      l10n.graduatedCards,
+      l10n.dueForReview,
+      l10n.totalLabel,
     ];
 
     final counts = [
@@ -239,12 +241,13 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
     _removeTutorialOverlay();
     final overlay = Overlay.of(context);
     final step = _tutorialStep;
+    final l10n = AppLocalizations.of(context)!;
     final messages = [
-      'Ready to Learn\n\nThis is your Learning center. Cards are placed into bins based on how well you know them. Keep track here, and start your lessons and reviews.\n\nTap anywhere to continue.',
-      'These are your learning bins.\n\nAs you learn and review cards, they move up to the next bin. Each next bin requires less frequent review. Move them all the way to bin 10 to graduate them 🎓',
-      'These counters keep track of how many cards you have per learning status.',
-      'Filter your cards to focus your learning on a particular topic or cards with a specific status.',
-      'Review cards when cards are due for review, or start a lesson of new cards.',
+      l10n.tutorialLearnIntro,
+      l10n.tutorialLearnBins,
+      l10n.tutorialLearnCounters,
+      l10n.tutorialLearnFilters,
+      l10n.tutorialLearnStart,
     ];
     final keys = [_tutorialLeitnerKey, _tutorialCountersKey, _tutorialFiltersKey, _tutorialStartKey];
     final isIntroStep = step == 0;
@@ -377,7 +380,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                                         _showTutorialStep();
                                       });
                                     },
-                                    child: const Text('Previous'),
+                                    child: Text(l10n.tutorialPrevious),
                                   ),
                                 if (step > 0) const SizedBox(width: 8),
                                 TextButton(
@@ -391,7 +394,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                                       });
                                     }
                                   },
-                                  child: Text(isLast ? 'Done' : 'Next'),
+                                  child: Text(isLast ? l10n.tutorialDone : l10n.tutorialNext),
                                 ),
                               ],
                             ),
@@ -480,7 +483,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Ready to Learn',
+                  AppLocalizations.of(context)!.readyToLearn,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
@@ -498,7 +501,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                     minimumSize: const Size(32, 32),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  tooltip: 'How to use the Learn page',
+                  tooltip: AppLocalizations.of(context)!.howToUseLearn,
                 ),
               ],
             ),
@@ -594,7 +597,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
-                                          'Leitner Bins',
+                                          AppLocalizations.of(context)!.reviewBins,
                                           style: Theme.of(context).textTheme.titleSmall?.copyWith(
                                                 fontWeight: FontWeight.bold,
                                               ),
@@ -684,8 +687,8 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                   ),
                   label: Text(
                     widget.cardMode == 'new'
-                        ? 'Start Lesson'
-                        : 'Start Review',
+                        ? AppLocalizations.of(context)!.startLesson
+                        : AppLocalizations.of(context)!.startReview,
                     style: TextStyle(
                       fontSize: AppTypography.scaleFontSize(isWideScreen ? 14 : 16),
                     ),
@@ -706,7 +709,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                         padding: const EdgeInsets.only(top: 8),
                         child: Center(
                           child: Text(
-                            'Next review: ${_formatFirstNextReview(firstNextAt)}',
+                            AppLocalizations.of(context)!.nextReviewAt(_formatFirstNextReview(firstNextAt)),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: colorScheme.onSurface.withValues(alpha: 0.6),
                             ),

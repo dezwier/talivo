@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
@@ -175,7 +176,7 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildVerticalTitle('SORT'),
+              _buildVerticalTitle(AppLocalizations.of(context)!.visibilitySortLabel),
               const SizedBox(width: 8),
               Expanded(
                 child: Wrap(
@@ -237,14 +238,14 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildVerticalTitle('LANGUAGE'),
+          _buildVerticalTitle(AppLocalizations.of(context)!.visibilityLanguageLabel),
           const SizedBox(width: 8),
           Expanded(
             child: widget.allLanguages.isEmpty
                 ? Padding(
                     padding: const EdgeInsets.only(left: 8.0),
                     child: Text(
-                      'No languages available',
+                      AppLocalizations.of(context)!.noLanguagesAvailable,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context)
                             .colorScheme
@@ -279,7 +280,7 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildVerticalTitle('DISPLAY'),
+              _buildVerticalTitle(AppLocalizations.of(context)!.visibilityDisplayLabel),
               const SizedBox(width: 8),
               Expanded(
                 child: Wrap(
@@ -287,7 +288,7 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
                   runSpacing: 8,
                   children: [
                     _buildDisplayChip(
-                      label: 'Concept info',
+                      label: AppLocalizations.of(context)!.displayConceptInfo,
                       isSelected: _localShowConceptInfo,
                       onTap: () {
                         final next = !_localShowConceptInfo;
@@ -296,7 +297,7 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
                       },
                     ),
                     _buildDisplayChip(
-                      label: 'Extra info',
+                      label: AppLocalizations.of(context)!.displayExtraInfo,
                       isSelected: _localShowExtraInfo,
                       onTap: () {
                         final next = !_localShowExtraInfo;
@@ -305,7 +306,7 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
                       },
                     ),
                     _buildDisplayChip(
-                      label: 'Description',
+                      label: AppLocalizations.of(context)!.displayDescription,
                       isSelected: _localShowDescription,
                       onTap: () {
                         final next = !_localShowDescription;
@@ -452,7 +453,7 @@ class _VisibilityOptionsSheetState extends State<VisibilityOptionsSheet> {
                   child: Row(
                     children: [
                       Text(
-                        'Visibility',
+                        AppLocalizations.of(context)!.visibilityLabel,
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                               fontWeight: FontWeight.bold,
                             ),

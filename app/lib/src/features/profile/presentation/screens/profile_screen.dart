@@ -12,6 +12,7 @@ import 'package:archipelago/src/features/profile/presentation/controllers/profil
 import 'package:archipelago/src/features/profile/data/oauth_sign_in_service.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/auth/auth_view.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_header_card.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/exercises_daily_chart_card.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/exercise_calendar_card.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/account_settings_sheet.dart';
@@ -335,7 +336,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Row(
                   children: [
                     Text(
-                      'Leaderboards',
+                      AppLocalizations.of(context)!.leaderboards,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
@@ -371,7 +372,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: TextButton.icon(
             onPressed: _showAccountSettings,
             icon: Icon(Icons.settings_outlined, size: 18, color: color),
-            label: Text('Settings', style: textStyle),
+            label: Text(AppLocalizations.of(context)!.settings, style: textStyle),
             style: TextButton.styleFrom(
               foregroundColor: color,
               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -384,7 +385,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: TextButton.icon(
             onPressed: _showLeaderboardsDrawer,
             icon: Icon(Icons.leaderboard_outlined, size: 18, color: color),
-            label: Text('Leaderboards', style: textStyle),
+            label: Text(AppLocalizations.of(context)!.leaderboards, style: textStyle),
             style: TextButton.styleFrom(
               foregroundColor: color,
               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -397,7 +398,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: TextButton.icon(
             onPressed: _handleLogout,
             icon: Icon(Icons.logout, size: 18, color: color),
-            label: Text('Logout', style: textStyle),
+            label: Text(AppLocalizations.of(context)!.logout, style: textStyle),
             style: TextButton.styleFrom(
               foregroundColor: color,
               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -451,9 +452,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const ScreenHeader(
-                        title: 'Profile',
-                        description: 'Track your learning progress and statistics. View your daily practice, calendar, and manage your account settings.',
+                      ScreenHeader(
+                        title: AppLocalizations.of(context)!.profile,
+                        description: AppLocalizations.of(context)!.profileScreenDescription,
                         icon: Icons.person_rounded,
                       ),
                       const SizedBox(height: 16),

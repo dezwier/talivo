@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/constants/api_config.dart';
@@ -316,7 +317,7 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
                               borderRadius: BorderRadius.circular(16),
                             ),
                             child: Text(
-                              _showAll ? 'Show less' : 'Show all',
+                              _showAll ? AppLocalizations.of(context)!.showLess : AppLocalizations.of(context)!.showAll,
                               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                     color: Theme.of(context)
                                         .colorScheme

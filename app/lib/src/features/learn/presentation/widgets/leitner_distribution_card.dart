@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
@@ -126,7 +127,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Review Bins',
+                    AppLocalizations.of(context)!.reviewBins,
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
@@ -134,7 +135,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                 ),
                 if (hasGraduatedBins) ...[
                   Tooltip(
-                    message: _zoomToLearning ? 'Show all bins' : 'Zoom to learning bins (1–9)',
+                    message: _zoomToLearning ? AppLocalizations.of(context)!.showAllBins : AppLocalizations.of(context)!.zoomToLearningBins,
                     waitDuration: Duration.zero,
                     excludeFromSemantics: true,
                     child: Material(
