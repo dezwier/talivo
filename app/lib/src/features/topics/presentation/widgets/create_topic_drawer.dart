@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart'
     show TopicService, topicIconAlreadyUsed, duplicateTopicIconErrorMessage;
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -47,7 +48,7 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
 
     final title = _titleController.text.trim();
     if (title.isEmpty) {
-      AppSnackbar.showError(context, 'Please enter a title');
+      AppSnackbar.showError(context, AppLocalizations.of(context)!.pleaseEnterTitle);
       return;
     }
     final iconTrimmed = _iconController.text.trim();
@@ -82,10 +83,10 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
       widget.onTopicCreated?.call();
       if (!mounted) return;
       Navigator.of(context).pop();
-      AppSnackbar.showSuccess(context, 'Topic created successfully!');
+      AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.topicCreatedSuccess);
     } else {
       final errorMessage =
-          result['error'] as String? ?? 'Failed to create topic';
+          result['error'] as String? ?? AppLocalizations.of(context)!.topicCreateFailed;
       AppSnackbar.showError(context, errorMessage);
     }
   }
@@ -122,7 +123,7 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
             child: Row(
               children: [
                 Text(
-                  'Create Topic Island',
+                  AppLocalizations.of(context)!.createTopicIslandTitle,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -152,8 +153,8 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                         enabled: !_isCreating,
                         maxLength: maxTitle,
                         decoration: InputDecoration(
-                          labelText: 'Title',
-                          hintText: 'Enter topic title',
+                          labelText: AppLocalizations.of(context)!.topicTitleLabel,
+                          hintText: AppLocalizations.of(context)!.topicTitleHint,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
@@ -176,8 +177,8 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                         enabled: !_isCreating,
                         maxLength: maxIcon,
                         decoration: InputDecoration(
-                          labelText: 'Icon',
-                          hintText: 'Enter a single emoji',
+                          labelText: AppLocalizations.of(context)!.topicIconLabel,
+                          hintText: AppLocalizations.of(context)!.topicIconHint,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
@@ -199,8 +200,8 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                         enabled: !_isCreating,
                         maxLength: maxDescription,
                         decoration: InputDecoration(
-                          labelText: 'Description (optional)',
-                          hintText: 'Enter topic description',
+                          labelText: AppLocalizations.of(context)!.topicDescriptionLabel,
+                          hintText: AppLocalizations.of(context)!.topicDescriptionHint,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
@@ -218,21 +219,21 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                   DropdownButtonFormField<String>(
                     value: _visibility,
                     decoration: InputDecoration(
-                      labelText: 'Visibility',
+                      labelText: AppLocalizations.of(context)!.visibilityLabel,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
                       contentPadding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 14),
                     ),
-                    items: const [
+                    items: [
                       DropdownMenuItem(
                         value: 'private',
-                        child: Text('Private'),
+                        child: Text(AppLocalizations.of(context)!.privateLabel),
                       ),
                       DropdownMenuItem(
                         value: 'public',
-                        child: Text('Public'),
+                        child: Text(AppLocalizations.of(context)!.publicLabel),
                       ),
                     ],
                     onChanged: _isCreating
@@ -249,7 +250,7 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                         onPressed: _isCreating
                             ? null
                             : () => Navigator.of(context).pop(),
-                        child: const Text('Cancel'),
+                        child: Text(AppLocalizations.of(context)!.cancelButton),
                       ),
                       const SizedBox(width: 8),
                       ElevatedButton(
@@ -264,7 +265,7 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                                       Colors.white),
                                 ),
                               )
-                            : const Text('Create'),
+                            : Text(AppLocalizations.of(context)!.createButton),
                       ),
                     ],
                   ),
@@ -288,7 +289,7 @@ void showCreateTopicDrawer(
   final authProvider = Provider.of<AuthProvider>(context, listen: false);
   final userId = authProvider.currentUser?.id;
   if (userId == null) {
-    AppSnackbar.showError(context, 'Please log in to create topics');
+    AppSnackbar.showError(context, AppLocalizations.of(context)!.pleaseLogInToCreateTopics);
     return;
   }
 

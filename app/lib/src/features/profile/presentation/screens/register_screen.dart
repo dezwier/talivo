@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
@@ -60,17 +61,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (username.isEmpty ||
         email.isEmpty ||
         password.isEmpty) {
-      _showError('Please fill in all fields');
+      _showError(AppLocalizations.of(context)!.pleaseFillAllFields);
       return;
     }
 
     if (password.length < 6) {
-      _showError('Password must be at least 6 characters');
+      _showError(AppLocalizations.of(context)!.passwordMin6Characters);
       return;
     }
 
     if (_selectedLanguage == null) {
-      _showError('Please select a native language');
+      _showError(AppLocalizations.of(context)!.pleaseSelectNativeLanguage);
       return;
     }
 
@@ -127,7 +128,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           icon: const Icon(Icons.close),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text('Create Account'),
+        title: Text(AppLocalizations.of(context)!.createAccountButton),
         elevation: 0,
       ),
       body: SafeArea(
@@ -170,8 +171,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         TextField(
           controller: _registerUsernameController,
           decoration: InputDecoration(
-            labelText: 'Username',
-            hintText: 'Choose a username',
+            labelText: AppLocalizations.of(context)!.usernameLabel,
+            hintText: AppLocalizations.of(context)!.chooseUsername,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
             ),
@@ -191,8 +192,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         TextField(
           controller: _registerEmailController,
           decoration: InputDecoration(
-            labelText: 'Email',
-            hintText: 'Enter your email address',
+            labelText: AppLocalizations.of(context)!.emailLabel,
+            hintText: AppLocalizations.of(context)!.enterEmail,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
             ),
@@ -213,8 +214,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         TextField(
           controller: _registerPasswordController,
           decoration: InputDecoration(
-            labelText: 'Password',
-            hintText: 'Create a password',
+            labelText: AppLocalizations.of(context)!.passwordLabel,
+            hintText: AppLocalizations.of(context)!.createPasswordHint,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
             ),
@@ -238,7 +239,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Native Language',
+              AppLocalizations.of(context)!.nativeLanguage,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
@@ -303,7 +304,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Learning Language',
+              AppLocalizations.of(context)!.learningLanguage,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
@@ -383,7 +384,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                   )
                 : Text(
-                    'Create Account',
+                    AppLocalizations.of(context)!.createAccountButton,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w600,
                           color: Theme.of(context).colorScheme.onPrimary,

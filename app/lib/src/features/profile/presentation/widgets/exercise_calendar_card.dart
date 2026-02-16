@@ -4,6 +4,7 @@ import 'package:archipelago/src/features/profile/data/statistics_service.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/profile/presentation/controllers/profile_filter_state.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:intl/intl.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
@@ -259,7 +260,7 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Exercise Calendar',
+                  AppLocalizations.of(context)!.exerciseCalendar,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -297,7 +298,7 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
                     const SizedBox(height: 8),
                     TextButton(
                       onPressed: _loadCalendarData,
-                      child: const Text('Retry'),
+                      child: Text(AppLocalizations.of(context)!.retry),
                     ),
                   ],
                 ),
@@ -317,13 +318,13 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
     return DropdownButton<int>(
       value: widget.dailyGoal == 10 ? null : widget.dailyGoal,
       hint: Text(
-        '10 min',
+        AppLocalizations.of(context)!.minutesShort('10'),
         style: Theme.of(context).textTheme.bodySmall,
       ),
       items: dailyGoalOptions.map((goal) {
         return DropdownMenuItem<int>(
           value: goal,
-          child: Text('$goal min'),
+          child: Text(AppLocalizations.of(context)!.minutesShort(goal.toString())),
         );
       }).toList(),
       onChanged: (int? newGoal) {
@@ -473,12 +474,20 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
     
     final dayWidgets = <Widget>[];
     
-    // Add month header
+    // Add month header (full month name in title case, app locale)
+    final locale = Localizations.localeOf(context);
+    final localeString = locale.countryCode != null && locale.countryCode!.isNotEmpty
+        ? '${locale.languageCode}_${locale.countryCode}'
+        : locale.languageCode;
+    final monthStr = DateFormat('MMMM', localeString).format(firstDay);
+    final monthTitleCase = monthStr.isNotEmpty
+        ? '${monthStr[0].toUpperCase()}${monthStr.substring(1).toLowerCase()}'
+        : monthStr;
     dayWidgets.add(
       Padding(
         padding: const EdgeInsets.only(bottom: 6.0),
         child: Text(
-          DateFormat('MMM').format(firstDay),
+          monthTitleCase,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 fontWeight: FontWeight.w600,
               ),

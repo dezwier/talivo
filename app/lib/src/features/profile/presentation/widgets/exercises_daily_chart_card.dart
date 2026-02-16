@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:intl/intl.dart';
 
 /// Widget displaying practice time per language per day (bar chart).
@@ -22,9 +23,9 @@ class ExercisesDailyChartCard extends StatefulWidget {
 }
 
 class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
-  String _getLanguageName(String code) {
+  String _getLanguageName(BuildContext context, String code) {
     // Single aggregate series for Cards Made
-    if (code == 'total') return 'Cards Made';
+    if (code == 'total') return AppLocalizations.of(context)!.cardsMade;
     final language = widget.languages.firstWhere(
       (lang) => lang.code == code,
       orElse: () => Language(code: code, name: code.toUpperCase()),
@@ -154,7 +155,7 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Time per Day',
+              AppLocalizations.of(context)!.timePerDay,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -350,7 +351,7 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
                                           formatted = '${value}m';
                                         }
                                         parts.add(
-                                            '${_getLanguageName(langData.languageCode)}: $formatted');
+                                            '${_getLanguageName(context, langData.languageCode)}: $formatted');
                                       }
                                     }
                                     return BarTooltipItem(

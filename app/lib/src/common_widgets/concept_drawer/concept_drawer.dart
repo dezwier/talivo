@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
@@ -224,14 +225,14 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
     final currentUser = authProvider.currentUser;
 
     if (currentUser == null) {
-      AppSnackbar.showError(context, 'Please log in to view topic details');
+      AppSnackbar.showError(context, AppLocalizations.of(context)!.pleaseLogInToViewTopic);
       return;
     }
 
     final topic = await TopicService.getTopic(topicId);
     if (!context.mounted) return;
     if (topic == null) {
-      AppSnackbar.showError(context, 'Could not load topic');
+      AppSnackbar.showError(context, AppLocalizations.of(context)!.couldNotLoadTopic);
       return;
     }
 
@@ -569,7 +570,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        "Couldn't find this card",
+                        AppLocalizations.of(context)!.conceptCardNotFound,
                         style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
@@ -577,7 +578,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'It may have been deleted.',
+                        AppLocalizations.of(context)!.conceptCardDeletedHint,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                         ),
@@ -592,14 +593,14 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                     const SizedBox(height: 16),
                     ElevatedButton(
                       onPressed: _loadConcept,
-                      child: const Text('Retry'),
+                      child: Text(AppLocalizations.of(context)!.retry),
                     ),
                   ],
                 ),
               ),
             )
           : _item == null && !_isLoading
-              ? const Center(child: Text('Concept not found'))
+              ? Center(child: Text(AppLocalizations.of(context)!.conceptNotFound))
               : Consumer<CardProcessingStore>(
                   builder: (context, store, _) {
                     final isBeingProcessed = store.isBeingProcessed(widget.conceptId);
@@ -650,7 +651,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                   ),
                                   const SizedBox(width: 12),
                                   Text(
-                                    'Card is being updated…',
+                                    AppLocalizations.of(context)!.conceptCardBeingUpdated,
                                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                       color: Theme.of(context).colorScheme.onPrimaryContainer,
                                     ),

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/states/dictionary_empty_state.dart';
@@ -407,16 +408,17 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
 
   void _addBatchCompleteNotification(int cardsProcessed) {
     final store = Provider.of<TaskNotificationStore>(context, listen: false);
+    final l10n = AppLocalizations.of(context)!;
     ConceptService.getDailyQuota().then((quota) {
       if (!mounted) return;
       final data = quota['data'] as Map<String, dynamic>?;
       final remaining = data?['remaining_today'] as int?;
       final title = remaining != null
-          ? 'Generated lemmas for $cardsProcessed card${cardsProcessed == 1 ? '' : 's'}. $remaining cards left today.'
-          : 'Lemma generation done';
+          ? l10n.lemmaGeneratedWithRemaining(cardsProcessed.toString(), remaining.toString())
+          : l10n.notificationLemmaDone;
       store.addCompleted(HeavyTaskType.generateLemmas, title: title);
     }).catchError((_) {
-      if (mounted) store.addCompleted(HeavyTaskType.generateLemmas);
+      if (mounted) store.addCompleted(HeavyTaskType.generateLemmas, title: l10n.notificationLemmaDone);
     });
   }
   
@@ -502,34 +504,35 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   (List<GlobalKey>, List<String>, List<double>) _buildTutorialSteps() {
     // Built fresh each time so we reflect current state (e.g. FABs visible).
     // Inflate amounts: smaller for FABs (0) so highlight is tight; 8 for card areas.
+    final l10n = AppLocalizations.of(context)!;
     final hasCards = _controller.filteredItems.isNotEmpty;
     final showGenerate = _generatePreviewCardCount != null && _generatePreviewCardCount! > 0;
     final showExport = context.read<AuthProvider>().currentUser?.isSubscriber == true;
     final keys = <GlobalKey>[];
     final messages = <String>[
-      'Dictionary\n\nThis is your Dictionary—all the cards you\'re learning in one place.\n\nBrowse and search your cards, filter by topic or status, and generate or export content.\n\nTap anywhere to continue.',
+      l10n.tutorialDictionaryIntro,
     ];
     final inflates = <double>[];
     if (hasCards) {
       keys.addAll([_tutorialConceptInfoKey, _tutorialLemmasKey]);
       messages.addAll([
-        'This is the image and caption you (or somebody else) provided.',
-        'This is the generated part: the translation, IPA pronunciation symbols, and a description, by default in both your native and learning language.',
+        l10n.tutorialDictionaryImageCaption,
+        l10n.tutorialDictionaryGenerated,
       ]);
       inflates.addAll([8.0, 8.0]);
     }
     if (showGenerate) {
       keys.add(_tutorialGenerateKey);
-      messages.add('Generate lemmas for new languages here!');
+      messages.add(l10n.tutorialDictionaryGenerate);
       inflates.add(0.0);
     }
     if (showExport) {
       keys.add(_tutorialExportKey);
-      messages.add('Export the visible cards to a nice PDF format for printing!');
+      messages.add(l10n.tutorialDictionaryExport);
       inflates.add(0.0);
     }
     keys.add(_filterButtonKey);
-    messages.add('Filter which cards are shown as well as what information is being displayed.');
+    messages.add(l10n.tutorialDictionaryFilter);
     inflates.add(0.0);
     return (keys, messages, inflates);
   }
@@ -537,6 +540,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   void _showTutorialStep() {
     _removeTutorialOverlay();
     final overlay = Overlay.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final (keys, messages, inflates) = _buildTutorialSteps();
     if (messages.isEmpty) return;
     final step = _tutorialStep.clamp(0, messages.length - 1);
@@ -674,7 +678,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                                         _showTutorialStep();
                                       });
                                     },
-                                    child: const Text('Previous'),
+                                    child: Text(l10n.tutorialPrevious),
                                   ),
                                 if (step > 0) const SizedBox(width: 8),
                                 TextButton(
@@ -688,7 +692,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                                       });
                                     }
                                   },
-                                  child: Text(isLast ? 'Done' : 'Next'),
+                                  child: Text(isLast ? l10n.tutorialDone : l10n.tutorialNext),
                                 ),
                               ],
                             ),
@@ -791,9 +795,9 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
               slivers: [
                 // Screen header (only shown on screens > 600px)
                 SliverToBoxAdapter(
-                  child: const ScreenHeader(
-                    title: 'Dictionary',
-                    description: 'Browse and manage your vocabulary. Search, filter, and organize your flashcards by topic, language, and more.',
+                  child: ScreenHeader(
+                    title: AppLocalizations.of(context)!.dictionary,
+                    description: AppLocalizations.of(context)!.dictionaryScreenDescription,
                     icon: Icons.book_rounded,
                   ),
                 ),
@@ -810,7 +814,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          'Dictionary',
+                          AppLocalizations.of(context)!.dictionary,
                           style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
@@ -835,7 +839,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                             minimumSize: const Size(32, 32),
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
-                          tooltip: 'How to use the Dictionary',
+                          tooltip: AppLocalizations.of(context)!.howToUseDictionary,
                         ),
                       ],
                     ),
@@ -978,13 +982,11 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   }
 
   String _buildPhraseCountText() {
-    // Always show total concepts count (doesn't change during search)
+    final l10n = AppLocalizations.of(context)!;
     final totalConcepts = _controller.totalConceptCount ?? 0;
-    
-    // Get filtered count (number of concepts with filters applied)
     final filteredLemmas = _controller.totalItems;
-    
-    return '$totalConcepts ${totalConcepts == 1 ? 'concept' : 'concepts'} • $filteredLemmas filtered';
+    final conceptLabel = totalConcepts == 1 ? l10n.conceptSingular : l10n.conceptPlural;
+    return '$totalConcepts $conceptLabel • $filteredLemmas ${l10n.filteredLabel}';
   }
 
 }

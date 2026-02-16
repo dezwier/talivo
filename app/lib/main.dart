@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/constants/api_config.dart';
+import 'package:archipelago/src/features/shared/providers/app_locale_provider.dart';
 import 'src/app.dart';
 import 'src/features/shared/providers/auth_provider.dart';
 import 'src/features/shared/providers/topics_provider.dart';
@@ -15,6 +16,7 @@ void main() async {
   runApp(
     MultiProvider(
       providers: [
+        ChangeNotifierProvider(create: (_) => AppLocaleProvider()),
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProxyProvider<AuthProvider, TopicsProvider>(
           create: (context) {

@@ -1,20 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 class DeleteDictionaryDialog extends StatelessWidget {
   const DeleteDictionaryDialog({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return AlertDialog(
-      title: const Text('Delete Concept'),
-      content: const Text(
-        'Are you sure you want to delete this concept? '
-        'This will delete all lemmas and the related concept.',
-      ),
+      title: Text(l10n.conceptDeleteTitle),
+      content: Text(l10n.conceptDeleteMessage),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text(l10n.cancelButton),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(true),
@@ -22,7 +21,7 @@ class DeleteDictionaryDialog extends StatelessWidget {
             backgroundColor: Theme.of(context).colorScheme.error,
             foregroundColor: Theme.of(context).colorScheme.onError,
           ),
-          child: const Text('Delete'),
+          child: Text(l10n.deleteButton),
         ),
       ],
     );

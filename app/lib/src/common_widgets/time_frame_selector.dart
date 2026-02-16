@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Time frame options for leaderboard filtering
 enum TimeFrame {
@@ -56,6 +57,18 @@ class TimeFrameSelector extends StatelessWidget {
     required this.onTimeFrameChanged,
   });
 
+  static String _displayName(BuildContext context, TimeFrame frame) {
+    final l10n = AppLocalizations.of(context)!;
+    switch (frame) {
+      case TimeFrame.week:
+        return l10n.timeFrameThisWeek;
+      case TimeFrame.month:
+        return l10n.timeFrameThisMonth;
+      case TimeFrame.allTime:
+        return l10n.timeFrameAllTime;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return PopupMenuButton<TimeFrame>(
@@ -73,7 +86,7 @@ class TimeFrameSelector extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Text(
-              selectedTimeFrame.displayName,
+              _displayName(context, selectedTimeFrame),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     fontWeight: FontWeight.w500,
                   ),
@@ -99,7 +112,7 @@ class TimeFrameSelector extends StatelessWidget {
                 size: 18,
               ),
               const SizedBox(width: 8),
-              Text(TimeFrame.week.displayName),
+              Text(_displayName(context, TimeFrame.week)),
             ],
           ),
         ),
@@ -114,7 +127,7 @@ class TimeFrameSelector extends StatelessWidget {
                 size: 18,
               ),
               const SizedBox(width: 8),
-              Text(TimeFrame.month.displayName),
+              Text(_displayName(context, TimeFrame.month)),
             ],
           ),
         ),
@@ -129,7 +142,7 @@ class TimeFrameSelector extends StatelessWidget {
                 size: 18,
               ),
               const SizedBox(width: 8),
-              Text(TimeFrame.allTime.displayName),
+              Text(_displayName(context, TimeFrame.allTime)),
             ],
           ),
         ),

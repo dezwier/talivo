@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/topics_tab_content.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 class TopicsScreen extends StatelessWidget {
   const TopicsScreen({super.key});
@@ -10,9 +11,9 @@ class TopicsScreen extends StatelessWidget {
     return Scaffold(
       body: Column(
         children: [
-          const ScreenHeader(
-            title: 'Topic Islands',
-            description: 'Manage your topic islands and explore topics shared by the community.',
+          ScreenHeader(
+            title: AppLocalizations.of(context)!.topicIslands,
+            description: AppLocalizations.of(context)!.topicsScreenDescription,
             icon: Icons.folder_rounded,
           ),
           // Content

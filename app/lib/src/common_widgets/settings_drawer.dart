@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:provider/provider.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/shared/providers/task_notification_store.dart';
@@ -95,7 +96,7 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        'Settings',
+                        AppLocalizations.of(context)!.settings,
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: AppTypography.scaleFontSize(24),
@@ -130,7 +131,7 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                         children: [
                           const SizedBox(width: 8),
                           Text(
-                            'Logout',
+                            AppLocalizations.of(context)!.logout,
                             style: Theme.of(context).textTheme.titleSmall?.copyWith(
                               fontWeight: FontWeight.w600,
                             ),
@@ -170,7 +171,7 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       Text(
-                        'v1.0.0',
+                        AppLocalizations.of(context)!.versionLabel('1.0.0'),
                         style: TextStyle(
                           fontSize: AppTypography.scaleFontSize(10),
                           color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),

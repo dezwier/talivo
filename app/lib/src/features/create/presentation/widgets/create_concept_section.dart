@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/create/presentation/controllers/create_concept_controller.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -109,7 +110,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     if (result?.success != true || !mounted) return;
     if (result!.phraseChanged) {
       if (mounted) {
-        AppSnackbar.showSuccessShort(context, 'You\'ll be notified when the card is updated.');
+        AppSnackbar.showSuccessShort(context, AppLocalizations.of(context)!.notifiedWhenCardUpdated);
       }
       final store = Provider.of<TaskNotificationStore>(context, listen: false);
       final processingStore = Provider.of<CardProcessingStore>(context, listen: false);
@@ -126,7 +127,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     } else {
       onEditDoneWithoutRegen?.call();
       if (mounted) {
-        AppSnackbar.showSuccessShort(context, 'Changes saved.');
+        AppSnackbar.showSuccessShort(context, AppLocalizations.of(context)!.changesSaved);
       }
     }
   }
@@ -142,11 +143,11 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       await DictionaryService.instance.deleteConcept(conceptId: item.conceptId);
       if (mounted) {
         Navigator.of(context).pop(); // Close concept drawer
-        AppSnackbar.showSuccess(context, 'Concept deleted successfully');
+        AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.conceptDeletedSuccessfully);
       }
     } catch (e) {
       if (mounted) {
-        AppSnackbar.showError(context, 'Failed to delete concept: $e');
+        AppSnackbar.showError(context, AppLocalizations.of(context)!.failedToDeleteConcept(e.toString()));
       }
     }
   }
@@ -165,12 +166,13 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     _removeTutorialOverlay();
     final overlay = Overlay.of(context);
     final step = _tutorialStep;
+    final l10n = AppLocalizations.of(context)!;
     final messages = [
-      'Create a card\n\nThis is where you create new flashcards. Add an image, write a caption in any language, and optionally assign topic islands.\n\nYour card will be generated with translations, IPA symbols, descriptions, and audio.\n\nTap anywhere to continue.',
-      'Tap the image preview to select an image from your gallery.',
-      'Enter a caption in any language. This will be translated to make a card.',
-      'Optionally, create topic islands to categorize your cards.',
-      'Tap here to create your card. It will be available in the dictionary soon.',
+      l10n.tutorialCreateIntro,
+      l10n.tutorialCreateImage,
+      l10n.tutorialCreateCaption,
+      l10n.tutorialCreateTopics,
+      l10n.tutorialCreateButton,
     ];
     final keys = [_tutorialImageKey, _tutorialCaptionKey, _tutorialTopicsKey, _tutorialCreateButtonKey];
     final isIntroStep = step == 0;
@@ -302,7 +304,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                                         _showTutorialStep();
                                       });
                                     },
-                                    child: const Text('Previous'),
+                                    child: Text(l10n.tutorialPrevious),
                                   ),
                                 if (step > 0) const SizedBox(width: 8),
                                 TextButton(
@@ -316,7 +318,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                                       });
                                     }
                                   },
-                                  child: Text(isLast ? 'Done' : 'Next'),
+                                  child: Text(isLast ? l10n.tutorialDone : l10n.tutorialNext),
                                 ),
                               ],
                             ),
@@ -358,6 +360,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         if (mounted) {
           Provider.of<TaskNotificationStore>(context, listen: false).addCompleted(
             HeavyTaskType.cardCreated,
+            title: AppLocalizations.of(context)!.notificationCardReady,
             payload: {'conceptId': conceptId, 'conceptTerm': conceptTerm},
           );
         }
@@ -368,20 +371,21 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       if (!result.success) {
         _controller.onLemmaGenerationComplete = null;
         if (mounted) {
-          AppSnackbar.showError(context, result.message ?? 'Failed to create concept');
+          AppSnackbar.showError(context, result.message ?? AppLocalizations.of(context)!.failedToCreateConcept);
         }
         return;
       }
 
       // One green SnackBar: merge "you'll be notified" + "X cards left today"
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
         final willNotify = _controller.selectedLanguages.isNotEmpty;
         final notifyText = willNotify
-            ? 'You\'ll be notified when your card is ready.'
-            : 'Your card will be available in the dictionary soon.';
+            ? l10n.notifyWhenCardReady
+            : l10n.cardAvailableInDictionarySoon;
         final remaining = result.cardsRemainingToday;
         final message = remaining != null
-            ? '$notifyText You can create $remaining more cards today.'
+            ? '$notifyText ${l10n.createCardsRemainingToday(remaining.toString())}'
             : notifyText;
         AppSnackbar.showSuccess(context, message);
       }
@@ -568,9 +572,10 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       parts.add('$flag $name');
     }
     if (parts.isEmpty) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context)!;
     final text = parts.length == 1
-        ? 'This card will be created in ${parts.first}.\nUpdate your languages in Profile > Settings.'
-        : 'This card will be created in ${parts.join(' and ')}.\nUpdate your languages in Profile > Settings.';
+        ? l10n.createCardCreatedInSingle(parts.first)
+        : l10n.createCardCreatedInMultiple(parts.join(' and '));
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Row(
@@ -605,7 +610,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         ),
         const SizedBox(width: 8),
         Text(
-          'Create a card',
+          AppLocalizations.of(context)!.createCardTitle,
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w600,
           ),
@@ -623,7 +628,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
             minimumSize: const Size(32, 32),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
-          tooltip: 'How to create a card',
+          tooltip: AppLocalizations.of(context)!.howToCreateCard,
         ),
       ],
     );
@@ -657,8 +662,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
             _termFocusNode.requestFocus();
           },
           decoration: InputDecoration(
-            labelText: 'Caption',
-            hintText: 'Enter a phrase in any language',
+            labelText: AppLocalizations.of(context)!.captionLabel,
+            hintText: AppLocalizations.of(context)!.captionHint,
             counterText: len >= _maxCaption ? '$len / $_maxCaption' : '',
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
@@ -689,7 +694,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
           maxLines: 8,
           validator: (value) {
             if (value == null || value.trim().isEmpty) {
-              return 'Please enter a caption';
+              return AppLocalizations.of(context)!.captionRequired;
             }
             return null;
           },
@@ -708,7 +713,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         tilePadding: EdgeInsets.zero,
         childrenPadding: const EdgeInsets.only(top: 0, bottom: 4),
         title: Text(
-          'Advanced',
+          AppLocalizations.of(context)!.advancedLabel,
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
             color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
           ),
@@ -722,8 +727,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                 controller: _descriptionController,
                 maxLength: _maxDescription,
                 decoration: InputDecoration(
-                  labelText: 'Description',
-                  hintText: 'Optional concept description',
+                  labelText: AppLocalizations.of(context)!.descriptionLabel,
+                  hintText: AppLocalizations.of(context)!.descriptionHint,
                   counterText: len >= _maxDescription ? '$len / $_maxDescription' : '',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
@@ -764,8 +769,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                 controller: _attributionController,
                 maxLength: _maxAttribution,
                 decoration: InputDecoration(
-                  labelText: 'Attribution',
-                  hintText: 'e.g. photo credit',
+                  labelText: AppLocalizations.of(context)!.attributionLabel,
+                  hintText: AppLocalizations.of(context)!.attributionHint,
                   counterText: len >= _maxAttribution ? '$len / $_maxAttribution' : '',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
@@ -831,7 +836,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                 ),
               )
             : Text(
-                compact ? 'Create Concept' : 'Create Card',
+                compact ? AppLocalizations.of(context)!.createConceptButton : AppLocalizations.of(context)!.createCardButton,
                 style: TextStyle(
                   fontSize: AppTypography.scaleFontSize(compact ? 14 : 16),
                   fontWeight: FontWeight.w600,

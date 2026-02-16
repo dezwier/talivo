@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 class DictionaryActionButtons extends StatelessWidget {
   final bool isEditing;
@@ -26,7 +27,7 @@ class DictionaryActionButtons extends StatelessWidget {
           IconButton(
             onPressed: onSave,
             icon: const Icon(Icons.check),
-            tooltip: 'Save',
+            tooltip: AppLocalizations.of(context)!.saveButton,
             style: IconButton.styleFrom(
               padding: const EdgeInsets.all(12),
               foregroundColor: Theme.of(context).colorScheme.primary,
@@ -35,7 +36,7 @@ class DictionaryActionButtons extends StatelessWidget {
           IconButton(
             onPressed: onCancel,
             icon: const Icon(Icons.close),
-            tooltip: 'Cancel',
+            tooltip: AppLocalizations.of(context)!.cancelButton,
             style: IconButton.styleFrom(
               padding: const EdgeInsets.all(12),
             ),
@@ -61,7 +62,7 @@ class DictionaryActionButtons extends StatelessWidget {
             _buildSquareIconButton(
               context,
               icon: Icons.edit,
-              tooltip: 'Edit',
+              tooltip: AppLocalizations.of(context)!.editButton,
               onPressed: onEdit,
               buttonWidth: actualButtonWidth,
               iconSize: actualIconSize,
@@ -70,7 +71,7 @@ class DictionaryActionButtons extends StatelessWidget {
             _buildSquareIconButton(
               context,
               icon: Icons.delete,
-              tooltip: 'Delete',
+              tooltip: AppLocalizations.of(context)!.deleteButton,
               onPressed: onDelete,
               buttonWidth: actualButtonWidth,
               iconSize: actualIconSize,

@@ -4,6 +4,7 @@ import 'package:archipelago/src/constants/app_constants.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/app_logo.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 class InfoDrawer extends StatefulWidget {
   const InfoDrawer({super.key});
@@ -64,7 +65,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'About Talivo',
+                          AppLocalizations.of(context)!.aboutTalivo,
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: AppTypography.scaleFontSize(24),
@@ -72,7 +73,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
                           ),
                         ),
                         Text(
-                          'Version ${AppConstants.appVersion}',
+                          AppLocalizations.of(context)!.versionLabel(AppConstants.appVersion),
                           style: TextStyle(
                             fontSize: AppTypography.scaleFontSize(12),
                             color: topBarTextColor.withValues(alpha: 0.85),
@@ -85,7 +86,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
                 IconButton(
                   icon: const Icon(Icons.close, color: topBarTextColor),
                   onPressed: () => Navigator.of(context).pop(),
-                  tooltip: 'Close',
+                  tooltip: AppLocalizations.of(context)!.close,
                 ),
               ],
             ),
@@ -99,7 +100,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
                 children: [
                   const SizedBox(height: 8),
                   Text(
-                    'Welcome to Talivo',
+                    AppLocalizations.of(context)!.welcomeToTalivo,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                       color: Theme.of(context).colorScheme.onSurface,
@@ -107,7 +108,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Your learning companion that applies the science behind language acquisition in a fun, effective and personal way.',
+                    AppLocalizations.of(context)!.welcomeSubtitle,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                       height: 1.5,
@@ -115,7 +116,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   ),
                   const SizedBox(height: 20),
                   Text(
-                    'Introduction',
+                    AppLocalizations.of(context)!.introduction,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                       color: Theme.of(context).colorScheme.onSurface,
@@ -124,19 +125,19 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   const SizedBox(height: 8),
                   _buildExpandableSection(
                     context,
-                    title: 'Reason of existence',
+                    title: AppLocalizations.of(context)!.reasonOfExistence,
                     icon: Icons.flag_outlined,
                     child: _buildMissionAndUseCasesContent(context),
                   ),
                   _buildExpandableSection(
                     context,
-                    title: 'Science behind language acquisition',
+                    title: AppLocalizations.of(context)!.scienceBehindLanguageAcquisition,
                     icon: Icons.psychology_outlined,
                     child: _buildScienceContent(context),
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Structure',
+                    AppLocalizations.of(context)!.structure,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                       color: Theme.of(context).colorScheme.onSurface,
@@ -145,10 +146,10 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   const SizedBox(height: 8),
                   _buildExpandableSection(
                     context,
-                    title: 'Create',
+                    title: AppLocalizations.of(context)!.create,
                     icon: Icons.edit_outlined,
                     child: Text(
-                      'Create your own flashcards! Choose an image and caption. Choose the languages the flashcard should be created for, and an optional topic island it should be part of.',
+                      AppLocalizations.of(context)!.createDrawerDescription,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
                         height: 1.6,
@@ -157,10 +158,10 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   ),
                   _buildExpandableSection(
                     context,
-                    title: 'Dictionary',
+                    title: AppLocalizations.of(context)!.dictionary,
                     icon: Icons.menu_book_outlined,
                     child: Text(
-                      'Created cards are added to your dictionary and can be used for learning. Here you can browse, consult, manage, filter or export your flashcards.',
+                      AppLocalizations.of(context)!.dictionaryDrawerDescription,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
                         height: 1.6,
@@ -169,16 +170,16 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   ),
                   _buildExpandableSection(
                     context,
-                    title: 'Learn',
+                    title: AppLocalizations.of(context)!.learn,
                     icon: Icons.school_outlined,
                     child: _buildLearnContent(context, intervalStartHours),
                   ),
                   _buildExpandableSection(
                     context,
-                    title: 'Topic Islands',
+                    title: AppLocalizations.of(context)!.topicIslands,
                     icon: Icons.folder_special_outlined,
                     child: Text(
-                      'Topic islands are collections of cards that let you talk comfortably about a particular subject in your target language. Create your own topics, follow public ones from the community, or share private topics with others. Topics you create, follow, or have shared with you appear in your dictionary and in your lessons by default.',
+                      AppLocalizations.of(context)!.topicIslandsDrawerDescription,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
                         height: 1.6,
@@ -187,10 +188,10 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   ),
                   _buildExpandableSection(
                     context,
-                    title: 'Profile',
+                    title: AppLocalizations.of(context)!.profile,
                     icon: Icons.person_outline,
                     child: Text(
-                      'Manage your account settings, view your learning statistics, and customize your experience. Track your progress, set preferences, and access your personal learning dashboard.',
+                      AppLocalizations.of(context)!.profileDrawerDescription,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
                         height: 1.6,
@@ -267,21 +268,19 @@ class _InfoDrawerState extends State<InfoDrawer> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'We want to help people learn a language in a fun and effective way. Here is how we do it.',
+          AppLocalizations.of(context)!.missionIntro,
           style: bodyStyle,
         ),
         const SizedBox(height: 16),
         _buildIntroBullet(
           context,
-          title: 'Effective learning method',
-          body:
-              'As explained in the next part on the science behind language acquisition, our exercises are designed to help you retain words and phrases, with a focus on pronunciation and personal connnection. The human brain is capable of retaining a great deal - we want to put that potential to real use.',
+          title: AppLocalizations.of(context)!.effectiveLearningMethod,
+          body: AppLocalizations.of(context)!.effectiveLearningMethodBody,
         ),
         _buildIntroBullet(
           context,
-          title: 'Fun factor',
-          body:
-              'Using your own images and phrases makes learning a lot more engaging. Many people have hundreds of photos on their phones that rarely see the light of day. Talivo puts them to good use. Think of it as your own deck of personal memory cards; a photo album helping you build relevant vocabulary.',
+          title: AppLocalizations.of(context)!.funFactor,
+          body: AppLocalizations.of(context)!.funFactorBody,
         ),
       ],
     );
@@ -296,33 +295,29 @@ class _InfoDrawerState extends State<InfoDrawer> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Talivo is built on 4 principles that research shows make language learning more effective.',
+          AppLocalizations.of(context)!.scienceIntro,
           style: bodyStyle,
         ),
         const SizedBox(height: 16),
         _buildIntroBullet(
           context,
-          title: 'Pronunciation first',
-          body:
-              'Understanding the sound system of your target language is critical to sound like a native. That\'s why every card comes with audio recording and IPA pronunciation symbols. We also strongly recommend using your keyboard microphone to record your input in the free-cloze exercises.',
+          title: AppLocalizations.of(context)!.pronunciationFirst,
+          body: AppLocalizations.of(context)!.pronunciationFirstBody,
         ),
         _buildIntroBullet(
           context,
-          title: 'Personal Connection',
-          body:
-              'Create your own flashcards! As you use your own photos and captions, you build stronger connections and retain longer. Where other apps often show words only, we think it is vital to enrich them with images, sound and memory. Also using phrases rather than words introduces real-life context and fires more connections.',
+          title: AppLocalizations.of(context)!.personalConnection,
+          body: AppLocalizations.of(context)!.personalConnectionBody,
         ),
         _buildIntroBullet(
           context,
-          title: 'Topic Islands',
-          body:
-              'Build small islands of vocabulary and phrases around topics that matter to you - introducing yourself, work interactions, travel interactions, famous quotes, or any scenario you want to master. Each topic island keeps related language in one place so you can practice in context.',
+          title: AppLocalizations.of(context)!.topicIslandsScience,
+          body: AppLocalizations.of(context)!.topicIslandsScienceBody,
         ),
         _buildIntroBullet(
           context,
-          title: 'Spaced Repetition',
-          body:
-              'Reviews are scheduled using the Leitner system so you see cards when you\'re about to forget them. This strengthens long-term retention without wasting time on material you already know. Complete exercises to move cards up bins and graduate them.',
+          title: AppLocalizations.of(context)!.spacedRepetition,
+          body: AppLocalizations.of(context)!.spacedRepetitionBody,
         ),
       ],
     );
@@ -385,7 +380,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          "Learn your cards using a spaced repetition system. Completing exercises correctly moves cards up to higher bins. The goal is to 'graduate' your cards by moving them all the way to the last bin!",
+          AppLocalizations.of(context)!.learnIntro,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
             height: 1.6,
@@ -394,14 +389,14 @@ class _InfoDrawerState extends State<InfoDrawer> {
         const SizedBox(height: 20),
         // Leitner subsection
         Text(
-          'What is the Leitner System?',
+          AppLocalizations.of(context)!.whatIsLeitner,
           style: Theme.of(context).textTheme.titleSmall?.copyWith(
             fontWeight: FontWeight.bold,
           ),
         ),
         const SizedBox(height: 6),
         Text(
-          'The Leitner System is a spaced repetition learning method. Cards are organized into bins based on how well you know them. When you answer correctly, cards move to higher bins with longer review times. When you answer incorrectly, cards move to lower bins for more frequent review.',
+          AppLocalizations.of(context)!.leitnerDescription,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
             height: 1.6,
@@ -409,18 +404,14 @@ class _InfoDrawerState extends State<InfoDrawer> {
         ),
         const SizedBox(height: 16),
         Text(
-          'How It Works',
+          AppLocalizations.of(context)!.howItWorks,
           style: Theme.of(context).textTheme.titleSmall?.copyWith(
             fontWeight: FontWeight.bold,
           ),
         ),
         const SizedBox(height: 6),
         Text(
-          '• Newly learned cards start in bin 1\n'
-          '• Correct cards move to the next bin\n'
-          '• Incorrect cards move down 2 bins (or bin 1)\n'
-          '• Reaching bin 10 graduates the card\n'
-          '• Cards in higher bins are reviewed less often',
+          AppLocalizations.of(context)!.howItWorksBullets,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
             height: 1.6,
@@ -428,7 +419,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
         ),
         const SizedBox(height: 16),
         Text(
-          'Review Intervals (bins 1–10)',
+          AppLocalizations.of(context)!.reviewIntervalsBins,
           style: Theme.of(context).textTheme.titleSmall?.copyWith(
             fontWeight: FontWeight.bold,
           ),
@@ -437,19 +428,20 @@ class _InfoDrawerState extends State<InfoDrawer> {
         ...List.generate(10, (index) {
           final binNumber = index + 1;
           final intervalHours = _calculateFibonacciInterval(binNumber, intervalStartHours);
+          final l10n = AppLocalizations.of(context)!;
           return Padding(
             padding: const EdgeInsets.only(bottom: 6),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Bin $binNumber',
+                  l10n.binLabel(binNumber.toString()),
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w500,
                   ),
                 ),
                 Text(
-                  'After ' + _formatInterval(intervalHours),
+                  l10n.afterInterval(_formatInterval(context, intervalHours)),
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
             height: 1.6,
@@ -477,7 +469,8 @@ class _InfoDrawerState extends State<InfoDrawer> {
     return fibCurr;
   }
 
-  static String _formatInterval(int hours) {
+  static String _formatInterval(BuildContext context, int hours) {
+    final l10n = AppLocalizations.of(context)!;
     final parts = <String>[];
     final totalMonths = hours ~/ 720;
     final remainingAfterMonths = hours % 720;
@@ -486,28 +479,28 @@ class _InfoDrawerState extends State<InfoDrawer> {
     final totalDays = remainingAfterWeeks ~/ 24;
     final remainingHours = remainingAfterWeeks % 24;
     if (totalMonths > 0) {
-      parts.add('$totalMonths ${totalMonths == 1 ? 'month' : 'months'}');
+      parts.add('$totalMonths ${totalMonths == 1 ? l10n.timeUnitMonth : l10n.timeUnitMonths}');
       if (parts.length < 2 && totalWeeks > 0) {
-        parts.add('$totalWeeks ${totalWeeks == 1 ? 'week' : 'weeks'}');
+        parts.add('$totalWeeks ${totalWeeks == 1 ? l10n.timeUnitWeek : l10n.timeUnitWeeks}');
       } else if (parts.length < 2 && totalDays > 0) {
-        parts.add('$totalDays ${totalDays == 1 ? 'day' : 'days'}');
+        parts.add('$totalDays ${totalDays == 1 ? l10n.timeUnitDay : l10n.timeUnitDays}');
       } else if (parts.length < 2 && remainingHours > 0) {
-        parts.add('$remainingHours ${remainingHours == 1 ? 'hour' : 'hours'}');
+        parts.add('$remainingHours ${remainingHours == 1 ? l10n.timeUnitHour : l10n.timeUnitHours}');
       }
     } else if (totalWeeks > 0) {
-      parts.add('$totalWeeks ${totalWeeks == 1 ? 'week' : 'weeks'}');
+      parts.add('$totalWeeks ${totalWeeks == 1 ? l10n.timeUnitWeek : l10n.timeUnitWeeks}');
       if (parts.length < 2 && totalDays > 0) {
-        parts.add('$totalDays ${totalDays == 1 ? 'day' : 'days'}');
+        parts.add('$totalDays ${totalDays == 1 ? l10n.timeUnitDay : l10n.timeUnitDays}');
       } else if (parts.length < 2 && remainingHours > 0) {
-        parts.add('$remainingHours ${remainingHours == 1 ? 'hour' : 'hours'}');
+        parts.add('$remainingHours ${remainingHours == 1 ? l10n.timeUnitHour : l10n.timeUnitHours}');
       }
     } else if (totalDays > 0) {
-      parts.add('$totalDays ${totalDays == 1 ? 'day' : 'days'}');
+      parts.add('$totalDays ${totalDays == 1 ? l10n.timeUnitDay : l10n.timeUnitDays}');
       if (parts.length < 2 && remainingHours > 0) {
-        parts.add('$remainingHours ${remainingHours == 1 ? 'hour' : 'hours'}');
+        parts.add('$remainingHours ${remainingHours == 1 ? l10n.timeUnitHour : l10n.timeUnitHours}');
       }
     } else {
-      parts.add('$remainingHours ${remainingHours == 1 ? 'hour' : 'hours'}');
+      parts.add('$remainingHours ${remainingHours == 1 ? l10n.timeUnitHour : l10n.timeUnitHours}');
     }
     return parts.join(' ');
   }

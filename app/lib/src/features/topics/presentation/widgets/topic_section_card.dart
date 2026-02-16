@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'topic_list_item.dart';
 
 class TopicSectionCard extends StatefulWidget {
@@ -123,7 +124,7 @@ class _TopicSectionCardState extends State<TopicSectionCard> {
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Text(
-                        _showAll ? 'Show less' : 'Show all',
+                        _showAll ? AppLocalizations.of(context)!.showLess : AppLocalizations.of(context)!.showAll,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: Theme.of(context)
                                   .colorScheme

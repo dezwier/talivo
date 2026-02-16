@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../widgets/create_concept_section.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 class GenerateFlashcardsScreen extends StatefulWidget {
   const GenerateFlashcardsScreen({
@@ -27,9 +28,9 @@ class _GenerateFlashcardsScreenState extends State<GenerateFlashcardsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const ScreenHeader(
-                    title: 'Create Flashcards',
-                    description: 'Generate new flashcards by creating concepts with lemmas and phrases. Add images and audio to enhance your learning experience.',
+                  ScreenHeader(
+                    title: AppLocalizations.of(context)!.createScreenTitle,
+                    description: AppLocalizations.of(context)!.createScreenDescription,
                     icon: Icons.edit_outlined,
                   ),
                   const SizedBox(height: 16),

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/core/api/api_client.dart';
@@ -187,15 +188,15 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
         }
         _loadNetworkImageIfNeeded();
 
-        AppSnackbar.showSuccess(context, 'Image uploaded successfully');
+        AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.imageUploadSuccess);
       } else {
-        final errorMessage = uploadResult['message'] as String? ?? 'Failed to upload image';
+        final errorMessage = uploadResult['message'] as String? ?? AppLocalizations.of(context)!.imageUploadFailed;
         AppSnackbar.showError(context, errorMessage);
       }
     } catch (e) {
       if (!mounted) return;
 
-      AppSnackbar.showError(context, 'Error picking/uploading image: ${e.toString()}');
+      AppSnackbar.showError(context, '${AppLocalizations.of(context)!.imagePickError}: ${e.toString()}');
     } finally {
       if (mounted) {
         setState(() {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
@@ -213,9 +214,11 @@ class _TopicDrawerState extends State<TopicDrawer> {
       final processingStore = Provider.of<CardProcessingStore>(context, listen: false);
       Navigator.of(context).pop(); // close drawer immediately
       processingStore.addEditInProgress(item.conceptId);
+      final notificationTitle = AppLocalizations.of(context)!.notificationCardUpdated;
       runPostEditRegenAndAudio(item).then((_) {
         store.addCompleted(
           HeavyTaskType.cardEdited,
+          title: notificationTitle,
           payload: {'conceptId': item.conceptId, 'conceptTerm': item.conceptTerm ?? ''},
         );
         if (mounted) _loadDictionaryItems();
@@ -262,11 +265,11 @@ class _TopicDrawerState extends State<TopicDrawer> {
         
         if (mounted) {
           Navigator.of(context).pop(); // Close concept drawer
-          AppSnackbar.showSuccess(context, 'Translation deleted successfully');
+          AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.translationDeletedSuccess);
         }
       } catch (e) {
         if (mounted) {
-          AppSnackbar.showError(context, 'Failed to delete translation: ${e.toString()}');
+          AppSnackbar.showError(context, '${AppLocalizations.of(context)!.translationDeleteFailed}: ${e.toString()}');
         }
       }
     }
@@ -322,7 +325,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                       child: Row(
                         children: [
                           Text(
-                            'Edit Topic Island',
+                            AppLocalizations.of(context)!.editTopicIslandTitle,
                             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -352,8 +355,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
                                     textInputAction: TextInputAction.done,
                                     maxLength: maxTitle,
                                     decoration: InputDecoration(
-                                      labelText: 'Title',
-                                      hintText: 'Enter topic title',
+                                      labelText: AppLocalizations.of(context)!.topicTitleLabel,
+                                      hintText: AppLocalizations.of(context)!.topicTitleHint,
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(10),
                                       ),
@@ -376,8 +379,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
                                     textInputAction: TextInputAction.done,
                                     maxLength: maxIcon,
                                     decoration: InputDecoration(
-                                      labelText: 'Icon',
-                                      hintText: 'Enter a single emoji',
+                                      labelText: AppLocalizations.of(context)!.topicIconLabel,
+                                      hintText: AppLocalizations.of(context)!.topicIconHint,
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(10),
                                       ),
@@ -400,8 +403,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
                                     textInputAction: TextInputAction.done,
                                     maxLength: maxDescription,
                                     decoration: InputDecoration(
-                                      labelText: 'Description (optional)',
-                                      hintText: 'Enter topic description',
+                                      labelText: AppLocalizations.of(context)!.topicDescriptionLabel,
+                                      hintText: AppLocalizations.of(context)!.topicDescriptionHint,
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(10),
                                       ),
@@ -419,21 +422,21 @@ class _TopicDrawerState extends State<TopicDrawer> {
                             DropdownButtonFormField<String>(
                               value: visibilityValue ?? _editVisibility,
                               decoration: InputDecoration(
-                                labelText: 'Visibility',
+                                labelText: AppLocalizations.of(context)!.visibilityLabel,
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 contentPadding: const EdgeInsets.symmetric(
                                     horizontal: 16, vertical: 14),
                               ),
-                              items: const [
+                              items: [
                                 DropdownMenuItem(
                                   value: 'private',
-                                  child: Text('Private'),
+                                  child: Text(AppLocalizations.of(context)!.privateLabel),
                                 ),
                                 DropdownMenuItem(
                                   value: 'public',
-                                  child: Text('Public'),
+                                  child: Text(AppLocalizations.of(context)!.publicLabel),
                                 ),
                               ],
                               onChanged: (value) {
@@ -462,7 +465,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                                             strokeWidth: 2,
                                           ),
                                         )
-                                      : const Text('Delete Topic'),
+                                      : Text(AppLocalizations.of(context)!.deleteTopicButton),
                                 ),
                                 Row(
                                   mainAxisSize: MainAxisSize.min,
@@ -471,7 +474,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                                       onPressed: (_isUpdating || _isDeleting)
                                           ? null
                                           : () => Navigator.of(sheetContext).pop(),
-                                      child: const Text('Cancel'),
+                                      child: Text(AppLocalizations.of(context)!.cancelButton),
                                     ),
                                     const SizedBox(width: 8),
                                     ElevatedButton(
@@ -487,7 +490,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                                                 valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                                               ),
                                             )
-                                          : const Text('Save'),
+                                          : Text(AppLocalizations.of(context)!.saveButton),
                                     ),
                                   ],
                                 ),
@@ -524,44 +527,46 @@ class _TopicDrawerState extends State<TopicDrawer> {
         sharedCount > 0) {
       proceed = await showDialog<bool>(
         context: sheetContext,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Make topic public?'),
-          content: Text(
-            'This topic is shared with $sharedCount user(s). Making it public will remove all sharing. Continue?',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Continue'),
-            ),
-          ],
-        ),
+        builder: (ctx) {
+          final l10n = AppLocalizations.of(ctx)!;
+          return AlertDialog(
+            title: Text(l10n.makeTopicPublicTitle),
+            content: Text(l10n.makeTopicPublicMessage(sharedCount.toString())),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: Text(l10n.cancelButton),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: Text(l10n.continueButton),
+              ),
+            ],
+          );
+        },
       ) ?? false;
     } else if (newVisibility == 'private' &&
         currentVisibility == 'public' &&
         subscribedCount > 0) {
       proceed = await showDialog<bool>(
         context: sheetContext,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Make topic private?'),
-          content: Text(
-            'This topic has $subscribedCount follower(s). Making it private will remove all followers. Continue?',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Continue'),
-            ),
-          ],
-        ),
+        builder: (ctx) {
+          final l10n = AppLocalizations.of(ctx)!;
+          return AlertDialog(
+            title: Text(l10n.makeTopicPrivateTitle),
+            content: Text(l10n.makeTopicPrivateMessage(subscribedCount.toString())),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: Text(l10n.cancelButton),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: Text(l10n.continueButton),
+              ),
+            ],
+          );
+        },
       ) ?? false;
     }
 
@@ -574,23 +579,26 @@ class _TopicDrawerState extends State<TopicDrawer> {
     // Confirm deletion
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete Topic'),
-        content: const Text('Are you sure you want to delete this topic? This action cannot be undone.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.error,
+      builder: (context) {
+        final l10n = AppLocalizations.of(context)!;
+        return AlertDialog(
+          title: Text(l10n.deleteTopicConfirmTitle),
+          content: Text(l10n.deleteTopicConfirmMessage),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(l10n.cancelButton),
             ),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error,
+              ),
+              child: Text(l10n.deleteButton),
+            ),
+          ],
+        );
+      },
     );
 
     if (confirmed != true) {
@@ -623,10 +631,10 @@ class _TopicDrawerState extends State<TopicDrawer> {
       }
       
       if (mounted) {
-        AppSnackbar.showSuccess(context, 'Topic deleted successfully');
+        AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.topicDeletedSuccess);
       }
     } else {
-      final errorMessage = result['error'] as String? ?? 'Failed to delete topic';
+      final errorMessage = result['error'] as String? ?? AppLocalizations.of(context)!.topicDeleteFailed;
       AppSnackbar.showError(context, errorMessage);
     }
   }
@@ -635,7 +643,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
       {bool popOnSuccess = true}) async {
     final title = _editTitleController.text.trim();
     if (title.isEmpty) {
-      AppSnackbar.showError(context, 'Please enter a title');
+      AppSnackbar.showError(context, AppLocalizations.of(context)!.pleaseEnterTitle);
       return;
     }
 
@@ -691,9 +699,9 @@ class _TopicDrawerState extends State<TopicDrawer> {
       }
       widget.onTopicUpdated?.call(updatedTopic);
 
-      AppSnackbar.showSuccess(context, 'Topic updated');
+      AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.topicUpdatedSuccess);
     } else {
-      final errorMessage = result['error'] as String? ?? 'Failed to update topic';
+      final errorMessage = result['error'] as String? ?? AppLocalizations.of(context)!.topicUpdateFailed;
       AppSnackbar.showError(context, errorMessage);
     }
   }
@@ -713,7 +721,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
         widget.onTopicUpdated?.call(updatedTopic);
       } else {
         setState(() => _isSubscribing = false);
-        AppSnackbar.showError(context, result['error'] as String? ?? 'Failed to update follow state');
+        AppSnackbar.showError(context, result['error'] as String? ?? AppLocalizations.of(context)!.followUpdateFailed);
       }
     } catch (e) {
       if (mounted) {
@@ -820,7 +828,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),
                           onPressed: _handleShareTap,
-                          tooltip: 'Share topic',
+                          tooltip: AppLocalizations.of(context)!.shareTopicTooltip,
                         ),
                       ],
                       IconButton(
@@ -828,7 +836,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
                         onPressed: _handleSettingsTap,
-                        tooltip: 'Topic settings',
+                        tooltip: AppLocalizations.of(context)!.topicSettingsTooltip,
                       ),
                     ] else if (_currentTopic!.visibility == 'public') ...[
                       const SizedBox(width: 8),
@@ -836,8 +844,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
                         onPressed: _isSubscribing ? null : _handleFollowUnfollow,
                         child: Text(
                           _currentTopic!.userSubscribed == true
-                              ? 'Unfollow'
-                              : 'Follow',
+                              ? AppLocalizations.of(context)!.unfollowLabel
+                              : AppLocalizations.of(context)!.followLabel,
                         ),
                       ),
                     ],
@@ -886,7 +894,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                'Error loading items',
+                AppLocalizations.of(context)!.errorLoadingItems,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -902,7 +910,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
               const SizedBox(height: 16),
               TextButton(
                 onPressed: () => _loadDictionaryItems(),
-                child: const Text('Retry'),
+                child: Text(AppLocalizations.of(context)!.retry),
               ),
             ],
           ),
@@ -924,14 +932,14 @@ class _TopicDrawerState extends State<TopicDrawer> {
               ),
               const SizedBox(height: 16),
               Text(
-                'No items in this topic',
+                AppLocalizations.of(context)!.noItemsInTopic,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
               ),
               const SizedBox(height: 8),
               Text(
-                'Add phrases to this topic to see them here',
+                AppLocalizations.of(context)!.addPhrasesToTopicHint,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                     ),
