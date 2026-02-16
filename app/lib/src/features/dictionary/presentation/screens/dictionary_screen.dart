@@ -198,10 +198,11 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       if (mounted) setState(() {});
     });
     
-    // Load existing task state and start polling
-    _cardGenerationState.loadExistingTaskState().then((_) async {
+    // Load existing task state for current user and start polling; resume task if app was closed mid-run
+    final currentUserId = authProvider.currentUser?.id;
+    _cardGenerationState.loadExistingTaskState(currentUserId).then((_) async {
       if (_cardGenerationState.isGeneratingCards) {
-        final state = await CardGenerationBackgroundService.getTaskState();
+        final state = await CardGenerationBackgroundService.getTaskState(currentUserId);
         if (mounted && state != null) {
           final ids = state['conceptIds'] as List<dynamic>?;
           final currentIndex = state['currentIndex'] as int? ?? 0;
@@ -216,11 +217,22 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       if (mounted) {
         final store = Provider.of<CardProcessingStore>(context, listen: false);
         _cardGenerationState.startProgressPolling(
+          currentUserId,
           _onCardGenerationComplete,
           onProgressUpdate: (currentConceptId, _) {
             store.setCurrentlyGeneratingConceptId(currentConceptId);
           },
         );
+        // Resume the background loop if we restored a running task (e.g. after app was killed)
+        if (currentUserId != null && _cardGenerationState.isGeneratingCards) {
+          CardGenerationBackgroundService.executeTask(userId: currentUserId).catchError((error) {
+            print('Error resuming background task: $error');
+            return <String, dynamic>{
+              'success': false,
+              'message': 'Task failed: $error',
+            };
+          });
+        }
       }
     });
     
@@ -247,50 +259,79 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final currentUser = authProvider.currentUser;
     final currentUserId = currentUser?.id;
-    
+
     // Detect login (was null, now not null)
     final wasLoggedOut = _previousUserId == null;
     final isNowLoggedIn = currentUserId != null;
-    
+    final userSwitched = _previousUserId != null && currentUserId != null && _previousUserId != currentUserId;
+
+    if (!isNowLoggedIn) {
+      // User logged out: clear generation state so next user doesn't see it
+      _cardGenerationState.dismissProgress();
+      Provider.of<CardProcessingStore>(context, listen: false).setCurrentlyGeneratingConceptId(null);
+      _needsResetOnLogin = false;
+    } else if (userSwitched) {
+      // User switched: clear current display and load the new user's task if any
+      _cardGenerationState.dismissProgress();
+      Provider.of<CardProcessingStore>(context, listen: false).setCurrentlyGeneratingConceptId(null);
+      _cardGenerationState.loadExistingTaskState(currentUserId).then((_) async {
+        if (!mounted) return;
+        if (_cardGenerationState.isGeneratingCards) {
+          final state = await CardGenerationBackgroundService.getTaskState(currentUserId);
+          if (mounted && state != null) {
+            final ids = state['conceptIds'] as List<dynamic>?;
+            final currentIndex = state['currentIndex'] as int? ?? 0;
+            final store = Provider.of<CardProcessingStore>(context, listen: false);
+            if (ids != null && ids.isNotEmpty && currentIndex < ids.length) {
+              store.setCurrentlyGeneratingConceptId((ids[currentIndex] as int));
+            } else {
+              store.setCurrentlyGeneratingConceptId(null);
+            }
+          }
+        }
+        if (mounted) {
+          final store = Provider.of<CardProcessingStore>(context, listen: false);
+          _cardGenerationState.startProgressPolling(
+            currentUserId,
+            _onCardGenerationComplete,
+            onProgressUpdate: (currentConceptId, _) {
+              store.setCurrentlyGeneratingConceptId(currentConceptId);
+            },
+          );
+          if (currentUserId != null && _cardGenerationState.isGeneratingCards) {
+            CardGenerationBackgroundService.executeTask(userId: currentUserId).catchError((error) {
+              print('Error resuming background task: $error');
+              return <String, dynamic>{'success': false, 'message': 'Task failed: $error'};
+            });
+          }
+          setState(() {});
+        }
+      });
+    }
+
     // If user just logged in, reset language visibility settings
     if (wasLoggedOut && isNowLoggedIn) {
       if (_allLanguages.isNotEmpty) {
-        // Reset visibility settings with native and learning languages enabled
-        // Use forceReset=true to allow resetting even if already initialized
         final sourceCode = currentUser?.langNative;
         final targetCode = currentUser?.langLearning;
-        
         _languageVisibilityManager.initializeForLoggedInUser(
           _allLanguages,
           sourceCode,
           targetCode,
           forceReset: true,
         );
-        
-        // Update controller's visible language codes to reflect the change
         final visibleCodes = _languageVisibilityManager.getVisibleLanguageCodes();
         _controller.setVisibleLanguageCodes(visibleCodes);
         _controller.setLanguageCodes(visibleCodes);
-        
-        // Clear the flag since we've reset
         _needsResetOnLogin = false;
       } else {
-        // Languages aren't loaded yet, set flag to reset when they load
         _needsResetOnLogin = true;
       }
-    } else if (!isNowLoggedIn) {
-      // User logged out, clear the flag
-      _needsResetOnLogin = false;
     }
-    
-    // Update previous user ID for next change
+
     _previousUserId = currentUserId;
-    
-    // Reload topics and refresh dictionary when auth state changes
     _dataHelper.loadTopics();
     _controller.refresh();
-    
-    // Trigger UI update
     if (mounted) {
       setState(() {});
     }
@@ -379,6 +420,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
         return data?['remaining_today'] as int?;
       },
       getConceptsToGeneratePreview: () => _generateLemmaHelper.getConceptsToGeneratePreview(),
+      onCancel: () => _cardGenerationState.handleCancel(Provider.of<AuthProvider>(context, listen: false).currentUser?.id),
     );
   }
   
