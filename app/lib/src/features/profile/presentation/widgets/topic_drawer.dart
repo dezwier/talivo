@@ -806,7 +806,10 @@ class _TopicDrawerState extends State<TopicDrawer> {
                     const SizedBox(width: 8),
                     Icon(
                       _currentTopic!.visibility == 'public'
-                          ? Icons.people
+                          ? (_currentTopic!.userSubscribed == true ||
+                                    _currentTopic!.createdByUserId == widget.currentUser.id
+                                ? Icons.people
+                                : Icons.people_outline)
                           : Icons.lock,
                       size: 14,
                       color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),

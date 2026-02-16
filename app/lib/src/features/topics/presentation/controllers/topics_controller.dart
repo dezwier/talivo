@@ -215,6 +215,26 @@ class TopicsController extends ChangeNotifier {
     return sorted;
   }
 
+  /// Sort public topics: following first, then by follower count desc, then card count desc.
+  List<Topic> getSortedPublicTopics(List<Topic> topics) {
+    final sorted = List<Topic>.from(topics);
+    sorted.sort((a, b) {
+      final aFollowed = a.userSubscribed == true ? 1 : 0;
+      final bFollowed = b.userSubscribed == true ? 1 : 0;
+      final followComparison = bFollowed.compareTo(aFollowed);
+      if (followComparison != 0) return followComparison;
+
+      final followersComparison =
+          b.subscribedCount.compareTo(a.subscribedCount);
+      if (followersComparison != 0) return followersComparison;
+
+      final aCount = _topicCardCounts[a.id] ?? 0;
+      final bCount = _topicCardCounts[b.id] ?? 0;
+      return bCount.compareTo(aCount);
+    });
+    return sorted;
+  }
+
   Map<String, List<Topic>> categorizeOwnTopics() {
     final currentUser = _authProvider.currentUser;
 
@@ -243,7 +263,7 @@ class TopicsController extends ChangeNotifier {
     };
   }
 
-  /// Single merged list: created + shared with me + followed (deduplicated by id).
+  /// Single merged list: created by me + shared with me only (no public topics I only follow).
   List<Topic> getMergedOwnTopics() {
     final currentUser = _authProvider.currentUser;
     if (currentUser == null) return [];
@@ -254,8 +274,7 @@ class TopicsController extends ChangeNotifier {
     for (final topic in _allTopics) {
       final isCreated = topic.createdByUserId == currentUser.id;
       final isSharedWithMe = topic.userShared == true;
-      final isFollowed = topic.userSubscribed == true;
-      if ((isCreated || isSharedWithMe || isFollowed) && !seenIds.contains(topic.id)) {
+      if ((isCreated || isSharedWithMe) && !seenIds.contains(topic.id)) {
         seenIds.add(topic.id);
         merged.add(topic);
       }
@@ -273,7 +292,7 @@ class TopicsController extends ChangeNotifier {
           .where((topic) => topic.visibility == 'public')
           .toList();
       return {
-        'public': getSortedTopics(publicTopics),
+        'public': getSortedPublicTopics(publicTopics),
         'sharedWithMe': <Topic>[],
         'followed': <Topic>[],
       };
@@ -296,7 +315,7 @@ class TopicsController extends ChangeNotifier {
     }
 
     return {
-      'public': getSortedTopics(publicTopics),
+      'public': getSortedPublicTopics(publicTopics),
       'sharedWithMe': getSortedTopics(sharedWithMe),
       'followed': getSortedTopics(followed),
     };

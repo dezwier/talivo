@@ -174,7 +174,9 @@ class _TopicListItemState extends State<TopicListItem> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        Icons.people,
+                        (_currentTopic.userSubscribed == true || isOwnTopic)
+                            ? Icons.people
+                            : Icons.people_outline,
                         size: 14,
                         color: Theme.of(context)
                             .colorScheme
