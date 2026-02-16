@@ -199,7 +199,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                                       _showTutorialStep();
                                     });
                                   },
-                                    child: Text(l10n.tutorialPrevious),
+                                    child: Text(l10n.commonTutorialPrevious),
                                   ),
                                 if (step > 0) const SizedBox(width: 8),
                                 TextButton(
@@ -213,7 +213,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                                       });
                                     }
                                   },
-                                  child: Text(isLast ? l10n.tutorialDone : l10n.tutorialNext),
+                                  child: Text(isLast ? l10n.commonTutorialDone : l10n.commonTutorialNext),
                               ),
                             ],
                           ),
@@ -456,7 +456,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               _buildSectionTitle(
-                                AppLocalizations.of(context)!.publicTopicIslands,
+                                AppLocalizations.of(context)!.topicsPublicTopicIslands,
                                 Icons.public_outlined,
                               ),
                               Expanded(
@@ -476,7 +476,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                                           )
                                         : EmptySectionPlaceholder(
                                             message:
-                                                AppLocalizations.of(context)!.noPublicTopicsAvailable,
+                                                AppLocalizations.of(context)!.topicsNoPublicTopicsAvailable,
                                           ),
                                   ),
                                 ),
@@ -495,7 +495,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
               children: [
                 if (hasOwnTopics) ...[
                   _buildSectionTitle(
-                    AppLocalizations.of(context)!.yourTopicIslands,
+                    AppLocalizations.of(context)!.topicsYourTopicIslands,
                     Icons.folder_special_outlined,
                     inlineAfterTitle: _buildCreateTopicButton(),
                     trailing: _buildInfoButton(),
@@ -512,7 +512,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                   ),
                 ] else ...[
                   _buildSectionTitle(
-                    AppLocalizations.of(context)!.yourTopicIslands,
+                    AppLocalizations.of(context)!.topicsYourTopicIslands,
                     Icons.folder_special_outlined,
                     inlineAfterTitle: _buildCreateTopicButton(),
                     trailing: _buildInfoButton(),
@@ -525,7 +525,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                         Padding(
                           padding: const EdgeInsets.fromLTRB(0.0, 0.0, 0.0, 8.0),
                           child: Text(
-                            AppLocalizations.of(context)!.yourTopicsEmptyDescription,
+                            AppLocalizations.of(context)!.topicsYourTopicsEmptyDescription,
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                   color: Theme.of(context)
                                       .colorScheme
@@ -535,7 +535,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                           ),
                         ),
                         EmptySectionPlaceholder(
-                          message: AppLocalizations.of(context)!.emptyLabel,
+                          message: AppLocalizations.of(context)!.commonEmptyLabel,
                           onCreateTopic: () => showCreateTopicDialog(context),
                         ),
                       ],
@@ -543,7 +543,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                   ),
                 ],
                 _buildSectionTitle(
-                  AppLocalizations.of(context)!.publicTopicIslands,
+                  AppLocalizations.of(context)!.topicsPublicTopicIslands,
                   Icons.public_outlined,
                 ),
                 if (publicTopics.isNotEmpty)
@@ -561,7 +561,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                   RepaintBoundary(
                     key: _tutorialPublicTopicsKey,
                     child: EmptySectionPlaceholder(
-                      message: AppLocalizations.of(context)!.noPublicTopicsAvailable,
+                      message: AppLocalizations.of(context)!.topicsNoPublicTopicsAvailable,
                     ),
                   ),
               ],

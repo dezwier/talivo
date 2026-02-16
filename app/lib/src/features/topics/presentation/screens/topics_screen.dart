@@ -12,7 +12,7 @@ class TopicsScreen extends StatelessWidget {
       body: Column(
         children: [
           ScreenHeader(
-            title: AppLocalizations.of(context)!.topicIslands,
+            title: AppLocalizations.of(context)!.navTopicIslands,
             description: AppLocalizations.of(context)!.topicsScreenDescription,
             icon: Icons.folder_rounded,
           ),

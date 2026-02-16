@@ -62,17 +62,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (username.isEmpty ||
         email.isEmpty ||
         password.isEmpty) {
-      _showError(AppLocalizations.of(context)!.pleaseFillAllFields);
+      _showError(AppLocalizations.of(context)!.authPleaseFillAllFields);
       return;
     }
 
     if (password.length < 6) {
-      _showError(AppLocalizations.of(context)!.passwordMin6Characters);
+      _showError(AppLocalizations.of(context)!.authPasswordMin6Characters);
       return;
     }
 
     if (_selectedLanguage == null) {
-      _showError(AppLocalizations.of(context)!.pleaseSelectNativeLanguage);
+      _showError(AppLocalizations.of(context)!.authPleaseSelectNativeLanguage);
       return;
     }
 
@@ -129,7 +129,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           icon: const Icon(Icons.close),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: Text(AppLocalizations.of(context)!.createAccountButton),
+        title: Text(AppLocalizations.of(context)!.authCreateAccountButton),
         elevation: 0,
       ),
       body: SafeArea(
@@ -172,8 +172,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         TextField(
           controller: _registerUsernameController,
           decoration: InputDecoration(
-            labelText: AppLocalizations.of(context)!.usernameLabel,
-            hintText: AppLocalizations.of(context)!.chooseUsername,
+            labelText: AppLocalizations.of(context)!.profileUsernameLabel,
+            hintText: AppLocalizations.of(context)!.authChooseUsername,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
             ),
@@ -193,8 +193,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         TextField(
           controller: _registerEmailController,
           decoration: InputDecoration(
-            labelText: AppLocalizations.of(context)!.emailLabel,
-            hintText: AppLocalizations.of(context)!.enterEmail,
+            labelText: AppLocalizations.of(context)!.authEmailLabel,
+            hintText: AppLocalizations.of(context)!.authEnterEmail,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
             ),
@@ -215,8 +215,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         TextField(
           controller: _registerPasswordController,
           decoration: InputDecoration(
-            labelText: AppLocalizations.of(context)!.passwordLabel,
-            hintText: AppLocalizations.of(context)!.createPasswordHint,
+            labelText: AppLocalizations.of(context)!.authPasswordLabel,
+            hintText: AppLocalizations.of(context)!.authCreatePasswordHint,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
             ),
@@ -240,7 +240,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              AppLocalizations.of(context)!.nativeLanguage,
+              AppLocalizations.of(context)!.settingsNativeLanguage,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
@@ -307,7 +307,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              AppLocalizations.of(context)!.learningLanguage,
+              AppLocalizations.of(context)!.settingsLearningLanguage,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
@@ -389,7 +389,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                   )
                 : Text(
-                    AppLocalizations.of(context)!.createAccountButton,
+                    AppLocalizations.of(context)!.authCreateAccountButton,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w600,
                           color: Theme.of(context).colorScheme.onPrimary,

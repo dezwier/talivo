@@ -176,7 +176,7 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildVerticalTitle(AppLocalizations.of(context)!.visibilitySortLabel),
+              _buildVerticalTitle(AppLocalizations.of(context)!.dictionaryVisibilitySortLabel),
               const SizedBox(width: 8),
               Expanded(
                 child: Wrap(
@@ -238,14 +238,14 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildVerticalTitle(AppLocalizations.of(context)!.visibilityLanguageLabel),
+          _buildVerticalTitle(AppLocalizations.of(context)!.dictionaryVisibilityLanguageLabel),
           const SizedBox(width: 8),
           Expanded(
             child: widget.allLanguages.isEmpty
                 ? Padding(
                     padding: const EdgeInsets.only(left: 8.0),
                     child: Text(
-                      AppLocalizations.of(context)!.noLanguagesAvailable,
+                      AppLocalizations.of(context)!.dictionaryNoLanguagesAvailable,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context)
                             .colorScheme
@@ -280,7 +280,7 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildVerticalTitle(AppLocalizations.of(context)!.visibilityDisplayLabel),
+              _buildVerticalTitle(AppLocalizations.of(context)!.dictionaryVisibilityDisplayLabel),
               const SizedBox(width: 8),
               Expanded(
                 child: Wrap(
@@ -288,7 +288,7 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
                   runSpacing: 8,
                   children: [
                     _buildDisplayChip(
-                      label: AppLocalizations.of(context)!.displayConceptInfo,
+                      label: AppLocalizations.of(context)!.dictionaryDisplayConceptInfo,
                       isSelected: _localShowConceptInfo,
                       onTap: () {
                         final next = !_localShowConceptInfo;
@@ -297,7 +297,7 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
                       },
                     ),
                     _buildDisplayChip(
-                      label: AppLocalizations.of(context)!.displayExtraInfo,
+                      label: AppLocalizations.of(context)!.dictionaryDisplayExtraInfo,
                       isSelected: _localShowExtraInfo,
                       onTap: () {
                         final next = !_localShowExtraInfo;
@@ -306,7 +306,7 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
                       },
                     ),
                     _buildDisplayChip(
-                      label: AppLocalizations.of(context)!.displayDescription,
+                      label: AppLocalizations.of(context)!.dictionaryDisplayDescription,
                       isSelected: _localShowDescription,
                       onTap: () {
                         final next = !_localShowDescription;
@@ -453,7 +453,7 @@ class _VisibilityOptionsSheetState extends State<VisibilityOptionsSheet> {
                   child: Row(
                     children: [
                       Text(
-                        AppLocalizations.of(context)!.visibilityLabel,
+                        AppLocalizations.of(context)!.dictionaryVisibilityLabel,
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                               fontWeight: FontWeight.bold,
                             ),

@@ -265,11 +265,11 @@ class _TopicDrawerState extends State<TopicDrawer> {
         
         if (mounted) {
           Navigator.of(context).pop(); // Close concept drawer
-          AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.translationDeletedSuccess);
+          AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.topicsTranslationDeletedSuccess);
         }
       } catch (e) {
         if (mounted) {
-          AppSnackbar.showError(context, '${AppLocalizations.of(context)!.translationDeleteFailed}: ${e.toString()}');
+          AppSnackbar.showError(context, '${AppLocalizations.of(context)!.topicsTranslationDeleteFailed}: ${e.toString()}');
         }
       }
     }
@@ -325,7 +325,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                       child: Row(
                         children: [
                           Text(
-                            AppLocalizations.of(context)!.editTopicIslandTitle,
+                            AppLocalizations.of(context)!.topicsEditTopicIslandTitle,
                             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -355,8 +355,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
                                     textInputAction: TextInputAction.done,
                                     maxLength: maxTitle,
                                     decoration: InputDecoration(
-                                      labelText: AppLocalizations.of(context)!.topicTitleLabel,
-                                      hintText: AppLocalizations.of(context)!.topicTitleHint,
+                                      labelText: AppLocalizations.of(context)!.topicsTopicTitleLabel,
+                                      hintText: AppLocalizations.of(context)!.topicsTopicTitleHint,
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(10),
                                       ),
@@ -379,8 +379,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
                                     textInputAction: TextInputAction.done,
                                     maxLength: maxIcon,
                                     decoration: InputDecoration(
-                                      labelText: AppLocalizations.of(context)!.topicIconLabel,
-                                      hintText: AppLocalizations.of(context)!.topicIconHint,
+                                      labelText: AppLocalizations.of(context)!.topicsTopicIconLabel,
+                                      hintText: AppLocalizations.of(context)!.topicsTopicIconHint,
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(10),
                                       ),
@@ -403,8 +403,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
                                     textInputAction: TextInputAction.done,
                                     maxLength: maxDescription,
                                     decoration: InputDecoration(
-                                      labelText: AppLocalizations.of(context)!.topicDescriptionLabel,
-                                      hintText: AppLocalizations.of(context)!.topicDescriptionHint,
+                                      labelText: AppLocalizations.of(context)!.topicsTopicDescriptionLabel,
+                                      hintText: AppLocalizations.of(context)!.topicsTopicDescriptionHint,
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(10),
                                       ),
@@ -422,7 +422,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                             DropdownButtonFormField<String>(
                               value: visibilityValue ?? _editVisibility,
                               decoration: InputDecoration(
-                                labelText: AppLocalizations.of(context)!.visibilityLabel,
+                                labelText: AppLocalizations.of(context)!.dictionaryVisibilityLabel,
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(10),
                                 ),
@@ -432,11 +432,11 @@ class _TopicDrawerState extends State<TopicDrawer> {
                               items: [
                                 DropdownMenuItem(
                                   value: 'private',
-                                  child: Text(AppLocalizations.of(context)!.privateLabel),
+                                  child: Text(AppLocalizations.of(context)!.topicsPrivateLabel),
                                 ),
                                 DropdownMenuItem(
                                   value: 'public',
-                                  child: Text(AppLocalizations.of(context)!.publicLabel),
+                                  child: Text(AppLocalizations.of(context)!.topicsPublicLabel),
                                 ),
                               ],
                               onChanged: (value) {
@@ -465,7 +465,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                                             strokeWidth: 2,
                                           ),
                                         )
-                                      : Text(AppLocalizations.of(context)!.deleteTopicButton),
+                                      : Text(AppLocalizations.of(context)!.topicsDeleteTopicButton),
                                 ),
                                 Row(
                                   mainAxisSize: MainAxisSize.min,
@@ -474,7 +474,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                                       onPressed: (_isUpdating || _isDeleting)
                                           ? null
                                           : () => Navigator.of(sheetContext).pop(),
-                                      child: Text(AppLocalizations.of(context)!.cancelButton),
+                                      child: Text(AppLocalizations.of(context)!.commonCancelButton),
                                     ),
                                     const SizedBox(width: 8),
                                     ElevatedButton(
@@ -490,7 +490,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                                                 valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                                               ),
                                             )
-                                          : Text(AppLocalizations.of(context)!.saveButton),
+                                          : Text(AppLocalizations.of(context)!.commonSaveButton),
                                     ),
                                   ],
                                 ),
@@ -530,16 +530,16 @@ class _TopicDrawerState extends State<TopicDrawer> {
         builder: (ctx) {
           final l10n = AppLocalizations.of(ctx)!;
           return AlertDialog(
-            title: Text(l10n.makeTopicPublicTitle),
-            content: Text(l10n.makeTopicPublicMessage(sharedCount.toString())),
+            title: Text(l10n.topicsMakeTopicPublicTitle),
+            content: Text(l10n.topicsMakeTopicPublicMessage(sharedCount.toString())),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop(false),
-                child: Text(l10n.cancelButton),
+                child: Text(l10n.commonCancelButton),
               ),
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop(true),
-                child: Text(l10n.continueButton),
+                child: Text(l10n.commonContinueButton),
               ),
             ],
           );
@@ -553,16 +553,16 @@ class _TopicDrawerState extends State<TopicDrawer> {
         builder: (ctx) {
           final l10n = AppLocalizations.of(ctx)!;
           return AlertDialog(
-            title: Text(l10n.makeTopicPrivateTitle),
-            content: Text(l10n.makeTopicPrivateMessage(subscribedCount.toString())),
+            title: Text(l10n.topicsMakeTopicPrivateTitle),
+            content: Text(l10n.topicsMakeTopicPrivateMessage(subscribedCount.toString())),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop(false),
-                child: Text(l10n.cancelButton),
+                child: Text(l10n.commonCancelButton),
               ),
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop(true),
-                child: Text(l10n.continueButton),
+                child: Text(l10n.commonContinueButton),
               ),
             ],
           );
@@ -582,19 +582,19 @@ class _TopicDrawerState extends State<TopicDrawer> {
       builder: (context) {
         final l10n = AppLocalizations.of(context)!;
         return AlertDialog(
-          title: Text(l10n.deleteTopicConfirmTitle),
-          content: Text(l10n.deleteTopicConfirmMessage),
+          title: Text(l10n.topicsDeleteTopicConfirmTitle),
+          content: Text(l10n.topicsDeleteTopicConfirmMessage),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: Text(l10n.cancelButton),
+              child: Text(l10n.commonCancelButton),
             ),
             TextButton(
               onPressed: () => Navigator.of(context).pop(true),
               style: TextButton.styleFrom(
                 foregroundColor: Theme.of(context).colorScheme.error,
               ),
-              child: Text(l10n.deleteButton),
+              child: Text(l10n.commonDeleteButton),
             ),
           ],
         );
@@ -631,10 +631,10 @@ class _TopicDrawerState extends State<TopicDrawer> {
       }
       
       if (mounted) {
-        AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.topicDeletedSuccess);
+        AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.topicsTopicDeletedSuccess);
       }
     } else {
-      final errorMessage = result['error'] as String? ?? AppLocalizations.of(context)!.topicDeleteFailed;
+      final errorMessage = result['error'] as String? ?? AppLocalizations.of(context)!.topicsTopicDeleteFailed;
       AppSnackbar.showError(context, errorMessage);
     }
   }
@@ -643,7 +643,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
       {bool popOnSuccess = true}) async {
     final title = _editTitleController.text.trim();
     if (title.isEmpty) {
-      AppSnackbar.showError(context, AppLocalizations.of(context)!.pleaseEnterTitle);
+      AppSnackbar.showError(context, AppLocalizations.of(context)!.commonPleaseEnterTitle);
       return;
     }
 
@@ -699,9 +699,9 @@ class _TopicDrawerState extends State<TopicDrawer> {
       }
       widget.onTopicUpdated?.call(updatedTopic);
 
-      AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.topicUpdatedSuccess);
+      AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.topicsTopicUpdatedSuccess);
     } else {
-      final errorMessage = result['error'] as String? ?? AppLocalizations.of(context)!.topicUpdateFailed;
+      final errorMessage = result['error'] as String? ?? AppLocalizations.of(context)!.topicsTopicUpdateFailed;
       AppSnackbar.showError(context, errorMessage);
     }
   }
@@ -721,7 +721,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
         widget.onTopicUpdated?.call(updatedTopic);
       } else {
         setState(() => _isSubscribing = false);
-        AppSnackbar.showError(context, result['error'] as String? ?? AppLocalizations.of(context)!.followUpdateFailed);
+        AppSnackbar.showError(context, result['error'] as String? ?? AppLocalizations.of(context)!.topicsFollowUpdateFailed);
       }
     } catch (e) {
       if (mounted) {
@@ -828,7 +828,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),
                           onPressed: _handleShareTap,
-                          tooltip: AppLocalizations.of(context)!.shareTopicTooltip,
+                          tooltip: AppLocalizations.of(context)!.topicsShareTopicTooltip,
                         ),
                       ],
                       IconButton(
@@ -836,7 +836,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
                         onPressed: _handleSettingsTap,
-                        tooltip: AppLocalizations.of(context)!.topicSettingsTooltip,
+                        tooltip: AppLocalizations.of(context)!.topicsTopicSettingsTooltip,
                       ),
                     ] else if (_currentTopic!.visibility == 'public') ...[
                       const SizedBox(width: 8),
@@ -844,8 +844,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
                         onPressed: _isSubscribing ? null : _handleFollowUnfollow,
                         child: Text(
                           _currentTopic!.userSubscribed == true
-                              ? AppLocalizations.of(context)!.unfollowLabel
-                              : AppLocalizations.of(context)!.followLabel,
+                              ? AppLocalizations.of(context)!.topicsUnfollowLabel
+                              : AppLocalizations.of(context)!.topicsFollowLabel,
                         ),
                       ),
                     ],
@@ -894,7 +894,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                AppLocalizations.of(context)!.errorLoadingItems,
+                AppLocalizations.of(context)!.topicsErrorLoadingItems,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -910,7 +910,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
               const SizedBox(height: 16),
               TextButton(
                 onPressed: () => _loadDictionaryItems(),
-                child: Text(AppLocalizations.of(context)!.retry),
+                child: Text(AppLocalizations.of(context)!.commonRetry),
               ),
             ],
           ),
@@ -932,14 +932,14 @@ class _TopicDrawerState extends State<TopicDrawer> {
               ),
               const SizedBox(height: 16),
               Text(
-                AppLocalizations.of(context)!.noItemsInTopic,
+                AppLocalizations.of(context)!.topicsNoItemsInTopic,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
               ),
               const SizedBox(height: 8),
               Text(
-                AppLocalizations.of(context)!.addPhrasesToTopicHint,
+                AppLocalizations.of(context)!.topicsAddPhrasesToTopicHint,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                     ),

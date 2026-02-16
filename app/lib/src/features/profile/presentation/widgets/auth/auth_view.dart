@@ -84,7 +84,7 @@ class _AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin
       _selectedNativeLanguage != null && _selectedLearningLanguage != null;
 
   String _signUpLanguagesError(BuildContext context) =>
-      AppLocalizations.of(context)!.selectNativeAndLearningLanguage;
+      AppLocalizations.of(context)!.authSelectNativeAndLearningLanguage;
 
   Future<void> _handleSignUpWithGoogle() async {
     if (!_signUpLanguagesSelected) {
@@ -169,8 +169,8 @@ class _AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin
               TabBar(
                 controller: _tabController,
                 tabs: [
-                  Tab(text: AppLocalizations.of(context)!.signIn),
-                  Tab(text: AppLocalizations.of(context)!.signUp),
+                  Tab(text: AppLocalizations.of(context)!.authSignIn),
+                  Tab(text: AppLocalizations.of(context)!.authSignUp),
                 ],
                 labelStyle: Theme.of(context).textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w600,
@@ -248,7 +248,7 @@ class _SignInTab extends StatelessWidget {
         children: [
           const SizedBox(height: 10),
           Text(
-            AppLocalizations.of(context)!.welcomeBack,
+            AppLocalizations.of(context)!.authWelcomeBack,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: Theme.of(context).colorScheme.onSurface,
@@ -302,7 +302,7 @@ class _SignInTab extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Text(
-                  AppLocalizations.of(context)!.orContinueWith,
+                  AppLocalizations.of(context)!.authOrContinueWith,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
                       ),
@@ -336,7 +336,7 @@ class _SignInTab extends StatelessWidget {
           if (kDebugMode) ...[
             const SizedBox(height: 24),
             Text(
-              AppLocalizations.of(context)!.debugQuickLogin,
+              AppLocalizations.of(context)!.authDebugQuickLogin,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
                   ),
@@ -396,7 +396,7 @@ class _SignUpTab extends StatelessWidget {
         children: [
           const SizedBox(height: 10),
           Text(
-            AppLocalizations.of(context)!.createAnAccount,
+            AppLocalizations.of(context)!.authCreateAnAccount,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: Theme.of(context).colorScheme.onSurface,
@@ -409,8 +409,8 @@ class _SignUpTab extends StatelessWidget {
               Expanded(
                 child: _buildLanguageDropdown(
                   context,
-                  label: AppLocalizations.of(context)!.nativeLanguage,
-                  hint: AppLocalizations.of(context)!.selectNativeLanguage,
+                  label: AppLocalizations.of(context)!.settingsNativeLanguage,
+                  hint: AppLocalizations.of(context)!.authSelectNativeLanguage,
                   value: selectedNativeLanguage,
                   onChanged: (lang) {
                     if (lang != null) onNativeLanguageChanged(lang);
@@ -423,8 +423,8 @@ class _SignUpTab extends StatelessWidget {
               Expanded(
                 child: _buildLanguageDropdown(
                   context,
-                  label: AppLocalizations.of(context)!.learningLanguage,
-                  hint: AppLocalizations.of(context)!.selectLearningLanguage,
+                  label: AppLocalizations.of(context)!.settingsLearningLanguage,
+                  hint: AppLocalizations.of(context)!.authSelectLearningLanguage,
                   value: selectedLearningLanguage,
                   onChanged: (lang) => onLearningLanguageChanged(lang),
                   languages: languages,
@@ -481,7 +481,7 @@ class _SignUpTab extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Text(
-                  AppLocalizations.of(context)!.orContinueWith,
+                  AppLocalizations.of(context)!.authOrContinueWith,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
                       ),
@@ -561,8 +561,8 @@ class _SignUpTab extends StatelessWidget {
         TextField(
           controller: registerUsernameController,
           decoration: InputDecoration(
-            labelText: AppLocalizations.of(context)!.usernameLabel,
-            hintText: AppLocalizations.of(context)!.chooseUsername,
+            labelText: AppLocalizations.of(context)!.profileUsernameLabel,
+            hintText: AppLocalizations.of(context)!.authChooseUsername,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
             filled: true,
             fillColor: Theme.of(context).colorScheme.surface,
@@ -577,8 +577,8 @@ class _SignUpTab extends StatelessWidget {
         TextField(
           controller: registerEmailController,
           decoration: InputDecoration(
-            labelText: AppLocalizations.of(context)!.emailLabel,
-            hintText: AppLocalizations.of(context)!.enterEmail,
+            labelText: AppLocalizations.of(context)!.authEmailLabel,
+            hintText: AppLocalizations.of(context)!.authEnterEmail,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
             filled: true,
             fillColor: Theme.of(context).colorScheme.surface,
@@ -594,8 +594,8 @@ class _SignUpTab extends StatelessWidget {
         TextField(
           controller: registerPasswordController,
           decoration: InputDecoration(
-            labelText: AppLocalizations.of(context)!.passwordLabel,
-            hintText: AppLocalizations.of(context)!.passwordCreateHint,
+            labelText: AppLocalizations.of(context)!.authPasswordLabel,
+            hintText: AppLocalizations.of(context)!.authPasswordCreateHint,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
             filled: true,
             fillColor: Theme.of(context).colorScheme.surface,
@@ -633,7 +633,7 @@ class _SignUpTab extends StatelessWidget {
                     ),
                   )
                 : Text(
-                    AppLocalizations.of(context)!.createAccountButton,
+                    AppLocalizations.of(context)!.authCreateAccountButton,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w600,
                           color: Theme.of(context).colorScheme.onPrimary,

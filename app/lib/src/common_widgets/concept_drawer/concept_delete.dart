@@ -8,12 +8,12 @@ class DeleteDictionaryDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return AlertDialog(
-      title: Text(l10n.conceptDeleteTitle),
-      content: Text(l10n.conceptDeleteMessage),
+      title: Text(l10n.createConceptDeleteTitle),
+      content: Text(l10n.createConceptDeleteMessage),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: Text(l10n.cancelButton),
+          child: Text(l10n.commonCancelButton),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(true),
@@ -21,7 +21,7 @@ class DeleteDictionaryDialog extends StatelessWidget {
             backgroundColor: Theme.of(context).colorScheme.error,
             foregroundColor: Theme.of(context).colorScheme.onError,
           ),
-          child: Text(l10n.deleteButton),
+          child: Text(l10n.commonDeleteButton),
         ),
       ],
     );

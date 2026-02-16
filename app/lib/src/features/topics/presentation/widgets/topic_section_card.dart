@@ -124,7 +124,7 @@ class _TopicSectionCardState extends State<TopicSectionCard> {
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Text(
-                        _showAll ? AppLocalizations.of(context)!.showLess : AppLocalizations.of(context)!.showAll,
+                        _showAll ? AppLocalizations.of(context)!.topicsShowLess : AppLocalizations.of(context)!.topicsShowAll,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: Theme.of(context)
                                   .colorScheme

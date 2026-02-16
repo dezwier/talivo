@@ -188,15 +188,15 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
         }
         _loadNetworkImageIfNeeded();
 
-        AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.imageUploadSuccess);
+        AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.createImageUploadSuccess);
       } else {
-        final errorMessage = uploadResult['message'] as String? ?? AppLocalizations.of(context)!.imageUploadFailed;
+        final errorMessage = uploadResult['message'] as String? ?? AppLocalizations.of(context)!.createImageUploadFailed;
         AppSnackbar.showError(context, errorMessage);
       }
     } catch (e) {
       if (!mounted) return;
 
-      AppSnackbar.showError(context, '${AppLocalizations.of(context)!.imagePickError}: ${e.toString()}');
+      AppSnackbar.showError(context, '${AppLocalizations.of(context)!.createImagePickError}: ${e.toString()}');
     } finally {
       if (mounted) {
         setState(() {

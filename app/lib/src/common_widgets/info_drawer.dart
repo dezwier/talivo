@@ -73,7 +73,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
                           ),
                         ),
                         Text(
-                          AppLocalizations.of(context)!.versionLabel(AppConstants.appVersion),
+                          AppLocalizations.of(context)!.aboutVersionLabel(AppConstants.appVersion),
                           style: TextStyle(
                             fontSize: AppTypography.scaleFontSize(12),
                             color: topBarTextColor.withValues(alpha: 0.85),
@@ -86,7 +86,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
                 IconButton(
                   icon: const Icon(Icons.close, color: topBarTextColor),
                   onPressed: () => Navigator.of(context).pop(),
-                  tooltip: AppLocalizations.of(context)!.close,
+                  tooltip: AppLocalizations.of(context)!.aboutClose,
                 ),
               ],
             ),
@@ -100,7 +100,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
                 children: [
                   const SizedBox(height: 8),
                   Text(
-                    AppLocalizations.of(context)!.welcomeToTalivo,
+                    AppLocalizations.of(context)!.aboutWelcomeToTalivo,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                       color: Theme.of(context).colorScheme.onSurface,
@@ -108,7 +108,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    AppLocalizations.of(context)!.welcomeSubtitle,
+                    AppLocalizations.of(context)!.aboutWelcomeSubtitle,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                       height: 1.5,
@@ -116,7 +116,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   ),
                   const SizedBox(height: 20),
                   Text(
-                    AppLocalizations.of(context)!.introduction,
+                    AppLocalizations.of(context)!.aboutIntroduction,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                       color: Theme.of(context).colorScheme.onSurface,
@@ -125,19 +125,19 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   const SizedBox(height: 8),
                   _buildExpandableSection(
                     context,
-                    title: AppLocalizations.of(context)!.reasonOfExistence,
+                    title: AppLocalizations.of(context)!.aboutReasonOfExistence,
                     icon: Icons.flag_outlined,
                     child: _buildMissionAndUseCasesContent(context),
                   ),
                   _buildExpandableSection(
                     context,
-                    title: AppLocalizations.of(context)!.scienceBehindLanguageAcquisition,
+                    title: AppLocalizations.of(context)!.aboutScienceBehindLanguageAcquisition,
                     icon: Icons.psychology_outlined,
                     child: _buildScienceContent(context),
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    AppLocalizations.of(context)!.structure,
+                    AppLocalizations.of(context)!.aboutStructure,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                       color: Theme.of(context).colorScheme.onSurface,
@@ -146,10 +146,10 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   const SizedBox(height: 8),
                   _buildExpandableSection(
                     context,
-                    title: AppLocalizations.of(context)!.create,
+                    title: AppLocalizations.of(context)!.navCreate,
                     icon: Icons.edit_outlined,
                     child: Text(
-                      AppLocalizations.of(context)!.createDrawerDescription,
+                      AppLocalizations.of(context)!.aboutCreateDrawerDescription,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
                         height: 1.6,
@@ -158,10 +158,10 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   ),
                   _buildExpandableSection(
                     context,
-                    title: AppLocalizations.of(context)!.dictionary,
+                    title: AppLocalizations.of(context)!.navDictionary,
                     icon: Icons.menu_book_outlined,
                     child: Text(
-                      AppLocalizations.of(context)!.dictionaryDrawerDescription,
+                      AppLocalizations.of(context)!.aboutDictionaryDrawerDescription,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
                         height: 1.6,
@@ -170,16 +170,16 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   ),
                   _buildExpandableSection(
                     context,
-                    title: AppLocalizations.of(context)!.learn,
+                    title: AppLocalizations.of(context)!.navLearn,
                     icon: Icons.school_outlined,
                     child: _buildLearnContent(context, intervalStartHours),
                   ),
                   _buildExpandableSection(
                     context,
-                    title: AppLocalizations.of(context)!.topicIslands,
+                    title: AppLocalizations.of(context)!.navTopicIslands,
                     icon: Icons.folder_special_outlined,
                     child: Text(
-                      AppLocalizations.of(context)!.topicIslandsDrawerDescription,
+                      AppLocalizations.of(context)!.aboutTopicIslandsDrawerDescription,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
                         height: 1.6,
@@ -188,10 +188,10 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   ),
                   _buildExpandableSection(
                     context,
-                    title: AppLocalizations.of(context)!.profile,
+                    title: AppLocalizations.of(context)!.navProfile,
                     icon: Icons.person_outline,
                     child: Text(
-                      AppLocalizations.of(context)!.profileDrawerDescription,
+                      AppLocalizations.of(context)!.aboutProfileDrawerDescription,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
                         height: 1.6,
@@ -268,19 +268,19 @@ class _InfoDrawerState extends State<InfoDrawer> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          AppLocalizations.of(context)!.missionIntro,
+          AppLocalizations.of(context)!.aboutMissionIntro,
           style: bodyStyle,
         ),
         const SizedBox(height: 16),
         _buildIntroBullet(
           context,
-          title: AppLocalizations.of(context)!.effectiveLearningMethod,
-          body: AppLocalizations.of(context)!.effectiveLearningMethodBody,
+          title: AppLocalizations.of(context)!.aboutEffectiveLearningMethod,
+          body: AppLocalizations.of(context)!.aboutEffectiveLearningMethodBody,
         ),
         _buildIntroBullet(
           context,
-          title: AppLocalizations.of(context)!.funFactor,
-          body: AppLocalizations.of(context)!.funFactorBody,
+          title: AppLocalizations.of(context)!.aboutFunFactor,
+          body: AppLocalizations.of(context)!.aboutFunFactorBody,
         ),
       ],
     );
@@ -295,29 +295,29 @@ class _InfoDrawerState extends State<InfoDrawer> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          AppLocalizations.of(context)!.scienceIntro,
+          AppLocalizations.of(context)!.aboutScienceIntro,
           style: bodyStyle,
         ),
         const SizedBox(height: 16),
         _buildIntroBullet(
           context,
-          title: AppLocalizations.of(context)!.pronunciationFirst,
-          body: AppLocalizations.of(context)!.pronunciationFirstBody,
+          title: AppLocalizations.of(context)!.aboutPronunciationFirst,
+          body: AppLocalizations.of(context)!.aboutPronunciationFirstBody,
         ),
         _buildIntroBullet(
           context,
-          title: AppLocalizations.of(context)!.personalConnection,
-          body: AppLocalizations.of(context)!.personalConnectionBody,
+          title: AppLocalizations.of(context)!.aboutPersonalConnection,
+          body: AppLocalizations.of(context)!.aboutPersonalConnectionBody,
         ),
         _buildIntroBullet(
           context,
-          title: AppLocalizations.of(context)!.topicIslandsScience,
-          body: AppLocalizations.of(context)!.topicIslandsScienceBody,
+          title: AppLocalizations.of(context)!.aboutTopicIslandsScience,
+          body: AppLocalizations.of(context)!.aboutTopicIslandsScienceBody,
         ),
         _buildIntroBullet(
           context,
-          title: AppLocalizations.of(context)!.spacedRepetition,
-          body: AppLocalizations.of(context)!.spacedRepetitionBody,
+          title: AppLocalizations.of(context)!.aboutSpacedRepetition,
+          body: AppLocalizations.of(context)!.aboutSpacedRepetitionBody,
         ),
       ],
     );
@@ -380,7 +380,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          AppLocalizations.of(context)!.learnIntro,
+          AppLocalizations.of(context)!.aboutLearnIntro,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
             height: 1.6,
@@ -389,14 +389,14 @@ class _InfoDrawerState extends State<InfoDrawer> {
         const SizedBox(height: 20),
         // Leitner subsection
         Text(
-          AppLocalizations.of(context)!.whatIsLeitner,
+          AppLocalizations.of(context)!.aboutWhatIsLeitner,
           style: Theme.of(context).textTheme.titleSmall?.copyWith(
             fontWeight: FontWeight.bold,
           ),
         ),
         const SizedBox(height: 6),
         Text(
-          AppLocalizations.of(context)!.leitnerDescription,
+          AppLocalizations.of(context)!.aboutLeitnerDescription,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
             height: 1.6,
@@ -404,14 +404,14 @@ class _InfoDrawerState extends State<InfoDrawer> {
         ),
         const SizedBox(height: 16),
         Text(
-          AppLocalizations.of(context)!.howItWorks,
+          AppLocalizations.of(context)!.aboutHowItWorks,
           style: Theme.of(context).textTheme.titleSmall?.copyWith(
             fontWeight: FontWeight.bold,
           ),
         ),
         const SizedBox(height: 6),
         Text(
-          AppLocalizations.of(context)!.howItWorksBullets,
+          AppLocalizations.of(context)!.aboutHowItWorksBullets,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
             height: 1.6,
@@ -419,7 +419,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
         ),
         const SizedBox(height: 16),
         Text(
-          AppLocalizations.of(context)!.reviewIntervalsBins,
+          AppLocalizations.of(context)!.aboutReviewIntervalsBins,
           style: Theme.of(context).textTheme.titleSmall?.copyWith(
             fontWeight: FontWeight.bold,
           ),
@@ -435,13 +435,13 @@ class _InfoDrawerState extends State<InfoDrawer> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  l10n.binLabel(binNumber.toString()),
+                  l10n.aboutBinLabel(binNumber.toString()),
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w500,
                   ),
                 ),
                 Text(
-                  l10n.afterInterval(_formatInterval(context, intervalHours)),
+                  l10n.aboutAfterInterval(_formatInterval(context, intervalHours)),
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
             height: 1.6,
@@ -479,28 +479,28 @@ class _InfoDrawerState extends State<InfoDrawer> {
     final totalDays = remainingAfterWeeks ~/ 24;
     final remainingHours = remainingAfterWeeks % 24;
     if (totalMonths > 0) {
-      parts.add('$totalMonths ${totalMonths == 1 ? l10n.timeUnitMonth : l10n.timeUnitMonths}');
+      parts.add('$totalMonths ${totalMonths == 1 ? l10n.aboutTimeUnitMonth : l10n.aboutTimeUnitMonths}');
       if (parts.length < 2 && totalWeeks > 0) {
-        parts.add('$totalWeeks ${totalWeeks == 1 ? l10n.timeUnitWeek : l10n.timeUnitWeeks}');
+        parts.add('$totalWeeks ${totalWeeks == 1 ? l10n.aboutTimeUnitWeek : l10n.aboutTimeUnitWeeks}');
       } else if (parts.length < 2 && totalDays > 0) {
-        parts.add('$totalDays ${totalDays == 1 ? l10n.timeUnitDay : l10n.timeUnitDays}');
+        parts.add('$totalDays ${totalDays == 1 ? l10n.aboutTimeUnitDay : l10n.aboutTimeUnitDays}');
       } else if (parts.length < 2 && remainingHours > 0) {
-        parts.add('$remainingHours ${remainingHours == 1 ? l10n.timeUnitHour : l10n.timeUnitHours}');
+        parts.add('$remainingHours ${remainingHours == 1 ? l10n.aboutTimeUnitHour : l10n.aboutTimeUnitHours}');
       }
     } else if (totalWeeks > 0) {
-      parts.add('$totalWeeks ${totalWeeks == 1 ? l10n.timeUnitWeek : l10n.timeUnitWeeks}');
+      parts.add('$totalWeeks ${totalWeeks == 1 ? l10n.aboutTimeUnitWeek : l10n.aboutTimeUnitWeeks}');
       if (parts.length < 2 && totalDays > 0) {
-        parts.add('$totalDays ${totalDays == 1 ? l10n.timeUnitDay : l10n.timeUnitDays}');
+        parts.add('$totalDays ${totalDays == 1 ? l10n.aboutTimeUnitDay : l10n.aboutTimeUnitDays}');
       } else if (parts.length < 2 && remainingHours > 0) {
-        parts.add('$remainingHours ${remainingHours == 1 ? l10n.timeUnitHour : l10n.timeUnitHours}');
+        parts.add('$remainingHours ${remainingHours == 1 ? l10n.aboutTimeUnitHour : l10n.aboutTimeUnitHours}');
       }
     } else if (totalDays > 0) {
-      parts.add('$totalDays ${totalDays == 1 ? l10n.timeUnitDay : l10n.timeUnitDays}');
+      parts.add('$totalDays ${totalDays == 1 ? l10n.aboutTimeUnitDay : l10n.aboutTimeUnitDays}');
       if (parts.length < 2 && remainingHours > 0) {
-        parts.add('$remainingHours ${remainingHours == 1 ? l10n.timeUnitHour : l10n.timeUnitHours}');
+        parts.add('$remainingHours ${remainingHours == 1 ? l10n.aboutTimeUnitHour : l10n.aboutTimeUnitHours}');
       }
     } else {
-      parts.add('$remainingHours ${remainingHours == 1 ? l10n.timeUnitHour : l10n.timeUnitHours}');
+      parts.add('$remainingHours ${remainingHours == 1 ? l10n.aboutTimeUnitHour : l10n.aboutTimeUnitHours}');
     }
     return parts.join(' ');
   }

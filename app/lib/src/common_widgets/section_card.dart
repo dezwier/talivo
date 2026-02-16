@@ -246,7 +246,7 @@ class _SectionCardState<T> extends State<SectionCard<T>> {
                                 borderRadius: BorderRadius.circular(16),
                               ),
                               child: Text(
-                                _showAll ? AppLocalizations.of(context)!.showLess : AppLocalizations.of(context)!.showAll,
+                                _showAll ? AppLocalizations.of(context)!.topicsShowLess : AppLocalizations.of(context)!.topicsShowAll,
                                 style: Theme.of(context)
                                     .textTheme
                                     .bodySmall

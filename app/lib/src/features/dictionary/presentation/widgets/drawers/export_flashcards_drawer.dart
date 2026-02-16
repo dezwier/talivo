@@ -37,7 +37,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
     final native = widget.nativeLanguageCode;
     final learning = widget.learningLanguageCode;
     if (native == null || native.isEmpty || learning == null || learning.isEmpty) {
-      AppSnackbar.showWarning(context, AppLocalizations.of(context)!.setNativeAndLearningLanguageToExport);
+      AppSnackbar.showWarning(context, AppLocalizations.of(context)!.dictionarySetNativeAndLearningLanguageToExport);
       return;
     }
     if (_isExporting) return;
@@ -49,11 +49,11 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
       if (!mounted) return;
       if (conceptIds.isEmpty) {
         setState(() => _isExporting = false);
-        AppSnackbar.showWarning(context, AppLocalizations.of(context)!.noConceptsToExport);
+        AppSnackbar.showWarning(context, AppLocalizations.of(context)!.dictionaryNoConceptsToExport);
         return;
       }
 
-      AppSnackbar.showSuccessShort(context, AppLocalizations.of(context)!.exporting);
+      AppSnackbar.showSuccessShort(context, AppLocalizations.of(context)!.dictionaryExporting);
 
       final result = await FlashcardExportService.exportFlashcardsPdf(
         conceptIds: conceptIds,
@@ -67,15 +67,15 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
 
       final success = result['success'] == true;
       if (success) {
-        AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.flashcardsExportedSuccessfully);
+        AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.dictionaryFlashcardsExportedSuccessfully);
         Navigator.of(context).pop();
       } else {
-        AppSnackbar.showError(context, result['message'] as String? ?? AppLocalizations.of(context)!.failedToExportFlashcards);
+        AppSnackbar.showError(context, result['message'] as String? ?? AppLocalizations.of(context)!.dictionaryFailedToExportFlashcards);
       }
     } catch (e) {
       if (!mounted) return;
       setState(() => _isExporting = false);
-      AppSnackbar.showError(context, AppLocalizations.of(context)!.exportError(e.toString()));
+      AppSnackbar.showError(context, AppLocalizations.of(context)!.dictionaryExportError(e.toString()));
     }
   }
 
@@ -116,7 +116,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                 child: Row(
                   children: [
                     Text(
-                      AppLocalizations.of(context)!.exportFlashcardsTitle,
+                      AppLocalizations.of(context)!.dictionaryExportFlashcardsTitle,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
@@ -163,7 +163,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    AppLocalizations.of(context)!.exportWhatWillBeExported,
+                                    AppLocalizations.of(context)!.dictionaryExportWhatWillBeExported,
                                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                           fontWeight: FontWeight.bold,
                                           color: Theme.of(context).colorScheme.primary,
@@ -174,7 +174,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                             ),
                             const SizedBox(height: 12),
                             Text(
-                              AppLocalizations.of(context)!.exportDescription,
+                              AppLocalizations.of(context)!.dictionaryExportDescription,
                               style: Theme.of(context).textTheme.bodyMedium,
                             ),
                             const SizedBox(height: 8),
@@ -184,7 +184,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                                 runSpacing: 8,
                                 children: [
                                   Text(
-                                    AppLocalizations.of(context)!.exportFrontLabel,
+                                    AppLocalizations.of(context)!.dictionaryExportFrontLabel,
                                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -204,7 +204,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                                   ),
                                   const SizedBox(width: 16),
                                   Text(
-                                    AppLocalizations.of(context)!.exportBackLabel,
+                                    AppLocalizations.of(context)!.dictionaryExportBackLabel,
                                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -226,7 +226,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                               ),
                             ] else ...[
                               Text(
-                                AppLocalizations.of(context)!.setNativeAndLearningLanguageToExport,
+                                AppLocalizations.of(context)!.dictionarySetNativeAndLearningLanguageToExport,
                                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                       color: Theme.of(context).colorScheme.error,
                                     ),
@@ -261,7 +261,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                                     const Icon(Icons.file_download),
                                     const SizedBox(width: 8),
                                     Text(
-                                      AppLocalizations.of(context)!.exportButton,
+                                      AppLocalizations.of(context)!.dictionaryExportButton,
                                       style: TextStyle(
                                         fontSize: AppTypography.scaleFontSize(16),
                                         fontWeight: FontWeight.w600,

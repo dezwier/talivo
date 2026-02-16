@@ -48,7 +48,7 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
 
     final title = _titleController.text.trim();
     if (title.isEmpty) {
-      AppSnackbar.showError(context, AppLocalizations.of(context)!.pleaseEnterTitle);
+      AppSnackbar.showError(context, AppLocalizations.of(context)!.commonPleaseEnterTitle);
       return;
     }
     final iconTrimmed = _iconController.text.trim();
@@ -83,10 +83,10 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
       widget.onTopicCreated?.call();
       if (!mounted) return;
       Navigator.of(context).pop();
-      AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.topicCreatedSuccess);
+      AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.topicsTopicCreatedSuccess);
     } else {
       final errorMessage =
-          result['error'] as String? ?? AppLocalizations.of(context)!.topicCreateFailed;
+          result['error'] as String? ?? AppLocalizations.of(context)!.topicsTopicCreateFailed;
       AppSnackbar.showError(context, errorMessage);
     }
   }
@@ -123,7 +123,7 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
             child: Row(
               children: [
                 Text(
-                  AppLocalizations.of(context)!.createTopicIslandTitle,
+                  AppLocalizations.of(context)!.createCreateTopicIslandTitle,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -153,8 +153,8 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                         enabled: !_isCreating,
                         maxLength: maxTitle,
                         decoration: InputDecoration(
-                          labelText: AppLocalizations.of(context)!.topicTitleLabel,
-                          hintText: AppLocalizations.of(context)!.topicTitleHint,
+                          labelText: AppLocalizations.of(context)!.topicsTopicTitleLabel,
+                          hintText: AppLocalizations.of(context)!.topicsTopicTitleHint,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
@@ -177,8 +177,8 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                         enabled: !_isCreating,
                         maxLength: maxIcon,
                         decoration: InputDecoration(
-                          labelText: AppLocalizations.of(context)!.topicIconLabel,
-                          hintText: AppLocalizations.of(context)!.topicIconHint,
+                          labelText: AppLocalizations.of(context)!.topicsTopicIconLabel,
+                          hintText: AppLocalizations.of(context)!.topicsTopicIconHint,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
@@ -200,8 +200,8 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                         enabled: !_isCreating,
                         maxLength: maxDescription,
                         decoration: InputDecoration(
-                          labelText: AppLocalizations.of(context)!.topicDescriptionLabel,
-                          hintText: AppLocalizations.of(context)!.topicDescriptionHint,
+                          labelText: AppLocalizations.of(context)!.topicsTopicDescriptionLabel,
+                          hintText: AppLocalizations.of(context)!.topicsTopicDescriptionHint,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
@@ -219,7 +219,7 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                   DropdownButtonFormField<String>(
                     value: _visibility,
                     decoration: InputDecoration(
-                      labelText: AppLocalizations.of(context)!.visibilityLabel,
+                      labelText: AppLocalizations.of(context)!.dictionaryVisibilityLabel,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
@@ -229,11 +229,11 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                     items: [
                       DropdownMenuItem(
                         value: 'private',
-                        child: Text(AppLocalizations.of(context)!.privateLabel),
+                        child: Text(AppLocalizations.of(context)!.topicsPrivateLabel),
                       ),
                       DropdownMenuItem(
                         value: 'public',
-                        child: Text(AppLocalizations.of(context)!.publicLabel),
+                        child: Text(AppLocalizations.of(context)!.topicsPublicLabel),
                       ),
                     ],
                     onChanged: _isCreating
@@ -250,7 +250,7 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                         onPressed: _isCreating
                             ? null
                             : () => Navigator.of(context).pop(),
-                        child: Text(AppLocalizations.of(context)!.cancelButton),
+                        child: Text(AppLocalizations.of(context)!.commonCancelButton),
                       ),
                       const SizedBox(width: 8),
                       ElevatedButton(
@@ -265,7 +265,7 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                                       Colors.white),
                                 ),
                               )
-                            : Text(AppLocalizations.of(context)!.createButton),
+                            : Text(AppLocalizations.of(context)!.createCreateButton),
                       ),
                     ],
                   ),
@@ -289,7 +289,7 @@ void showCreateTopicDrawer(
   final authProvider = Provider.of<AuthProvider>(context, listen: false);
   final userId = authProvider.currentUser?.id;
   if (userId == null) {
-    AppSnackbar.showError(context, AppLocalizations.of(context)!.pleaseLogInToCreateTopics);
+    AppSnackbar.showError(context, AppLocalizations.of(context)!.topicsPleaseLogInToCreateTopics);
     return;
   }
 

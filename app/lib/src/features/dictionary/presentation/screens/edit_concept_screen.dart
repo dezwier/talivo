@@ -159,7 +159,7 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
             label: Text(
               photoCreatedAt != null
                   ? formatter.format(photoCreatedAt)
-                  : AppLocalizations.of(context)!.setPhotoDateAndTime,
+                  : AppLocalizations.of(context)!.createSetPhotoDateAndTime,
             ),
           ),
         ),
@@ -168,7 +168,7 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
           IconButton(
             onPressed: _controller.isLoading ? null : _controller.clearPhotoCreatedAt,
             icon: const Icon(Icons.clear),
-            tooltip: AppLocalizations.of(context)!.clearTooltip,
+            tooltip: AppLocalizations.of(context)!.commonClearTooltip,
           ),
         ],
       ],
@@ -247,8 +247,8 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                               minLines: 1,
                               maxLines: 3,
                               decoration: InputDecoration(
-                                labelText: AppLocalizations.of(context)!.captionLabel,
-                                hintText: AppLocalizations.of(context)!.editConceptCaptionHint,
+                                labelText: AppLocalizations.of(context)!.createCaptionLabel,
+                                hintText: AppLocalizations.of(context)!.createEditConceptCaptionHint,
                                 border: const OutlineInputBorder(),
                                 counterText: len >= maxTerm ? '$len / $maxTerm' : '',
                               ),
@@ -295,14 +295,14 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                                       Expanded(
                                         child: _quotaLoading
                                             ? Text(
-                                                AppLocalizations.of(context)!.checkingQuota,
+                                                AppLocalizations.of(context)!.commonCheckingQuota,
                                                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                                   color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                                                 ),
                                               )
                                             : _remainingToday != null && _remainingToday! <= 0
                                                 ? Text(
-                                                    AppLocalizations.of(context)!.editQuotaExceededMessage,
+                                                    AppLocalizations.of(context)!.createEditQuotaExceededMessage,
                                                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                                       color: Theme.of(context).colorScheme.onErrorContainer,
                                                     ),
@@ -310,8 +310,8 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                                                 : _remainingToday != null
                                                     ? Text(
                                                         _dailyLimit != null
-                                                            ? AppLocalizations.of(context)!.editQuotaInfoWithLimit(_remainingToday.toString(), _dailyLimit.toString())
-                                                            : AppLocalizations.of(context)!.editQuotaInfoNoLimit(_remainingToday.toString()),
+                                                            ? AppLocalizations.of(context)!.createEditQuotaInfoWithLimit(_remainingToday.toString(), _dailyLimit.toString())
+                                                            : AppLocalizations.of(context)!.createEditQuotaInfoNoLimit(_remainingToday.toString()),
                                                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                                           color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
                                                         ),
@@ -339,8 +339,8 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                               minLines: 1,
                               maxLines: 5,
                               decoration: InputDecoration(
-                                labelText: AppLocalizations.of(context)!.descriptionLabel,
-                                hintText: AppLocalizations.of(context)!.editConceptDescriptionHint,
+                                labelText: AppLocalizations.of(context)!.createDescriptionLabel,
+                                hintText: AppLocalizations.of(context)!.createEditConceptDescriptionHint,
                                 border: const OutlineInputBorder(),
                                 counterText: len >= maxDescription ? '$len / $maxDescription' : '',
                               ),
@@ -361,8 +361,8 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                               minLines: 1,
                               maxLines: 3,
                               decoration: InputDecoration(
-                                labelText: AppLocalizations.of(context)!.attributionLabel,
-                                hintText: AppLocalizations.of(context)!.attributionHint,
+                                labelText: AppLocalizations.of(context)!.createAttributionLabel,
+                                hintText: AppLocalizations.of(context)!.createAttributionHint,
                                 border: const OutlineInputBorder(),
                                 counterText: len >= maxAttribution ? '$len / $maxAttribution' : '',
                               ),
@@ -374,7 +374,7 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                         
                         // Topic selection
                         Text(
-                          AppLocalizations.of(context)!.topicIslands,
+                          AppLocalizations.of(context)!.navTopicIslands,
                           style: Theme.of(context).textTheme.labelSmall?.copyWith(
                             color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                           ),
@@ -385,7 +385,7 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                         const SizedBox(height: 16),
                         // Photo date/time
                         Text(
-                          AppLocalizations.of(context)!.photoDateAndTimeLabel,
+                          AppLocalizations.of(context)!.createPhotoDateAndTimeLabel,
                           style: Theme.of(context).textTheme.labelSmall?.copyWith(
                             color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                           ),
@@ -435,7 +435,7 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                           children: [
                             TextButton(
                               onPressed: () => Navigator.of(context).pop(const EditResult(success: false, phraseChanged: false)),
-                              child: Text(AppLocalizations.of(context)!.cancelButton),
+                              child: Text(AppLocalizations.of(context)!.commonCancelButton),
                             ),
                             const SizedBox(width: 8),
                             const Padding(
@@ -454,12 +454,12 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                         children: [
                           TextButton(
                             onPressed: () => Navigator.of(context).pop(const EditResult(success: false, phraseChanged: false)),
-                            child: Text(AppLocalizations.of(context)!.cancelButton),
+                            child: Text(AppLocalizations.of(context)!.commonCancelButton),
                           ),
                           const SizedBox(width: 8),
                           ElevatedButton(
                             onPressed: saveDisabled ? null : _handleSave,
-                            child: Text(AppLocalizations.of(context)!.saveButton),
+                            child: Text(AppLocalizations.of(context)!.commonSaveButton),
                           ),
                         ],
                       );
@@ -503,7 +503,7 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                   child: Row(
                     children: [
                       Text(
-                        AppLocalizations.of(context)!.editConceptTitle,
+                        AppLocalizations.of(context)!.createEditConceptTitle,
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
@@ -553,7 +553,7 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    AppLocalizations.of(context)!.editConceptTitle,
+                    AppLocalizations.of(context)!.createEditConceptTitle,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -561,7 +561,7 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                   IconButton(
                     icon: const Icon(Icons.close),
                     onPressed: () => Navigator.of(context).pop(const EditResult(success: false, phraseChanged: false)),
-                    tooltip: AppLocalizations.of(context)!.close,
+                    tooltip: AppLocalizations.of(context)!.aboutClose,
                   ),
                 ],
               ),
