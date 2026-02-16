@@ -279,43 +279,12 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       // User switched: clear current display and load the new user's task if any
       _cardGenerationState.dismissProgress();
       Provider.of<CardProcessingStore>(context, listen: false).setCurrentlyGeneratingConceptId(null);
-      _cardGenerationState.loadExistingTaskState(currentUserId).then((_) async {
-        if (!mounted) return;
-        if (_cardGenerationState.isGeneratingCards) {
-          final state = await CardGenerationBackgroundService.getTaskState(currentUserId);
-          if (mounted && state != null) {
-            final ids = state['conceptIds'] as List<dynamic>?;
-            final currentIndex = state['currentIndex'] as int? ?? 0;
-            final store = Provider.of<CardProcessingStore>(context, listen: false);
-            if (ids != null && ids.isNotEmpty && currentIndex < ids.length) {
-              store.setCurrentlyGeneratingConceptId((ids[currentIndex] as int));
-            } else {
-              store.setCurrentlyGeneratingConceptId(null);
-            }
-          }
-        }
-        if (mounted) {
-          final store = Provider.of<CardProcessingStore>(context, listen: false);
-          _cardGenerationState.startProgressPolling(
-            currentUserId,
-            _onCardGenerationComplete,
-            onProgressUpdate: (currentConceptId, _) {
-              store.setCurrentlyGeneratingConceptId(currentConceptId);
-            },
-          );
-          if (currentUserId != null && _cardGenerationState.isGeneratingCards) {
-            final token = await TokenStorage.getToken();
-            CardGenerationBackgroundService.executeTask(
-              userId: currentUserId,
-              taskAuthToken: token,
-            ).catchError((error) {
-              print('Error resuming background task: $error');
-              return <String, dynamic>{'success': false, 'message': 'Task failed: $error'};
-            });
-          }
-          setState(() {});
-        }
-      });
+      _attachGenerationStateAndResumeIfNeeded(currentUserId);
+    }
+
+    // If user just logged in (including same user after logout), load their generation state so progress shows in drawer
+    if (wasLoggedOut && isNowLoggedIn) {
+      _attachGenerationStateAndResumeIfNeeded(currentUserId);
     }
 
     // If user just logged in, reset language visibility settings
@@ -383,6 +352,48 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     super.dispose();
   }
   
+  /// Loads existing generation state for [currentUserId], reattaches polling, and resumes executeTask if a run is in progress.
+  void _attachGenerationStateAndResumeIfNeeded(int? currentUserId) {
+    if (currentUserId == null) return;
+    _cardGenerationState.loadExistingTaskState(currentUserId).then((_) async {
+      if (!mounted) return;
+      if (_cardGenerationState.isGeneratingCards) {
+        final state = await CardGenerationBackgroundService.getTaskState(currentUserId);
+        if (mounted && state != null) {
+          final ids = state['conceptIds'] as List<dynamic>?;
+          final currentIndex = state['currentIndex'] as int? ?? 0;
+          final store = Provider.of<CardProcessingStore>(context, listen: false);
+          if (ids != null && ids.isNotEmpty && currentIndex < ids.length) {
+            store.setCurrentlyGeneratingConceptId((ids[currentIndex] as int));
+          } else {
+            store.setCurrentlyGeneratingConceptId(null);
+          }
+        }
+      }
+      if (mounted) {
+        final store = Provider.of<CardProcessingStore>(context, listen: false);
+        _cardGenerationState.startProgressPolling(
+          currentUserId,
+          _onCardGenerationComplete,
+          onProgressUpdate: (currentConceptId, _) {
+            store.setCurrentlyGeneratingConceptId(currentConceptId);
+          },
+        );
+        if (_cardGenerationState.isGeneratingCards) {
+          final token = await TokenStorage.getToken();
+          CardGenerationBackgroundService.executeTask(
+            userId: currentUserId,
+            taskAuthToken: token,
+          ).catchError((error) {
+            print('Error resuming background task: $error');
+            return <String, dynamic>{'success': false, 'message': 'Task failed: $error'};
+          });
+        }
+        setState(() {});
+      }
+    });
+  }
+
   void _onCardGenerationComplete() {
     Provider.of<CardProcessingStore>(context, listen: false).setCurrentlyGeneratingConceptId(null);
     if (!_cardGenerationState.isCancelled) {
