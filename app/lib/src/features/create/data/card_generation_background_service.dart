@@ -137,11 +137,13 @@ class CardGenerationBackgroundService {
   }
 
   /// Execute the lemma generation task.
+  /// [taskAuthToken] if set, use this token for API calls so the job continues after the user logs out.
   /// [initialState] optional: when provided (e.g. right after startTask), use this for
   /// conceptIds, conceptTerms, conceptMissingLanguages, selectedLanguages so we don't
   /// rely on reading them back from SharedPreferences (avoids decode/race issues).
   static Future<Map<String, dynamic>> executeTask({
     required int userId,
+    String? taskAuthToken,
     Map<String, dynamic>? initialState,
   }) async {
     final prefsState = await getTaskState(userId);
@@ -175,12 +177,20 @@ class CardGenerationBackgroundService {
     double sessionCostUsd = state['sessionCostUsd'] as double;
     List<String> errors = List<String>.from(state['errors'] as List);
 
+    // Throttle to stay under API rate limit (120 requests per 60s for /lemma/generate-batch)
+    const throttleDelay = Duration(milliseconds: 600); // ~100 requests/min, under 120/min
+
     // Process remaining concepts
     for (int i = currentIndex; i < conceptIds.length; i++) {
       // Check if cancelled
       final cancelled = await isCancelled(userId: userId);
       if (cancelled) {
         break;
+      }
+
+      // Delay before each request (except the first) to avoid rate limit
+      if (i > currentIndex) {
+        await Future.delayed(throttleDelay);
       }
 
       final conceptId = conceptIds[i];
@@ -208,9 +218,11 @@ class CardGenerationBackgroundService {
       }
 
       // Generate cards for this concept (only for missing languages)
+      // Use taskAuthToken so job continues after user logs out or another user logs in
       final generateResult = await FlashcardService.generateCardsForConcept(
         conceptId: conceptId,
         languages: missingLanguagesForConcept,
+        authToken: taskAuthToken,
       );
 
       if (generateResult['success'] == true) {

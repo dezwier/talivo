@@ -10,6 +10,7 @@ import 'dart:math';
 
 import 'package:archipelago/src/features/create/data/card_generation_background_service.dart';
 import 'package:archipelago/src/features/create/data/concept_service.dart';
+import 'package:archipelago/src/features/shared/data/token_storage.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:provider/provider.dart';
@@ -242,9 +243,13 @@ class DictionaryScreenGenerateLemmaHelper {
         selectedLanguages: visibleLanguages,
       );
 
+      // Capture token so job continues after logout or when another user logs in
+      final taskAuthToken = await TokenStorage.getToken();
+
       // Pass state in memory so executeTask doesn't rely on reading back from SharedPreferences
       CardGenerationBackgroundService.executeTask(
         userId: currentUserId,
+        taskAuthToken: taskAuthToken,
         initialState: {
           'conceptIds': conceptIds,
           'conceptTerms': conceptTerms,

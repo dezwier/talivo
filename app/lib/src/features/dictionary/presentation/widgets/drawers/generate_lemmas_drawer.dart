@@ -302,7 +302,13 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                         isCancelled: widget.cardGenerationState.isCancelled,
                         isCancelling: widget.cardGenerationState.isCancelling,
                         onCancel: widget.cardGenerationState.isGeneratingCards && !widget.cardGenerationState.isCancelling
-                            ? () => widget.onCancel?.call() ?? widget.cardGenerationState.handleCancel(null)
+                            ? () {
+                                if (widget.onCancel != null) {
+                                  widget.onCancel!();
+                                } else {
+                                  widget.cardGenerationState.handleCancel(null);
+                                }
+                              }
                             : null,
                         onDismiss: !widget.cardGenerationState.isGeneratingCards
                             ? () {

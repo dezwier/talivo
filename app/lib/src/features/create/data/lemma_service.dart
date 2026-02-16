@@ -73,6 +73,7 @@ class LemmaService {
     required List<String> targetLanguages,
     String? description,
     int? conceptId,
+    String? authToken,
   }) async {
     if (targetLanguages.isEmpty) {
       return {
@@ -97,8 +98,12 @@ class LemmaService {
         body['concept_id'] = conceptId;
       }
       
-      final data = await ApiClient().post('/lemma/generate-batch', body: body) as Map<String, dynamic>;
-      
+      final data = await ApiClient().post(
+        '/lemma/generate-batch',
+        body: body,
+        authTokenOverride: authToken,
+      ) as Map<String, dynamic>;
+
       final lemmas = data['lemmas'] as List<dynamic>? ?? [];
       final totalTokenUsage = data['total_token_usage'] as Map<String, dynamic>?;
       
@@ -135,6 +140,7 @@ class LemmaService {
   static Future<Map<String, dynamic>> generateCardsForConcept({
     required int conceptId,
     required List<String> languages,
+    String? authToken,
   }) async {
     if (languages.isEmpty) {
       return {
@@ -142,12 +148,13 @@ class LemmaService {
         'message': 'At least one language is required',
       };
     }
-    
-    // First, get the concept to get term and description
+
     Map<String, dynamic>? conceptData;
-    
     try {
-      conceptData = await ApiClient().get('/concepts/$conceptId') as Map<String, dynamic>;
+      conceptData = await ApiClient().get(
+        '/concepts/$conceptId',
+        authTokenOverride: authToken,
+      ) as Map<String, dynamic>;
     } on ApiException catch (e) {
       return {
         'success': false,
@@ -170,12 +177,12 @@ class LemmaService {
       };
     }
     
-    // Use batch endpoint for multiple languages (more efficient)
     return await generateLemmasBatch(
       term: term,
       targetLanguages: languages,
       description: description,
       conceptId: conceptId,
+      authToken: authToken,
     );
   }
 
