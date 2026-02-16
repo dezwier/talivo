@@ -27,7 +27,7 @@ class DictionaryActionButtons extends StatelessWidget {
           IconButton(
             onPressed: onSave,
             icon: const Icon(Icons.check),
-            tooltip: AppLocalizations.of(context)!.saveButton,
+            tooltip: AppLocalizations.of(context)!.commonSaveButton,
             style: IconButton.styleFrom(
               padding: const EdgeInsets.all(12),
               foregroundColor: Theme.of(context).colorScheme.primary,
@@ -36,7 +36,7 @@ class DictionaryActionButtons extends StatelessWidget {
           IconButton(
             onPressed: onCancel,
             icon: const Icon(Icons.close),
-            tooltip: AppLocalizations.of(context)!.cancelButton,
+            tooltip: AppLocalizations.of(context)!.commonCancelButton,
             style: IconButton.styleFrom(
               padding: const EdgeInsets.all(12),
             ),
@@ -62,7 +62,7 @@ class DictionaryActionButtons extends StatelessWidget {
             _buildSquareIconButton(
               context,
               icon: Icons.edit,
-              tooltip: AppLocalizations.of(context)!.editButton,
+              tooltip: AppLocalizations.of(context)!.commonEditButton,
               onPressed: onEdit,
               buttonWidth: actualButtonWidth,
               iconSize: actualIconSize,
@@ -71,7 +71,7 @@ class DictionaryActionButtons extends StatelessWidget {
             _buildSquareIconButton(
               context,
               icon: Icons.delete,
-              tooltip: AppLocalizations.of(context)!.deleteButton,
+              tooltip: AppLocalizations.of(context)!.commonDeleteButton,
               onPressed: onDelete,
               buttonWidth: actualButtonWidth,
               iconSize: actualIconSize,

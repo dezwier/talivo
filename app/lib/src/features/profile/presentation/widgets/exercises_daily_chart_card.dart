@@ -25,7 +25,7 @@ class ExercisesDailyChartCard extends StatefulWidget {
 class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
   String _getLanguageName(BuildContext context, String code) {
     // Single aggregate series for Cards Made
-    if (code == 'total') return AppLocalizations.of(context)!.cardsMade;
+    if (code == 'total') return AppLocalizations.of(context)!.profileCardsMade;
     final language = widget.languages.firstWhere(
       (lang) => lang.code == code,
       orElse: () => Language(code: code, name: code.toUpperCase()),
@@ -155,7 +155,7 @@ class _ExercisesDailyChartCardState extends State<ExercisesDailyChartCard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              AppLocalizations.of(context)!.timePerDay,
+              AppLocalizations.of(context)!.profileTimePerDay,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),

@@ -634,7 +634,7 @@ class _LearnScreenState extends State<LearnScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   ScreenHeader(
-                    title: AppLocalizations.of(context)!.learn,
+                    title: AppLocalizations.of(context)!.navLearn,
                     description: AppLocalizations.of(context)!.learnScreenDescription,
                     icon: Icons.school_rounded,
                   ),

@@ -55,28 +55,28 @@ class SummaryStatisticsWidget extends StatelessWidget {
                     child: _buildInlineStatItem(
                       context: context,
                       value: '0',
-                      label: AppLocalizations.of(context)!.summaryCreated,
+                      label: AppLocalizations.of(context)!.commonSummaryCreated,
                     ),
                   ),
                   Expanded(
                     child: _buildInlineStatItem(
                       context: context,
                       value: '0',
-                      label: AppLocalizations.of(context)!.summaryLearning,
+                      label: AppLocalizations.of(context)!.commonSummaryLearning,
                     ),
                   ),
                   Expanded(
                     child: _buildInlineStatItem(
                       context: context,
                       value: '0',
-                      label: AppLocalizations.of(context)!.summaryGraduated,
+                      label: AppLocalizations.of(context)!.commonSummaryGraduated,
                     ),
                   ),
                   Expanded(
                     child: _buildInlineStatItem(
                       context: context,
                       value: '0',
-                      label: AppLocalizations.of(context)!.summaryWords,
+                      label: AppLocalizations.of(context)!.commonSummaryWords,
                     ),
                   ),
                 ],
@@ -121,28 +121,28 @@ class SummaryStatisticsWidget extends StatelessWidget {
                     child: _buildInlineStatItem(
                       context: context,
                       value: '0',
-                      label: AppLocalizations.of(context)!.summaryCreated,
+                      label: AppLocalizations.of(context)!.commonSummaryCreated,
                     ),
                   ),
                   Expanded(
                     child: _buildInlineStatItem(
                       context: context,
                       value: '0',
-                      label: AppLocalizations.of(context)!.summaryLearning,
+                      label: AppLocalizations.of(context)!.commonSummaryLearning,
                     ),
                   ),
                   Expanded(
                     child: _buildInlineStatItem(
                       context: context,
                       value: '0',
-                      label: AppLocalizations.of(context)!.summaryGraduated,
+                      label: AppLocalizations.of(context)!.commonSummaryGraduated,
                     ),
                   ),
                   Expanded(
                     child: _buildInlineStatItem(
                       context: context,
                       value: '0',
-                      label: AppLocalizations.of(context)!.summaryWords,
+                      label: AppLocalizations.of(context)!.commonSummaryWords,
                     ),
                   ),
                 ],
@@ -189,28 +189,28 @@ class SummaryStatisticsWidget extends StatelessWidget {
                       child: _buildInlineStatItem(
                         context: context,
                         value: _formatCompactNumber(stat.cardsMade),
-                        label: AppLocalizations.of(context)!.summaryCreated,
+                        label: AppLocalizations.of(context)!.commonSummaryCreated,
                       ),
                     ),
                     Expanded(
                       child: _buildInlineStatItem(
                         context: context,
                         value: _formatCompactNumber(stat.lemmaCount),
-                        label: AppLocalizations.of(context)!.summaryLearning,
+                        label: AppLocalizations.of(context)!.commonSummaryLearning,
                       ),
                     ),
                     Expanded(
                       child: _buildInlineStatItem(
                         context: context,
                         value: _formatCompactNumber(stat.graduatedCount),
-                        label: AppLocalizations.of(context)!.summaryGraduated,
+                        label: AppLocalizations.of(context)!.commonSummaryGraduated,
                       ),
                     ),
                     Expanded(
                       child: _buildInlineStatItem(
                         context: context,
                         value: _formatCompactNumber(stat.uniqueWordsCount),
-                        label: AppLocalizations.of(context)!.summaryWords,
+                        label: AppLocalizations.of(context)!.commonSummaryWords,
                       ),
                     ),
                   ],

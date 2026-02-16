@@ -128,7 +128,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
       _linkedAccountRow(
         context,
         providerKey: 'password',
-        label: l10n.passwordLabel,
+        label: l10n.authPasswordLabel,
         isLinked: hasPassword,
         onLink: null, // Password is set via "Change Password" above
         onUnlink: canUnlink && hasPassword ? () => _unlinkProvider(context, 'password') : null,
@@ -185,7 +185,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
           ),
           if (isLinked)
             Text(
-              AppLocalizations.of(context)!.linked,
+              AppLocalizations.of(context)!.profileLinked,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: Theme.of(context).colorScheme.primary,
               ),
@@ -194,7 +194,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
             const SizedBox(width: 8),
             TextButton(
               onPressed: isLoading ? null : onLink,
-              child: Text(AppLocalizations.of(context)!.link),
+              child: Text(AppLocalizations.of(context)!.profileLink),
             ),
           ],
           if (onUnlink != null) ...[
@@ -204,7 +204,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
               style: TextButton.styleFrom(
                 foregroundColor: Theme.of(context).colorScheme.error,
               ),
-              child: Text(AppLocalizations.of(context)!.unlink),
+              child: Text(AppLocalizations.of(context)!.profileUnlink),
             ),
           ],
         ],
@@ -227,14 +227,14 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
       setState(() => _isLinkingOrUnlinking = false);
       if (linkResult['success'] == true) {
         setState(() => _linkedProviders = linkResult['providers'] as List<String>? ?? _linkedProviders);
-        AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.googleAccountLinked);
+        AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.profileGoogleAccountLinked);
       } else {
-        AppSnackbar.showError(context, linkResult['message'] as String? ?? AppLocalizations.of(context)!.failedToLink);
+        AppSnackbar.showError(context, linkResult['message'] as String? ?? AppLocalizations.of(context)!.profileFailedToLink);
       }
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLinkingOrUnlinking = false);
-      AppSnackbar.showError(context, AppLocalizations.of(context)!.accountError(e.toString()));
+      AppSnackbar.showError(context, AppLocalizations.of(context)!.profileAccountError(e.toString()));
     }
   }
 
@@ -257,14 +257,14 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
       setState(() => _isLinkingOrUnlinking = false);
       if (linkResult['success'] == true) {
         setState(() => _linkedProviders = linkResult['providers'] as List<String>? ?? _linkedProviders);
-        AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.appleAccountLinked);
+        AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.profileAppleAccountLinked);
       } else {
-        AppSnackbar.showError(context, linkResult['message'] as String? ?? AppLocalizations.of(context)!.failedToLink);
+        AppSnackbar.showError(context, linkResult['message'] as String? ?? AppLocalizations.of(context)!.profileFailedToLink);
       }
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLinkingOrUnlinking = false);
-      AppSnackbar.showError(context, AppLocalizations.of(context)!.accountError(e.toString()));
+      AppSnackbar.showError(context, AppLocalizations.of(context)!.profileAccountError(e.toString()));
     }
   }
 
@@ -274,18 +274,18 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
     final confirmed = await showDialog<bool>(
       context: dialogContext,
       builder: (ctx) => AlertDialog(
-        title: Text(l10n.unlinkAccountTitle),
+        title: Text(l10n.profileUnlinkAccountTitle),
         content: Text(
-          l10n.unlinkAccountMessage(provider),
+          l10n.profileUnlinkAccountMessage(provider),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.cancelButton),
+            child: Text(l10n.commonCancelButton),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l10n.unlink, style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+            child: Text(l10n.profileUnlink, style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
           ),
         ],
       ),
@@ -297,9 +297,9 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
     setState(() => _isLinkingOrUnlinking = false);
     if (result['success'] == true) {
       setState(() => _linkedProviders = result['providers'] as List<String>? ?? _linkedProviders);
-      AppSnackbar.showSuccess(context, result['message'] as String? ?? AppLocalizations.of(context)!.unlinked);
+      AppSnackbar.showSuccess(context, result['message'] as String? ?? AppLocalizations.of(context)!.profileUnlinked);
     } else {
-      AppSnackbar.showError(context, result['message'] as String? ?? AppLocalizations.of(context)!.cannotUnlink);
+      AppSnackbar.showError(context, result['message'] as String? ?? AppLocalizations.of(context)!.profileCannotUnlink);
     }
   }
 
@@ -371,10 +371,10 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
         _isCheckingUsername = false;
         if (result['success'] == true) {
           _usernameAvailable = result['available'] as bool? ?? false;
-          _usernameError = _usernameAvailable! ? null : AppLocalizations.of(context)!.usernameNotAvailable;
+          _usernameError = _usernameAvailable! ? null : AppLocalizations.of(context)!.profileUsernameNotAvailable;
         } else {
           _usernameAvailable = false;
-          _usernameError = result['message'] as String? ?? AppLocalizations.of(context)!.errorCheckingUsername;
+          _usernameError = result['message'] as String? ?? AppLocalizations.of(context)!.profileErrorCheckingUsername;
         }
       });
     }
@@ -384,7 +384,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
     final appLocaleProvider = Provider.of<AppLocaleProvider>(context, listen: false);
     await appLocaleProvider.setLocale(Locale(code));
     if (mounted) {
-      AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.appLanguageChanged);
+      AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.settingsAppLanguageChanged);
     }
   }
 
@@ -398,13 +398,13 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
       final hasPasswordLinked = _linkedProviders.contains('password');
       if (hasPasswordLinked && _currentPasswordController.text.isEmpty) {
         setState(() {
-          _saveError = AppLocalizations.of(context)!.currentPasswordRequired;
+          _saveError = AppLocalizations.of(context)!.profileCurrentPasswordRequired;
         });
         return;
       }
       if (_newPasswordController.text != _confirmPasswordController.text) {
         setState(() {
-          _saveError = AppLocalizations.of(context)!.passwordsDoNotMatch;
+          _saveError = AppLocalizations.of(context)!.authPasswordsDoNotMatch;
         });
         return;
       }
@@ -414,7 +414,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
     if (_usernameController.text.trim() != widget.currentUser.username) {
       if (_usernameAvailable != true) {
         setState(() {
-          _saveError = AppLocalizations.of(context)!.pleaseWaitUsernameCheck;
+          _saveError = AppLocalizations.of(context)!.profilePleaseWaitUsernameCheck;
         });
         return;
       }
@@ -449,7 +449,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
     if (profileResult['success'] != true) {
       setState(() {
         _isSaving = false;
-        _saveError = profileResult['message'] as String? ?? AppLocalizations.of(context)!.failedToUpdateProfile;
+        _saveError = profileResult['message'] as String? ?? AppLocalizations.of(context)!.profileFailedToUpdateProfile;
       });
       return;
     }
@@ -469,7 +469,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
       if (langResult['success'] != true) {
         setState(() {
           _isSaving = false;
-          _saveError = langResult['message'] as String? ?? AppLocalizations.of(context)!.failedToUpdateLanguages;
+          _saveError = langResult['message'] as String? ?? AppLocalizations.of(context)!.profileFailedToUpdateLanguages;
         });
         return;
       }
@@ -520,7 +520,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                   child: Row(
                     children: [
                       Text(
-                        AppLocalizations.of(context)!.settings,
+                        AppLocalizations.of(context)!.settingsTitle,
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
@@ -540,8 +540,8 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                 labelColor: Theme.of(context).colorScheme.primary,
                 unselectedLabelColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                 tabs: [
-                  Tab(text: AppLocalizations.of(context)!.accountTab),
-                  Tab(text: AppLocalizations.of(context)!.profile),
+                  Tab(text: AppLocalizations.of(context)!.profileAccountTab),
+                  Tab(text: AppLocalizations.of(context)!.navProfile),
                 ],
               ),
               // Content
@@ -577,7 +577,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                         Expanded(
                           child: OutlinedButton(
                             onPressed: _isSaving ? null : () => Navigator.of(context).pop(),
-                            child: Text(AppLocalizations.of(context)!.cancelButton),
+                            child: Text(AppLocalizations.of(context)!.commonCancelButton),
                           ),
                         ),
                         const SizedBox(width: 16),
@@ -590,7 +590,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                                     height: 20,
                                     child: CircularProgressIndicator(strokeWidth: 2),
                                   )
-                                : Text(AppLocalizations.of(context)!.saveButton),
+                                : Text(AppLocalizations.of(context)!.commonSaveButton),
                           ),
                         ),
                       ],
@@ -620,7 +620,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
           const SizedBox(height: 24),
           // Subscription Status
           Text(
-            AppLocalizations.of(context)!.subscriptionStatus,
+            AppLocalizations.of(context)!.profileSubscriptionStatus,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.bold,
             ),
@@ -649,7 +649,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        AppLocalizations.of(context)!.free,
+                        AppLocalizations.of(context)!.profileFree,
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
                           fontWeight: isFree ? FontWeight.w600 : FontWeight.w500,
                           color: isFree ? primary : outline,
@@ -681,7 +681,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        AppLocalizations.of(context)!.subscribed,
+                        AppLocalizations.of(context)!.profileSubscribed,
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
                           fontWeight: !isFree ? FontWeight.w600 : FontWeight.w500,
                           color: !isFree ? primary : outline,
@@ -707,8 +707,8 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
           else
             Text(
               _remainingToday != null && _dailyLimit != null
-                  ? AppLocalizations.of(context)!.cardsTodayQuota(_remainingToday.toString(), _dailyLimit.toString())
-                  : AppLocalizations.of(context)!.cardsPerDayLimit((widget.currentUser.isSubscriber ? 20 : 5).toString()),
+                  ? AppLocalizations.of(context)!.profileCardsTodayQuota(_remainingToday.toString(), _dailyLimit.toString())
+                  : AppLocalizations.of(context)!.profileCardsPerDayLimit((widget.currentUser.isSubscriber ? 20 : 5).toString()),
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
               ),
@@ -716,7 +716,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
           const SizedBox(height: 22),
 
           Text(
-            AppLocalizations.of(context)!.emailAndPassword,
+            AppLocalizations.of(context)!.profileEmailAndPassword,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.bold,
             ),
@@ -726,16 +726,16 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
           TextFormField(
             controller: _emailController,
             decoration: InputDecoration(
-              labelText: AppLocalizations.of(context)!.emailLabel,
+              labelText: AppLocalizations.of(context)!.authEmailLabel,
               border: const OutlineInputBorder(),
             ),
             keyboardType: TextInputType.emailAddress,
             validator: (value) {
               if (value == null || value.trim().isEmpty) {
-                return AppLocalizations.of(context)!.emailRequired;
+                return AppLocalizations.of(context)!.authEmailRequired;
               }
               if (!value.contains('@')) {
-                return AppLocalizations.of(context)!.validEmail;
+                return AppLocalizations.of(context)!.authValidEmail;
               }
               return null;
             },
@@ -745,7 +745,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
           TextFormField(
             controller: _currentPasswordController,
             decoration: InputDecoration(
-              labelText: AppLocalizations.of(context)!.currentPassword,
+              labelText: AppLocalizations.of(context)!.profileCurrentPassword,
               border: const OutlineInputBorder(),
             ),
             obscureText: true,
@@ -754,14 +754,14 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
           TextFormField(
             controller: _newPasswordController,
             decoration: InputDecoration(
-              labelText: AppLocalizations.of(context)!.newPassword,
+              labelText: AppLocalizations.of(context)!.profileNewPassword,
               border: const OutlineInputBorder(),
             ),
             obscureText: true,
             validator: (value) {
               if (_newPasswordController.text.isNotEmpty &&
                   (value == null || value.length < 6)) {
-                return AppLocalizations.of(context)!.passwordMin6Characters;
+                return AppLocalizations.of(context)!.authPasswordMin6Characters;
               }
               return null;
             },
@@ -770,14 +770,14 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
           TextFormField(
             controller: _confirmPasswordController,
             decoration: InputDecoration(
-              labelText: AppLocalizations.of(context)!.confirmNewPassword,
+              labelText: AppLocalizations.of(context)!.profileConfirmNewPassword,
               border: const OutlineInputBorder(),
             ),
             obscureText: true,
             validator: (value) {
               if (_newPasswordController.text.isNotEmpty &&
                   value != _newPasswordController.text) {
-                return AppLocalizations.of(context)!.passwordsDoNotMatch;
+                return AppLocalizations.of(context)!.authPasswordsDoNotMatch;
               }
               return null;
             },
@@ -785,7 +785,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
           const SizedBox(height: 24),
           // Sign-in methods
           Text(
-            AppLocalizations.of(context)!.signInMethods,
+            AppLocalizations.of(context)!.profileSignInMethods,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.bold,
             ),
@@ -815,7 +815,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
           Row(
             children: [
               Text(
-                AppLocalizations.of(context)!.darkTheme,
+                AppLocalizations.of(context)!.settingsDarkTheme,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
@@ -832,7 +832,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
           TextFormField(
             controller: _usernameController,
             decoration: InputDecoration(
-              labelText: AppLocalizations.of(context)!.usernameLabel,
+              labelText: AppLocalizations.of(context)!.profileUsernameLabel,
               border: const OutlineInputBorder(),
               suffixIcon: _isCheckingUsername
                   ? const Padding(
@@ -853,17 +853,17 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
             validator: (value) {
               final l10n = AppLocalizations.of(context)!;
               if (value == null || value.trim().isEmpty) {
-                return l10n.usernameRequired;
+                return l10n.profileUsernameRequired;
               }
               if (value.trim().length < 3) {
-                return l10n.usernameMin3;
+                return l10n.profileUsernameMin3;
               }
               if (value.trim().length > 50) {
-                return l10n.usernameMax50;
+                return l10n.profileUsernameMax50;
               }
               if (_usernameController.text.trim() != widget.currentUser.username &&
                   _usernameAvailable != true) {
-                return l10n.usernameNotAvailable;
+                return l10n.profileUsernameNotAvailable;
               }
               return null;
             },
@@ -873,7 +873,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
           TextFormField(
             controller: _fullNameController,
             decoration: InputDecoration(
-              labelText: AppLocalizations.of(context)!.fullNameLabel,
+              labelText: AppLocalizations.of(context)!.profileFullNameLabel,
               border: const OutlineInputBorder(),
             ),
             textCapitalization: TextCapitalization.words,
@@ -891,7 +891,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    l10n.nativeLanguage,
+                    l10n.settingsNativeLanguage,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -961,7 +961,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    l10n.learningLanguage,
+                    l10n.settingsLearningLanguage,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -1031,7 +1031,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    l10n.appLanguage,
+                    l10n.settingsAppLanguage,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -1042,9 +1042,9 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                       final currentCode = appLocaleProvider.locale?.languageCode ?? 'en';
                       final appL10n = AppLocalizations.of(context)!;
                       final appLanguages = [
-                        Language(code: 'en', name: appL10n.appLanguageEnglish),
-                        Language(code: 'nl', name: appL10n.appLanguageDutch),
-                        Language(code: 'lt', name: appL10n.appLanguageLithuanian),
+                        Language(code: 'en', name: appL10n.settingsAppLanguageEnglish),
+                        Language(code: 'nl', name: appL10n.settingsAppLanguageDutch),
+                        Language(code: 'lt', name: appL10n.settingsAppLanguageLithuanian),
                       ];
                       return Row(
                         children: [

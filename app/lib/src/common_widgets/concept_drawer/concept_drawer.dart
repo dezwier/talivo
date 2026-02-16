@@ -225,14 +225,14 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
     final currentUser = authProvider.currentUser;
 
     if (currentUser == null) {
-      AppSnackbar.showError(context, AppLocalizations.of(context)!.pleaseLogInToViewTopic);
+      AppSnackbar.showError(context, AppLocalizations.of(context)!.topicsPleaseLogInToViewTopic);
       return;
     }
 
     final topic = await TopicService.getTopic(topicId);
     if (!context.mounted) return;
     if (topic == null) {
-      AppSnackbar.showError(context, AppLocalizations.of(context)!.couldNotLoadTopic);
+      AppSnackbar.showError(context, AppLocalizations.of(context)!.topicsCouldNotLoadTopic);
       return;
     }
 
@@ -570,7 +570,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        AppLocalizations.of(context)!.conceptCardNotFound,
+                        AppLocalizations.of(context)!.dictionaryConceptCardNotFound,
                         style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
@@ -578,7 +578,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        AppLocalizations.of(context)!.conceptCardDeletedHint,
+                        AppLocalizations.of(context)!.dictionaryConceptCardDeletedHint,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                         ),
@@ -593,14 +593,14 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                     const SizedBox(height: 16),
                     ElevatedButton(
                       onPressed: _loadConcept,
-                      child: Text(AppLocalizations.of(context)!.retry),
+                      child: Text(AppLocalizations.of(context)!.commonRetry),
                     ),
                   ],
                 ),
               ),
             )
           : _item == null && !_isLoading
-              ? Center(child: Text(AppLocalizations.of(context)!.conceptNotFound))
+              ? Center(child: Text(AppLocalizations.of(context)!.dictionaryConceptNotFound))
               : Consumer<CardProcessingStore>(
                   builder: (context, store, _) {
                     final isBeingProcessed = store.isBeingProcessed(widget.conceptId);
@@ -651,7 +651,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                   ),
                                   const SizedBox(width: 12),
                                   Text(
-                                    AppLocalizations.of(context)!.conceptCardBeingUpdated,
+                                    AppLocalizations.of(context)!.dictionaryConceptCardBeingUpdated,
                                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                       color: Theme.of(context).colorScheme.onPrimaryContainer,
                                     ),

@@ -100,131 +100,173 @@ abstract class AppLocalizations {
     Locale('nl')
   ];
 
-  /// No description provided for @create.
+  /// No description provided for @aboutAfterInterval.
   ///
   /// In en, this message translates to:
-  /// **'Create'**
-  String get create;
+  /// **'After {interval}'**
+  String aboutAfterInterval(Object interval);
 
-  /// No description provided for @dictionary.
+  /// No description provided for @aboutBinLabel.
   ///
   /// In en, this message translates to:
-  /// **'Dictionary'**
-  String get dictionary;
+  /// **'Bin {number}'**
+  String aboutBinLabel(Object number);
 
-  /// No description provided for @learn.
+  /// No description provided for @aboutClose.
   ///
   /// In en, this message translates to:
-  /// **'Learn'**
-  String get learn;
+  /// **'Close'**
+  String get aboutClose;
 
-  /// No description provided for @topicIslands.
+  /// No description provided for @aboutCreateDrawerDescription.
   ///
   /// In en, this message translates to:
-  /// **'Topic Islands'**
-  String get topicIslands;
+  /// **'Create your own flashcards! Choose an image and caption. Choose the languages the flashcard should be created for, and an optional topic island it should be part of.'**
+  String get aboutCreateDrawerDescription;
 
-  /// No description provided for @profile.
+  /// No description provided for @aboutDictionaryDrawerDescription.
   ///
   /// In en, this message translates to:
-  /// **'Profile'**
-  String get profile;
+  /// **'Created cards are added to your dictionary and can be used for learning. Here you can browse, consult, manage, filter or export your flashcards.'**
+  String get aboutDictionaryDrawerDescription;
 
-  /// No description provided for @settings.
+  /// No description provided for @aboutEffectiveLearningMethod.
   ///
   /// In en, this message translates to:
-  /// **'Settings'**
-  String get settings;
+  /// **'Effective learning method'**
+  String get aboutEffectiveLearningMethod;
 
-  /// No description provided for @nativeLanguage.
+  /// No description provided for @aboutEffectiveLearningMethodBody.
   ///
   /// In en, this message translates to:
-  /// **'Native Language'**
-  String get nativeLanguage;
+  /// **'As explained in the next part on the science behind language acquisition, our exercises are designed to help you retain words and phrases, with a focus on pronunciation and personal connection. The human brain is capable of retaining a great deal - we want to put that potential to real use.'**
+  String get aboutEffectiveLearningMethodBody;
 
-  /// No description provided for @learningLanguage.
+  /// No description provided for @aboutFunFactor.
   ///
   /// In en, this message translates to:
-  /// **'Learning Language'**
-  String get learningLanguage;
+  /// **'Fun factor'**
+  String get aboutFunFactor;
 
-  /// No description provided for @appLanguage.
+  /// No description provided for @aboutFunFactorBody.
   ///
   /// In en, this message translates to:
-  /// **'App language'**
-  String get appLanguage;
+  /// **'Using your own images and phrases makes learning a lot more engaging. Many people have hundreds of photos on their phones that rarely see the light of day. Talivo puts them to good use. Think of it as your own deck of personal memory cards; a photo album helping you build relevant vocabulary.'**
+  String get aboutFunFactorBody;
 
-  /// No description provided for @settingsSavedSuccessfully.
+  /// No description provided for @aboutHowItWorks.
   ///
   /// In en, this message translates to:
-  /// **'Settings saved successfully'**
-  String get settingsSavedSuccessfully;
+  /// **'How It Works'**
+  String get aboutHowItWorks;
 
-  /// No description provided for @appLanguageChanged.
+  /// No description provided for @aboutHowItWorksBullets.
   ///
   /// In en, this message translates to:
-  /// **'App language changed'**
-  String get appLanguageChanged;
+  /// **'• Newly learned cards start in bin 1\n• Correct cards move to the next bin\n• Incorrect cards move down 2 bins (or bin 1)\n• Reaching bin 10 graduates the card\n• Cards in higher bins are reviewed less often'**
+  String get aboutHowItWorksBullets;
 
-  /// No description provided for @appLanguageEnglish.
+  /// No description provided for @aboutIntroduction.
   ///
   /// In en, this message translates to:
-  /// **'English'**
-  String get appLanguageEnglish;
+  /// **'Introduction'**
+  String get aboutIntroduction;
 
-  /// No description provided for @appLanguageDutch.
+  /// No description provided for @aboutLearnDrawerDescription.
   ///
   /// In en, this message translates to:
-  /// **'Dutch'**
-  String get appLanguageDutch;
+  /// **'Topic islands are collections of cards that let you talk comfortably about a particular subject in your target language. Create your own topics, follow public ones from the community, or share private topics with others. Topics you create, follow, or have shared with you appear in your dictionary and in your lessons by default.'**
+  String get aboutLearnDrawerDescription;
 
-  /// No description provided for @appLanguageLithuanian.
+  /// No description provided for @aboutLearnIntro.
   ///
   /// In en, this message translates to:
-  /// **'Lithuanian'**
-  String get appLanguageLithuanian;
+  /// **'Learn your cards using a spaced repetition system. Completing exercises correctly moves cards up to higher bins. The goal is to \'graduate\' your cards by moving them all the way to the last bin!'**
+  String get aboutLearnIntro;
 
-  /// No description provided for @languageNameEs.
+  /// No description provided for @aboutLeitnerDescription.
   ///
   /// In en, this message translates to:
-  /// **'Spanish'**
-  String get languageNameEs;
+  /// **'The Leitner System is a spaced repetition learning method. Cards are organized into bins based on how well you know them. When you answer correctly, cards move to higher bins with longer review times. When you answer incorrectly, cards move to lower bins for more frequent review.'**
+  String get aboutLeitnerDescription;
 
-  /// No description provided for @languageNameIt.
+  /// No description provided for @aboutMissionIntro.
   ///
   /// In en, this message translates to:
-  /// **'Italian'**
-  String get languageNameIt;
+  /// **'We want to help people learn a language in a fun and effective way. Here is how we do it.'**
+  String get aboutMissionIntro;
 
-  /// No description provided for @languageNameFr.
+  /// No description provided for @aboutPersonalConnection.
   ///
   /// In en, this message translates to:
-  /// **'French'**
-  String get languageNameFr;
+  /// **'Personal Connection'**
+  String get aboutPersonalConnection;
 
-  /// No description provided for @languageNameDe.
+  /// No description provided for @aboutPersonalConnectionBody.
   ///
   /// In en, this message translates to:
-  /// **'German'**
-  String get languageNameDe;
+  /// **'Create your own flashcards! As you use your own photos and captions, you build stronger connections and retain longer. Where other apps often show words only, we think it is vital to enrich them with images, sound and memory. Also using phrases rather than words introduces real-life context and fires more connections.'**
+  String get aboutPersonalConnectionBody;
 
-  /// No description provided for @languageNameJa.
+  /// No description provided for @aboutProfileDrawerDescription.
   ///
   /// In en, this message translates to:
-  /// **'Japanese'**
-  String get languageNameJa;
+  /// **'Manage your account settings, view your learning statistics, and customize your experience. Track your progress, set preferences, and access your personal learning dashboard.'**
+  String get aboutProfileDrawerDescription;
 
-  /// No description provided for @languageNamePt.
+  /// No description provided for @aboutPronunciationFirst.
   ///
   /// In en, this message translates to:
-  /// **'Portuguese'**
-  String get languageNamePt;
+  /// **'Pronunciation first'**
+  String get aboutPronunciationFirst;
 
-  /// No description provided for @languageNameAr.
+  /// No description provided for @aboutPronunciationFirstBody.
   ///
   /// In en, this message translates to:
-  /// **'Arabic'**
-  String get languageNameAr;
+  /// **'Understanding the sound system of your target language is critical to sound like a native. That\'s why every card comes with audio recording and IPA pronunciation symbols. We also strongly recommend using your keyboard microphone to record your input in the free-cloze exercises.'**
+  String get aboutPronunciationFirstBody;
+
+  /// No description provided for @aboutReasonOfExistence.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason of existence'**
+  String get aboutReasonOfExistence;
+
+  /// No description provided for @aboutReviewIntervalsBins.
+  ///
+  /// In en, this message translates to:
+  /// **'Review Intervals (bins 1–10)'**
+  String get aboutReviewIntervalsBins;
+
+  /// No description provided for @aboutScienceBehindLanguageAcquisition.
+  ///
+  /// In en, this message translates to:
+  /// **'Science behind language acquisition'**
+  String get aboutScienceBehindLanguageAcquisition;
+
+  /// No description provided for @aboutScienceIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Talivo is built on 4 principles that research shows make language learning more effective.'**
+  String get aboutScienceIntro;
+
+  /// No description provided for @aboutSpacedRepetition.
+  ///
+  /// In en, this message translates to:
+  /// **'Spaced Repetition'**
+  String get aboutSpacedRepetition;
+
+  /// No description provided for @aboutSpacedRepetitionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews are scheduled using the Leitner system so you see cards when you\'re about to forget them. This strengthens long-term retention without wasting time on material you already know. Complete exercises to move cards up bins and graduate them.'**
+  String get aboutSpacedRepetitionBody;
+
+  /// No description provided for @aboutStructure.
+  ///
+  /// In en, this message translates to:
+  /// **'Structure'**
+  String get aboutStructure;
 
   /// No description provided for @aboutTalivo.
   ///
@@ -232,575 +274,413 @@ abstract class AppLocalizations {
   /// **'About Talivo'**
   String get aboutTalivo;
 
-  /// No description provided for @close.
-  ///
-  /// In en, this message translates to:
-  /// **'Close'**
-  String get close;
-
-  /// No description provided for @versionLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Version {version}'**
-  String versionLabel(Object version);
-
-  /// No description provided for @welcomeToTalivo.
-  ///
-  /// In en, this message translates to:
-  /// **'Welcome to Talivo'**
-  String get welcomeToTalivo;
-
-  /// No description provided for @welcomeSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Your learning companion that applies the science behind language acquisition in a fun, effective and personal way.'**
-  String get welcomeSubtitle;
-
-  /// No description provided for @introduction.
-  ///
-  /// In en, this message translates to:
-  /// **'Introduction'**
-  String get introduction;
-
-  /// No description provided for @structure.
-  ///
-  /// In en, this message translates to:
-  /// **'Structure'**
-  String get structure;
-
-  /// No description provided for @reasonOfExistence.
-  ///
-  /// In en, this message translates to:
-  /// **'Reason of existence'**
-  String get reasonOfExistence;
-
-  /// No description provided for @scienceBehindLanguageAcquisition.
-  ///
-  /// In en, this message translates to:
-  /// **'Science behind language acquisition'**
-  String get scienceBehindLanguageAcquisition;
-
-  /// No description provided for @createDrawerDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Create your own flashcards! Choose an image and caption. Choose the languages the flashcard should be created for, and an optional topic island it should be part of.'**
-  String get createDrawerDescription;
-
-  /// No description provided for @dictionaryDrawerDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Created cards are added to your dictionary and can be used for learning. Here you can browse, consult, manage, filter or export your flashcards.'**
-  String get dictionaryDrawerDescription;
-
-  /// No description provided for @learnDrawerDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Topic islands are collections of cards that let you talk comfortably about a particular subject in your target language. Create your own topics, follow public ones from the community, or share private topics with others. Topics you create, follow, or have shared with you appear in your dictionary and in your lessons by default.'**
-  String get learnDrawerDescription;
-
-  /// No description provided for @topicIslandsDrawerDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Topic islands are collections of cards that let you talk comfortably about a particular subject in your target language. Create your own topics, follow public ones from the community, or share private topics with others. Topics you create, follow, or have shared with you appear in your dictionary and in your lessons by default.'**
-  String get topicIslandsDrawerDescription;
-
-  /// No description provided for @profileDrawerDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Manage your account settings, view your learning statistics, and customize your experience. Track your progress, set preferences, and access your personal learning dashboard.'**
-  String get profileDrawerDescription;
-
-  /// No description provided for @missionIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'We want to help people learn a language in a fun and effective way. Here is how we do it.'**
-  String get missionIntro;
-
-  /// No description provided for @effectiveLearningMethod.
-  ///
-  /// In en, this message translates to:
-  /// **'Effective learning method'**
-  String get effectiveLearningMethod;
-
-  /// No description provided for @effectiveLearningMethodBody.
-  ///
-  /// In en, this message translates to:
-  /// **'As explained in the next part on the science behind language acquisition, our exercises are designed to help you retain words and phrases, with a focus on pronunciation and personal connection. The human brain is capable of retaining a great deal - we want to put that potential to real use.'**
-  String get effectiveLearningMethodBody;
-
-  /// No description provided for @funFactor.
-  ///
-  /// In en, this message translates to:
-  /// **'Fun factor'**
-  String get funFactor;
-
-  /// No description provided for @funFactorBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Using your own images and phrases makes learning a lot more engaging. Many people have hundreds of photos on their phones that rarely see the light of day. Talivo puts them to good use. Think of it as your own deck of personal memory cards; a photo album helping you build relevant vocabulary.'**
-  String get funFactorBody;
-
-  /// No description provided for @scienceIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'Talivo is built on 4 principles that research shows make language learning more effective.'**
-  String get scienceIntro;
-
-  /// No description provided for @pronunciationFirst.
-  ///
-  /// In en, this message translates to:
-  /// **'Pronunciation first'**
-  String get pronunciationFirst;
-
-  /// No description provided for @pronunciationFirstBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Understanding the sound system of your target language is critical to sound like a native. That\'s why every card comes with audio recording and IPA pronunciation symbols. We also strongly recommend using your keyboard microphone to record your input in the free-cloze exercises.'**
-  String get pronunciationFirstBody;
-
-  /// No description provided for @personalConnection.
-  ///
-  /// In en, this message translates to:
-  /// **'Personal Connection'**
-  String get personalConnection;
-
-  /// No description provided for @personalConnectionBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Create your own flashcards! As you use your own photos and captions, you build stronger connections and retain longer. Where other apps often show words only, we think it is vital to enrich them with images, sound and memory. Also using phrases rather than words introduces real-life context and fires more connections.'**
-  String get personalConnectionBody;
-
-  /// No description provided for @topicIslandsScience.
-  ///
-  /// In en, this message translates to:
-  /// **'Topic Islands'**
-  String get topicIslandsScience;
-
-  /// No description provided for @topicIslandsScienceBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Build small islands of vocabulary and phrases around topics that matter to you - introducing yourself, work interactions, travel interactions, famous quotes, or any scenario you want to master. Each topic island keeps related language in one place so you can practice in context.'**
-  String get topicIslandsScienceBody;
-
-  /// No description provided for @spacedRepetition.
-  ///
-  /// In en, this message translates to:
-  /// **'Spaced Repetition'**
-  String get spacedRepetition;
-
-  /// No description provided for @spacedRepetitionBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Reviews are scheduled using the Leitner system so you see cards when you\'re about to forget them. This strengthens long-term retention without wasting time on material you already know. Complete exercises to move cards up bins and graduate them.'**
-  String get spacedRepetitionBody;
-
-  /// No description provided for @learnIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'Learn your cards using a spaced repetition system. Completing exercises correctly moves cards up to higher bins. The goal is to \'graduate\' your cards by moving them all the way to the last bin!'**
-  String get learnIntro;
-
-  /// No description provided for @whatIsLeitner.
-  ///
-  /// In en, this message translates to:
-  /// **'What is the Leitner System?'**
-  String get whatIsLeitner;
-
-  /// No description provided for @leitnerDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'The Leitner System is a spaced repetition learning method. Cards are organized into bins based on how well you know them. When you answer correctly, cards move to higher bins with longer review times. When you answer incorrectly, cards move to lower bins for more frequent review.'**
-  String get leitnerDescription;
-
-  /// No description provided for @howItWorks.
-  ///
-  /// In en, this message translates to:
-  /// **'How It Works'**
-  String get howItWorks;
-
-  /// No description provided for @howItWorksBullets.
-  ///
-  /// In en, this message translates to:
-  /// **'• Newly learned cards start in bin 1\n• Correct cards move to the next bin\n• Incorrect cards move down 2 bins (or bin 1)\n• Reaching bin 10 graduates the card\n• Cards in higher bins are reviewed less often'**
-  String get howItWorksBullets;
-
-  /// No description provided for @reviewIntervalsBins.
-  ///
-  /// In en, this message translates to:
-  /// **'Review Intervals (bins 1–10)'**
-  String get reviewIntervalsBins;
-
-  /// No description provided for @binLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Bin {number}'**
-  String binLabel(Object number);
-
-  /// No description provided for @afterInterval.
-  ///
-  /// In en, this message translates to:
-  /// **'After {interval}'**
-  String afterInterval(Object interval);
-
-  /// No description provided for @timeUnitMonth.
-  ///
-  /// In en, this message translates to:
-  /// **'month'**
-  String get timeUnitMonth;
-
-  /// No description provided for @timeUnitMonths.
-  ///
-  /// In en, this message translates to:
-  /// **'months'**
-  String get timeUnitMonths;
-
-  /// No description provided for @timeUnitWeek.
-  ///
-  /// In en, this message translates to:
-  /// **'week'**
-  String get timeUnitWeek;
-
-  /// No description provided for @timeUnitWeeks.
-  ///
-  /// In en, this message translates to:
-  /// **'weeks'**
-  String get timeUnitWeeks;
-
-  /// No description provided for @timeUnitDay.
+  /// No description provided for @aboutTimeUnitDay.
   ///
   /// In en, this message translates to:
   /// **'day'**
-  String get timeUnitDay;
+  String get aboutTimeUnitDay;
 
-  /// No description provided for @timeUnitDays.
+  /// No description provided for @aboutTimeUnitDays.
   ///
   /// In en, this message translates to:
   /// **'days'**
-  String get timeUnitDays;
+  String get aboutTimeUnitDays;
 
-  /// No description provided for @timeUnitHour.
+  /// No description provided for @aboutTimeUnitHour.
   ///
   /// In en, this message translates to:
   /// **'hour'**
-  String get timeUnitHour;
+  String get aboutTimeUnitHour;
 
-  /// No description provided for @timeUnitHours.
+  /// No description provided for @aboutTimeUnitHours.
   ///
   /// In en, this message translates to:
   /// **'hours'**
-  String get timeUnitHours;
+  String get aboutTimeUnitHours;
 
-  /// No description provided for @profileScreenDescription.
+  /// No description provided for @aboutTimeUnitMonth.
   ///
   /// In en, this message translates to:
-  /// **'Track your learning progress and statistics. View your daily practice, calendar, and manage your account settings.'**
-  String get profileScreenDescription;
+  /// **'month'**
+  String get aboutTimeUnitMonth;
 
-  /// No description provided for @leaderboards.
+  /// No description provided for @aboutTimeUnitMonths.
   ///
   /// In en, this message translates to:
-  /// **'Leaderboards'**
-  String get leaderboards;
+  /// **'months'**
+  String get aboutTimeUnitMonths;
 
-  /// No description provided for @logout.
+  /// No description provided for @aboutTimeUnitWeek.
   ///
   /// In en, this message translates to:
-  /// **'Logout'**
-  String get logout;
+  /// **'week'**
+  String get aboutTimeUnitWeek;
 
-  /// No description provided for @cardsMade.
+  /// No description provided for @aboutTimeUnitWeeks.
   ///
   /// In en, this message translates to:
-  /// **'Cards Made'**
-  String get cardsMade;
+  /// **'weeks'**
+  String get aboutTimeUnitWeeks;
 
-  /// No description provided for @timePerDay.
+  /// No description provided for @aboutTopicIslandsDrawerDescription.
   ///
   /// In en, this message translates to:
-  /// **'Time per Day'**
-  String get timePerDay;
+  /// **'Topic islands are collections of cards that let you talk comfortably about a particular subject in your target language. Create your own topics, follow public ones from the community, or share private topics with others. Topics you create, follow, or have shared with you appear in your dictionary and in your lessons by default.'**
+  String get aboutTopicIslandsDrawerDescription;
 
-  /// No description provided for @exerciseCalendar.
+  /// No description provided for @aboutTopicIslandsScience.
   ///
   /// In en, this message translates to:
-  /// **'Exercise Calendar'**
-  String get exerciseCalendar;
+  /// **'Topic Islands'**
+  String get aboutTopicIslandsScience;
 
-  /// No description provided for @retry.
+  /// No description provided for @aboutTopicIslandsScienceBody.
   ///
   /// In en, this message translates to:
-  /// **'Retry'**
-  String get retry;
+  /// **'Build small islands of vocabulary and phrases around topics that matter to you - introducing yourself, work interactions, travel interactions, famous quotes, or any scenario you want to master. Each topic island keeps related language in one place so you can practice in context.'**
+  String get aboutTopicIslandsScienceBody;
 
-  /// No description provided for @minutesShort.
+  /// No description provided for @aboutVersionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String aboutVersionLabel(Object version);
+
+  /// No description provided for @aboutWelcomeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your learning companion that applies the science behind language acquisition in a fun, effective and personal way.'**
+  String get aboutWelcomeSubtitle;
+
+  /// No description provided for @aboutWelcomeToTalivo.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Talivo'**
+  String get aboutWelcomeToTalivo;
+
+  /// No description provided for @aboutWhatIsLeitner.
+  ///
+  /// In en, this message translates to:
+  /// **'What is the Leitner System?'**
+  String get aboutWhatIsLeitner;
+
+  /// No description provided for @authChooseUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a username'**
+  String get authChooseUsername;
+
+  /// No description provided for @authCreateAccountButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Account'**
+  String get authCreateAccountButton;
+
+  /// No description provided for @authCreateAnAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an account'**
+  String get authCreateAnAccount;
+
+  /// No description provided for @authCreatePasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a password'**
+  String get authCreatePasswordHint;
+
+  /// No description provided for @authDebugQuickLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Debug: Quick Login'**
+  String get authDebugQuickLogin;
+
+  /// No description provided for @authEmailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get authEmailLabel;
+
+  /// No description provided for @authEmailRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Email is required'**
+  String get authEmailRequired;
+
+  /// No description provided for @authEnterEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email address'**
+  String get authEnterEmail;
+
+  /// No description provided for @authOrContinueWith.
+  ///
+  /// In en, this message translates to:
+  /// **'or continue with'**
+  String get authOrContinueWith;
+
+  /// No description provided for @authPasswordCreateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a password (min 6 characters)'**
+  String get authPasswordCreateHint;
+
+  /// No description provided for @authPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password'**
+  String get authPasswordHint;
+
+  /// No description provided for @authPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get authPasswordLabel;
+
+  /// No description provided for @authPasswordMin6Characters.
+  ///
+  /// In en, this message translates to:
+  /// **'Password must be at least 6 characters'**
+  String get authPasswordMin6Characters;
+
+  /// No description provided for @authPasswordsDoNotMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords do not match'**
+  String get authPasswordsDoNotMatch;
+
+  /// No description provided for @authPleaseFillAllFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Please fill in all fields'**
+  String get authPleaseFillAllFields;
+
+  /// No description provided for @authPleaseSelectNativeLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select a native language'**
+  String get authPleaseSelectNativeLanguage;
+
+  /// No description provided for @authSelectLearningLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Select learning language'**
+  String get authSelectLearningLanguage;
+
+  /// No description provided for @authSelectNativeAndLearningLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select native and learning language'**
+  String get authSelectNativeAndLearningLanguage;
+
+  /// No description provided for @authSelectNativeLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Select native language'**
+  String get authSelectNativeLanguage;
+
+  /// No description provided for @authSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign In'**
+  String get authSignIn;
+
+  /// No description provided for @authSignUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign Up'**
+  String get authSignUp;
+
+  /// No description provided for @authUsernameOrEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Username or Email'**
+  String get authUsernameOrEmail;
+
+  /// No description provided for @authUsernameOrEmailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your username or email'**
+  String get authUsernameOrEmailHint;
+
+  /// No description provided for @authValidEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a valid email'**
+  String get authValidEmail;
+
+  /// No description provided for @authWelcomeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back'**
+  String get authWelcomeBack;
+
+  /// No description provided for @commonCancelButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get commonCancelButton;
+
+  /// No description provided for @commonCheckingQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking quota…'**
+  String get commonCheckingQuota;
+
+  /// No description provided for @commonClearTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get commonClearTooltip;
+
+  /// No description provided for @commonContinueButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get commonContinueButton;
+
+  /// No description provided for @commonCopiedToClipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get commonCopiedToClipboard;
+
+  /// No description provided for @commonDeleteButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get commonDeleteButton;
+
+  /// No description provided for @commonEditButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get commonEditButton;
+
+  /// No description provided for @commonEmptyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get commonEmptyLabel;
+
+  /// No description provided for @commonLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading…'**
+  String get commonLoading;
+
+  /// No description provided for @commonMinutesShort.
   ///
   /// In en, this message translates to:
   /// **'{count} min'**
-  String minutesShort(Object count);
+  String commonMinutesShort(Object count);
 
-  /// No description provided for @summaryCreated.
+  /// No description provided for @commonPleaseEnterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a title'**
+  String get commonPleaseEnterTitle;
+
+  /// No description provided for @commonRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get commonRetry;
+
+  /// No description provided for @commonSaveButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get commonSaveButton;
+
+  /// No description provided for @commonSummaryCreated.
   ///
   /// In en, this message translates to:
   /// **'Created'**
-  String get summaryCreated;
+  String get commonSummaryCreated;
 
-  /// No description provided for @summaryLearning.
-  ///
-  /// In en, this message translates to:
-  /// **'Learning'**
-  String get summaryLearning;
-
-  /// No description provided for @summaryGraduated.
+  /// No description provided for @commonSummaryGraduated.
   ///
   /// In en, this message translates to:
   /// **'Graduated'**
-  String get summaryGraduated;
+  String get commonSummaryGraduated;
 
-  /// No description provided for @summaryWords.
+  /// No description provided for @commonSummaryLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning'**
+  String get commonSummaryLearning;
+
+  /// No description provided for @commonSummaryWords.
   ///
   /// In en, this message translates to:
   /// **'Words'**
-  String get summaryWords;
+  String get commonSummaryWords;
 
-  /// No description provided for @tutorialTapToContinue.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap anywhere to continue.'**
-  String get tutorialTapToContinue;
-
-  /// No description provided for @tutorialPrevious.
-  ///
-  /// In en, this message translates to:
-  /// **'Previous'**
-  String get tutorialPrevious;
-
-  /// No description provided for @tutorialNext.
-  ///
-  /// In en, this message translates to:
-  /// **'Next'**
-  String get tutorialNext;
-
-  /// No description provided for @tutorialDone.
+  /// No description provided for @commonTutorialDone.
   ///
   /// In en, this message translates to:
   /// **'Done'**
-  String get tutorialDone;
+  String get commonTutorialDone;
 
-  /// No description provided for @tutorialTopicsIntro.
+  /// No description provided for @commonTutorialNext.
   ///
   /// In en, this message translates to:
-  /// **'Topic Islands\n\nThis is your Topics Island screen. A topic island is a collection of cards that lets you talk comfortably about a particular topic in your language.\n\nHere you can manage your topics: create your own, follow topics others created, share private ones with others and see public community topics.'**
-  String get tutorialTopicsIntro;
+  /// **'Next'**
+  String get commonTutorialNext;
 
-  /// No description provided for @tutorialTopicsYourIslands.
+  /// No description provided for @commonTutorialPrevious.
   ///
   /// In en, this message translates to:
-  /// **'These are your topic islands. These are topics you created, you followed, or topics that someone shared with you. All of these will show up by default in your dictionary and your lessons.'**
-  String get tutorialTopicsYourIslands;
+  /// **'Previous'**
+  String get commonTutorialPrevious;
 
-  /// No description provided for @tutorialTopicsAddButton.
+  /// No description provided for @commonTutorialTapToContinue.
   ///
   /// In en, this message translates to:
-  /// **'Create new topic islands here! You can add existing or new cards to them.'**
-  String get tutorialTopicsAddButton;
+  /// **'Tap anywhere to continue.'**
+  String get commonTutorialTapToContinue;
 
-  /// No description provided for @tutorialTopicsPublic.
-  ///
-  /// In en, this message translates to:
-  /// **'These are public topic islands made by the community. Following them will automatically add their cards to your dictionary and lessons.'**
-  String get tutorialTopicsPublic;
-
-  /// No description provided for @tutorialCreateIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'Create a card\n\nThis is where you create new flashcards. Add an image, write a caption in any language, and optionally assign topic islands.\n\nYour card will be generated with translations, IPA symbols, descriptions, and audio.'**
-  String get tutorialCreateIntro;
-
-  /// No description provided for @tutorialCreateImage.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap the image preview to select an image from your gallery.'**
-  String get tutorialCreateImage;
-
-  /// No description provided for @tutorialCreateCaption.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a caption in any language. This will be translated to make a card.'**
-  String get tutorialCreateCaption;
-
-  /// No description provided for @tutorialCreateTopics.
-  ///
-  /// In en, this message translates to:
-  /// **'Optionally, create topic islands to categorize your cards.'**
-  String get tutorialCreateTopics;
-
-  /// No description provided for @tutorialCreateButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap here to create your card. It will be available in the dictionary soon.'**
-  String get tutorialCreateButton;
-
-  /// No description provided for @tutorialLearnIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'Ready to Learn\n\nThis is your Learning center. Cards are placed into bins based on how well you know them. Keep track here, and start your lessons and reviews.'**
-  String get tutorialLearnIntro;
-
-  /// No description provided for @tutorialLearnBins.
-  ///
-  /// In en, this message translates to:
-  /// **'These are your learning bins.\n\nAs you learn and review cards, they move up to the next bin. Each next bin requires less frequent review. Move them all the way to bin 10 to graduate them 🎓'**
-  String get tutorialLearnBins;
-
-  /// No description provided for @tutorialLearnCounters.
-  ///
-  /// In en, this message translates to:
-  /// **'These counters keep track of how many cards you have per learning status.'**
-  String get tutorialLearnCounters;
-
-  /// No description provided for @tutorialLearnFilters.
-  ///
-  /// In en, this message translates to:
-  /// **'Filter your cards to focus your learning on a particular topic or cards with a specific status.'**
-  String get tutorialLearnFilters;
-
-  /// No description provided for @tutorialLearnStart.
-  ///
-  /// In en, this message translates to:
-  /// **'Review cards when cards are due for review, or start a lesson of new cards.'**
-  String get tutorialLearnStart;
-
-  /// No description provided for @tutorialDictionaryIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'Dictionary\n\nThis is your Dictionary—all the cards you\'re learning in one place.\n\nBrowse and search your cards, filter by topic or status, and generate or export content.'**
-  String get tutorialDictionaryIntro;
-
-  /// No description provided for @tutorialDictionaryImageCaption.
-  ///
-  /// In en, this message translates to:
-  /// **'This is the image and caption you (or somebody else) provided.'**
-  String get tutorialDictionaryImageCaption;
-
-  /// No description provided for @tutorialDictionaryGenerated.
-  ///
-  /// In en, this message translates to:
-  /// **'This is the generated part: the translation, IPA pronunciation symbols, and a description, by default in both your native and learning language.'**
-  String get tutorialDictionaryGenerated;
-
-  /// No description provided for @tutorialDictionaryGenerate.
-  ///
-  /// In en, this message translates to:
-  /// **'Generate lemmas for new languages here!'**
-  String get tutorialDictionaryGenerate;
-
-  /// No description provided for @tutorialDictionaryExport.
-  ///
-  /// In en, this message translates to:
-  /// **'Export the visible cards to a nice PDF format for printing!'**
-  String get tutorialDictionaryExport;
-
-  /// No description provided for @tutorialDictionaryFilter.
-  ///
-  /// In en, this message translates to:
-  /// **'Filter which cards are shown as well as what information is being displayed.'**
-  String get tutorialDictionaryFilter;
-
-  /// No description provided for @createScreenTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Create Flashcards'**
-  String get createScreenTitle;
-
-  /// No description provided for @createScreenDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Generate new flashcards by creating concepts with lemmas and phrases. Add images and audio to enhance your learning experience.'**
-  String get createScreenDescription;
-
-  /// No description provided for @dictionaryScreenDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Browse and manage your vocabulary. Search, filter, and organize your flashcards by topic, language, and more.'**
-  String get dictionaryScreenDescription;
-
-  /// No description provided for @learnScreenDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Practice your flashcards using spaced repetition. Start a lesson to review new cards or reinforce what you\'ve already learned.'**
-  String get learnScreenDescription;
-
-  /// No description provided for @topicsScreenDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Manage your topic islands and explore topics shared by the community.'**
-  String get topicsScreenDescription;
-
-  /// No description provided for @createCardTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Create a card'**
-  String get createCardTitle;
-
-  /// No description provided for @howToCreateCard.
-  ///
-  /// In en, this message translates to:
-  /// **'How to create a card'**
-  String get howToCreateCard;
-
-  /// No description provided for @captionLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Caption'**
-  String get captionLabel;
-
-  /// No description provided for @captionHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a phrase in any language'**
-  String get captionHint;
-
-  /// No description provided for @captionRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Please enter a caption'**
-  String get captionRequired;
-
-  /// No description provided for @advancedLabel.
+  /// No description provided for @createAdvancedLabel.
   ///
   /// In en, this message translates to:
   /// **'Advanced'**
-  String get advancedLabel;
+  String get createAdvancedLabel;
 
-  /// No description provided for @descriptionLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Description'**
-  String get descriptionLabel;
-
-  /// No description provided for @descriptionHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Optional concept description'**
-  String get descriptionHint;
-
-  /// No description provided for @attributionLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Attribution'**
-  String get attributionLabel;
-
-  /// No description provided for @attributionHint.
+  /// No description provided for @createAttributionHint.
   ///
   /// In en, this message translates to:
   /// **'e.g. photo credit'**
-  String get attributionHint;
+  String get createAttributionHint;
 
-  /// No description provided for @createConceptButton.
+  /// No description provided for @createAttributionLabel.
   ///
   /// In en, this message translates to:
-  /// **'Create Concept'**
-  String get createConceptButton;
+  /// **'Attribution'**
+  String get createAttributionLabel;
+
+  /// No description provided for @createCaptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a phrase in any language'**
+  String get createCaptionHint;
+
+  /// No description provided for @createCaptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Caption'**
+  String get createCaptionLabel;
+
+  /// No description provided for @createCaptionRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a caption'**
+  String get createCaptionRequired;
+
+  /// No description provided for @createCardAvailableInDictionarySoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Your card will be available in the dictionary soon.'**
+  String get createCardAvailableInDictionarySoon;
 
   /// No description provided for @createCardButton.
   ///
@@ -808,647 +688,515 @@ abstract class AppLocalizations {
   /// **'Create Card'**
   String get createCardButton;
 
-  /// No description provided for @readyToLearn.
+  /// No description provided for @createCardCreatedInMultiple.
   ///
   /// In en, this message translates to:
-  /// **'Ready to Learn'**
-  String get readyToLearn;
+  /// **'This card will be created in {languages}.\nUpdate your languages in Profile > Settings.'**
+  String createCardCreatedInMultiple(Object languages);
 
-  /// No description provided for @howToUseLearn.
+  /// No description provided for @createCardCreatedInSingle.
   ///
   /// In en, this message translates to:
-  /// **'How to use the Learn screen'**
-  String get howToUseLearn;
+  /// **'This card will be created in {language}.\nUpdate your languages in Profile > Settings.'**
+  String createCardCreatedInSingle(Object language);
 
-  /// No description provided for @newCards.
+  /// No description provided for @createCardTitle.
   ///
   /// In en, this message translates to:
-  /// **'New cards'**
-  String get newCards;
+  /// **'Create a card'**
+  String get createCardTitle;
 
-  /// No description provided for @learningCards.
+  /// No description provided for @createCardsRemainingToday.
   ///
   /// In en, this message translates to:
-  /// **'Learning cards'**
-  String get learningCards;
+  /// **'You can create {count} more cards today.'**
+  String createCardsRemainingToday(Object count);
 
-  /// No description provided for @graduatedCards.
+  /// No description provided for @createChangesSaved.
   ///
   /// In en, this message translates to:
-  /// **'Graduated cards'**
-  String get graduatedCards;
+  /// **'Changes saved.'**
+  String get createChangesSaved;
 
-  /// No description provided for @dueForReview.
+  /// No description provided for @createConceptButton.
   ///
   /// In en, this message translates to:
-  /// **'Due for review'**
-  String get dueForReview;
+  /// **'Create Concept'**
+  String get createConceptButton;
 
-  /// No description provided for @totalLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Total'**
-  String get totalLabel;
-
-  /// No description provided for @reviewBins.
-  ///
-  /// In en, this message translates to:
-  /// **'Review Bins'**
-  String get reviewBins;
-
-  /// No description provided for @showAllBins.
-  ///
-  /// In en, this message translates to:
-  /// **'Show all bins'**
-  String get showAllBins;
-
-  /// No description provided for @zoomToLearningBins.
-  ///
-  /// In en, this message translates to:
-  /// **'Zoom to learning bins (1–9)'**
-  String get zoomToLearningBins;
-
-  /// No description provided for @startLesson.
-  ///
-  /// In en, this message translates to:
-  /// **'Start Lesson'**
-  String get startLesson;
-
-  /// No description provided for @startReview.
-  ///
-  /// In en, this message translates to:
-  /// **'Start Review'**
-  String get startReview;
-
-  /// No description provided for @nextReviewAt.
-  ///
-  /// In en, this message translates to:
-  /// **'Next review: {time}'**
-  String nextReviewAt(Object time);
-
-  /// No description provided for @yourTopicIslands.
-  ///
-  /// In en, this message translates to:
-  /// **'Your Topic Islands'**
-  String get yourTopicIslands;
-
-  /// No description provided for @publicTopicIslands.
-  ///
-  /// In en, this message translates to:
-  /// **'Public Topic Islands'**
-  String get publicTopicIslands;
-
-  /// No description provided for @showAll.
-  ///
-  /// In en, this message translates to:
-  /// **'Show all'**
-  String get showAll;
-
-  /// No description provided for @showLess.
-  ///
-  /// In en, this message translates to:
-  /// **'Show less'**
-  String get showLess;
-
-  /// No description provided for @noPublicTopicsAvailable.
-  ///
-  /// In en, this message translates to:
-  /// **'No public topics available'**
-  String get noPublicTopicsAvailable;
-
-  /// No description provided for @yourTopicsEmptyDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'These are your owned topics: created, shared with you, and followed by you. They show up in dictionary and lessons.'**
-  String get yourTopicsEmptyDescription;
-
-  /// No description provided for @emptyLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Empty'**
-  String get emptyLabel;
-
-  /// No description provided for @howToUseDictionary.
-  ///
-  /// In en, this message translates to:
-  /// **'How to use the Dictionary'**
-  String get howToUseDictionary;
-
-  /// No description provided for @conceptCardNotFound.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t find this card'**
-  String get conceptCardNotFound;
-
-  /// No description provided for @conceptCardDeletedHint.
-  ///
-  /// In en, this message translates to:
-  /// **'It may have been deleted.'**
-  String get conceptCardDeletedHint;
-
-  /// No description provided for @conceptNotFound.
-  ///
-  /// In en, this message translates to:
-  /// **'Concept not found'**
-  String get conceptNotFound;
-
-  /// No description provided for @conceptCardBeingUpdated.
-  ///
-  /// In en, this message translates to:
-  /// **'Card is being updated…'**
-  String get conceptCardBeingUpdated;
-
-  /// No description provided for @conceptDeleteTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete Concept'**
-  String get conceptDeleteTitle;
-
-  /// No description provided for @conceptDeleteMessage.
+  /// No description provided for @createConceptDeleteMessage.
   ///
   /// In en, this message translates to:
   /// **'Are you sure you want to delete this concept? This will delete all lemmas and the related concept.'**
-  String get conceptDeleteMessage;
+  String get createConceptDeleteMessage;
 
-  /// No description provided for @saveButton.
+  /// No description provided for @createConceptDeleteTitle.
   ///
   /// In en, this message translates to:
-  /// **'Save'**
-  String get saveButton;
+  /// **'Delete Concept'**
+  String get createConceptDeleteTitle;
 
-  /// No description provided for @cancelButton.
+  /// No description provided for @createConceptDeletedSuccessfully.
   ///
   /// In en, this message translates to:
-  /// **'Cancel'**
-  String get cancelButton;
+  /// **'Concept deleted successfully'**
+  String get createConceptDeletedSuccessfully;
 
-  /// No description provided for @editButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit'**
-  String get editButton;
-
-  /// No description provided for @deleteButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete'**
-  String get deleteButton;
-
-  /// No description provided for @imageUploadSuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'Image uploaded successfully'**
-  String get imageUploadSuccess;
-
-  /// No description provided for @imageUploadFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to upload image'**
-  String get imageUploadFailed;
-
-  /// No description provided for @imagePickError.
-  ///
-  /// In en, this message translates to:
-  /// **'Error picking/uploading image'**
-  String get imagePickError;
-
-  /// No description provided for @copiedToClipboard.
-  ///
-  /// In en, this message translates to:
-  /// **'Copied'**
-  String get copiedToClipboard;
-
-  /// No description provided for @createTopicIslandTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Create Topic Island'**
-  String get createTopicIslandTitle;
-
-  /// No description provided for @editTopicIslandTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit Topic Island'**
-  String get editTopicIslandTitle;
-
-  /// No description provided for @topicTitleLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Title'**
-  String get topicTitleLabel;
-
-  /// No description provided for @topicTitleHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter topic title'**
-  String get topicTitleHint;
-
-  /// No description provided for @topicIconLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Icon'**
-  String get topicIconLabel;
-
-  /// No description provided for @topicIconHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a single emoji'**
-  String get topicIconHint;
-
-  /// No description provided for @topicDescriptionLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Description (optional)'**
-  String get topicDescriptionLabel;
-
-  /// No description provided for @topicDescriptionHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter topic description'**
-  String get topicDescriptionHint;
-
-  /// No description provided for @visibilityLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Visibility'**
-  String get visibilityLabel;
-
-  /// No description provided for @privateLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Private'**
-  String get privateLabel;
-
-  /// No description provided for @publicLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Public'**
-  String get publicLabel;
-
-  /// No description provided for @createButton.
+  /// No description provided for @createCreateButton.
   ///
   /// In en, this message translates to:
   /// **'Create'**
-  String get createButton;
+  String get createCreateButton;
 
-  /// No description provided for @pleaseEnterTitle.
+  /// No description provided for @createCreateTopicIslandTitle.
   ///
   /// In en, this message translates to:
-  /// **'Please enter a title'**
-  String get pleaseEnterTitle;
+  /// **'Create Topic Island'**
+  String get createCreateTopicIslandTitle;
 
-  /// No description provided for @topicCreatedSuccess.
+  /// No description provided for @createDescriptionHint.
   ///
   /// In en, this message translates to:
-  /// **'Topic created successfully!'**
-  String get topicCreatedSuccess;
+  /// **'Optional concept description'**
+  String get createDescriptionHint;
 
-  /// No description provided for @topicCreateFailed.
+  /// No description provided for @createDescriptionLabel.
   ///
   /// In en, this message translates to:
-  /// **'Failed to create topic'**
-  String get topicCreateFailed;
+  /// **'Description'**
+  String get createDescriptionLabel;
 
-  /// No description provided for @pleaseLogInToCreateTopics.
-  ///
-  /// In en, this message translates to:
-  /// **'Please log in to create topics'**
-  String get pleaseLogInToCreateTopics;
-
-  /// No description provided for @deleteTopicButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete Topic'**
-  String get deleteTopicButton;
-
-  /// No description provided for @deleteTopicConfirmTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete Topic'**
-  String get deleteTopicConfirmTitle;
-
-  /// No description provided for @deleteTopicConfirmMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Are you sure you want to delete this topic? This action cannot be undone.'**
-  String get deleteTopicConfirmMessage;
-
-  /// No description provided for @topicDeletedSuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'Topic deleted successfully'**
-  String get topicDeletedSuccess;
-
-  /// No description provided for @topicDeleteFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to delete topic'**
-  String get topicDeleteFailed;
-
-  /// No description provided for @topicUpdatedSuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'Topic updated'**
-  String get topicUpdatedSuccess;
-
-  /// No description provided for @topicUpdateFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to update topic'**
-  String get topicUpdateFailed;
-
-  /// No description provided for @makeTopicPublicTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Make topic public?'**
-  String get makeTopicPublicTitle;
-
-  /// No description provided for @makeTopicPublicMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'This topic is shared with {count} user(s). Making it public will remove all sharing. Continue?'**
-  String makeTopicPublicMessage(Object count);
-
-  /// No description provided for @makeTopicPrivateTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Make topic private?'**
-  String get makeTopicPrivateTitle;
-
-  /// No description provided for @makeTopicPrivateMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'This topic has {count} follower(s). Making it private will remove all followers. Continue?'**
-  String makeTopicPrivateMessage(Object count);
-
-  /// No description provided for @continueButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Continue'**
-  String get continueButton;
-
-  /// No description provided for @translationDeletedSuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'Translation deleted successfully'**
-  String get translationDeletedSuccess;
-
-  /// No description provided for @translationDeleteFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to delete translation'**
-  String get translationDeleteFailed;
-
-  /// No description provided for @pleaseLogInToViewTopic.
-  ///
-  /// In en, this message translates to:
-  /// **'Please log in to view topic details'**
-  String get pleaseLogInToViewTopic;
-
-  /// No description provided for @couldNotLoadTopic.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not load topic'**
-  String get couldNotLoadTopic;
-
-  /// No description provided for @shareTopicTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Share topic'**
-  String get shareTopicTooltip;
-
-  /// No description provided for @topicSettingsTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Topic settings'**
-  String get topicSettingsTooltip;
-
-  /// No description provided for @unfollowLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Unfollow'**
-  String get unfollowLabel;
-
-  /// No description provided for @followLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Follow'**
-  String get followLabel;
-
-  /// No description provided for @errorLoadingItems.
-  ///
-  /// In en, this message translates to:
-  /// **'Error loading items'**
-  String get errorLoadingItems;
-
-  /// No description provided for @noItemsInTopic.
-  ///
-  /// In en, this message translates to:
-  /// **'No items in this topic'**
-  String get noItemsInTopic;
-
-  /// No description provided for @addPhrasesToTopicHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Add phrases to this topic to see them here'**
-  String get addPhrasesToTopicHint;
-
-  /// No description provided for @followUpdateFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to update follow state'**
-  String get followUpdateFailed;
-
-  /// No description provided for @editConceptTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit Concept'**
-  String get editConceptTitle;
-
-  /// No description provided for @editConceptCaptionHint.
+  /// No description provided for @createEditConceptCaptionHint.
   ///
   /// In en, this message translates to:
   /// **'Enter concept phrase'**
-  String get editConceptCaptionHint;
+  String get createEditConceptCaptionHint;
 
-  /// No description provided for @editConceptDescriptionHint.
+  /// No description provided for @createEditConceptDescriptionHint.
   ///
   /// In en, this message translates to:
   /// **'Enter concept description'**
-  String get editConceptDescriptionHint;
+  String get createEditConceptDescriptionHint;
 
-  /// No description provided for @photoDateAndTimeLabel.
+  /// No description provided for @createEditConceptTitle.
   ///
   /// In en, this message translates to:
-  /// **'Photo date & time'**
-  String get photoDateAndTimeLabel;
+  /// **'Edit Concept'**
+  String get createEditConceptTitle;
 
-  /// No description provided for @setPhotoDateAndTime.
-  ///
-  /// In en, this message translates to:
-  /// **'Set photo date & time'**
-  String get setPhotoDateAndTime;
-
-  /// No description provided for @clearTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear'**
-  String get clearTooltip;
-
-  /// No description provided for @checkingQuota.
-  ///
-  /// In en, this message translates to:
-  /// **'Checking quota…'**
-  String get checkingQuota;
-
-  /// No description provided for @editQuotaExceededMessage.
+  /// No description provided for @createEditQuotaExceededMessage.
   ///
   /// In en, this message translates to:
   /// **'You have no cards left today. Changing the phrase would generate new lemmas but your daily limit is reached. Try again tomorrow.'**
-  String get editQuotaExceededMessage;
+  String get createEditQuotaExceededMessage;
 
-  /// No description provided for @editQuotaInfoWithLimit.
-  ///
-  /// In en, this message translates to:
-  /// **'Proceeding with this edit will generate new lemmas and use 1 of your daily limit. You have {remaining} of {limit} left today.'**
-  String editQuotaInfoWithLimit(Object remaining, Object limit);
-
-  /// No description provided for @editQuotaInfoNoLimit.
+  /// No description provided for @createEditQuotaInfoNoLimit.
   ///
   /// In en, this message translates to:
   /// **'Proceeding with this edit will generate new lemmas and use 1 of your daily limit. You have {remaining} left today.'**
-  String editQuotaInfoNoLimit(Object remaining);
+  String createEditQuotaInfoNoLimit(Object remaining);
 
-  /// No description provided for @shareTopicIslandTitle.
+  /// No description provided for @createEditQuotaInfoWithLimit.
   ///
   /// In en, this message translates to:
-  /// **'Share Topic Island'**
-  String get shareTopicIslandTitle;
+  /// **'Proceeding with this edit will generate new lemmas and use 1 of your daily limit. You have {remaining} of {limit} left today.'**
+  String createEditQuotaInfoWithLimit(Object remaining, Object limit);
 
-  /// No description provided for @sharedWith.
+  /// No description provided for @createFailedToCreateConcept.
   ///
   /// In en, this message translates to:
-  /// **'Shared with'**
-  String get sharedWith;
+  /// **'Failed to create concept'**
+  String get createFailedToCreateConcept;
 
-  /// No description provided for @notSharedWithAnyone.
+  /// No description provided for @createFailedToDeleteConcept.
   ///
   /// In en, this message translates to:
-  /// **'Not shared with anyone yet.'**
-  String get notSharedWithAnyone;
+  /// **'Failed to delete concept: {error}'**
+  String createFailedToDeleteConcept(Object error);
 
-  /// No description provided for @shareWith.
+  /// No description provided for @createHowToCreateCard.
   ///
   /// In en, this message translates to:
-  /// **'Share with'**
-  String get shareWith;
+  /// **'How to create a card'**
+  String get createHowToCreateCard;
 
-  /// No description provided for @searchByNameOrUsername.
+  /// No description provided for @createImagePickError.
   ///
   /// In en, this message translates to:
-  /// **'Search by name or username'**
-  String get searchByNameOrUsername;
+  /// **'Error picking/uploading image'**
+  String get createImagePickError;
 
-  /// No description provided for @removeAccessTooltip.
+  /// No description provided for @createImageUploadFailed.
   ///
   /// In en, this message translates to:
-  /// **'Remove access'**
-  String get removeAccessTooltip;
+  /// **'Failed to upload image'**
+  String get createImageUploadFailed;
 
-  /// No description provided for @shareTooltip.
+  /// No description provided for @createImageUploadSuccess.
   ///
   /// In en, this message translates to:
-  /// **'Share'**
-  String get shareTooltip;
+  /// **'Image uploaded successfully'**
+  String get createImageUploadSuccess;
 
-  /// No description provided for @noOtherUsersToShareWith.
+  /// No description provided for @createNotifiedWhenCardUpdated.
   ///
   /// In en, this message translates to:
-  /// **'No other users to share with.'**
-  String get noOtherUsersToShareWith;
+  /// **'You\'ll be notified when the card is updated.'**
+  String get createNotifiedWhenCardUpdated;
 
-  /// No description provided for @noUsersMatchSearch.
+  /// No description provided for @createNotifyWhenCardReady.
   ///
   /// In en, this message translates to:
-  /// **'No users match your search.'**
-  String get noUsersMatchSearch;
+  /// **'You\'ll be notified when your card is ready.'**
+  String get createNotifyWhenCardReady;
 
-  /// No description provided for @accessRemovedFor.
+  /// No description provided for @createPhotoDateAndTimeLabel.
   ///
   /// In en, this message translates to:
-  /// **'Access removed for {name}'**
-  String accessRemovedFor(Object name);
+  /// **'Photo date & time'**
+  String get createPhotoDateAndTimeLabel;
 
-  /// No description provided for @failedToUnshare.
+  /// No description provided for @createScreenDescription.
   ///
   /// In en, this message translates to:
-  /// **'Failed to unshare'**
-  String get failedToUnshare;
+  /// **'Generate new flashcards by creating concepts with lemmas and phrases. Add images and audio to enhance your learning experience.'**
+  String get createScreenDescription;
 
-  /// No description provided for @sharedWithUser.
+  /// No description provided for @createScreenTitle.
   ///
   /// In en, this message translates to:
-  /// **'Shared with {username}'**
-  String sharedWithUser(Object username);
+  /// **'Create Flashcards'**
+  String get createScreenTitle;
 
-  /// No description provided for @failedToShare.
+  /// No description provided for @createSetPhotoDateAndTime.
   ///
   /// In en, this message translates to:
-  /// **'Failed to share'**
-  String get failedToShare;
+  /// **'Set photo date & time'**
+  String get createSetPhotoDateAndTime;
 
-  /// No description provided for @filtersTitle.
+  /// No description provided for @createTutorialButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap here to create your card. It will be available in the dictionary soon.'**
+  String get createTutorialButton;
+
+  /// No description provided for @createTutorialCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a caption in any language. This will be translated to make a card.'**
+  String get createTutorialCaption;
+
+  /// No description provided for @createTutorialImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the image preview to select an image from your gallery.'**
+  String get createTutorialImage;
+
+  /// No description provided for @createTutorialIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a card\n\nThis is where you create new flashcards. Add an image, write a caption in any language, and optionally assign topic islands.\n\nYour card will be generated with translations, IPA symbols, descriptions, and audio.'**
+  String get createTutorialIntro;
+
+  /// No description provided for @createTutorialTopics.
+  ///
+  /// In en, this message translates to:
+  /// **'Optionally, create topic islands to categorize your cards.'**
+  String get createTutorialTopics;
+
+  /// No description provided for @dictionaryCardsLeftForGenerationToday.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {count} card(s) left for generation today'**
+  String dictionaryCardsLeftForGenerationToday(Object count);
+
+  /// No description provided for @dictionaryConceptCardBeingUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Card is being updated…'**
+  String get dictionaryConceptCardBeingUpdated;
+
+  /// No description provided for @dictionaryConceptCardDeletedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It may have been deleted.'**
+  String get dictionaryConceptCardDeletedHint;
+
+  /// No description provided for @dictionaryConceptCardNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t find this card'**
+  String get dictionaryConceptCardNotFound;
+
+  /// No description provided for @dictionaryConceptNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Concept not found'**
+  String get dictionaryConceptNotFound;
+
+  /// No description provided for @dictionaryConceptPlural.
+  ///
+  /// In en, this message translates to:
+  /// **'concepts'**
+  String get dictionaryConceptPlural;
+
+  /// No description provided for @dictionaryConceptSingular.
+  ///
+  /// In en, this message translates to:
+  /// **'concept'**
+  String get dictionaryConceptSingular;
+
+  /// No description provided for @dictionaryDisplayConceptInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Concept info'**
+  String get dictionaryDisplayConceptInfo;
+
+  /// No description provided for @dictionaryDisplayDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get dictionaryDisplayDescription;
+
+  /// No description provided for @dictionaryDisplayExtraInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra info'**
+  String get dictionaryDisplayExtraInfo;
+
+  /// No description provided for @dictionaryExportBackLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Back:'**
+  String get dictionaryExportBackLabel;
+
+  /// No description provided for @dictionaryExportButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get dictionaryExportButton;
+
+  /// No description provided for @dictionaryExportDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Concepts matching your current filters will be exported as A7 cards. Native language on front, learning language on back.'**
+  String get dictionaryExportDescription;
+
+  /// No description provided for @dictionaryExportError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error: {error}'**
+  String dictionaryExportError(Object error);
+
+  /// No description provided for @dictionaryExportFlashcardsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export Flashcards'**
+  String get dictionaryExportFlashcardsTitle;
+
+  /// No description provided for @dictionaryExportFrontLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Front:'**
+  String get dictionaryExportFrontLabel;
+
+  /// No description provided for @dictionaryExportWhatWillBeExported.
+  ///
+  /// In en, this message translates to:
+  /// **'What will be exported?'**
+  String get dictionaryExportWhatWillBeExported;
+
+  /// No description provided for @dictionaryExporting.
+  ///
+  /// In en, this message translates to:
+  /// **'Exporting…'**
+  String get dictionaryExporting;
+
+  /// No description provided for @dictionaryFailedToExportFlashcards.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to export flashcards'**
+  String get dictionaryFailedToExportFlashcards;
+
+  /// No description provided for @dictionaryFilteredLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'filtered'**
+  String get dictionaryFilteredLabel;
+
+  /// No description provided for @dictionaryFlashcardsExportedSuccessfully.
+  ///
+  /// In en, this message translates to:
+  /// **'Flashcards exported successfully'**
+  String get dictionaryFlashcardsExportedSuccessfully;
+
+  /// No description provided for @dictionaryGenerateError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error: {error}'**
+  String dictionaryGenerateError(Object error);
+
+  /// No description provided for @dictionaryGenerateLemmasButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate Lemmas'**
+  String get dictionaryGenerateLemmasButton;
+
+  /// No description provided for @dictionaryGenerateOnlyOwnCardsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only your own cards with current filters are considered'**
+  String get dictionaryGenerateOnlyOwnCardsHint;
+
+  /// No description provided for @dictionaryGenerateStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting…'**
+  String get dictionaryGenerateStarting;
+
+  /// No description provided for @dictionaryGenerateWithAITitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate with AI'**
+  String get dictionaryGenerateWithAITitle;
+
+  /// No description provided for @dictionaryGenerationRequestedForCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Generation requested for {count} card(s)'**
+  String dictionaryGenerationRequestedForCards(Object count);
+
+  /// No description provided for @dictionaryHowToUseDictionary.
+  ///
+  /// In en, this message translates to:
+  /// **'How to use the Dictionary'**
+  String get dictionaryHowToUseDictionary;
+
+  /// No description provided for @dictionaryLemmaGeneratedWithRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Generated {count} card(s). {remaining} cards left today.'**
+  String dictionaryLemmaGeneratedWithRemaining(Object count, Object remaining);
+
+  /// No description provided for @dictionaryNoConceptsToExport.
+  ///
+  /// In en, this message translates to:
+  /// **'No concepts found to export with current filters'**
+  String get dictionaryNoConceptsToExport;
+
+  /// No description provided for @dictionaryNoLanguagesAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No languages available'**
+  String get dictionaryNoLanguagesAvailable;
+
+  /// No description provided for @dictionaryScreenDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse and manage your vocabulary. Search, filter, and organize your flashcards by topic, language, and more.'**
+  String get dictionaryScreenDescription;
+
+  /// No description provided for @dictionarySetNativeAndLearningLanguageToExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Set your native and learning language in Profile to export.'**
+  String get dictionarySetNativeAndLearningLanguageToExport;
+
+  /// No description provided for @dictionaryTutorialExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export the visible cards to a nice PDF format for printing!'**
+  String get dictionaryTutorialExport;
+
+  /// No description provided for @dictionaryTutorialFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter which cards are shown as well as what information is being displayed.'**
+  String get dictionaryTutorialFilter;
+
+  /// No description provided for @dictionaryTutorialGenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate lemmas for new languages here!'**
+  String get dictionaryTutorialGenerate;
+
+  /// No description provided for @dictionaryTutorialGenerated.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the generated part: the translation, IPA pronunciation symbols, and a description, by default in both your native and learning language.'**
+  String get dictionaryTutorialGenerated;
+
+  /// No description provided for @dictionaryTutorialImageCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the image and caption you (or somebody else) provided.'**
+  String get dictionaryTutorialImageCaption;
+
+  /// No description provided for @dictionaryTutorialIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Dictionary\n\nThis is your Dictionary—all the cards you\'re learning in one place.\n\nBrowse and search your cards, filter by topic or status, and generate or export content.'**
+  String get dictionaryTutorialIntro;
+
+  /// No description provided for @dictionaryVisibilityDisplayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'DISPLAY'**
+  String get dictionaryVisibilityDisplayLabel;
+
+  /// No description provided for @dictionaryVisibilityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Visibility'**
+  String get dictionaryVisibilityLabel;
+
+  /// No description provided for @dictionaryVisibilityLanguageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'LANGUAGE'**
+  String get dictionaryVisibilityLanguageLabel;
+
+  /// No description provided for @dictionaryVisibilitySortLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'SORT'**
+  String get dictionaryVisibilitySortLabel;
+
+  /// No description provided for @filterAllOff.
+  ///
+  /// In en, this message translates to:
+  /// **'All Off'**
+  String get filterAllOff;
+
+  /// No description provided for @filterAllOn.
+  ///
+  /// In en, this message translates to:
+  /// **'All On'**
+  String get filterAllOn;
+
+  /// No description provided for @filterFiltersTitle.
   ///
   /// In en, this message translates to:
   /// **'Filters'**
-  String get filtersTitle;
+  String get filterFiltersTitle;
 
-  /// No description provided for @searchSectionLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'SEARCH'**
-  String get searchSectionLabel;
-
-  /// No description provided for @searchHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Search...'**
-  String get searchHint;
-
-  /// No description provided for @topicsSectionLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'TOPICS'**
-  String get topicsSectionLabel;
-
-  /// No description provided for @noTopicsAvailable.
+  /// No description provided for @filterNoTopicsAvailable.
   ///
   /// In en, this message translates to:
   /// **'No topics available'**
-  String get noTopicsAvailable;
+  String get filterNoTopicsAvailable;
 
-  /// No description provided for @statusSectionLabel.
+  /// No description provided for @filterSearchHint.
   ///
   /// In en, this message translates to:
-  /// **'STATUS'**
-  String get statusSectionLabel;
+  /// **'Search...'**
+  String get filterSearchHint;
 
-  /// No description provided for @filterStatusNew.
+  /// No description provided for @filterSearchSectionLabel.
   ///
   /// In en, this message translates to:
-  /// **'New'**
-  String get filterStatusNew;
-
-  /// No description provided for @filterStatusLearning.
-  ///
-  /// In en, this message translates to:
-  /// **'Learning'**
-  String get filterStatusLearning;
-
-  /// No description provided for @filterStatusGraduated.
-  ///
-  /// In en, this message translates to:
-  /// **'Graduated'**
-  String get filterStatusGraduated;
+  /// **'SEARCH'**
+  String get filterSearchSectionLabel;
 
   /// No description provided for @filterStatusDue.
   ///
@@ -1456,149 +1204,317 @@ abstract class AppLocalizations {
   /// **'Due'**
   String get filterStatusDue;
 
-  /// No description provided for @allOn.
-  ///
-  /// In en, this message translates to:
-  /// **'All On'**
-  String get allOn;
-
-  /// No description provided for @allOff.
-  ///
-  /// In en, this message translates to:
-  /// **'All Off'**
-  String get allOff;
-
-  /// No description provided for @rankingsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Rankings'**
-  String get rankingsTitle;
-
-  /// No description provided for @leaderboardCreated.
-  ///
-  /// In en, this message translates to:
-  /// **'Created'**
-  String get leaderboardCreated;
-
-  /// No description provided for @leaderboardLearning.
-  ///
-  /// In en, this message translates to:
-  /// **'Learning'**
-  String get leaderboardLearning;
-
-  /// No description provided for @leaderboardGraduated.
+  /// No description provided for @filterStatusGraduated.
   ///
   /// In en, this message translates to:
   /// **'Graduated'**
-  String get leaderboardGraduated;
+  String get filterStatusGraduated;
 
-  /// No description provided for @leaderboardWords.
+  /// No description provided for @filterStatusLearning.
   ///
   /// In en, this message translates to:
-  /// **'Words'**
-  String get leaderboardWords;
+  /// **'Learning'**
+  String get filterStatusLearning;
 
-  /// No description provided for @languageLearnersTitle.
+  /// No description provided for @filterStatusNew.
   ///
   /// In en, this message translates to:
-  /// **'Language Learners'**
-  String get languageLearnersTitle;
+  /// **'New'**
+  String get filterStatusNew;
 
-  /// No description provided for @countLabelCards.
+  /// No description provided for @filterStatusSectionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'STATUS'**
+  String get filterStatusSectionLabel;
+
+  /// No description provided for @filterTopicsSectionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'TOPICS'**
+  String get filterTopicsSectionLabel;
+
+  /// No description provided for @langAr.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic'**
+  String get langAr;
+
+  /// No description provided for @langDe.
+  ///
+  /// In en, this message translates to:
+  /// **'German'**
+  String get langDe;
+
+  /// No description provided for @langEs.
+  ///
+  /// In en, this message translates to:
+  /// **'Spanish'**
+  String get langEs;
+
+  /// No description provided for @langFr.
+  ///
+  /// In en, this message translates to:
+  /// **'French'**
+  String get langFr;
+
+  /// No description provided for @langIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Italian'**
+  String get langIt;
+
+  /// No description provided for @langJa.
+  ///
+  /// In en, this message translates to:
+  /// **'Japanese'**
+  String get langJa;
+
+  /// No description provided for @langPt.
+  ///
+  /// In en, this message translates to:
+  /// **'Portuguese'**
+  String get langPt;
+
+  /// No description provided for @leaderboardCountLabelCards.
   ///
   /// In en, this message translates to:
   /// **'cards'**
-  String get countLabelCards;
+  String get leaderboardCountLabelCards;
 
-  /// No description provided for @countLabelWords.
+  /// No description provided for @leaderboardCountLabelWords.
   ///
   /// In en, this message translates to:
   /// **'words'**
-  String get countLabelWords;
+  String get leaderboardCountLabelWords;
 
-  /// No description provided for @errorLoadingLeaderboards.
+  /// No description provided for @leaderboardErrorLoadingLeaderboards.
   ///
   /// In en, this message translates to:
   /// **'Error loading leaderboards'**
-  String get errorLoadingLeaderboards;
+  String get leaderboardErrorLoadingLeaderboards;
 
-  /// No description provided for @unknownError.
-  ///
-  /// In en, this message translates to:
-  /// **'Unknown error'**
-  String get unknownError;
-
-  /// No description provided for @leaderboardLoadFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to load leaderboard'**
-  String get leaderboardLoadFailed;
-
-  /// No description provided for @pleaseLogInToViewProfiles.
-  ///
-  /// In en, this message translates to:
-  /// **'Please log in to view user profiles'**
-  String get pleaseLogInToViewProfiles;
-
-  /// No description provided for @filterTooltip.
+  /// No description provided for @leaderboardFilterTooltip.
   ///
   /// In en, this message translates to:
   /// **'Filter'**
-  String get filterTooltip;
+  String get leaderboardFilterTooltip;
 
-  /// No description provided for @timeFrameThisWeek.
+  /// No description provided for @leaderboardLanguageLearnersTitle.
   ///
   /// In en, this message translates to:
-  /// **'This Week'**
-  String get timeFrameThisWeek;
+  /// **'Language Learners'**
+  String get leaderboardLanguageLearnersTitle;
 
-  /// No description provided for @timeFrameThisMonth.
+  /// No description provided for @leaderboardLeaderboardCreated.
   ///
   /// In en, this message translates to:
-  /// **'This Month'**
-  String get timeFrameThisMonth;
+  /// **'Created'**
+  String get leaderboardLeaderboardCreated;
 
-  /// No description provided for @timeFrameAllTime.
+  /// No description provided for @leaderboardLeaderboardGraduated.
+  ///
+  /// In en, this message translates to:
+  /// **'Graduated'**
+  String get leaderboardLeaderboardGraduated;
+
+  /// No description provided for @leaderboardLeaderboardLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning'**
+  String get leaderboardLeaderboardLearning;
+
+  /// No description provided for @leaderboardLeaderboardLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load leaderboard'**
+  String get leaderboardLeaderboardLoadFailed;
+
+  /// No description provided for @leaderboardLeaderboardWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Words'**
+  String get leaderboardLeaderboardWords;
+
+  /// No description provided for @leaderboardPleaseLogInToViewProfiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Please log in to view user profiles'**
+  String get leaderboardPleaseLogInToViewProfiles;
+
+  /// No description provided for @leaderboardRankingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rankings'**
+  String get leaderboardRankingsTitle;
+
+  /// No description provided for @leaderboardTimeFrameAllTime.
   ///
   /// In en, this message translates to:
   /// **'All Time'**
-  String get timeFrameAllTime;
+  String get leaderboardTimeFrameAllTime;
 
-  /// No description provided for @noNotificationsYet.
+  /// No description provided for @leaderboardTimeFrameThisMonth.
   ///
   /// In en, this message translates to:
-  /// **'No notifications yet'**
-  String get noNotificationsYet;
+  /// **'This Month'**
+  String get leaderboardTimeFrameThisMonth;
 
-  /// No description provided for @notificationFollowedTopic.
+  /// No description provided for @leaderboardTimeFrameThisWeek.
   ///
   /// In en, this message translates to:
-  /// **'{username} followed your topic \"{topicName}\"'**
-  String notificationFollowedTopic(Object username, Object topicName);
+  /// **'This Week'**
+  String get leaderboardTimeFrameThisWeek;
 
-  /// No description provided for @notificationSharedTopic.
+  /// No description provided for @leaderboardUnknownError.
   ///
   /// In en, this message translates to:
-  /// **'{username} shared \"{topicName}\" with you'**
-  String notificationSharedTopic(Object username, Object topicName);
+  /// **'Unknown error'**
+  String get leaderboardUnknownError;
 
-  /// No description provided for @tapToOpenTopic.
+  /// No description provided for @learnDueForReview.
   ///
   /// In en, this message translates to:
-  /// **'Tap to open topic'**
-  String get tapToOpenTopic;
+  /// **'Due for review'**
+  String get learnDueForReview;
 
-  /// No description provided for @tapToOpenCard.
+  /// No description provided for @learnGraduatedCards.
   ///
   /// In en, this message translates to:
-  /// **'Tap to open card'**
-  String get tapToOpenCard;
+  /// **'Graduated cards'**
+  String get learnGraduatedCards;
 
-  /// No description provided for @tapToGoToDictionary.
+  /// No description provided for @learnHowToUseLearn.
   ///
   /// In en, this message translates to:
-  /// **'Tap to go to Dictionary'**
-  String get tapToGoToDictionary;
+  /// **'How to use the Learn screen'**
+  String get learnHowToUseLearn;
+
+  /// No description provided for @learnLearningCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning cards'**
+  String get learnLearningCards;
+
+  /// No description provided for @learnNewCards.
+  ///
+  /// In en, this message translates to:
+  /// **'New cards'**
+  String get learnNewCards;
+
+  /// No description provided for @learnNextReviewAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Next review: {time}'**
+  String learnNextReviewAt(Object time);
+
+  /// No description provided for @learnReadyToLearn.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to Learn'**
+  String get learnReadyToLearn;
+
+  /// No description provided for @learnReviewBins.
+  ///
+  /// In en, this message translates to:
+  /// **'Review Bins'**
+  String get learnReviewBins;
+
+  /// No description provided for @learnScreenDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice your flashcards using spaced repetition. Start a lesson to review new cards or reinforce what you\'ve already learned.'**
+  String get learnScreenDescription;
+
+  /// No description provided for @learnShowAllBins.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all bins'**
+  String get learnShowAllBins;
+
+  /// No description provided for @learnStartLesson.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Lesson'**
+  String get learnStartLesson;
+
+  /// No description provided for @learnStartReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Review'**
+  String get learnStartReview;
+
+  /// No description provided for @learnTotalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get learnTotalLabel;
+
+  /// No description provided for @learnTutorialBins.
+  ///
+  /// In en, this message translates to:
+  /// **'These are your learning bins.\n\nAs you learn and review cards, they move up to the next bin. Each next bin requires less frequent review. Move them all the way to bin 10 to graduate them 🎓'**
+  String get learnTutorialBins;
+
+  /// No description provided for @learnTutorialCounters.
+  ///
+  /// In en, this message translates to:
+  /// **'These counters keep track of how many cards you have per learning status.'**
+  String get learnTutorialCounters;
+
+  /// No description provided for @learnTutorialFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter your cards to focus your learning on a particular topic or cards with a specific status.'**
+  String get learnTutorialFilters;
+
+  /// No description provided for @learnTutorialIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to Learn\n\nThis is your Learning center. Cards are placed into bins based on how well you know them. Keep track here, and start your lessons and reviews.'**
+  String get learnTutorialIntro;
+
+  /// No description provided for @learnTutorialStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Review cards when cards are due for review, or start a lesson of new cards.'**
+  String get learnTutorialStart;
+
+  /// No description provided for @learnZoomToLearningBins.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom to learning bins (1–9)'**
+  String get learnZoomToLearningBins;
+
+  /// No description provided for @navCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get navCreate;
+
+  /// No description provided for @navDictionary.
+  ///
+  /// In en, this message translates to:
+  /// **'Dictionary'**
+  String get navDictionary;
+
+  /// No description provided for @navLearn.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn'**
+  String get navLearn;
+
+  /// No description provided for @navProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get navProfile;
+
+  /// No description provided for @navTopicIslands.
+  ///
+  /// In en, this message translates to:
+  /// **'Topic Islands'**
+  String get navTopicIslands;
 
   /// No description provided for @notificationCardReady.
   ///
@@ -1612,611 +1528,695 @@ abstract class AppLocalizations {
   /// **'Card updated'**
   String get notificationCardUpdated;
 
+  /// No description provided for @notificationFollowedTopic.
+  ///
+  /// In en, this message translates to:
+  /// **'{username} followed your topic \"{topicName}\"'**
+  String notificationFollowedTopic(Object username, Object topicName);
+
   /// No description provided for @notificationLemmaDone.
   ///
   /// In en, this message translates to:
   /// **'Card generation done'**
   String get notificationLemmaDone;
 
-  /// No description provided for @lemmaGeneratedWithRemaining.
+  /// No description provided for @notificationNoNotificationsYet.
   ///
   /// In en, this message translates to:
-  /// **'Generated {count} card(s). {remaining} cards left today.'**
-  String lemmaGeneratedWithRemaining(Object count, Object remaining);
+  /// **'No notifications yet'**
+  String get notificationNoNotificationsYet;
 
-  /// No description provided for @visibilitySortLabel.
+  /// No description provided for @notificationSharedTopic.
   ///
   /// In en, this message translates to:
-  /// **'SORT'**
-  String get visibilitySortLabel;
+  /// **'{username} shared \"{topicName}\" with you'**
+  String notificationSharedTopic(Object username, Object topicName);
 
-  /// No description provided for @visibilityLanguageLabel.
+  /// No description provided for @notificationTapToGoToDictionary.
   ///
   /// In en, this message translates to:
-  /// **'LANGUAGE'**
-  String get visibilityLanguageLabel;
+  /// **'Tap to go to Dictionary'**
+  String get notificationTapToGoToDictionary;
 
-  /// No description provided for @visibilityDisplayLabel.
+  /// No description provided for @notificationTapToOpenCard.
   ///
   /// In en, this message translates to:
-  /// **'DISPLAY'**
-  String get visibilityDisplayLabel;
+  /// **'Tap to open card'**
+  String get notificationTapToOpenCard;
 
-  /// No description provided for @noLanguagesAvailable.
+  /// No description provided for @notificationTapToOpenTopic.
   ///
   /// In en, this message translates to:
-  /// **'No languages available'**
-  String get noLanguagesAvailable;
+  /// **'Tap to open topic'**
+  String get notificationTapToOpenTopic;
 
-  /// No description provided for @displayConceptInfo.
-  ///
-  /// In en, this message translates to:
-  /// **'Concept info'**
-  String get displayConceptInfo;
-
-  /// No description provided for @displayExtraInfo.
-  ///
-  /// In en, this message translates to:
-  /// **'Extra info'**
-  String get displayExtraInfo;
-
-  /// No description provided for @displayDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Description'**
-  String get displayDescription;
-
-  /// No description provided for @createCardCreatedInSingle.
-  ///
-  /// In en, this message translates to:
-  /// **'This card will be created in {language}.\nUpdate your languages in Profile > Settings.'**
-  String createCardCreatedInSingle(Object language);
-
-  /// No description provided for @createCardCreatedInMultiple.
-  ///
-  /// In en, this message translates to:
-  /// **'This card will be created in {languages}.\nUpdate your languages in Profile > Settings.'**
-  String createCardCreatedInMultiple(Object languages);
-
-  /// No description provided for @notifyWhenCardReady.
-  ///
-  /// In en, this message translates to:
-  /// **'You\'ll be notified when your card is ready.'**
-  String get notifyWhenCardReady;
-
-  /// No description provided for @cardAvailableInDictionarySoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Your card will be available in the dictionary soon.'**
-  String get cardAvailableInDictionarySoon;
-
-  /// No description provided for @createCardsRemainingToday.
-  ///
-  /// In en, this message translates to:
-  /// **'You can create {count} more cards today.'**
-  String createCardsRemainingToday(Object count);
-
-  /// No description provided for @failedToCreateConcept.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to create concept'**
-  String get failedToCreateConcept;
-
-  /// No description provided for @conceptDeletedSuccessfully.
-  ///
-  /// In en, this message translates to:
-  /// **'Concept deleted successfully'**
-  String get conceptDeletedSuccessfully;
-
-  /// No description provided for @failedToDeleteConcept.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to delete concept: {error}'**
-  String failedToDeleteConcept(Object error);
-
-  /// No description provided for @notifiedWhenCardUpdated.
-  ///
-  /// In en, this message translates to:
-  /// **'You\'ll be notified when the card is updated.'**
-  String get notifiedWhenCardUpdated;
-
-  /// No description provided for @changesSaved.
-  ///
-  /// In en, this message translates to:
-  /// **'Changes saved.'**
-  String get changesSaved;
-
-  /// No description provided for @conceptSingular.
-  ///
-  /// In en, this message translates to:
-  /// **'concept'**
-  String get conceptSingular;
-
-  /// No description provided for @conceptPlural.
-  ///
-  /// In en, this message translates to:
-  /// **'concepts'**
-  String get conceptPlural;
-
-  /// No description provided for @filteredLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'filtered'**
-  String get filteredLabel;
-
-  /// No description provided for @exportFlashcardsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Export Flashcards'**
-  String get exportFlashcardsTitle;
-
-  /// No description provided for @setNativeAndLearningLanguageToExport.
-  ///
-  /// In en, this message translates to:
-  /// **'Set your native and learning language in Profile to export.'**
-  String get setNativeAndLearningLanguageToExport;
-
-  /// No description provided for @noConceptsToExport.
-  ///
-  /// In en, this message translates to:
-  /// **'No concepts found to export with current filters'**
-  String get noConceptsToExport;
-
-  /// No description provided for @exporting.
-  ///
-  /// In en, this message translates to:
-  /// **'Exporting…'**
-  String get exporting;
-
-  /// No description provided for @flashcardsExportedSuccessfully.
-  ///
-  /// In en, this message translates to:
-  /// **'Flashcards exported successfully'**
-  String get flashcardsExportedSuccessfully;
-
-  /// No description provided for @failedToExportFlashcards.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to export flashcards'**
-  String get failedToExportFlashcards;
-
-  /// No description provided for @exportError.
+  /// No description provided for @profileAccountError.
   ///
   /// In en, this message translates to:
   /// **'Error: {error}'**
-  String exportError(Object error);
+  String profileAccountError(Object error);
 
-  /// No description provided for @exportWhatWillBeExported.
-  ///
-  /// In en, this message translates to:
-  /// **'What will be exported?'**
-  String get exportWhatWillBeExported;
-
-  /// No description provided for @exportDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Concepts matching your current filters will be exported as A7 cards. Native language on front, learning language on back.'**
-  String get exportDescription;
-
-  /// No description provided for @exportFrontLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Front:'**
-  String get exportFrontLabel;
-
-  /// No description provided for @exportBackLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Back:'**
-  String get exportBackLabel;
-
-  /// No description provided for @exportButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Export'**
-  String get exportButton;
-
-  /// No description provided for @generateWithAITitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Generate with AI'**
-  String get generateWithAITitle;
-
-  /// No description provided for @generationRequestedForCards.
-  ///
-  /// In en, this message translates to:
-  /// **'Generation requested for {count} card(s)'**
-  String generationRequestedForCards(Object count);
-
-  /// No description provided for @generateOnlyOwnCardsHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Only your own cards with current filters are considered'**
-  String get generateOnlyOwnCardsHint;
-
-  /// No description provided for @loading.
-  ///
-  /// In en, this message translates to:
-  /// **'Loading…'**
-  String get loading;
-
-  /// No description provided for @generateLemmasButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Generate Lemmas'**
-  String get generateLemmasButton;
-
-  /// No description provided for @generateStarting.
-  ///
-  /// In en, this message translates to:
-  /// **'Starting…'**
-  String get generateStarting;
-
-  /// No description provided for @cardsLeftForGenerationToday.
-  ///
-  /// In en, this message translates to:
-  /// **'You have {count} card(s) left for generation today'**
-  String cardsLeftForGenerationToday(Object count);
-
-  /// No description provided for @generateError.
-  ///
-  /// In en, this message translates to:
-  /// **'Error: {error}'**
-  String generateError(Object error);
-
-  /// No description provided for @signIn.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign In'**
-  String get signIn;
-
-  /// No description provided for @signUp.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign Up'**
-  String get signUp;
-
-  /// No description provided for @usernameOrEmail.
-  ///
-  /// In en, this message translates to:
-  /// **'Username or Email'**
-  String get usernameOrEmail;
-
-  /// No description provided for @usernameOrEmailHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter your username or email'**
-  String get usernameOrEmailHint;
-
-  /// No description provided for @passwordLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Password'**
-  String get passwordLabel;
-
-  /// No description provided for @passwordHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter your password'**
-  String get passwordHint;
-
-  /// No description provided for @welcomeBack.
-  ///
-  /// In en, this message translates to:
-  /// **'Welcome back'**
-  String get welcomeBack;
-
-  /// No description provided for @orContinueWith.
-  ///
-  /// In en, this message translates to:
-  /// **'or continue with'**
-  String get orContinueWith;
-
-  /// No description provided for @selectNativeAndLearningLanguage.
-  ///
-  /// In en, this message translates to:
-  /// **'Please select native and learning language'**
-  String get selectNativeAndLearningLanguage;
-
-  /// No description provided for @createAnAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'Create an account'**
-  String get createAnAccount;
-
-  /// No description provided for @usernameLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Username'**
-  String get usernameLabel;
-
-  /// No description provided for @chooseUsername.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose a username'**
-  String get chooseUsername;
-
-  /// No description provided for @emailLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Email'**
-  String get emailLabel;
-
-  /// No description provided for @enterEmail.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter your email address'**
-  String get enterEmail;
-
-  /// No description provided for @passwordCreateHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Create a password (min 6 characters)'**
-  String get passwordCreateHint;
-
-  /// No description provided for @createAccountButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Create Account'**
-  String get createAccountButton;
-
-  /// No description provided for @selectNativeLanguage.
-  ///
-  /// In en, this message translates to:
-  /// **'Select native language'**
-  String get selectNativeLanguage;
-
-  /// No description provided for @selectLearningLanguage.
-  ///
-  /// In en, this message translates to:
-  /// **'Select learning language'**
-  String get selectLearningLanguage;
-
-  /// No description provided for @debugQuickLogin.
-  ///
-  /// In en, this message translates to:
-  /// **'Debug: Quick Login'**
-  String get debugQuickLogin;
-
-  /// No description provided for @pleaseFillAllFields.
-  ///
-  /// In en, this message translates to:
-  /// **'Please fill in all fields'**
-  String get pleaseFillAllFields;
-
-  /// No description provided for @passwordMin6Characters.
-  ///
-  /// In en, this message translates to:
-  /// **'Password must be at least 6 characters'**
-  String get passwordMin6Characters;
-
-  /// No description provided for @pleaseSelectNativeLanguage.
-  ///
-  /// In en, this message translates to:
-  /// **'Please select a native language'**
-  String get pleaseSelectNativeLanguage;
-
-  /// No description provided for @createPasswordHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Create a password'**
-  String get createPasswordHint;
-
-  /// No description provided for @accountTab.
+  /// No description provided for @profileAccountTab.
   ///
   /// In en, this message translates to:
   /// **'Account'**
-  String get accountTab;
+  String get profileAccountTab;
 
-  /// No description provided for @subscriptionStatus.
-  ///
-  /// In en, this message translates to:
-  /// **'Subscription Status'**
-  String get subscriptionStatus;
-
-  /// No description provided for @free.
-  ///
-  /// In en, this message translates to:
-  /// **'Free'**
-  String get free;
-
-  /// No description provided for @subscribed.
-  ///
-  /// In en, this message translates to:
-  /// **'Subscribed'**
-  String get subscribed;
-
-  /// No description provided for @cardsTodayQuota.
-  ///
-  /// In en, this message translates to:
-  /// **'You can still create {remaining} out of {limit} cards today.'**
-  String cardsTodayQuota(Object remaining, Object limit);
-
-  /// No description provided for @cardsPerDayLimit.
-  ///
-  /// In en, this message translates to:
-  /// **'Up to {count} cards per day.'**
-  String cardsPerDayLimit(Object count);
-
-  /// No description provided for @emailAndPassword.
-  ///
-  /// In en, this message translates to:
-  /// **'E-mail and password'**
-  String get emailAndPassword;
-
-  /// No description provided for @currentPassword.
-  ///
-  /// In en, this message translates to:
-  /// **'Current Password'**
-  String get currentPassword;
-
-  /// No description provided for @newPassword.
-  ///
-  /// In en, this message translates to:
-  /// **'New Password'**
-  String get newPassword;
-
-  /// No description provided for @confirmNewPassword.
-  ///
-  /// In en, this message translates to:
-  /// **'Confirm New Password'**
-  String get confirmNewPassword;
-
-  /// No description provided for @emailRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Email is required'**
-  String get emailRequired;
-
-  /// No description provided for @validEmail.
-  ///
-  /// In en, this message translates to:
-  /// **'Please enter a valid email'**
-  String get validEmail;
-
-  /// No description provided for @passwordsDoNotMatch.
-  ///
-  /// In en, this message translates to:
-  /// **'Passwords do not match'**
-  String get passwordsDoNotMatch;
-
-  /// No description provided for @signInMethods.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign-in methods'**
-  String get signInMethods;
-
-  /// No description provided for @linked.
-  ///
-  /// In en, this message translates to:
-  /// **'Linked'**
-  String get linked;
-
-  /// No description provided for @link.
-  ///
-  /// In en, this message translates to:
-  /// **'Link'**
-  String get link;
-
-  /// No description provided for @unlink.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlink'**
-  String get unlink;
-
-  /// No description provided for @googleAccountLinked.
-  ///
-  /// In en, this message translates to:
-  /// **'Google account linked'**
-  String get googleAccountLinked;
-
-  /// No description provided for @appleAccountLinked.
+  /// No description provided for @profileAppleAccountLinked.
   ///
   /// In en, this message translates to:
   /// **'Apple account linked'**
-  String get appleAccountLinked;
+  String get profileAppleAccountLinked;
 
-  /// No description provided for @failedToLink.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to link'**
-  String get failedToLink;
-
-  /// No description provided for @unlinkAccountTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlink account'**
-  String get unlinkAccountTitle;
-
-  /// No description provided for @unlinkAccountMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove {provider} as a sign-in method? You will need at least one method to sign in.'**
-  String unlinkAccountMessage(Object provider);
-
-  /// No description provided for @unlinked.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlinked'**
-  String get unlinked;
-
-  /// No description provided for @cannotUnlink.
+  /// No description provided for @profileCannotUnlink.
   ///
   /// In en, this message translates to:
   /// **'Cannot unlink'**
-  String get cannotUnlink;
+  String get profileCannotUnlink;
 
-  /// No description provided for @currentPasswordRequired.
+  /// No description provided for @profileCardsMade.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards Made'**
+  String get profileCardsMade;
+
+  /// No description provided for @profileCardsPerDayLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {count} cards per day.'**
+  String profileCardsPerDayLimit(Object count);
+
+  /// No description provided for @profileCardsTodayQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'You can still create {remaining} out of {limit} cards today.'**
+  String profileCardsTodayQuota(Object remaining, Object limit);
+
+  /// No description provided for @profileConfirmNewPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm New Password'**
+  String get profileConfirmNewPassword;
+
+  /// No description provided for @profileCurrentPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Current Password'**
+  String get profileCurrentPassword;
+
+  /// No description provided for @profileCurrentPasswordRequired.
   ///
   /// In en, this message translates to:
   /// **'Current password is required to change password'**
-  String get currentPasswordRequired;
+  String get profileCurrentPasswordRequired;
 
-  /// No description provided for @pleaseWaitUsernameCheck.
+  /// No description provided for @profileEmailAndPassword.
   ///
   /// In en, this message translates to:
-  /// **'Please wait for username availability check'**
-  String get pleaseWaitUsernameCheck;
+  /// **'E-mail and password'**
+  String get profileEmailAndPassword;
 
-  /// No description provided for @failedToUpdateProfile.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to update profile'**
-  String get failedToUpdateProfile;
-
-  /// No description provided for @failedToUpdateLanguages.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to update languages'**
-  String get failedToUpdateLanguages;
-
-  /// No description provided for @usernameRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Username is required'**
-  String get usernameRequired;
-
-  /// No description provided for @usernameMin3.
-  ///
-  /// In en, this message translates to:
-  /// **'Username must be at least 3 characters'**
-  String get usernameMin3;
-
-  /// No description provided for @usernameMax50.
-  ///
-  /// In en, this message translates to:
-  /// **'Username must be at most 50 characters'**
-  String get usernameMax50;
-
-  /// No description provided for @usernameNotAvailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Username is not available'**
-  String get usernameNotAvailable;
-
-  /// No description provided for @fullNameLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Full Name'**
-  String get fullNameLabel;
-
-  /// No description provided for @darkTheme.
-  ///
-  /// In en, this message translates to:
-  /// **'Dark Theme'**
-  String get darkTheme;
-
-  /// No description provided for @accountError.
-  ///
-  /// In en, this message translates to:
-  /// **'Error: {error}'**
-  String accountError(Object error);
-
-  /// No description provided for @errorCheckingUsername.
+  /// No description provided for @profileErrorCheckingUsername.
   ///
   /// In en, this message translates to:
   /// **'Error checking username'**
-  String get errorCheckingUsername;
+  String get profileErrorCheckingUsername;
+
+  /// No description provided for @profileExerciseCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise Calendar'**
+  String get profileExerciseCalendar;
+
+  /// No description provided for @profileFailedToLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to link'**
+  String get profileFailedToLink;
+
+  /// No description provided for @profileFailedToUpdateLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to update languages'**
+  String get profileFailedToUpdateLanguages;
+
+  /// No description provided for @profileFailedToUpdateProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to update profile'**
+  String get profileFailedToUpdateProfile;
+
+  /// No description provided for @profileFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get profileFree;
+
+  /// No description provided for @profileFullNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Name'**
+  String get profileFullNameLabel;
+
+  /// No description provided for @profileGoogleAccountLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Google account linked'**
+  String get profileGoogleAccountLinked;
+
+  /// No description provided for @profileLeaderboards.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaderboards'**
+  String get profileLeaderboards;
+
+  /// No description provided for @profileLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get profileLink;
+
+  /// No description provided for @profileLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked'**
+  String get profileLinked;
+
+  /// No description provided for @profileLogout.
+  ///
+  /// In en, this message translates to:
+  /// **'Logout'**
+  String get profileLogout;
+
+  /// No description provided for @profileNewPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'New Password'**
+  String get profileNewPassword;
+
+  /// No description provided for @profilePleaseWaitUsernameCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Please wait for username availability check'**
+  String get profilePleaseWaitUsernameCheck;
+
+  /// No description provided for @profileScreenDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Track your learning progress and statistics. View your daily practice, calendar, and manage your account settings.'**
+  String get profileScreenDescription;
+
+  /// No description provided for @profileSignInMethods.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in methods'**
+  String get profileSignInMethods;
+
+  /// No description provided for @profileSubscribed.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribed'**
+  String get profileSubscribed;
+
+  /// No description provided for @profileSubscriptionStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription Status'**
+  String get profileSubscriptionStatus;
+
+  /// No description provided for @profileTimePerDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Time per Day'**
+  String get profileTimePerDay;
+
+  /// No description provided for @profileUnlink.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink'**
+  String get profileUnlink;
+
+  /// No description provided for @profileUnlinkAccountMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {provider} as a sign-in method? You will need at least one method to sign in.'**
+  String profileUnlinkAccountMessage(Object provider);
+
+  /// No description provided for @profileUnlinkAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink account'**
+  String get profileUnlinkAccountTitle;
+
+  /// No description provided for @profileUnlinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlinked'**
+  String get profileUnlinked;
+
+  /// No description provided for @profileUsernameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get profileUsernameLabel;
+
+  /// No description provided for @profileUsernameMax50.
+  ///
+  /// In en, this message translates to:
+  /// **'Username must be at most 50 characters'**
+  String get profileUsernameMax50;
+
+  /// No description provided for @profileUsernameMin3.
+  ///
+  /// In en, this message translates to:
+  /// **'Username must be at least 3 characters'**
+  String get profileUsernameMin3;
+
+  /// No description provided for @profileUsernameNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Username is not available'**
+  String get profileUsernameNotAvailable;
+
+  /// No description provided for @profileUsernameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Username is required'**
+  String get profileUsernameRequired;
+
+  /// No description provided for @settingsAppLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'App language'**
+  String get settingsAppLanguage;
+
+  /// No description provided for @settingsAppLanguageChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'App language changed'**
+  String get settingsAppLanguageChanged;
+
+  /// No description provided for @settingsAppLanguageDutch.
+  ///
+  /// In en, this message translates to:
+  /// **'Dutch'**
+  String get settingsAppLanguageDutch;
+
+  /// No description provided for @settingsAppLanguageEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get settingsAppLanguageEnglish;
+
+  /// No description provided for @settingsAppLanguageLithuanian.
+  ///
+  /// In en, this message translates to:
+  /// **'Lithuanian'**
+  String get settingsAppLanguageLithuanian;
+
+  /// No description provided for @settingsDarkTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark Theme'**
+  String get settingsDarkTheme;
+
+  /// No description provided for @settingsLearningLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning Language'**
+  String get settingsLearningLanguage;
+
+  /// No description provided for @settingsNativeLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Native Language'**
+  String get settingsNativeLanguage;
+
+  /// No description provided for @settingsSavedSuccessfully.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings saved successfully'**
+  String get settingsSavedSuccessfully;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// No description provided for @topicsAccessRemovedFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Access removed for {name}'**
+  String topicsAccessRemovedFor(Object name);
+
+  /// No description provided for @topicsAddPhrasesToTopicHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add phrases to this topic to see them here'**
+  String get topicsAddPhrasesToTopicHint;
+
+  /// No description provided for @topicsCouldNotLoadTopic.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load topic'**
+  String get topicsCouldNotLoadTopic;
+
+  /// No description provided for @topicsDeleteTopicButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Topic'**
+  String get topicsDeleteTopicButton;
+
+  /// No description provided for @topicsDeleteTopicConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete this topic? This action cannot be undone.'**
+  String get topicsDeleteTopicConfirmMessage;
+
+  /// No description provided for @topicsDeleteTopicConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Topic'**
+  String get topicsDeleteTopicConfirmTitle;
+
+  /// No description provided for @topicsEditTopicIslandTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Topic Island'**
+  String get topicsEditTopicIslandTitle;
+
+  /// No description provided for @topicsErrorLoadingItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Error loading items'**
+  String get topicsErrorLoadingItems;
+
+  /// No description provided for @topicsFailedToShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to share'**
+  String get topicsFailedToShare;
+
+  /// No description provided for @topicsFailedToUnshare.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to unshare'**
+  String get topicsFailedToUnshare;
+
+  /// No description provided for @topicsFollowLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow'**
+  String get topicsFollowLabel;
+
+  /// No description provided for @topicsFollowUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to update follow state'**
+  String get topicsFollowUpdateFailed;
+
+  /// No description provided for @topicsMakeTopicPrivateMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This topic has {count} follower(s). Making it private will remove all followers. Continue?'**
+  String topicsMakeTopicPrivateMessage(Object count);
+
+  /// No description provided for @topicsMakeTopicPrivateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make topic private?'**
+  String get topicsMakeTopicPrivateTitle;
+
+  /// No description provided for @topicsMakeTopicPublicMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This topic is shared with {count} user(s). Making it public will remove all sharing. Continue?'**
+  String topicsMakeTopicPublicMessage(Object count);
+
+  /// No description provided for @topicsMakeTopicPublicTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make topic public?'**
+  String get topicsMakeTopicPublicTitle;
+
+  /// No description provided for @topicsNoItemsInTopic.
+  ///
+  /// In en, this message translates to:
+  /// **'No items in this topic'**
+  String get topicsNoItemsInTopic;
+
+  /// No description provided for @topicsNoOtherUsersToShareWith.
+  ///
+  /// In en, this message translates to:
+  /// **'No other users to share with.'**
+  String get topicsNoOtherUsersToShareWith;
+
+  /// No description provided for @topicsNoPublicTopicsAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No public topics available'**
+  String get topicsNoPublicTopicsAvailable;
+
+  /// No description provided for @topicsNoUsersMatchSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'No users match your search.'**
+  String get topicsNoUsersMatchSearch;
+
+  /// No description provided for @topicsNotSharedWithAnyone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not shared with anyone yet.'**
+  String get topicsNotSharedWithAnyone;
+
+  /// No description provided for @topicsPleaseLogInToCreateTopics.
+  ///
+  /// In en, this message translates to:
+  /// **'Please log in to create topics'**
+  String get topicsPleaseLogInToCreateTopics;
+
+  /// No description provided for @topicsPleaseLogInToViewTopic.
+  ///
+  /// In en, this message translates to:
+  /// **'Please log in to view topic details'**
+  String get topicsPleaseLogInToViewTopic;
+
+  /// No description provided for @topicsPrivateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Private'**
+  String get topicsPrivateLabel;
+
+  /// No description provided for @topicsPublicLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Public'**
+  String get topicsPublicLabel;
+
+  /// No description provided for @topicsPublicTopicIslands.
+  ///
+  /// In en, this message translates to:
+  /// **'Public Topic Islands'**
+  String get topicsPublicTopicIslands;
+
+  /// No description provided for @topicsRemoveAccessTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove access'**
+  String get topicsRemoveAccessTooltip;
+
+  /// No description provided for @topicsScreenDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage your topic islands and explore topics shared by the community.'**
+  String get topicsScreenDescription;
+
+  /// No description provided for @topicsSearchByNameOrUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name or username'**
+  String get topicsSearchByNameOrUsername;
+
+  /// No description provided for @topicsShareTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get topicsShareTooltip;
+
+  /// No description provided for @topicsShareTopicIslandTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share Topic Island'**
+  String get topicsShareTopicIslandTitle;
+
+  /// No description provided for @topicsShareTopicTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Share topic'**
+  String get topicsShareTopicTooltip;
+
+  /// No description provided for @topicsShareWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Share with'**
+  String get topicsShareWith;
+
+  /// No description provided for @topicsSharedWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared with'**
+  String get topicsSharedWith;
+
+  /// No description provided for @topicsSharedWithUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared with {username}'**
+  String topicsSharedWithUser(Object username);
+
+  /// No description provided for @topicsShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get topicsShowAll;
+
+  /// No description provided for @topicsShowLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get topicsShowLess;
+
+  /// No description provided for @topicsTopicCreateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to create topic'**
+  String get topicsTopicCreateFailed;
+
+  /// No description provided for @topicsTopicCreatedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Topic created successfully!'**
+  String get topicsTopicCreatedSuccess;
+
+  /// No description provided for @topicsTopicDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to delete topic'**
+  String get topicsTopicDeleteFailed;
+
+  /// No description provided for @topicsTopicDeletedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Topic deleted successfully'**
+  String get topicsTopicDeletedSuccess;
+
+  /// No description provided for @topicsTopicDescriptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter topic description'**
+  String get topicsTopicDescriptionHint;
+
+  /// No description provided for @topicsTopicDescriptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Description (optional)'**
+  String get topicsTopicDescriptionLabel;
+
+  /// No description provided for @topicsTopicIconHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a single emoji'**
+  String get topicsTopicIconHint;
+
+  /// No description provided for @topicsTopicIconLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Icon'**
+  String get topicsTopicIconLabel;
+
+  /// No description provided for @topicsTopicSettingsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Topic settings'**
+  String get topicsTopicSettingsTooltip;
+
+  /// No description provided for @topicsTopicTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter topic title'**
+  String get topicsTopicTitleHint;
+
+  /// No description provided for @topicsTopicTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get topicsTopicTitleLabel;
+
+  /// No description provided for @topicsTopicUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to update topic'**
+  String get topicsTopicUpdateFailed;
+
+  /// No description provided for @topicsTopicUpdatedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Topic updated'**
+  String get topicsTopicUpdatedSuccess;
+
+  /// No description provided for @topicsTranslationDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to delete translation'**
+  String get topicsTranslationDeleteFailed;
+
+  /// No description provided for @topicsTranslationDeletedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation deleted successfully'**
+  String get topicsTranslationDeletedSuccess;
+
+  /// No description provided for @topicsUnfollowLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfollow'**
+  String get topicsUnfollowLabel;
+
+  /// No description provided for @topicsYourTopicIslands.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Topic Islands'**
+  String get topicsYourTopicIslands;
+
+  /// No description provided for @topicsYourTopicsEmptyDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'These are your owned topics: created, shared with you, and followed by you. They show up in dictionary and lessons.'**
+  String get topicsYourTopicsEmptyDescription;
+
+  /// No description provided for @tutorialTopicsAddButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Create new topic islands here! You can add existing or new cards to them.'**
+  String get tutorialTopicsAddButton;
+
+  /// No description provided for @tutorialTopicsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Topic Islands\n\nThis is your Topics Island screen. A topic island is a collection of cards that lets you talk comfortably about a particular topic in your language.\n\nHere you can manage your topics: create your own, follow topics others created, share private ones with others and see public community topics.'**
+  String get tutorialTopicsIntro;
+
+  /// No description provided for @tutorialTopicsPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'These are public topic islands made by the community. Following them will automatically add their cards to your dictionary and lessons.'**
+  String get tutorialTopicsPublic;
+
+  /// No description provided for @tutorialTopicsYourIslands.
+  ///
+  /// In en, this message translates to:
+  /// **'These are your topic islands. These are topics you created, you followed, or topics that someone shared with you. All of these will show up by default in your dictionary and your lessons.'**
+  String get tutorialTopicsYourIslands;
 }
 
 class _AppLocalizationsDelegate

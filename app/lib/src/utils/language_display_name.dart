@@ -8,26 +8,26 @@ String getLanguageDisplayName(BuildContext context, Language language) {
   final l10n = AppLocalizations.of(context)!;
   switch (language.code.toLowerCase()) {
     case 'en':
-      return l10n.appLanguageEnglish;
+      return l10n.settingsAppLanguageEnglish;
     case 'nl':
-      return l10n.appLanguageDutch;
+      return l10n.settingsAppLanguageDutch;
     case 'lt':
-      return l10n.appLanguageLithuanian;
+      return l10n.settingsAppLanguageLithuanian;
     case 'es':
-      return l10n.languageNameEs;
+      return l10n.langEs;
     case 'it':
-      return l10n.languageNameIt;
+      return l10n.langIt;
     case 'fr':
-      return l10n.languageNameFr;
+      return l10n.langFr;
     case 'de':
-      return l10n.languageNameDe;
+      return l10n.langDe;
     case 'ja':
     case 'jp':
-      return l10n.languageNameJa;
+      return l10n.langJa;
     case 'pt':
-      return l10n.languageNamePt;
+      return l10n.langPt;
     case 'ar':
-      return l10n.languageNameAr;
+      return l10n.langAr;
     default:
       return language.name;
   }

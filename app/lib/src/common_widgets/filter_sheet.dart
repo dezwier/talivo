@@ -202,7 +202,7 @@ class _FilterSheetState extends State<FilterSheet> {
               child: Row(
                 children: [
                   Text(
-                    AppLocalizations.of(context)!.filtersTitle,
+                    AppLocalizations.of(context)!.filterFiltersTitle,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -263,7 +263,7 @@ class _FilterSheetState extends State<FilterSheet> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildVerticalTitle(AppLocalizations.of(context)!.searchSectionLabel),
+              _buildVerticalTitle(AppLocalizations.of(context)!.filterSearchSectionLabel),
               const SizedBox(width: 8),
               Expanded(
                 child: Container(
@@ -279,7 +279,7 @@ class _FilterSheetState extends State<FilterSheet> {
                       setMenuState(() {});
                     },
                     decoration: InputDecoration(
-                      hintText: AppLocalizations.of(context)!.searchHint,
+                      hintText: AppLocalizations.of(context)!.filterSearchHint,
                       prefixIcon: Icon(
                         Icons.search,
                         color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
@@ -330,7 +330,7 @@ class _FilterSheetState extends State<FilterSheet> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildVerticalTitle(AppLocalizations.of(context)!.topicsSectionLabel),
+            _buildVerticalTitle(AppLocalizations.of(context)!.filterTopicsSectionLabel),
             const SizedBox(width: 8),
             const Expanded(
               child: Padding(
@@ -348,13 +348,13 @@ class _FilterSheetState extends State<FilterSheet> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildVerticalTitle(AppLocalizations.of(context)!.topicsSectionLabel),
+            _buildVerticalTitle(AppLocalizations.of(context)!.filterTopicsSectionLabel),
             const SizedBox(width: 8),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.only(left: 8.0),
                 child: Text(
-                  AppLocalizations.of(context)!.noTopicsAvailable,
+                  AppLocalizations.of(context)!.filterNoTopicsAvailable,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                   ),
@@ -376,7 +376,7 @@ class _FilterSheetState extends State<FilterSheet> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildVerticalTitle(AppLocalizations.of(context)!.topicsSectionLabel),
+              _buildVerticalTitle(AppLocalizations.of(context)!.filterTopicsSectionLabel),
               const SizedBox(width: 8),
               Expanded(
                 child: Wrap(
@@ -459,7 +459,7 @@ class _FilterSheetState extends State<FilterSheet> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildVerticalTitle(AppLocalizations.of(context)!.statusSectionLabel),
+              _buildVerticalTitle(AppLocalizations.of(context)!.filterStatusSectionLabel),
               const SizedBox(width: 8),
               Expanded(
                 child: Wrap(
@@ -587,7 +587,7 @@ class _FilterSheetState extends State<FilterSheet> {
           ),
         ),
         child: Text(
-          allSelected ? AppLocalizations.of(context)!.allOff : AppLocalizations.of(context)!.allOn,
+          allSelected ? AppLocalizations.of(context)!.filterAllOff : AppLocalizations.of(context)!.filterAllOn,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
             color: isDisabled
                 ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3)

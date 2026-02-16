@@ -113,11 +113,11 @@ class _LessonCountsWidget extends StatelessWidget {
     ];
     final l10n = AppLocalizations.of(context)!;
     final labels = [
-      l10n.newCards,
-      l10n.learningCards,
-      l10n.graduatedCards,
-      l10n.dueForReview,
-      l10n.totalLabel,
+      l10n.learnNewCards,
+      l10n.learnLearningCards,
+      l10n.learnGraduatedCards,
+      l10n.learnDueForReview,
+      l10n.learnTotalLabel,
     ];
 
     final counts = [
@@ -243,11 +243,11 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
     final step = _tutorialStep;
     final l10n = AppLocalizations.of(context)!;
     final messages = [
-      l10n.tutorialLearnIntro,
-      l10n.tutorialLearnBins,
-      l10n.tutorialLearnCounters,
-      l10n.tutorialLearnFilters,
-      l10n.tutorialLearnStart,
+      l10n.learnTutorialIntro,
+      l10n.learnTutorialBins,
+      l10n.learnTutorialCounters,
+      l10n.learnTutorialFilters,
+      l10n.learnTutorialStart,
     ];
     final keys = [_tutorialLeitnerKey, _tutorialCountersKey, _tutorialFiltersKey, _tutorialStartKey];
     final isIntroStep = step == 0;
@@ -380,7 +380,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                                         _showTutorialStep();
                                       });
                                     },
-                                    child: Text(l10n.tutorialPrevious),
+                                    child: Text(l10n.commonTutorialPrevious),
                                   ),
                                 if (step > 0) const SizedBox(width: 8),
                                 TextButton(
@@ -394,7 +394,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                                       });
                                     }
                                   },
-                                  child: Text(isLast ? l10n.tutorialDone : l10n.tutorialNext),
+                                  child: Text(isLast ? l10n.commonTutorialDone : l10n.commonTutorialNext),
                                 ),
                               ],
                             ),
@@ -483,7 +483,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  AppLocalizations.of(context)!.readyToLearn,
+                  AppLocalizations.of(context)!.learnReadyToLearn,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
@@ -501,7 +501,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                     minimumSize: const Size(32, 32),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  tooltip: AppLocalizations.of(context)!.howToUseLearn,
+                  tooltip: AppLocalizations.of(context)!.learnHowToUseLearn,
                 ),
               ],
             ),
@@ -597,7 +597,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
-                                          AppLocalizations.of(context)!.reviewBins,
+                                          AppLocalizations.of(context)!.learnReviewBins,
                                           style: Theme.of(context).textTheme.titleSmall?.copyWith(
                                                 fontWeight: FontWeight.bold,
                                               ),
@@ -687,8 +687,8 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                   ),
                   label: Text(
                     widget.cardMode == 'new'
-                        ? AppLocalizations.of(context)!.startLesson
-                        : AppLocalizations.of(context)!.startReview,
+                        ? AppLocalizations.of(context)!.learnStartLesson
+                        : AppLocalizations.of(context)!.learnStartReview,
                     style: TextStyle(
                       fontSize: AppTypography.scaleFontSize(isWideScreen ? 14 : 16),
                     ),
@@ -709,7 +709,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                         padding: const EdgeInsets.only(top: 8),
                         child: Center(
                           child: Text(
-                            AppLocalizations.of(context)!.nextReviewAt(_formatFirstNextReview(firstNextAt)),
+                            AppLocalizations.of(context)!.learnNextReviewAt(_formatFirstNextReview(firstNextAt)),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: colorScheme.onSurface.withValues(alpha: 0.6),
                             ),

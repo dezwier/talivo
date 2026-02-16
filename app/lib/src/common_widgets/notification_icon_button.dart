@@ -199,7 +199,7 @@ class _NotificationListContent extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.all(24),
             child: Text(
-              AppLocalizations.of(context)!.noNotificationsYet,
+              AppLocalizations.of(context)!.notificationNoNotificationsYet,
               style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: AppTypography.scaleFontSize(14),
@@ -322,7 +322,7 @@ class _NotificationListContent extends StatelessWidget {
         ),
       ),
       subtitle: Text(
-        AppLocalizations.of(context)!.tapToOpenTopic,
+        AppLocalizations.of(context)!.notificationTapToOpenTopic,
         style: TextStyle(
           fontSize: AppTypography.scaleFontSize(12),
           color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -346,11 +346,11 @@ class _NotificationListContent extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     switch (item.type) {
       case HeavyTaskType.cardCreated:
-        return l10n.tapToOpenCard;
+        return l10n.notificationTapToOpenCard;
       case HeavyTaskType.cardEdited:
-        return l10n.tapToOpenCard;
+        return l10n.notificationTapToOpenCard;
       case HeavyTaskType.generateLemmas:
-        return l10n.tapToGoToDictionary;
+        return l10n.notificationTapToGoToDictionary;
     }
   }
 }

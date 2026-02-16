@@ -336,7 +336,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Row(
                   children: [
                     Text(
-                      AppLocalizations.of(context)!.leaderboards,
+                      AppLocalizations.of(context)!.profileLeaderboards,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
@@ -372,7 +372,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: TextButton.icon(
             onPressed: _showAccountSettings,
             icon: Icon(Icons.settings_outlined, size: 18, color: color),
-            label: Text(AppLocalizations.of(context)!.settings, style: textStyle),
+            label: Text(AppLocalizations.of(context)!.settingsTitle, style: textStyle),
             style: TextButton.styleFrom(
               foregroundColor: color,
               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -385,7 +385,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: TextButton.icon(
             onPressed: _showLeaderboardsDrawer,
             icon: Icon(Icons.leaderboard_outlined, size: 18, color: color),
-            label: Text(AppLocalizations.of(context)!.leaderboards, style: textStyle),
+            label: Text(AppLocalizations.of(context)!.profileLeaderboards, style: textStyle),
             style: TextButton.styleFrom(
               foregroundColor: color,
               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -398,7 +398,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: TextButton.icon(
             onPressed: _handleLogout,
             icon: Icon(Icons.logout, size: 18, color: color),
-            label: Text(AppLocalizations.of(context)!.logout, style: textStyle),
+            label: Text(AppLocalizations.of(context)!.profileLogout, style: textStyle),
             style: TextButton.styleFrom(
               foregroundColor: color,
               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -453,7 +453,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       ScreenHeader(
-                        title: AppLocalizations.of(context)!.profile,
+                        title: AppLocalizations.of(context)!.navProfile,
                         description: AppLocalizations.of(context)!.profileScreenDescription,
                         icon: Icons.person_rounded,
                       ),

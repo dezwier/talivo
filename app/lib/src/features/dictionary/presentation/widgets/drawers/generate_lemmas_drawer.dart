@@ -136,7 +136,7 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
             child: Row(
               children: [
                 Text(
-                  AppLocalizations.of(context)!.generateWithAITitle,
+                  AppLocalizations.of(context)!.dictionaryGenerateWithAITitle,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -166,7 +166,7 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                   // Summary text (no card wrapper; stays visible when generating)
                   if (_preview != null) ...[
                     Text(
-                      AppLocalizations.of(context)!.generationRequestedForCards(_impactCardCount.toString()),
+                      AppLocalizations.of(context)!.dictionaryGenerationRequestedForCards(_impactCardCount.toString()),
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -189,7 +189,7 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                     Padding(
                       padding: const EdgeInsets.only(top: 4.0),
                       child: Text(
-                        AppLocalizations.of(context)!.generateOnlyOwnCardsHint,
+                        AppLocalizations.of(context)!.dictionaryGenerateOnlyOwnCardsHint,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                         ),
@@ -200,7 +200,7 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                     Row(
                       children: [
                         Text(
-                          AppLocalizations.of(context)!.loading,
+                          AppLocalizations.of(context)!.commonLoading,
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
                         const SizedBox(width: 8),
@@ -238,7 +238,7 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                                       setState(() {
                                         _isLoadingLemmas = false;
                                       });
-                                      AppSnackbar.showError(context, AppLocalizations.of(context)!.generateError(e.toString()));
+                                      AppSnackbar.showError(context, AppLocalizations.of(context)!.dictionaryGenerateError(e.toString()));
                                     }
                                   }
                                 }
@@ -263,7 +263,7 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                                     ),
                                     const SizedBox(width: 10),
                                     Text(
-                                      AppLocalizations.of(context)!.generateStarting,
+                                      AppLocalizations.of(context)!.dictionaryGenerateStarting,
                                       style: TextStyle(
                                         fontSize: AppTypography.scaleFontSize(16),
                                         fontWeight: FontWeight.w600,
@@ -277,7 +277,7 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                                     const Icon(Icons.auto_awesome),
                                     const SizedBox(width: 8),
                                     Text(
-                                      AppLocalizations.of(context)!.generateLemmasButton,
+                                      AppLocalizations.of(context)!.dictionaryGenerateLemmasButton,
                                       style: TextStyle(
                                         fontSize: AppTypography.scaleFontSize(16),
                                         fontWeight: FontWeight.w600,
@@ -333,8 +333,8 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                         ],
                         Text(
                           remainingForDisplay != null
-                              ? AppLocalizations.of(context)!.cardsLeftForGenerationToday(remainingForDisplay.toString())
-                              : AppLocalizations.of(context)!.checkingQuota,
+                              ? AppLocalizations.of(context)!.dictionaryCardsLeftForGenerationToday(remainingForDisplay.toString())
+                              : AppLocalizations.of(context)!.commonCheckingQuota,
                           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                             fontWeight: FontWeight.w500,
                           ),

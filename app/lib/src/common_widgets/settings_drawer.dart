@@ -96,7 +96,7 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        AppLocalizations.of(context)!.settings,
+                        AppLocalizations.of(context)!.settingsTitle,
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: AppTypography.scaleFontSize(24),
@@ -131,7 +131,7 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                         children: [
                           const SizedBox(width: 8),
                           Text(
-                            AppLocalizations.of(context)!.logout,
+                            AppLocalizations.of(context)!.profileLogout,
                             style: Theme.of(context).textTheme.titleSmall?.copyWith(
                               fontWeight: FontWeight.w600,
                             ),
@@ -171,7 +171,7 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       Text(
-                        AppLocalizations.of(context)!.versionLabel('1.0.0'),
+                        AppLocalizations.of(context)!.aboutVersionLabel('1.0.0'),
                         style: TextStyle(
                           fontSize: AppTypography.scaleFontSize(10),
                           color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),

@@ -414,7 +414,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       final data = quota['data'] as Map<String, dynamic>?;
       final remaining = data?['remaining_today'] as int?;
       final title = remaining != null
-          ? l10n.lemmaGeneratedWithRemaining(cardsProcessed.toString(), remaining.toString())
+          ? l10n.dictionaryLemmaGeneratedWithRemaining(cardsProcessed.toString(), remaining.toString())
           : l10n.notificationLemmaDone;
       store.addCompleted(HeavyTaskType.generateLemmas, title: title);
     }).catchError((_) {
@@ -510,29 +510,29 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     final showExport = context.read<AuthProvider>().currentUser?.isSubscriber == true;
     final keys = <GlobalKey>[];
     final messages = <String>[
-      l10n.tutorialDictionaryIntro,
+      l10n.dictionaryTutorialIntro,
     ];
     final inflates = <double>[];
     if (hasCards) {
       keys.addAll([_tutorialConceptInfoKey, _tutorialLemmasKey]);
       messages.addAll([
-        l10n.tutorialDictionaryImageCaption,
-        l10n.tutorialDictionaryGenerated,
+        l10n.dictionaryTutorialImageCaption,
+        l10n.dictionaryTutorialGenerated,
       ]);
       inflates.addAll([8.0, 8.0]);
     }
     if (showGenerate) {
       keys.add(_tutorialGenerateKey);
-      messages.add(l10n.tutorialDictionaryGenerate);
+      messages.add(l10n.dictionaryTutorialGenerate);
       inflates.add(0.0);
     }
     if (showExport) {
       keys.add(_tutorialExportKey);
-      messages.add(l10n.tutorialDictionaryExport);
+      messages.add(l10n.dictionaryTutorialExport);
       inflates.add(0.0);
     }
     keys.add(_filterButtonKey);
-    messages.add(l10n.tutorialDictionaryFilter);
+    messages.add(l10n.dictionaryTutorialFilter);
     inflates.add(0.0);
     return (keys, messages, inflates);
   }
@@ -678,7 +678,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                                         _showTutorialStep();
                                       });
                                     },
-                                    child: Text(l10n.tutorialPrevious),
+                                    child: Text(l10n.commonTutorialPrevious),
                                   ),
                                 if (step > 0) const SizedBox(width: 8),
                                 TextButton(
@@ -692,7 +692,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                                       });
                                     }
                                   },
-                                  child: Text(isLast ? l10n.tutorialDone : l10n.tutorialNext),
+                                  child: Text(isLast ? l10n.commonTutorialDone : l10n.commonTutorialNext),
                                 ),
                               ],
                             ),
@@ -796,7 +796,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                 // Screen header (only shown on screens > 600px)
                 SliverToBoxAdapter(
                   child: ScreenHeader(
-                    title: AppLocalizations.of(context)!.dictionary,
+                    title: AppLocalizations.of(context)!.navDictionary,
                     description: AppLocalizations.of(context)!.dictionaryScreenDescription,
                     icon: Icons.book_rounded,
                   ),
@@ -814,7 +814,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          AppLocalizations.of(context)!.dictionary,
+                          AppLocalizations.of(context)!.navDictionary,
                           style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
@@ -839,7 +839,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                             minimumSize: const Size(32, 32),
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
-                          tooltip: AppLocalizations.of(context)!.howToUseDictionary,
+                          tooltip: AppLocalizations.of(context)!.dictionaryHowToUseDictionary,
                         ),
                       ],
                     ),
@@ -985,8 +985,8 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     final l10n = AppLocalizations.of(context)!;
     final totalConcepts = _controller.totalConceptCount ?? 0;
     final filteredLemmas = _controller.totalItems;
-    final conceptLabel = totalConcepts == 1 ? l10n.conceptSingular : l10n.conceptPlural;
-    return '$totalConcepts $conceptLabel • $filteredLemmas ${l10n.filteredLabel}';
+    final conceptLabel = totalConcepts == 1 ? l10n.dictionaryConceptSingular : l10n.dictionaryConceptPlural;
+    return '$totalConcepts $conceptLabel • $filteredLemmas ${l10n.dictionaryFilteredLabel}';
   }
 
 }

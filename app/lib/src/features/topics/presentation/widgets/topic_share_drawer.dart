@@ -146,10 +146,10 @@ class _TopicShareContentState extends State<TopicShareContent> {
       }
       await _loadSharedWith();
       if (mounted) {
-        AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.accessRemovedFor(_displayName(user)));
+        AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.topicsAccessRemovedFor(_displayName(user)));
       }
     } else {
-      AppSnackbar.showError(context, result['error'] as String? ?? AppLocalizations.of(context)!.failedToUnshare);
+      AppSnackbar.showError(context, result['error'] as String? ?? AppLocalizations.of(context)!.topicsFailedToUnshare);
     }
   }
 
@@ -168,10 +168,10 @@ class _TopicShareContentState extends State<TopicShareContent> {
       }
       await _loadSharedWith();
       if (mounted) {
-        AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.sharedWithUser(userWithStats.user.username));
+        AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.topicsSharedWithUser(userWithStats.user.username));
       }
     } else {
-      AppSnackbar.showError(context, result['error'] as String? ?? AppLocalizations.of(context)!.failedToShare);
+      AppSnackbar.showError(context, result['error'] as String? ?? AppLocalizations.of(context)!.topicsFailedToShare);
     }
   }
 
@@ -182,7 +182,7 @@ class _TopicShareContentState extends State<TopicShareContent> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          AppLocalizations.of(context)!.sharedWith,
+          AppLocalizations.of(context)!.topicsSharedWith,
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
                 color: Theme.of(context).colorScheme.primary,
                 fontWeight: FontWeight.w600,
@@ -204,7 +204,7 @@ class _TopicShareContentState extends State<TopicShareContent> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8.0),
             child: Text(
-              AppLocalizations.of(context)!.notSharedWithAnyone,
+              AppLocalizations.of(context)!.topicsNotSharedWithAnyone,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context)
                         .colorScheme
@@ -244,7 +244,7 @@ class _TopicShareContentState extends State<TopicShareContent> {
               trailing: IconButton(
                 icon: const Icon(Icons.person_remove_outlined, size: 20),
                 onPressed: isUnsharing ? null : () => _unshare(u),
-                tooltip: AppLocalizations.of(context)!.removeAccessTooltip,
+                tooltip: AppLocalizations.of(context)!.topicsRemoveAccessTooltip,
                 padding: EdgeInsets.zero,
                 constraints:
                     const BoxConstraints(minWidth: 36, minHeight: 36),
@@ -253,7 +253,7 @@ class _TopicShareContentState extends State<TopicShareContent> {
           }),
         const SizedBox(height: 16),
         Text(
-          AppLocalizations.of(context)!.shareWith,
+          AppLocalizations.of(context)!.topicsShareWith,
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
                 color: Theme.of(context).colorScheme.primary,
                 fontWeight: FontWeight.w600,
@@ -264,7 +264,7 @@ class _TopicShareContentState extends State<TopicShareContent> {
           controller: _searchController,
           focusNode: _searchFocusNode,
           decoration: InputDecoration(
-            hintText: AppLocalizations.of(context)!.searchByNameOrUsername,
+            hintText: AppLocalizations.of(context)!.topicsSearchByNameOrUsername,
             isDense: true,
             prefixIcon: const Icon(Icons.search, size: 20),
             border: OutlineInputBorder(
@@ -343,7 +343,7 @@ class _TopicShareContentState extends State<TopicShareContent> {
               trailing: IconButton(
                 icon: const Icon(Icons.person_add_outlined, size: 20),
                 onPressed: isSharing ? null : () => _shareWith(u),
-                tooltip: AppLocalizations.of(context)!.shareTooltip,
+                tooltip: AppLocalizations.of(context)!.topicsShareTooltip,
                 padding: EdgeInsets.zero,
                 constraints:
                     const BoxConstraints(minWidth: 36, minHeight: 36),
@@ -355,8 +355,8 @@ class _TopicShareContentState extends State<TopicShareContent> {
             padding: const EdgeInsets.symmetric(vertical: 6.0),
             child: Text(
               _searchQuery.isEmpty
-                  ? AppLocalizations.of(context)!.noOtherUsersToShareWith
-                  : AppLocalizations.of(context)!.noUsersMatchSearch,
+                  ? AppLocalizations.of(context)!.topicsNoOtherUsersToShareWith
+                  : AppLocalizations.of(context)!.topicsNoUsersMatchSearch,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context)
                         .colorScheme
@@ -403,7 +403,7 @@ class TopicShareDrawer extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  AppLocalizations.of(context)!.shareTopicIslandTitle,
+                  AppLocalizations.of(context)!.topicsShareTopicIslandTitle,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),

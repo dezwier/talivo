@@ -61,7 +61,7 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
                 ],
               ),
               child: Text(
-                AppLocalizations.of(context)!.copiedToClipboard,
+                AppLocalizations.of(context)!.commonCopiedToClipboard,
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.onInverseSurface,
                   fontSize: 11,

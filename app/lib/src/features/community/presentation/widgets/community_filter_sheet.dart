@@ -161,7 +161,7 @@ class _CommunityFilterSheetState extends State<CommunityFilterSheet> {
           ),
         ),
         child: Text(
-          allSelected ? AppLocalizations.of(context)!.allOff : AppLocalizations.of(context)!.allOn,
+          allSelected ? AppLocalizations.of(context)!.filterAllOff : AppLocalizations.of(context)!.filterAllOn,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
             color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
             fontSize: AppTypography.scaleFontSize(12),
@@ -178,7 +178,7 @@ class _CommunityFilterSheetState extends State<CommunityFilterSheet> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildVerticalTitle(AppLocalizations.of(context)!.visibilityLanguageLabel),
+            _buildVerticalTitle(AppLocalizations.of(context)!.dictionaryVisibilityLanguageLabel),
             const SizedBox(width: 8),
             const Expanded(
               child: Padding(
@@ -203,7 +203,7 @@ class _CommunityFilterSheetState extends State<CommunityFilterSheet> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildVerticalTitle(AppLocalizations.of(context)!.visibilityLanguageLabel),
+              _buildVerticalTitle(AppLocalizations.of(context)!.dictionaryVisibilityLanguageLabel),
               const SizedBox(width: 8),
               Expanded(
                 child: Wrap(
@@ -289,7 +289,7 @@ class _CommunityFilterSheetState extends State<CommunityFilterSheet> {
               child: Row(
                 children: [
                   Text(
-                    AppLocalizations.of(context)!.filtersTitle,
+                    AppLocalizations.of(context)!.filterFiltersTitle,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),

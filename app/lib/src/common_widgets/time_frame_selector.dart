@@ -61,11 +61,11 @@ class TimeFrameSelector extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     switch (frame) {
       case TimeFrame.week:
-        return l10n.timeFrameThisWeek;
+        return l10n.leaderboardTimeFrameThisWeek;
       case TimeFrame.month:
-        return l10n.timeFrameThisMonth;
+        return l10n.leaderboardTimeFrameThisMonth;
       case TimeFrame.allTime:
-        return l10n.timeFrameAllTime;
+        return l10n.leaderboardTimeFrameAllTime;
     }
   }
 

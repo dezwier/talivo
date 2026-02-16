@@ -127,7 +127,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    AppLocalizations.of(context)!.reviewBins,
+                    AppLocalizations.of(context)!.learnReviewBins,
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
@@ -135,7 +135,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                 ),
                 if (hasGraduatedBins) ...[
                   Tooltip(
-                    message: _zoomToLearning ? AppLocalizations.of(context)!.showAllBins : AppLocalizations.of(context)!.zoomToLearningBins,
+                    message: _zoomToLearning ? AppLocalizations.of(context)!.learnShowAllBins : AppLocalizations.of(context)!.learnZoomToLearningBins,
                     waitDuration: Duration.zero,
                     excludeFromSemantics: true,
                     child: Material(

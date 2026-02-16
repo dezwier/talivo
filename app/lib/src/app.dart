@@ -229,11 +229,11 @@ class _TalivoAppState extends State<TalivoApp> {
           // Determine title based on current screen (localized)
           final l10n = AppLocalizations.of(context)!;
           final List<String> screenTitles = [
-            l10n.create,
-            l10n.dictionary,
-            l10n.learn,
-            l10n.topicIslands,
-            l10n.profile,
+            l10n.navCreate,
+            l10n.navDictionary,
+            l10n.navLearn,
+            l10n.navTopicIslands,
+            l10n.navProfile,
           ];
           final currentTitle = screenTitles[_currentIndex];
 
@@ -249,27 +249,27 @@ class _TalivoAppState extends State<TalivoApp> {
               NavigationDestination(
                 icon: const Icon(Icons.edit_outlined),
                 selectedIcon: const Icon(Icons.edit),
-                label: l10n.create,
+                label: l10n.navCreate,
               ),
               NavigationDestination(
                 icon: const Icon(Icons.menu_book_outlined),
                 selectedIcon: const Icon(Icons.menu_book),
-                label: l10n.dictionary,
+                label: l10n.navDictionary,
               ),
               NavigationDestination(
                 icon: const Icon(Icons.school_outlined),
                 selectedIcon: const Icon(Icons.school),
-                label: l10n.learn,
+                label: l10n.navLearn,
               ),
               NavigationDestination(
                 icon: const Icon(Icons.folder_special_outlined),
                 selectedIcon: const Icon(Icons.folder_special),
-                label: l10n.topicIslands,
+                label: l10n.navTopicIslands,
               ),
               NavigationDestination(
                 icon: const Icon(Icons.person_outline),
                 selectedIcon: const Icon(Icons.person),
-                label: l10n.profile,
+                label: l10n.navProfile,
               ),
             ],
           );

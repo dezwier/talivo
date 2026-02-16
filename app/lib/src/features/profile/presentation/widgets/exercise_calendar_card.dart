@@ -260,7 +260,7 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  AppLocalizations.of(context)!.exerciseCalendar,
+                  AppLocalizations.of(context)!.profileExerciseCalendar,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -298,7 +298,7 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
                     const SizedBox(height: 8),
                     TextButton(
                       onPressed: _loadCalendarData,
-                      child: Text(AppLocalizations.of(context)!.retry),
+                      child: Text(AppLocalizations.of(context)!.commonRetry),
                     ),
                   ],
                 ),
@@ -318,13 +318,13 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
     return DropdownButton<int>(
       value: widget.dailyGoal == 10 ? null : widget.dailyGoal,
       hint: Text(
-        AppLocalizations.of(context)!.minutesShort('10'),
+        AppLocalizations.of(context)!.commonMinutesShort('10'),
         style: Theme.of(context).textTheme.bodySmall,
       ),
       items: dailyGoalOptions.map((goal) {
         return DropdownMenuItem<int>(
           value: goal,
-          child: Text(AppLocalizations.of(context)!.minutesShort(goal.toString())),
+          child: Text(AppLocalizations.of(context)!.commonMinutesShort(goal.toString())),
         );
       }).toList(),
       onChanged: (int? newGoal) {

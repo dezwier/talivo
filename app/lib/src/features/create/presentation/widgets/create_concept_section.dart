@@ -110,7 +110,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     if (result?.success != true || !mounted) return;
     if (result!.phraseChanged) {
       if (mounted) {
-        AppSnackbar.showSuccessShort(context, AppLocalizations.of(context)!.notifiedWhenCardUpdated);
+        AppSnackbar.showSuccessShort(context, AppLocalizations.of(context)!.createNotifiedWhenCardUpdated);
       }
       final store = Provider.of<TaskNotificationStore>(context, listen: false);
       final processingStore = Provider.of<CardProcessingStore>(context, listen: false);
@@ -127,7 +127,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     } else {
       onEditDoneWithoutRegen?.call();
       if (mounted) {
-        AppSnackbar.showSuccessShort(context, AppLocalizations.of(context)!.changesSaved);
+        AppSnackbar.showSuccessShort(context, AppLocalizations.of(context)!.createChangesSaved);
       }
     }
   }
@@ -143,11 +143,11 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       await DictionaryService.instance.deleteConcept(conceptId: item.conceptId);
       if (mounted) {
         Navigator.of(context).pop(); // Close concept drawer
-        AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.conceptDeletedSuccessfully);
+        AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.createConceptDeletedSuccessfully);
       }
     } catch (e) {
       if (mounted) {
-        AppSnackbar.showError(context, AppLocalizations.of(context)!.failedToDeleteConcept(e.toString()));
+        AppSnackbar.showError(context, AppLocalizations.of(context)!.createFailedToDeleteConcept(e.toString()));
       }
     }
   }
@@ -168,11 +168,11 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     final step = _tutorialStep;
     final l10n = AppLocalizations.of(context)!;
     final messages = [
-      l10n.tutorialCreateIntro,
-      l10n.tutorialCreateImage,
-      l10n.tutorialCreateCaption,
-      l10n.tutorialCreateTopics,
-      l10n.tutorialCreateButton,
+      l10n.createTutorialIntro,
+      l10n.createTutorialImage,
+      l10n.createTutorialCaption,
+      l10n.createTutorialTopics,
+      l10n.createTutorialButton,
     ];
     final keys = [_tutorialImageKey, _tutorialCaptionKey, _tutorialTopicsKey, _tutorialCreateButtonKey];
     final isIntroStep = step == 0;
@@ -304,7 +304,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                                         _showTutorialStep();
                                       });
                                     },
-                                    child: Text(l10n.tutorialPrevious),
+                                    child: Text(l10n.commonTutorialPrevious),
                                   ),
                                 if (step > 0) const SizedBox(width: 8),
                                 TextButton(
@@ -318,7 +318,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                                       });
                                     }
                                   },
-                                  child: Text(isLast ? l10n.tutorialDone : l10n.tutorialNext),
+                                  child: Text(isLast ? l10n.commonTutorialDone : l10n.commonTutorialNext),
                                 ),
                               ],
                             ),
@@ -371,7 +371,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       if (!result.success) {
         _controller.onLemmaGenerationComplete = null;
         if (mounted) {
-          AppSnackbar.showError(context, result.message ?? AppLocalizations.of(context)!.failedToCreateConcept);
+          AppSnackbar.showError(context, result.message ?? AppLocalizations.of(context)!.createFailedToCreateConcept);
         }
         return;
       }
@@ -381,8 +381,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         final l10n = AppLocalizations.of(context)!;
         final willNotify = _controller.selectedLanguages.isNotEmpty;
         final notifyText = willNotify
-            ? l10n.notifyWhenCardReady
-            : l10n.cardAvailableInDictionarySoon;
+            ? l10n.createNotifyWhenCardReady
+            : l10n.createCardAvailableInDictionarySoon;
         final remaining = result.cardsRemainingToday;
         final message = remaining != null
             ? '$notifyText ${l10n.createCardsRemainingToday(remaining.toString())}'
@@ -628,7 +628,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
             minimumSize: const Size(32, 32),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
-          tooltip: AppLocalizations.of(context)!.howToCreateCard,
+          tooltip: AppLocalizations.of(context)!.createHowToCreateCard,
         ),
       ],
     );
@@ -662,8 +662,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
             _termFocusNode.requestFocus();
           },
           decoration: InputDecoration(
-            labelText: AppLocalizations.of(context)!.captionLabel,
-            hintText: AppLocalizations.of(context)!.captionHint,
+            labelText: AppLocalizations.of(context)!.createCaptionLabel,
+            hintText: AppLocalizations.of(context)!.createCaptionHint,
             counterText: len >= _maxCaption ? '$len / $_maxCaption' : '',
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
@@ -694,7 +694,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
           maxLines: 8,
           validator: (value) {
             if (value == null || value.trim().isEmpty) {
-              return AppLocalizations.of(context)!.captionRequired;
+              return AppLocalizations.of(context)!.createCaptionRequired;
             }
             return null;
           },
@@ -713,7 +713,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         tilePadding: EdgeInsets.zero,
         childrenPadding: const EdgeInsets.only(top: 0, bottom: 4),
         title: Text(
-          AppLocalizations.of(context)!.advancedLabel,
+          AppLocalizations.of(context)!.createAdvancedLabel,
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
             color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
           ),
@@ -727,8 +727,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                 controller: _descriptionController,
                 maxLength: _maxDescription,
                 decoration: InputDecoration(
-                  labelText: AppLocalizations.of(context)!.descriptionLabel,
-                  hintText: AppLocalizations.of(context)!.descriptionHint,
+                  labelText: AppLocalizations.of(context)!.createDescriptionLabel,
+                  hintText: AppLocalizations.of(context)!.createDescriptionHint,
                   counterText: len >= _maxDescription ? '$len / $_maxDescription' : '',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
@@ -769,8 +769,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                 controller: _attributionController,
                 maxLength: _maxAttribution,
                 decoration: InputDecoration(
-                  labelText: AppLocalizations.of(context)!.attributionLabel,
-                  hintText: AppLocalizations.of(context)!.attributionHint,
+                  labelText: AppLocalizations.of(context)!.createAttributionLabel,
+                  hintText: AppLocalizations.of(context)!.createAttributionHint,
                   counterText: len >= _maxAttribution ? '$len / $_maxAttribution' : '',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),

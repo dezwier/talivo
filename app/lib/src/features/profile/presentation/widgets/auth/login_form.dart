@@ -23,8 +23,8 @@ class LoginForm extends StatelessWidget {
         TextField(
           controller: usernameController,
           decoration: InputDecoration(
-            labelText: AppLocalizations.of(context)!.usernameOrEmail,
-            hintText: AppLocalizations.of(context)!.usernameOrEmailHint,
+            labelText: AppLocalizations.of(context)!.authUsernameOrEmail,
+            hintText: AppLocalizations.of(context)!.authUsernameOrEmailHint,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
             ),
@@ -43,8 +43,8 @@ class LoginForm extends StatelessWidget {
         TextField(
           controller: passwordController,
           decoration: InputDecoration(
-            labelText: AppLocalizations.of(context)!.passwordLabel,
-            hintText: AppLocalizations.of(context)!.passwordHint,
+            labelText: AppLocalizations.of(context)!.authPasswordLabel,
+            hintText: AppLocalizations.of(context)!.authPasswordHint,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
             ),
@@ -86,7 +86,7 @@ class LoginForm extends StatelessWidget {
                     ),
                   )
                 : Text(
-                    AppLocalizations.of(context)!.signIn,
+                    AppLocalizations.of(context)!.authSignIn,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w600,
                           color: Theme.of(context).colorScheme.onPrimary,
