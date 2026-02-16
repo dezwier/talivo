@@ -506,16 +506,17 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     final showGenerate = _generatePreviewCardCount != null && _generatePreviewCardCount! > 0;
     final showExport = context.read<AuthProvider>().currentUser?.isSubscriber == true;
     final keys = <GlobalKey>[];
-    final messages = <String>[];
+    final messages = <String>[
+      'Dictionary\n\nThis is your Dictionary—all the cards you\'re learning in one place.\n\nBrowse and search your cards, filter by topic or status, and generate or export content.\n\nTap anywhere to continue.',
+    ];
     final inflates = <double>[];
     if (hasCards) {
-      keys.addAll([_tutorialFirstCardKey, _tutorialConceptInfoKey, _tutorialLemmasKey]);
+      keys.addAll([_tutorialConceptInfoKey, _tutorialLemmasKey]);
       messages.addAll([
-        'This is one of your cards! Tap it for a better view.',
         'This is the image and caption you (or somebody else) provided.',
         'This is the generated part: the translation, IPA pronunciation symbols, and a description, by default in both your native and learning language.',
       ]);
-      inflates.addAll([8.0, 8.0, 8.0]);
+      inflates.addAll([8.0, 8.0]);
     }
     if (showGenerate) {
       keys.add(_tutorialGenerateKey);
@@ -537,27 +538,58 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     _removeTutorialOverlay();
     final overlay = Overlay.of(context);
     final (keys, messages, inflates) = _buildTutorialSteps();
-    if (keys.isEmpty) return;
-    final step = _tutorialStep.clamp(0, keys.length - 1);
+    if (messages.isEmpty) return;
+    final step = _tutorialStep.clamp(0, messages.length - 1);
     _tutorialStep = step;
-    if (step >= keys.length) return;
-    final key = keys[step];
+    if (step >= messages.length) return;
+    final isIntroStep = step == 0;
+    final key = isIntroStep ? null : keys[step - 1];
     final message = messages[step];
-    final inflateAmount = step < inflates.length ? inflates[step] : 8.0;
-    final isLast = step == keys.length - 1;
+    final inflateAmount = isIntroStep ? 8.0 : (step - 1 < inflates.length ? inflates[step - 1] : 8.0);
+    final isLast = step == messages.length - 1;
 
     _tutorialOverlayEntry = OverlayEntry(
       builder: (overlayContext) {
-        final box = key.currentContext?.findRenderObject() as RenderBox?;
         final size = MediaQuery.sizeOf(overlayContext);
-        Rect? targetRect;
-        if (box != null && box.hasSize) {
-          targetRect = box.localToGlobal(Offset.zero) & box.size;
+        Rect? highlightRect;
+        double? tooltipTop;
+        double? tooltipBottom;
+        double? tooltipLeft;
+        double? tooltipRight;
+        if (isIntroStep) {
+          tooltipTop = 48.0;
+          tooltipLeft = 24.0;
+          tooltipRight = 24.0;
+        } else {
+          final box = key!.currentContext?.findRenderObject() as RenderBox?;
+          Rect? targetRect;
+          if (box != null && box.hasSize) {
+            targetRect = box.localToGlobal(Offset.zero) & box.size;
+          }
+          highlightRect = targetRect != null
+              ? (inflateAmount > 0 ? targetRect.inflate(inflateAmount) : targetRect)
+              : null;
+          final effectiveHighlightRect = highlightRect ?? Rect.fromLTWH(24, 100, size.width - 48, 120);
+          if (highlightRect != null) {
+            const topMargin = 16.0;
+            const bottomMargin = 24.0;
+            const maxTooltipHeight = 320.0;
+            final rect = effectiveHighlightRect;
+            final bottomLimit = size.height - bottomMargin;
+            final preferredBelow = rect.bottom + 12;
+            if (preferredBelow + maxTooltipHeight <= bottomLimit) {
+              tooltipTop = preferredBelow.clamp(topMargin, bottomLimit - maxTooltipHeight);
+            } else if (rect.top - 12 - maxTooltipHeight >= topMargin) {
+              tooltipBottom = size.height - (rect.top - 12);
+            } else {
+              tooltipTop = (rect.bottom - maxTooltipHeight).clamp(topMargin, bottomLimit - maxTooltipHeight);
+            }
+            tooltipLeft = effectiveHighlightRect.left.clamp(16.0, size.width - 280);
+          }
         }
-        final highlightRect = targetRect != null
-            ? (inflateAmount > 0 ? targetRect.inflate(inflateAmount) : targetRect)
+        final introParts = isIntroStep && message.contains('\n\n')
+            ? message.split('\n\n')
             : null;
-        final effectiveHighlightRect = highlightRect ?? Rect.fromLTWH(24, 100, size.width - 48, 120);
         return SizedBox.expand(
           child: Stack(
             children: [
@@ -576,71 +608,96 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                   },
                 ),
               ),
-              IgnorePointer(
-                child: CustomPaint(
-                  size: size,
-                  painter: _DictionaryTutorialBarrierPainter(
-                    barrierColor: Theme.of(overlayContext).colorScheme.scrim.withValues(alpha: 0.2),
-                    highlightRect: effectiveHighlightRect,
-                    highlightRadius: 8,
+              if (!isIntroStep && highlightRect != null)
+                IgnorePointer(
+                  child: CustomPaint(
+                    size: size,
+                    painter: _DictionaryTutorialBarrierPainter(
+                      barrierColor: Theme.of(overlayContext).colorScheme.scrim.withValues(alpha: 0.2),
+                      highlightRect: highlightRect!,
+                      highlightRadius: 8,
+                    ),
                   ),
                 ),
-              ),
-              Positioned(
-                left: effectiveHighlightRect.left.clamp(16.0, size.width - 280),
-                top: effectiveHighlightRect.bottom + 12,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 280),
-                  child: Material(
-                    elevation: 8,
-                    borderRadius: BorderRadius.circular(12),
-                    color: Theme.of(overlayContext).colorScheme.surfaceContainerHighest,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            message,
-                            style: Theme.of(overlayContext).textTheme.bodyMedium,
-                          ),
-                          const SizedBox(height: 4),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              if (step > 0)
+              if (isIntroStep)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: Container(
+                      color: Theme.of(overlayContext).colorScheme.scrim.withValues(alpha: 0.2),
+                    ),
+                  ),
+                ),
+              if (isIntroStep || tooltipTop != null || tooltipBottom != null)
+                Positioned(
+                  left: tooltipLeft ?? 16.0,
+                  top: tooltipBottom == null ? tooltipTop : null,
+                  bottom: tooltipBottom,
+                  right: tooltipRight,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: tooltipRight != null ? size.width - 48 : 280),
+                    child: Material(
+                      elevation: 8,
+                      borderRadius: BorderRadius.circular(12),
+                      color: Theme.of(overlayContext).colorScheme.surfaceContainerHighest,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (introParts != null && introParts.length >= 2) ...[
+                              Text(
+                                introParts[0],
+                                style: Theme.of(overlayContext).textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                introParts.sublist(1).join('\n\n'),
+                                style: Theme.of(overlayContext).textTheme.bodyMedium,
+                              ),
+                            ] else
+                              Text(
+                                message,
+                                style: Theme.of(overlayContext).textTheme.bodyMedium,
+                              ),
+                            const SizedBox(height: 4),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                if (step > 0)
+                                  TextButton(
+                                    onPressed: () {
+                                      setState(() {
+                                        _tutorialStep--;
+                                        _showTutorialStep();
+                                      });
+                                    },
+                                    child: const Text('Previous'),
+                                  ),
+                                if (step > 0) const SizedBox(width: 8),
                                 TextButton(
                                   onPressed: () {
-                                    setState(() {
-                                      _tutorialStep--;
-                                      _showTutorialStep();
-                                    });
+                                    if (isLast) {
+                                      _removeTutorialOverlay();
+                                    } else {
+                                      setState(() {
+                                        _tutorialStep++;
+                                        _showTutorialStep();
+                                      });
+                                    }
                                   },
-                                  child: const Text('Previous'),
+                                  child: Text(isLast ? 'Done' : 'Next'),
                                 ),
-                              if (step > 0) const SizedBox(width: 8),
-                              TextButton(
-                                onPressed: () {
-                                  if (isLast) {
-                                    _removeTutorialOverlay();
-                                  } else {
-                                    setState(() {
-                                      _tutorialStep++;
-                                      _showTutorialStep();
-                                    });
-                                  }
-                                },
-                                child: Text(isLast ? 'Done' : 'Next'),
-                              ),
-                            ],
-                          ),
-                        ],
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
             ],
           ),
         );
@@ -740,7 +797,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                     icon: Icons.book_rounded,
                   ),
                 ),
-                // Title (like Learn) + info button, counts inline right
+                // Title + counters inline, info button far right
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 4.0),
@@ -758,7 +815,14 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: 8),
+                        Text(
+                          _buildPhraseCountText(),
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                          ),
+                        ),
+                        const Spacer(),
                         IconButton(
                           icon: Icon(
                             Icons.info_outline,
@@ -772,16 +836,6 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
                           tooltip: 'How to use the Dictionary',
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            _buildPhraseCountText(),
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                            ),
-                            textAlign: TextAlign.end,
-                          ),
                         ),
                       ],
                     ),
