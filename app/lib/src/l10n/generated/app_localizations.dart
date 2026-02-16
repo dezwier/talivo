@@ -1066,6 +1066,78 @@ abstract class AppLocalizations {
   /// **'Generation requested for {count} card(s)'**
   String dictionaryGenerationRequestedForCards(Object count);
 
+  /// No description provided for @dictionaryGeneratingLemmas.
+  ///
+  /// In en, this message translates to:
+  /// **'Generating Lemmas'**
+  String get dictionaryGeneratingLemmas;
+
+  /// No description provided for @dictionaryCancelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling…'**
+  String get dictionaryCancelling;
+
+  /// No description provided for @dictionaryGenerationCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Generation Cancelled'**
+  String get dictionaryGenerationCancelled;
+
+  /// No description provided for @dictionaryGenerationComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Generation Complete'**
+  String get dictionaryGenerationComplete;
+
+  /// No description provided for @dictionaryFinishingCurrentCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Finishing current card: {term}'**
+  String dictionaryFinishingCurrentCard(Object term);
+
+  /// No description provided for @dictionaryFinishingCurrentCardShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Finishing current card…'**
+  String get dictionaryFinishingCurrentCardShort;
+
+  /// No description provided for @dictionaryLastCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Last card: {term}'**
+  String dictionaryLastCard(Object term);
+
+  /// No description provided for @dictionaryNotifiedWhenReady.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll be notified when ready.'**
+  String get dictionaryNotifiedWhenReady;
+
+  /// No description provided for @dictionaryWaitingForCurrentCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the current card to finish, then generation will stop.'**
+  String get dictionaryWaitingForCurrentCard;
+
+  /// No description provided for @dictionaryProcessingOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing {current} of {total}'**
+  String dictionaryProcessingOf(Object current, Object total);
+
+  /// No description provided for @dictionaryCardsGeneratedOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{processed} of {total} cards generated'**
+  String dictionaryCardsGeneratedOf(Object processed, Object total);
+
+  /// No description provided for @dictionaryDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get dictionaryDismiss;
+
   /// No description provided for @dictionaryHowToUseDictionary.
   ///
   /// In en, this message translates to:

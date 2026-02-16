@@ -556,6 +556,51 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get dictionaryGeneratingLemmas => 'Generating Lemmas';
+
+  @override
+  String get dictionaryCancelling => 'Cancelling…';
+
+  @override
+  String get dictionaryGenerationCancelled => 'Generation Cancelled';
+
+  @override
+  String get dictionaryGenerationComplete => 'Generation Complete';
+
+  @override
+  String dictionaryFinishingCurrentCard(Object term) {
+    return 'Finishing current card: $term';
+  }
+
+  @override
+  String get dictionaryFinishingCurrentCardShort => 'Finishing current card…';
+
+  @override
+  String dictionaryLastCard(Object term) {
+    return 'Last card: $term';
+  }
+
+  @override
+  String get dictionaryNotifiedWhenReady => 'You\'ll be notified when ready.';
+
+  @override
+  String get dictionaryWaitingForCurrentCard =>
+      'Waiting for the current card to finish, then generation will stop.';
+
+  @override
+  String dictionaryProcessingOf(Object current, Object total) {
+    return 'Processing $current of $total';
+  }
+
+  @override
+  String dictionaryCardsGeneratedOf(Object processed, Object total) {
+    return '$processed of $total cards generated';
+  }
+
+  @override
+  String get dictionaryDismiss => 'Dismiss';
+
+  @override
   String get dictionaryHowToUseDictionary => 'How to use the Dictionary';
 
   @override

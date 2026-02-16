@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+
 class CardGenerationProgressWidget extends StatelessWidget {
   final int? totalConcepts;
   final int currentConceptIndex;
@@ -37,6 +39,7 @@ class CardGenerationProgressWidget extends StatelessWidget {
     if (totalConcepts == null) {
       return const SizedBox.shrink();
     }
+    final l10n = AppLocalizations.of(context)!;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -65,10 +68,10 @@ class CardGenerationProgressWidget extends StatelessWidget {
                   children: [
                     Text(
                       isCancelling
-                          ? 'Cancelling…'
+                          ? l10n.dictionaryCancelling
                           : (isGenerating
-                              ? 'Generating Lemmas'
-                              : (isCancelled ? 'Generation Cancelled' : 'Generation Complete')),
+                              ? l10n.dictionaryGeneratingLemmas
+                              : (isCancelled ? l10n.dictionaryGenerationCancelled : l10n.dictionaryGenerationComplete)),
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -78,8 +81,8 @@ class CardGenerationProgressWidget extends StatelessWidget {
                         padding: const EdgeInsets.only(top: 2.0),
                         child: Text(
                           currentConceptTerm != null && currentConceptTerm!.isNotEmpty
-                              ? 'Finishing current card: $currentConceptTerm'
-                              : 'Finishing current card…',
+                              ? l10n.dictionaryFinishingCurrentCard(currentConceptTerm!)
+                              : l10n.dictionaryFinishingCurrentCardShort,
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                           ),
@@ -91,7 +94,7 @@ class CardGenerationProgressWidget extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.only(top: 2.0),
                         child: Text(
-                          'Last card: $currentConceptTerm',
+                          l10n.dictionaryLastCard(currentConceptTerm!),
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                           ),
@@ -106,7 +109,7 @@ class CardGenerationProgressWidget extends StatelessWidget {
                 TextButton.icon(
                   onPressed: onCancel,
                   icon: const Icon(Icons.cancel, size: 18),
-                  label: const Text('Cancel'),
+                  label: Text(l10n.commonCancelButton),
                   style: TextButton.styleFrom(
                     foregroundColor: Theme.of(context).colorScheme.error,
                   ),
@@ -115,7 +118,7 @@ class CardGenerationProgressWidget extends StatelessWidget {
                 IconButton(
                   onPressed: onDismiss,
                   icon: const Icon(Icons.close, size: 20),
-                  tooltip: 'Dismiss',
+                  tooltip: l10n.dictionaryDismiss,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                 ),
@@ -126,7 +129,7 @@ class CardGenerationProgressWidget extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 12.0),
               child: Text(
-                'You\'ll be notified when ready.',
+                l10n.dictionaryNotifiedWhenReady,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
                 ),
@@ -136,7 +139,7 @@ class CardGenerationProgressWidget extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 12.0),
               child: Text(
-                'Waiting for the current card to finish, then generation will stop.',
+                l10n.dictionaryWaitingForCurrentCard,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
                 ),
@@ -145,10 +148,13 @@ class CardGenerationProgressWidget extends StatelessWidget {
           if (totalConcepts != null && totalConcepts! > 0) ...[
             Text(
               (isGenerating || isCancelling)
-                  ? 'Processing ${(conceptsProcessed + 1).clamp(1, totalConcepts!)} of $totalConcepts'
+                  ? l10n.dictionaryProcessingOf(
+                      (conceptsProcessed + 1).clamp(1, totalConcepts!).toString(),
+                      totalConcepts.toString(),
+                    )
                   : (isCancelled
-                      ? '$conceptsProcessed of $totalConcepts cards generated'
-                      : '$totalConcepts of $totalConcepts cards generated'),
+                      ? l10n.dictionaryCardsGeneratedOf(conceptsProcessed.toString(), totalConcepts.toString())
+                      : l10n.dictionaryCardsGeneratedOf(totalConcepts.toString(), totalConcepts.toString())),
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 8),

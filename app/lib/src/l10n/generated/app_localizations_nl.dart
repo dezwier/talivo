@@ -555,6 +555,52 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get dictionaryGeneratingLemmas => 'Lemma\'s genereren';
+
+  @override
+  String get dictionaryCancelling => 'Annuleren…';
+
+  @override
+  String get dictionaryGenerationCancelled => 'Generatie geannuleerd';
+
+  @override
+  String get dictionaryGenerationComplete => 'Generatie voltooid';
+
+  @override
+  String dictionaryFinishingCurrentCard(Object term) {
+    return 'Huidige kaart afronden: $term';
+  }
+
+  @override
+  String get dictionaryFinishingCurrentCardShort => 'Huidige kaart afronden…';
+
+  @override
+  String dictionaryLastCard(Object term) {
+    return 'Laatste kaart: $term';
+  }
+
+  @override
+  String get dictionaryNotifiedWhenReady =>
+      'Je krijgt een melding wanneer het klaar is.';
+
+  @override
+  String get dictionaryWaitingForCurrentCard =>
+      'Wachten tot de huidige kaart klaar is, daarna stopt de generatie.';
+
+  @override
+  String dictionaryProcessingOf(Object current, Object total) {
+    return 'Verwerken $current van $total';
+  }
+
+  @override
+  String dictionaryCardsGeneratedOf(Object processed, Object total) {
+    return '$processed van $total kaarten gegenereerd';
+  }
+
+  @override
+  String get dictionaryDismiss => 'Sluiten';
+
+  @override
   String get dictionaryHowToUseDictionary => 'Hoe gebruik je het Woordenboek';
 
   @override
