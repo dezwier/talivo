@@ -218,6 +218,13 @@ class DictionaryScreenGenerateLemmaHelper {
         AppSnackbar.showSuccessShort(context, 'You\'ll be notified when lemma generation is done.');
       }
 
+      final currentUserId = controller.currentUser?.id;
+      if (currentUserId == null) {
+        setState();
+        setIsLoadingConcepts(false);
+        return;
+      }
+
       cardGenerationState.startGeneration(
         totalConcepts: conceptIds.length,
         conceptIds: conceptIds,
@@ -228,6 +235,7 @@ class DictionaryScreenGenerateLemmaHelper {
       store.setCurrentlyGeneratingConceptId(conceptIds.isNotEmpty ? conceptIds[0] : null);
 
       await CardGenerationBackgroundService.startTask(
+        userId: currentUserId,
         conceptIds: conceptIds,
         conceptTerms: conceptTerms,
         conceptMissingLanguages: conceptMissingLanguages,
@@ -236,6 +244,7 @@ class DictionaryScreenGenerateLemmaHelper {
 
       // Pass state in memory so executeTask doesn't rely on reading back from SharedPreferences
       CardGenerationBackgroundService.executeTask(
+        userId: currentUserId,
         initialState: {
           'conceptIds': conceptIds,
           'conceptTerms': conceptTerms,
@@ -251,6 +260,7 @@ class DictionaryScreenGenerateLemmaHelper {
       });
 
       cardGenerationState.startProgressPolling(
+        currentUserId,
         onCardGenerationComplete,
         onProgressUpdate: (currentConceptId, _) {
           store.setCurrentlyGeneratingConceptId(currentConceptId);

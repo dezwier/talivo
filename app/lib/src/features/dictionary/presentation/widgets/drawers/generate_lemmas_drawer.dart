@@ -16,6 +16,8 @@ class GenerateLemmasDrawer extends StatefulWidget {
   /// Returns preview: { cardCount: int, lemmasPerLanguage: Map<String, int> }. Null while loading or on error.
   final Future<Map<String, dynamic>?> Function() getConceptsToGeneratePreview;
   final ScrollController? scrollController;
+  /// Called when user taps Cancel; typically calls cardGenerationState.handleCancel(currentUserId).
+  final VoidCallback? onCancel;
 
   const GenerateLemmasDrawer({
     super.key,
@@ -25,6 +27,7 @@ class GenerateLemmasDrawer extends StatefulWidget {
     required this.getRemainingToday,
     required this.getConceptsToGeneratePreview,
     this.scrollController,
+    this.onCancel,
   });
 
   @override
@@ -299,7 +302,7 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                         isCancelled: widget.cardGenerationState.isCancelled,
                         isCancelling: widget.cardGenerationState.isCancelling,
                         onCancel: widget.cardGenerationState.isGeneratingCards && !widget.cardGenerationState.isCancelling
-                            ? () => widget.cardGenerationState.handleCancel()
+                            ? () => widget.onCancel?.call() ?? widget.cardGenerationState.handleCancel(null)
                             : null,
                         onDismiss: !widget.cardGenerationState.isGeneratingCards
                             ? () {
@@ -357,6 +360,7 @@ void showGenerateLemmasDrawer({
   required List<String> visibleLanguageCodes,
   required Future<int?> Function() getRemainingToday,
   required Future<Map<String, dynamic>?> Function() getConceptsToGeneratePreview,
+  VoidCallback? onCancel,
 }) {
   showModalBottomSheet(
     context: context,
@@ -372,6 +376,7 @@ void showGenerateLemmasDrawer({
         getRemainingToday: getRemainingToday,
         getConceptsToGeneratePreview: getConceptsToGeneratePreview,
         scrollController: scrollController,
+        onCancel: onCancel,
       ),
     ),
   );

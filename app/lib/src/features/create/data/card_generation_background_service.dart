@@ -5,75 +5,65 @@ import 'flashcard_service.dart';
 
 /// Service to manage background lemma generation tasks.
 /// Persists state to SharedPreferences so it can survive app backgrounding.
+/// All state is scoped by [userId] so each user's generation is isolated.
 class CardGenerationBackgroundService {
   static const String _keyPrefix = 'card_generation_';
-  static const String _keyIsRunning = '${_keyPrefix}is_running';
-  static const String _keyTotalConcepts = '${_keyPrefix}total_concepts';
-  static const String _keyCurrentIndex = '${_keyPrefix}current_index';
-  static const String _keyCurrentTerm = '${_keyPrefix}current_term';
-  static const String _keyConceptsProcessed = '${_keyPrefix}concepts_processed';
-  static const String _keyCardsCreated = '${_keyPrefix}cards_created';
-  static const String _keySessionCost = '${_keyPrefix}session_cost';
-  static const String _keyErrors = '${_keyPrefix}errors';
-  static const String _keySelectedLanguages = '${_keyPrefix}selected_languages';
-  static const String _keyConceptIds = '${_keyPrefix}concept_ids';
-  static const String _keyConceptTerms = '${_keyPrefix}concept_terms';
-  static const String _keyConceptMissingLanguages = '${_keyPrefix}concept_missing_languages';
-  static const String _keyIsCancelled = '${_keyPrefix}is_cancelled';
+
+  static String _key(int userId, String suffix) => '${_keyPrefix}${userId}_$suffix';
 
   /// Start a background lemma generation task
   static Future<void> startTask({
+    required int userId,
     required List<int> conceptIds,
     required Map<int, String> conceptTerms,
     required Map<int, List<String>> conceptMissingLanguages,
     required List<String> selectedLanguages,
   }) async {
     final prefs = await SharedPreferences.getInstance();
-    
-    // Save initial state
-    await prefs.setBool(_keyIsRunning, true);
-    await prefs.setInt(_keyTotalConcepts, conceptIds.length);
-    await prefs.setInt(_keyCurrentIndex, 0);
-    await prefs.setInt(_keyConceptsProcessed, 0);
-    await prefs.setInt(_keyCardsCreated, 0);
-    await prefs.setDouble(_keySessionCost, 0.0);
-    await prefs.setStringList(_keyErrors, []);
-    await prefs.setStringList(_keySelectedLanguages, selectedLanguages);
-    await prefs.setStringList(_keyConceptIds, conceptIds.map((id) => id.toString()).toList());
-    await prefs.setString(_keyConceptTerms, jsonEncode(conceptTerms.map((k, v) => MapEntry(k.toString(), v.toString()))));
-    await prefs.setString(_keyConceptMissingLanguages, jsonEncode(conceptMissingLanguages.map((k, v) => MapEntry(k.toString(), v))));
-    await prefs.setBool(_keyIsCancelled, false);
+
+    // Save initial state (user-scoped keys)
+    await prefs.setBool(_key(userId, 'is_running'), true);
+    await prefs.setInt(_key(userId, 'total_concepts'), conceptIds.length);
+    await prefs.setInt(_key(userId, 'current_index'), 0);
+    await prefs.setInt(_key(userId, 'concepts_processed'), 0);
+    await prefs.setInt(_key(userId, 'cards_created'), 0);
+    await prefs.setDouble(_key(userId, 'session_cost'), 0.0);
+    await prefs.setStringList(_key(userId, 'errors'), []);
+    await prefs.setStringList(_key(userId, 'selected_languages'), selectedLanguages);
+    await prefs.setStringList(_key(userId, 'concept_ids'), conceptIds.map((id) => id.toString()).toList());
+    await prefs.setString(_key(userId, 'concept_terms'), jsonEncode(conceptTerms.map((k, v) => MapEntry(k.toString(), v.toString()))));
+    await prefs.setString(_key(userId, 'concept_missing_languages'), jsonEncode(conceptMissingLanguages.map((k, v) => MapEntry(k.toString(), v))));
+    await prefs.setBool(_key(userId, 'is_cancelled'), false);
   }
 
-  /// Get current task state. Returns state even when task has stopped (isRunning false) so client can read final conceptsProcessed etc.
-  static Future<Map<String, dynamic>?> getTaskState() async {
+  /// Get current task state for [userId]. Returns null if [userId] is null or no state exists.
+  /// Returns state even when task has stopped (isRunning false) so client can read final conceptsProcessed etc.
+  static Future<Map<String, dynamic>?> getTaskState(int? userId) async {
+    if (userId == null) return null;
     final prefs = await SharedPreferences.getInstance();
-    final isRunning = prefs.getBool(_keyIsRunning) ?? false;
-    final hasTaskData = prefs.getInt(_keyTotalConcepts) != null || (prefs.getStringList(_keyConceptIds) ?? []).isNotEmpty;
+    final isRunning = prefs.getBool(_key(userId, 'is_running')) ?? false;
+    final hasTaskData = prefs.getInt(_key(userId, 'total_concepts')) != null ||
+        (prefs.getStringList(_key(userId, 'concept_ids')) ?? []).isNotEmpty;
     if (!hasTaskData) {
       return null;
     }
 
-    final conceptIdsStr = prefs.getStringList(_keyConceptIds) ?? [];
+    final conceptIdsStr = prefs.getStringList(_key(userId, 'concept_ids')) ?? [];
     final conceptIds = conceptIdsStr.map((id) => int.parse(id)).toList();
-    
-    final conceptTermsStr = prefs.getString(_keyConceptTerms) ?? '{}';
+
+    final conceptTermsStr = prefs.getString(_key(userId, 'concept_terms')) ?? '{}';
     final conceptTermsMap = jsonDecode(conceptTermsStr) as Map<String, dynamic>;
     final conceptTerms = conceptTermsMap.map((k, v) {
-      // Ensure v is always converted to a String
-      // If v is a Map (object), it means the term was stored as an object - extract the term field
       if (v is Map) {
-        // If it's a Map, try to get the 'term' field, otherwise convert to string
         final termValue = v['term'] as String?;
         if (termValue != null) {
           return MapEntry(int.parse(k), termValue);
         }
       }
-      // Otherwise, convert to string (handles both String and other types)
       return MapEntry(int.parse(k), v.toString());
     });
-    
-    final conceptMissingLanguagesStr = prefs.getString(_keyConceptMissingLanguages) ?? '{}';
+
+    final conceptMissingLanguagesStr = prefs.getString(_key(userId, 'concept_missing_languages')) ?? '{}';
     final conceptMissingLanguagesMap = jsonDecode(conceptMissingLanguagesStr) as Map<String, dynamic>? ?? {};
     final conceptMissingLanguages = <int, List<String>>{};
     for (final entry in conceptMissingLanguagesMap.entries) {
@@ -89,23 +79,24 @@ class CardGenerationBackgroundService {
 
     return {
       'isRunning': isRunning,
-      'totalConcepts': prefs.getInt(_keyTotalConcepts),
-      'currentIndex': prefs.getInt(_keyCurrentIndex) ?? 0,
-      'currentTerm': prefs.getString(_keyCurrentTerm),
-      'conceptsProcessed': prefs.getInt(_keyConceptsProcessed) ?? 0,
-      'cardsCreated': prefs.getInt(_keyCardsCreated) ?? 0,
-      'sessionCostUsd': prefs.getDouble(_keySessionCost) ?? 0.0,
-      'errors': prefs.getStringList(_keyErrors) ?? [],
-      'selectedLanguages': prefs.getStringList(_keySelectedLanguages) ?? [],
+      'totalConcepts': prefs.getInt(_key(userId, 'total_concepts')),
+      'currentIndex': prefs.getInt(_key(userId, 'current_index')) ?? 0,
+      'currentTerm': prefs.getString(_key(userId, 'current_term')),
+      'conceptsProcessed': prefs.getInt(_key(userId, 'concepts_processed')) ?? 0,
+      'cardsCreated': prefs.getInt(_key(userId, 'cards_created')) ?? 0,
+      'sessionCostUsd': prefs.getDouble(_key(userId, 'session_cost')) ?? 0.0,
+      'errors': prefs.getStringList(_key(userId, 'errors')) ?? [],
+      'selectedLanguages': prefs.getStringList(_key(userId, 'selected_languages')) ?? [],
       'conceptIds': conceptIds,
       'conceptTerms': conceptTerms,
       'conceptMissingLanguages': conceptMissingLanguages,
-      'isCancelled': prefs.getBool(_keyIsCancelled) ?? false,
+      'isCancelled': prefs.getBool(_key(userId, 'is_cancelled')) ?? false,
     };
   }
 
   /// Update progress during task execution
   static Future<void> updateProgress({
+    required int userId,
     required int currentIndex,
     String? currentTerm,
     required int conceptsProcessed,
@@ -114,35 +105,35 @@ class CardGenerationBackgroundService {
     List<String>? errors,
   }) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(_keyCurrentIndex, currentIndex);
+    await prefs.setInt(_key(userId, 'current_index'), currentIndex);
     if (currentTerm != null) {
-      await prefs.setString(_keyCurrentTerm, currentTerm);
+      await prefs.setString(_key(userId, 'current_term'), currentTerm);
     }
-    await prefs.setInt(_keyConceptsProcessed, conceptsProcessed);
-    await prefs.setInt(_keyCardsCreated, cardsCreated);
-    await prefs.setDouble(_keySessionCost, sessionCostUsd);
+    await prefs.setInt(_key(userId, 'concepts_processed'), conceptsProcessed);
+    await prefs.setInt(_key(userId, 'cards_created'), cardsCreated);
+    await prefs.setDouble(_key(userId, 'session_cost'), sessionCostUsd);
     if (errors != null) {
-      await prefs.setStringList(_keyErrors, errors);
+      await prefs.setStringList(_key(userId, 'errors'), errors);
     }
   }
 
   /// Mark task as cancelled
-  static Future<void> cancelTask() async {
+  static Future<void> cancelTask({required int userId}) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_keyIsCancelled, true);
+    await prefs.setBool(_key(userId, 'is_cancelled'), true);
   }
 
   /// Check if task is cancelled
-  static Future<bool> isCancelled() async {
+  static Future<bool> isCancelled({required int userId}) async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_keyIsCancelled) ?? false;
+    return prefs.getBool(_key(userId, 'is_cancelled')) ?? false;
   }
 
   /// Mark task as complete but keep progress keys so the client can read final counts (e.g. when cancelled).
   /// Progress keys are overwritten on next startTask().
-  static Future<void> completeTask() async {
+  static Future<void> completeTask({required int userId}) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_keyIsRunning, false);
+    await prefs.setBool(_key(userId, 'is_running'), false);
   }
 
   /// Execute the lemma generation task.
@@ -150,9 +141,10 @@ class CardGenerationBackgroundService {
   /// conceptIds, conceptTerms, conceptMissingLanguages, selectedLanguages so we don't
   /// rely on reading them back from SharedPreferences (avoids decode/race issues).
   static Future<Map<String, dynamic>> executeTask({
+    required int userId,
     Map<String, dynamic>? initialState,
   }) async {
-    final prefsState = await getTaskState();
+    final prefsState = await getTaskState(userId);
     if (prefsState == null) {
       return {
         'success': false,
@@ -164,9 +156,9 @@ class CardGenerationBackgroundService {
         ? <String, dynamic>{...prefsState, ...initialState}
         : prefsState;
 
-    final taskCancelled = await isCancelled();
+    final taskCancelled = await isCancelled(userId: userId);
     if (taskCancelled) {
-      await completeTask();
+      await completeTask(userId: userId);
       return {
         'success': false,
         'message': 'Task was cancelled',
@@ -186,7 +178,7 @@ class CardGenerationBackgroundService {
     // Process remaining concepts
     for (int i = currentIndex; i < conceptIds.length; i++) {
       // Check if cancelled
-      final cancelled = await isCancelled();
+      final cancelled = await isCancelled(userId: userId);
       if (cancelled) {
         break;
       }
@@ -196,6 +188,7 @@ class CardGenerationBackgroundService {
 
       // Update current progress
       await updateProgress(
+        userId: userId,
         currentIndex: i,
         currentTerm: conceptTerm,
         conceptsProcessed: conceptsProcessed,
@@ -243,6 +236,7 @@ class CardGenerationBackgroundService {
 
       // Update progress after each concept
       await updateProgress(
+        userId: userId,
         currentIndex: i + 1,
         currentTerm: null,
         conceptsProcessed: conceptsProcessed,
@@ -253,7 +247,7 @@ class CardGenerationBackgroundService {
     }
 
     // Complete the task
-    await completeTask();
+    await completeTask(userId: userId);
 
     return {
       'success': true,

@@ -35,8 +35,8 @@ class CardGenerationState extends ChangeNotifier {
   GenerationType get generationType => _generationType;
   double get sessionCostUsd => _sessionCostUsd;
 
-  Future<void> loadExistingTaskState() async {
-    final state = await CardGenerationBackgroundService.getTaskState();
+  Future<void> loadExistingTaskState(int? userId) async {
+    final state = await CardGenerationBackgroundService.getTaskState(userId);
     if (state != null && state['isRunning'] == true) {
       // Get missing languages for current concept
       final conceptIds = state['conceptIds'] as List<int>? ?? [];
@@ -65,7 +65,9 @@ class CardGenerationState extends ChangeNotifier {
   }
 
   /// [onProgressUpdate] is called on each poll with the concept ID currently being generated, or null when task ends.
+  /// [userId] is used to read user-scoped task state from persistence.
   void startProgressPolling(
+    int? userId,
     VoidCallback onComplete, {
     void Function(int? currentConceptId, int totalConcepts)? onProgressUpdate,
   }) {
@@ -77,7 +79,7 @@ class CardGenerationState extends ChangeNotifier {
         return;
       }
 
-      final state = await CardGenerationBackgroundService.getTaskState();
+      final state = await CardGenerationBackgroundService.getTaskState(userId);
 
       // Task has stopped (completed or finished after cancel) - only then show done/cancelled
       if (state == null || state['isRunning'] != true) {
@@ -140,10 +142,10 @@ class CardGenerationState extends ChangeNotifier {
     notifyListeners();
   }
   
-  Future<void> handleCancel() async {
-    // Ask background to stop after the current card; keep polling until task actually finishes
-    if (_generationType == GenerationType.lemmas) {
-      await CardGenerationBackgroundService.cancelTask();
+  /// [userId] must be the current user's id so the correct user's task is cancelled.
+  Future<void> handleCancel(int? userId) async {
+    if (_generationType == GenerationType.lemmas && userId != null) {
+      await CardGenerationBackgroundService.cancelTask(userId: userId);
     }
     _isCancelling = true;
     notifyListeners();
