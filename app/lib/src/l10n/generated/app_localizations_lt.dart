@@ -559,6 +559,53 @@ class AppLocalizationsLt extends AppLocalizations {
   }
 
   @override
+  String get dictionaryGeneratingLemmas => 'Generuojami lemai';
+
+  @override
+  String get dictionaryCancelling => 'Atšaukiama…';
+
+  @override
+  String get dictionaryGenerationCancelled => 'Generavimas atšauktas';
+
+  @override
+  String get dictionaryGenerationComplete => 'Generavimas baigtas';
+
+  @override
+  String dictionaryFinishingCurrentCard(Object term) {
+    return 'Baigiama dabartinė kortelė: $term';
+  }
+
+  @override
+  String get dictionaryFinishingCurrentCardShort =>
+      'Baigiama dabartinė kortelė…';
+
+  @override
+  String dictionaryLastCard(Object term) {
+    return 'Paskutinė kortelė: $term';
+  }
+
+  @override
+  String get dictionaryNotifiedWhenReady =>
+      'Gausite pranešimą, kai bus paruošta.';
+
+  @override
+  String get dictionaryWaitingForCurrentCard =>
+      'Laukiama, kol dabartinė kortelė bus baigta, tada generavimas sustos.';
+
+  @override
+  String dictionaryProcessingOf(Object current, Object total) {
+    return 'Apdorojama $current iš $total';
+  }
+
+  @override
+  String dictionaryCardsGeneratedOf(Object processed, Object total) {
+    return '$processed iš $total kortelių sugeneruota';
+  }
+
+  @override
+  String get dictionaryDismiss => 'Uždaryti';
+
+  @override
   String get dictionaryHowToUseDictionary => 'Kaip naudoti Žodyną';
 
   @override
