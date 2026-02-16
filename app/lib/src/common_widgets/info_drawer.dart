@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/app_logo.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 
 class InfoDrawer extends StatefulWidget {
   const InfoDrawer({super.key});
@@ -21,11 +20,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
     final currentUser = Provider.of<AuthProvider>(context, listen: false).currentUser;
     final intervalStartHours = currentUser?.leitnerIntervalStart ?? 23;
 
-    // Responsive drawer width: smaller on big screens, same on mobile
-    final screenWidth = MediaQuery.of(context).size.width;
-    final drawerWidth = kIsWeb && screenWidth > 600
-        ? 400.0 // Fixed width on big screens
-        : screenWidth * 0.9; // Percentage on mobile
+    final drawerWidth = MediaQuery.of(context).size.width;
 
     return Drawer(
       width: drawerWidth,
@@ -99,11 +94,36 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Your comprehensive language learning companion. Explore the features below to get started.',
+                    'Your learning companion that applies the science behind language acquisition.',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                       height: 1.5,
                     ),
+                  ),
+                  const SizedBox(height: 12),
+                  _buildIntroBullet(
+                    context,
+                    title: 'Pronunciation first',
+                    body:
+                        'Understanding the sound system of your target language is critical to sound like a native. That\'s why every card comes with audio recording and IPA pronunciation symbols. We also strongly recommend using your keyboard microphone to record your input in the free-cloze exercises.',
+                  ),
+                  _buildIntroBullet(
+                    context,
+                    title: 'Personal Connection',
+                    body:
+                        'Create your own flashcards! As you use your own photos and captions, you build stonger connections and retain longer. Where other apps often show words only, we think it is vital to enrich them with images, sound and memory. Also using phrases rather than words introduces real-life context and fires more connections.',
+                  ),
+                  _buildIntroBullet(
+                    context,
+                    title: 'Topic Islands',
+                    body:
+                        'Build small islands of vocabulary and phrases around topics that matter to you - introducing yourself, work interactions, travel interactions, famous quotes, or any scenario you want to master. Each topic island keeps related language in one place so you can practice in context.',
+                  ),
+                  _buildIntroBullet(
+                    context,
+                    title: 'Spaced Repetition',
+                    body:
+                        'Reviews are scheduled using the Leitner system so you see cards when you\'re about to forget them. This strengthens long-term retention without wasting time on material you already know. Complete exercises to move cards up bins and graduate them.',
                   ),
                   const SizedBox(height: 16),
                   _buildExpandableSection(
@@ -138,6 +158,18 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   ),
                   _buildExpandableSection(
                     context,
+                    title: 'Topic Islands',
+                    icon: Icons.folder_special_outlined,
+                    child: Text(
+                      'Topic islands are collections of cards that let you talk comfortably about a particular subject in your target language. Create your own topics, follow public ones from the community, or share private topics with others. Topics you create, follow, or have shared with you appear in your dictionary and in your lessons by default.',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+                        height: 1.6,
+                      ),
+                    ),
+                  ),
+                  _buildExpandableSection(
+                    context,
                     title: 'Profile',
                     icon: Icons.person_outline,
                     child: Text(
@@ -151,6 +183,57 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   const SizedBox(height: 16),
                 ],
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildIntroBullet(
+    BuildContext context, {
+    required String title,
+    required String body,
+  }) {
+    final theme = Theme.of(context);
+    final bulletColor = theme.colorScheme.primary;
+    final textColor = theme.colorScheme.onSurface.withValues(alpha: 0.8);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 6, right: 12),
+            child: Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: bulletColor,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: theme.colorScheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  body,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: textColor,
+                    height: 1.6,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
