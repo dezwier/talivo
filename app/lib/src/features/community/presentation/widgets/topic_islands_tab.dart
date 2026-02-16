@@ -753,7 +753,7 @@ class _TopicListItemState extends State<_TopicListItem> {
                 Icon(
                   _currentTopic.visibility == 'public'
                       ? Icons.public
-                      : Icons.lock_outline,
+                      : Icons.lock,
                   size: 16,
                   color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                 ),

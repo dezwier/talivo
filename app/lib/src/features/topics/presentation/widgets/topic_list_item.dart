@@ -90,7 +90,7 @@ class _TopicListItemState extends State<TopicListItem> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(
-          Icons.lock_outline,
+          Icons.lock,
           size: 14,
           color: Theme.of(context)
               .colorScheme

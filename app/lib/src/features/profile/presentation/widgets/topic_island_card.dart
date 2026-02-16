@@ -473,7 +473,7 @@ class _TopicListItem extends StatelessWidget {
                   ),
                 ] else if (!hideAvatarAndVisibilityIcon) ...[
                   Icon(
-                    Icons.lock_outline,
+                    Icons.lock,
                     size: 14,
                     color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                   ),
