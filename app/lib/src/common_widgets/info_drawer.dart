@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:archipelago/src/constants/app_constants.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/app_logo.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -29,7 +30,12 @@ class _InfoDrawerState extends State<InfoDrawer> {
         children: [
           // Top section - uses theme primary color
           Container(
-            height: kToolbarHeight + MediaQuery.of(context).padding.top,
+            padding: EdgeInsets.only(
+              top: MediaQuery.of(context).padding.top,
+              left: 16.0,
+              right: 16.0,
+              bottom: 12.0,
+            ),
             decoration: BoxDecoration(
               color: topBarColor,
               boxShadow: [
@@ -40,41 +46,48 @@ class _InfoDrawerState extends State<InfoDrawer> {
                 ),
               ],
             ),
-            child: Padding(
-              padding: EdgeInsets.only(
-                top: MediaQuery.of(context).padding.top,
-                left: 16.0,
-                right: 16.0,
-                bottom: 8.0,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      const AppLogo(
-                        assetPath: 'assets/images/app_logo_transparant.png',
-                        width: 40,
-                        height: 32,
-                      ),
-                      const SizedBox(width: 12),
-                      Text(
-                        'About Talivo',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: AppTypography.scaleFontSize(24),
-                          color: topBarTextColor,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    const AppLogo(
+                      assetPath: 'assets/images/app_logo_transparant.png',
+                      width: 45,
+                      height: 45,
+                    ),
+                    const SizedBox(width: 12),
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'About Talivo',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: AppTypography.scaleFontSize(24),
+                            color: topBarTextColor,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close, color: topBarTextColor),
-                    onPressed: () => Navigator.of(context).pop(),
-                    tooltip: 'Close',
-                  ),
-                ],
-              ),
+                        Text(
+                          'Version ${AppConstants.appVersion}',
+                          style: TextStyle(
+                            fontSize: AppTypography.scaleFontSize(12),
+                            color: topBarTextColor.withValues(alpha: 0.85),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close, color: topBarTextColor),
+                  onPressed: () => Navigator.of(context).pop(),
+                  tooltip: 'Close',
+                ),
+              ],
             ),
           ),
           // Content section - collapsible parts
@@ -94,38 +107,42 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Your learning companion that applies the science behind language acquisition.',
+                    'Your learning companion that applies the science behind language acquisition in a fun, effective and personal way.',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                       height: 1.5,
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  _buildIntroBullet(
-                    context,
-                    title: 'Pronunciation first',
-                    body:
-                        'Understanding the sound system of your target language is critical to sound like a native. That\'s why every card comes with audio recording and IPA pronunciation symbols. We also strongly recommend using your keyboard microphone to record your input in the free-cloze exercises.',
+                  const SizedBox(height: 20),
+                  Text(
+                    'Introduction',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
                   ),
-                  _buildIntroBullet(
+                  const SizedBox(height: 8),
+                  _buildExpandableSection(
                     context,
-                    title: 'Personal Connection',
-                    body:
-                        'Create your own flashcards! As you use your own photos and captions, you build stonger connections and retain longer. Where other apps often show words only, we think it is vital to enrich them with images, sound and memory. Also using phrases rather than words introduces real-life context and fires more connections.',
+                    title: 'Reason of existence',
+                    icon: Icons.flag_outlined,
+                    child: _buildMissionAndUseCasesContent(context),
                   ),
-                  _buildIntroBullet(
+                  _buildExpandableSection(
                     context,
-                    title: 'Topic Islands',
-                    body:
-                        'Build small islands of vocabulary and phrases around topics that matter to you - introducing yourself, work interactions, travel interactions, famous quotes, or any scenario you want to master. Each topic island keeps related language in one place so you can practice in context.',
-                  ),
-                  _buildIntroBullet(
-                    context,
-                    title: 'Spaced Repetition',
-                    body:
-                        'Reviews are scheduled using the Leitner system so you see cards when you\'re about to forget them. This strengthens long-term retention without wasting time on material you already know. Complete exercises to move cards up bins and graduate them.',
+                    title: 'Science behind language acquisition',
+                    icon: Icons.psychology_outlined,
+                    child: _buildScienceContent(context),
                   ),
                   const SizedBox(height: 16),
+                  Text(
+                    'Structure',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   _buildExpandableSection(
                     context,
                     title: 'Create',
@@ -241,6 +258,76 @@ class _InfoDrawerState extends State<InfoDrawer> {
     );
   }
 
+  Widget _buildMissionAndUseCasesContent(BuildContext context) {
+    final bodyStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(
+      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+      height: 1.6,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'We want to help people learn a language in a fun and effective way. Here is how we do it.',
+          style: bodyStyle,
+        ),
+        const SizedBox(height: 16),
+        _buildIntroBullet(
+          context,
+          title: 'Effective learning method',
+          body:
+              'As explained in the next part on the science behind language acquisition, our exercises are designed to help you retain words and phrases, with a focus on pronunciation and personal connnection. The human brain is capable of retaining a great deal - we want to put that potential to real use.',
+        ),
+        _buildIntroBullet(
+          context,
+          title: 'Fun factor',
+          body:
+              'Using your own images and phrases makes learning a lot more engaging. Many people have hundreds of photos on their phones that rarely see the light of day. Talivo puts them to good use. Think of it as your own deck of personal memory cards; a photo album helping you build relevant vocabulary.',
+        ),
+      ],
+    );
+  }
+
+  Widget _buildScienceContent(BuildContext context) {
+    final bodyStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(
+      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+      height: 1.6,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Talivo is built on 4 principles that research shows make language learning more effective.',
+          style: bodyStyle,
+        ),
+        const SizedBox(height: 16),
+        _buildIntroBullet(
+          context,
+          title: 'Pronunciation first',
+          body:
+              'Understanding the sound system of your target language is critical to sound like a native. That\'s why every card comes with audio recording and IPA pronunciation symbols. We also strongly recommend using your keyboard microphone to record your input in the free-cloze exercises.',
+        ),
+        _buildIntroBullet(
+          context,
+          title: 'Personal Connection',
+          body:
+              'Create your own flashcards! As you use your own photos and captions, you build stronger connections and retain longer. Where other apps often show words only, we think it is vital to enrich them with images, sound and memory. Also using phrases rather than words introduces real-life context and fires more connections.',
+        ),
+        _buildIntroBullet(
+          context,
+          title: 'Topic Islands',
+          body:
+              'Build small islands of vocabulary and phrases around topics that matter to you - introducing yourself, work interactions, travel interactions, famous quotes, or any scenario you want to master. Each topic island keeps related language in one place so you can practice in context.',
+        ),
+        _buildIntroBullet(
+          context,
+          title: 'Spaced Repetition',
+          body:
+              'Reviews are scheduled using the Leitner system so you see cards when you\'re about to forget them. This strengthens long-term retention without wasting time on material you already know. Complete exercises to move cards up bins and graduate them.',
+        ),
+      ],
+    );
+  }
+
   Widget _buildExpandableSection(
     BuildContext context, {
     required String title,
@@ -260,8 +347,10 @@ class _InfoDrawerState extends State<InfoDrawer> {
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
+          visualDensity: VisualDensity(vertical: -1),
+          tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
           leading: Container(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.5),
               borderRadius: BorderRadius.circular(8),
@@ -269,13 +358,14 @@ class _InfoDrawerState extends State<InfoDrawer> {
             child: Icon(
               icon,
               color: Theme.of(context).colorScheme.onPrimaryContainer,
-              size: 24,
+              size: 16,
             ),
           ),
           title: Text(
             title,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w600,
+              fontSize: AppTypography.scaleFontSize(14),
               color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
