@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -110,6 +111,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final result = await OAuthSignInService.signInWithGoogle(forceAccountPicker: forceAccountPicker);
       if (result == null) {
         setState(() => _isLoading = false);
+        if (mounted && kIsWeb) {
+          _showError(
+            'Google sign-in was cancelled or failed. For web, ensure a Web client ID is set in web/index.html and in Google Cloud Console (Authorized JavaScript origins).',
+          );
+        }
         return;
       }
       final authProvider = Provider.of<AuthProvider>(context, listen: false);

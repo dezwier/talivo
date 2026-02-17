@@ -74,6 +74,19 @@ docker build --build-arg API_CLIENT_KEY=<your-64-char-hex-key> -t myapp ./app
 
 **For Railway (web service):** add `API_CLIENT_KEY` as a Variable in the web service settings. Railway passes it as a build arg to the Dockerfile.
 
+**Google Sign-In on web**: The web build requires a Google OAuth 2.0 **Web application** client ID.
+
+1. In [Google Cloud Console](https://console.cloud.google.com/) → APIs & Services → Credentials, create an OAuth 2.0 Client ID of type **Web application** (same project as your iOS/Android app).
+2. Add **Authorized JavaScript origins** (e.g. `http://localhost:PORT` for local, and your production URL).
+3. Set the client ID in **two** places:
+   - **`app/web/index.html`**: replace the placeholder in the `<meta name="google-signin-client_id" content="...">` tag with your Web client ID (e.g. `123456-xxx.apps.googleusercontent.com`).
+   - **Build (optional but recommended)** so the Dart plugin gets it:  
+     `flutter run -d chrome --dart-define=GOOGLE_WEB_CLIENT_ID=YOUR_WEB_CLIENT_ID.apps.googleusercontent.com`  
+     or when building for production:  
+     `flutter build web --dart-define=GOOGLE_WEB_CLIENT_ID=...`
+
+If the Google button does nothing on web, check the browser console for errors and ensure the meta tag and (if used) dart-define match your Web client ID and that your origin is listed in the Google Cloud Console.
+
 **Performance Note**: For web development, always use release mode for optimal performance:
 
 ```bash

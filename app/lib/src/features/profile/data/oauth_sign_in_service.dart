@@ -1,6 +1,9 @@
-import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+
+import 'oauth_platform_stub.dart'
+    if (dart.library.io) 'oauth_platform_io.dart' as oauth_platform;
 
 /// Result of Google Sign-In: id_token to send to backend
 class GoogleSignInResult {
@@ -16,10 +19,20 @@ class AppleSignInResult {
   AppleSignInResult({required this.idToken, this.email, this.fullName});
 }
 
+/// Web client ID for Google Sign-In (OAuth 2.0 Web application client).
+/// Set via --dart-define=GOOGLE_WEB_CLIENT_ID=xxx and match the meta tag in web/index.html.
+const String _kGoogleWebClientId = String.fromEnvironment(
+  'GOOGLE_WEB_CLIENT_ID',
+  defaultValue: '',
+);
+
 /// Wraps native Google and Apple sign-in. Returns id_token for backend verification.
 class OAuthSignInService {
   static final GoogleSignIn _googleSignIn = GoogleSignIn(
-    scopes: ['email', 'openid'],
+    scopes: const ['email', 'openid'],
+    clientId: kIsWeb && _kGoogleWebClientId.isNotEmpty
+        ? _kGoogleWebClientId
+        : null,
   );
 
   /// Trigger Google Sign-In and return id_token. Returns null if cancelled or error.
@@ -72,7 +85,7 @@ class OAuthSignInService {
 
   /// Whether Sign in with Apple is available (iOS 13+, macOS 10.15+)
   static Future<bool> get isAppleSignInAvailable async {
-    if (!Platform.isIOS && !Platform.isMacOS) return false;
+    if (!oauth_platform.isAppleSignInAvailablePlatform) return false;
     return SignInWithApple.isAvailable();
   }
 }
