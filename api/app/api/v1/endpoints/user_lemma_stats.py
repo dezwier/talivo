@@ -417,8 +417,9 @@ async def get_language_summary_stats(
             row.learning_language: int(row.lesson_count or 0) for row in lesson_results
         }
     
-    # Query: Get unique words count per language (only from graduated phrases: bin >= 10)
-    # Fetch all lemma terms for user and split into words
+    # Query: Get unique words count per language (only from graduated phrases: bin >= 10).
+    # Fetches all graduated lemma terms and counts distinct words in Python; can be slow for
+    # users with many graduated items. Consider DB-side counting or caching if needed.
     unique_words_map: Dict[str, int] = {}
     if language_codes_from_results:
         # Get all lemma terms for the user (graduated only)

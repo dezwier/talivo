@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
@@ -50,7 +50,13 @@ class OAuthSignInService {
       final idToken = auth.idToken;
       if (idToken == null || idToken.isEmpty) return null;
       return GoogleSignInResult(idToken: idToken);
-    } catch (_) {
+    } catch (e, st) {
+      if (kDebugMode && kIsWeb) {
+        // ignore: avoid_print
+        print('Google sign-in error: $e');
+        // ignore: avoid_print
+        print(st);
+      }
       return null;
     }
   }

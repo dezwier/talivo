@@ -113,7 +113,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         setState(() => _isLoading = false);
         if (mounted && kIsWeb) {
           _showError(
-            'Google sign-in was cancelled or failed. For web, ensure a Web client ID is set in web/index.html and in Google Cloud Console (Authorized JavaScript origins).',
+            'Google sign-in was cancelled or failed. On web: add the exact URL from your address bar (e.g. http://localhost:PORT) to Authorized JavaScript origins for your Web client in Google Cloud Console. Open the browser console (F12 → Console) for the real error.',
           );
         }
         return;
