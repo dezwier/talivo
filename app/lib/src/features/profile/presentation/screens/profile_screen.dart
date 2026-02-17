@@ -465,62 +465,64 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       const SizedBox(height: 16),
                       if (isWideScreen) ...[
-                        // Wide screen: Left = 3 buttons, summary, time per day; Right = calendar aligned with summary
+                        // Wide screen: 3 buttons full width, then Row so summary and calendar align at top
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: [
-                                    _buildProfileActionRow(context),
-                                    const SizedBox(height: 12),
-                                    ProfileHeaderCard(
-                                      currentUser: currentUser,
-                                      summaryStats: _controller.summaryStats,
-                                      statsError: _controller.statsError,
-                                      isRefreshingStats: _controller.isRefreshingStats,
-                                      isUploadingImage: _controller.isUploadingImage,
-                                      onImageTap: _handleImageUpload,
-                                      onRetryStats: () => _controller.loadStatistics(),
-                                      onSettingsTap: _showAccountSettings,
-                                      onLogoutTap: _handleLogout,
-                                      horizontalMargin: 0,
-                                      showSettingsButton: false,
-                                      showLogoutButton: false,
-                                    ),
-                                    const SizedBox(height: 16),
-                                    RepaintBoundary(
-                                      child: ExercisesDailyChartCard(
-                                        key: const ValueKey('practice-daily-time'),
-                                        practiceDaily: _controller.practiceDaily,
-                                        languages: _controller.languages,
-                                        horizontalMargin: 0,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: Padding(
-                                  padding: const EdgeInsets.only(top: 64),
-                                  child: RepaintBoundary(
-                                    child: ExerciseCalendarCard(
-                                      key: ValueKey('calendar-${_controller.practiceDaily?.languageData.length ?? 0}'),
-                                      userId: currentUser.id,
-                                      maxBins: 20,
-                                      userCreatedAt: currentUser.createdAt,
-                                      dailyGoal: currentUser.dailyGoal,
-                                      maxMonthsPerRow: 6,
-                                      horizontalMargin: 0,
-                                      showDailyGoalSelector: false,
-                                      practiceDaily: _controller.practiceDaily,
+                              _buildProfileActionRow(context),
+                              const SizedBox(height: 12),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                                      children: [
+                                        ProfileHeaderCard(
+                                          currentUser: currentUser,
+                                          summaryStats: _controller.summaryStats,
+                                          statsError: _controller.statsError,
+                                          isRefreshingStats: _controller.isRefreshingStats,
+                                          isUploadingImage: _controller.isUploadingImage,
+                                          onImageTap: _handleImageUpload,
+                                          onRetryStats: () => _controller.loadStatistics(),
+                                          onSettingsTap: _showAccountSettings,
+                                          onLogoutTap: _handleLogout,
+                                          horizontalMargin: 0,
+                                          showSettingsButton: false,
+                                          showLogoutButton: false,
+                                        ),
+                                        const SizedBox(height: 16),
+                                        RepaintBoundary(
+                                          child: ExercisesDailyChartCard(
+                                            key: const ValueKey('practice-daily-time'),
+                                            practiceDaily: _controller.practiceDaily,
+                                            languages: _controller.languages,
+                                            horizontalMargin: 0,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                ),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    child: RepaintBoundary(
+                                      child: ExerciseCalendarCard(
+                                        key: ValueKey('calendar-${_controller.practiceDaily?.languageData.length ?? 0}'),
+                                        userId: currentUser.id,
+                                        maxBins: 20,
+                                        userCreatedAt: currentUser.createdAt,
+                                        dailyGoal: currentUser.dailyGoal,
+                                        maxMonthsPerRow: 6,
+                                        horizontalMargin: 0,
+                                        showDailyGoalSelector: false,
+                                        practiceDaily: _controller.practiceDaily,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
