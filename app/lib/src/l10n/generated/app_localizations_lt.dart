@@ -23,36 +23,36 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get aboutCreateDrawerDescription =>
-      'Kurkite savo korteles! Pasirinkite paveikslėlį ir antraštę. Pasirinkite kalbas, kuriomis kortelė bus kuriama, ir pasirinktinai temų salą, kuriai ji priklausys.';
+      'Čia kuriate savo korteles.\n\nPasirinkite bet kurią nuotrauką iš galerijos ir sugalvokite antraštę bet kuria pasirinkta kalba. Rekomenduojame pradėti nuo trumpų frazių ir naujos žodyno dalies, kur įmanoma. Apribojimų beveik nėra – leiskite veikti kūrybai!\n\nKorteles galite praturtinti pasirinkdami temų salą (žr. skyrių apie temų salas), taip pat pridėdami aprašymą (papildomas vertimo kontekstas) ir citavimą (jei frazė yra citata).\n\nKai viskas paruošta, paspauskite „Kurti“ ir kortelė bus sukurta per kelias sekundes. Eikite į žodyną, kad ją pamatytumėte.';
 
   @override
   String get aboutDictionaryDrawerDescription =>
-      'Sukurtos kortelės pridedamos į jūsų žodyną ir gali būti naudojamos mokymuisi. Čia galite naršyti, konsultuoti, tvarkyti, filtruoti ar eksportuoti savo korteles.';
+      'Čia galite naršyti ir tvarkyti savo korteles.';
 
   @override
   String get aboutDictionaryDrawerIntro =>
-      'This is where you can browse and manage your cards.\n\nHere you\'ll find a list of all cards you created - as well as cards of topic islands you follow or that were shared with you. Tap the cards for a better view, and edit or delete your cards here.\n\nBy default you will see the cards with your native and learning languages, as set in your settings (accessible in profile page). Tapping on the volume speaker will play a recording. Below you\'ll see a series of IPA (International Phonetic Alphabet) symbols, which is an alphabet meant to standardize pronunciation. Below that you will see a description, which is meant as an alternative for the literal translation.\n\nOn the lower right, you will find up to 3 buttons.';
+      'Čia galite naršyti ir tvarkyti savo korteles.\n\nRasite visų sukurtų kortelių sąrašą – taip pat kortelių iš temų salų, kurias sekate ar kurios su jumis pasidalinta. Paspauskite kortelę, kad geriau peržiūrėtumėte, čia galite redaguoti ar ištrinti korteles.\n\nPagal numatytuosius nustatymus matysite korteles gimtąja ir mokomosiomis kalbomis, kaip nustatyta profilio puslapyje. Paspausdami garsiakalbio piktogramą paleisite įrašą. Žemiau matysite IPA (tarptautinės fonetinės abėcėlės) simbolius, skirtus standartizuoti tarimą. Dar žemiau – aprašymą kaip alternatyvą pažodinei vertimui.\n\nApatiniame dešiniajame kampe rasite iki 3 mygtukų.';
 
   @override
-  String get aboutDictionaryDrawerFilterButton => 'Filter button';
+  String get aboutDictionaryDrawerFilterButton => 'Filtro mygtukas';
 
   @override
   String get aboutDictionaryDrawerFilterButtonBody =>
-      'Allows you to control which cards are visible and what parts and languages are visible per card.';
+      'Leidžia valdyti, kurios kortelės matomos ir kokios dalys bei kalbos rodomos kiekvienoje kortelėje.';
 
   @override
-  String get aboutDictionaryDrawerExportButton => 'Export button';
+  String get aboutDictionaryDrawerExportButton => 'Eksporto mygtukas';
 
   @override
   String get aboutDictionaryDrawerExportButtonBody =>
-      'Lets you export the visible - according to your filter settings - cards to a styled PDF in A7 format, which is suitable for printing to a physical card deck.';
+      'Leidžia eksportuoti matomas – pagal jūsų filtro nustatymus – korteles į suformatuotą A7 formato PDF, tinkamą spausdinti kaip fizinę kortų kaladę.';
 
   @override
-  String get aboutDictionaryDrawerGenerateButton => 'Generate button';
+  String get aboutDictionaryDrawerGenerateButton => 'Generavimo mygtukas';
 
   @override
   String get aboutDictionaryDrawerGenerateButtonBody =>
-      'When cards don\'t have translations yet in visible languages, this button will appear. This lets you generate translations in visible languages in all visible cards.';
+      'Kai kortelėse dar nėra vertimų matomomis kalbomis, pasirodys šis mygtukas. Jis leidžia sugeneruoti vertimus matomomis kalbomis visoms matomoms kortelėms.';
 
   @override
   String get aboutEffectiveLearningMethod => 'Efektyvus mokymosi būdas';
@@ -84,7 +84,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get aboutLearnIntro =>
-      'Mokykitės kortelių naudodami intervalinio kartojimo sistemą. Teisingai atlikti pratimai kelia korteles į aukštesnes dėžutes. Tikslas – „išleisti“ korteles perkeldami jas į paskutinę dėžutę!';
+      'Čia mokotės savo kortelių – su visa žodyno dalimi ir gramatika.\n\nPamokos ir kartojimai skirti supažindinti su naujais vertimais ir įsiminti juos ilgalaikėje atmintyje. Kortelės skirstomos į dėžutes – vadinamąsias Leitnerio dėžutes – ir tikslas yra pakelti korteles aukštyn ir jas „išleisti“.';
 
   @override
   String get aboutLeitnerDescription =>
@@ -103,7 +103,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get aboutProfileDrawerDescription =>
-      'Tvarkykite paskyros nustatymus, peržiūrėkite mokymosi statistiką ir pritaikykite patirtį. Stebėkite pažangą, nustatykite nuostatas ir naudokitės asmeniniu mokymosi skydeliu.';
+      'Čia rasite savo profilį, reitingų lenteles ir paskyros nustatymus.';
 
   @override
   String get aboutPronunciationFirst => 'Pirmiausia tarimas';
@@ -165,7 +165,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get aboutTopicIslandsDrawerDescription =>
-      'Temų salos yra kortelių rinkiniai, leidžiantys laisvai kalbėti tam tikra tema jūsų tiksline kalba. Kurkite savo temas, sekite bendruomenės viešas arba dalinkitės privačiomis su kitais. Temos, kurias kuriate, sekate ar kurios su jumis pasidalinta, pagal numatytuosius nustatymus rodomos jūsų žodyne ir pamokose.';
+      'Čia grupuojate korteles į temų salas.\n\nTemų salos yra kortelių rinkiniai, leidžiantys susieti susijusias korteles į konkrečias temas. Jos leidžia susitelkti į konkrečius kontekstus ir laisvai kalbėti tam tikromis temomis.\n\nPagalvokite apie tipines situacijas restorane, darbe ar kelionėse. Arba temas su konkrečia žodyno dale: sportas, kultūra, pomėgiai ir kt. Žinomi citatai, haiku, knygų pavadinimai ir pan. Iš esmės bet kas. Temų salos leidžia grupuoti korteles kaip norite. Gal net norėsite skirti kortų kaladę, pilną prisiminimų, artimam žmogui kaip dovaną.\n\nTemų salų ekrano viršuje matysite savo korteles. Kurti naujas – paspausdami „+“. Pasirinkite pavadinimą, aprašymą, vieną emodži ir matomumo būseną. Privatūs temų pavadinimai gali būti dalijamasi su pasirinktais naudotojais arba matomi tik jums. Vieši – matomi ir naudojami bet kam.\n\nKorteles galite pridėti prie bet kurios sukurtos temų salos. Žodyne kortelėse ieškokite redagavimo mygtuko. Kai sekate viešas temas ar su jumis dalijamasi privačiomis, jų kortelės automatiškai pridedamos prie jūsų žodyno ir pamokų.';
 
   @override
   String get aboutTopicIslandsScience => 'Temų salos';
