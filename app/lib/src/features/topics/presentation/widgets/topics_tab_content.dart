@@ -272,35 +272,11 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                                                 .updateTopicInState,
                                             isOwnTopicsSection: true,
                                           )
-                                        : Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Padding(
-                                              padding: const EdgeInsets
-                                                  .fromLTRB(0.0, 0.0, 0.0, 8.0),
-                                              child: Text(
-                                                'These are your owned topics: created, shared with you, and followed by you. They show up in dictionary and lessons.',
-                                                style: Theme.of(context)
-                                                    .textTheme
-                                                    .bodySmall
-                                                    ?.copyWith(
-                                                      color: Theme.of(context)
-                                                          .colorScheme
-                                                          .onSurface
-                                                          .withValues(
-                                                              alpha: 0.6),
-                                                    ),
-                                              ),
-                                            ),
-                                            EmptySectionPlaceholder(
-                                              message: 'Empty',
-                                              onCreateTopic: () =>
-                                                  showCreateTopicDialog(
-                                                      context),
-                                            ),
-                                          ],
-                                        ),
+                                        : EmptySectionPlaceholder(
+                                            message: AppLocalizations.of(
+                                                    context)!
+                                                .topicsNoPersonalTopicsAvailable,
+                                          ),
                                   ),
                                 ),
                               ),
@@ -376,26 +352,9 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                   ),
                   RepaintBoundary(
                     key: _tutorialYourTopicsKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(0.0, 0.0, 0.0, 8.0),
-                          child: Text(
-                            AppLocalizations.of(context)!.topicsYourTopicsEmptyDescription,
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface
-                                      .withValues(alpha: 0.6),
-                                ),
-                          ),
-                        ),
-                        EmptySectionPlaceholder(
-                          message: AppLocalizations.of(context)!.commonEmptyLabel,
-                          onCreateTopic: () => showCreateTopicDialog(context),
-                        ),
-                      ],
+                    child: EmptySectionPlaceholder(
+                      message: AppLocalizations.of(context)!
+                          .topicsNoPersonalTopicsAvailable,
                     ),
                   ),
                 ],

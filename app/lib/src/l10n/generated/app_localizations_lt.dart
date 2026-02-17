@@ -1133,6 +1133,9 @@ class AppLocalizationsLt extends AppLocalizations {
       'Nėra kitų vartotojų, su kuriais galima dalintis.';
 
   @override
+  String get topicsNoPersonalTopicsAvailable => 'Asmeninių temų nėra';
+
+  @override
   String get topicsNoPublicTopicsAvailable => 'Viešų temų nėra';
 
   @override

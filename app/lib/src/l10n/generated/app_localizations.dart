@@ -2086,6 +2086,12 @@ abstract class AppLocalizations {
   /// **'No other users to share with.'**
   String get topicsNoOtherUsersToShareWith;
 
+  /// No description provided for @topicsNoPersonalTopicsAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No personal topics available'**
+  String get topicsNoPersonalTopicsAvailable;
+
   /// No description provided for @topicsNoPublicTopicsAvailable.
   ///
   /// In en, this message translates to:
