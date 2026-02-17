@@ -470,6 +470,7 @@
   "topicsMakeTopicPublicTitle": "Make topic public?",
   "topicsNoItemsInTopic": "No items in this topic",
   "topicsNoOtherUsersToShareWith": "No other users to share with.",
+  "topicsNoPersonalTopicsAvailable": "No personal topics available",
   "topicsNoPublicTopicsAvailable": "No public topics available",
   "topicsNoUsersMatchSearch": "No users match your search.",
   "topicsNotSharedWithAnyone": "Not shared with anyone yet.",

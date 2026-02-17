@@ -1123,6 +1123,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get topicsNoOtherUsersToShareWith => 'No other users to share with.';
 
   @override
+  String get topicsNoPersonalTopicsAvailable => 'No personal topics available';
+
+  @override
   String get topicsNoPublicTopicsAvailable => 'No public topics available';
 
   @override

@@ -1129,6 +1129,10 @@ class AppLocalizationsNl extends AppLocalizations {
       'Geen andere gebruikers om mee te delen.';
 
   @override
+  String get topicsNoPersonalTopicsAvailable =>
+      'Geen persoonlijke topic eilanden beschikbaar';
+
+  @override
   String get topicsNoPublicTopicsAvailable =>
       'Geen openbare topic eilanden beschikbaar';
 
