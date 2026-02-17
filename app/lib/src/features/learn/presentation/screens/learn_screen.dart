@@ -32,6 +32,7 @@ class _LearnScreenState extends State<LearnScreen> {
   // Leitner distribution state
   LeitnerDistribution? _leitnerDistribution;
   bool _isLoadingLeitner = false;
+  bool _isInitializingController = false;
   List<Language> _languages = [];
 
   @override
@@ -101,19 +102,38 @@ class _LearnScreenState extends State<LearnScreen> {
       // provider finishes loading (with all topics); then we set all topic IDs.
       _initializeController();
     } else {
-      // User logged out - clear Leitner distribution and update UI
+      // User logged out - clear Leitner distribution and allow re-init on next login
       if (mounted) {
         setState(() {
           _leitnerDistribution = null;
           _isLoadingLeitner = false;
+          _isInitializingController = false;
         });
       }
     }
   }
 
   void _initializeController() {
-    _controller.initialize().then((_) {
+    if (_isInitializingController) return;
+    _isInitializingController = true;
+
+    final user = _controller.currentUser;
+    final learningLanguage = _controller.learningLanguage;
+    final shouldLoadLeitner = user != null &&
+        learningLanguage != null &&
+        learningLanguage.isNotEmpty;
+    if (shouldLoadLeitner && mounted) {
+      setState(() {
+        _isLoadingLeitner = true;
+      });
       _loadLeitnerDistribution();
+    }
+    _controller.initialize().whenComplete(() {
+      if (mounted) {
+        setState(() {
+          _isInitializingController = false;
+        });
+      }
     });
   }
 
@@ -520,25 +540,8 @@ class _LearnScreenState extends State<LearnScreen> {
       body: ListenableBuilder(
         listenable: _controller,
         builder: (context, _) {
-          // Show loading state only on initial load (not when refreshing)
-          // Skip loading state when logged out - show layout immediately
-          if (_controller.isLoading && !_controller.isRefreshing && !isLoggedOut) {
-            return RefreshIndicator(
-              onRefresh: _handleRefresh,
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                child: SizedBox(
-                  height: MediaQuery.of(context).size.height * 0.7,
-                  child: const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(32.0),
-                      child: CircularProgressIndicator(),
-                    ),
-                  ),
-                ),
-              ),
-            );
-          }
+          // Progressive loading: always show the start layout (header, Leitner, counters, filter).
+          // Counts and Leitner data fill in as they load; no full-screen spinner.
 
           // When logged out, skip error state and show layout with empty data
           // When logged in, show error state if there's an error

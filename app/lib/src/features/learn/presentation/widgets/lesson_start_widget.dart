@@ -497,14 +497,16 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                   ),
                 );
 
-                // Leitner distribution chart
+                // Leitner distribution chart: show card immediately (data or loading placeholder)
+                final showLeitnerPlaceholder = widget.leitnerDistribution == null &&
+                    (widget.isLoadingLeitner || widget.userId != null);
                 final leitnerCard = widget.leitnerDistribution != null
                     ? LeitnerDistributionCard(
                         distribution: widget.leitnerDistribution!,
                         languages: widget.languages,
                         userId: widget.userId ?? 0,
                       )
-                    : widget.isLoadingLeitner
+                    : showLeitnerPlaceholder
                         ? Container(
                             margin: const EdgeInsets.symmetric(horizontal: 0.0),
                             decoration: BoxDecoration(
