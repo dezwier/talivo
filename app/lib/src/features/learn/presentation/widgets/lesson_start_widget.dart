@@ -4,6 +4,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/leitner_dist
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 
 /// Widget that displays a start screen for the lesson
 class LessonStartWidget extends StatefulWidget {
@@ -239,174 +240,29 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
 
   void _showTutorialStep() {
     _removeTutorialOverlay();
-    final overlay = Overlay.of(context);
-    final step = _tutorialStep;
     final l10n = AppLocalizations.of(context)!;
-    final messages = [
-      l10n.learnTutorialIntro,
-      l10n.learnTutorialBins,
-      l10n.learnTutorialCounters,
-      l10n.learnTutorialFilters,
-      l10n.learnTutorialStart,
-    ];
-    final keys = [_tutorialLeitnerKey, _tutorialCountersKey, _tutorialFiltersKey, _tutorialStartKey];
-    final isIntroStep = step == 0;
-    if (!isIntroStep && step > keys.length) return;
-    final key = isIntroStep ? null : keys[step - 1];
-    final message = messages[step];
-    final isLast = step == messages.length - 1;
-
-    _tutorialOverlayEntry = OverlayEntry(
-      builder: (overlayContext) {
-        final size = MediaQuery.sizeOf(overlayContext);
-        Rect? highlightRect;
-        double? tooltipTop;
-        double? tooltipBottom;
-        double? tooltipLeft;
-        double? tooltipRight;
-        if (isIntroStep) {
-          tooltipTop = 48.0;
-          tooltipLeft = 24.0;
-          tooltipRight = 24.0;
-        } else {
-          final box = key!.currentContext?.findRenderObject() as RenderBox?;
-          Rect? targetRect;
-          if (box != null && box.hasSize) {
-            targetRect = box.localToGlobal(Offset.zero) & box.size;
-          }
-          highlightRect = targetRect?.inflate(8);
-          final effectiveHighlightRect = highlightRect ?? Rect.fromLTWH(24, 100, size.width - 48, 120);
-          if (highlightRect != null) {
-            const topMargin = 16.0;
-            const bottomMargin = 24.0;
-            const maxTooltipHeight = 320.0;
-            final rect = effectiveHighlightRect;
-            final bottomLimit = size.height - bottomMargin;
-            final preferredBelow = rect.bottom + 12;
-            if (preferredBelow + maxTooltipHeight <= bottomLimit) {
-              tooltipTop = preferredBelow.clamp(topMargin, bottomLimit - maxTooltipHeight);
-            } else if (rect.top - 12 - maxTooltipHeight >= topMargin) {
-              tooltipBottom = size.height - (rect.top - 12);
-            } else {
-              tooltipTop = (rect.bottom - maxTooltipHeight).clamp(topMargin, bottomLimit - maxTooltipHeight);
-            }
-            tooltipLeft = effectiveHighlightRect.left.clamp(16.0, size.width - 280);
-          }
-        }
-        final introParts = isIntroStep && message.contains('\n\n')
-            ? message.split('\n\n')
-            : null;
-        return SizedBox.expand(
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    if (isLast) {
-                      _removeTutorialOverlay();
-                    } else {
-                      setState(() {
-                        _tutorialStep++;
-                        _showTutorialStep();
-                      });
-                    }
-                  },
-                ),
-              ),
-              if (!isIntroStep && highlightRect != null)
-                IgnorePointer(
-                  child: CustomPaint(
-                    size: size,
-                    painter: _LearnTutorialBarrierPainter(
-                      barrierColor: Theme.of(overlayContext).colorScheme.scrim.withValues(alpha: 0.3),
-                      highlightRect: highlightRect!,
-                      highlightRadius: 12,
-                    ),
-                  ),
-                ),
-              if (isIntroStep)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: Container(
-                      color: Theme.of(overlayContext).colorScheme.scrim.withValues(alpha: 0.3),
-                    ),
-                  ),
-                ),
-              if (isIntroStep || tooltipTop != null || tooltipBottom != null)
-                Positioned(
-                  left: tooltipLeft ?? 16.0,
-                  top: tooltipBottom == null ? tooltipTop : null,
-                  bottom: tooltipBottom,
-                  right: tooltipRight,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: tooltipRight != null ? size.width - 48 : 280),
-                    child: Material(
-                      elevation: 8,
-                      borderRadius: BorderRadius.circular(12),
-                      color: Theme.of(overlayContext).colorScheme.surfaceContainerHighest,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (introParts != null && introParts.length >= 2) ...[
-                              Text(
-                                introParts[0],
-                                style: Theme.of(overlayContext).textTheme.titleSmall?.copyWith(
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                introParts.sublist(1).join('\n\n'),
-                                style: Theme.of(overlayContext).textTheme.bodyMedium,
-                              ),
-                            ] else
-                              Text(
-                                message,
-                                style: Theme.of(overlayContext).textTheme.bodyMedium,
-                              ),
-                            const SizedBox(height: 4),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                if (step > 0)
-                                  TextButton(
-                                    onPressed: () {
-                                      setState(() {
-                                        _tutorialStep--;
-                                        _showTutorialStep();
-                                      });
-                                    },
-                                    child: Text(l10n.commonTutorialPrevious),
-                                  ),
-                                if (step > 0) const SizedBox(width: 8),
-                                TextButton(
-                                  onPressed: () {
-                                    if (isLast) {
-                                      _removeTutorialOverlay();
-                                    } else {
-                                      setState(() {
-                                        _tutorialStep++;
-                                        _showTutorialStep();
-                                      });
-                                    }
-                                  },
-                                  child: Text(isLast ? l10n.commonTutorialDone : l10n.commonTutorialNext),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        );
+    final config = TutorialStepConfig(
+      messages: [
+        l10n.learnTutorialIntro,
+        l10n.learnTutorialBins,
+        l10n.learnTutorialCounters,
+        l10n.learnTutorialFilters,
+        l10n.learnTutorialStart,
+      ],
+      keys: [_tutorialLeitnerKey, _tutorialCountersKey, _tutorialFiltersKey, _tutorialStartKey],
+    );
+    if (_tutorialStep > 0 && _tutorialStep > config.keys.length) return;
+    final overlay = Overlay.of(context);
+    _tutorialOverlayEntry = createTutorialOverlayEntry(
+      context: context,
+      step: _tutorialStep,
+      config: config,
+      onRemove: _removeTutorialOverlay,
+      onStepChanged: (newStep) {
+        setState(() {
+          _tutorialStep = newStep;
+          _showTutorialStep();
+        });
       },
     );
     overlay.insert(_tutorialOverlayEntry!);
@@ -831,31 +687,4 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
 
 }
 
-class _LearnTutorialBarrierPainter extends CustomPainter {
-  final Color barrierColor;
-  final Rect highlightRect;
-  final double highlightRadius;
-
-  _LearnTutorialBarrierPainter({
-    required this.barrierColor,
-    required this.highlightRect,
-    required this.highlightRadius,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final fullPath = Path()..addRect(Rect.fromLTWH(0, 0, size.width, size.height));
-    final highlightPath = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(highlightRect, Radius.circular(highlightRadius)),
-      );
-    final path = Path.combine(PathOperation.difference, fullPath, highlightPath);
-    canvas.drawPath(path, Paint()..color = barrierColor);
-  }
-
-  @override
-  bool shouldRepaint(covariant _LearnTutorialBarrierPainter oldDelegate) =>
-      oldDelegate.highlightRect != highlightRect ||
-      oldDelegate.barrierColor != barrierColor;
-}
 
