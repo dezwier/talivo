@@ -8,8 +8,16 @@ const String _appLanguageKey = 'app_language';
 /// Supported app UI locale codes (en, nl, lt).
 const List<String> supportedAppLanguageCodes = ['en', 'nl', 'lt'];
 
-/// Default locale when none is stored or stored value is invalid.
+/// Fallback locale when device locale is not supported or stored value is invalid.
 Locale get defaultAppLocale => const Locale('en');
+
+/// Returns the device locale if it is supported by the app; otherwise [defaultAppLocale].
+Locale get deviceLocaleIfSupported {
+  final deviceCode = WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+  return supportedAppLanguageCodes.contains(deviceCode)
+      ? Locale(deviceCode)
+      : defaultAppLocale;
+}
 
 /// Provider for the app UI language (stored locally, independent of native/learning language).
 class AppLocaleProvider extends ChangeNotifier {
@@ -36,8 +44,12 @@ class AppLocaleProvider extends ChangeNotifier {
     if (code != null && supportedAppLanguageCodes.contains(code)) {
       _locale = Locale(code);
     } else {
-      _locale = defaultAppLocale;
-      if (code != null) {
+      if (code == null) {
+        // First open: use device language if supported
+        _locale = deviceLocaleIfSupported;
+      } else {
+        // Stored value was invalid; fix to fallback
+        _locale = defaultAppLocale;
         await prefs.setString(_appLanguageKey, 'en');
       }
     }
