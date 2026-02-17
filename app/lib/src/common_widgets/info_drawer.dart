@@ -160,13 +160,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
                     context,
                     title: AppLocalizations.of(context)!.navDictionary,
                     icon: Icons.menu_book_outlined,
-                    child: Text(
-                      AppLocalizations.of(context)!.aboutDictionaryDrawerDescription,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
-                        height: 1.6,
-                      ),
-                    ),
+                    child: _buildDictionaryContent(context),
                   ),
                   _buildExpandableSection(
                     context,
@@ -239,7 +233,6 @@ class _InfoDrawerState extends State<InfoDrawer> {
                 Text(
                   title,
                   style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
                     color: theme.colorScheme.onSurface,
                   ),
                 ),
@@ -281,6 +274,39 @@ class _InfoDrawerState extends State<InfoDrawer> {
           context,
           title: AppLocalizations.of(context)!.aboutFunFactor,
           body: AppLocalizations.of(context)!.aboutFunFactorBody,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDictionaryContent(BuildContext context) {
+    final bodyStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(
+      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+      height: 1.6,
+    );
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.aboutDictionaryDrawerIntro,
+          style: bodyStyle,
+        ),
+        const SizedBox(height: 16),
+        _buildIntroBullet(
+          context,
+          title: l10n.aboutDictionaryDrawerFilterButton,
+          body: l10n.aboutDictionaryDrawerFilterButtonBody,
+        ),
+        _buildIntroBullet(
+          context,
+          title: l10n.aboutDictionaryDrawerExportButton,
+          body: l10n.aboutDictionaryDrawerExportButtonBody,
+        ),
+        _buildIntroBullet(
+          context,
+          title: l10n.aboutDictionaryDrawerGenerateButton,
+          body: l10n.aboutDictionaryDrawerGenerateButtonBody,
         ),
       ],
     );
