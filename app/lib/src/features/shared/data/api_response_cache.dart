@@ -1,0 +1,89 @@
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Prefix for all API cache keys. Used for scoping and clear-on-logout.
+const String _keyPrefix = 'api_cache_';
+
+/// Default TTL: 24 hours. Entries older than this are treated as stale.
+const Duration _defaultTtl = Duration(hours: 24);
+
+/// Persistent cache for API responses. Used for cold start: show last known
+/// data immediately, then refresh from API and replace.
+///
+/// - Keys include user id so cache is per user.
+/// - Optional TTL (default 24h); entries older than TTL are not returned.
+/// - On logout, call [clearForUser] to remove that user's cache.
+class ApiResponseCache {
+  ApiResponseCache._();
+  static final ApiResponseCache instance = ApiResponseCache._();
+
+  String _key(String name, int? userId) {
+    return '${_keyPrefix}${name}_${userId ?? 0}';
+  }
+
+  /// Returns cached JSON payload if present and not expired; otherwise null.
+  Future<String?> get(String name, int? userId, {Duration ttl = _defaultTtl}) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_key(name, userId));
+      if (raw == null) return null;
+      final map = jsonDecode(raw) as Map<String, dynamic>?;
+      if (map == null) return null;
+      final data = map['data'];
+      final ts = map['ts'];
+      if (data == null || ts == null) return null;
+      final storedAt = DateTime.tryParse(ts as String);
+      if (storedAt == null || DateTime.now().difference(storedAt) > ttl) {
+        return null;
+      }
+      return data is String ? data : jsonEncode(data);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Stores a JSON-serializable payload (will be encoded if not already a string).
+  Future<void> set(String name, int? userId, Object payload) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final dataJson = payload is String ? payload : jsonEncode(payload);
+      final entry = {
+        'data': dataJson,
+        'ts': DateTime.now().toIso8601String(),
+      };
+      await prefs.setString(_key(name, userId), jsonEncode(entry));
+    } catch (_) {
+      // Best-effort; ignore write errors
+    }
+  }
+
+  /// Removes all cache entries for the given user. Call on logout.
+  /// [userId] may be null for anonymous; we still clear keys that use 0.
+  Future<void> clearForUser(int? userId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final id = userId ?? 0;
+      for (final key in prefs.getKeys()) {
+        if (key.startsWith(_keyPrefix) && key.endsWith('_$id')) {
+          await prefs.remove(key);
+        }
+      }
+    } catch (_) {
+      // Best-effort
+    }
+  }
+
+  /// Removes all API cache entries (all users). Use for testing or global clear.
+  Future<void> clearAll() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      for (final key in prefs.getKeys()) {
+        if (key.startsWith(_keyPrefix)) {
+          await prefs.remove(key);
+        }
+      }
+    } catch (_) {
+      // Best-effort
+    }
+  }
+}

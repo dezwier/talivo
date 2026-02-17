@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
+import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 
 /// Provider that manages topics list and loading state.
@@ -32,16 +34,44 @@ class TopicsProvider extends ChangeNotifier {
     _loadTopics();
   }
 
-  Future<void> _loadTopics() async {
+  Future<void> _loadTopics({bool skipCache = false}) async {
+    final userId = _authProvider.currentUser?.id;
+
+    if (!skipCache) {
+      final cached = await ApiResponseCache.instance.get('topics', userId);
+      if (cached != null) {
+        try {
+          final list = jsonDecode(cached) as List<dynamic>?;
+          if (list != null && list.isNotEmpty) {
+            final topics = list
+                .map((e) => Topic.fromJson(e as Map<String, dynamic>))
+                .toList();
+            _topics = topics;
+            _errorMessage = null;
+            _isLoading = false;
+            notifyListeners();
+            // Background refresh from API; replace when done
+            _fetchTopicsAndReplace(userId: userId);
+            return;
+          }
+        } catch (_) {
+          // Ignore cache parse errors; fall through to API load
+        }
+      }
+    }
+
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      final userId = _authProvider.currentUser?.id;
       final topics = await TopicService.getTopics(userId: userId);
       _topics = topics;
       _errorMessage = null;
+      if (userId != null || topics.isNotEmpty) {
+        final payload = jsonEncode(topics.map((t) => t.toJson()).toList());
+        await ApiResponseCache.instance.set('topics', userId, payload);
+      }
     } catch (e) {
       _errorMessage = 'Failed to load topics: ${e.toString()}';
       _topics = [];
@@ -51,9 +81,24 @@ class TopicsProvider extends ChangeNotifier {
     }
   }
 
-  /// Manually refresh topics (e.g., after creating a new topic)
+  Future<void> _fetchTopicsAndReplace({int? userId}) async {
+    try {
+      final topics = await TopicService.getTopics(userId: userId);
+      _topics = topics;
+      _errorMessage = null;
+      if (userId != null || topics.isNotEmpty) {
+        final payload = jsonEncode(topics.map((t) => t.toJson()).toList());
+        await ApiResponseCache.instance.set('topics', userId, payload);
+      }
+    } catch (_) {
+      // Keep existing _topics; optional: set _errorMessage
+    }
+    notifyListeners();
+  }
+
+  /// Manually refresh topics (e.g., after creating a new topic). Always loads from API.
   Future<void> refresh() async {
-    await _loadTopics();
+    await _loadTopics(skipCache: true);
   }
 
   @override
