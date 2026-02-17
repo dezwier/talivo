@@ -268,6 +268,89 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
     overlay.insert(_tutorialOverlayEntry!);
   }
 
+  Widget _buildFilterAndStartRow(BuildContext context, {required bool isWideScreen}) {
+    const buttonHeight = 48.0;
+    final startLessonButton = ElevatedButton.icon(
+      onPressed: (widget.onGenerateAndStartLesson != null && widget.cardCount > 0)
+          ? () async {
+              await widget.onGenerateAndStartLesson!(10, 'auto');
+            }
+          : null,
+      icon: Icon(
+        Icons.play_arrow,
+        size: isWideScreen ? 18 : 24,
+      ),
+      label: Text(
+        widget.cardMode == 'new'
+            ? AppLocalizations.of(context)!.learnStartLesson
+            : AppLocalizations.of(context)!.learnStartReview,
+        style: TextStyle(
+          fontSize: AppTypography.scaleFontSize(isWideScreen ? 14 : 16),
+        ),
+      ),
+      style: ElevatedButton.styleFrom(
+        minimumSize: const Size(0, buttonHeight),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+      ),
+    );
+    final firstNextAt = widget.leitnerDistribution?.firstNextReviewAt;
+    final showNextReview = firstNextAt != null && firstNextAt.isAfter(DateTime.now());
+    final nextReviewText = showNextReview
+        ? Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Center(
+              child: Text(
+                AppLocalizations.of(context)!.learnNextReviewAt(_formatFirstNextReview(firstNextAt)),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                ),
+              ),
+            ),
+          )
+        : null;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (widget.onFilterPressed != null) ...[
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: RepaintBoundary(
+              key: _tutorialFiltersKey,
+              child: _buildFilterChip(
+                context: context,
+                label: '',
+                isSelected: false,
+                onTap: widget.onFilterPressed!,
+                icon: Icons.filter_list,
+                fixedHeight: buttonHeight,
+              ),
+            ),
+          ),
+        ],
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              RepaintBoundary(
+                key: _tutorialStartKey,
+                child: SizedBox(
+                  width: double.infinity,
+                  height: buttonHeight,
+                  child: startLessonButton,
+                ),
+              ),
+              if (nextReviewText != null) nextReviewText,
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   /// Formats the "first next review" time for small print below the start button.
   static String _formatFirstNextReview(DateTime? date) {
     if (date == null) return 'No upcoming review';
@@ -483,7 +566,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                         : const SizedBox.shrink();
 
                 if (isWideScreen) {
-                  // Wide screen: funnel and leitner side by side
+                  // Wide screen: leitner left; right column = counters then filter & start below
                   return Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -495,9 +578,17 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                       ),
                       const SizedBox(width: 16),
                       Expanded(
-                        child: RepaintBoundary(
-                          key: _tutorialCountersKey,
-                          child: funnelCard,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            RepaintBoundary(
+                              key: _tutorialCountersKey,
+                              child: funnelCard,
+                            ),
+                            const SizedBox(height: 16),
+                            _buildFilterAndStartRow(context, isWideScreen: true),
+                          ],
                         ),
                       ),
                     ],
@@ -522,107 +613,14 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
               },
             ),
             const SizedBox(height: 16),
-            // Filter button (left) and Start Lesson button (right), same height
-            // On wide screens, constrain to same width as leitner chart above
+            // Filter and Start Lesson row: below counters on wide screen (already in right column), here on narrow
             LayoutBuilder(
               builder: (context, constraints) {
-                const buttonHeight = 48.0;
                 final isWideScreen = constraints.maxWidth >= 1024;
-                final startLessonButton = ElevatedButton.icon(
-                  onPressed: (widget.onGenerateAndStartLesson != null && widget.cardCount > 0)
-                      ? () async {
-                          await widget.onGenerateAndStartLesson!(
-                            10,
-                            'auto', // Auto mode - will be handled by controller
-                          );
-                        }
-                      : null,
-                  icon: Icon(
-                    Icons.play_arrow,
-                    size: isWideScreen ? 18 : 24,
-                  ),
-                  label: Text(
-                    widget.cardMode == 'new'
-                        ? AppLocalizations.of(context)!.learnStartLesson
-                        : AppLocalizations.of(context)!.learnStartReview,
-                    style: TextStyle(
-                      fontSize: AppTypography.scaleFontSize(isWideScreen ? 14 : 16),
-                    ),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size(0, buttonHeight),
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                );
-                final firstNextAt = widget.leitnerDistribution?.firstNextReviewAt;
-                final showNextReview = firstNextAt != null &&
-                    firstNextAt.isAfter(DateTime.now());
-                final nextReviewText = showNextReview
-                    ? Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Center(
-                          child: Text(
-                            AppLocalizations.of(context)!.learnNextReviewAt(_formatFirstNextReview(firstNextAt)),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurface.withValues(alpha: 0.6),
-                            ),
-                          ),
-                        ),
-                      )
-                    : null;
-                final buttonRow = Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (widget.onFilterPressed != null) ...[
-                      Padding(
-                        padding: const EdgeInsets.only(right: 12),
-                        child: RepaintBoundary(
-                          key: _tutorialFiltersKey,
-                          child: _buildFilterChip(
-                            context: context,
-                            label: '',
-                            isSelected: false,
-                            onTap: widget.onFilterPressed!,
-                            icon: Icons.filter_list,
-                            fixedHeight: buttonHeight,
-                          ),
-                        ),
-                      ),
-                    ],
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          RepaintBoundary(
-                            key: _tutorialStartKey,
-                            child: SizedBox(
-                              width: double.infinity,
-                              height: buttonHeight,
-                              child: startLessonButton,
-                            ),
-                          ),
-                          if (nextReviewText != null) nextReviewText,
-                        ],
-                      ),
-                    ),
-                  ],
-                );
                 if (isWideScreen) {
-                  // Match leitner chart width: first column of side-by-side layout
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: buttonRow),
-                      const SizedBox(width: 16),
-                      const Expanded(child: SizedBox.shrink()),
-                    ],
-                  );
+                  return const SizedBox.shrink();
                 }
-                return buttonRow;
+                return _buildFilterAndStartRow(context, isWideScreen: false);
               },
             ),
             const SizedBox(height: 8),
