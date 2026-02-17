@@ -10,7 +10,7 @@ from app.core.config import settings
 logger = logging.getLogger(__name__)
 
 
-def calculate_gemini_cost(prompt_tokens: int, output_tokens: int, model_name: str = "gemini-2.5-pro") -> float:
+def calculate_gemini_cost(prompt_tokens: int, output_tokens: int, model_name: Optional[str] = None) -> float:
     """
     Calculate cost for Gemini API call based on token usage.
     
@@ -26,13 +26,14 @@ def calculate_gemini_cost(prompt_tokens: int, output_tokens: int, model_name: st
     Returns:
         Cost in USD
     """
+    model = model_name or settings.gemini_model
     # Pricing per million tokens
-    if "flash" in model_name.lower():
-        input_price_per_million = 0.075
-        output_price_per_million = 0.30
-    elif "pro" in model_name.lower():
-        input_price_per_million = 0.125
-        output_price_per_million = 0.50
+    if "flash" in model.lower():
+        input_price_per_million = 0.5
+        output_price_per_million = 30
+    elif "pro" in model.lower():
+        input_price_per_million = 2
+        output_price_per_million = 12
     else:
         # Default to flash pricing
         input_price_per_million = 0.075
@@ -63,7 +64,7 @@ def call_gemini_api(prompt: str, system_instruction: Optional[str] = None) -> tu
     if not api_key:
         raise Exception("Google Gemini API key not configured")
     
-    model_name = "gemini-2.5-pro"
+    model_name = settings.gemini_model
     base_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
     
     payload = {

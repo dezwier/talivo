@@ -48,7 +48,7 @@ def call_gemini_api(prompt: str) -> tuple[str, dict]:
     if not api_key:
         raise Exception("Google Gemini API key not configured")
     
-    model_name = "gemini-2.5-pro"
+    model_name = settings.gemini_model
     base_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
     
     payload = {

@@ -52,31 +52,3 @@ def generate_lemma_user_prompt(target_language: str) -> str:
   "ipa": "pronunciation in standard IPA symbols, or null",
   "description": "what the phrase means or expresses, in {target_language.upper()}, in simple terms—do not repeat the phrase"
 }}"""
-
-
-def generate_lemma_prompt(
-    term: str,
-    target_language: str,
-    description: Optional[str] = None,
-) -> tuple[str, str]:
-    """
-    Generate both system instruction and user prompt for lemma generation.
-    This is a convenience function that returns both for single-call scenarios.
-    
-    Args:
-        term: The term to translate (can be a single word, phrase, or full sentence)
-        target_language: Target language code to translate to
-        description: Optional description/context for the term
-        
-    Returns:
-        Tuple of (system_instruction, user_prompt)
-    """
-    system_instruction = generate_lemma_system_instruction(
-        term=term,
-        description=description,
-    )
-    
-    user_prompt = generate_lemma_user_prompt(target_language=target_language)
-    
-    return system_instruction, user_prompt
-
