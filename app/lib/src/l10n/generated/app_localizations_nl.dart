@@ -23,36 +23,36 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get aboutCreateDrawerDescription =>
-      'Maak je eigen flitskaarten! Kies een afbeelding en onderschrift. Kies de talen waarvoor de kaart moet worden aangemaakt, en optioneel een topic eiland waar de kaart bij hoort.';
+      'Hier maak je je kaarten.\n\nKies een afbeelding uit je galerij en bedenk een onderschrift in een taal naar keuze. We raden aan te beginnen met korte zinnen en nieuwe woordenschat te kiezen waar mogelijk. De mogelijkheden zijn bijna onbeperkt – laat je creativiteit de vrije loop!\n\nKaarten kun je verrijken door een topic eiland te kiezen (zie het hoofdstuk over topic eilanden), een beschrijving toe te voegen (voor extra context bij de vertaling) en een bronvermelding (als de zin een citaat is).\n\nAls je klaar bent, tik op de knop \'Aanmaken\' en je kaart wordt binnen enkele seconden gegenereerd. Ga naar het woordenboek om hem te bekijken.';
 
   @override
   String get aboutDictionaryDrawerDescription =>
-      'Aangemaakte kaarten worden aan je woordenboek toegevoegd en kun je gebruiken om te leren. Hier kun je bladeren, raadplegen, beheren, filteren of je flitskaarten exporteren.';
+      'Hier kun je je kaarten bekijken en beheren.';
 
   @override
   String get aboutDictionaryDrawerIntro =>
-      'This is where you can browse and manage your cards.\n\nHere you\'ll find a list of all cards you created - as well as cards of topic islands you follow or that were shared with you. Tap the cards for a better view, and edit or delete your cards here.\n\nBy default you will see the cards with your native and learning languages, as set in your settings (accessible in profile page). Tapping on the volume speaker will play a recording. Below you\'ll see a series of IPA (International Phonetic Alphabet) symbols, which is an alphabet meant to standardize pronunciation. Below that you will see a description, which is meant as an alternative for the literal translation.\n\nOn the lower right, you will find up to 3 buttons.';
+      'Hier kun je je kaarten bekijken en beheren.\n\nJe vindt hier een lijst van alle kaarten die je hebt aangemaakt – en van kaarten van topic eilanden die je volgt of die met je gedeeld zijn. Tik op een kaart voor een beter overzicht, en bewerk of verwijder hier je kaarten.\n\nStandaard zie je de kaarten in je moedertaal en leertalen, zoals ingesteld in je instellingen (toegankelijk via de profielpagina). Tik op het luidsprekertje om een opname af te spelen. Daaronder zie je IPA-symbolen (Internationaal Fonetisch Alfabet), een alfabet om uitspraak te standaardiseren. Daaronder staat een beschrijving als alternatief voor de letterlijke vertaling.\n\nRechtsonder vind je tot 3 knoppen.';
 
   @override
-  String get aboutDictionaryDrawerFilterButton => 'Filter button';
+  String get aboutDictionaryDrawerFilterButton => 'Filterknop';
 
   @override
   String get aboutDictionaryDrawerFilterButtonBody =>
-      'Allows you to control which cards are visible and what parts and languages are visible per card.';
+      'Hiermee bepaal je welke kaarten zichtbaar zijn en welke onderdelen en talen per kaart worden getoond.';
 
   @override
-  String get aboutDictionaryDrawerExportButton => 'Export button';
+  String get aboutDictionaryDrawerExportButton => 'Exportknop';
 
   @override
   String get aboutDictionaryDrawerExportButtonBody =>
-      'Lets you export the visible - according to your filter settings - cards to a styled PDF in A7 format, which is suitable for printing to a physical card deck.';
+      'Hiermee exporteer je de zichtbare kaarten – volgens je filterinstellingen – naar een opgemaakte PDF in A7-formaat, geschikt om uit te printen als fysiek kaartspel.';
 
   @override
-  String get aboutDictionaryDrawerGenerateButton => 'Generate button';
+  String get aboutDictionaryDrawerGenerateButton => 'Genereerknop';
 
   @override
   String get aboutDictionaryDrawerGenerateButtonBody =>
-      'When cards don\'t have translations yet in visible languages, this button will appear. This lets you generate translations in visible languages in all visible cards.';
+      'Als kaarten nog geen vertalingen hebben in de zichtbare talen, verschijnt deze knop. Hiermee genereer je vertalingen in de zichtbare talen voor alle zichtbare kaarten.';
 
   @override
   String get aboutEffectiveLearningMethod => 'Effectieve leermethode';
@@ -84,7 +84,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get aboutLearnIntro =>
-      'Leer je kaarten met een systeem van gespreide herhaling. Als je oefeningen goed maakt, gaan kaarten naar hogere bakken. Het doel is je kaarten te laten \'afstuderen\' door ze helemaal naar de laatste bak te brengen!';
+      'Hier leer je je kaarten, met al hun woordenschat en grammatica.\n\nLessen en herhalingen zijn bedoeld om je vertrouwd te maken met nieuwe vertalingen en ze in het langetermijngeheugen op te slaan. Kaarten worden in bakken geplaatst, zogeheten Leitner-bakken, en het doel is je kaarten omhoog te brengen om ze te laten \'afstuderen\'.';
 
   @override
   String get aboutLeitnerDescription =>
@@ -103,7 +103,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get aboutProfileDrawerDescription =>
-      'Beheer je accountinstellingen, bekijk je leerstatistieken en pas je ervaring aan. Volg je voortgang, stel voorkeuren in en ga naar je persoonlijke leerdashboard.';
+      'Hier vind je je profiel, ranglijsten en accountinstellingen.';
 
   @override
   String get aboutPronunciationFirst => 'Eerst uitspraak';
@@ -165,7 +165,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get aboutTopicIslandsDrawerDescription =>
-      'Topic eilanden zijn verzamelingen kaarten waarmee je comfortabel over een bepaald onderwerp in je doeltaal kunt praten. Maak eigen topic eilanden, volg openbare van de community, of deel privé-topic eilanden met anderen. Topics die jij aanmaakt, volgt of met jou gedeeld zijn, staan standaard in je woordenboek en in je lessen.';
+      'Hier groepeer je je kaarten in topic eilanden.\n\nTopic eilanden zijn verzamelingen kaarten waarmee je verwante kaarten bundelt in specifieke onderwerpen. Ze helpen je je leren te richten op bepaalde contexten en maken het mogelijk comfortabel over bepaalde onderwerpen te spreken.\n\nDenk aan alledaagse situaties in een restaurant, op werk of op reis. Of onderwerpen met specifieke woordenschat, zoals sport, cultuur, hobby\'s, enz. Bekende citaten, haiku\'s, boektitels, enz. In feite van alles. Topic eilanden laten je kaarten groeperen zoals jij wilt. Misschien wil je zelfs een stapel kaarten vol herinneringen aan een dierbare geven als cadeau.\n\nBovenaan het topic eiland-scherm zie je je eigen kaarten. Maak nieuwe aan door op het \'+\' te tikken. Kies naam, beschrijving, één emoji en een zichtbaarheidsstatus. Privétopics kun je met specifieke gebruikers delen of alleen voor jezelf zichtbaar houden. Openbare topics zijn voor iedereen zichtbaar en bruikbaar.\n\nJe kunt kaarten toevoegen aan elk topic eiland dat je aanmaakt. Zoek daarvoor de bewerkknop bij kaarten in je woordenboek. Als je openbare topics volgt of privétopics met je gedeeld worden, worden die kaarten automatisch aan je woordenboek en je lessen toegevoegd.';
 
   @override
   String get aboutTopicIslandsScience => 'Topic eilanden';

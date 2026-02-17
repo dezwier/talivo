@@ -84,7 +84,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutLearnIntro =>
-      'Learn your cards using a spaced repetition system. Completing exercises correctly moves cards up to higher bins. The goal is to \'graduate\' your cards by moving them all the way to the last bin!';
+      'This is where you learn your cards, with all their vocabulary and grammar.\n\nLessons and reviews are designed to get you acquainted with new translations, and to retain them in long term memory. Cards are placed into bins, so-called Leitner bins and the goal is to move up your cards to \'graduate\' them.';
 
   @override
   String get aboutLeitnerDescription =>
@@ -103,7 +103,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutProfileDrawerDescription =>
-      'Manage your account settings, view your learning statistics, and customize your experience. Track your progress, set preferences, and access your personal learning dashboard.';
+      'This is where you find your profile, leaderboards, and account settings.';
 
   @override
   String get aboutPronunciationFirst => 'Pronunciation first';
@@ -165,7 +165,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutTopicIslandsDrawerDescription =>
-      'Topic islands are collections of cards that let you talk comfortably about a particular subject in your target language. Create your own topics, follow public ones from the community, or share private topics with others. Topics you create, follow, or have shared with you appear in your dictionary and in your lessons by default.';
+      'This is where you group your cards into topic islands.\n\nTopic islands are collections of cards that allow you to bundle related cards together into specific topics. They allow you to focus your learning to specific contexts, and enable you to speak comfortable about specific topics.\n\nThink of typical interactions at a restaurant, at work, or when travelling. Or topics with specific vocabulary, like sports, culture, hobbies, etc. Famous quotes, haikus, book titles, etc. Basically anything. Topic islands allow you to group your cards however you want. Maybe you even want to dedicate a deck of cards full of memories to a loved one as a gift.\n\nOn top of the Topic island screen, you\'ll see your own cards. Create new ones by tapping on the \'+\' sign. Choose name, description, a single emoji, and a visibility status. Private topics can be shared with specific users or just remain visible to you only. Public topics can be seen and used by anyone.\n\nYou can add cards to any topic island that you create. Just look for the edit button in cards in your dictionary. As you follow public topics, or as private topics are shared with you, its cards will be automatically added to both your dictionary and your lessons.';
 
   @override
   String get aboutTopicIslandsScience => 'Topic Islands';
