@@ -9,6 +9,7 @@ This directory contains comprehensive documentation for the Talivo project, incl
 - **[Architecture](./architecture.md)** - System architecture and component interactions
 - **[API Flows](./api-flows.md)** - Sequence diagrams showing frontend-to-backend interactions
 - **[Development Guide](./development.md)** - Setup and development workflows
+- **[App Store / Apple Developer Setup](./app-store-apple-developer-setup.md)** - Bundle ID, App ID, and Sign in with Apple
 
 ## Keeping Documentation Up to Date
 

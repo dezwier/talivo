@@ -54,5 +54,25 @@ class Topic {
           : null,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'description': description,
+      'icon': icon,
+      'created_by_user_id': createdByUserId,
+      'created_by_username': createdByUsername,
+      'created_by_image_url': createdByImageUrl,
+      'visibility': visibility,
+      'liked_count': likedCount,
+      'subscribed_count': subscribedCount,
+      'shared_count': sharedCount,
+      'user_liked': userLiked,
+      'user_subscribed': userSubscribed,
+      'user_shared': userShared,
+      'created_at': createdAt?.toIso8601String(),
+    };
+  }
 }
 

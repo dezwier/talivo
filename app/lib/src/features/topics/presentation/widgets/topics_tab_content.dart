@@ -236,7 +236,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
         MediaQuery.sizeOf(context).width >= AppTypography.wideScreenBreakpoint;
 
     return RefreshIndicator(
-      onRefresh: () => _controller.loadTopics(),
+      onRefresh: () => _controller.refresh(),
       child: isBigScreen
           ? LayoutBuilder(
               builder: (context, constraints) {

@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
+import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
@@ -12,6 +14,14 @@ import 'package:archipelago/src/features/dictionary/presentation/controllers/dic
 
 // Re-export SortOption for backward compatibility
 export 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_state_controller.dart' show SortOption;
+
+class _DictionaryCacheResult {
+  final List<PairedDictionaryItem> items;
+  final int page;
+  final int total;
+  final bool hasNext;
+  _DictionaryCacheResult({required this.items, required this.page, required this.total, required this.hasNext});
+}
 
 /// Main dictionary controller that coordinates between focused sub-controllers.
 /// Maintains backward compatibility with existing DictionaryScreen.
@@ -234,6 +244,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   // ============================================================================
   
   Future<void> _loadUserAndDictionary({bool reset = false, bool showLoading = true, bool isRefresh = false}) async {
+    final userId = _authProvider.currentUser?.id;
+
     if (isRefresh) {
       _stateController.setRefreshing(true);
       _stateController.setErrorMessage(null);
@@ -250,6 +262,25 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       }
       notifyListeners();
     } else {
+      // Initial load (cold start): try cache first; leave existing data untouched until we have new data
+      final cached = await ApiResponseCache.instance.get('dictionary', userId);
+      if (cached != null) {
+        try {
+          final result = _parseDictionaryResult(cached);
+          if (result != null) {
+            _stateController.setItems(result.items);
+            _stateController.applySorting(_filterController.visibleLanguageCodes);
+            _stateController.setPagination(result.page, result.total, result.hasNext);
+            _stateController.setLoading(false);
+            _stateController.setErrorMessage(null);
+            notifyListeners();
+            _fetchDictionaryAndReplace(userId: userId);
+            return;
+          }
+        } catch (_) {
+          // Ignore cache parse errors; fall through to API load
+        }
+      }
       if (showLoading) {
         _stateController.setLoading(true);
       }
@@ -301,6 +332,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         _stateController.setLoading(false);
       }
       _stateController.setErrorMessage(null);
+      await _writeDictionaryCache(userId, result);
     } catch (e) {
       _stateController.setErrorMessage('Error loading dictionary: ${e.toString()}');
       if (isRefresh) {
@@ -310,6 +342,72 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       }
     }
     notifyListeners();
+  }
+
+  static _DictionaryCacheResult? _parseDictionaryResult(String cached) {
+    try {
+      final map = jsonDecode(cached) as Map<String, dynamic>?;
+      if (map == null) return null;
+      final itemsData = map['items'] as List<dynamic>?;
+      final page = map['page'] as int?;
+      final total = map['total'] as int?;
+      final hasNext = map['has_next'] as bool?;
+      if (itemsData == null || page == null || total == null || hasNext == null) return null;
+      final items = itemsData
+          .map((json) => PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
+          .toList();
+      return _DictionaryCacheResult(items: items, page: page, total: total, hasNext: hasNext);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _fetchDictionaryAndReplace({int? userId}) async {
+    try {
+      final result = await _dictionaryService.getDictionary(
+        userId: _authProvider.currentUser?.id,
+        page: 1,
+        pageSize: DictionaryStateController.pageSize,
+        sortBy: _stateController.getSortByParameter(),
+        search: _searchController.searchQuery.trim().isNotEmpty ? _searchController.searchQuery.trim() : null,
+        visibleLanguageCodes: _filterController.visibleLanguageCodes,
+        topicIds: _filterController.getEffectiveTopicIds(),
+        includeWithoutTopic: _filterController.showLemmasWithoutTopic,
+        hasImages: _filterController.getEffectiveHasImages(),
+        hasAudio: _filterController.getEffectiveHasAudio(),
+        isComplete: _filterController.getEffectiveIsComplete(),
+        leitnerBins: _filterController.getEffectiveLeitnerBinsForUser(),
+        learningStatus: _filterController.getEffectiveLearningStatus(),
+      );
+      final List<dynamic> itemsData = result['items'] as List<dynamic>;
+      final items = itemsData
+          .map((json) => PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
+          .toList();
+      _stateController.setItems(items);
+      _stateController.applySorting(_filterController.visibleLanguageCodes);
+      _stateController.setPagination(
+        result['page'] as int,
+        result['total'] as int,
+        result['has_next'] as bool,
+      );
+      _stateController.setErrorMessage(null);
+      await _writeDictionaryCache(userId, result);
+    } catch (_) {
+      // Keep existing items
+    }
+    notifyListeners();
+  }
+
+  Future<void> _writeDictionaryCache(int? userId, Map<String, dynamic> result) async {
+    try {
+      final payload = jsonEncode({
+        'items': result['items'],
+        'page': result['page'],
+        'total': result['total'],
+        'has_next': result['has_next'],
+      });
+      await ApiResponseCache.instance.set('dictionary', userId, payload);
+    } catch (_) {}
   }
 
   Future<void> loadMoreDictionary() async {

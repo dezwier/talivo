@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:archipelago/src/features/profile/data/statistics_service.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
+import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
@@ -193,6 +195,30 @@ class ProfileController extends ChangeNotifier {
     // Prevent duplicate concurrent loads (allow explicit refresh)
     if (_isLoadingStatistics && !isRefresh) return;
 
+    if (!isRefresh) {
+      final cached = await ApiResponseCache.instance.get('profile', currentUser.id);
+      if (cached != null) {
+        try {
+          final map = jsonDecode(cached) as Map<String, dynamic>?;
+          if (map != null) {
+            if (map['summary_stats'] != null) {
+              _summaryStats = SummaryStats.fromJson(map['summary_stats'] as Map<String, dynamic>);
+            }
+            if (map['practice_daily'] != null) {
+              _practiceDaily = PracticeDaily.fromJson(map['practice_daily'] as Map<String, dynamic>);
+            }
+            _statsError = null;
+            _isLoadingStatistics = false;
+            notifyListeners();
+            _fetchProfileStatsAndReplace(currentUser.id, loadLeitner: loadLeitner);
+            return;
+          }
+        } catch (_) {
+          // Ignore cache parse errors; fall through to API load
+        }
+      }
+    }
+
     _isLoadingStatistics = true;
     if (isRefresh) {
       _isRefreshingStats = true;
@@ -261,6 +287,7 @@ class ProfileController extends ChangeNotifier {
       _isRefreshingStats = false;
       _isLoadingStatistics = false;
       _lastStatisticsLoadCompletedAt = DateTime.now();
+      await _writeProfileCache(currentUser.id, _summaryStats, _practiceDaily);
       notifyListeners();
     } catch (e) {
       _statsError = 'Error loading statistics: ${e.toString()}';
@@ -269,6 +296,63 @@ class ProfileController extends ChangeNotifier {
       _lastStatisticsLoadCompletedAt = DateTime.now();
       notifyListeners();
     }
+  }
+
+  Future<void> _fetchProfileStatsAndReplace(int userId, {bool loadLeitner = true}) async {
+    final currentUser = _authProvider.currentUser;
+    if (currentUser == null || currentUser.id != userId) return;
+    try {
+      final learningLangOnly = currentUser.langLearning != null &&
+          currentUser.langLearning!.isNotEmpty
+          ? [currentUser.langLearning!]
+          : null;
+      final summaryResult = await StatisticsService.getLanguageSummaryStats(
+        userId: currentUser.id,
+        visibleLanguageCodes: learningLangOnly,
+      );
+      if (summaryResult['success'] == true) {
+        _summaryStats = summaryResult['data'] as SummaryStats;
+        _statsError = null;
+      }
+      final practiceDailyResult = await StatisticsService.getPracticeDaily(userId: currentUser.id);
+      if (practiceDailyResult['success'] == true) {
+        _practiceDaily = practiceDailyResult['data'] as PracticeDaily;
+      }
+      if (loadLeitner &&
+          currentUser.langLearning != null &&
+          currentUser.langLearning!.isNotEmpty) {
+        const maxBins = 20;
+        final leitnerResult = await StatisticsService.getLeitnerDistribution(
+          userId: currentUser.id,
+          languageCode: currentUser.langLearning!,
+          topicIds: _filterState.topicIdsParam,
+          includeWithoutTopic: _filterState.showLemmasWithoutTopic,
+          hasImages: _filterState.hasImagesParam,
+          hasAudio: _filterState.hasAudioParam,
+          isComplete: _filterState.isCompleteParam,
+          leitnerBins: _filterState.getLeitnerBinsParam(maxBins),
+          learningStatus: _filterState.getLearningStatusParam(),
+        );
+        if (leitnerResult['success'] == true) {
+          _leitnerDistribution = leitnerResult['data'] as LeitnerDistribution;
+        }
+      }
+      _lastStatisticsLoadCompletedAt = DateTime.now();
+      await _writeProfileCache(currentUser.id, _summaryStats, _practiceDaily);
+    } catch (_) {
+      // Keep existing data
+    }
+    notifyListeners();
+  }
+
+  Future<void> _writeProfileCache(int userId, SummaryStats? summaryStats, PracticeDaily? practiceDaily) async {
+    try {
+      final payload = jsonEncode({
+        if (summaryStats != null) 'summary_stats': summaryStats.toJson(),
+        if (practiceDaily != null) 'practice_daily': practiceDaily.toJson(),
+      });
+      await ApiResponseCache.instance.set('profile', userId, payload);
+    } catch (_) {}
   }
 
   Future<void> loadPracticeDaily() async {
@@ -316,7 +400,7 @@ class ProfileController extends ChangeNotifier {
       notifyListeners();
 
       final bytes = await image.readAsBytes();
-      final filename = image.name ?? 'profile.jpg';
+      final filename = image.name.isEmpty ? 'profile.jpg' : image.name;
       final result = await _authProvider.uploadProfileImage(
         (bytes: bytes, filename: filename),
       );

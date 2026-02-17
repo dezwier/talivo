@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/profile/data/auth_service.dart';
 import 'package:archipelago/src/features/shared/data/token_storage.dart';
+import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 
 /// Global state provider for authentication and user data
 class AuthProvider extends ChangeNotifier {
@@ -218,8 +219,10 @@ class AuthProvider extends ChangeNotifier {
 
   /// Logout the current user
   Future<void> logout() async {
+    final userId = _currentUser?.id;
     _currentUser = null;
     await _clearSavedUser();
+    await ApiResponseCache.instance.clearForUser(userId);
     notifyListeners();
   }
 

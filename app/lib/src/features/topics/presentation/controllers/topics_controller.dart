@@ -80,6 +80,12 @@ class TopicsController extends ChangeNotifier {
     }
   }
 
+  /// Pull-to-refresh: fetch topics from API then sync to controller. Always bypasses cache.
+  Future<void> refresh() async {
+    await _topicsProvider.refresh();
+    await loadTopics(showLoading: false);
+  }
+
   /// Sync topic list from TopicsProvider (single app-wide source), then load
   /// card counts in background so the list appears first (staged load).
   Future<void> loadTopics({bool showLoading = true}) async {
