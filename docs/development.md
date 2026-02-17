@@ -74,6 +74,16 @@ docker build --build-arg API_CLIENT_KEY=<your-64-char-hex-key> -t myapp ./app
 
 **For Railway (web service):** add `API_CLIENT_KEY` as a Variable in the web service settings. Railway passes it as a build arg to the Dockerfile.
 
+**CORS (API on Railway):** If your web app is served from a different domain (e.g. `https://learnfromdata.ai`) and you see "blocked by CORS policy" in the browser, set the **API** service variable on Railway:
+
+- **Variable:** `CORS_ORIGINS`
+- **Value:** Your web app origin(s), comma-separated. Example:  
+  `https://learnfromdata.ai`  
+  or with multiple:  
+  `https://learnfromdata.ai,http://localhost:8080`
+
+Redeploy the API service after adding the variable. The API uses this list to send `Access-Control-Allow-Origin` so the browser allows requests from your web app.
+
 **Google Sign-In on web**: The web build requires a Google OAuth 2.0 **Web application** client ID.
 
 1. In [Google Cloud Console](https://console.cloud.google.com/) → APIs & Services → Credentials, create an OAuth 2.0 Client ID of type **Web application** (same project as your iOS/Android app).
