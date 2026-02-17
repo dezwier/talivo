@@ -7,6 +7,7 @@ import asyncio
 # pyright: reportArgumentType=false
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session
+from app.core.config import settings
 from app.core.database import get_session, engine
 from app.models.models import Concept, User
 from app.services.concept_service import (
@@ -164,7 +165,7 @@ def _run_batch_lemma_generation_sync(
             total_output_tokens += token_usage.get('output_tokens', 0)
             total_cost_usd += token_usage.get('cost_usd', 0.0)
             if model_name is None:
-                model_name = token_usage.get('model_name', 'gemini-2.5-pro')
+                model_name = token_usage.get('model_name', settings.gemini_model)
             try:
                 validate_llm_lemma_data(llm_data, target_language_code)
             except ValueError as e:
@@ -209,7 +210,7 @@ def _run_batch_lemma_generation_sync(
             'output_tokens': total_output_tokens,
             'total_tokens': total_prompt_tokens + total_output_tokens,
             'cost_usd': total_cost_usd,
-            'model_name': model_name or 'gemini-2.5-pro'
+            'model_name': model_name or settings.gemini_model
         }
     )
 

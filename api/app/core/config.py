@@ -57,6 +57,8 @@ class Settings(BaseSettings):
     
     # Google Generative AI (Gemini) API
     google_gemini_api_key: str = ""
+    # Gemini model name for text generation (e.g. gemini-3-flash-preview, gemini-2.5-pro). Override with GEMINI_MODEL.
+    gemini_model: str = "gemini-3-flash-preview"
     # Gemini generation temperature (0.0–2.0). Lower = more predictable/accurate (e.g. for translations). Default 0.2.
     gemini_temperature: float = 0.2
     
@@ -102,6 +104,9 @@ class Settings(BaseSettings):
             kwargs["google_translate_api_key"] = os.getenv("GOOGLE_TRANSLATE_API_KEY", "")
         if not kwargs.get("google_gemini_api_key"):
             kwargs["google_gemini_api_key"] = os.getenv("GOOGLE_GEMINI_API_KEY", "")
+        gemini_model_env = os.getenv("GEMINI_MODEL", "").strip()
+        if gemini_model_env and "gemini_model" not in kwargs:
+            kwargs["gemini_model"] = gemini_model_env
         gemini_temp = os.getenv("GEMINI_TEMPERATURE")
         if gemini_temp is not None and gemini_temp != "" and "gemini_temperature" not in kwargs:
             try:
