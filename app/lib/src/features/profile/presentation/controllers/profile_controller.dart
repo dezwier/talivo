@@ -114,7 +114,8 @@ class ProfileController extends ChangeNotifier {
     _previousUserId = currentUserId;
   }
 
-  /// Schedules one stats load after a short delay and when topics are ready.
+  /// Schedules one stats load after a short delay.
+  /// Summary and practice daily load immediately (no topic dependency); Leitner waits for topics inside loadStatistics.
   /// Prevents duplicate loads on login/reopen/topics change.
   void _scheduleLoadStatistics() {
     if (_loadStatisticsScheduled || _isLoadingStatistics) return;
@@ -128,12 +129,6 @@ class ProfileController extends ChangeNotifier {
 
     Future.delayed(const Duration(milliseconds: 100), () async {
       _loadStatisticsScheduled = false;
-      if (!_authProvider.isLoggedIn) return;
-      int retries = 0;
-      while (_topicsProvider.isLoading && retries < 15 && _authProvider.isLoggedIn) {
-        await Future.delayed(const Duration(milliseconds: 100));
-        retries++;
-      }
       if (_authProvider.isLoggedIn) {
         loadStatistics();
       }
@@ -264,10 +259,16 @@ class ProfileController extends ChangeNotifier {
       _practiceDaily = practiceDaily;
       notifyListeners();
 
-      // Step 3: Leitner distribution (filter-dependent) – used on learn page, skip for profile refresh
+      // Step 3: Leitner distribution (filter-dependent) – used on learn page, skip for profile refresh.
+      // Wait for topics only when loading Leitner, so summary chart can paint without delay.
       if (loadLeitner &&
           currentUser.langLearning != null &&
           currentUser.langLearning!.isNotEmpty) {
+        int topicWaitRetries = 0;
+        while (_topicsProvider.isLoading && topicWaitRetries < 15 && _authProvider.isLoggedIn) {
+          await Future.delayed(const Duration(milliseconds: 100));
+          topicWaitRetries++;
+        }
         const maxBins = 20;
         final leitnerResult = await StatisticsService.getLeitnerDistribution(
           userId: currentUser.id,
