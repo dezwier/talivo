@@ -37,6 +37,7 @@ class TalivoApp extends StatefulWidget {
 class _TalivoAppState extends State<TalivoApp> {
   int _currentIndex = 0;
   bool _isDarkMode = false;
+  bool _initialTabScheduled = false;
   final GlobalKey<ScaffoldState> _wideScreenScaffoldKey = GlobalKey<ScaffoldState>();
   final GlobalKey<ScaffoldState> _smallScreenScaffoldKey = GlobalKey<ScaffoldState>();
 
@@ -218,11 +219,20 @@ class _TalivoAppState extends State<TalivoApp> {
             ),
           ),
           themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
-          home: Selector<AuthProvider, bool>(
-        selector: (context, authProvider) => authProvider.isLoggedIn,
-        builder: (context, isLoggedIn, _) {
+          home: Consumer<AuthProvider>(
+        builder: (context, auth, _) {
+          // Once auth has finished initializing, set initial tab: Learn when logged in, Profile (login) when not
+          if (!auth.isInitializing && !_initialTabScheduled) {
+            _initialTabScheduled = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                setState(() {
+                  _currentIndex = auth.isLoggedIn ? 2 : 4; // 2 = Learn, 4 = Profile (login)
+                });
+              }
+            });
+          }
           // Sync task notifications to current user so they reappear on login
-          final auth = Provider.of<AuthProvider>(context, listen: false);
           if (!auth.isInitializing) {
             Provider.of<TaskNotificationStore>(context, listen: false).setUserId(auth.currentUser?.id);
           }
