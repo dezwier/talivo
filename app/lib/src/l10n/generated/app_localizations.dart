@@ -121,14 +121,56 @@ abstract class AppLocalizations {
   /// No description provided for @aboutCreateDrawerDescription.
   ///
   /// In en, this message translates to:
-  /// **'Create your own flashcards! Choose an image and caption. Choose the languages the flashcard should be created for, and an optional topic island it should be part of.'**
+  /// **'This is where you create your cards.\n\nPick any image from your gallery, and foresee a caption in any language of your choice. We recommend starting with short phrases, choosing new vocabulary where you can. There are hardly limits though, so let your creativity flow!\n\nCards can be enriched by choosing a topic island for them (see chapter on topic islands), as well as a description (giving extra context for the translation) and an attribution (in case the phrase is a citation).\n\nOnce ready, hit the \'Create\' button and your card will be generated in a few seconds. Head to the dictionary to see it.'**
   String get aboutCreateDrawerDescription;
 
   /// No description provided for @aboutDictionaryDrawerDescription.
   ///
   /// In en, this message translates to:
-  /// **'Created cards are added to your dictionary and can be used for learning. Here you can browse, consult, manage, filter or export your flashcards.'**
+  /// **'This is where you can browse and manage your cards.'**
   String get aboutDictionaryDrawerDescription;
+
+  /// No description provided for @aboutDictionaryDrawerIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'This is where you can browse and manage your cards.\n\nHere you\'ll find a list of all cards you created - as well as cards of topic islands you follow or that were shared with you. Tap the cards for a better view, and edit or delete your cards here.\n\nBy default you will see the cards with your native and learning languages, as set in your settings (accessible in profile page). Tapping on the volume speaker will play a recording. Below you\'ll see a series of IPA (International Phonetic Alphabet) symbols, which is an alphabet meant to standardize pronunciation. Below that you will see a description, which is meant as an alternative for the literal translation.\n\nOn the lower right, you will find up to 3 buttons.'**
+  String get aboutDictionaryDrawerIntro;
+
+  /// No description provided for @aboutDictionaryDrawerFilterButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter button'**
+  String get aboutDictionaryDrawerFilterButton;
+
+  /// No description provided for @aboutDictionaryDrawerFilterButtonBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Allows you to control which cards are visible and what parts and languages are visible per card.'**
+  String get aboutDictionaryDrawerFilterButtonBody;
+
+  /// No description provided for @aboutDictionaryDrawerExportButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Export button'**
+  String get aboutDictionaryDrawerExportButton;
+
+  /// No description provided for @aboutDictionaryDrawerExportButtonBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets you export the visible - according to your filter settings - cards to a styled PDF in A7 format, which is suitable for printing to a physical card deck.'**
+  String get aboutDictionaryDrawerExportButtonBody;
+
+  /// No description provided for @aboutDictionaryDrawerGenerateButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate button'**
+  String get aboutDictionaryDrawerGenerateButton;
+
+  /// No description provided for @aboutDictionaryDrawerGenerateButtonBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When cards don\'t have translations yet in visible languages, this button will appear. This lets you generate translations in visible languages in all visible cards.'**
+  String get aboutDictionaryDrawerGenerateButtonBody;
 
   /// No description provided for @aboutEffectiveLearningMethod.
   ///
@@ -193,7 +235,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutMissionIntro.
   ///
   /// In en, this message translates to:
-  /// **'We want to help people learn a language in a fun and effective way. Here is how we do it.'**
+  /// **'We want to help people learn a language in a fun and effective way. Here is how we do that.'**
   String get aboutMissionIntro;
 
   /// No description provided for @aboutPersonalConnection.
@@ -205,7 +247,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutPersonalConnectionBody.
   ///
   /// In en, this message translates to:
-  /// **'Create your own flashcards! As you use your own photos and captions, you build stronger connections and retain longer. Where other apps often show words only, we think it is vital to enrich them with images, sound and memory. Also using phrases rather than words introduces real-life context and fires more connections.'**
+  /// **'Create your own flashcards. As you use your own photos and captions, you build stronger connections and retain longer. Where other apps may show words only, we think it is vital to enrich them with images, sound and memory. Also using phrases rather than words introduces real-life context and fires more connections.'**
   String get aboutPersonalConnectionBody;
 
   /// No description provided for @aboutProfileDrawerDescription.
@@ -247,7 +289,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutScienceIntro.
   ///
   /// In en, this message translates to:
-  /// **'Talivo is built on 4 principles that research shows make language learning more effective.'**
+  /// **'Talivo is built on 4 principles that make language learning more effective.'**
   String get aboutScienceIntro;
 
   /// No description provided for @aboutSpacedRepetition.

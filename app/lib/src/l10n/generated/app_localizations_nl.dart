@@ -30,6 +30,31 @@ class AppLocalizationsNl extends AppLocalizations {
       'Aangemaakte kaarten worden aan je woordenboek toegevoegd en kun je gebruiken om te leren. Hier kun je bladeren, raadplegen, beheren, filteren of je flitskaarten exporteren.';
 
   @override
+  String get aboutDictionaryDrawerIntro =>
+      'This is where you can browse and manage your cards.\n\nHere you\'ll find a list of all cards you created - as well as cards of topic islands you follow or that were shared with you. Tap the cards for a better view, and edit or delete your cards here.\n\nBy default you will see the cards with your native and learning languages, as set in your settings (accessible in profile page). Tapping on the volume speaker will play a recording. Below you\'ll see a series of IPA (International Phonetic Alphabet) symbols, which is an alphabet meant to standardize pronunciation. Below that you will see a description, which is meant as an alternative for the literal translation.\n\nOn the lower right, you will find up to 3 buttons.';
+
+  @override
+  String get aboutDictionaryDrawerFilterButton => 'Filter button';
+
+  @override
+  String get aboutDictionaryDrawerFilterButtonBody =>
+      'Allows you to control which cards are visible and what parts and languages are visible per card.';
+
+  @override
+  String get aboutDictionaryDrawerExportButton => 'Export button';
+
+  @override
+  String get aboutDictionaryDrawerExportButtonBody =>
+      'Lets you export the visible - according to your filter settings - cards to a styled PDF in A7 format, which is suitable for printing to a physical card deck.';
+
+  @override
+  String get aboutDictionaryDrawerGenerateButton => 'Generate button';
+
+  @override
+  String get aboutDictionaryDrawerGenerateButtonBody =>
+      'When cards don\'t have translations yet in visible languages, this button will appear. This lets you generate translations in visible languages in all visible cards.';
+
+  @override
   String get aboutEffectiveLearningMethod => 'Effectieve leermethode';
 
   @override
