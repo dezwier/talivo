@@ -20,6 +20,8 @@ import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_share_drawer.dart'
     show showTopicShareDrawer;
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/features/community/presentation/widgets/user_profile_drawer.dart'
+    show showUserProfileDrawer;
 
 class TopicDrawer extends StatefulWidget {
   final Topic topic;
@@ -90,10 +92,36 @@ class _TopicDrawerState extends State<TopicDrawer> {
     return '${ApiConfig.baseUrl}/$cleanUrl';
   }
 
+  void _onCreatorAvatarTap() {
+    // Use creator from topic (same as leaderboard: user comes with the list/detail response)
+    final creatorUser = _currentTopic?.createdByUser;
+    if (creatorUser != null) {
+      showUserProfileDrawer(
+        context: context,
+        viewedUser: creatorUser,
+        currentUser: widget.currentUser,
+      );
+      return;
+    }
+    // Fallback: if topic is ours, open own profile
+    if (_currentTopic?.createdByUserId == widget.currentUser.id) {
+      showUserProfileDrawer(
+        context: context,
+        viewedUser: widget.currentUser,
+        currentUser: widget.currentUser,
+      );
+      return;
+    }
+    AppSnackbar.showError(
+      context,
+      AppLocalizations.of(context)!.profileErrorCheckingUsername,
+    );
+  }
+
   Widget _buildCreatorAvatar(BuildContext context) {
     final username = _currentTopic?.createdByUsername;
     final imageUrl = _getCreatorImageUrl(_currentTopic?.createdByImageUrl);
-    return SizedBox(
+    final avatar = SizedBox(
       width: 20,
       height: 20,
       child: CircleAvatar(
@@ -112,6 +140,11 @@ class _TopicDrawerState extends State<TopicDrawer> {
                     ),
               ),
       ),
+    );
+    return GestureDetector(
+      onTap: _onCreatorAvatarTap,
+      behavior: HitTestBehavior.opaque,
+      child: avatar,
     );
   }
 
