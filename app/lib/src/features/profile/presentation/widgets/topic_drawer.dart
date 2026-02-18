@@ -867,7 +867,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
               ],
             ),
           ),
-          const Divider(height: 24),
+          const SizedBox(height: 16),
+          const Divider(height: 1),
           // Content
           Flexible(
             child: _buildContent(),
@@ -956,7 +957,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
 
     return ListView.builder(
       controller: widget.scrollController,
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
       itemCount: _items.length + (_hasNextPage ? 1 : 0),
       itemBuilder: (context, index) {
         if (index == _items.length) {

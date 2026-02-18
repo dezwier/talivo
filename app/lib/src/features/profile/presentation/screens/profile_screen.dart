@@ -19,6 +19,7 @@ import 'package:archipelago/src/features/profile/presentation/widgets/exercise_c
 import 'package:archipelago/src/features/profile/presentation/widgets/account_settings_sheet.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/language_learners_tab.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/constants/app_colors.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool isDarkMode;
@@ -322,8 +323,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (context) => DraggableSheetWrapper(
         childBuilder: (scrollController) => Container(
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+            color: Theme.of(context).brightness == Brightness.dark
+                ? AppColors.darkBackground
+                : AppColors.lightBackground,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -333,7 +336,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.4),
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
