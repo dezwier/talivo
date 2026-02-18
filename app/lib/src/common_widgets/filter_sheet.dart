@@ -77,46 +77,31 @@ class _FilterSheetState extends State<FilterSheet> {
   }
 
   void _initializePendingState() {
-    // Initialize pending changes with current filter state
-    // Get MY TOPICS and BORROWED TOPICS separately
-    final userTopics = widget.topics.where((topic) => 
-      widget.userId != null && topic.createdByUserId == widget.userId
-    ).toList();
-    final borrowedTopics = widget.topics.where((topic) {
-      if (widget.userId == null) return false;
-      return topic.createdByUserId != widget.userId && 
-             (topic.userSubscribed == true || topic.userShared == true);
-    }).toList();
-    
-    final allMyTopicIds = userTopics.map((t) => t.id).toSet();
-    final allBorrowedTopicIds = borrowedTopics.map((t) => t.id).toSet();
-    final allRelevantTopicIds = allMyTopicIds.union(allBorrowedTopicIds);
-    
-    // Initialize topics - if empty, select all MY TOPICS and BORROWED TOPICS by default
-    if (widget.filterState.selectedTopicIds.isEmpty && allRelevantTopicIds.isNotEmpty) {
-      // If no topics selected, select all MY TOPICS and BORROWED TOPICS (default "all on")
-      _pendingTopicIds = allRelevantTopicIds;
+    // Initialize pending changes with current filter state.
+    // Default "all on" = every topic in the list enabled per user (not just my/borrowed).
+    final allTopicIds = widget.topics.map((t) => t.id).toSet();
+
+    // Initialize topics - if empty, select ALL topics by default (all enabled on login per user)
+    if (widget.filterState.selectedTopicIds.isEmpty && allTopicIds.isNotEmpty) {
+      _pendingTopicIds = allTopicIds;
     } else {
       // Preserve user's explicit filter choice
       final currentSelected = Set<int>.from(widget.filterState.selectedTopicIds);
-      
+
       // Only add new topics if ALL currently available topics are selected
       // This means user wants everything, so new topics should be auto-enabled
-      // If user has disabled some topics, preserve exact selection
-      final allCurrentlySelected = allRelevantTopicIds.isNotEmpty && 
-                                    currentSelected.length >= allRelevantTopicIds.length &&
-                                    allRelevantTopicIds.every((id) => currentSelected.contains(id));
-      
+      final allCurrentlySelected = allTopicIds.isNotEmpty &&
+          currentSelected.length >= allTopicIds.length &&
+          allTopicIds.every((id) => currentSelected.contains(id));
+
       if (allCurrentlySelected) {
-        // All available topics are selected, so add any new ones that appeared
-        final newTopics = allRelevantTopicIds.difference(currentSelected);
+        final newTopics = allTopicIds.difference(currentSelected);
         if (newTopics.isNotEmpty) {
           _pendingTopicIds = currentSelected.union(newTopics);
         } else {
           _pendingTopicIds = currentSelected;
         }
       } else {
-        // User has explicitly disabled some topics - preserve exact selection
         _pendingTopicIds = currentSelected;
       }
     }
@@ -321,8 +306,7 @@ class _FilterSheetState extends State<FilterSheet> {
       return topic.createdByUserId != widget.userId &&
           (topic.userSubscribed == true || topic.userShared == true);
     }).toList();
-    final allRelevantTopicIds =
-        userTopics.map((t) => t.id).toSet().union(borrowedTopics.map((t) => t.id).toSet());
+    final allTopicIds = widget.topics.map((t) => t.id).toSet();
 
     if (widget.isLoadingTopics) {
       return Padding(
@@ -342,7 +326,7 @@ class _FilterSheetState extends State<FilterSheet> {
         ),
       );
     }
-    if (allRelevantTopicIds.isEmpty) {
+    if (allTopicIds.isEmpty) {
       return Padding(
         padding: const EdgeInsets.only(top: 12.0, bottom: 12.0),
         child: Row(
@@ -369,8 +353,8 @@ class _FilterSheetState extends State<FilterSheet> {
     return StatefulBuilder(
       builder: (context, setMenuState) {
         final currentTopicIds = _pendingTopicIds ?? widget.filterState.selectedTopicIds;
-        final allSelected = allRelevantTopicIds.isNotEmpty &&
-            allRelevantTopicIds.every((id) => currentTopicIds.contains(id));
+        final allSelected = allTopicIds.isNotEmpty &&
+            allTopicIds.every((id) => currentTopicIds.contains(id));
         return Padding(
           padding: const EdgeInsets.only(top: 12.0, bottom: 12.0),
           child: Row(
@@ -429,10 +413,10 @@ class _FilterSheetState extends State<FilterSheet> {
                         setMenuState(() {
                           final currentSet = Set<int>.from(currentTopicIds);
                           if (allSelected) {
-                            currentSet.removeAll(allRelevantTopicIds);
+                            currentSet.removeAll(allTopicIds);
                             _pendingTopicIds = currentSet;
                           } else {
-                            currentSet.addAll(allRelevantTopicIds);
+                            currentSet.addAll(allTopicIds);
                             _pendingTopicIds = currentSet;
                           }
                         });
