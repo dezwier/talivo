@@ -13,6 +13,14 @@ class TopicSectionCard extends StatefulWidget {
   final bool isOwnTopicsSection;
   /// When set, tapping the share count on private topics opens the share drawer.
   final ValueChanged<Topic>? onShareCountTap;
+  /// When set with [onLoadMore], enables server-driven "show more": show button when topics.length < total (or when [hasMore] is true if set).
+  final int? total;
+  /// When set in server mode, overrides the default hasMore (topics.length < total). Use when displayed list is a subset (e.g. filtered); pass true only when more can be loaded from server.
+  final bool? hasMore;
+  /// Called when user taps "Show more". Load next page and append to topics.
+  final VoidCallback? onLoadMore;
+  /// True while loading more (e.g. after onLoadMore); shows loading indicator on button.
+  final bool isLoadingMore;
 
   const TopicSectionCard({
     super.key,
@@ -22,6 +30,10 @@ class TopicSectionCard extends StatefulWidget {
     required this.onTopicUpdated,
     this.isOwnTopicsSection = false,
     this.onShareCountTap,
+    this.total,
+    this.hasMore,
+    this.onLoadMore,
+    this.isLoadingMore = false,
   });
 
   @override
@@ -32,8 +44,11 @@ class _TopicSectionCardState extends State<TopicSectionCard> {
   static const int _initialCount = 3;
   bool _showAll = false;
 
+  /// Server-driven pagination: total and onLoadMore are set. Show full list; "Show more" when topics.length < total.
+  bool get _useServerShowMore =>
+      widget.total != null && widget.onLoadMore != null;
+
   /// Breakpoint for "show all topics" without expand/collapse (tablets, desktops).
-  /// Lower than wideScreenBreakpoint (1024) so tablets in landscape (e.g. 768–900px) get full list.
   static const double _showAllBreakpoint = 600.0;
 
   /// Same card decoration as create screen: border, shadow, 12px radius.
@@ -60,10 +75,22 @@ class _TopicSectionCardState extends State<TopicSectionCard> {
   Widget build(BuildContext context) {
     final topics = widget.topics;
     final isBigScreen = MediaQuery.sizeOf(context).width >= _showAllBreakpoint;
-    final showExpandCollapse = !isBigScreen && topics.length > _initialCount;
-    final displayedTopics = showExpandCollapse && !_showAll
-        ? topics.take(_initialCount).toList()
-        : topics;
+    final useServerShowMore = _useServerShowMore;
+    final total = widget.total ?? 0;
+    // Server mode: show full list; "Show more" when topics.length < total. Hide when all shown.
+    final effectiveHasMore = useServerShowMore &&
+        (widget.hasMore ?? (total > 0 && topics.length < total));
+    final hasMore = effectiveHasMore && !widget.isLoadingMore;
+    final showMoreButton = useServerShowMore
+        ? hasMore
+        : (!isBigScreen &&
+            topics.length > _initialCount &&
+            (hasMore || !_showAll));
+    final displayedTopics = useServerShowMore
+        ? topics
+        : (!isBigScreen && topics.length > _initialCount && !_showAll
+            ? topics.take(_initialCount).toList()
+            : topics);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 4.0),
@@ -73,73 +100,97 @@ class _TopicSectionCardState extends State<TopicSectionCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-          ...displayedTopics.asMap().entries.map((entry) {
-            final index = entry.key;
-            final topic = entry.value;
-            return Column(
-              children: [
-                if (index > 0)
-                  Divider(
-                    height: 1,
-                    thickness: 1,
-                    indent: 16,
-                    endIndent: 16,
+            ...displayedTopics.asMap().entries.map((entry) {
+              final index = entry.key;
+              final topic = entry.value;
+              return Column(
+                children: [
+                  if (index > 0)
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      indent: 16,
+                      endIndent: 16,
+                    ),
+                  TopicListItem(
+                    topic: topic,
+                    cardCount: widget.topicCardCounts[topic.id],
+                    onTap: () => widget.onTopicTap(topic),
+                    onTopicUpdated: widget.onTopicUpdated,
+                    isOwnTopicsSection: widget.isOwnTopicsSection,
+                    onShareCountTap: widget.onShareCountTap != null
+                        ? () => widget.onShareCountTap!(topic)
+                        : null,
                   ),
-                TopicListItem(
-                  topic: topic,
-                  cardCount: widget.topicCardCounts[topic.id],
-                  onTap: () => widget.onTopicTap(topic),
-                  onTopicUpdated: widget.onTopicUpdated,
-                  isOwnTopicsSection: widget.isOwnTopicsSection,
-                  onShareCountTap: widget.onShareCountTap != null
-                      ? () => widget.onShareCountTap!(topic)
-                      : null,
-                ),
-              ],
-            );
-          }),
-          if (showExpandCollapse)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16.0, 6.0, 16.0, 10.0),
-              child: Center(
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: () {
-                      setState(() {
-                        _showAll = !_showAll;
-                      });
-                    },
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .surfaceContainerHighest
-                            .withValues(alpha: 0.5),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Text(
-                        _showAll ? AppLocalizations.of(context)!.topicsShowLess : AppLocalizations.of(context)!.topicsShowAll,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurface
-                                  .withValues(alpha: 0.7),
-                            ),
+                ],
+              );
+            }),
+            if (showMoreButton)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16.0, 6.0, 16.0, 10.0),
+                child: Center(
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () {
+                        if (_useServerShowMore && hasMore && widget.onLoadMore != null) {
+                          widget.onLoadMore!();
+                        } else if (!_useServerShowMore) {
+                          if (hasMore && widget.onLoadMore != null) {
+                            widget.onLoadMore!();
+                          } else {
+                            setState(() {
+                              _showAll = !_showAll;
+                            });
+                          }
+                        }
+                      },
+                      borderRadius: BorderRadius.circular(16),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest
+                              .withValues(alpha: 0.5),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: hasMore && widget.isLoadingMore
+                            ? SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withValues(alpha: 0.7),
+                                ),
+                              )
+                            : Text(
+                                hasMore
+                                    ? AppLocalizations.of(context)!.topicsShowMore
+                                    : (_showAll
+                                        ? AppLocalizations.of(context)!.topicsShowLess
+                                        : AppLocalizations.of(context)!.topicsShowMore),
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface
+                                          .withValues(alpha: 0.7),
+                                    ),
+                              ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
-    ),
     );
   }
 }

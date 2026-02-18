@@ -1196,6 +1196,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get topicsShowLess => 'Minder tonen';
 
   @override
+  String get topicsShowMore => 'Meer tonen';
+
+  @override
   String get topicsTopicCreateFailed => 'Topic aanmaken mislukt';
 
   @override

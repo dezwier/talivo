@@ -490,6 +490,7 @@
   "topicsSharedWithUser": "Gedeeld met {username}",
   "topicsShowAll": "Alles tonen",
   "topicsShowLess": "Minder tonen",
+  "topicsShowMore": "Meer tonen",
   "topicsTopicCreateFailed": "Topic aanmaken mislukt",
   "topicsTopicCreatedSuccess": "Topic eiland succesvol aangemaakt!",
   "topicsTopicDeleteFailed": "Topic verwijderen mislukt",

@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:archipelago/src/constants/api_config.dart';
-import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer.dart';
-import 'package:archipelago/src/common_widgets/topic_pagination_widget.dart';
+import 'package:archipelago/src/features/topics/presentation/widgets/topic_section_card.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
 class TopicIslandsTab extends StatefulWidget {
@@ -19,12 +17,20 @@ class TopicIslandsTab extends StatefulWidget {
 }
 
 class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAliveClientMixin {
-  List<Topic> _topics = [];
-  Map<int, int> _topicCardCounts = {}; // topicId -> cardCount
+  static const int _initialPageSize = 3;
+  static const int _loadMorePageSize = 5;
+
+  List<Topic> _ownTopics = [];
+  int _ownTotal = 0;
+  List<Topic> _publicTopics = [];
+  int _publicTotal = 0;
+  Map<int, int> _topicCardCounts = {};
   bool _isLoading = true;
+  bool _isLoadingMoreOwn = false;
+  bool _isLoadingMorePublic = false;
   String? _errorMessage;
   bool _hasLoadedOnce = false;
-  bool? _previousLoginState; // Track previous login state to detect actual login/logout
+  bool? _previousLoginState;
 
   @override
   void initState() {
@@ -96,17 +102,29 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
     });
 
     try {
-      // Load all topics (public and private shared ones)
-      // This will include user-specific like/subscribe status if authenticated
-      final allTopics = await TopicService.getTopics();
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      final isLoggedIn = authProvider.isLoggedIn;
+      final ownFuture = isLoggedIn
+          ? TopicService.getYourTopicIslandsPage(limit: _initialPageSize, offset: 0)
+          : Future<Map<String, dynamic>>.value({'topics': <Topic>[], 'total': 0});
+      final publicFuture = TopicService.getPublicTopicsPage(limit: _initialPageSize, offset: 0);
+
+      final results = await Future.wait<Map<String, dynamic>>([ownFuture, publicFuture]);
+      final ownResult = results[0];
+      final publicResult = results[1];
 
       if (mounted) {
         setState(() {
-          _topics = allTopics;
+          _ownTopics = List<Topic>.from(ownResult['topics'] as List<dynamic>);
+          _ownTotal = ownResult['total'] is int
+              ? ownResult['total'] as int
+              : (ownResult['total'] is num ? (ownResult['total'] as num).toInt() : _ownTopics.length);
+          _publicTopics = List<Topic>.from(publicResult['topics'] as List<dynamic>);
+          _publicTotal = publicResult['total'] is int
+              ? publicResult['total'] as int
+              : (publicResult['total'] is num ? (publicResult['total'] as num).toInt() : _publicTopics.length);
         });
-        // Load card counts before showing the list (to avoid re-sorting)
         await _loadAllCardCounts();
-        
         if (mounted) {
           setState(() {
             _isLoading = false;
@@ -123,25 +141,72 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
     }
   }
 
-  /// Sort topics by followers (desc), then card count (desc)
-  List<Topic> _getSortedTopics(List<Topic> topics) {
-    final sorted = List<Topic>.from(topics);
-    sorted.sort((a, b) {
-      // First sort by followers (descending)
-      final followersComparison = b.subscribedCount.compareTo(a.subscribedCount);
-      if (followersComparison != 0) return followersComparison;
-      
-      // Then sort by card count (descending)
-      final aCount = _topicCardCounts[a.id] ?? 0;
-      final bCount = _topicCardCounts[b.id] ?? 0;
-      return bCount.compareTo(aCount);
+  Future<void> _loadMoreOwnTopics() async {
+    if (_isLoadingMoreOwn || _ownTopics.length >= _ownTotal) return;
+    setState(() {
+      _isLoadingMoreOwn = true;
     });
-    return sorted;
+    try {
+      final result = await TopicService.getYourTopicIslandsPage(
+        limit: _loadMorePageSize,
+        offset: _ownTopics.length,
+      );
+      final newTopics = result['topics'] as List<dynamic>;
+      if (mounted) {
+        setState(() {
+          _ownTopics = List<Topic>.from(_ownTopics)..addAll(newTopics.cast<Topic>());
+          _ownTotal = result['total'] is int
+              ? result['total'] as int
+              : (result['total'] is num ? (result['total'] as num).toInt() : _ownTopics.length);
+          _isLoadingMoreOwn = false;
+        });
+        if (newTopics.isNotEmpty) {
+          await _loadCardCountsForTopics(newTopics.cast<Topic>().toList());
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoadingMoreOwn = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadMorePublicTopics() async {
+    if (_isLoadingMorePublic || _publicTopics.length >= _publicTotal) return;
+    setState(() {
+      _isLoadingMorePublic = true;
+    });
+    try {
+      final result = await TopicService.getPublicTopicsPage(
+        limit: _loadMorePageSize,
+        offset: _publicTopics.length,
+      );
+      final newTopics = result['topics'] as List<dynamic>;
+      if (mounted) {
+        setState(() {
+          _publicTopics = List<Topic>.from(_publicTopics)..addAll(newTopics.cast<Topic>());
+          _publicTotal = result['total'] is int
+              ? result['total'] as int
+              : (result['total'] is num ? (result['total'] as num).toInt() : _publicTopics.length);
+          _isLoadingMorePublic = false;
+        });
+        if (newTopics.isNotEmpty) {
+          await _loadCardCountsForTopics(newTopics.cast<Topic>().toList());
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoadingMorePublic = false;
+        });
+      }
+    }
   }
 
   Future<void> _loadAllCardCounts() async {
-    // Load counts for all topics (public and shared private ones)
-    final topicsToLoad = _topics.toList();
+    final topicsToLoad = <Topic>[..._ownTopics, ..._publicTopics];
     if (topicsToLoad.isEmpty) return;
 
     try {
@@ -199,6 +264,47 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
     }
   }
 
+  Future<void> _loadCardCountsForTopics(List<Topic> topics) async {
+    if (topics.isEmpty) return;
+    try {
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      final currentUser = authProvider.currentUser;
+      final languagesToShow = <String>[];
+      if (currentUser != null) {
+        final nativeLang = currentUser.langNative;
+        final learningLang = currentUser.langLearning;
+        if (nativeLang.isNotEmpty) languagesToShow.add(nativeLang);
+        if (learningLang != null && learningLang.isNotEmpty && learningLang != nativeLang) {
+          languagesToShow.add(learningLang);
+        }
+      }
+      if (languagesToShow.isEmpty) languagesToShow.add('en');
+      final futures = topics.map((topic) async {
+        try {
+          final result = await DictionaryService.instance.getDictionary(
+            userId: topic.createdByUserId,
+            page: 1,
+            pageSize: 1,
+            sortBy: 'alphabetical',
+            visibleLanguageCodes: languagesToShow,
+            topicIds: [topic.id],
+            includeWithoutTopic: false,
+          );
+          return MapEntry(topic.id, result['total'] as int? ?? 0);
+        } catch (e) {
+          return MapEntry(topic.id, 0);
+        }
+      });
+      final results = await Future.wait(futures);
+      final counts = Map<int, int>.fromEntries(results);
+      if (mounted) {
+        setState(() {
+          _topicCardCounts = Map<int, int>.from(_topicCardCounts)..addEntries(counts.entries);
+        });
+      }
+    } catch (_) {}
+  }
+
   void _openTopicDrawer(BuildContext context, Topic topic) {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final currentUser = authProvider.currentUser;
@@ -218,43 +324,20 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
 
   void _onTopicUpdated(Topic updatedTopic) async {
     setState(() {
-      final index = _topics.indexWhere((t) => t.id == updatedTopic.id);
-      if (index != -1) {
-        _topics[index] = updatedTopic;
+      final ownIndex = _ownTopics.indexWhere((t) => t.id == updatedTopic.id);
+      if (ownIndex != -1) {
+        _ownTopics = List<Topic>.from(_ownTopics);
+        _ownTopics[ownIndex] = updatedTopic;
+      } else {
+        final publicIndex = _publicTopics.indexWhere((t) => t.id == updatedTopic.id);
+        if (publicIndex != -1) {
+          _publicTopics = List<Topic>.from(_publicTopics);
+          _publicTopics[publicIndex] = updatedTopic;
+        }
       }
     });
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
     await topicsProvider.refresh();
-  }
-
-  /// Categorize topics: own (created + followed + shared, merged) and public.
-  Map<String, List<Topic>> _categorizeTopics(List<Topic> topics, int? currentUserId) {
-    final ownTopicIds = <int>{};
-    final ownTopics = <Topic>[];
-    final publicTopics = <Topic>[];
-
-    for (final topic in topics) {
-      // Own: created by me, or followed, or shared with me (single merged list)
-      final isCreated = currentUserId != null && topic.createdByUserId == currentUserId;
-      final isFollowed = topic.userSubscribed == true;
-      final isShared = topic.userShared == true;
-      if (isCreated || isFollowed || isShared) {
-        if (!ownTopicIds.contains(topic.id)) {
-          ownTopicIds.add(topic.id);
-          ownTopics.add(topic);
-        }
-      }
-
-      // Public: all public topics
-      if (topic.visibility == 'public') {
-        publicTopics.add(topic);
-      }
-    }
-
-    return {
-      'own': _getSortedTopics(ownTopics),
-      'public': _getSortedTopics(publicTopics),
-    };
   }
 
   @override
@@ -304,15 +387,12 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
       );
     }
 
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final currentUserId = authProvider.currentUser?.id;
-    final categorized = _categorizeTopics(_topics, currentUserId);
-    final ownTopics = categorized['own']!;
-    final allPublicTopics = categorized['public']!;
-
+    // Use API order (no client sort) so first 3 and "next 5" stay stable when loading more
+    final ownTopics = List<Topic>.from(_ownTopics);
+    final allPublicTopics = List<Topic>.from(_publicTopics);
     final hasAnyTopics = ownTopics.isNotEmpty || allPublicTopics.isNotEmpty;
 
-    Widget _buildSectionTitle(String title, IconData icon) {
+    Widget _buildSectionTitle(String title, IconData icon, {int? totalCount}) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(0.0, 8.0, 0.0, 12.0),
         child: Row(
@@ -329,13 +409,22 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
                     fontWeight: FontWeight.w600,
                   ),
             ),
+            if (totalCount != null) ...[
+              const SizedBox(width: 4),
+              Text(
+                '($totalCount)',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withValues(alpha: 0.6),
+                    ),
+              ),
+            ],
           ],
         ),
       );
     }
-
-    final isBigScreen = MediaQuery.of(context).size.width >= AppTypography.wideScreenBreakpoint;
-    final showAllOnBigScreen = isBigScreen;
 
     return RefreshIndicator(
       onRefresh: _loadTopics,
@@ -349,26 +438,30 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
           : ListView(
               padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8),
               children: [
-                // Own Topics (created + followed + shared as one list)
                 if (ownTopics.isNotEmpty) ...[
-                  _buildSectionTitle('Your Topic Islands', Icons.folder_special_outlined),
-                  _TopicSectionCard(
+                  _buildSectionTitle('Your Topic Islands', Icons.folder_special_outlined, totalCount: _ownTotal),
+                  TopicSectionCard(
                     topics: ownTopics,
                     topicCardCounts: _topicCardCounts,
                     onTopicTap: (topic) => _openTopicDrawer(context, topic),
                     onTopicUpdated: _onTopicUpdated,
-                    showAll: showAllOnBigScreen,
+                    isOwnTopicsSection: true,
+                    total: _ownTotal,
+                    onLoadMore: _loadMoreOwnTopics,
+                    isLoadingMore: _isLoadingMoreOwn,
                   ),
                 ],
-                // Public Topics
                 if (allPublicTopics.isNotEmpty) ...[
-                  _buildSectionTitle('Public Topic Islands', Icons.public_outlined),
-                  _TopicSectionCard(
+                  _buildSectionTitle('Public Topic Islands', Icons.public_outlined, totalCount: _publicTotal),
+                  TopicSectionCard(
                     topics: allPublicTopics,
                     topicCardCounts: _topicCardCounts,
                     onTopicTap: (topic) => _openTopicDrawer(context, topic),
                     onTopicUpdated: _onTopicUpdated,
-                    showAll: showAllOnBigScreen,
+                    isOwnTopicsSection: false,
+                    total: _publicTotal,
+                    onLoadMore: _loadMorePublicTopics,
+                    isLoadingMore: _isLoadingMorePublic,
                   ),
                 ],
               ],
@@ -395,134 +488,6 @@ BoxDecoration _topicIslandCardDecoration(BuildContext context) {
       ),
     ],
   );
-}
-
-class _TopicSectionCard extends StatefulWidget {
-  final List<Topic> topics;
-  final Map<int, int> topicCardCounts;
-  final ValueChanged<Topic> onTopicTap;
-  final ValueChanged<Topic> onTopicUpdated;
-  /// When true (e.g. on big screens), show all topics and hide pagination.
-  final bool showAll;
-
-  const _TopicSectionCard({
-    required this.topics,
-    required this.topicCardCounts,
-    required this.onTopicTap,
-    required this.onTopicUpdated,
-    this.showAll = false,
-  });
-
-  @override
-  State<_TopicSectionCard> createState() => _TopicSectionCardState();
-}
-
-class _TopicSectionCardState extends State<_TopicSectionCard> {
-  int _currentPage = 1; // Current page (1-indexed)
-
-  @override
-  void didUpdateWidget(_TopicSectionCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // Reset to page 1 if topics list changed significantly
-    if (oldWidget.topics.length != widget.topics.length) {
-      final validatedPage = TopicPaginationHelper.validatePage(_currentPage, widget.topics.length);
-      if (validatedPage != _currentPage) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            setState(() {
-              _currentPage = validatedPage;
-            });
-          }
-        });
-      }
-    }
-  }
-
-  void _previousPage() {
-    if (_currentPage > 1) {
-      setState(() {
-        _currentPage--;
-      });
-    }
-  }
-
-  void _nextPage() {
-    final totalPages = TopicPaginationHelper.calculateTotalPages(widget.topics.length);
-    if (_currentPage < totalPages) {
-      setState(() {
-        _currentPage++;
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // On big screens (showAll), display all topics; otherwise paginate
-    final displayedTopics = widget.showAll
-        ? widget.topics
-        : TopicPaginationHelper.getPaginatedItems(widget.topics, _currentPage);
-
-    // Ensure current page is valid (only when paginating)
-    if (!widget.showAll) {
-      final validatedPage = TopicPaginationHelper.validatePage(_currentPage, widget.topics.length);
-      if (validatedPage != _currentPage) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            setState(() {
-              _currentPage = validatedPage;
-            });
-          }
-        });
-      }
-    }
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12.0),
-      decoration: _topicIslandCardDecoration(context),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ...displayedTopics.asMap().entries.map((entry) {
-              final index = entry.key;
-              final topic = entry.value;
-              return Column(
-                children: [
-                  if (index > 0)
-                    Divider(
-                      height: 1,
-                      thickness: 1,
-                      indent: 16,
-                      endIndent: 16,
-                    ),
-                  _TopicListItem(
-                    topic: topic,
-                    cardCount: widget.topicCardCounts[topic.id],
-                    onTap: () => widget.onTopicTap(topic),
-                    onTopicUpdated: widget.onTopicUpdated,
-                  ),
-                ],
-              );
-            }).toList(),
-            // Pagination controls (hidden when showAll)
-            if (!widget.showAll && displayedTopics.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                child: TopicPaginationWidget(
-                  currentPage: _currentPage,
-                  totalItems: widget.topics.length,
-                  onPrevious: _previousPage,
-                  onNext: _nextPage,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _EmptyTopicCard extends StatelessWidget {
@@ -640,211 +605,3 @@ class _EmptyTopicCard extends StatelessWidget {
     );
   }
 }
-
-class _TopicListItem extends StatefulWidget {
-  final Topic topic;
-  final int? cardCount;
-  final VoidCallback onTap;
-  final ValueChanged<Topic> onTopicUpdated;
-
-  const _TopicListItem({
-    required this.topic,
-    this.cardCount,
-    required this.onTap,
-    required this.onTopicUpdated,
-  });
-
-  @override
-  State<_TopicListItem> createState() => _TopicListItemState();
-}
-
-class _TopicListItemState extends State<_TopicListItem> {
-  late Topic _currentTopic;
-
-  @override
-  void initState() {
-    super.initState();
-    _currentTopic = widget.topic;
-  }
-
-  @override
-  void didUpdateWidget(_TopicListItem oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.topic.id != widget.topic.id ||
-        oldWidget.topic.userSubscribed != widget.topic.userSubscribed ||
-        oldWidget.topic.subscribedCount != widget.topic.subscribedCount) {
-      _currentTopic = widget.topic;
-    }
-  }
-
-  /// Resolve image URL for NetworkImage: full http(s) or baseUrl + path. Returns null for file:// or invalid.
-  String? _getCreatorImageUrl(String? imageUrl) {
-    if (imageUrl == null || imageUrl.isEmpty) return null;
-    if (imageUrl.startsWith('file://')) return null;
-    if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
-      return imageUrl;
-    }
-    final cleanUrl = imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
-    return '${ApiConfig.baseUrl}/$cleanUrl';
-  }
-
-  Widget _buildCreatorAvatar(BuildContext context) {
-    final username = _currentTopic.createdByUsername;
-    final imageUrl = _getCreatorImageUrl(_currentTopic.createdByImageUrl);
-    return SizedBox(
-      width: 20,
-      height: 20,
-      child: CircleAvatar(
-        radius: 10,
-        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-        backgroundImage: imageUrl != null ? NetworkImage(imageUrl) : null,
-        child: imageUrl != null
-            ? null
-            : Text(
-                username != null && username.isNotEmpty
-                    ? username[0].toUpperCase()
-                    : '?',
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      fontSize: 10,
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
-              ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final currentUser = authProvider.currentUser;
-    final isOwnTopic = currentUser != null && _currentTopic.createdByUserId == currentUser.id;
-
-    return InkWell(
-      onTap: widget.onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Icon and title inline
-            Row(
-              mainAxisAlignment: MainAxisAlignment.start,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // Topic Icon
-                Text(
-                  _currentTopic.icon ?? '📚',
-                  style: const TextStyle(fontSize: 20),
-                ),
-                const SizedBox(width: 12),
-                // Title
-                Expanded(
-                  child: Text(
-                    _currentTopic.name,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                  ),
-                ),
-                // Creator avatar (small, right of title)
-                _buildCreatorAvatar(context),
-                const SizedBox(width: 8),
-                // Public/Private icon
-                Icon(
-                  _currentTopic.visibility == 'public'
-                      ? Icons.public
-                      : Icons.lock,
-                  size: 16,
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                ),
-                const SizedBox(width: 8),
-                // Card count
-                Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.collections_bookmark,
-                        size: 14,
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        widget.cardCount?.toString() ?? '0',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              fontSize: 12,
-                            ),
-                      ),
-                    ],
-                  ),
-                // Followers count: display-only (follow/unfollow in topic drawer)
-                if (_currentTopic.visibility == 'public') ...[
-                  const SizedBox(width: 8),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        _currentTopic.userSubscribed == true
-                            ? Icons.people
-                            : Icons.people_outline,
-                        size: 14,
-                        color: isOwnTopic
-                            ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3)
-                            : _currentTopic.userSubscribed == true
-                                ? Theme.of(context).colorScheme.primary
-                                : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        _currentTopic.subscribedCount.toString(),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              fontSize: 12,
-                              color: isOwnTopic
-                                  ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5)
-                                  : null,
-                            ),
-                      ),
-                    ],
-                  ),
-                ],
-              ],
-            ),
-            // Description below
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Icon(
-                  Icons.info_outline,
-                  size: 20,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'Description',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              _currentTopic.description != null && _currentTopic.description!.isNotEmpty
-                  ? _currentTopic.description!
-                  : 'No description available.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(
-                          alpha: _currentTopic.description != null && _currentTopic.description!.isNotEmpty
-                              ? 0.7
-                              : 0.5,
-                        ),
-                  ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-

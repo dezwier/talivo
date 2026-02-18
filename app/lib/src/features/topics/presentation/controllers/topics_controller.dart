@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
+import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
@@ -9,12 +10,19 @@ import 'package:archipelago/src/features/shared/services/topic_update_notifier.d
 class TopicsController extends ChangeNotifier {
   final AuthProvider _authProvider;
   final TopicsProvider _topicsProvider;
-  
-  List<Topic> _allTopics = [];
-  List<Topic> _sharedTopics = []; // Topics shared by user
+
+  static const int _initialPageSize = 3;
+  static const int _loadMorePageSize = 5;
+
+  List<Topic> _ownTopics = [];
+  int _ownTotal = 0;
+  List<Topic> _publicTopics = [];
+  int _publicTotal = 0;
   Map<int, int> _topicCardCounts = {};
   bool _isLoading = true;
   bool _isLoadingCounts = false;
+  bool _isLoadingMoreOwn = false;
+  bool _isLoadingMorePublic = false;
   String? _errorMessage;
   bool _hasLoadedOnce = false;
   bool? _previousLoginState;
@@ -25,12 +33,26 @@ class TopicsController extends ChangeNotifier {
     TopicUpdateNotifier().addListener(_onTopicUpdateNotified);
   }
 
+  static int _parseTotal(dynamic totalRaw, int fallback) {
+    if (totalRaw is int) return totalRaw;
+    if (totalRaw is num) return totalRaw.toInt();
+    return fallback;
+  }
+
   // Getters
-  List<Topic> get allTopics => _allTopics;
-  List<Topic> get sharedTopics => _sharedTopics;
+  List<Topic> get ownTopics => _ownTopics;
+  int get ownTotal => _ownTotal;
+  /// Total count for "Your Topic Islands" section (from your-islands API).
+  int get ownSectionTotal => _ownTotal;
+  List<Topic> get publicTopics => _publicTopics;
+  int get publicTotal => _publicTotal;
+  /// True when more public topics can be loaded (length < total).
+  bool get publicHasMore => _publicTopics.length < _publicTotal;
   Map<int, int> get topicCardCounts => _topicCardCounts;
   bool get isLoading => _isLoading;
   bool get isLoadingCounts => _isLoadingCounts;
+  bool get isLoadingMoreOwn => _isLoadingMoreOwn;
+  bool get isLoadingMorePublic => _isLoadingMorePublic;
   String? get errorMessage => _errorMessage;
   bool get hasLoadedOnce => _hasLoadedOnce;
 
@@ -80,14 +102,13 @@ class TopicsController extends ChangeNotifier {
     }
   }
 
-  /// Pull-to-refresh: fetch topics from API then sync to controller. Always bypasses cache.
+  /// Pull-to-refresh: reset to first page (3 items per section) and reload.
   Future<void> refresh() async {
     await _topicsProvider.refresh();
     await loadTopics(showLoading: false);
   }
 
-  /// Sync topic list from TopicsProvider (single app-wide source), then load
-  /// card counts in background so the list appears first (staged load).
+  /// Load first page of topics (3 per section) from API, then card counts in background.
   Future<void> loadTopics({bool showLoading = true}) async {
     if (showLoading) {
       _isLoading = true;
@@ -97,23 +118,26 @@ class TopicsController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // Wait for TopicsProvider to finish its load (e.g. after auth init)
-      int waitCount = 0;
-      while (_topicsProvider.isLoading && waitCount < 100) {
-        await Future.delayed(const Duration(milliseconds: 50));
-        waitCount++;
-      }
+      final isLoggedIn = _authProvider.isLoggedIn;
+      final publicFuture = TopicService.getPublicTopicsPage(limit: _initialPageSize, offset: 0);
+      final ownFuture = isLoggedIn
+          ? TopicService.getYourTopicIslandsPage(limit: _initialPageSize, offset: 0)
+          : Future<Map<String, dynamic>>.value({'topics': <Topic>[], 'total': 0});
 
-      _allTopics = List<Topic>.from(_topicsProvider.topics);
-      _sharedTopics = [];
-      _errorMessage = _topicsProvider.errorMessage;
+      final results = await Future.wait<Map<String, dynamic>>([ownFuture, publicFuture]);
+      final ownResult = results[0];
+      final publicResult = results[1];
+
+      _ownTopics = List<Topic>.from(ownResult['topics'] as List<dynamic>);
+      _ownTotal = _parseTotal(ownResult['total'], _ownTopics.length);
+      _publicTopics = List<Topic>.from(publicResult['topics'] as List<dynamic>);
+      _publicTotal = _parseTotal(publicResult['total'], _publicTopics.length);
+
       if (showLoading) {
         _isLoading = false;
       }
       _hasLoadedOnce = true;
       notifyListeners();
-
-      // Load card counts in background (step 2); UI already shows topic list
       unawaited(_loadAllCardCounts());
     } catch (e) {
       _errorMessage = 'Error loading topics: ${e.toString()}';
@@ -125,8 +149,56 @@ class TopicsController extends ChangeNotifier {
     }
   }
 
+  /// Load next page of "Your topic islands" (5 more). Call when user taps "Show more" on Your Topic Islands.
+  Future<void> loadMoreOwnTopics() async {
+    if (_isLoadingMoreOwn || _ownTopics.length >= _ownTotal) return;
+    _isLoadingMoreOwn = true;
+    notifyListeners();
+    try {
+      final result = await TopicService.getYourTopicIslandsPage(
+        limit: _loadMorePageSize,
+        offset: _ownTopics.length,
+      );
+      final newTopics = result['topics'] as List<dynamic>;
+      _ownTopics = List<Topic>.from(_ownTopics)..addAll(newTopics.cast<Topic>());
+      _ownTotal = _parseTotal(result['total'], _ownTopics.length);
+      _isLoadingMoreOwn = false;
+      notifyListeners();
+      if (newTopics.isNotEmpty) {
+        unawaited(_loadCardCountsForTopics(newTopics.cast<Topic>().toList()));
+      }
+    } catch (e) {
+      _isLoadingMoreOwn = false;
+      notifyListeners();
+    }
+  }
+
+  /// Load next page of public topics (5 more). Call when user taps "Show more" on Public Topic Islands.
+  Future<void> loadMorePublicTopics() async {
+    if (_isLoadingMorePublic || _publicTopics.length >= _publicTotal) return;
+    _isLoadingMorePublic = true;
+    notifyListeners();
+    try {
+      final result = await TopicService.getPublicTopicsPage(
+        limit: _loadMorePageSize,
+        offset: _publicTopics.length,
+      );
+      final newTopics = result['topics'] as List<dynamic>;
+      _publicTopics = List<Topic>.from(_publicTopics)..addAll(newTopics.cast<Topic>());
+      _publicTotal = _parseTotal(result['total'], _publicTopics.length);
+      _isLoadingMorePublic = false;
+      notifyListeners();
+      if (newTopics.isNotEmpty) {
+        unawaited(_loadCardCountsForTopics(newTopics.cast<Topic>().toList()));
+      }
+    } catch (e) {
+      _isLoadingMorePublic = false;
+      notifyListeners();
+    }
+  }
+
   Future<void> _loadAllCardCounts() async {
-    final topicsToLoad = _allTopics.toList();
+    final topicsToLoad = <Topic>[..._ownTopics, ..._publicTopics];
     if (topicsToLoad.isEmpty) {
       _isLoadingCounts = false;
       notifyListeners();
@@ -180,19 +252,58 @@ class TopicsController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Load card counts for [topics] and merge into _topicCardCounts (e.g. after load more).
+  Future<void> _loadCardCountsForTopics(List<Topic> topics) async {
+    if (topics.isEmpty) return;
+    try {
+      final currentUser = _authProvider.currentUser;
+      final languagesToShow = <String>[];
+      if (currentUser != null) {
+        final nativeLang = currentUser.langNative;
+        final learningLang = currentUser.langLearning;
+        if (nativeLang.isNotEmpty) languagesToShow.add(nativeLang);
+        if (learningLang != null && learningLang.isNotEmpty && learningLang != nativeLang) {
+          languagesToShow.add(learningLang);
+        }
+      }
+      if (languagesToShow.isEmpty) languagesToShow.add('en');
+
+      final futures = topics.map((topic) async {
+        try {
+          final result = await DictionaryService.instance.getDictionary(
+            userId: topic.createdByUserId,
+            page: 1,
+            pageSize: 1,
+            sortBy: 'alphabetical',
+            visibleLanguageCodes: languagesToShow,
+            topicIds: [topic.id],
+            includeWithoutTopic: false,
+          );
+          return MapEntry(topic.id, result['total'] as int? ?? 0);
+        } catch (e) {
+          return MapEntry(topic.id, 0);
+        }
+      });
+      final results = await Future.wait(futures);
+      _topicCardCounts = Map<int, int>.from(_topicCardCounts)..addEntries(results);
+      notifyListeners();
+    } catch (_) {}
+  }
+
   void updateTopicInState(Topic updatedTopic, {bool notifyOthers = true}) {
-    // Only update the topic in the list - this will automatically update categorization
-    // without reloading card counts or other sections
-    final index = _allTopics.indexWhere((t) => t.id == updatedTopic.id);
-    if (index != -1) {
-      // Create a new list to ensure Flutter detects the change
-      _allTopics = List<Topic>.from(_allTopics);
-      _allTopics[index] = updatedTopic;
+    final ownIndex = _ownTopics.indexWhere((t) => t.id == updatedTopic.id);
+    if (ownIndex != -1) {
+      _ownTopics = List<Topic>.from(_ownTopics);
+      _ownTopics[ownIndex] = updatedTopic;
+      notifyListeners();
     } else {
-      // If topic is not in _allTopics yet (shouldn't happen, but just in case), add it
-      _allTopics = List<Topic>.from(_allTopics)..add(updatedTopic);
+      final publicIndex = _publicTopics.indexWhere((t) => t.id == updatedTopic.id);
+      if (publicIndex != -1) {
+        _publicTopics = List<Topic>.from(_publicTopics);
+        _publicTopics[publicIndex] = updatedTopic;
+        notifyListeners();
+      }
     }
-    notifyListeners();
     
     // Notify other tabs about the update (without triggering full reload)
     if (notifyOthers) {
@@ -243,85 +354,37 @@ class TopicsController extends ChangeNotifier {
 
   Map<String, List<Topic>> categorizeOwnTopics() {
     final currentUser = _authProvider.currentUser;
-
     if (currentUser == null) {
-      return {
-        'created': <Topic>[],
-        'shared': <Topic>[],
-      };
+      return {'created': <Topic>[], 'shared': <Topic>[]};
     }
-
-    final createdTopics = <Topic>[];
-    final sharedTopics = <Topic>[];
-
-    for (final topic in _allTopics) {
-      if (topic.createdByUserId == currentUser.id) {
-        createdTopics.add(topic);
-      }
-    }
-
-    // Use the shared topics from API
-    sharedTopics.addAll(_sharedTopics);
-
+    final created = _ownTopics.where((t) => t.createdByUserId == currentUser.id).toList();
+    final shared = _ownTopics.where((t) => t.userShared == true).toList();
     return {
-      'created': getSortedTopics(createdTopics),
-      'shared': getSortedTopics(sharedTopics),
+      'created': getSortedTopics(created),
+      'shared': getSortedTopics(shared),
     };
   }
 
-  /// Single merged list: created by me + shared with me only (no public topics I only follow).
+  /// List for "Your Topic Islands" (from your-islands API: own public, shared-with-me, own private, pre-sorted).
   List<Topic> getMergedOwnTopics() {
-    final currentUser = _authProvider.currentUser;
-    if (currentUser == null) return [];
-
-    final seenIds = <int>{};
-    final merged = <Topic>[];
-
-    for (final topic in _allTopics) {
-      final isCreated = topic.createdByUserId == currentUser.id;
-      final isSharedWithMe = topic.userShared == true;
-      if ((isCreated || isSharedWithMe) && !seenIds.contains(topic.id)) {
-        seenIds.add(topic.id);
-        merged.add(topic);
-      }
-    }
-
-    return getSortedTopics(merged);
+    return List<Topic>.from(_ownTopics);
   }
 
   Map<String, List<Topic>> categorizeCommunityTopics() {
     final isLoggedIn = _authProvider.isLoggedIn;
-
     if (!isLoggedIn) {
-      // When logged out, only show public topics
-      final publicTopics = _allTopics
-          .where((topic) => topic.visibility == 'public')
-          .toList();
+      final public = _publicTopics.where((t) => t.visibility == 'public').toList();
       return {
-        'public': getSortedPublicTopics(publicTopics),
+        'public': List<Topic>.from(public),
         'sharedWithMe': <Topic>[],
         'followed': <Topic>[],
       };
     }
-
-    final publicTopics = <Topic>[];
-    final sharedWithMe = <Topic>[];
-    final followed = <Topic>[];
-
-    for (final topic in _allTopics) {
-      if (topic.visibility == 'public') {
-        publicTopics.add(topic);
-      }
-      if (topic.userShared == true) {
-        sharedWithMe.add(topic);
-      }
-      if (topic.userSubscribed == true) {
-        followed.add(topic);
-      }
-    }
-
+    final public = _publicTopics.where((t) => t.visibility == 'public').toList();
+    final sharedWithMe = _publicTopics.where((t) => t.userShared == true).toList();
+    final followed = _publicTopics.where((t) => t.userSubscribed == true).toList();
     return {
-      'public': getSortedPublicTopics(publicTopics),
+      'public': List<Topic>.from(public),
       'sharedWithMe': getSortedTopics(sharedWithMe),
       'followed': getSortedTopics(followed),
     };

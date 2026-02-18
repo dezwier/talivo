@@ -63,7 +63,7 @@ class TopicService {
 
   /// Get topics for a user, sorted by created_at descending (most recent first).
   /// The API uses authentication headers to identify the user, not query parameters.
-  /// 
+  ///
   /// [onlyOwn] If true, only returns topics created by the current user (requires authentication).
   static Future<List<Topic>> getTopics({int? userId, bool onlyOwn = false}) async {
     try {
@@ -82,6 +82,93 @@ class TopicService {
     }
   }
 
+  /// Get a page of topics (for show-more pagination). Returns topics and total count.
+  /// When [limit] is null, fetches all (same as getTopics) and total is the list length.
+  static Future<Map<String, dynamic>> getTopicsPage({
+    bool onlyOwn = false,
+    int? limit,
+    int offset = 0,
+  }) async {
+    try {
+      final params = <String, String>{
+        if (onlyOwn) 'only_own': 'true',
+        if (limit != null) 'limit': limit.toString(),
+        if (offset > 0) 'offset': offset.toString(),
+      };
+      final data = await ApiClient().get('/topics', queryParameters: params) as Map<String, dynamic>;
+      final topicsList = data['topics'] as List<dynamic>;
+      final topics = topicsList
+          .map((topic) => Topic.fromJson(topic as Map<String, dynamic>))
+          .toList();
+      final totalRaw = data['total'];
+      final total = totalRaw is int
+          ? totalRaw
+          : (totalRaw is num ? totalRaw.toInt() : topics.length);
+      return {'topics': topics, 'total': total};
+    } on ApiException {
+      return {'topics': <Topic>[], 'total': 0};
+    } catch (e) {
+      return {'topics': <Topic>[], 'total': 0};
+    }
+  }
+
+  /// Get a page of "Your topic islands": merged ordered stream (own public, shared-with-me, own private).
+  /// Requires authentication. Returns topics and total count for incremental loading.
+  static Future<Map<String, dynamic>> getYourTopicIslandsPage({
+    required int limit,
+    required int offset,
+  }) async {
+    try {
+      final params = <String, String>{
+        'limit': limit.toString(),
+        if (offset > 0) 'offset': offset.toString(),
+      };
+      final data = await ApiClient().get('/topics/your-islands', queryParameters: params) as Map<String, dynamic>;
+      final topicsList = data['topics'] as List<dynamic>;
+      final topics = topicsList
+          .map((topic) => Topic.fromJson(topic as Map<String, dynamic>))
+          .toList();
+      final totalRaw = data['total'];
+      final total = totalRaw is int
+          ? totalRaw
+          : (totalRaw is num ? totalRaw.toInt() : topics.length);
+      return {'topics': topics, 'total': total};
+    } on ApiException {
+      return {'topics': <Topic>[], 'total': 0};
+    } catch (e) {
+      return {'topics': <Topic>[], 'total': 0};
+    }
+  }
+
+  /// Get a page of public-only topics (all public topics by any user).
+  /// Ordered by followers desc then cards desc. Returns topics and total for incremental loading.
+  static Future<Map<String, dynamic>> getPublicTopicsPage({
+    int? limit,
+    int offset = 0,
+  }) async {
+    try {
+      final params = <String, String>{
+        'only_public': 'true',
+        if (limit != null) 'limit': limit.toString(),
+        if (offset > 0) 'offset': offset.toString(),
+      };
+      final data = await ApiClient().get('/topics', queryParameters: params) as Map<String, dynamic>;
+      final topicsList = data['topics'] as List<dynamic>;
+      final topics = topicsList
+          .map((topic) => Topic.fromJson(topic as Map<String, dynamic>))
+          .toList();
+      final totalRaw = data['total'];
+      final total = totalRaw is int
+          ? totalRaw
+          : (totalRaw is num ? totalRaw.toInt() : topics.length);
+      return {'topics': topics, 'total': total};
+    } on ApiException {
+      return {'topics': <Topic>[], 'total': 0};
+    } catch (e) {
+      return {'topics': <Topic>[], 'total': 0};
+    }
+  }
+
   /// Get topics created by the current user that have been shared with other users.
   /// Requires authentication.
   static Future<List<Topic>> getSharedTopics() async {
@@ -95,6 +182,33 @@ class TopicService {
       return [];
     } catch (e) {
       return [];
+    }
+  }
+
+  /// Get a page of topics that were shared with the current user. Returns topics and total count.
+  static Future<Map<String, dynamic>> getSharedWithMePage({
+    int? limit,
+    int offset = 0,
+  }) async {
+    try {
+      final params = <String, String>{
+        if (limit != null) 'limit': limit.toString(),
+        if (offset > 0) 'offset': offset.toString(),
+      };
+      final data = await ApiClient().get('/topics/shared-with-me', queryParameters: params) as Map<String, dynamic>;
+      final topicsList = data['topics'] as List<dynamic>;
+      final topics = topicsList
+          .map((topic) => Topic.fromJson(topic as Map<String, dynamic>))
+          .toList();
+      final totalRaw = data['total'];
+      final total = totalRaw is int
+          ? totalRaw
+          : (totalRaw is num ? totalRaw.toInt() : topics.length);
+      return {'topics': topics, 'total': total};
+    } on ApiException {
+      return {'topics': <Topic>[], 'total': 0};
+    } catch (e) {
+      return {'topics': <Topic>[], 'total': 0};
     }
   }
 

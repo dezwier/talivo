@@ -59,23 +59,28 @@ async def get_users(
 async def get_all_users_list(
     page: int = Query(1, ge=1, description="Page number (1-based)"),
     page_size: int = Query(5, ge=1, le=100, description="Items per page"),
-    session: Session = Depends(get_session)
+    offset: Optional[int] = Query(None, ge=0, description="Skip this many items (used with limit)"),
+    limit: Optional[int] = Query(None, ge=1, le=100, description="Max items (used with offset for show-more)"),
+    session: Session = Depends(get_session),
 ):
     """
     Get a paginated list of all users, sorted by username.
     
     Returns all users with pagination support.
+    When offset and limit are provided, they override page/page_size for slicing.
     """
     # Get all users, sorted by username
     all_users = get_all_users_sorted_by_username(session)
-    
-    # Calculate pagination
     total = len(all_users)
+    if offset is not None and limit is not None:
+        start_idx = offset
+        end_idx = min(offset + limit, total)
+        page_size = limit
+        page = (offset // limit) + 1 if limit else 1
+    else:
+        start_idx = (page - 1) * page_size
+        end_idx = start_idx + page_size
     total_pages = (total + page_size - 1) // page_size if total > 0 else 0
-    
-    # Apply pagination
-    start_idx = (page - 1) * page_size
-    end_idx = start_idx + page_size
     paginated_users = all_users[start_idx:end_idx]
     
     # Create leaderboard entries (using rank as index)
@@ -118,7 +123,9 @@ async def get_cards_made_leaderboard(
     language_codes: Optional[str] = Query(None, description="Comma-separated language codes to filter by"),
     page: int = Query(1, ge=1, description="Page number (1-based)"),
     page_size: int = Query(5, ge=1, le=100, description="Items per page"),
-    session: Session = Depends(get_session)
+    offset: Optional[int] = Query(None, ge=0, description="Skip this many items (used with limit)"),
+    limit: Optional[int] = Query(None, ge=1, le=100, description="Max items (used with offset)"),
+    session: Session = Depends(get_session),
 ):
     """
     Get leaderboard of users sorted by number of concepts (cards) created.
@@ -182,27 +189,21 @@ async def get_cards_made_leaderboard(
     
     # Sort by count descending
     entries.sort(key=lambda x: x['count'], reverse=True)
-    
-    # Calculate pagination
     total = len(entries)
+    if offset is not None and limit is not None:
+        start_idx = offset
+        end_idx = min(offset + limit, total)
+        page_size = limit
+        page = (offset // limit) + 1 if limit else 1
+    else:
+        start_idx = (page - 1) * page_size
+        end_idx = start_idx + page_size
     total_pages = (total + page_size - 1) // page_size if total > 0 else 0
-    
-    # Apply pagination
-    start_idx = (page - 1) * page_size
-    end_idx = start_idx + page_size
     paginated_entries = entries[start_idx:end_idx]
-    
-    # Add rank to entries
-    leaderboard_entries = []
-    for idx, entry in enumerate(paginated_entries, start=start_idx + 1):
-        leaderboard_entries.append(
-            LeaderboardEntry(
-                user=entry['user'],
-                count=entry['count'],
-                rank=idx
-            )
-        )
-    
+    leaderboard_entries = [
+        LeaderboardEntry(user=e['user'], count=e['count'], rank=start_idx + i + 1)
+        for i, e in enumerate(paginated_entries)
+    ]
     return LeaderboardResponse(
         entries=leaderboard_entries,
         total=total,
@@ -218,7 +219,9 @@ async def get_words_learned_leaderboard(
     language_codes: Optional[str] = Query(None, description="Comma-separated language codes to filter by"),
     page: int = Query(1, ge=1, description="Page number (1-based)"),
     page_size: int = Query(5, ge=1, le=100, description="Items per page"),
-    session: Session = Depends(get_session)
+    offset: Optional[int] = Query(None, ge=0, description="Skip this many items (used with limit)"),
+    limit: Optional[int] = Query(None, ge=1, le=100, description="Max items (used with offset)"),
+    session: Session = Depends(get_session),
 ):
     """
     Get leaderboard of users sorted by number of unique words learned.
@@ -282,27 +285,21 @@ async def get_words_learned_leaderboard(
     
     # Sort by count descending
     entries.sort(key=lambda x: x['count'], reverse=True)
-    
-    # Calculate pagination
     total = len(entries)
+    if offset is not None and limit is not None:
+        start_idx = offset
+        end_idx = min(offset + limit, total)
+        page_size = limit
+        page = (offset // limit) + 1 if limit else 1
+    else:
+        start_idx = (page - 1) * page_size
+        end_idx = start_idx + page_size
     total_pages = (total + page_size - 1) // page_size if total > 0 else 0
-    
-    # Apply pagination
-    start_idx = (page - 1) * page_size
-    end_idx = start_idx + page_size
     paginated_entries = entries[start_idx:end_idx]
-    
-    # Add rank to entries
-    leaderboard_entries = []
-    for idx, entry in enumerate(paginated_entries, start=start_idx + 1):
-        leaderboard_entries.append(
-            LeaderboardEntry(
-                user=entry['user'],
-                count=entry['count'],
-                rank=idx
-            )
-        )
-    
+    leaderboard_entries = [
+        LeaderboardEntry(user=e['user'], count=e['count'], rank=start_idx + i + 1)
+        for i, e in enumerate(paginated_entries)
+    ]
     return LeaderboardResponse(
         entries=leaderboard_entries,
         total=total,
@@ -317,8 +314,11 @@ def _build_leaderboard_response(
     results: list,
     page: int,
     page_size: int,
+    offset: Optional[int] = None,
+    limit: Optional[int] = None,
 ) -> LeaderboardResponse:
-    """Build LeaderboardResponse from (user_id, count) or (user_id, total_seconds) results."""
+    """Build LeaderboardResponse from (user_id, count) or (user_id, total_seconds) results.
+    When offset and limit are provided, they override page/page_size for slicing."""
     user_counts = {user_id: count for user_id, count in results}
     user_ids = list(user_counts.keys())
     if not user_ids:
@@ -351,9 +351,15 @@ def _build_leaderboard_response(
             entries.append({"user": user_response, "count": count})
     entries.sort(key=lambda x: x["count"], reverse=True)
     total = len(entries)
+    if offset is not None and limit is not None:
+        start_idx = offset
+        end_idx = min(offset + limit, total)
+        page_size = limit
+        page = (offset // limit) + 1 if limit else 1
+    else:
+        start_idx = (page - 1) * page_size
+        end_idx = start_idx + page_size
     total_pages = (total + page_size - 1) // page_size if total > 0 else 0
-    start_idx = (page - 1) * page_size
-    end_idx = start_idx + page_size
     paginated_entries = entries[start_idx:end_idx]
     leaderboard_entries = [
         LeaderboardEntry(user=e["user"], count=e["count"], rank=start_idx + i + 1)
@@ -374,6 +380,8 @@ async def get_cards_learned_leaderboard(
     language_codes: Optional[str] = Query(None, description="Comma-separated language codes to filter by"),
     page: int = Query(1, ge=1, description="Page number (1-based)"),
     page_size: int = Query(5, ge=1, le=100, description="Items per page"),
+    offset: Optional[int] = Query(None, ge=0, description="Skip this many items (used with limit)"),
+    limit: Optional[int] = Query(None, ge=1, le=100, description="Max items (used with offset)"),
     session: Session = Depends(get_session),
 ):
     """
@@ -386,7 +394,7 @@ async def get_cards_learned_leaderboard(
         if lang_list:
             language_filter = lang_list
     results = get_cards_learned_leaderboard_data(session, time_frame_start, language_filter)
-    return _build_leaderboard_response(session, results, page, page_size)
+    return _build_leaderboard_response(session, results, page, page_size, offset, limit)
 
 
 @router.get("/leaderboard/graduated", response_model=LeaderboardResponse)
@@ -395,6 +403,8 @@ async def get_graduated_leaderboard(
     language_codes: Optional[str] = Query(None, description="Comma-separated language codes to filter by"),
     page: int = Query(1, ge=1, description="Page number (1-based)"),
     page_size: int = Query(5, ge=1, le=100, description="Items per page"),
+    offset: Optional[int] = Query(None, ge=0, description="Skip this many items (used with limit)"),
+    limit: Optional[int] = Query(None, ge=1, le=100, description="Max items (used with offset)"),
     session: Session = Depends(get_session),
 ):
     """
@@ -407,5 +417,5 @@ async def get_graduated_leaderboard(
         if lang_list:
             language_filter = lang_list
     results = get_graduated_leaderboard_data(session, time_frame_start, language_filter)
-    return _build_leaderboard_response(session, results, page, page_size)
+    return _build_leaderboard_response(session, results, page, page_size, offset, limit)
 

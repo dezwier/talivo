@@ -18,7 +18,15 @@ class SectionCard<T> extends StatefulWidget {
 
   /// When set, use show more/show less instead of pagination: show first [initialVisibleCount]
   /// items, then "Show all" / "Show less" to expand/collapse. Same pattern as TopicSectionCard.
+  /// When [total] and [onLoadMore] are also set, use server-driven "show more only" (no show less).
   final int? initialVisibleCount;
+
+  /// When set with [onLoadMore], server-driven show more: show button when items.length < total.
+  final int? total;
+  /// Called when user taps "Show more". Load next page and append to items.
+  final Future<void> Function()? onLoadMore;
+  /// True while loading more.
+  final bool isLoadingMore;
 
   // Server-side pagination support (ignored when [initialVisibleCount] is set)
   final int? currentPage; // If provided, uses server-side pagination
@@ -37,6 +45,9 @@ class SectionCard<T> extends StatefulWidget {
     this.showVerticalTitle = true,
     this.titleIcon,
     this.initialVisibleCount,
+    this.total,
+    this.onLoadMore,
+    this.isLoadingMore = false,
     this.currentPage,
     this.totalItems,
     this.onPageChanged,
@@ -52,6 +63,11 @@ class _SectionCardState<T> extends State<SectionCard<T>> {
   bool _showAll = false;
 
   bool get _useShowMoreLess => widget.initialVisibleCount != null;
+  /// Server-driven show more only (no show less): total and onLoadMore set.
+  bool get _useServerShowMore =>
+      widget.initialVisibleCount != null &&
+      widget.total != null &&
+      widget.onLoadMore != null;
   bool get _isServerSidePagination => !_useShowMoreLess &&
       widget.currentPage != null &&
       widget.totalItems != null;
@@ -148,21 +164,33 @@ class _SectionCardState<T> extends State<SectionCard<T>> {
       );
     }
 
-    // Display items: show-more-less, server-side pagination, or client-side pagination
+    // Display items: server show-more, client show-more-less, server-side pagination, or client-side pagination
     final int initialCount = widget.initialVisibleCount ?? 0;
+    final useServerShowMore = _useServerShowMore;
+    final total = widget.total ?? 0;
+    final hasMore = useServerShowMore &&
+        total > 0 &&
+        widget.items.length < total &&
+        !widget.isLoadingMore;
     final showExpandCollapse = _useShowMoreLess &&
+        !useServerShowMore &&
         widget.items.length > initialCount;
-    final displayItems = _useShowMoreLess
-        ? (showExpandCollapse && !_showAll
-            ? widget.items.take(initialCount).toList()
-            : widget.items)
-        : (_isServerSidePagination
-            ? widget.items
-            : SectionPaginationHelper.getPaginatedItems(
-                widget.items, _currentPage));
+    // Never show "Show more" when all items are already displayed (server mode)
+    final showMoreButton = (hasMore || showExpandCollapse) &&
+        !(useServerShowMore && widget.total != null && widget.items.length >= widget.total!);
+    final displayItems = useServerShowMore
+        ? widget.items
+        : (_useShowMoreLess
+            ? (showExpandCollapse && !_showAll
+                ? widget.items.take(initialCount).toList()
+                : widget.items)
+            : (_isServerSidePagination
+                ? widget.items
+                : SectionPaginationHelper.getPaginatedItems(
+                    widget.items, _currentPage)));
 
     // Only validate page for client-side pagination
-    if (!_useShowMoreLess && !_isServerSidePagination) {
+    if (!_useShowMoreLess && !_isServerSidePagination && !_useServerShowMore) {
       final validatedPage =
           SectionPaginationHelper.validatePage(_currentPage, widget.items.length);
       if (validatedPage != _currentPage) {
@@ -217,21 +245,23 @@ class _SectionCardState<T> extends State<SectionCard<T>> {
                     ],
                   );
                 }).toList(),
-                // Show more / Show less (when initialVisibleCount is set) or pagination
+                // Show more (server or client) / Show less (client only) / pagination
                 if (displayItems.isNotEmpty) ...[
                   const SizedBox(height: 2),
-                  if (showExpandCollapse)
+                  if (showMoreButton)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16.0, 6.0, 16.0, 10.0),
                       child: Center(
                         child: Material(
                           color: Colors.transparent,
                           child: InkWell(
-                            onTap: () {
-                              setState(() {
-                                _showAll = !_showAll;
-                              });
-                            },
+                            onTap: hasMore
+                                ? () => widget.onLoadMore!()
+                                : () {
+                                    setState(() {
+                                      _showAll = !_showAll;
+                                    });
+                                  },
                             borderRadius: BorderRadius.circular(16),
                             child: Container(
                               padding: const EdgeInsets.symmetric(
@@ -245,24 +275,40 @@ class _SectionCardState<T> extends State<SectionCard<T>> {
                                     .withValues(alpha: 0.5),
                                 borderRadius: BorderRadius.circular(16),
                               ),
-                              child: Text(
-                                _showAll ? AppLocalizations.of(context)!.topicsShowLess : AppLocalizations.of(context)!.topicsShowAll,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
-                                    ?.copyWith(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurface
-                                          .withValues(alpha: 0.7),
+                              child: hasMore && widget.isLoadingMore
+                                  ? SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface
+                                            .withValues(alpha: 0.7),
+                                      ),
+                                    )
+                                  : Text(
+                                      hasMore
+                                          ? AppLocalizations.of(context)!.topicsShowMore
+                                          : (_showAll
+                                              ? AppLocalizations.of(context)!.topicsShowLess
+                                              : AppLocalizations.of(context)!.topicsShowMore),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurface
+                                                .withValues(alpha: 0.7),
+                                          ),
                                     ),
-                              ),
                             ),
                           ),
                         ),
                       ),
                     )
-                  else if (!_useShowMoreLess)
+                  else if (!_useShowMoreLess && !_useServerShowMore)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16.0, 0, 12.0, 8.0),
                       child: Row(

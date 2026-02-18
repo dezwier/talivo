@@ -90,18 +90,25 @@ class UserService {
   }
 
   /// Get paginated list of all users.
-  /// Returns a map with 'success' boolean and either 'entries' list with pagination info or 'message' error.
+  /// When [offset] and [limit] are provided, they override page/pageSize for show-more pagination.
   static Future<Map<String, dynamic>> getAllUsersList(
     int page, {
     int pageSize = 5,
+    int? offset,
+    int? limit,
   }) async {
     try {
+      final queryParams = <String, String>{
+        'page': page.toString(),
+        'page_size': pageSize.toString(),
+      };
+      if (offset != null && limit != null) {
+        queryParams['offset'] = offset.toString();
+        queryParams['limit'] = limit.toString();
+      }
       final data = await ApiClient().get(
         '/users/list',
-        queryParameters: {
-          'page': page.toString(),
-          'page_size': pageSize.toString(),
-        },
+        queryParameters: queryParams,
       ) as Map<String, dynamic>;
       final entriesList = data['entries'] as List<dynamic>;
       final entries = entriesList
@@ -130,19 +137,25 @@ class UserService {
   }
 
   /// Get leaderboard for cards made.
-  /// Returns a map with 'success' boolean and either 'entries' list with pagination info or 'message' error.
+  /// When [offset] and [limit] are provided, use them for show-more pagination.
   static Future<Map<String, dynamic>> getCardsMadeLeaderboard(
     TimeFrame timeFrame,
     int page, {
     List<String>? languageCodes,
     int pageSize = 10,
+    int? offset,
+    int? limit,
   }) async {
     try {
-      final queryParams = {
+      final queryParams = <String, String>{
         'time_frame': timeFrame.apiValue,
         'page': page.toString(),
         'page_size': pageSize.toString(),
       };
+      if (offset != null && limit != null) {
+        queryParams['offset'] = offset.toString();
+        queryParams['limit'] = limit.toString();
+      }
       if (languageCodes != null && languageCodes.isNotEmpty) {
         queryParams['language_codes'] = languageCodes.join(',');
       }
@@ -178,19 +191,25 @@ class UserService {
   }
 
   /// Get leaderboard for words learned.
-  /// Returns a map with 'success' boolean and either 'entries' list with pagination info or 'message' error.
+  /// When [offset] and [limit] are provided, use them for show-more pagination.
   static Future<Map<String, dynamic>> getWordsLearnedLeaderboard(
     TimeFrame timeFrame,
     int page, {
     List<String>? languageCodes,
     int pageSize = 10,
+    int? offset,
+    int? limit,
   }) async {
     try {
-      final queryParams = {
+      final queryParams = <String, String>{
         'time_frame': timeFrame.apiValue,
         'page': page.toString(),
         'page_size': pageSize.toString(),
       };
+      if (offset != null && limit != null) {
+        queryParams['offset'] = offset.toString();
+        queryParams['limit'] = limit.toString();
+      }
       if (languageCodes != null && languageCodes.isNotEmpty) {
         queryParams['language_codes'] = languageCodes.join(',');
       }
@@ -226,19 +245,25 @@ class UserService {
   }
 
   /// Get leaderboard for cards learned.
-  /// Returns a map with 'success' boolean and either 'entries' list with pagination info or 'message' error.
+  /// When [offset] and [limit] are provided, use them for show-more pagination.
   static Future<Map<String, dynamic>> getCardsLearnedLeaderboard(
     TimeFrame timeFrame,
     int page, {
     List<String>? languageCodes,
     int pageSize = 10,
+    int? offset,
+    int? limit,
   }) async {
     try {
-      final queryParams = {
+      final queryParams = <String, String>{
         'time_frame': timeFrame.apiValue,
         'page': page.toString(),
         'page_size': pageSize.toString(),
       };
+      if (offset != null && limit != null) {
+        queryParams['offset'] = offset.toString();
+        queryParams['limit'] = limit.toString();
+      }
       if (languageCodes != null && languageCodes.isNotEmpty) {
         queryParams['language_codes'] = languageCodes.join(',');
       }
@@ -274,19 +299,25 @@ class UserService {
   }
 
   /// Get leaderboard for graduated (cards with leitner_bin >= 10).
-  /// Returns a map with 'success' boolean and either 'entries' list with pagination info or 'message' error.
+  /// When [offset] and [limit] are provided, use them for show-more pagination.
   static Future<Map<String, dynamic>> getGraduatedLeaderboard(
     TimeFrame timeFrame,
     int page, {
     List<String>? languageCodes,
     int pageSize = 10,
+    int? offset,
+    int? limit,
   }) async {
     try {
-      final queryParams = {
+      final queryParams = <String, String>{
         'time_frame': timeFrame.apiValue,
         'page': page.toString(),
         'page_size': pageSize.toString(),
       };
+      if (offset != null && limit != null) {
+        queryParams['offset'] = offset.toString();
+        queryParams['limit'] = limit.toString();
+      }
       if (languageCodes != null && languageCodes.isNotEmpty) {
         queryParams['language_codes'] = languageCodes.join(',');
       }

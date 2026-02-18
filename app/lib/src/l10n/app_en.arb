@@ -490,6 +490,7 @@
   "topicsSharedWithUser": "Shared with {username}",
   "topicsShowAll": "Show all",
   "topicsShowLess": "Show less",
+  "topicsShowMore": "Show more",
   "topicsTopicCreateFailed": "Failed to create topic",
   "topicsTopicCreatedSuccess": "Topic created successfully!",
   "topicsTopicDeleteFailed": "Failed to delete topic",

@@ -27,33 +27,43 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
   TimeFrame _timeFrame = TimeFrame.allTime;
   List<String> _selectedLanguages = []; // Empty means all languages
 
-  // Leaderboard sections: single page load, show more/show less (like Topic Islands)
-  static const int _leaderboardPageSize = 10;
-  static const int _initialVisibleCount = 5;
+  // Leaderboard sections: initial 3, then "show more" loads 5 at a time
+  static const int _initialPageSize = 3;
+  static const int _loadMorePageSize = 5;
 
   // Cards Made section state
   List<LeaderboardEntry> _cardsMadeEntries = [];
+  int _cardsMadeTotal = 0;
   bool _isLoadingCardsMade = true;
+  bool _isLoadingMoreCardsMade = false;
   String? _cardsMadeError;
 
   // Words Learned section state
   List<LeaderboardEntry> _wordsLearnedEntries = [];
+  int _wordsLearnedTotal = 0;
   bool _isLoadingWordsLearned = true;
+  bool _isLoadingMoreWordsLearned = false;
   String? _wordsLearnedError;
 
   // Cards Learned section state
   List<LeaderboardEntry> _cardsLearnedEntries = [];
+  int _cardsLearnedTotal = 0;
   bool _isLoadingCardsLearned = true;
+  bool _isLoadingMoreCardsLearned = false;
   String? _cardsLearnedError;
 
   // Graduated section state
   List<LeaderboardEntry> _graduatedEntries = [];
+  int _graduatedTotal = 0;
   bool _isLoadingGraduated = true;
+  bool _isLoadingMoreGraduated = false;
   String? _graduatedError;
 
   // Language Learners section state (all users list)
   List<LeaderboardEntry> _languageLearnersEntries = [];
+  int _languageLearnersTotal = 0;
   bool _isLoadingLanguageLearners = true;
+  bool _isLoadingMoreLanguageLearners = false;
 
   /// Which of the 4 rankings is shown: 0=Created, 1=Learning, 2=Graduated, 3=Words
   int _selectedRankingIndex = 0;
@@ -86,13 +96,15 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         _timeFrame,
         1,
         languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
-        pageSize: _leaderboardPageSize,
+        offset: 0,
+        limit: _initialPageSize,
       );
 
       if (mounted) {
         if (result['success'] == true) {
           setState(() {
             _cardsMadeEntries = result['entries'] as List<LeaderboardEntry>;
+            _cardsMadeTotal = result['total'] as int? ?? _cardsMadeEntries.length;
             _isLoadingCardsMade = false;
           });
         } else {
@@ -107,6 +119,39 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         setState(() {
           _cardsMadeError = 'Error loading cards made: ${e.toString()}';
           _isLoadingCardsMade = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadMoreCardsMade() async {
+    if (_isLoadingMoreCardsMade || _cardsMadeEntries.length >= _cardsMadeTotal) return;
+    setState(() {
+      _isLoadingMoreCardsMade = true;
+    });
+    try {
+      final result = await UserService.getCardsMadeLeaderboard(
+        _timeFrame,
+        1,
+        languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
+        offset: _cardsMadeEntries.length,
+        limit: _loadMorePageSize,
+      );
+      if (mounted && result['success'] == true) {
+        final newEntries = result['entries'] as List<LeaderboardEntry>;
+        setState(() {
+          _cardsMadeEntries = [..._cardsMadeEntries, ...newEntries];
+          _isLoadingMoreCardsMade = false;
+        });
+      } else if (mounted) {
+        setState(() {
+          _isLoadingMoreCardsMade = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoadingMoreCardsMade = false;
         });
       }
     }
@@ -130,13 +175,15 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         _timeFrame,
         1,
         languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
-        pageSize: _leaderboardPageSize,
+        offset: 0,
+        limit: _initialPageSize,
       );
 
       if (mounted) {
         if (result['success'] == true) {
           setState(() {
             _wordsLearnedEntries = result['entries'] as List<LeaderboardEntry>;
+            _wordsLearnedTotal = result['total'] as int? ?? _wordsLearnedEntries.length;
             _isLoadingWordsLearned = false;
           });
         } else {
@@ -151,6 +198,39 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         setState(() {
           _wordsLearnedError = 'Error loading words learned: ${e.toString()}';
           _isLoadingWordsLearned = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadMoreWordsLearned() async {
+    if (_isLoadingMoreWordsLearned || _wordsLearnedEntries.length >= _wordsLearnedTotal) return;
+    setState(() {
+      _isLoadingMoreWordsLearned = true;
+    });
+    try {
+      final result = await UserService.getWordsLearnedLeaderboard(
+        _timeFrame,
+        1,
+        languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
+        offset: _wordsLearnedEntries.length,
+        limit: _loadMorePageSize,
+      );
+      if (mounted && result['success'] == true) {
+        final newEntries = result['entries'] as List<LeaderboardEntry>;
+        setState(() {
+          _wordsLearnedEntries = [..._wordsLearnedEntries, ...newEntries];
+          _isLoadingMoreWordsLearned = false;
+        });
+      } else if (mounted) {
+        setState(() {
+          _isLoadingMoreWordsLearned = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoadingMoreWordsLearned = false;
         });
       }
     }
@@ -193,13 +273,15 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         _timeFrame,
         1,
         languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
-        pageSize: _leaderboardPageSize,
+        offset: 0,
+        limit: _initialPageSize,
       );
 
       if (mounted) {
         if (result['success'] == true) {
           setState(() {
             _cardsLearnedEntries = result['entries'] as List<LeaderboardEntry>;
+            _cardsLearnedTotal = result['total'] as int? ?? _cardsLearnedEntries.length;
             _isLoadingCardsLearned = false;
           });
         } else {
@@ -214,6 +296,39 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         setState(() {
           _cardsLearnedError = 'Error loading cards learned: ${e.toString()}';
           _isLoadingCardsLearned = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadMoreCardsLearned() async {
+    if (_isLoadingMoreCardsLearned || _cardsLearnedEntries.length >= _cardsLearnedTotal) return;
+    setState(() {
+      _isLoadingMoreCardsLearned = true;
+    });
+    try {
+      final result = await UserService.getCardsLearnedLeaderboard(
+        _timeFrame,
+        1,
+        languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
+        offset: _cardsLearnedEntries.length,
+        limit: _loadMorePageSize,
+      );
+      if (mounted && result['success'] == true) {
+        final newEntries = result['entries'] as List<LeaderboardEntry>;
+        setState(() {
+          _cardsLearnedEntries = [..._cardsLearnedEntries, ...newEntries];
+          _isLoadingMoreCardsLearned = false;
+        });
+      } else if (mounted) {
+        setState(() {
+          _isLoadingMoreCardsLearned = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoadingMoreCardsLearned = false;
         });
       }
     }
@@ -236,13 +351,15 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         _timeFrame,
         1,
         languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
-        pageSize: _leaderboardPageSize,
+        offset: 0,
+        limit: _initialPageSize,
       );
 
       if (mounted) {
         if (result['success'] == true) {
           setState(() {
             _graduatedEntries = result['entries'] as List<LeaderboardEntry>;
+            _graduatedTotal = result['total'] as int? ?? _graduatedEntries.length;
             _isLoadingGraduated = false;
           });
         } else {
@@ -262,6 +379,39 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
     }
   }
 
+  Future<void> _loadMoreGraduated() async {
+    if (_isLoadingMoreGraduated || _graduatedEntries.length >= _graduatedTotal) return;
+    setState(() {
+      _isLoadingMoreGraduated = true;
+    });
+    try {
+      final result = await UserService.getGraduatedLeaderboard(
+        _timeFrame,
+        1,
+        languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
+        offset: _graduatedEntries.length,
+        limit: _loadMorePageSize,
+      );
+      if (mounted && result['success'] == true) {
+        final newEntries = result['entries'] as List<LeaderboardEntry>;
+        setState(() {
+          _graduatedEntries = [..._graduatedEntries, ...newEntries];
+          _isLoadingMoreGraduated = false;
+        });
+      } else if (mounted) {
+        setState(() {
+          _isLoadingMoreGraduated = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoadingMoreGraduated = false;
+        });
+      }
+    }
+  }
+
   Future<void> _loadLanguageLearners({bool showLoading = false}) async {
     if (showLoading) {
       setState(() {
@@ -270,12 +420,18 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
     }
 
     try {
-      final result = await UserService.getAllUsersList(1, pageSize: _leaderboardPageSize);
+      final result = await UserService.getAllUsersList(
+        1,
+        pageSize: _initialPageSize,
+        offset: 0,
+        limit: _initialPageSize,
+      );
 
       if (mounted) {
         if (result['success'] == true) {
           setState(() {
             _languageLearnersEntries = result['entries'] as List<LeaderboardEntry>;
+            _languageLearnersTotal = result['total'] as int? ?? _languageLearnersEntries.length;
             _isLoadingLanguageLearners = false;
           });
         } else {
@@ -288,6 +444,38 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
       if (mounted) {
         setState(() {
           _isLoadingLanguageLearners = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadMoreLanguageLearners() async {
+    if (_isLoadingMoreLanguageLearners || _languageLearnersEntries.length >= _languageLearnersTotal) return;
+    setState(() {
+      _isLoadingMoreLanguageLearners = true;
+    });
+    try {
+      final result = await UserService.getAllUsersList(
+        1,
+        pageSize: _loadMorePageSize,
+        offset: _languageLearnersEntries.length,
+        limit: _loadMorePageSize,
+      );
+      if (mounted && result['success'] == true) {
+        final newEntries = result['entries'] as List<LeaderboardEntry>;
+        setState(() {
+          _languageLearnersEntries = [..._languageLearnersEntries, ...newEntries];
+          _isLoadingMoreLanguageLearners = false;
+        });
+      } else if (mounted) {
+        setState(() {
+          _isLoadingMoreLanguageLearners = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoadingMoreLanguageLearners = false;
         });
       }
     }
@@ -441,7 +629,10 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
       titleIcon: Icons.edit_outlined,
       items: _cardsMadeEntries,
       isLoading: _isLoadingCardsMade,
-      initialVisibleCount: _initialVisibleCount,
+      initialVisibleCount: _initialPageSize,
+      total: _cardsMadeTotal,
+      onLoadMore: _loadMoreCardsMade,
+      isLoadingMore: _isLoadingMoreCardsMade,
       itemBuilder: (context, entry, index) {
         return UserLeaderboardItem(
           entry: entry,
@@ -458,7 +649,10 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
       titleIcon: Icons.abc,
       items: _wordsLearnedEntries,
       isLoading: _isLoadingWordsLearned,
-      initialVisibleCount: _initialVisibleCount,
+      initialVisibleCount: _initialPageSize,
+      total: _wordsLearnedTotal,
+      onLoadMore: _loadMoreWordsLearned,
+      isLoadingMore: _isLoadingMoreWordsLearned,
       itemBuilder: (context, entry, index) {
         return UserLeaderboardItem(
           entry: entry,
@@ -475,7 +669,10 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
       titleIcon: Icons.fitness_center,
       items: _cardsLearnedEntries,
       isLoading: _isLoadingCardsLearned,
-      initialVisibleCount: _initialVisibleCount,
+      initialVisibleCount: _initialPageSize,
+      total: _cardsLearnedTotal,
+      onLoadMore: _loadMoreCardsLearned,
+      isLoadingMore: _isLoadingMoreCardsLearned,
       itemBuilder: (context, entry, index) {
         return UserLeaderboardItem(
           entry: entry,
@@ -492,7 +689,10 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
       titleIcon: Icons.school,
       items: _graduatedEntries,
       isLoading: _isLoadingGraduated,
-      initialVisibleCount: _initialVisibleCount,
+      initialVisibleCount: _initialPageSize,
+      total: _graduatedTotal,
+      onLoadMore: _loadMoreGraduated,
+      isLoadingMore: _isLoadingMoreGraduated,
       itemBuilder: (context, entry, index) {
         return UserLeaderboardItem(
           entry: entry,
@@ -513,7 +713,10 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
           titleIcon: Icons.people_outline,
           items: _languageLearnersEntries,
           isLoading: _isLoadingLanguageLearners,
-          initialVisibleCount: _initialVisibleCount,
+          initialVisibleCount: _initialPageSize,
+          total: _languageLearnersTotal,
+          onLoadMore: _loadMoreLanguageLearners,
+          isLoadingMore: _isLoadingMoreLanguageLearners,
           showVerticalTitle: false,
           itemBuilder: (context, entry, index) {
             return UserLeaderboardItem(

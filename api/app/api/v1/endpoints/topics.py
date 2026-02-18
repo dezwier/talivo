@@ -4,8 +4,9 @@ Topics endpoint.
 # pyright: reportAttributeAccessIssue=false
 # pyright: reportCallIssue=false
 # pyright: reportArgumentType=false
-from fastapi import APIRouter, Depends, status, HTTPException
+from fastapi import APIRouter, Depends, Query, status, HTTPException
 from sqlmodel import Session, select
+from sqlalchemy import and_, case, func
 from typing import Optional
 from app.core.database import get_session
 from app.core.security import get_current_user, get_current_user_optional
@@ -105,39 +106,118 @@ def build_topic_response(topic: Topic, session: Session, current_user: Optional[
 @router.get("", response_model=TopicsResponse)
 async def get_topics(
     only_own: bool = False,
+    only_public: bool = False,
+    limit: Optional[int] = Query(None, ge=1, le=100, description="Max items to return; when set, response includes total"),
+    offset: int = Query(0, ge=0, description="Number of items to skip (used with limit)"),
     current_user: Optional[User] = Depends(get_current_user_optional),
     session: Session = Depends(get_session)
 ):
-    """Get topics, optionally filtered by user. Sorted by created_at descending (most recent first).
+    """Get topics, optionally filtered by user.
     
     Args:
         only_own: If True, only return topics created by the current user (requires authentication)
+        only_public: If True, return only public topics (any user), ordered by followers then cards desc.
+        limit: Optional max items; when set, response includes total count for pagination
+        offset: Skip this many items (use with limit)
         current_user: The authenticated user (optional)
     
-    When only_own=True and user is authenticated:
-    - Returns only topics created by that user
-    
-    When only_own=False:
-    - When user is not authenticated (logged out), returns only public topics
-    - When user is authenticated, returns:
-      - Topics created by that user
-      - Public topics
-      - Topics where user has subscribed=True (public topics)
-      - Topics where user has shared=True (private topics)"""
+    When only_public=True: returns only public topics, ordered by # followers desc, then # cards desc.
+    When only_own=True and user is authenticated: returns only topics created by that user.
+    When only_own=False and only_public=False: see below (own + public + borrowed when logged in)."""
     from app.models.enums import TopicVisibility
     from sqlalchemy import or_
-    
+
+    # Subqueries for ordering: subscriber count and concept (card) count per topic
+    subq = (
+        select(UserTopic.topic_id, func.count().label("sub_cnt"))
+        .where(UserTopic.subscribed == True)  # noqa: E712
+        .group_by(UserTopic.topic_id)
+    ).subquery()
+    ctq = (
+        select(ConceptTopic.topic_id, func.count().label("concept_cnt"))
+        .group_by(ConceptTopic.topic_id)
+    ).subquery()
+    # "Shared" = private topic shared with at least one other user (user_id != owner)
+    shared_with_other = (
+        select(1)
+        .where(
+            UserTopic.topic_id == Topic.id,
+            UserTopic.shared == True,  # noqa: E712
+            UserTopic.user_id != Topic.created_by_user_id,
+        )
+        .exists()
+    )
+
     user_id = current_user.id if current_user else None
-    
+
+    # Public-only list: all public topics, ordered by followers desc then cards desc
+    if only_public:
+        query = (
+            select(Topic)
+            .where(Topic.visibility == TopicVisibility.PUBLIC)
+            .outerjoin(subq, Topic.id == subq.c.topic_id)
+            .outerjoin(ctq, Topic.id == ctq.c.topic_id)
+        )
+        query = query.order_by(
+            func.coalesce(subq.c.sub_cnt, 0).desc(),
+            func.coalesce(ctq.c.concept_cnt, 0).desc(),
+        )
+        if limit is not None:
+            count_query = select(func.count()).select_from(query.subquery())
+            total = session.exec(count_query).one()
+            query = query.offset(offset).limit(limit)
+            topics = session.exec(query).all()
+            return TopicsResponse(
+                topics=[build_topic_response(topic, session, current_user) for topic in topics],
+                total=total,
+            )
+        topics = session.exec(query).all()
+        return TopicsResponse(
+            topics=[build_topic_response(topic, session, current_user) for topic in topics],
+        )
+
     # If only_own is True, require authentication and return only user's topics
     if only_own:
         if user_id is None:
             # Return empty list if not authenticated
-            return TopicsResponse(topics=[])
-        query = select(Topic).where(Topic.created_by_user_id == user_id)
+            return TopicsResponse(topics=[], total=0 if limit is not None else None)
+        query = (
+            select(Topic)
+            .where(Topic.created_by_user_id == user_id)
+            .outerjoin(subq, Topic.id == subq.c.topic_id)
+            .outerjoin(ctq, Topic.id == ctq.c.topic_id)
+        )
+        # Personal: public (by followers), then shared (by cards), then own created (by cards)
+        # Sort key: 0=public, 1=shared (private+shared with other), 2=own created (private+not shared)
+        sort_key = case(
+            (Topic.visibility == TopicVisibility.PUBLIC, 0),
+            (and_(Topic.visibility == TopicVisibility.PRIVATE, shared_with_other), 1),
+            else_=2,
+        )
+        query = query.order_by(
+            sort_key.asc(),
+            case(
+                (Topic.visibility == TopicVisibility.PUBLIC, func.coalesce(subq.c.sub_cnt, 0)),
+                else_=0,
+            ).desc(),
+            case(
+                (Topic.visibility == TopicVisibility.PRIVATE, func.coalesce(ctq.c.concept_cnt, 0)),
+                else_=0,
+            ).desc(),
+        )
     elif user_id is None:
         # When logged out, return only public topics
-        query = select(Topic).where(Topic.visibility == TopicVisibility.PUBLIC)
+        query = (
+            select(Topic)
+            .where(Topic.visibility == TopicVisibility.PUBLIC)
+            .outerjoin(subq, Topic.id == subq.c.topic_id)
+            .outerjoin(ctq, Topic.id == ctq.c.topic_id)
+        )
+        # Public list: followers desc, then cards desc
+        query = query.order_by(
+            func.coalesce(subq.c.sub_cnt, 0).desc(),
+            func.coalesce(ctq.c.concept_cnt, 0).desc(),
+        )
     else:
         # Get topic IDs where user has subscribed or shared
         user_topics = session.exec(
@@ -150,24 +230,199 @@ async def get_topics(
             )
         ).all()
         borrowed_topic_ids = [ut.topic_id for ut in user_topics]
-        
-        # When logged in, return:
-        # 1. Topics created by user
-        # 2. Public topics
-        # 3. Topics where user has subscribed or shared (borrowed topics)
+
+        # When logged in, return: own, public, borrowed
         conditions = [
             Topic.created_by_user_id == user_id,
             Topic.visibility == TopicVisibility.PUBLIC
         ]
-        
         if borrowed_topic_ids:
             conditions.append(Topic.id.in_(borrowed_topic_ids))  # type: ignore[attr-defined]
-        
-        query = select(Topic).where(or_(*conditions))
-    query = query.order_by(Topic.created_at.desc())  # type: ignore[attr-defined]
+
+        query = (
+            select(Topic)
+            .where(or_(*conditions))
+            .outerjoin(subq, Topic.id == subq.c.topic_id)
+            .outerjoin(ctq, Topic.id == ctq.c.topic_id)
+        )
+        # Public list: followers desc, then cards desc
+        query = query.order_by(
+            func.coalesce(subq.c.sub_cnt, 0).desc(),
+            func.coalesce(ctq.c.concept_cnt, 0).desc(),
+        )
+
+    if limit is not None:
+        # Pagination: get total count then slice
+        count_query = select(func.count()).select_from(query.subquery())
+        total = session.exec(count_query).one()
+        query = query.offset(offset).limit(limit)
+        topics = session.exec(query).all()
+        return TopicsResponse(
+            topics=[build_topic_response(topic, session, current_user) for topic in topics],
+            total=total
+        )
     topics = session.exec(query).all()
     return TopicsResponse(
         topics=[build_topic_response(topic, session, current_user) for topic in topics]
+    )
+
+
+@router.get("/shared-with-me", response_model=TopicsResponse)
+async def get_shared_with_me_topics(
+    limit: Optional[int] = Query(None, ge=1, le=100, description="Max items to return"),
+    offset: int = Query(0, ge=0, description="Number of items to skip"),
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Get topics that other users have shared with the current user (private topics where UserTopic.shared=True for current user)."""
+    ctq = (
+        select(ConceptTopic.topic_id, func.count().label("concept_cnt"))
+        .group_by(ConceptTopic.topic_id)
+    ).subquery()
+    query = (
+        select(Topic)
+        .join(UserTopic, and_(Topic.id == UserTopic.topic_id, UserTopic.user_id == current_user.id, UserTopic.shared == True))  # type: ignore
+        .where(Topic.created_by_user_id != current_user.id)
+        .outerjoin(ctq, Topic.id == ctq.c.topic_id)
+    )
+    query = query.order_by(func.coalesce(ctq.c.concept_cnt, 0).desc())
+    if limit is not None:
+        count_query = select(func.count()).select_from(query.subquery())
+        total = session.exec(count_query).one()
+        topics = session.exec(query.offset(offset).limit(limit)).all()
+        return TopicsResponse(
+            topics=[build_topic_response(t, session, current_user) for t in topics],
+            total=total,
+        )
+    topics = session.exec(query).all()
+    return TopicsResponse(
+        topics=[build_topic_response(t, session, current_user) for t in topics],
+        total=len(topics),
+    )
+
+
+@router.get("/your-islands", response_model=TopicsResponse)
+async def get_your_topic_islands(
+    limit: int = Query(3, ge=1, le=100, description="Max items to return"),
+    offset: int = Query(0, ge=0, description="Number of items to skip"),
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Get 'Your topic islands': merged ordered stream of (1) own public by followers desc then cards desc,
+    (2) private topics shared with me by cards desc, (3) own private by shared-with-others first then cards desc.
+    Requires authentication. Supports limit/offset and returns total."""
+    from app.models.enums import TopicVisibility
+
+    subq = (
+        select(UserTopic.topic_id, func.count().label("sub_cnt"))
+        .where(UserTopic.subscribed == True)  # noqa: E712
+        .group_by(UserTopic.topic_id)
+    ).subquery()
+    ctq = (
+        select(ConceptTopic.topic_id, func.count().label("concept_cnt"))
+        .group_by(ConceptTopic.topic_id)
+    ).subquery()
+    shared_with_other = (
+        select(1)
+        .where(
+            UserTopic.topic_id == Topic.id,
+            UserTopic.shared == True,  # noqa: E712
+            UserTopic.user_id != Topic.created_by_user_id,
+        )
+        .exists()
+    )
+    user_id = current_user.id
+
+    # (1) Own public: topic_id, segment=1, sort1=sub_cnt, sort2=concept_cnt
+    q1 = (
+        select(
+            Topic.id.label("topic_id"),
+            func.coalesce(subq.c.sub_cnt, 0).label("sort1"),
+            func.coalesce(ctq.c.concept_cnt, 0).label("sort2"),
+        )
+        .select_from(Topic)
+        .where(
+            Topic.created_by_user_id == user_id,
+            Topic.visibility == TopicVisibility.PUBLIC,
+        )
+        .outerjoin(subq, Topic.id == subq.c.topic_id)
+        .outerjoin(ctq, Topic.id == ctq.c.topic_id)
+    )
+    rows1 = session.exec(q1).all()
+
+    # (2) Shared with me: topic_id, segment=2, sort1=0, sort2=concept_cnt
+    q2 = (
+        select(
+            Topic.id.label("topic_id"),
+            func.coalesce(ctq.c.concept_cnt, 0).label("sort2"),
+        )
+        .select_from(Topic)
+        .join(
+            UserTopic,
+            and_(
+                Topic.id == UserTopic.topic_id,
+                UserTopic.user_id == user_id,
+                UserTopic.shared == True,  # noqa: E712
+            ),
+        )
+        .where(Topic.created_by_user_id != user_id)
+        .outerjoin(ctq, Topic.id == ctq.c.topic_id)
+    )
+    rows2 = session.exec(q2).all()
+
+    # (3) Own private: topic_id, segment=3, sort1=shared_with_other (count), sort2=concept_cnt
+    shared_flag = (
+        select(
+            UserTopic.topic_id,
+            func.count().label("cnt"),
+        )
+        .where(
+            UserTopic.shared == True,  # noqa: E712
+            UserTopic.user_id != user_id,
+        )
+        .group_by(UserTopic.topic_id)
+    ).subquery()
+    q3 = (
+        select(
+            Topic.id.label("topic_id"),
+            func.coalesce(shared_flag.c.cnt, 0).label("sort1"),
+            func.coalesce(ctq.c.concept_cnt, 0).label("sort2"),
+        )
+        .select_from(Topic)
+        .where(
+            Topic.created_by_user_id == user_id,
+            Topic.visibility == TopicVisibility.PRIVATE,
+        )
+        .outerjoin(shared_flag, Topic.id == shared_flag.c.topic_id)
+        .outerjoin(ctq, Topic.id == ctq.c.topic_id)
+    )
+    rows3 = session.exec(q3).all()
+
+    # Merge with segment order: 1, 2, 3. Within segment: sort1 desc, sort2 desc.
+    def row_with_seg(rows, seg, sort1_default=0):
+        return [(r[0], seg, r[1] if len(r) >= 2 else sort1_default, r[2] if len(r) >= 3 else (r[1] if len(r) == 2 else 0)) for r in rows]
+
+    merged = []
+    merged.extend(row_with_seg(rows1, 1, 0))  # sort1=sub_cnt, sort2=concept_cnt
+    merged.extend((r[0], 2, 0, r[1]) for r in rows2)  # sort1=0, sort2=concept_cnt
+    merged.extend(row_with_seg(rows3, 3, 0))  # sort1=shared count, sort2=concept_cnt
+
+    merged.sort(key=lambda x: (x[1], -x[2], -x[3]))  # segment asc, sort1 desc, sort2 desc
+    total = len(merged)
+    page_ids = [m[0] for m in merged[offset : offset + limit]]
+
+    if not page_ids:
+        return TopicsResponse(topics=[], total=total)
+
+    # Fetch Topic rows preserving order
+    topics_ordered = []
+    for tid in page_ids:
+        t = session.get(Topic, tid)
+        if t is not None:
+            topics_ordered.append(t)
+    return TopicsResponse(
+        topics=[build_topic_response(t, session, current_user) for t in topics_ordered],
+        total=total,
     )
 
 
