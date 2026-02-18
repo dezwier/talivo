@@ -212,36 +212,27 @@ class _LearnScreenState extends State<LearnScreen> {
       _isLoadingTopics = topicsProvider.isLoading;
       _topics = topicsProvider.topics;
     });
-    
-    // Initialize all topics as selected by default if no topics are currently selected
-    // This ensures all topics are ON by default
-    // Check after setState to ensure we have the latest topics
-    // Note: Empty set means "all topics" in the controller, but we want to explicitly
-    // set all topic IDs so the filter sheet shows them as selected
-    if (_topics.isNotEmpty) {
-      final allTopicIds = _topics.map((t) => t.id).toSet();
-      // If no topics are selected (empty set means all), set all topic IDs explicitly
-      // This ensures the filter sheet shows all topics as selected
-      if (_controller.selectedTopicIds.isEmpty) {
-        _controller.batchUpdateFilters(topicIds: allTopicIds);
-      } else {
-        // Only add new topics if ALL currently available topics are selected
-        // This means user wants everything, so new topics should be auto-enabled
-        // If user has disabled some topics, preserve exact selection
-        final currentSelected = _controller.selectedTopicIds;
-        final allCurrentlySelected = allTopicIds.isNotEmpty && 
-                                     currentSelected.length >= allTopicIds.length &&
-                                     allTopicIds.every((id) => currentSelected.contains(id));
-        
-        if (allCurrentlySelected) {
-          // All available topics are selected, so add any new ones that appeared
-          final newTopics = allTopicIds.difference(currentSelected);
-          if (newTopics.isNotEmpty) {
-            final updatedSelection = currentSelected.union(newTopics);
-            _controller.batchUpdateFilters(topicIds: updatedSelection);
-          }
-        }
-        // If user has disabled topics, preserve exact selection (don't add new ones)
+
+    // Only apply "all topics" when provider has finished loading. Otherwise on
+    // logout→login we'd see the first notify (loading=true, topics=old public list)
+    // and set selection to public-only; then when the full list arrives we'd preserve that.
+    if (topicsProvider.isLoading) return;
+
+    if (_topics.isEmpty) return;
+
+    final allTopicIds = _topics.map((t) => t.id).toSet();
+    if (_controller.selectedTopicIds.isEmpty) {
+      _controller.batchUpdateFilters(topicIds: allTopicIds);
+      return;
+    }
+    // Add any new topics if user currently has "all" selected (so new topics stay enabled)
+    final currentSelected = _controller.selectedTopicIds;
+    final allCurrentlySelected = currentSelected.length >= allTopicIds.length &&
+        allTopicIds.every((id) => currentSelected.contains(id));
+    if (allCurrentlySelected) {
+      final newTopics = allTopicIds.difference(currentSelected);
+      if (newTopics.isNotEmpty) {
+        _controller.batchUpdateFilters(topicIds: currentSelected.union(newTopics));
       }
     }
   }
@@ -404,20 +395,25 @@ class _LearnScreenState extends State<LearnScreen> {
     }
   }
 
-  void _showFilterSheet() {
-    // Reload topics if they're empty (in case they weren't loaded yet)
-    if (_topics.isEmpty && !_isLoadingTopics) {
-      final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
-      _loadTopics(topicsProvider);
+  Future<void> _showFilterSheet() async {
+    final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
+
+    // When logged in, force a full refresh so we have own + public + borrowed topics.
+    // Otherwise we may still have the pre-login public-only list and only those would be enabled.
+    if (_controller.currentUser != null) {
+      await topicsProvider.refresh();
+      if (!mounted) return;
     }
-    
-    // Ensure all topics are selected by default if none are currently selected
-    // This ensures the filter sheet shows all topics as selected
-    if (_topics.isNotEmpty && _controller.selectedTopicIds.isEmpty) {
-      final allTopicIds = _topics.map((t) => t.id).toSet();
+
+    _loadTopics(topicsProvider);
+    final currentTopics = topicsProvider.topics;
+
+    if (currentTopics.isNotEmpty && _controller.selectedTopicIds.isEmpty) {
+      final allTopicIds = currentTopics.map((t) => t.id).toSet();
       _controller.batchUpdateFilters(topicIds: allTopicIds);
     }
-    
+
+    if (!mounted) return;
     showFilterSheet(
       context: context,
       filterState: _controller,
@@ -445,7 +441,7 @@ class _LearnScreenState extends State<LearnScreen> {
         // Also reload Leitner distribution when filters change (with updated filters)
         await _loadLeitnerDistribution();
       },
-      topics: _topics,
+      topics: currentTopics,
       isLoadingTopics: _isLoadingTopics,
     );
   }
