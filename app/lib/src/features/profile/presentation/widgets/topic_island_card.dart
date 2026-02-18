@@ -287,66 +287,68 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
                   );
                 }).toList(),
               ),
-            // Show more/less or Pagination and Create buttons
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                if (showExpandCollapse)
-                  Expanded(
-                    child: Center(
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: () {
-                            setState(() {
-                              _showAll = !_showAll;
-                            });
-                          },
-                          borderRadius: BorderRadius.circular(16),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .surfaceContainerHighest
-                                  .withValues(alpha: 0.5),
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: Text(
-                              _showAll ? AppLocalizations.of(context)!.topicsShowLess : AppLocalizations.of(context)!.topicsShowMore,
-                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface
-                                        .withValues(alpha: 0.7),
-                                  ),
+            // Show more/less or Pagination and Create buttons (omit when none of these apply to reduce bottom whitespace)
+            if (showExpandCollapse || !useShowMoreLess || (widget.showCreateButton && !widget.isReadOnly)) ...[
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  if (showExpandCollapse)
+                    Expanded(
+                      child: Center(
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: () {
+                              setState(() {
+                                _showAll = !_showAll;
+                              });
+                            },
+                            borderRadius: BorderRadius.circular(16),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerHighest
+                                    .withValues(alpha: 0.5),
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Text(
+                                _showAll ? AppLocalizations.of(context)!.topicsShowLess : AppLocalizations.of(context)!.topicsShowMore,
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface
+                                          .withValues(alpha: 0.7),
+                                    ),
+                              ),
                             ),
                           ),
                         ),
                       ),
+                    )
+                  else if (!useShowMoreLess)
+                    TopicPaginationWidget(
+                      currentPage: _currentPage,
+                      totalItems: sortedTopics.length,
+                      onPrevious: _previousPage,
+                      onNext: _nextPage,
+                    )
+                  else
+                    const SizedBox.shrink(),
+                  if (widget.showCreateButton && !widget.isReadOnly)
+                    TextButton.icon(
+                      onPressed: () => _openCreateTopicDialog(context),
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Create'),
                     ),
-                  )
-                else if (!useShowMoreLess)
-                  TopicPaginationWidget(
-                    currentPage: _currentPage,
-                    totalItems: sortedTopics.length,
-                    onPrevious: _previousPage,
-                    onNext: _nextPage,
-                  )
-                else
-                  const SizedBox.shrink(),
-                if (widget.showCreateButton && !widget.isReadOnly)
-                  TextButton.icon(
-                    onPressed: () => _openCreateTopicDialog(context),
-                    icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Create'),
-                  ),
-              ],
-            ),
+                ],
+              ),
+            ],
           ],
         ),
       ),

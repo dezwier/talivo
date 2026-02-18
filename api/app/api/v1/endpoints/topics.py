@@ -14,6 +14,7 @@ from app.models.models import Topic, User
 from app.models.concept_topic import ConceptTopic
 from app.models.user_topic import UserTopic
 from app.models.user_notification import UserNotification, UserNotificationType
+from app.schemas.auth import UserResponse as AuthUserResponse
 from app.schemas.topic import (
     TopicResponse,
     CreateTopicRequest,
@@ -79,10 +80,26 @@ def build_topic_response(topic: Topic, session: Session, current_user: Optional[
             user_subscribed = False
             user_shared = False
 
-    # Load creator for avatar/display
+    # Load creator for avatar/display and full profile (same as leaderboard entries)
     creator = session.get(User, topic.created_by_user_id)
     created_by_username = creator.username if creator else None
     created_by_image_url = getattr(creator, "image_url", None) if creator else None
+    created_by_user = None
+    if creator:
+        created_by_user = AuthUserResponse(
+            id=creator.id,
+            username=creator.username,
+            email=creator.email,
+            lang_native=creator.lang_native,
+            lang_learning=creator.lang_learning,
+            created_at=creator.created_at.isoformat(),
+            full_name=creator.full_name,
+            image_url=creator.image_url,
+            leitner_interval_start=creator.leitner_interval_start,
+            daily_goal=creator.daily_goal,
+            is_subscriber=creator.is_subscriber,
+            timezone=creator.timezone,
+        )
 
     return TopicResponse(
         id=topic.id,
@@ -92,6 +109,7 @@ def build_topic_response(topic: Topic, session: Session, current_user: Optional[
         created_by_user_id=topic.created_by_user_id,
         created_by_username=created_by_username,
         created_by_image_url=created_by_image_url,
+        created_by_user=created_by_user,
         visibility=topic.visibility,
         liked_count=liked_count,
         subscribed_count=subscribed_count,

@@ -1,3 +1,5 @@
+import 'package:archipelago/src/features/shared/domain/user.dart';
+
 class Topic {
   final int id;
   final String name;
@@ -6,6 +8,8 @@ class Topic {
   final int createdByUserId;
   final String? createdByUsername;
   final String? createdByImageUrl;
+  /// Full creator user when provided by API (same as leaderboard entries); used to open profile drawer.
+  final User? createdByUser;
   final String visibility; // 'public' or 'private'
   final int likedCount;
   final int subscribedCount;
@@ -23,6 +27,7 @@ class Topic {
     required this.createdByUserId,
     this.createdByUsername,
     this.createdByImageUrl,
+    this.createdByUser,
     this.visibility = 'private',
     this.likedCount = 0,
     this.subscribedCount = 0,
@@ -34,6 +39,7 @@ class Topic {
   });
 
   factory Topic.fromJson(Map<String, dynamic> json) {
+    final createdByUserJson = json['created_by_user'] as Map<String, dynamic>?;
     return Topic(
       id: json['id'] as int,
       name: json['name'] as String,
@@ -42,6 +48,7 @@ class Topic {
       createdByUserId: json['created_by_user_id'] as int,
       createdByUsername: json['created_by_username'] as String?,
       createdByImageUrl: json['created_by_image_url'] as String?,
+      createdByUser: createdByUserJson != null ? User.fromJson(createdByUserJson) : null,
       visibility: json['visibility'] as String? ?? 'private',
       likedCount: json['liked_count'] as int? ?? 0,
       subscribedCount: json['subscribed_count'] as int? ?? 0,
@@ -64,6 +71,7 @@ class Topic {
       'created_by_user_id': createdByUserId,
       'created_by_username': createdByUsername,
       'created_by_image_url': createdByImageUrl,
+      'created_by_user': createdByUser?.toJson(),
       'visibility': visibility,
       'liked_count': likedCount,
       'subscribed_count': subscribedCount,
