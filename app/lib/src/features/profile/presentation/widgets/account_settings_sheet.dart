@@ -51,6 +51,8 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
 
   String? _selectedNativeLanguage;
   String? _selectedLearningLanguage;
+  /// Pending app UI language; applied only on save. Null means unchanged from provider.
+  String? _selectedAppLanguageCode;
 
   List<String> _linkedProviders = [];
   bool _isLoadingLinked = false;
@@ -380,12 +382,8 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
     }
   }
 
-  Future<void> _onAppLanguageSelected(BuildContext context, String code) async {
-    final appLocaleProvider = Provider.of<AppLocaleProvider>(context, listen: false);
-    await appLocaleProvider.setLocale(Locale(code));
-    if (mounted) {
-      AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.settingsAppLanguageChanged);
-    }
+  void _onAppLanguageSelected(String code) {
+    setState(() => _selectedAppLanguageCode = code);
   }
 
   Future<void> _saveSettings() async {
@@ -475,13 +473,23 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
       }
     }
 
+    // Apply app language only on save
+    final appLocaleProvider = Provider.of<AppLocaleProvider>(context, listen: false);
+    final appLanguageChanged = _selectedAppLanguageCode != null &&
+        _selectedAppLanguageCode != appLocaleProvider.locale?.languageCode;
+    if (appLanguageChanged) {
+      await appLocaleProvider.setLocale(Locale(_selectedAppLanguageCode!));
+    }
+
     if (mounted) {
       setState(() {
         _isSaving = false;
       });
-      
-      AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.settingsSavedSuccessfully);
-
+      // When we just changed app language, context still has old locale until rebuild; use new locale's translation
+      final successMessage = appLanguageChanged
+          ? (await AppLocalizations.delegate.load(Locale(_selectedAppLanguageCode!))).settingsSavedSuccessfully
+          : AppLocalizations.of(context)!.settingsSavedSuccessfully;
+      AppSnackbar.showSuccess(context, successMessage);
       Navigator.of(context).pop();
     }
   }
@@ -1039,7 +1047,9 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                   const SizedBox(height: 12),
                   Consumer<AppLocaleProvider>(
                     builder: (context, appLocaleProvider, _) {
-                      final currentCode = appLocaleProvider.locale?.languageCode ?? 'en';
+                      final currentCode = _selectedAppLanguageCode ??
+                          appLocaleProvider.locale?.languageCode ??
+                          'en';
                       final appL10n = AppLocalizations.of(context)!;
                       final appLanguages = [
                         Language(code: 'en', name: appL10n.settingsAppLanguageEnglish),
@@ -1052,7 +1062,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                             child: LanguageButton(
                               language: appLanguages[0],
                               isSelected: appLanguages[0].code == currentCode,
-                              onPressed: () => _onAppLanguageSelected(context, appLanguages[0].code),
+                              onPressed: () => _onAppLanguageSelected(appLanguages[0].code),
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -1060,7 +1070,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                             child: LanguageButton(
                               language: appLanguages[1],
                               isSelected: appLanguages[1].code == currentCode,
-                              onPressed: () => _onAppLanguageSelected(context, appLanguages[1].code),
+                              onPressed: () => _onAppLanguageSelected(appLanguages[1].code),
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -1068,7 +1078,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                             child: LanguageButton(
                               language: appLanguages[2],
                               isSelected: appLanguages[2].code == currentCode,
-                              onPressed: () => _onAppLanguageSelected(context, appLanguages[2].code),
+                              onPressed: () => _onAppLanguageSelected(appLanguages[2].code),
                             ),
                           ),
                         ],

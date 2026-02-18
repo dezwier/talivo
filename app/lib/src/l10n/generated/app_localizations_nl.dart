@@ -1046,9 +1046,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get settingsAppLanguage => 'Apptaal';
 
   @override
-  String get settingsAppLanguageChanged => 'Apptaal gewijzigd';
-
-  @override
   String get settingsAppLanguageDutch => 'Nederlands';
 
   @override

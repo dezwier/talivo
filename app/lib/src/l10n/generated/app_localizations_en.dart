@@ -1041,9 +1041,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAppLanguage => 'App language';
 
   @override
-  String get settingsAppLanguageChanged => 'App language changed';
-
-  @override
   String get settingsAppLanguageDutch => 'Dutch';
 
   @override
@@ -1267,5 +1264,5 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutorialTopicsYourIslands =>
-      'These are your topic islands. These are topics you created, you followed, or topics that someone shared with you. All of these will show up by default in your dictionary and your lessons.';
+      'These are your own topic islands. These are topics you created or topics that someone shared with you. All of these will show up by default in your dictionary and your lessons.';
 }
