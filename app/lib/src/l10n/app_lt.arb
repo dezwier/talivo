@@ -294,6 +294,8 @@
   "dictionaryExportFrontLabel": "Priekis:",
   "dictionaryExportWhatWillBeExported": "Kas bus eksportuota?",
   "dictionaryExporting": "Eksportuojama…",
+  "dictionaryExportArrangeForA4": "Išdėstyti A4 spausdinimui",
+  "dictionaryExportArrangeForA4Description": "16 priekinių pusėlių per lapą, 16 užpakalio—sulygiuota dvipusiam spausdinimui.",
   "dictionaryFailedToExportFlashcards": "Nepavyko eksportuoti kortelių",
   "dictionaryFilteredLabel": "atfiltruota",
   "dictionaryFlashcardsExportedSuccessfully": "Kortelės sėkmingai eksportuotos",

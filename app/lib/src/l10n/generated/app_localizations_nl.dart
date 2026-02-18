@@ -546,6 +546,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get dictionaryExporting => 'Exporteren…';
 
   @override
+  String get dictionaryExportArrangeForA4 => 'Rangschikken voor A4-afdruk';
+
+  @override
+  String get dictionaryExportArrangeForA4Description =>
+      '16 voorkanten per blad, 16 achterkanten op de keerzijde—uitgelijnd voor dubbelzijdig printen.';
+
+  @override
   String get dictionaryFailedToExportFlashcards =>
       'Flashcards exporteren mislukt';
 

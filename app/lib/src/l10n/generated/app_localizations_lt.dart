@@ -550,6 +550,13 @@ class AppLocalizationsLt extends AppLocalizations {
   String get dictionaryExporting => 'Eksportuojama…';
 
   @override
+  String get dictionaryExportArrangeForA4 => 'Išdėstyti A4 spausdinimui';
+
+  @override
+  String get dictionaryExportArrangeForA4Description =>
+      '16 priekinių pusėlių per lapą, 16 užpakalio—sulygiuota dvipusiam spausdinimui.';
+
+  @override
   String get dictionaryFailedToExportFlashcards =>
       'Nepavyko eksportuoti kortelių';
 

@@ -1054,6 +1054,18 @@ abstract class AppLocalizations {
   /// **'Exporting…'**
   String get dictionaryExporting;
 
+  /// No description provided for @dictionaryExportArrangeForA4.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrange for A4 printing'**
+  String get dictionaryExportArrangeForA4;
+
+  /// No description provided for @dictionaryExportArrangeForA4Description.
+  ///
+  /// In en, this message translates to:
+  /// **'16 fronts per sheet, 16 backs on the reverse—aligned for double-sided printing.'**
+  String get dictionaryExportArrangeForA4Description;
+
   /// No description provided for @dictionaryFailedToExportFlashcards.
   ///
   /// In en, this message translates to:

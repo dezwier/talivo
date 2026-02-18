@@ -178,12 +178,56 @@ def render_flashcards_html(
     )
 
 
-async def _html_to_pdf_print(sides: List[Dict[str, Any]]) -> Optional[bytes]:
-    """
-    Render all cards in a headless browser and print to PDF (vector text, sharp at any zoom).
-    Uses CSS @page (74mm x 105mm) and page-break-after so each card is one PDF page.
-    Returns None on failure. Requires Chromium: `playwright install chromium` (e.g. in Docker).
-    """
+CARDS_PER_A4_SHEET = 16
+
+
+def _mirror_grid_horizontal(batch: List[Dict[str, Any]], cols: int = 4) -> List[Dict[str, Any]]:
+    """Reorder batch (row-major 4×4) so back sheet aligns when printed double-sided: row becomes 4,3,2,1."""
+    rows = (len(batch) + cols - 1) // cols
+    out: List[Dict[str, Any]] = []
+    for r in range(rows):
+        for c in range(cols - 1, -1, -1):
+            idx = r * cols + c
+            out.append(batch[idx] if idx < len(batch) else {})
+    return out
+
+
+def _chunk_sides_for_a4(sides: List[Dict[str, Any]]) -> List[Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]]:
+    """Split sides (front, back, front, back, ...) into batches of 16 fronts + 16 backs per sheet.
+    Backs are reordered so that on the back page top row is 4,3,2,1 (aligns when sheet is flipped)."""
+    fronts = sides[0::2]
+    backs = sides[1::2]
+    sheets: List[Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]] = []
+    for i in range(0, len(fronts), CARDS_PER_A4_SHEET):
+        f_batch = fronts[i : i + CARDS_PER_A4_SHEET]
+        b_batch = backs[i : i + CARDS_PER_A4_SHEET]
+        while len(f_batch) < CARDS_PER_A4_SHEET:
+            f_batch.append({})
+        while len(b_batch) < CARDS_PER_A4_SHEET:
+            b_batch.append({})
+        b_mirrored = _mirror_grid_horizontal(b_batch)
+        sheets.append((f_batch, b_mirrored))
+    return sheets
+
+
+def render_flashcards_html_a4(sides: List[Dict[str, Any]]) -> str:
+    """Render card sides as A4 sheets: 16 fronts per page, then 16 backs (same order) for double-sided alignment."""
+    if not sides:
+        raise ValueError("sides cannot be empty")
+    sheets = _chunk_sides_for_a4(sides)
+    font_medium = _load_font_base64("TT Ramillas Trial Medium.ttf")
+    font_bold = _load_font_base64("TT Ramillas Trial Bold.ttf")
+    env = Environment(loader=FileSystemLoader(str(_template_dir())))
+    template = env.get_template("card_a4_sheet.html")
+    return template.render(
+        sheets=[{"fronts": f, "backs": b} for f, b in sheets],
+        font_ramillas_medium_base64=font_medium or "",
+        font_ramillas_bold_base64=font_bold or "",
+    )
+
+
+async def _html_to_pdf_print_from_html(html_string: str) -> Optional[bytes]:
+    """Run Playwright print-to-PDF on the given HTML. Page size comes from CSS @page in the HTML."""
     if not _playwright_ok():
         return None
     try:
@@ -191,9 +235,6 @@ async def _html_to_pdf_print(sides: List[Dict[str, Any]]) -> Optional[bytes]:
     except ImportError as e:
         logger.info("Playwright not available for print-to-PDF: %s", e)
         return None
-
-    html_string = render_flashcards_html(sides, for_screenshot=False)
-
     try:
         async with async_playwright() as p:
             browser = await p.chromium.launch(headless=True)
@@ -203,7 +244,6 @@ async def _html_to_pdf_print(sides: List[Dict[str, Any]]) -> Optional[bytes]:
                 await page.set_content(html_string, wait_until="load")
                 await page.emulate_media(media="print")
                 await page.wait_for_timeout(200)
-
                 pdf_bytes = await page.pdf(
                     prefer_css_page_size=True,
                     print_background=True,
@@ -216,37 +256,63 @@ async def _html_to_pdf_print(sides: List[Dict[str, Any]]) -> Optional[bytes]:
         return None
 
 
-def _html_to_pdf_weasyprint(html_string: str) -> Optional[bytes]:
-    """Convert HTML to PDF with WeasyPrint if available. Returns None on failure."""
+async def _html_to_pdf_print(sides: List[Dict[str, Any]], arrange_for_a4: bool = False) -> Optional[bytes]:
+    """
+    Render all cards in a headless browser and print to PDF (vector text, sharp at any zoom).
+    When arrange_for_a4 is False: CSS @page 74mm×105mm, one card per page.
+    When True: CSS @page A4, 16 fronts then 16 backs per sheet.
+    Returns None on failure. Requires Chromium: `playwright install chromium` (e.g. in Docker).
+    """
+    if arrange_for_a4:
+        html_string = render_flashcards_html_a4(sides)
+    else:
+        html_string = render_flashcards_html(sides, for_screenshot=False)
+    return await _html_to_pdf_print_from_html(html_string)
+
+
+def _html_to_pdf_weasyprint(html_string: str, page_size_a4: bool = False) -> Optional[bytes]:
+    """Convert HTML to PDF with WeasyPrint if available. Returns None on failure.
+    When page_size_a4 is True, use A4 page size; otherwise 74mm×105mm (A7)."""
     if not _weasyprint_ok():
         return None
     try:
         from weasyprint import CSS, HTML
-        a7_css = "@page { size: 74mm 105mm; margin: 4mm; }"
+        if page_size_a4:
+            page_css = "@page { size: A4; margin: 6mm; }"
+        else:
+            page_css = "@page { size: 74mm 105mm; margin: 4mm; }"
         doc = HTML(string=html_string)
-        pdf_bytes = doc.write_pdf(stylesheets=[CSS(string=a7_css)])
+        pdf_bytes = doc.write_pdf(stylesheets=[CSS(string=page_css)])
         return pdf_bytes
     except Exception as e:
         logger.warning("WeasyPrint HTML->PDF failed: %s", e)
         return None
 
 
-async def export_flashcards(sides: List[Dict[str, Any]]) -> Tuple[bytes, str, str]:
+async def export_flashcards(
+    sides: List[Dict[str, Any]],
+    arrange_for_a4: bool = False,
+) -> Tuple[bytes, str, str]:
     """
     Export flashcards: try PDF via headless Chromium print-to-PDF (vector), then WeasyPrint, else HTML.
+    When arrange_for_a4 is True, layout is 16 fronts per A4 sheet and 16 backs on reverse (aligned).
     Returns (body_bytes, media_type, filename). Async so Playwright runs in the asyncio loop.
     """
     if not sides:
         raise ValueError("sides cannot be empty")
 
+    if arrange_for_a4:
+        html_string = render_flashcards_html_a4(sides)
+    else:
+        html_string = render_flashcards_html(sides)
+
     # 1) Headless Chromium print-to-PDF (vector text, sharp at any zoom)
-    pdf_bytes = await _html_to_pdf_print(sides)
+    pdf_bytes = await _html_to_pdf_print(sides, arrange_for_a4=arrange_for_a4)
     if pdf_bytes is not None:
         return (pdf_bytes, "application/pdf", "flashcards.pdf")
 
     # 2) WeasyPrint HTML→PDF (may differ from browser rendering)
-    html_string = render_flashcards_html(sides)
-    pdf_bytes = _html_to_pdf_weasyprint(html_string)
+    pdf_bytes = _html_to_pdf_weasyprint(html_string, page_size_a4=arrange_for_a4)
     if pdf_bytes is not None:
         return (pdf_bytes, "application/pdf", "flashcards.pdf")
 
