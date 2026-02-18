@@ -547,6 +547,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dictionaryExporting => 'Exporting…';
 
   @override
+  String get dictionaryExportArrangeForA4 => 'Arrange for A4 printing';
+
+  @override
+  String get dictionaryExportArrangeForA4Description =>
+      '16 fronts per sheet, 16 backs on the reverse—aligned for double-sided printing.';
+
+  @override
   String get dictionaryFailedToExportFlashcards =>
       'Failed to export flashcards';
 

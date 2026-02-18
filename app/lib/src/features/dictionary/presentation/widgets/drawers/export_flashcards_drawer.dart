@@ -32,6 +32,7 @@ class ExportFlashcardsDrawer extends StatefulWidget {
 
 class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
   bool _isExporting = false;
+  bool _arrangeForA4 = false;
 
   Future<void> _onExportPressed() async {
     final native = widget.nativeLanguageCode;
@@ -59,6 +60,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
         conceptIds: conceptIds,
         languagesFront: [native],
         languagesBack: [learning],
+        arrangeForA4: _arrangeForA4,
       );
 
       if (!mounted) return;
@@ -232,6 +234,45 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                                     ),
                               ),
                             ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      // A4 print layout toggle
+                      Container(
+                        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.5),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    AppLocalizations.of(context)!.dictionaryExportArrangeForA4,
+                                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    AppLocalizations.of(context)!.dictionaryExportArrangeForA4Description,
+                                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                        ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Switch(
+                              value: _arrangeForA4,
+                              onChanged: (value) => setState(() => _arrangeForA4 = value),
+                            ),
                           ],
                         ),
                       ),

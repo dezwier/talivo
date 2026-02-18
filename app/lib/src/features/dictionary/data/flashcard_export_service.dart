@@ -1,3 +1,5 @@
+import 'dart:ui' show Rect;
+
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -34,12 +36,14 @@ class FlashcardExportService {
     required List<int> conceptIds,
     required List<String> languagesFront,
     required List<String> languagesBack,
+    bool arrangeForA4 = false,
   }) async {
     try {
       final requestBody = {
         'concept_ids': conceptIds,
         'languages_front': languagesFront,
         'languages_back': languagesBack,
+        'arrange_for_a4': arrangeForA4,
       };
 
       final result = await ApiClient().postBytesWithHeaders(
@@ -62,6 +66,7 @@ class FlashcardExportService {
             await Share.shareXFiles(
               [XFile(file.path)],
               subject: filename.endsWith('.html') ? 'Flashcards HTML' : 'Flashcards PDF',
+              sharePositionOrigin: Rect.fromLTWH(0, 0, 1, 1),
             );
           } on MissingPluginException {
             return {
