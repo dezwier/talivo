@@ -445,7 +445,6 @@
   "profileUsernameNotAvailable": "Username is not available",
   "profileUsernameRequired": "Username is required",
   "settingsAppLanguage": "App language",
-  "settingsAppLanguageChanged": "App language changed",
   "settingsAppLanguageDutch": "Dutch",
   "settingsAppLanguageEnglish": "English",
   "settingsAppLanguageLithuanian": "Lithuanian",
@@ -514,5 +513,5 @@
   "tutorialTopicsAddButton": "Create new topic islands here! You can add existing or new cards to them.",
   "tutorialTopicsIntro": "Topic Islands\n\nThis is your Topics Island screen. A topic island is a collection of cards that lets you talk comfortably about a particular topic in your language.\n\nHere you can manage your topics: create your own, follow topics others created, share private ones with others and see public community topics.",
   "tutorialTopicsPublic": "These are public topic islands made by the community. Following them will automatically add their cards to your dictionary and lessons.",
-  "tutorialTopicsYourIslands": "These are your topic islands. These are topics you created, you followed, or topics that someone shared with you. All of these will show up by default in your dictionary and your lessons."
+  "tutorialTopicsYourIslands": "These are your own topic islands. These are topics you created or topics that someone shared with you. All of these will show up by default in your dictionary and your lessons."
 }

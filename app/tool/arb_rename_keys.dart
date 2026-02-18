@@ -67,7 +67,6 @@ Map<String, String> _buildMapping() {
     'learningLanguage': 'settingsLearningLanguage',
     'appLanguage': 'settingsAppLanguage',
     'settingsSavedSuccessfully': 'settingsSavedSuccessfully',
-    'appLanguageChanged': 'settingsAppLanguageChanged',
     'appLanguageEnglish': 'settingsAppLanguageEnglish',
     'appLanguageDutch': 'settingsAppLanguageDutch',
     'appLanguageLithuanian': 'settingsAppLanguageLithuanian',

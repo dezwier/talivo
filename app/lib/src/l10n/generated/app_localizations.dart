@@ -1936,12 +1936,6 @@ abstract class AppLocalizations {
   /// **'App language'**
   String get settingsAppLanguage;
 
-  /// No description provided for @settingsAppLanguageChanged.
-  ///
-  /// In en, this message translates to:
-  /// **'App language changed'**
-  String get settingsAppLanguageChanged;
-
   /// No description provided for @settingsAppLanguageDutch.
   ///
   /// In en, this message translates to:
@@ -2353,7 +2347,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutorialTopicsYourIslands.
   ///
   /// In en, this message translates to:
-  /// **'These are your topic islands. These are topics you created, you followed, or topics that someone shared with you. All of these will show up by default in your dictionary and your lessons.'**
+  /// **'These are your own topic islands. These are topics you created or topics that someone shared with you. All of these will show up by default in your dictionary and your lessons.'**
   String get tutorialTopicsYourIslands;
 }
 
