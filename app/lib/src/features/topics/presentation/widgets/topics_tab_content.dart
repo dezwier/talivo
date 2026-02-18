@@ -167,6 +167,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
     IconData icon, {
     Widget? inlineAfterTitle,
     Widget? trailing,
+    int? totalCount,
   }) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(0.0, 16.0, 0.0, 12.0),
@@ -184,6 +185,18 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                   fontWeight: FontWeight.w600,
                 ),
           ),
+          if (totalCount != null) ...[
+            const SizedBox(width: 4),
+            Text(
+              '($totalCount)',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.6),
+                  ),
+            ),
+          ],
           if (inlineAfterTitle != null) ...[
             const SizedBox(width: 4),
             inlineAfterTitle,
@@ -256,10 +269,13 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                                 Icons.folder_special_outlined,
                                 inlineAfterTitle: _buildCreateTopicButton(),
                                 trailing: _buildInfoButton(),
+                                totalCount: _controller.ownSectionTotal,
                               ),
                               Expanded(
                                 child: SingleChildScrollView(
-                                  child: RepaintBoundary(
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(bottom: 24.0),
+                                    child: RepaintBoundary(
                                     key: _tutorialYourTopicsKey,
                                     child: hasOwnTopics
                                         ? TopicSectionCard(
@@ -271,12 +287,16 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                                             onTopicUpdated: _controller
                                                 .updateTopicInState,
                                             isOwnTopicsSection: true,
+                                            total: _controller.ownSectionTotal,
+                                            onLoadMore: _controller.loadMoreOwnTopics,
+                                            isLoadingMore: _controller.isLoadingMoreOwn,
                                           )
                                         : EmptySectionPlaceholder(
                                             message: AppLocalizations.of(
                                                     context)!
                                                 .topicsNoPersonalTopicsAvailable,
                                           ),
+                                  ),
                                   ),
                                 ),
                               ),
@@ -291,12 +311,15 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                               _buildSectionTitle(
                                 AppLocalizations.of(context)!.topicsPublicTopicIslands,
                                 Icons.public_outlined,
+                                totalCount: _controller.publicTotal,
                               ),
                               Expanded(
                                 child: SingleChildScrollView(
-                                  child: RepaintBoundary(
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(bottom: 24.0),
+                                    child: RepaintBoundary(
                                     key: _tutorialPublicTopicsKey,
-                                    child: publicTopics.isNotEmpty
+                                        child: publicTopics.isNotEmpty
                                         ? TopicSectionCard(
                                             topics: publicTopics,
                                             topicCardCounts:
@@ -306,11 +329,16 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                                             onTopicUpdated: _controller
                                                 .updateTopicInState,
                                             isOwnTopicsSection: false,
+                                            total: _controller.publicTotal,
+                                            hasMore: _controller.publicHasMore,
+                                            onLoadMore: _controller.loadMorePublicTopics,
+                                            isLoadingMore: _controller.isLoadingMorePublic,
                                           )
                                         : EmptySectionPlaceholder(
                                             message:
                                                 AppLocalizations.of(context)!.topicsNoPublicTopicsAvailable,
                                           ),
+                                  ),
                                   ),
                                 ),
                               ),
@@ -324,7 +352,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
               },
             )
           : ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 0),
+              padding: const EdgeInsets.fromLTRB(16.0, 0, 16.0, 24.0),
               children: [
                 if (hasOwnTopics) ...[
                   _buildSectionTitle(
@@ -332,6 +360,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                     Icons.folder_special_outlined,
                     inlineAfterTitle: _buildCreateTopicButton(),
                     trailing: _buildInfoButton(),
+                    totalCount: _controller.ownSectionTotal,
                   ),
                   RepaintBoundary(
                     key: _tutorialYourTopicsKey,
@@ -341,6 +370,9 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                       onTopicTap: (topic) => _openTopicDrawer(context, topic),
                       onTopicUpdated: _controller.updateTopicInState,
                       isOwnTopicsSection: true,
+                      total: _controller.ownSectionTotal,
+                      onLoadMore: _controller.loadMoreOwnTopics,
+                      isLoadingMore: _controller.isLoadingMoreOwn,
                     ),
                   ),
                 ] else ...[
@@ -349,6 +381,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                     Icons.folder_special_outlined,
                     inlineAfterTitle: _buildCreateTopicButton(),
                     trailing: _buildInfoButton(),
+                    totalCount: _controller.ownSectionTotal,
                   ),
                   RepaintBoundary(
                     key: _tutorialYourTopicsKey,
@@ -361,6 +394,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                 _buildSectionTitle(
                   AppLocalizations.of(context)!.topicsPublicTopicIslands,
                   Icons.public_outlined,
+                  totalCount: _controller.publicTotal,
                 ),
                 if (publicTopics.isNotEmpty)
                   RepaintBoundary(
@@ -371,6 +405,10 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                       onTopicTap: (topic) => _openTopicDrawer(context, topic),
                       onTopicUpdated: _controller.updateTopicInState,
                       isOwnTopicsSection: false,
+                      total: _controller.publicTotal,
+                      hasMore: _controller.publicHasMore,
+                      onLoadMore: _controller.loadMorePublicTopics,
+                      isLoadingMore: _controller.isLoadingMorePublic,
                     ),
                   )
                 else

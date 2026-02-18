@@ -1188,6 +1188,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get topicsShowLess => 'Show less';
 
   @override
+  String get topicsShowMore => 'Show more';
+
+  @override
   String get topicsTopicCreateFailed => 'Failed to create topic';
 
   @override

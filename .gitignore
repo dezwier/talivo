@@ -23,5 +23,8 @@ api/.env
 .env
 .env.local
 
+# Backups (from scripts/backup_db_railway.sh)
+backups/
+
 # System
 .DS_Store

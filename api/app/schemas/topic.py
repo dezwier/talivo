@@ -52,8 +52,9 @@ class ShareTopicRequest(BaseModel):
 
 
 class TopicsResponse(BaseModel):
-    """Response schema for topics list."""
+    """Response schema for topics list. When pagination is used, total is set."""
     topics: List[TopicResponse]
+    total: Optional[int] = None  # Total count when limit/offset are used
 
 
 class SharedWithUserResponse(BaseModel):

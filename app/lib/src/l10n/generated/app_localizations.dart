@@ -2206,6 +2206,12 @@ abstract class AppLocalizations {
   /// **'Show less'**
   String get topicsShowLess;
 
+  /// No description provided for @topicsShowMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get topicsShowMore;
+
   /// No description provided for @topicsTopicCreateFailed.
   ///
   /// In en, this message translates to:

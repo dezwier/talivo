@@ -1199,6 +1199,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get topicsShowLess => 'Rodyti mažiau';
 
   @override
+  String get topicsShowMore => 'Rodyti daugiau';
+
+  @override
   String get topicsTopicCreateFailed => 'Nepavyko sukurti temos';
 
   @override

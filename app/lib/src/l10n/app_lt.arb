@@ -490,6 +490,7 @@
   "topicsSharedWithUser": "Bendrinama su {username}",
   "topicsShowAll": "Rodyti viską",
   "topicsShowLess": "Rodyti mažiau",
+  "topicsShowMore": "Rodyti daugiau",
   "topicsTopicCreateFailed": "Nepavyko sukurti temos",
   "topicsTopicCreatedSuccess": "Tema sėkmingai sukurta!",
   "topicsTopicDeleteFailed": "Nepavyko ištrinti temos",
