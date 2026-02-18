@@ -39,7 +39,7 @@
       margin: 0;
       background: #2a2a2a;
     }
-    /* 1×1 card = same as 4×4 .card-cell: outer box, gradient only on inner */
+    /* 1×1 card = same as 4×4: outer box, drawn border inset 3mm, content inside */
     .card-page {
       width: 74mm;
       height: 105mm;
@@ -47,8 +47,6 @@
       padding: 0;
       text-align: center;
       page-break-after: always;
-      border: 1px solid rgba(180,175,165,0.6);
-      border-radius: 2px;
       box-shadow: none;
       position: relative;
       overflow: hidden;
@@ -58,26 +56,40 @@
       justify-content: flex-start;
       background: #fff;
     }
-    .card-page::after {
+    .card-page:last-child { page-break-after: auto; }
+    /* Drawn border: 3mm inset from card edge, 2mm corner radius */
+    .card-border-wrap {
+      margin: 3mm;
+      width: calc(100% - 6mm);
+      height: calc(100% - 6mm);
+      min-height: 0;
+      border: 1px solid rgba(180,175,165,0.6);
+      border-radius: 2mm;
+      position: relative;
+      overflow: hidden;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+    }
+    .card-border-wrap::after {
       content: '';
       position: absolute;
-      top: 3px;
-      left: 3px;
-      width: 8px;
-      height: 8px;
+      top: 6px;
+      left: 6px;
+      width: 14px;
+      height: 14px;
       border-top: 1.5px solid #b8a99a;
       border-left: 1.5px solid #b8a99a;
-      border-radius: 0;
+      border-radius: 4px;
       opacity: 0.7;
       pointer-events: none;
     }
-    .card-page:last-child { page-break-after: auto; }
-    /* Exact same as 4×4 .card-cell .card-inner – gradient fills to border, padding inside */
+    /* Same as 4×4 .card-inner – gradient fills to border, 4mm padding inside */
     .card-page .card-inner {
       width: 100%;
       height: 100%;
       min-height: 0;
-      padding: 4mm;
+      padding: 3mm;
       box-sizing: border-box;
       display: flex;
       flex-direction: column;
@@ -85,7 +97,7 @@
       justify-content: flex-start;
       gap: 2mm;
       background: linear-gradient(to bottom, #ffffff 0%, #f8f6f3 18%, #f5f3ef 45%, #edece8 100%);
-      border-radius: 1px;
+      border-radius: calc(2mm - 1px);
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
@@ -230,6 +242,7 @@
 <body>
   {% for side in sides %}
   <div class="card-page">
+    <div class="card-border-wrap">
     <div class="card-inner" style="background: linear-gradient(to bottom, #ffffff 0%, #f8f6f3 18%, #f5f3ef 45%, #edece8 100%);">
       {% if side.image_base64 %}
       <div class="card-image-wrap">
@@ -254,6 +267,7 @@
         {% endif %}
         <p class="card-description {{ 'empty' if not side.description else '' }}">{{ side.description or '' }}</p>
       </div>
+    </div>
     </div>
   </div>
   {% endfor %}
