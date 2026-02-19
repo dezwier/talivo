@@ -1,0 +1,179 @@
+import 'package:flutter/material.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import 'package:archipelago/src/features/shared/domain/topic.dart';
+import 'package:archipelago/src/features/shared/domain/user.dart';
+
+/// Header section of the topic drawer: handle bar, icon, title, count, creator avatar,
+/// visibility + count, share/settings (owner) or follow button (public).
+class TopicDrawerHeader extends StatelessWidget {
+  final Topic topic;
+  final User currentUser;
+  final int totalItems;
+  final bool isSubscribing;
+  final String? creatorImageUrl;
+  final String? creatorUsername;
+  final VoidCallback onShare;
+  final VoidCallback onSettings;
+  final VoidCallback onFollowUnfollow;
+  final VoidCallback onCreatorTap;
+
+  const TopicDrawerHeader({
+    super.key,
+    required this.topic,
+    required this.currentUser,
+    required this.totalItems,
+    required this.isSubscribing,
+    this.creatorImageUrl,
+    this.creatorUsername,
+    required this.onShare,
+    required this.onSettings,
+    required this.onFollowUnfollow,
+    required this.onCreatorTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16.0, 12.0, 8.0, 0.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Text(
+                topic.icon ?? '📚',
+                style: const TextStyle(fontSize: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        topic.name,
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      totalItems.toString(),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontSize: 12,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.5),
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              _buildCreatorAvatar(context),
+              const SizedBox(width: 8),
+              Icon(
+                topic.visibility == 'public'
+                    ? (topic.userSubscribed == true ||
+                            topic.createdByUserId == currentUser.id
+                        ? Icons.people
+                        : Icons.people_outline)
+                    : Icons.lock,
+                size: 14,
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withValues(alpha: 0.6),
+              ),
+              const SizedBox(width: 4),
+              Text(
+                topic.visibility == 'public'
+                    ? topic.subscribedCount.toString()
+                    : topic.sharedCount.toString(),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontSize: 12,
+                    ),
+              ),
+              if (topic.createdByUserId == currentUser.id) ...[
+                const SizedBox(width: 12),
+                if (topic.visibility == 'private') ...[
+                  IconButton(
+                    icon: const Icon(Icons.share, size: 18),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    onPressed: onShare,
+                    tooltip: AppLocalizations.of(context)!.topicsShareTopicTooltip,
+                  ),
+                ],
+                IconButton(
+                  icon: const Icon(Icons.settings, size: 18),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  onPressed: onSettings,
+                  tooltip:
+                      AppLocalizations.of(context)!.topicsTopicSettingsTooltip,
+                ),
+              ] else if (topic.visibility == 'public') ...[
+                const SizedBox(width: 8),
+                TextButton(
+                  onPressed: isSubscribing ? null : onFollowUnfollow,
+                  child: Text(
+                    topic.userSubscribed == true
+                        ? AppLocalizations.of(context)!.topicsUnfollowLabel
+                        : AppLocalizations.of(context)!.topicsFollowLabel,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          if (topic.description != null && topic.description!.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              topic.description!,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.7),
+                  ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCreatorAvatar(BuildContext context) {
+    final avatar = SizedBox(
+      width: 20,
+      height: 20,
+      child: CircleAvatar(
+        radius: 10,
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+        backgroundImage: creatorImageUrl != null
+            ? NetworkImage(creatorImageUrl!)
+            : null,
+        child: creatorImageUrl != null
+            ? null
+            : Text(
+                creatorUsername != null && creatorUsername!.isNotEmpty
+                    ? creatorUsername![0].toUpperCase()
+                    : '?',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      fontSize: 10,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+              ),
+      ),
+    );
+    return GestureDetector(
+      onTap: onCreatorTap,
+      behavior: HitTestBehavior.opaque,
+      child: avatar,
+    );
+  }
+}

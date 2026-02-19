@@ -4,15 +4,11 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
-import 'package:archipelago/src/features/dictionary/presentation/widgets/states/dictionary_empty_state.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/states/dictionary_error_state.dart';
-import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_fab_buttons.dart';
-import 'package:archipelago/src/features/dictionary/presentation/widgets/states/dictionary_empty_search_state.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/generate_lemmas_drawer.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/card_generation_state.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/language_visibility_manager.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/sheets/visibility_options_sheet.dart';
-import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -31,6 +27,7 @@ import 'helpers/dictionary_screen_generate_lemma_helper.dart';
 import 'helpers/dictionary_screen_handlers_helper.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
+import 'dictionary_screen_body.dart';
 
 class DictionaryScreen extends StatefulWidget {
   final int? topicId; // Optional topic ID to filter by
@@ -630,180 +627,35 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
           );
         }
 
-        return Scaffold(
-          key: _scaffoldKey,
-          body: GestureDetector(
-            onTap: () {
-              // Dismiss keyboard when tapping outside text fields
-              FocusScope.of(context).unfocus();
-            },
-            child: Stack(
-              children: [
-                RefreshIndicator(
-                  onRefresh: _controller.refresh,
-                  child: CustomScrollView(
-              controller: _scrollController,
-              slivers: [
-                // Screen header (only shown on screens > 600px)
-                SliverToBoxAdapter(
-                  child: ScreenHeader(
-                    title: AppLocalizations.of(context)!.navDictionary,
-                    description: AppLocalizations.of(context)!.dictionaryScreenDescription,
-                    icon: Icons.book_rounded,
-                  ),
-                ),
-                // Title + counters inline, info button far right
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 4.0),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.book_rounded,
-                          size: 20,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          AppLocalizations.of(context)!.navDictionary,
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          _buildPhraseCountText(),
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                          ),
-                        ),
-                        const Spacer(),
-                        IconButton(
-                          icon: Icon(
-                            Icons.info_outline,
-                            size: 20,
-                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                          ),
-                          onPressed: _startDictionaryTutorial,
-                          style: IconButton.styleFrom(
-                            padding: const EdgeInsets.all(4),
-                            minimumSize: const Size(32, 32),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          tooltip: AppLocalizations.of(context)!.dictionaryHowToUseDictionary,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                // Paired dictionary items
-                if (_controller.filteredItems.isNotEmpty)
-                  SliverLayoutBuilder(
-                    builder: (context, constraints) {
-                      final screenWidth = MediaQuery.of(context).size.width;
-                      final isWideScreen = screenWidth >= 1024;
-                      if (isWideScreen) {
-                        // Big screens: 2 cards per row
-                        final itemCount = _controller.filteredItems.length;
-                        final rowCount = (itemCount + 1) ~/ 2;
-                        return SliverList(
-                          delegate: SliverChildBuilderDelegate(
-                            (context, index) {
-                              final firstIndex = index * 2;
-                              final secondIndex = firstIndex + 1;
-                              final hasSecond = secondIndex < itemCount;
-                              final isFirstCard = firstIndex == 0;
-                              return Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 0),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Expanded(
-                                      child: _buildDictionaryItem(
-                                        _controller.filteredItems[firstIndex],
-                                        isFirstCard: isFirstCard,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: hasSecond
-                                          ? _buildDictionaryItem(
-                                              _controller.filteredItems[secondIndex],
-                                              isFirstCard: false,
-                                            )
-                                          : const SizedBox.shrink(),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
-                            childCount: rowCount,
-                          ),
-                        );
-                      } else {
-                        // Small screens: 1 card per row
-                        return SliverList(
-                          delegate: SliverChildBuilderDelegate(
-                            (context, index) {
-                              final item = _controller.filteredItems[index];
-                              return Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                                child: _buildDictionaryItem(item, isFirstCard: index == 0),
-                              );
-                            },
-                            childCount: _controller.filteredItems.length,
-                          ),
-                        );
-                      }
-                    },
-                  ),
-                // Empty state
-                if (_controller.filteredItems.isEmpty)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: _controller.searchQuery.isNotEmpty
-                        ? const DictionaryEmptySearchState()
-                        : const DictionaryEmptyState(),
-                  ),
-                // Loading more indicator
-                if (_controller.isLoadingMore)
-                  const SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsets.all(16.0),
-                      child: Center(
-                        child: CircularProgressIndicator(),
-                      ),
-                    ),
-                  ),
-                // Bottom padding for FAB buttons
-                SliverToBoxAdapter(
-                  child: SizedBox(height: 16 + MediaQuery.of(context).padding.bottom),
-                ),
-              ],
-                  ),
-                ),
-              // FAB buttons positioned at bottom (export visible to subscribers only)
-              Positioned(
-                right: 12,
-                bottom: MediaQuery.of(context).padding.bottom + 12,
-                child: DictionaryFabButtons(
-                  filterButtonKey: _filterButtonKey,
-                  generateButtonKey: _tutorialGenerateKey,
-                  exportButtonKey: _tutorialExportKey,
-                  onFilteringPressed: () => showFilteringMenu(context),
-                  showGenerateFab: _generatePreviewCardCount != null && _generatePreviewCardCount! > 0,
-                  onGenerateLemmasPressed: () => openGenerateLemmasDrawer(context),
-                  onExportPressed: context.watch<AuthProvider>().currentUser?.isSubscriber == true
-                      ? () => showExportDrawer(context)
-                      : null,
-                  isLoadingConcepts: _isLoadingConcepts,
-                  isLoadingExport: _isLoadingExport,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
+        return DictionaryScreenBody(
+          scrollController: _scrollController,
+          scaffoldKey: _scaffoldKey,
+          controller: _controller,
+          languageVisibilityManager: _languageVisibilityManager,
+          showDescription: _showDescription,
+          showExtraInfo: _showExtraInfo,
+          showConceptInfo: _showConceptInfo,
+          generatePreviewCardCount: _generatePreviewCardCount,
+          isLoadingConcepts: _isLoadingConcepts,
+          isLoadingExport: _isLoadingExport,
+          filterButtonKey: _filterButtonKey,
+          tutorialFirstCardKey: _tutorialFirstCardKey,
+          tutorialConceptInfoKey: _tutorialConceptInfoKey,
+          tutorialLemmasKey: _tutorialLemmasKey,
+          tutorialGenerateKey: _tutorialGenerateKey,
+          tutorialExportKey: _tutorialExportKey,
+          phraseCountText: _buildPhraseCountText(),
+          onRefresh: _controller.refresh,
+          onFilterPressed: () => showFilteringMenu(context),
+          onGeneratePressed: () => openGenerateLemmasDrawer(context),
+          onExportPressed:
+              context.watch<AuthProvider>().currentUser?.isSubscriber == true
+                  ? () => showExportDrawer(context)
+                  : null,
+          onStartTutorial: _startDictionaryTutorial,
+          itemBuilder: (item, isFirstCard) =>
+              _buildDictionaryItem(item, isFirstCard: isFirstCard),
+        );
       },
     );
   }

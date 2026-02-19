@@ -8,7 +8,6 @@ import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
-import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_delete.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_drawer.dart';
@@ -22,6 +21,9 @@ import 'package:archipelago/src/features/topics/presentation/widgets/topic_share
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/user_profile_drawer.dart'
     show showUserProfileDrawer;
+import 'package:archipelago/src/features/profile/presentation/widgets/topic_edit_sheet.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer_header.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer_content.dart';
 
 class TopicDrawer extends StatefulWidget {
   final Topic topic;
@@ -115,36 +117,6 @@ class _TopicDrawerState extends State<TopicDrawer> {
     AppSnackbar.showError(
       context,
       AppLocalizations.of(context)!.profileErrorCheckingUsername,
-    );
-  }
-
-  Widget _buildCreatorAvatar(BuildContext context) {
-    final username = _currentTopic?.createdByUsername;
-    final imageUrl = _getCreatorImageUrl(_currentTopic?.createdByImageUrl);
-    final avatar = SizedBox(
-      width: 20,
-      height: 20,
-      child: CircleAvatar(
-        radius: 10,
-        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-        backgroundImage: imageUrl != null ? NetworkImage(imageUrl) : null,
-        child: imageUrl != null
-            ? null
-            : Text(
-                username != null && username.isNotEmpty
-                    ? username[0].toUpperCase()
-                    : '?',
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      fontSize: 10,
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
-              ),
-      ),
-    );
-    return GestureDetector(
-      onTap: _onCreatorAvatarTap,
-      behavior: HitTestBehavior.opaque,
-      child: avatar,
     );
   }
 
@@ -325,221 +297,24 @@ class _TopicDrawerState extends State<TopicDrawer> {
     _editDescriptionController.text = _currentTopic!.description ?? '';
     _editIconController.text = _currentTopic!.icon ?? '';
     _editVisibility = _currentTopic!.visibility;
-
-    // Notifier so sheet content rebuilds immediately when visibility toggles (save is async).
     final visibilityNotifier = ValueNotifier<String?>(_editVisibility);
 
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (sheetContext) {
-        final bottomInset = MediaQuery.of(sheetContext).viewInsets.bottom;
-        return Padding(
-          padding: EdgeInsets.only(bottom: bottomInset),
-          child: Container(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(sheetContext).size.height * 0.9,
-            ),
-            decoration: BoxDecoration(
-              color: Theme.of(sheetContext).brightness == Brightness.dark
-                  ? AppColors.darkBackground
-                  : AppColors.lightBackground,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-            ),
-            child: ValueListenableBuilder<String?>(
-              valueListenable: visibilityNotifier,
-              builder: (_, visibilityValue, __) {
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                      child: Row(
-                        children: [
-                          Text(
-                            AppLocalizations.of(context)!.topicsEditTopicIslandTitle,
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                          ),
-                          const Spacer(),
-                          IconButton(
-                            icon: const Icon(Icons.close),
-                            onPressed: () => Navigator.of(sheetContext).pop(),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Flexible(
-                      child: SingleChildScrollView(
-                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              ValueListenableBuilder<TextEditingValue>(
-                                valueListenable: _editTitleController,
-                                builder: (context, value, _) {
-                                  const maxTitle = 100;
-                                  final len = value.text.length;
-                                  return TextField(
-                                    controller: _editTitleController,
-                                    textInputAction: TextInputAction.done,
-                                    maxLength: maxTitle,
-                                    decoration: InputDecoration(
-                                      labelText: AppLocalizations.of(context)!.topicsTopicTitleLabel,
-                                      hintText: AppLocalizations.of(context)!.topicsTopicTitleHint,
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      contentPadding: const EdgeInsets.symmetric(
-                                          horizontal: 16, vertical: 14),
-                                      counterText: len >= maxTitle ? '$len / $maxTitle' : '',
-                                    ),
-                                    textCapitalization: TextCapitalization.none,
-                                  );
-                                },
-                              ),
-                              const SizedBox(height: 12),
-                              ValueListenableBuilder<TextEditingValue>(
-                                valueListenable: _editIconController,
-                                builder: (context, value, _) {
-                                  const maxIcon = 1;
-                                  final len = value.text.length;
-                                  return TextField(
-                                    controller: _editIconController,
-                                    textInputAction: TextInputAction.done,
-                                    maxLength: maxIcon,
-                                    decoration: InputDecoration(
-                                      labelText: AppLocalizations.of(context)!.topicsTopicIconLabel,
-                                      hintText: AppLocalizations.of(context)!.topicsTopicIconHint,
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      contentPadding: const EdgeInsets.symmetric(
-                                          horizontal: 16, vertical: 14),
-                                      counterText: len >= maxIcon ? '$len / $maxIcon' : '',
-                                    ),
-                                    textCapitalization: TextCapitalization.none,
-                                  );
-                                },
-                              ),
-                              const SizedBox(height: 12),
-                              ValueListenableBuilder<TextEditingValue>(
-                                valueListenable: _editDescriptionController,
-                                builder: (context, value, _) {
-                                  const maxDescription = 300;
-                                  final len = value.text.length;
-                                  return TextField(
-                                    controller: _editDescriptionController,
-                                    textInputAction: TextInputAction.done,
-                                    maxLength: maxDescription,
-                                    decoration: InputDecoration(
-                                      labelText: AppLocalizations.of(context)!.topicsTopicDescriptionLabel,
-                                      hintText: AppLocalizations.of(context)!.topicsTopicDescriptionHint,
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      contentPadding: const EdgeInsets.symmetric(
-                                          horizontal: 16, vertical: 14),
-                                      counterText: len >= maxDescription ? '$len / $maxDescription' : '',
-                                    ),
-                                    textCapitalization: TextCapitalization.none,
-                                    minLines: 2,
-                                    maxLines: 4,
-                                  );
-                                },
-                              ),
-                            const SizedBox(height: 12),
-                            DropdownButtonFormField<String>(
-                              value: visibilityValue ?? _editVisibility,
-                              decoration: InputDecoration(
-                                labelText: AppLocalizations.of(context)!.dictionaryVisibilityLabel,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 16, vertical: 14),
-                              ),
-                              items: [
-                                DropdownMenuItem(
-                                  value: 'private',
-                                  child: Text(AppLocalizations.of(context)!.topicsPrivateLabel),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'public',
-                                  child: Text(AppLocalizations.of(context)!.topicsPublicLabel),
-                                ),
-                              ],
-                              onChanged: (value) {
-                                if (value == null) return;
-                                _editVisibility = value;
-                                visibilityNotifier.value = value;
-                              },
-                            ),
-                            const SizedBox(height: 24),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                TextButton(
-                                  onPressed: (_isUpdating || _isDeleting)
-                                      ? null
-                                      : () => _handleDeleteTopic(sheetContext),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor:
-                                        Theme.of(context).colorScheme.error,
-                                  ),
-                                  child: _isDeleting
-                                      ? const SizedBox(
-                                          height: 20,
-                                          width: 20,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                          ),
-                                        )
-                                      : Text(AppLocalizations.of(context)!.topicsDeleteTopicButton),
-                                ),
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    TextButton(
-                                      onPressed: (_isUpdating || _isDeleting)
-                                          ? null
-                                          : () => Navigator.of(sheetContext).pop(),
-                                      child: Text(AppLocalizations.of(context)!.commonCancelButton),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    ElevatedButton(
-                                      onPressed: (_isUpdating || _isDeleting)
-                                          ? null
-                                          : () => _saveSettingsSheet(sheetContext, visibilityNotifier),
-                                      child: _isUpdating
-                                          ? const SizedBox(
-                                              height: 20,
-                                              width: 20,
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2,
-                                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                                              ),
-                                            )
-                                          : Text(AppLocalizations.of(context)!.commonSaveButton),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-        );
-      },
+      builder: (sheetContext) => TopicEditSheet(
+        titleController: _editTitleController,
+        descriptionController: _editDescriptionController,
+        iconController: _editIconController,
+        initialVisibility: _editVisibility,
+        visibilityNotifier: visibilityNotifier,
+        isUpdating: _isUpdating,
+        isDeleting: _isDeleting,
+        onSave: (ctx, newVisibility) => _saveSettingsSheet(ctx, newVisibility),
+        onDelete: _handleDeleteTopic,
+        onClose: () => Navigator.of(sheetContext).pop(),
+      ),
     );
   }
 
@@ -547,15 +322,15 @@ class _TopicDrawerState extends State<TopicDrawer> {
   /// confirmation dialog, then updates topic and pops the sheet.
   Future<void> _saveSettingsSheet(
     BuildContext sheetContext,
-    ValueNotifier<String?> visibilityNotifier,
+    String? newVisibility,
   ) async {
-    final newVisibility = visibilityNotifier.value ?? _editVisibility;
+    final newVal = newVisibility ?? _editVisibility;
     final currentVisibility = _currentTopic?.visibility;
     final sharedCount = _currentTopic?.sharedCount ?? 0;
     final subscribedCount = _currentTopic?.subscribedCount ?? 0;
 
     bool proceed = true;
-    if (newVisibility == 'public' &&
+    if (newVal == 'public' &&
         currentVisibility == 'private' &&
         sharedCount > 0) {
       proceed = await showDialog<bool>(
@@ -578,7 +353,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
           );
         },
       ) ?? false;
-    } else if (newVisibility == 'private' &&
+    } else if (newVal == 'private' &&
         currentVisibility == 'public' &&
         subscribedCount > 0) {
       proceed = await showDialog<bool>(
@@ -604,7 +379,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
     }
 
     if (!proceed || !mounted) return;
-    _editVisibility = newVisibility;
+    _editVisibility = newVal;
     await _handleUpdateTopic(sheetContext, popOnSuccess: true);
   }
 
@@ -766,6 +541,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
 
   @override
   Widget build(BuildContext context) {
+    final topic = _currentTopic!;
     return LayoutBuilder(
       builder: (context, constraints) {
         final height = widget.scrollController != null
@@ -781,252 +557,54 @@ class _TopicDrawerState extends State<TopicDrawer> {
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-        children: [
-          // Handle bar
-          Container(
-            margin: const EdgeInsets.only(top: 12),
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          // Header
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16.0, 12.0, 8.0, 0.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Icon, title + count, avatar, globe/lock + count, share/cog or follow on right
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Text(
-                      _currentTopic!.icon ?? '📚',
-                      style: const TextStyle(fontSize: 20),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              _currentTopic!.name,
-                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            _totalItems.toString(),
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  fontSize: 12,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface
-                                      .withValues(alpha: 0.5),
-                                ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    _buildCreatorAvatar(context),
-                    const SizedBox(width: 8),
-                    Icon(
-                      _currentTopic!.visibility == 'public'
-                          ? (_currentTopic!.userSubscribed == true ||
-                                    _currentTopic!.createdByUserId == widget.currentUser.id
-                                ? Icons.people
-                                : Icons.people_outline)
-                          : Icons.lock,
-                      size: 14,
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      _currentTopic!.visibility == 'public'
-                          ? _currentTopic!.subscribedCount.toString()
-                          : _currentTopic!.sharedCount.toString(),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            fontSize: 12,
-                          ),
-                    ),
-                    if (_currentTopic!.createdByUserId == widget.currentUser.id) ...[
-                      const SizedBox(width: 12),
-                      if (_currentTopic!.visibility == 'private') ...[
-                        IconButton(
-                          icon: const Icon(Icons.share, size: 18),
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
-                          onPressed: _handleShareTap,
-                          tooltip: AppLocalizations.of(context)!.topicsShareTopicTooltip,
-                        ),
-                      ],
-                      IconButton(
-                        icon: const Icon(Icons.settings, size: 18),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                        onPressed: _handleSettingsTap,
-                        tooltip: AppLocalizations.of(context)!.topicsTopicSettingsTooltip,
-                      ),
-                    ] else if (_currentTopic!.visibility == 'public') ...[
-                      const SizedBox(width: 8),
-                      TextButton(
-                        onPressed: _isSubscribing ? null : _handleFollowUnfollow,
-                        child: Text(
-                          _currentTopic!.userSubscribed == true
-                              ? AppLocalizations.of(context)!.topicsUnfollowLabel
-                              : AppLocalizations.of(context)!.topicsFollowLabel,
-                        ),
-                      ),
-                    ],
-                  ],
+            children: [
+              Container(
+                margin: const EdgeInsets.only(top: 12),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(2),
                 ),
-                // Description below both (icon and title), aligned to the left
-                if (_currentTopic!.description != null && _currentTopic!.description!.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    _currentTopic!.description!,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                        ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          const Divider(height: 1),
-          // Content
-          Flexible(
-            child: _buildContent(),
-          ),
-        ],
-      ),
-        );
-      },
-    );
-  }
-
-  Widget _buildContent() {
-    if (_isLoading && _items.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(32.0),
-          child: CircularProgressIndicator(),
-        ),
-      );
-    }
-
-    if (_errorMessage != null && _items.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                AppLocalizations.of(context)!.topicsErrorLoadingItems,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
               ),
-              const SizedBox(height: 8),
-              Text(
-                _errorMessage!,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                textAlign: TextAlign.center,
+              TopicDrawerHeader(
+                topic: topic,
+                currentUser: widget.currentUser,
+                totalItems: _totalItems,
+                isSubscribing: _isSubscribing,
+                creatorImageUrl: _getCreatorImageUrl(topic.createdByImageUrl),
+                creatorUsername: topic.createdByUsername,
+                onShare: _handleShareTap,
+                onSettings: _handleSettingsTap,
+                onFollowUnfollow: _handleFollowUnfollow,
+                onCreatorTap: _onCreatorAvatarTap,
               ),
               const SizedBox(height: 16),
-              TextButton(
-                onPressed: () => _loadDictionaryItems(),
-                child: Text(AppLocalizations.of(context)!.commonRetry),
+              const Divider(height: 1),
+              Flexible(
+                child: TopicDrawerContent(
+                  isLoading: _isLoading,
+                  errorMessage: _errorMessage,
+                  items: _items,
+                  hasNextPage: _hasNextPage,
+                  isLoadingMore: _isLoadingMore,
+                  languageVisibility: _languageVisibility,
+                  languagesToShow: _languagesToShow,
+                  scrollController: widget.scrollController,
+                  currentUser: widget.currentUser,
+                  onRetry: _loadDictionaryItems,
+                  onLoadMore: () => _loadDictionaryItems(loadMore: true),
+                  onItemTap: _showConceptDrawerForItem,
+                  onEdit: _handleEdit,
+                  onDelete: _handleDelete,
+                  onItemUpdated: _handleItemUpdated,
+                ),
               ),
             ],
           ),
-        ),
-      );
-    }
-
-    if (_items.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.inbox_outlined,
-                size: 48,
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                AppLocalizations.of(context)!.topicsNoItemsInTopic,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                AppLocalizations.of(context)!.topicsAddPhrasesToTopicHint,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                    ),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return ListView.builder(
-      controller: widget.scrollController,
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-      itemCount: _items.length + (_hasNextPage ? 1 : 0),
-      itemBuilder: (context, index) {
-        if (index == _items.length) {
-          // Loading more indicator
-          if (_isLoadingMore) {
-            return const Padding(
-              padding: EdgeInsets.all(16.0),
-              child: Center(
-                child: CircularProgressIndicator(),
-              ),
-            );
-          }
-          // Load more trigger
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            _loadDictionaryItems(loadMore: true);
-          });
-          return const SizedBox.shrink();
-        }
-
-        final item = _items[index];
-        return DictionaryItemWidget(
-          item: item,
-          sourceLanguageCode: widget.currentUser.langNative,
-          targetLanguageCode: widget.currentUser.langLearning,
-          languageVisibility: _languageVisibility,
-          languagesToShow: _languagesToShow,
-          showDescription: true,
-          showExtraInfo: true,
-          showImage: true,
-          showConceptInfo: true,
-          showActionButtons: true,
-          allItems: _items,
-          onTap: () => _showConceptDrawerForItem(item),
-          onEdit: () => _handleEdit(item, null),
-          onDelete: () => _handleDelete(item),
-          onItemUpdated: (updatedItem) => _handleItemUpdated(updatedItem),
         );
       },
     );
