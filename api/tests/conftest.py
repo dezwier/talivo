@@ -5,6 +5,7 @@ Environment must be set before importing app (database reads DATABASE_URL at imp
 """
 import os
 import tempfile
+import uuid
 
 # Set test environment before any app imports
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
@@ -90,20 +91,17 @@ def _create_user(session: Session, username: str, email: str, password: str = "p
 
 @pytest.fixture
 def test_user(client):
-    """Create or reuse a test user in the DB and return (user, auth_headers)."""
+    """Create a unique test user per test and return (user, auth_headers). Avoids shared state and order-dependence."""
+    suffix = uuid.uuid4().hex[:8]
+    username = f"testuser_{suffix}"
+    email = f"testuser_{suffix}@example.com"
     with Session(engine) as session:
-        existing = session.exec(
-            select(User).where(User.username == "testuser")
-        ).first()
-        if existing:
-            user = existing
-        else:
-            user = _create_user(
-                session,
-                username="testuser",
-                email="testuser@example.com",
-                password="password123",
-            )
+        user = _create_user(
+            session,
+            username=username,
+            email=email,
+            password="password123",
+        )
         token = create_access_token(data={"sub": str(user.id)})
         headers = {"Authorization": f"Bearer {token}"}
         return user, headers

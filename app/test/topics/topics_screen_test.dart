@@ -29,6 +29,6 @@ void main() {
       await tester.pump();
       expect(find.byType(Scaffold), findsOneWidget);
       expect(find.byType(TopicsScreen), findsOneWidget);
-    }, skip: true); // waitForAuthAndLoadTopics uses Future.delayed; teardown leaves pending timer
+    }, skip: true); // Future.delayed in waitForAuthAndLoadTopics creates FakeAsync timer; teardown fails with "Timer still pending"
   });
 }
