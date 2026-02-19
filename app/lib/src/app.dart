@@ -13,9 +13,11 @@ import 'features/dictionary/data/dictionary_service.dart';
 import 'features/topics/presentation/screens/topics_screen.dart';
 import 'features/profile/presentation/screens/profile_screen.dart';
 import 'features/shared/providers/auth_provider.dart';
+import 'features/shared/providers/topics_provider.dart';
 import 'features/shared/providers/task_notification_store.dart';
 import 'features/shared/providers/card_processing_store.dart';
 import 'features/shared/domain/task_notification.dart';
+import 'features/shared/domain/topic.dart';
 import 'features/shared/domain/user_notification.dart';
 import 'features/shared/data/topic_service.dart';
 import 'features/profile/presentation/widgets/topic_drawer.dart';
@@ -148,7 +150,17 @@ class _TalivoAppState extends State<TalivoApp> {
     final auth = Provider.of<AuthProvider>(scaffoldContext, listen: false);
     final currentUser = auth.currentUser;
     if (currentUser == null || !scaffoldContext.mounted) return;
-    final topic = await TopicService.getTopic(item.topicId);
+    final topicsProvider = Provider.of<TopicsProvider>(scaffoldContext, listen: false);
+    Topic? topic;
+    for (final t in topicsProvider.topics) {
+      if (t.id == item.topicId) {
+        topic = t;
+        break;
+      }
+    }
+    if (topic == null) {
+      topic = await TopicService.getTopic(item.topicId);
+    }
     if (!scaffoldContext.mounted) return;
     if (topic == null) {
       AppSnackbar.showError(scaffoldContext, 'Topic not found');

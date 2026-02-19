@@ -4,6 +4,7 @@ Topics endpoint.
 # pyright: reportAttributeAccessIssue=false
 # pyright: reportCallIssue=false
 # pyright: reportArgumentType=false
+from dataclasses import dataclass
 from fastapi import APIRouter, Depends, Query, status, HTTPException
 from sqlmodel import Session, select
 from sqlalchemy import and_, case, func
@@ -28,78 +29,197 @@ from app.schemas.topic import (
 router = APIRouter(prefix="/topics", tags=["topics"])
 
 
-def build_topic_response(topic: Topic, session: Session, current_user: Optional[User] = None) -> TopicResponse:
-    """Build TopicResponse with computed liked_count, subscribed_count and user status."""
-    # Count total likes
-    liked_user_topics = session.exec(
-        select(UserTopic).where(
-            UserTopic.topic_id == topic.id,
-            UserTopic.liked == True  # type: ignore
+@dataclass
+class TopicListPrecomputed:
+    """Precomputed data for building topic list responses without N+1 queries."""
+    counts_map: dict  # topic_id -> (liked_count, subscribed_count, shared_count)
+    user_state_map: dict  # topic_id -> (user_liked, user_subscribed, user_shared)
+    creators_map: dict  # user_id -> AuthUserResponse
+
+
+def _precompute_topic_list_data(
+    session: Session,
+    topic_ids: list[int],
+    created_by_user_ids: list[int],
+    current_user: Optional[User],
+) -> TopicListPrecomputed:
+    """Bulk-load counts, current user state, and creators for a list of topics."""
+    if not topic_ids:
+        return TopicListPrecomputed(counts_map={}, user_state_map={}, creators_map={})
+
+    # Counts: one query per metric, grouped by topic_id
+    liked_counts = (
+        session.exec(
+            select(UserTopic.topic_id, func.count().label("cnt"))
+            .where(
+                UserTopic.topic_id.in_(topic_ids),
+                UserTopic.liked == True,  # noqa: E712
+            )
+            .group_by(UserTopic.topic_id)
         )
     ).all()
-    liked_count = len(liked_user_topics)
-    
-    # Count total subscribers
-    subscribed_user_topics = session.exec(
-        select(UserTopic).where(
-            UserTopic.topic_id == topic.id,
-            UserTopic.subscribed == True  # type: ignore
+    sub_counts = (
+        session.exec(
+            select(UserTopic.topic_id, func.count().label("cnt"))
+            .where(
+                UserTopic.topic_id.in_(topic_ids),
+                UserTopic.subscribed == True,  # noqa: E712
+            )
+            .group_by(UserTopic.topic_id)
         )
     ).all()
-    subscribed_count = len(subscribed_user_topics)
-    
-    # Count users this topic is shared with (for private topics)
-    shared_user_topics = session.exec(
-        select(UserTopic).where(
-            UserTopic.topic_id == topic.id,
-            UserTopic.shared == True  # type: ignore
+    shared_counts = (
+        session.exec(
+            select(UserTopic.topic_id, func.count().label("cnt"))
+            .where(
+                UserTopic.topic_id.in_(topic_ids),
+                UserTopic.shared == True,  # noqa: E712
+            )
+            .group_by(UserTopic.topic_id)
         )
     ).all()
-    shared_count = len(shared_user_topics)
-    
-    # Get user's status if authenticated
-    user_liked = None
-    user_subscribed = None
-    user_shared = None
-    
+
+    counts_by_id = {tid: (0, 0, 0) for tid in topic_ids}
+    for row in liked_counts:
+        tid, cnt = row[0], row[1]
+        prev = counts_by_id.get(tid, (0, 0, 0))
+        counts_by_id[tid] = (cnt, prev[1], prev[2])
+    for row in sub_counts:
+        tid, cnt = row[0], row[1]
+        prev = counts_by_id.get(tid, (0, 0, 0))
+        counts_by_id[tid] = (prev[0], cnt, prev[2])
+    for row in shared_counts:
+        tid, cnt = row[0], row[1]
+        prev = counts_by_id.get(tid, (0, 0, 0))
+        counts_by_id[tid] = (prev[0], prev[1], cnt)
+
+    # Current user's UserTopic rows for these topics
+    user_state_map = {}
     if current_user:
-        user_topic = session.exec(
+        user_topic_rows = session.exec(
             select(UserTopic).where(
                 UserTopic.user_id == current_user.id,
-                UserTopic.topic_id == topic.id
+                UserTopic.topic_id.in_(topic_ids),
             )
-        ).first()
-        
-        if user_topic:
-            user_liked = user_topic.liked
-            user_subscribed = user_topic.subscribed
-            user_shared = user_topic.shared
-        else:
-            # Explicitly set to False when no UserTopic record exists
-            user_liked = False
-            user_subscribed = False
-            user_shared = False
+        ).all()
+        for ut in user_topic_rows:
+            user_state_map[ut.topic_id] = (ut.liked, ut.subscribed, ut.shared)
+        for tid in topic_ids:
+            if tid not in user_state_map:
+                user_state_map[tid] = (False, False, False)
 
-    # Load creator for avatar/display and full profile (same as leaderboard entries)
-    creator = session.get(User, topic.created_by_user_id)
-    created_by_username = creator.username if creator else None
-    created_by_image_url = getattr(creator, "image_url", None) if creator else None
-    created_by_user = None
-    if creator:
-        created_by_user = AuthUserResponse(
-            id=creator.id,
-            username=creator.username,
-            email=creator.email,
-            lang_native=creator.lang_native,
-            lang_learning=creator.lang_learning,
-            created_at=creator.created_at.isoformat(),
-            full_name=creator.full_name,
-            image_url=creator.image_url,
-            leitner_interval_start=creator.leitner_interval_start,
-            daily_goal=creator.daily_goal,
-            is_subscriber=creator.is_subscriber,
-            timezone=creator.timezone,
-        )
+    # Creators: load all distinct created_by_user_id
+    creator_ids = list(dict.fromkeys(created_by_user_ids))
+    creators_map = {}
+    if creator_ids:
+        users = session.exec(select(User).where(User.id.in_(creator_ids))).all()
+        for u in users:
+            creators_map[u.id] = AuthUserResponse(
+                id=u.id,
+                username=u.username,
+                email=u.email,
+                lang_native=u.lang_native,
+                lang_learning=u.lang_learning,
+                created_at=u.created_at.isoformat(),
+                full_name=u.full_name,
+                image_url=u.image_url,
+                leitner_interval_start=u.leitner_interval_start,
+                daily_goal=u.daily_goal,
+                is_subscriber=u.is_subscriber,
+                timezone=u.timezone,
+            )
+
+    return TopicListPrecomputed(
+        counts_map=counts_by_id,
+        user_state_map=user_state_map,
+        creators_map=creators_map,
+    )
+
+
+def build_topic_response(
+    topic: Topic,
+    session: Session,
+    current_user: Optional[User] = None,
+    precomputed: Optional[TopicListPrecomputed] = None,
+) -> TopicResponse:
+    """Build TopicResponse with computed liked_count, subscribed_count and user status."""
+    if precomputed is not None:
+        counts = precomputed.counts_map.get(topic.id, (0, 0, 0))
+        liked_count, subscribed_count, shared_count = counts
+        user_state = precomputed.user_state_map.get(topic.id)
+        user_liked = user_state[0] if user_state else None
+        user_subscribed = user_state[1] if user_state else None
+        user_shared = user_state[2] if user_state else None
+        creator_resp = precomputed.creators_map.get(topic.created_by_user_id)
+        created_by_username = creator_resp.username if creator_resp else None
+        created_by_image_url = creator_resp.image_url if creator_resp else None
+        created_by_user = creator_resp
+    else:
+        # Per-topic queries (single-topic endpoints)
+        liked_user_topics = session.exec(
+            select(UserTopic).where(
+                UserTopic.topic_id == topic.id,
+                UserTopic.liked == True  # type: ignore
+            )
+        ).all()
+        liked_count = len(liked_user_topics)
+
+        subscribed_user_topics = session.exec(
+            select(UserTopic).where(
+                UserTopic.topic_id == topic.id,
+                UserTopic.subscribed == True  # type: ignore
+            )
+        ).all()
+        subscribed_count = len(subscribed_user_topics)
+
+        shared_user_topics = session.exec(
+            select(UserTopic).where(
+                UserTopic.topic_id == topic.id,
+                UserTopic.shared == True  # type: ignore
+            )
+        ).all()
+        shared_count = len(shared_user_topics)
+
+        user_liked = None
+        user_subscribed = None
+        user_shared = None
+
+        if current_user:
+            user_topic = session.exec(
+                select(UserTopic).where(
+                    UserTopic.user_id == current_user.id,
+                    UserTopic.topic_id == topic.id
+                )
+            ).first()
+
+            if user_topic:
+                user_liked = user_topic.liked
+                user_subscribed = user_topic.subscribed
+                user_shared = user_topic.shared
+            else:
+                user_liked = False
+                user_subscribed = False
+                user_shared = False
+
+        creator = session.get(User, topic.created_by_user_id)
+        created_by_username = creator.username if creator else None
+        created_by_image_url = getattr(creator, "image_url", None) if creator else None
+        created_by_user = None
+        if creator:
+            created_by_user = AuthUserResponse(
+                id=creator.id,
+                username=creator.username,
+                email=creator.email,
+                lang_native=creator.lang_native,
+                lang_learning=creator.lang_learning,
+                created_at=creator.created_at.isoformat(),
+                full_name=creator.full_name,
+                image_url=creator.image_url,
+                leitner_interval_start=creator.leitner_interval_start,
+                daily_goal=creator.daily_goal,
+                is_subscriber=creator.is_subscriber,
+                timezone=creator.timezone,
+            )
 
     return TopicResponse(
         id=topic.id,
@@ -185,13 +305,19 @@ async def get_topics(
             total = session.exec(count_query).one()
             query = query.offset(offset).limit(limit)
             topics = session.exec(query).all()
+            topic_ids = [t.id for t in topics]
+            creator_ids = [t.created_by_user_id for t in topics]
+            precomputed = _precompute_topic_list_data(session, topic_ids, creator_ids, current_user)
             return TopicsResponse(
-                topics=[build_topic_response(topic, session, current_user) for topic in topics],
+                topics=[build_topic_response(t, session, current_user, precomputed) for t in topics],
                 total=total,
             )
         topics = session.exec(query).all()
+        topic_ids = [t.id for t in topics]
+        creator_ids = [t.created_by_user_id for t in topics]
+        precomputed = _precompute_topic_list_data(session, topic_ids, creator_ids, current_user)
         return TopicsResponse(
-            topics=[build_topic_response(topic, session, current_user) for topic in topics],
+            topics=[build_topic_response(t, session, current_user, precomputed) for t in topics],
         )
 
     # If only_own is True, require authentication and return only user's topics
@@ -275,13 +401,19 @@ async def get_topics(
         total = session.exec(count_query).one()
         query = query.offset(offset).limit(limit)
         topics = session.exec(query).all()
+        topic_ids = [t.id for t in topics]
+        creator_ids = [t.created_by_user_id for t in topics]
+        precomputed = _precompute_topic_list_data(session, topic_ids, creator_ids, current_user)
         return TopicsResponse(
-            topics=[build_topic_response(topic, session, current_user) for topic in topics],
+            topics=[build_topic_response(t, session, current_user, precomputed) for t in topics],
             total=total
         )
     topics = session.exec(query).all()
+    topic_ids = [t.id for t in topics]
+    creator_ids = [t.created_by_user_id for t in topics]
+    precomputed = _precompute_topic_list_data(session, topic_ids, creator_ids, current_user)
     return TopicsResponse(
-        topics=[build_topic_response(topic, session, current_user) for topic in topics]
+        topics=[build_topic_response(t, session, current_user, precomputed) for t in topics]
     )
 
 
@@ -308,13 +440,19 @@ async def get_shared_with_me_topics(
         count_query = select(func.count()).select_from(query.subquery())
         total = session.exec(count_query).one()
         topics = session.exec(query.offset(offset).limit(limit)).all()
+        topic_ids = [t.id for t in topics]
+        creator_ids = [t.created_by_user_id for t in topics]
+        precomputed = _precompute_topic_list_data(session, topic_ids, creator_ids, current_user)
         return TopicsResponse(
-            topics=[build_topic_response(t, session, current_user) for t in topics],
+            topics=[build_topic_response(t, session, current_user, precomputed) for t in topics],
             total=total,
         )
     topics = session.exec(query).all()
+    topic_ids = [t.id for t in topics]
+    creator_ids = [t.created_by_user_id for t in topics]
+    precomputed = _precompute_topic_list_data(session, topic_ids, creator_ids, current_user)
     return TopicsResponse(
-        topics=[build_topic_response(t, session, current_user) for t in topics],
+        topics=[build_topic_response(t, session, current_user, precomputed) for t in topics],
         total=len(topics),
     )
 
@@ -438,8 +576,11 @@ async def get_your_topic_islands(
         t = session.get(Topic, tid)
         if t is not None:
             topics_ordered.append(t)
+    topic_ids = [t.id for t in topics_ordered]
+    creator_ids = [t.created_by_user_id for t in topics_ordered]
+    precomputed = _precompute_topic_list_data(session, topic_ids, creator_ids, current_user)
     return TopicsResponse(
-        topics=[build_topic_response(t, session, current_user) for t in topics_ordered],
+        topics=[build_topic_response(t, session, current_user, precomputed) for t in topics_ordered],
         total=total,
     )
 

@@ -323,6 +323,42 @@ def get_topic_info(concept: Concept, session) -> tuple[Optional[str], List[int],
     return topic_name, topic_ids, topic_description, topic_icon, topics_list
 
 
+def _preload_topic_info_for_concepts(
+    session,
+    concept_ids: List[int],
+) -> dict:
+    """Bulk-load topic info for many concepts. Returns concept_id -> (topic_name, topic_ids, topic_description, topic_icon, topics_list)."""
+    if not concept_ids:
+        return {}
+    concept_topics = session.exec(
+        select(ConceptTopic).where(ConceptTopic.concept_id.in_(concept_ids))
+    ).all()
+    # concept_id -> list of topic_id (preserve order per concept)
+    concept_to_topic_ids: dict = {}
+    all_topic_ids = []
+    for ct in concept_topics:
+        cid, tid = ct.concept_id, ct.topic_id
+        if cid not in concept_to_topic_ids:
+            concept_to_topic_ids[cid] = []
+        concept_to_topic_ids[cid].append(tid)
+        all_topic_ids.append(tid)
+    all_topic_ids = list(dict.fromkeys(all_topic_ids))
+    topics = session.exec(select(Topic).where(Topic.id.in_(all_topic_ids))).all()
+    topic_by_id = {t.id: t for t in topics}
+    result = {}
+    for cid in concept_ids:
+        topic_ids = concept_to_topic_ids.get(cid, [])
+        topics_list = []
+        for tid in topic_ids:
+            t = topic_by_id.get(tid)
+            if t:
+                topics_list.append({'id': t.id, 'name': t.name, 'icon': t.icon})
+        topic_name = topics_list[0]['name'] if topics_list else None
+        topic_icon = topics_list[0]['icon'] if topics_list else None
+        result[cid] = (topic_name, topic_ids, None, topic_icon, topics_list)
+    return result
+
+
 def build_paired_dictionary_items(
     concepts: List[Concept],
     concept_lemmas_map: dict,
@@ -339,6 +375,8 @@ def build_paired_dictionary_items(
         session: Database session
         user_lemma_map: Optional map of lemma_id -> UserLemma for the current user
     """
+    concept_ids = [c.id for c in concepts]
+    topic_info_by_concept = _preload_topic_info_for_concepts(session, concept_ids)
     paired_items = []
     for concept in concepts:
         visible_lemmas_list = build_visible_lemmas_list(
@@ -351,7 +389,9 @@ def build_paired_dictionary_items(
         source_lemma_response = visible_lemmas_list[0] if len(visible_lemmas_list) > 0 else None
         target_lemma_response = visible_lemmas_list[1] if len(visible_lemmas_list) > 1 else None
         
-        topic_name, topic_ids, topic_description, topic_icon, topics_list = get_topic_info(concept, session)
+        topic_name, topic_ids, topic_description, topic_icon, topics_list = topic_info_by_concept.get(
+            concept.id, (None, [], None, None, [])
+        )
         # Get first topic_id for backward compatibility
         topic_id = topic_ids[0] if topic_ids else None
         
