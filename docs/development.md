@@ -66,6 +66,13 @@ cd app
 flutter build ipa   # or flutter build ios --release
 ```
 
+**If the app works on web but every API call is Forbidden (403) on iPhone:**  
+The iOS build must include the API key. The key is **not** read from the server; it is baked into the app at build time. Do this before building the IPA:
+
+1. Set the key: `export API_CLIENT_KEY=<same-64-char-hex-as-API_CLIENT_SECRET-on-Railway>`, or create `app/api_key_dart_defines.json` with `{"API_CLIENT_KEY":"<key>"}` (this file is gitignored).
+2. Run `./tool/prepare_api_key.sh` from the `app/` directory (this writes the key into `assets/config/api_key.txt`).
+3. Then run `flutter build ipa` (or build from Xcode). Do not run `flutter clean` after step 2 without re-running step 2 before the next build.
+
 **For Docker build (web):** pass the key via build arg:
 
 ```bash

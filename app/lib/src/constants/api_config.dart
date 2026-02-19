@@ -11,6 +11,9 @@ bool _apiKeyConfigLogged = false;
 // Must be const: String.fromEnvironment can only be used in const context
 const _apiKeyFromDefine = String.fromEnvironment('API_CLIENT_KEY', defaultValue: '');
 
+/// Asset path for API key (must match pubspec.yaml). Used on iOS when dart-define is not passed at build.
+const String _apiKeyAssetPath = 'assets/config/api_key.txt';
+
 class ApiConfig {
   // Public Railway API URL - Update this with your actual Railway deployment URL
   // Example: 'https://your-api.railway.app' or 'https://archipelago-production.up.railway.app'
@@ -24,14 +27,22 @@ class ApiConfig {
 
   static String? _apiKeyFromAsset;
 
-  /// Call before runApp to load API key from assets/config/api_key.txt (used when dart-define fails on iOS).
+  /// Call before runApp to load API key from assets/config/api_key.txt (required for iOS release when not using --dart-define).
+  /// On iOS the bundle can be ready slightly later; we retry once after a short delay if the first load fails.
   static Future<void> loadApiKeyFromAsset() async {
+    String? loaded;
     try {
-      final s = await rootBundle.loadString('assets/config/api_key.txt');
-      _apiKeyFromAsset = s.trim();
+      loaded = (await rootBundle.loadString(_apiKeyAssetPath)).trim();
     } catch (_) {
-      _apiKeyFromAsset = null;
+      // On iOS release, asset bundle timing can cause first load to fail; retry once.
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      try {
+        loaded = (await rootBundle.loadString(_apiKeyAssetPath)).trim();
+      } catch (_) {
+        loaded = null;
+      }
     }
+    _apiKeyFromAsset = (loaded != null && loaded.isNotEmpty) ? loaded : null;
   }
 
   /// App-level API key for backend gate.
