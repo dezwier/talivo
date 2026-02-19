@@ -18,12 +18,16 @@ import 'package:archipelago/src/features/dictionary/presentation/screens/edit_co
 import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/create_topic_dialog.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
+import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
 import 'create_concept_title_row.dart';
 import 'create_concept_form_card.dart';
 
 class CreateConceptSection extends StatefulWidget {
+  final void Function()? onNavigateToProfile;
+
   const CreateConceptSection({
     super.key,
+    this.onNavigateToProfile,
   });
 
   @override
@@ -319,6 +323,15 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                           child: _buildNarrowCreateButton(context),
                         ),
                         _buildLanguagesMessageBelowCard(context),
+                      ],
+                      if (!_controller.isLoggedIn) ...[
+                        const SizedBox(height: 16),
+                        Center(
+                          child: LoginPromptBanner(
+                            message: AppLocalizations.of(context)!.createLoggedOutCaption,
+                            onTap: widget.onNavigateToProfile,
+                          ),
+                        ),
                       ],
                     ],
                   ),

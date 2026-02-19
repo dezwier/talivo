@@ -9,12 +9,15 @@ import 'package:archipelago/src/features/topics/presentation/controllers/topics_
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_section_card.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/empty_section_placeholder.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/create_topic_dialog.dart';
-import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
+import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
 
 class TopicsTabContent extends StatefulWidget {
+  final void Function()? onNavigateToProfile;
+
   const TopicsTabContent({
     super.key,
+    this.onNavigateToProfile,
   });
 
   @override
@@ -100,10 +103,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final currentUser = authProvider.currentUser;
 
-    if (currentUser == null) {
-      AppSnackbar.showError(context, 'Please log in to view topic details');
-      return;
-    }
+    if (currentUser == null) return;
 
     showTopicDrawer(
       context: context,
@@ -241,10 +241,11 @@ class _TopicsTabContentState extends State<TopicsTabContent>
       );
 
   Widget _buildTopicsView() {
+    final isLoggedIn = Provider.of<AuthProvider>(context).isLoggedIn;
     final ownTopics = _controller.getMergedOwnTopics();
     final categorizedCommunity = _controller.categorizeCommunityTopics();
     final publicTopics = categorizedCommunity['public'] ?? [];
-    final hasOwnTopics = ownTopics.isNotEmpty;
+    final hasOwnTopics = isLoggedIn && ownTopics.isNotEmpty;
     final isBigScreen =
         MediaQuery.sizeOf(context).width >= AppTypography.wideScreenBreakpoint;
 
@@ -260,6 +261,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (isLoggedIn) ...[
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -303,7 +305,8 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                             ],
                           ),
                         ),
-                        const SizedBox(width: 16),
+                        if (isLoggedIn) const SizedBox(width: 16),
+                        ],
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -333,6 +336,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                                             hasMore: _controller.publicHasMore,
                                             onLoadMore: _controller.loadMorePublicTopics,
                                             isLoadingMore: _controller.isLoadingMorePublic,
+                                            initialVisibleCount: isLoggedIn ? null : 7,
                                           )
                                         : EmptySectionPlaceholder(
                                             message:
@@ -342,6 +346,15 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                                   ),
                                 ),
                               ),
+                              if (!isLoggedIn) ...[
+                                const SizedBox(height: 16),
+                                Center(
+                                  child: LoginPromptBanner(
+                                  message: AppLocalizations.of(context)!.topicsLogInToCreateTopicIslands,
+                                  onTap: widget.onNavigateToProfile,
+                                ),
+                                ),
+                              ],
                             ],
                           ),
                         ),
@@ -354,42 +367,44 @@ class _TopicsTabContentState extends State<TopicsTabContent>
           : ListView(
               padding: const EdgeInsets.fromLTRB(16.0, 0, 16.0, 24.0),
               children: [
-                if (hasOwnTopics) ...[
-                  _buildSectionTitle(
-                    AppLocalizations.of(context)!.topicsYourTopicIslands,
-                    Icons.folder_special_outlined,
-                    inlineAfterTitle: _buildCreateTopicButton(),
-                    trailing: _buildInfoButton(),
-                    totalCount: _controller.ownSectionTotal,
-                  ),
-                  RepaintBoundary(
-                    key: _tutorialYourTopicsKey,
-                    child: TopicSectionCard(
-                      topics: ownTopics,
-                      topicCardCounts: _controller.topicCardCounts,
-                      onTopicTap: (topic) => _openTopicDrawer(context, topic),
-                      onTopicUpdated: _controller.updateTopicInState,
-                      isOwnTopicsSection: true,
-                      total: _controller.ownSectionTotal,
-                      onLoadMore: _controller.loadMoreOwnTopics,
-                      isLoadingMore: _controller.isLoadingMoreOwn,
+                if (isLoggedIn) ...[
+                  if (hasOwnTopics) ...[
+                    _buildSectionTitle(
+                      AppLocalizations.of(context)!.topicsYourTopicIslands,
+                      Icons.folder_special_outlined,
+                      inlineAfterTitle: _buildCreateTopicButton(),
+                      trailing: _buildInfoButton(),
+                      totalCount: _controller.ownSectionTotal,
                     ),
-                  ),
-                ] else ...[
-                  _buildSectionTitle(
-                    AppLocalizations.of(context)!.topicsYourTopicIslands,
-                    Icons.folder_special_outlined,
-                    inlineAfterTitle: _buildCreateTopicButton(),
-                    trailing: _buildInfoButton(),
-                    totalCount: _controller.ownSectionTotal,
-                  ),
-                  RepaintBoundary(
-                    key: _tutorialYourTopicsKey,
-                    child: EmptySectionPlaceholder(
-                      message: AppLocalizations.of(context)!
-                          .topicsNoPersonalTopicsAvailable,
+                    RepaintBoundary(
+                      key: _tutorialYourTopicsKey,
+                      child: TopicSectionCard(
+                        topics: ownTopics,
+                        topicCardCounts: _controller.topicCardCounts,
+                        onTopicTap: (topic) => _openTopicDrawer(context, topic),
+                        onTopicUpdated: _controller.updateTopicInState,
+                        isOwnTopicsSection: true,
+                        total: _controller.ownSectionTotal,
+                        onLoadMore: _controller.loadMoreOwnTopics,
+                        isLoadingMore: _controller.isLoadingMoreOwn,
+                      ),
                     ),
-                  ),
+                  ] else ...[
+                    _buildSectionTitle(
+                      AppLocalizations.of(context)!.topicsYourTopicIslands,
+                      Icons.folder_special_outlined,
+                      inlineAfterTitle: _buildCreateTopicButton(),
+                      trailing: _buildInfoButton(),
+                      totalCount: _controller.ownSectionTotal,
+                    ),
+                    RepaintBoundary(
+                      key: _tutorialYourTopicsKey,
+                      child: EmptySectionPlaceholder(
+                        message: AppLocalizations.of(context)!
+                            .topicsNoPersonalTopicsAvailable,
+                      ),
+                    ),
+                  ],
                 ],
                 _buildSectionTitle(
                   AppLocalizations.of(context)!.topicsPublicTopicIslands,
@@ -409,6 +424,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                       hasMore: _controller.publicHasMore,
                       onLoadMore: _controller.loadMorePublicTopics,
                       isLoadingMore: _controller.isLoadingMorePublic,
+                      initialVisibleCount: isLoggedIn ? null : 7,
                     ),
                   )
                 else
@@ -418,6 +434,15 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                       message: AppLocalizations.of(context)!.topicsNoPublicTopicsAvailable,
                     ),
                   ),
+                if (!isLoggedIn) ...[
+                  const SizedBox(height: 16),
+                  Center(
+                    child: LoginPromptBanner(
+                      message: AppLocalizations.of(context)!.topicsLogInToCreateTopicIslands,
+                      onTap: widget.onNavigateToProfile,
+                    ),
+                  ),
+                ],
               ],
       ),
     );

@@ -170,7 +170,10 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
             const SizedBox(height: 8),
             SizedBox(
               height: 200,
-              child: BarChart(
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  BarChart(
                 BarChartData(
                   alignment: BarChartAlignment.spaceAround,
                   maxY: maxCount > 0 ? maxCount * 1.1 : 10, // Add 10% padding
@@ -373,6 +376,8 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                     );
                   }).toList(),
                 ),
+              ),
+                ],
               ),
             ),
           ],

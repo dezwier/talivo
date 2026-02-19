@@ -80,10 +80,13 @@ class CreateConceptFormCard extends StatelessWidget {
                 child: SizedBox(
                   width: _widePlaceholderSize,
                   height: _widePlaceholderSize,
-                  child: ImageSelectorWidget(
-                    initialImage: controller.selectedImage,
-                    onImageChanged: (image) => controller.setSelectedImage(image),
-                  ),
+                  child: controller.isLoggedIn
+                      ? ImageSelectorWidget(
+                          initialImage: controller.selectedImage,
+                          onImageChanged: (image) =>
+                              controller.setSelectedImage(image),
+                        )
+                      : _buildLoggedOutImagePreview(context),
                 ),
               ),
               const SizedBox(width: 24),
@@ -130,11 +133,16 @@ class CreateConceptFormCard extends StatelessWidget {
                 Expanded(
                   child: RepaintBoundary(
                     key: imageKey,
-                    child: ImageSelectorWidget(
-                      initialImage: controller.selectedImage,
-                      onImageChanged: (image) =>
-                          controller.setSelectedImage(image),
-                    ),
+                    child: controller.isLoggedIn
+                        ? ImageSelectorWidget(
+                            initialImage: controller.selectedImage,
+                            onImageChanged: (image) =>
+                                controller.setSelectedImage(image),
+                          )
+                        : AspectRatio(
+                            aspectRatio: 1,
+                            child: _buildLoggedOutImagePreview(context),
+                          ),
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -159,6 +167,66 @@ class CreateConceptFormCard extends StatelessWidget {
             _buildAdvancedOptions(context),
           ],
         ),
+      ),
+    );
+  }
+
+  static const String _loggedOutImageAsset = 'assets/images/cards.png';
+
+  Widget _buildLoggedOutImagePreview(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      height: double.infinity,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: Theme.of(context)
+              .colorScheme
+              .outline
+              .withValues(alpha: 0.15),
+          width: 1,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Image.asset(
+        _loggedOutImageAsset,
+        fit: BoxFit.cover,
+      ),
+    );
+  }
+
+  Widget _buildLoggedOutCaptionField(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return InputDecorator(
+      decoration: InputDecoration(
+        labelText: l10n.createCaptionLabel,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: BorderSide(
+            color: Theme.of(context).brightness == Brightness.light
+                ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+                : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+          ),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: BorderSide(
+            color: Theme.of(context).brightness == Brightness.light
+                ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+                : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+          ),
+        ),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      ),
+      child: Text(
+        l10n.createLoggedOutCaptionPlaceholder,
+        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.6),
+            ),
       ),
     );
   }
@@ -223,7 +291,7 @@ class CreateConceptFormCard extends StatelessWidget {
       width: _topicButtonSize,
       height: _topicButtonSize,
       child: OutlinedButton(
-        onPressed: onAddTopicPressed,
+        onPressed: controller.isLoggedIn ? onAddTopicPressed : null,
         style: OutlinedButton.styleFrom(
           padding: EdgeInsets.zero,
           minimumSize: const Size(_topicButtonSize, _topicButtonSize),
@@ -279,6 +347,9 @@ class CreateConceptFormCard extends StatelessWidget {
   }
 
   Widget _buildCaptionField(BuildContext context) {
+    if (!controller.isLoggedIn) {
+      return _buildLoggedOutCaptionField(context);
+    }
     return ValueListenableBuilder<TextEditingValue>(
       valueListenable: termController,
       builder: (context, value, _) {
@@ -359,6 +430,7 @@ class CreateConceptFormCard extends StatelessWidget {
               final len = value.text.length;
               return TextFormField(
                 controller: descriptionController,
+                enabled: controller.isLoggedIn,
                 maxLength: _maxDescription,
                 decoration: InputDecoration(
                   labelText:
@@ -417,6 +489,7 @@ class CreateConceptFormCard extends StatelessWidget {
               final len = value.text.length;
               return TextFormField(
                 controller: attributionController,
+                enabled: controller.isLoggedIn,
                 maxLength: _maxAttribution,
                 decoration: InputDecoration(
                   labelText:

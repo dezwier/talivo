@@ -356,6 +356,12 @@ class AppLocalizationsLt extends AppLocalizations {
   String get createCaptionRequired => 'Įveskite antraštę';
 
   @override
+  String get createLoggedOutCaption => 'Prisijunkite, kad kurtumėte korteles';
+
+  @override
+  String get createLoggedOutCaptionPlaceholder => 'Kurkite savo korteles';
+
+  @override
   String get createCardAvailableInDictionarySoon =>
       'Jūsų kortelė netrukus bus prieinama žodyne.';
 
@@ -565,6 +571,10 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get dictionaryFilteredLabel => 'atfiltruota';
+
+  @override
+  String get dictionaryLogInToBrowseCards =>
+      'Prisijunkite, kad peržiūrėtumėte savo korteles';
 
   @override
   String get dictionaryFlashcardsExportedSuccessfully =>
@@ -872,6 +882,10 @@ class AppLocalizationsLt extends AppLocalizations {
       'Priartinti prie mokymosi dėžučių (1–9)';
 
   @override
+  String get learnLogInToSeeProgress =>
+      'Prisijunkite, kad matytumėte savo pažangą';
+
+  @override
   String get navCreate => 'Kurti';
 
   @override
@@ -1147,6 +1161,10 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get topicsNotSharedWithAnyone => 'Dar su niekuo nesidalinta.';
+
+  @override
+  String get topicsLogInToCreateTopicIslands =>
+      'Prisijunkite, kad kurtumėte savo temų salas';
 
   @override
   String get topicsPleaseLogInToCreateTopics =>

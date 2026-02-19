@@ -4,6 +4,8 @@ class DictionaryFabButtons extends StatelessWidget {
   final VoidCallback onFilteringPressed;
   /// When false, the generate lemmas FAB is hidden (e.g. when 0 cards would be impacted).
   final bool showGenerateFab;
+  /// When false, the filter FAB is hidden (e.g. when logged out).
+  final bool showFilterFab;
   final VoidCallback? onGenerateLemmasPressed;
   final VoidCallback? onExportPressed;
   final bool isLoadingConcepts;
@@ -16,6 +18,7 @@ class DictionaryFabButtons extends StatelessWidget {
     super.key,
     required this.onFilteringPressed,
     this.showGenerateFab = true,
+    this.showFilterFab = true,
     this.onGenerateLemmasPressed,
     this.onExportPressed,
     this.isLoadingConcepts = false,
@@ -74,17 +77,19 @@ class DictionaryFabButtons extends StatelessWidget {
       children.add(const SizedBox(height: 4));
     }
     // Filter button (topics, status, search + visibility options on dictionary)
-    children.add(
-      FloatingActionButton.small(
-        key: filterButtonKey,
-        heroTag: 'filtering_fab',
-        onPressed: onFilteringPressed,
-        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-        foregroundColor: Theme.of(context).colorScheme.onSurface,
-        child: const Icon(Icons.filter_list),
-        tooltip: 'Filter',
-      ),
-    );
+    if (showFilterFab) {
+      children.add(
+        FloatingActionButton.small(
+          key: filterButtonKey,
+          heroTag: 'filtering_fab',
+          onPressed: onFilteringPressed,
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
+          child: const Icon(Icons.filter_list),
+          tooltip: 'Filter',
+        ),
+      );
+    }
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: children,

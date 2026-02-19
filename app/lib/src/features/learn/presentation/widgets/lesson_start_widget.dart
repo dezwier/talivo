@@ -5,6 +5,7 @@ import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
+import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
 
 /// Widget that displays a start screen for the lesson
 class LessonStartWidget extends StatefulWidget {
@@ -24,6 +25,7 @@ class LessonStartWidget extends StatefulWidget {
   final LeitnerDistribution? leitnerDistribution;
   final List<Language> languages;
   final int? userId;
+  final VoidCallback? onNavigateToProfile;
   final VoidCallback? onRefreshLeitner;
   final bool isLoadingLeitner;
   final int? intervalStartHours;
@@ -47,6 +49,7 @@ class LessonStartWidget extends StatefulWidget {
     this.leitnerDistribution,
     this.languages = const [],
     this.userId,
+    this.onNavigateToProfile,
     this.onRefreshLeitner,
     this.isLoadingLeitner = false,
     this.intervalStartHours,
@@ -126,7 +129,7 @@ class _LessonCountsWidget extends StatelessWidget {
       learningCount,
       graduatedCount,
       dueCardsCount,
-      conceptsWithBothLanguagesCount,
+      conceptsWithBothLanguagesCount, // Total: from DB when logged in, 85 (dummy sum) when logged out (set by parent)
     ];
     
     // Find the longest label to align all numbers
@@ -590,6 +593,15 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                             ),
                             const SizedBox(height: 16),
                             _buildFilterAndStartRow(context, isWideScreen: true),
+                            if (widget.userId == null) ...[
+                              const SizedBox(height: 16),
+                              Center(
+                                child: LoginPromptBanner(
+                                  message: AppLocalizations.of(context)!.learnLogInToSeeProgress,
+                                  onTap: widget.onNavigateToProfile,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -622,7 +634,22 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                 if (isWideScreen) {
                   return const SizedBox.shrink();
                 }
-                return _buildFilterAndStartRow(context, isWideScreen: false);
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildFilterAndStartRow(context, isWideScreen: false),
+                    if (widget.userId == null) ...[
+                      const SizedBox(height: 16),
+                      Center(
+                        child: LoginPromptBanner(
+                          message: AppLocalizations.of(context)!.learnLogInToSeeProgress,
+                          onTap: widget.onNavigateToProfile,
+                        ),
+                      ),
+                    ],
+                  ],
+                );
               },
             ),
             const SizedBox(height: 8),

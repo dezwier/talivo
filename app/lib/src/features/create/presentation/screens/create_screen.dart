@@ -4,8 +4,11 @@ import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 class GenerateFlashcardsScreen extends StatefulWidget {
+  final void Function()? onNavigateToProfile;
+
   const GenerateFlashcardsScreen({
     super.key,
+    this.onNavigateToProfile,
   });
 
   @override
@@ -34,10 +37,9 @@ class _GenerateFlashcardsScreenState extends State<GenerateFlashcardsScreen> {
                     icon: Icons.edit_outlined,
                   ),
                   const SizedBox(height: 16),
-                  // Create Concepts
                   Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16.0),
-                    child: const CreateConceptSection(),
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    child: CreateConceptSection(onNavigateToProfile: widget.onNavigateToProfile),
                   ),
                   const SizedBox(height: 8),
                 ],

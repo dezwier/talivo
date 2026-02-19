@@ -16,7 +16,9 @@ import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 
 class LearnScreen extends StatefulWidget {
-  const LearnScreen({super.key});
+  final void Function()? onNavigateToProfile;
+
+  const LearnScreen({super.key, this.onNavigateToProfile});
 
   @override
   State<LearnScreen> createState() => _LearnScreenState();
@@ -603,22 +605,25 @@ class _LearnScreenState extends State<LearnScreen> {
           }
 
           // Show start screen if lesson is not active
-          // When logged out, always create empty leitner distribution (ignore any old data)
+          // When logged out, show dummy chart data (same colors) with tooltip to log in
           LeitnerDistribution? displayLeitnerDistribution;
           if (isLoggedOut) {
-            final maxBins = 10;
-            final emptyBins = List.generate(
-              maxBins,
-              (index) => LeitnerBinData(
-                bin: index + 1,
-                count: 0,
-                countDue: 0,
-                countNotDue: 0,
-              ),
-            );
+            // Dummy data: New 20, bins 1–9: 5, 4, 3, 2, 3, 3, 4, 7, 9 (bin 8=7, bin 9=9), graduated 25
+            const dummyBinCounts1to9 = [5, 4, 3, 2, 3, 3, 4, 7, 9];
+            final dummyBins = <LeitnerBinData>[
+              for (int i = 0; i < dummyBinCounts1to9.length; i++)
+                LeitnerBinData(
+                  bin: i + 1,
+                  count: dummyBinCounts1to9[i],
+                  countDue: 0,
+                  countNotDue: dummyBinCounts1to9[i],
+                ),
+              LeitnerBinData(bin: 10, count: 25, countDue: 0, countNotDue: 25), // graduated
+            ];
             displayLeitnerDistribution = LeitnerDistribution(
-              languageCode: '', // Empty language code when logged out
-              distribution: emptyBins,
+              languageCode: '',
+              distribution: dummyBins,
+              newConceptsCount: 20,
             );
           } else {
             // When logged in, use the actual distribution
@@ -641,7 +646,7 @@ class _LearnScreenState extends State<LearnScreen> {
                     cardCount: _controller.concepts.length,
                     totalConceptsCount: _controller.totalConceptsCount,
                     filteredConceptsCount: _controller.filteredConceptsCount,
-                    conceptsWithBothLanguagesCount: _controller.conceptsWithBothLanguagesCount,
+                    conceptsWithBothLanguagesCount: isLoggedOut ? 85 : _controller.conceptsWithBothLanguagesCount, // 85 = dummy sum when logged out
                     conceptsWithoutCardsCount: _controller.conceptsWithoutCardsCount,
                     dueCardsCount: _controller.dueCardsCount,
                     cardsToLearn: _controller.cardsToLearn,
@@ -667,6 +672,7 @@ class _LearnScreenState extends State<LearnScreen> {
                     leitnerDistribution: displayLeitnerDistribution,
                     languages: _languages,
                     userId: _controller.currentUser?.id,
+                    onNavigateToProfile: widget.onNavigateToProfile,
                     onRefreshLeitner: isLoggedOut ? null : () => _loadLeitnerDistribution(),
                     isLoadingLeitner: isLoggedOut ? false : _isLoadingLeitner,
                     intervalStartHours: _controller.currentUser?.leitnerIntervalStart ?? 23,

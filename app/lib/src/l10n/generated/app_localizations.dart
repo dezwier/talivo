@@ -724,6 +724,18 @@ abstract class AppLocalizations {
   /// **'Please enter a caption'**
   String get createCaptionRequired;
 
+  /// No description provided for @createLoggedOutCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Login to create your cards'**
+  String get createLoggedOutCaption;
+
+  /// No description provided for @createLoggedOutCaptionPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your own cards'**
+  String get createLoggedOutCaptionPlaceholder;
+
   /// No description provided for @createCardAvailableInDictionarySoon.
   ///
   /// In en, this message translates to:
@@ -1083,6 +1095,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'filtered'**
   String get dictionaryFilteredLabel;
+
+  /// No description provided for @dictionaryLogInToBrowseCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in to browse your cards'**
+  String get dictionaryLogInToBrowseCards;
 
   /// No description provided for @dictionaryFlashcardsExportedSuccessfully.
   ///
@@ -1618,6 +1636,12 @@ abstract class AppLocalizations {
   /// **'Zoom to learning bins (1–9)'**
   String get learnZoomToLearningBins;
 
+  /// No description provided for @learnLogInToSeeProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in to start your learning'**
+  String get learnLogInToSeeProgress;
+
   /// No description provided for @navCreate.
   ///
   /// In en, this message translates to:
@@ -2115,6 +2139,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not shared with anyone yet.'**
   String get topicsNotSharedWithAnyone;
+
+  /// No description provided for @topicsLogInToCreateTopicIslands.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in to create your topic islands'**
+  String get topicsLogInToCreateTopicIslands;
 
   /// No description provided for @topicsPleaseLogInToCreateTopics.
   ///
