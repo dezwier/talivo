@@ -10,6 +10,7 @@ This directory contains comprehensive documentation for the Talivo project, incl
 - **[API Flows](./api-flows.md)** - Sequence diagrams showing frontend-to-backend interactions
 - **[Development Guide](./development.md)** - Setup and development workflows
 - **[App Store / Apple Developer Setup](./app-store-apple-developer-setup.md)** - Bundle ID, App ID, and Sign in with Apple
+- **[Play Store / Android release](./play-store-android-release.md)** - Signing, AAB build, and publishing Talivo to Google Play
 
 ## Keeping Documentation Up to Date
 
