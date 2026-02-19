@@ -4,7 +4,10 @@ import 'package:archipelago/src/features/topics/presentation/widgets/topics_tab_
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 class TopicsScreen extends StatelessWidget {
-  const TopicsScreen({super.key});
+  /// Optional content; used in tests to avoid mounting [TopicsTabContent] (which starts async timers).
+  final Widget? content;
+
+  const TopicsScreen({super.key, this.content});
 
   @override
   Widget build(BuildContext context) {
@@ -16,9 +19,8 @@ class TopicsScreen extends StatelessWidget {
             description: AppLocalizations.of(context)!.topicsScreenDescription,
             icon: Icons.folder_rounded,
           ),
-          // Content
-          const Expanded(
-            child: TopicsTabContent(),
+          Expanded(
+            child: content ?? const TopicsTabContent(),
           ),
         ],
       ),
