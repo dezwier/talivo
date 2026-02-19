@@ -14,14 +14,18 @@ if db_url.startswith("postgres://"):
 
 logger.info(f"Connecting to database: {db_url[:20]}...")  # Log partial URL for debugging
 
-engine = create_engine(
-    db_url,
-    echo=False,  # Set to False in production to reduce logs
-    pool_pre_ping=True,  # Verify connections before using
-    pool_size=10,  # Increased from 5 to handle more concurrent requests
-    max_overflow=20,  # Increased from 10 to handle bursts
-    pool_recycle=3600,  # Recycle connections after 1 hour
-)
+# SQLite (e.g. tests) does not support pool_size, max_overflow, pool_recycle
+if db_url.startswith("sqlite"):
+    engine = create_engine(db_url, echo=False, connect_args={"check_same_thread": False})
+else:
+    engine = create_engine(
+        db_url,
+        echo=False,  # Set to False in production to reduce logs
+        pool_pre_ping=True,  # Verify connections before using
+        pool_size=10,  # Increased from 5 to handle more concurrent requests
+        max_overflow=20,  # Increased from 10 to handle bursts
+        pool_recycle=3600,  # Recycle connections after 1 hour
+    )
 
 
 def get_session():

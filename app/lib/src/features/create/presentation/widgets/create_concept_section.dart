@@ -44,14 +44,15 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   final _termFocusNode = FocusNode();
 
   late final CreateConceptController _controller;
+  AuthProvider? _authProvider;
 
   @override
   void initState() {
     super.initState();
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    _authProvider = Provider.of<AuthProvider>(context, listen: false);
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
     final languagesProvider = Provider.of<LanguagesProvider>(context, listen: false);
-    _controller = CreateConceptController(authProvider, topicsProvider, languagesProvider);
+    _controller = CreateConceptController(_authProvider!, topicsProvider, languagesProvider);
     
     // Defer initialization to avoid calling notifyListeners() during build
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -59,7 +60,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     });
     
     // Listen to auth provider changes to refresh topics
-    authProvider.addListener(_onAuthChanged);
+    _authProvider!.addListener(_onAuthChanged);
     
     // Prevent fields from requesting focus automatically
     _termFocusNode.canRequestFocus = false;
@@ -197,8 +198,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   void dispose() {
     _removeTutorialOverlay();
     _controller.removeListener(_onControllerChanged);
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    authProvider.removeListener(_onAuthChanged);
+    _authProvider?.removeListener(_onAuthChanged);
     _termController.dispose();
     _descriptionController.dispose();
     _attributionController.dispose();
