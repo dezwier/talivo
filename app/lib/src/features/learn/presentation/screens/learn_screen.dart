@@ -36,6 +36,10 @@ class _LearnScreenState extends State<LearnScreen> {
   // Leitner distribution state
   LeitnerDistribution? _leitnerDistribution;
   bool _isLoadingLeitner = false;
+  /// When Leitner load completes while not mounted (e.g. after login on Profile), store result here so we show it instantly when user opens Learn tab.
+  LeitnerDistribution? _pendingLeitnerDistribution;
+  /// Set when load completed (success or error) while unmounted; in build we clear spinner and apply _pendingLeitnerDistribution if set.
+  bool _leitnerLoadCompletedWhileUnmounted = false;
   bool _isInitializingController = false;
   List<Language> _languages = [];
   bool _hasPerformedInitialLoad = false;
@@ -117,7 +121,7 @@ class _LearnScreenState extends State<LearnScreen> {
     final shouldLoadLeitner = user != null &&
         learningLanguage != null &&
         learningLanguage.isNotEmpty;
-    if (shouldLoadLeitner && mounted) {
+    if (shouldLoadLeitner && mounted && widget.isCurrentTab) {
       setState(() {
         _isLoadingLeitner = true;
       });
@@ -308,32 +312,24 @@ class _LearnScreenState extends State<LearnScreen> {
       );
 
       if (mounted) {
-        // Verify user is still logged in and is the same user before setting distribution
         final currentUser = _controller.currentUser;
         if (currentUser == null || currentUser.id != userId) {
-          // User logged out or changed during async call - don't set distribution
           setState(() {
             _leitnerDistribution = null;
             _isLoadingLeitner = false;
           });
           return;
         }
-
         if (result['success'] == true) {
           final distribution = result['data'] as LeitnerDistribution;
-          
-          // Derive max bin from data (minimum 10 for empty state)
           final maxBinFromData = distribution.distribution.isEmpty
               ? 10
               : distribution.distribution.map((d) => d.bin).reduce((a, b) => a > b ? a : b);
           final maxBin = maxBinFromData < 10 ? 10 : maxBinFromData;
-          
           final binDataMap = <int, LeitnerBinData>{};
           for (final binData in distribution.distribution) {
             binDataMap[binData.bin] = binData;
           }
-          
-          // Include bin 0 (new cards not yet in any bin) so lesson counts can show "New" correctly
           final completeDistribution = <LeitnerBinData>[];
           for (int bin = 0; bin <= maxBin; bin++) {
             if (binDataMap.containsKey(bin)) {
@@ -349,47 +345,68 @@ class _LearnScreenState extends State<LearnScreen> {
               );
             }
           }
-          
           final completeLeitnerDistribution = LeitnerDistribution(
             languageCode: distribution.languageCode,
             distribution: completeDistribution,
             newConceptsCount: distribution.newConceptsCount,
             firstNextReviewAt: distribution.firstNextReviewAt,
           );
-          
           setState(() {
             _leitnerDistribution = completeLeitnerDistribution;
             _isLoadingLeitner = false;
           });
         } else {
-          // On error, keep old distribution if we had one, otherwise clear it
           setState(() {
-            if (oldDistribution == null) {
-              _leitnerDistribution = null;
-            }
+            if (oldDistribution == null) _leitnerDistribution = null;
             _isLoadingLeitner = false;
           });
+        }
+      } else {
+        _leitnerLoadCompletedWhileUnmounted = true;
+        if (result['success'] == true) {
+          final distribution = result['data'] as LeitnerDistribution;
+          final maxBinFromData = distribution.distribution.isEmpty
+              ? 10
+              : distribution.distribution.map((d) => d.bin).reduce((a, b) => a > b ? a : b);
+          final maxBin = maxBinFromData < 10 ? 10 : maxBinFromData;
+          final binDataMap = <int, LeitnerBinData>{};
+          for (final binData in distribution.distribution) {
+            binDataMap[binData.bin] = binData;
+          }
+          final completeDistribution = <LeitnerBinData>[];
+          for (int bin = 0; bin <= maxBin; bin++) {
+            if (binDataMap.containsKey(bin)) {
+              completeDistribution.add(binDataMap[bin]!);
+            } else {
+              completeDistribution.add(
+                LeitnerBinData(bin: bin, count: 0, countDue: 0, countNotDue: 0),
+              );
+            }
+          }
+          _pendingLeitnerDistribution = LeitnerDistribution(
+            languageCode: distribution.languageCode,
+            distribution: completeDistribution,
+            newConceptsCount: distribution.newConceptsCount,
+            firstNextReviewAt: distribution.firstNextReviewAt,
+          );
         }
       }
     } catch (e) {
       if (mounted) {
-        // Verify user is still logged in before clearing state
         final currentUser = _controller.currentUser;
         if (currentUser == null || currentUser.id != userId) {
-          // User logged out or changed - clear distribution
           setState(() {
             _leitnerDistribution = null;
             _isLoadingLeitner = false;
           });
         } else {
-          // On error, keep old distribution if we had one, otherwise clear it
           setState(() {
-            if (oldDistribution == null) {
-              _leitnerDistribution = null;
-            }
+            if (oldDistribution == null) _leitnerDistribution = null;
             _isLoadingLeitner = false;
           });
         }
+      } else {
+        _leitnerLoadCompletedWhileUnmounted = true;
       }
     }
   }
@@ -528,6 +545,20 @@ class _LearnScreenState extends State<LearnScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Apply Leitner result that loaded in background (e.g. after login on Profile) so chart appears instantly
+    if (widget.isCurrentTab && _leitnerLoadCompletedWhileUnmounted) {
+      _leitnerLoadCompletedWhileUnmounted = false;
+      final pending = _pendingLeitnerDistribution;
+      _pendingLeitnerDistribution = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          setState(() {
+            if (pending != null) _leitnerDistribution = pending;
+            _isLoadingLeitner = false;
+          });
+        }
+      });
+    }
     if (widget.isCurrentTab && !_hasPerformedInitialLoad) {
       _hasPerformedInitialLoad = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -540,6 +571,18 @@ class _LearnScreenState extends State<LearnScreen> {
         if (!authProvider.isInitializing) {
           _initializeController();
         }
+      });
+    }
+    // When user opens Learn tab with no Leitner data (e.g. after login on Profile), start load so chart shows
+    if (widget.isCurrentTab &&
+        _controller.currentUser != null &&
+        _controller.learningLanguage != null &&
+        _controller.learningLanguage!.isNotEmpty &&
+        _leitnerDistribution == null &&
+        !_isLoadingLeitner) {
+      setState(() => _isLoadingLeitner = true);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadLeitnerDistribution();
       });
     }
     final authProvider = Provider.of<AuthProvider>(context);
