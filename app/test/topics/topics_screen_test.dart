@@ -22,13 +22,13 @@ void main() {
                 update: (_, auth, prev) => prev ?? TopicsProvider(auth),
               ),
             ],
-            child: const TopicsScreen(),
+            child: const TopicsScreen(content: SizedBox.shrink()),
           ),
         ),
       );
       await tester.pump();
       expect(find.byType(Scaffold), findsOneWidget);
       expect(find.byType(TopicsScreen), findsOneWidget);
-    }, skip: true); // Future.delayed in waitForAuthAndLoadTopics creates FakeAsync timer; teardown fails with "Timer still pending"
+    });
   });
 }
