@@ -26,6 +26,7 @@ class TopicsController extends ChangeNotifier {
   String? _errorMessage;
   bool _hasLoadedOnce = false;
   bool? _previousLoginState;
+  bool _disposed = false;
 
   TopicsController(this._authProvider, this._topicsProvider) {
     _authProvider.addListener(_onAuthChanged);
@@ -89,10 +90,12 @@ class TopicsController extends ChangeNotifier {
   Future<void> waitForAuthAndLoadTopics() async {
     while (_authProvider.isInitializing) {
       await Future.delayed(const Duration(milliseconds: 50));
+      if (_disposed) return;
     }
 
     if (_authProvider.isLoggedIn) {
       await Future.delayed(const Duration(milliseconds: 100));
+      if (_disposed) return;
     }
 
     _previousLoginState = _authProvider.isLoggedIn;
@@ -392,6 +395,7 @@ class TopicsController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _authProvider.removeListener(_onAuthChanged);
     _topicsProvider.removeListener(_onTopicsProviderChanged);
     TopicUpdateNotifier().removeListener(_onTopicUpdateNotified);

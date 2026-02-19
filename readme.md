@@ -56,6 +56,12 @@ flutter build web --release
 
 **Note**: Debug mode (default) loads many scripts and is significantly slower. Always use `--release` flag for production builds and performance testing.
 
+## Testing
+
+- **API**: From repo root, `cd api && pip install -r requirements.txt -r requirements-dev.txt && pytest tests/ -v`. Optional coverage: `pytest tests/ -v --cov=app --cov-report=term-missing`.
+- **Flutter**: `cd app && flutter test`. One widget test (TopicsScreen) is skipped because the controller’s delayed loop leaves a FakeAsync timer pending on teardown.
+- CI runs both API and Flutter tests on push and pull requests to `main`.
+
 ## Database ERD
 
 See [`api/ERD.md`](./api/ERD.md) for the Entity Relationship Diagram (Mermaid format).
