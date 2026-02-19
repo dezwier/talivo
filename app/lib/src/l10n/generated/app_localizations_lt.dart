@@ -269,6 +269,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get authWelcomeBack => 'Sveiki sugrįžę';
 
   @override
+  String get authSessionExpired => 'Sesija baigėsi. Prisijunkite dar kartą.';
+
+  @override
   String get commonCancelButton => 'Atšaukti';
 
   @override

@@ -211,6 +211,7 @@
   "authUsernameOrEmailHint": "Enter your username or email",
   "authValidEmail": "Please enter a valid email",
   "authWelcomeBack": "Welcome back",
+  "authSessionExpired": "Session expired. Please log in again.",
   "commonCancelButton": "Cancel",
   "commonCheckingQuota": "Checking quota…",
   "commonClearTooltip": "Clear",

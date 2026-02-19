@@ -211,6 +211,7 @@
   "authUsernameOrEmailHint": "Voer je gebruikersnaam of e-mail in",
   "authValidEmail": "Voer een geldig e-mailadres in",
   "authWelcomeBack": "Welkom terug",
+  "authSessionExpired": "Sessie verlopen. Log opnieuw in.",
   "commonCancelButton": "Annuleren",
   "commonCheckingQuota": "Quota controleren…",
   "commonClearTooltip": "Wissen",

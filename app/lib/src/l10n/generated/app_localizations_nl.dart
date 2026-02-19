@@ -267,6 +267,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get authWelcomeBack => 'Welkom terug';
 
   @override
+  String get authSessionExpired => 'Sessie verlopen. Log opnieuw in.';
+
+  @override
   String get commonCancelButton => 'Annuleren';
 
   @override
