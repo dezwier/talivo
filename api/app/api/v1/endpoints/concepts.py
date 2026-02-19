@@ -28,7 +28,7 @@ from app.services.concept_service import (
     update_concept_logic,
     get_concepts_paginated,
     get_concept_by_id,
-    get_concepts_by_term,
+    get_concepts_by_term as get_concepts_by_term_service,
     get_total_concept_count as get_total_concept_count_service,
     get_concept_count_with_lemmas_for_languages,
     get_concepts_with_missing_languages_data,
@@ -159,7 +159,7 @@ async def get_concepts_by_term(
             detail="Term parameter cannot be empty"
         )
     
-    concepts = get_concepts_by_term(session, term)
+    concepts = get_concepts_by_term_service(session, term)
     return [create_concept_response(concept, session) for concept in concepts]
 
 @router.get("/{concept_id}", response_model=ConceptResponse)

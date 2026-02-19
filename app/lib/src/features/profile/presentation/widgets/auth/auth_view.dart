@@ -44,6 +44,7 @@ class AuthView extends StatefulWidget {
 
 class _AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  LanguagesProvider? _languagesProvider;
 
   // Sign-up form state (Option B: self-contained)
   final _registerUsernameController = TextEditingController();
@@ -57,9 +58,9 @@ class _AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
-    final languagesProvider = Provider.of<LanguagesProvider>(context, listen: false);
-    _loadLanguages(languagesProvider);
-    languagesProvider.addListener(_onLanguagesChanged);
+    _languagesProvider = Provider.of<LanguagesProvider>(context, listen: false);
+    _loadLanguages(_languagesProvider!);
+    _languagesProvider!.addListener(_onLanguagesChanged);
   }
 
   void _onLanguagesChanged() {
@@ -96,8 +97,7 @@ class _AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin
 
   @override
   void dispose() {
-    final languagesProvider = Provider.of<LanguagesProvider>(context, listen: false);
-    languagesProvider.removeListener(_onLanguagesChanged);
+    _languagesProvider?.removeListener(_onLanguagesChanged);
     _tabController.dispose();
     _registerUsernameController.dispose();
     _registerEmailController.dispose();
