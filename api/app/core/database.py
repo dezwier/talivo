@@ -1,6 +1,8 @@
 from sqlmodel import SQLModel, create_engine, Session
+from sqlalchemy import text
 from app.core.config import settings
 import logging
+import asyncio
 
 logger = logging.getLogger(__name__)
 
@@ -12,7 +14,7 @@ if db_url.startswith("postgres://"):
     # SQLAlchemy prefers postgresql:// over postgres://
     db_url = db_url.replace("postgres://", "postgresql://", 1)
 
-logger.info(f"Connecting to database: {db_url[:20]}...")  # Log partial URL for debugging
+logger.info("Connecting to database: %s...", db_url[:20])  # Log partial URL for debugging
 
 # SQLite (e.g. tests) does not support pool_size, max_overflow, pool_recycle
 if db_url.startswith("sqlite"):
@@ -37,4 +39,29 @@ def get_session():
 def init_db():
     """Initialize database tables."""
     SQLModel.metadata.create_all(engine)
+
+
+async def check_connection() -> tuple[bool, str]:
+    """
+    Verify database connectivity (for readiness probes). Returns (ok, message).
+    Runs the blocking DB call in a thread pool to avoid blocking the event loop.
+    """
+    if db_url.startswith("sqlite"):
+        return True, ""
+    try:
+        await asyncio.wait_for(
+            asyncio.get_event_loop().run_in_executor(None, _ping_db),
+            timeout=3.0,
+        )
+        return True, ""
+    except asyncio.TimeoutError:
+        return False, "database timeout"
+    except Exception as e:
+        return False, str(e)
+
+
+def _ping_db() -> None:
+    """Run SELECT 1; raise on failure."""
+    with engine.connect() as conn:
+        conn.execute(text("SELECT 1"))
 
