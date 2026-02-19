@@ -7,132 +7,132 @@
   },
   "@aboutBinLabel": {
     "placeholders": {
-      "number": {}
+      "number": { "type": "Object" }
     }
   },
   "@aboutVersionLabel": {
     "placeholders": {
-      "version": {}
+      "version": { "type": "Object" }
     }
   },
   "@commonMinutesShort": {
     "placeholders": {
-      "count": {}
+      "count": { "type": "Object" }
     }
   },
   "@createCardCreatedInMultiple": {
     "placeholders": {
-      "languages": {}
+      "languages": { "type": "Object" }
     }
   },
   "@createCardCreatedInSingle": {
     "placeholders": {
-      "language": {}
+      "language": { "type": "Object" }
     }
   },
   "@createCardsRemainingToday": {
     "placeholders": {
-      "count": {}
+      "count": { "type": "Object" }
     }
   },
   "@createEditQuotaInfoNoLimit": {
     "placeholders": {
-      "remaining": {}
+      "remaining": { "type": "Object" }
     }
   },
   "@createEditQuotaInfoWithLimit": {
     "placeholders": {
-      "remaining": {},
-      "limit": {}
+      "remaining": { "type": "Object" },
+      "limit": { "type": "Object" }
     }
   },
   "@createFailedToDeleteConcept": {
     "placeholders": {
-      "error": {}
+      "error": { "type": "Object" }
     }
   },
   "@dictionaryCardsLeftForGenerationToday": {
     "placeholders": {
-      "count": {}
+      "count": { "type": "Object" }
     }
   },
   "@dictionaryExportError": {
     "placeholders": {
-      "error": {}
+      "error": { "type": "Object" }
     }
   },
   "@dictionaryGenerateError": {
     "placeholders": {
-      "error": {}
+      "error": { "type": "Object" }
     }
   },
   "@dictionaryGenerationRequestedForCards": {
     "placeholders": {
-      "count": {}
+      "count": { "type": "Object" }
     }
   },
   "@dictionaryLemmaGeneratedWithRemaining": {
     "placeholders": {
-      "count": {},
-      "remaining": {}
+      "count": { "type": "Object" },
+      "remaining": { "type": "Object" }
     }
   },
   "@learnNextReviewAt": {
     "placeholders": {
-      "time": {}
+      "time": { "type": "Object" }
     }
   },
   "@notificationFollowedTopic": {
     "placeholders": {
-      "username": {},
-      "topicName": {}
+      "username": { "type": "Object" },
+      "topicName": { "type": "Object" }
     }
   },
   "@notificationSharedTopic": {
     "placeholders": {
-      "username": {},
-      "topicName": {}
+      "username": { "type": "Object" },
+      "topicName": { "type": "Object" }
     }
   },
   "@profileAccountError": {
     "placeholders": {
-      "error": {}
+      "error": { "type": "Object" }
     }
   },
   "@profileCardsPerDayLimit": {
     "placeholders": {
-      "count": {}
+      "count": { "type": "Object" }
     }
   },
   "@profileCardsTodayQuota": {
     "placeholders": {
-      "remaining": {},
-      "limit": {}
+      "remaining": { "type": "Object" },
+      "limit": { "type": "Object" }
     }
   },
   "@profileUnlinkAccountMessage": {
     "placeholders": {
-      "provider": {}
+      "provider": { "type": "Object" }
     }
   },
   "@topicsAccessRemovedFor": {
     "placeholders": {
-      "name": {}
+      "name": { "type": "Object" }
     }
   },
   "@topicsMakeTopicPrivateMessage": {
     "placeholders": {
-      "count": {}
+      "count": { "type": "Object" }
     }
   },
   "@topicsMakeTopicPublicMessage": {
     "placeholders": {
-      "count": {}
+      "count": { "type": "Object" }
     }
   },
   "@topicsSharedWithUser": {
     "placeholders": {
-      "username": {}
+      "username": { "type": "Object" }
     }
   },
   "aboutAfterInterval": "Po {interval}",
@@ -311,16 +311,16 @@
   "dictionaryGenerationCancelled": "Generavimas atšauktas",
   "dictionaryGenerationComplete": "Generavimas baigtas",
   "dictionaryFinishingCurrentCard": "Baigiama dabartinė kortelė: {term}",
-  "@dictionaryFinishingCurrentCard": {"placeholders": {"term": {}}},
+  "@dictionaryFinishingCurrentCard": {"placeholders": {"term": { "type": "Object" }}},
   "dictionaryFinishingCurrentCardShort": "Baigiama dabartinė kortelė…",
   "dictionaryLastCard": "Paskutinė kortelė: {term}",
-  "@dictionaryLastCard": {"placeholders": {"term": {}}},
+  "@dictionaryLastCard": {"placeholders": {"term": { "type": "Object" }}},
   "dictionaryNotifiedWhenReady": "Gausite pranešimą, kai bus paruošta.",
   "dictionaryWaitingForCurrentCard": "Laukiama, kol dabartinė kortelė bus baigta, tada generavimas sustos.",
   "dictionaryProcessingOf": "Apdorojama {current} iš {total}",
-  "@dictionaryProcessingOf": {"placeholders": {"current": {}, "total": {}}},
+  "@dictionaryProcessingOf": {"placeholders": {"current": { "type": "Object" }, "total": { "type": "Object" }}},
   "dictionaryCardsGeneratedOf": "{processed} iš {total} kortelių sugeneruota",
-  "@dictionaryCardsGeneratedOf": {"placeholders": {"processed": {}, "total": {}}},
+  "@dictionaryCardsGeneratedOf": {"placeholders": {"processed": { "type": "Object" }, "total": { "type": "Object" }}},
   "dictionaryDismiss": "Uždaryti",
   "dictionaryHowToUseDictionary": "Kaip naudoti Žodyną",
   "dictionaryLemmaGeneratedWithRemaining": "Sugeneruota {count} kortelių. Šiandien liko {remaining} kortelių.",
