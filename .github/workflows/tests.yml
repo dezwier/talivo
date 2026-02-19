@@ -33,6 +33,7 @@ jobs:
           SECRET_KEY: test-secret-key-for-ci
           ENVIRONMENT: development
           API_CLIENT_SECRET: ""
+          PYTHONPATH: .
         run: pytest tests/ -v --cov=app --cov-report=term-missing
 
   flutter-tests:
