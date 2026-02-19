@@ -33,11 +33,14 @@ class DictionaryScreen extends StatefulWidget {
   final int? topicId; // Optional topic ID to filter by
   /// Called when screen is ready so the app can open the export drawer from notifications.
   final void Function(VoidCallback openExportDrawer)? onRegisterExportDrawer;
+  /// When set, login prompt (when logged out) can tap to navigate to profile tab.
+  final void Function()? onNavigateToProfile;
 
   const DictionaryScreen({
     super.key,
     this.topicId,
     this.onRegisterExportDrawer,
+    this.onNavigateToProfile,
   });
 
   @override
@@ -592,8 +595,10 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     return ListenableBuilder(
       listenable: _controller,
       builder: (context, _) {
-        // Show loading state only on initial load (not when refreshing)
-        if (_controller.isLoading && !_controller.isRefreshing) {
+        final isLoggedIn = _controller.currentUser != null;
+        // When logged out, show body immediately with dummy card (no loading).
+        // When logged in, show loading state only on initial load (not when refreshing)
+        if (isLoggedIn && _controller.isLoading && !_controller.isRefreshing) {
           return const Scaffold(
             body: Center(
               child: CircularProgressIndicator(),
@@ -644,7 +649,8 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
           tutorialLemmasKey: _tutorialLemmasKey,
           tutorialGenerateKey: _tutorialGenerateKey,
           tutorialExportKey: _tutorialExportKey,
-          phraseCountText: _buildPhraseCountText(),
+          phraseCountText: isLoggedIn ? _buildPhraseCountText() : '',
+          isLoggedIn: isLoggedIn,
           onRefresh: _controller.refresh,
           onFilterPressed: () => showFilteringMenu(context),
           onGeneratePressed: () => openGenerateLemmasDrawer(context),
@@ -653,6 +659,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                   ? () => showExportDrawer(context)
                   : null,
           onStartTutorial: _startDictionaryTutorial,
+          onNavigateToProfile: widget.onNavigateToProfile,
           itemBuilder: (item, isFirstCard) =>
               _buildDictionaryItem(item, isFirstCard: isFirstCard),
         );
@@ -661,22 +668,29 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   }
 
   Widget _buildDictionaryItem(PairedDictionaryItem item, {bool isFirstCard = false}) {
+    final isDummyItem = item.conceptId == 0;
     return DictionaryItemWidget(
       item: item,
       sourceLanguageCode: _controller.sourceLanguageCode,
       targetLanguageCode: _controller.targetLanguageCode,
-      languageVisibility: _languageVisibilityManager.languageVisibility,
-      languagesToShow: _languageVisibilityManager.languagesToShow,
+      languageVisibility: isDummyItem
+          ? <String, bool>{} // Dummy: show both EN and IT, no visibility filter
+          : _languageVisibilityManager.languageVisibility,
+      languagesToShow: isDummyItem
+          ? ['en', 'it'] // Dummy: hardcoded English and Italian lemmas
+          : (_languageVisibilityManager.languagesToShow.isNotEmpty
+              ? _languageVisibilityManager.languagesToShow
+              : item.cards.map((c) => c.languageCode).toList()),
       showDescription: _showDescription,
       showExtraInfo: _showExtraInfo,
       showImage: _showConceptInfo,
       showConceptInfo: _showConceptInfo,
-      showActionButtons: _showConceptInfo,
+      showActionButtons: _showConceptInfo && !isDummyItem,
       allItems: _controller.filteredItems,
-      onTap: () => _handlersHelper.handleItemTap(item),
-      onEdit: () => _handlersHelper.handleEdit(item, null),
-      onDelete: () => _handlersHelper.handleDelete(item),
-      onItemUpdated: (updatedItem) => _handleItemUpdated(updatedItem),
+      onTap: isDummyItem ? null : () => _handlersHelper.handleItemTap(item),
+      onEdit: isDummyItem ? null : () => _handlersHelper.handleEdit(item, null),
+      onDelete: isDummyItem ? null : () => _handlersHelper.handleDelete(item),
+      onItemUpdated: isDummyItem ? null : (updatedItem) => _handleItemUpdated(updatedItem),
       currentUserId: _controller.currentUser?.id,
       tutorialCardKey: isFirstCard ? _tutorialFirstCardKey : null,
       tutorialConceptInfoKey: isFirstCard ? _tutorialConceptInfoKey : null,

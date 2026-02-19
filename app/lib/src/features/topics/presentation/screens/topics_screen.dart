@@ -6,8 +6,10 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 class TopicsScreen extends StatelessWidget {
   /// Optional content; used in tests to avoid mounting [TopicsTabContent] (which starts async timers).
   final Widget? content;
+  /// When set, login prompt (when logged out) can tap to navigate to profile tab.
+  final void Function()? onNavigateToProfile;
 
-  const TopicsScreen({super.key, this.content});
+  const TopicsScreen({super.key, this.content, this.onNavigateToProfile});
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +22,7 @@ class TopicsScreen extends StatelessWidget {
             icon: Icons.folder_rounded,
           ),
           Expanded(
-            child: content ?? const TopicsTabContent(),
+            child: content ?? TopicsTabContent(onNavigateToProfile: onNavigateToProfile),
           ),
         ],
       ),

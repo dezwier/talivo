@@ -63,12 +63,16 @@ class _TalivoAppState extends State<TalivoApp> {
     };
   }
 
-  List<Widget> _buildScreens(BuildContext scaffoldContext) {
+  void _goToProfileTab() {
+    setState(() => _currentIndex = 4);
+  }
+
+  List<Widget> _buildScreens(BuildContext scaffoldContext, void Function() onNavigateToProfile) {
     return [
-      const GenerateFlashcardsScreen(),
-      const DictionaryScreen(),
-      const LearnScreen(),
-      const TopicsScreen(),
+      GenerateFlashcardsScreen(onNavigateToProfile: onNavigateToProfile),
+      DictionaryScreen(onNavigateToProfile: onNavigateToProfile),
+      LearnScreen(onNavigateToProfile: _goToProfileTab),
+      TopicsScreen(onNavigateToProfile: onNavigateToProfile),
       ProfileScreen(
         key: const ValueKey('profile_screen'),
         isDarkMode: _isDarkMode,
@@ -352,7 +356,7 @@ class _TalivoAppState extends State<TalivoApp> {
                             width: contentWidth,
                             child: IndexedStack(
                               index: _currentIndex,
-                              children: _buildScreens(context),
+                              children: _buildScreens(context, _goToProfileTab),
                             ),
                           ),
                       );
@@ -379,7 +383,7 @@ class _TalivoAppState extends State<TalivoApp> {
                   drawer: const InfoDrawer(),
                   body: IndexedStack(
                     index: _currentIndex,
-                    children: _buildScreens(context),
+                    children: _buildScreens(context, _goToProfileTab),
                   ),
                   bottomNavigationBar: bottomNav,
                 );

@@ -21,6 +21,8 @@ class TopicSectionCard extends StatefulWidget {
   final VoidCallback? onLoadMore;
   /// True while loading more (e.g. after onLoadMore); shows loading indicator on button.
   final bool isLoadingMore;
+  /// Number of topics to show by default before "Show more" (small screens). Default 3; e.g. 7 for public section when logged out.
+  final int? initialVisibleCount;
 
   const TopicSectionCard({
     super.key,
@@ -34,6 +36,7 @@ class TopicSectionCard extends StatefulWidget {
     this.hasMore,
     this.onLoadMore,
     this.isLoadingMore = false,
+    this.initialVisibleCount,
   });
 
   @override
@@ -41,8 +44,10 @@ class TopicSectionCard extends StatefulWidget {
 }
 
 class _TopicSectionCardState extends State<TopicSectionCard> {
-  static const int _initialCount = 3;
+  static const int _defaultInitialCount = 3;
   bool _showAll = false;
+
+  int get _initialCount => widget.initialVisibleCount ?? _defaultInitialCount;
 
   /// Server-driven pagination: total and onLoadMore are set. Show full list; "Show more" when topics.length < total.
   bool get _useServerShowMore =>

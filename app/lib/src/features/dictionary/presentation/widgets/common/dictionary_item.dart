@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
+import 'package:archipelago/src/features/dictionary/domain/dictionary_logged_out_dummy.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/slidable_lemma_widget.dart';
@@ -201,21 +202,23 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
                           return Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // Image - max 50% or 300px, 1:1 aspect ratio
+                              // Image - max 50% or 300px, 1:1 aspect ratio (dummy card uses asset)
                               ConstrainedBox(
                                 constraints: BoxConstraints(
                                   maxWidth: maxImageWidth,
                                 ),
                                 child: AspectRatio(
                                   aspectRatio: 1.0,
-                                  child: ConceptImageWidget(
-                                    item: widget.item,
-                                    onItemUpdated: (updatedItem) {
-                                      widget.onItemUpdated?.call(updatedItem);
-                                    },
-                                    showEditButtons: false,
-                                    onEditButtonsChanged: () {},
-                                  ),
+                                  child: widget.item.conceptId == 0
+                                      ? _buildDummyCardImage(context)
+                                      : ConceptImageWidget(
+                                          item: widget.item,
+                                          onItemUpdated: (updatedItem) {
+                                            widget.onItemUpdated?.call(updatedItem);
+                                          },
+                                          showEditButtons: false,
+                                          onEditButtonsChanged: () {},
+                                        ),
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -272,6 +275,25 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8.0),
       child: result,
+    );
+  }
+
+  Widget _buildDummyCardImage(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.15),
+          width: 1,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Image.asset(
+        dictionaryLoggedOutDummyImageAsset,
+        fit: BoxFit.cover,
+        width: double.infinity,
+        height: double.infinity,
+      ),
     );
   }
 

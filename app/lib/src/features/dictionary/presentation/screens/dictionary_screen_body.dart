@@ -6,7 +6,9 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 import 'package:archipelago/src/features/dictionary/presentation/widgets/states/dictionary_empty_state.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/states/dictionary_empty_search_state.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/features/dictionary/domain/dictionary_logged_out_dummy.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
+import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
 
 /// Body of the dictionary screen: Scaffold with RefreshIndicator, CustomScrollView (header, title row, list, empty, loading more), and FAB.
 class DictionaryScreenBody extends StatelessWidget {
@@ -27,11 +29,13 @@ class DictionaryScreenBody extends StatelessWidget {
   final GlobalKey tutorialGenerateKey;
   final GlobalKey tutorialExportKey;
   final String phraseCountText;
+  final bool isLoggedIn;
   final RefreshCallback onRefresh;
   final VoidCallback onFilterPressed;
   final VoidCallback onGeneratePressed;
   final VoidCallback? onExportPressed;
   final VoidCallback onStartTutorial;
+  final VoidCallback? onNavigateToProfile;
   final Widget Function(PairedDictionaryItem item, bool isFirstCard) itemBuilder;
 
   const DictionaryScreenBody({
@@ -53,13 +57,20 @@ class DictionaryScreenBody extends StatelessWidget {
     required this.tutorialGenerateKey,
     required this.tutorialExportKey,
     required this.phraseCountText,
+    required this.isLoggedIn,
     required this.onRefresh,
     required this.onFilterPressed,
     required this.onGeneratePressed,
     this.onExportPressed,
     required this.onStartTutorial,
+    this.onNavigateToProfile,
     required this.itemBuilder,
   });
+
+  List<PairedDictionaryItem> _displayItems(DictionaryController controller) {
+    if (isLoggedIn) return controller.filteredItems;
+    return [dictionaryLoggedOutDummyItem];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -102,19 +113,21 @@ class DictionaryScreenBody extends StatelessWidget {
                                   fontWeight: FontWeight.w600,
                                 ),
                           ),
-                          const SizedBox(width: 8),
-                          Text(
-                            phraseCountText,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
-                                ?.copyWith(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface
-                                      .withValues(alpha: 0.6),
-                                ),
-                          ),
+                          if (phraseCountText.isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            Text(
+                              phraseCountText,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.6),
+                                  ),
+                            ),
+                          ],
                           const Spacer(),
                           IconButton(
                             icon: Icon(
@@ -138,13 +151,14 @@ class DictionaryScreenBody extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (controller.filteredItems.isNotEmpty)
+                  if (_displayItems(controller).isNotEmpty)
                     SliverLayoutBuilder(
                       builder: (context, constraints) {
+                        final items = _displayItems(controller);
                         final screenWidth = MediaQuery.of(context).size.width;
                         final isWideScreen = screenWidth >= 1024;
                         if (isWideScreen) {
-                          final itemCount = controller.filteredItems.length;
+                          final itemCount = items.length;
                           final rowCount = (itemCount + 1) ~/ 2;
                           return SliverList(
                             delegate: SliverChildBuilderDelegate(
@@ -162,7 +176,7 @@ class DictionaryScreenBody extends StatelessWidget {
                                     children: [
                                       Expanded(
                                         child: itemBuilder(
-                                          controller.filteredItems[firstIndex],
+                                          items[firstIndex],
                                           isFirstCard,
                                         ),
                                       ),
@@ -170,8 +184,7 @@ class DictionaryScreenBody extends StatelessWidget {
                                       Expanded(
                                         child: hasSecond
                                             ? itemBuilder(
-                                                controller
-                                                    .filteredItems[secondIndex],
+                                                items[secondIndex],
                                                 false,
                                               )
                                             : const SizedBox.shrink(),
@@ -187,32 +200,44 @@ class DictionaryScreenBody extends StatelessWidget {
                           return SliverList(
                             delegate: SliverChildBuilderDelegate(
                               (context, index) {
-                                final item = controller.filteredItems[index];
+                                final item = items[index];
                                 return Padding(
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 16.0),
                                   child: itemBuilder(item, index == 0),
                                 );
                               },
-                              childCount: controller.filteredItems.length,
+                              childCount: items.length,
                             ),
                           );
                         }
                       },
                     ),
-                  if (controller.filteredItems.isEmpty)
+                  if (_displayItems(controller).isEmpty)
                     SliverFillRemaining(
                       hasScrollBody: false,
                       child: controller.searchQuery.isNotEmpty
                           ? const DictionaryEmptySearchState()
                           : const DictionaryEmptyState(),
                     ),
-                  if (controller.isLoadingMore)
+                  if (isLoggedIn && controller.isLoadingMore)
                     const SliverToBoxAdapter(
                       child: Padding(
                         padding: EdgeInsets.all(16.0),
                         child: Center(
                           child: CircularProgressIndicator(),
+                        ),
+                      ),
+                    ),
+                  if (!isLoggedIn && _displayItems(controller).isNotEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 0),
+                        child: Center(
+                          child: LoginPromptBanner(
+                            message: AppLocalizations.of(context)!.dictionaryLogInToBrowseCards,
+                            onTap: onNavigateToProfile,
+                          ),
                         ),
                       ),
                     ),
@@ -226,13 +251,14 @@ class DictionaryScreenBody extends StatelessWidget {
             Positioned(
               right: 12,
               bottom: MediaQuery.of(context).padding.bottom + 12,
-              child: DictionaryFabButtons(
+                    child: DictionaryFabButtons(
                 filterButtonKey: filterButtonKey,
                 generateButtonKey: tutorialGenerateKey,
                 exportButtonKey: tutorialExportKey,
                 onFilteringPressed: onFilterPressed,
                 showGenerateFab: generatePreviewCardCount != null &&
                     generatePreviewCardCount! > 0,
+                showFilterFab: isLoggedIn,
                 onGenerateLemmasPressed: onGeneratePressed,
                 onExportPressed: onExportPressed,
                 isLoadingConcepts: isLoadingConcepts,

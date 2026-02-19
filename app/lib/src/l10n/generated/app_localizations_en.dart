@@ -354,6 +354,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createCaptionRequired => 'Please enter a caption';
 
   @override
+  String get createLoggedOutCaption => 'Login to create your cards';
+
+  @override
+  String get createLoggedOutCaptionPlaceholder => 'Create your own cards';
+
+  @override
   String get createCardAvailableInDictionarySoon =>
       'Your card will be available in the dictionary soon.';
 
@@ -562,6 +568,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dictionaryFilteredLabel => 'filtered';
+
+  @override
+  String get dictionaryLogInToBrowseCards => 'Log in to browse your cards';
 
   @override
   String get dictionaryFlashcardsExportedSuccessfully =>
@@ -867,6 +876,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learnZoomToLearningBins => 'Zoom to learning bins (1–9)';
 
   @override
+  String get learnLogInToSeeProgress => 'Log in to start your learning';
+
+  @override
   String get navCreate => 'Create';
 
   @override
@@ -1137,6 +1149,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get topicsNotSharedWithAnyone => 'Not shared with anyone yet.';
+
+  @override
+  String get topicsLogInToCreateTopicIslands =>
+      'Log in to create your topic islands';
 
   @override
   String get topicsPleaseLogInToCreateTopics =>

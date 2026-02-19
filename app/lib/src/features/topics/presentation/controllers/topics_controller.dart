@@ -12,6 +12,8 @@ class TopicsController extends ChangeNotifier {
   final TopicsProvider _topicsProvider;
 
   static const int _initialPageSize = 3;
+  /// When logged out, public section shows more by default (no "Your" section).
+  static const int _initialPublicPageSizeLoggedOut = 7;
   static const int _loadMorePageSize = 5;
 
   List<Topic> _ownTopics = [];
@@ -122,7 +124,8 @@ class TopicsController extends ChangeNotifier {
 
     try {
       final isLoggedIn = _authProvider.isLoggedIn;
-      final publicFuture = TopicService.getPublicTopicsPage(limit: _initialPageSize, offset: 0);
+      final publicLimit = isLoggedIn ? _initialPageSize : _initialPublicPageSizeLoggedOut;
+      final publicFuture = TopicService.getPublicTopicsPage(limit: publicLimit, offset: 0);
       final ownFuture = isLoggedIn
           ? TopicService.getYourTopicIslandsPage(limit: _initialPageSize, offset: 0)
           : Future<Map<String, dynamic>>.value({'topics': <Topic>[], 'total': 0});
