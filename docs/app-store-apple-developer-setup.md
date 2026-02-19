@@ -2,6 +2,8 @@
 
 Step-by-step guide to choose a bundle ID, create an App ID in Apple Developer, and enable Sign in with Apple for Talivo.
 
+**This project uses the bundle ID `ai.learnfromdata.talivo`** (same as Android’s `applicationId`). Use that ID in Apple Developer, Xcode, and Google Cloud (iOS OAuth client).
+
 ## Prerequisites
 
 - **Apple Developer Program membership** ($99/year). Enroll at [developer.apple.com/programs](https://developer.apple.com/programs/) if you have not already.
@@ -13,7 +15,7 @@ Step-by-step guide to choose a bundle ID, create an App ID in Apple Developer, a
 
 ### What it is
 
-The **Bundle ID** (e.g. `com.example.archipelago`) is a unique identifier for your app. Apple uses it to link your app in Xcode to the app record in App Store Connect and to capabilities (e.g. Sign in with Apple).
+The **Bundle ID** (e.g. `ai.learnfromdata.talivo`) is a unique identifier for your app. Apple uses it to link your app in Xcode to the app record in App Store Connect and to capabilities (e.g. Sign in with Apple).
 
 ### Rules
 
@@ -32,7 +34,7 @@ The **Bundle ID** (e.g. `com.example.archipelago`) is a unique identifier for yo
 - `com.example.*` — reserved for samples; App Store will reject or you cannot use it for production.
 - Generic names that might conflict (e.g. `com.app.talivo`).
 
-**Decision**: Pick one bundle ID and use it everywhere (Apple Developer, Xcode, and later in App Store Connect). Example used below: **`com.talivo.app`**.
+**Decision**: This repo uses **`ai.learnfromdata.talivo`** so iOS matches Android. Use it everywhere (Apple Developer, Xcode, App Store Connect, and in Google Cloud for the iOS OAuth client). The steps below refer to this bundle ID.
 
 ---
 
@@ -52,7 +54,7 @@ The **Bundle ID** (e.g. `com.example.archipelago`) is a unique identifier for yo
 
 4. **Description and Bundle ID**
    - **Description**: e.g. `Talivo` or `Talivo iOS App` (only for your reference in the portal).
-   - **Bundle ID**: choose **Explicit** and enter your chosen ID, e.g. `com.talivo.app`.
+   - **Bundle ID**: choose **Explicit** and enter **`ai.learnfromdata.talivo`** (must match Xcode).
    - **Continue**.
 
 5. **Capabilities**
@@ -76,7 +78,7 @@ Your App ID is now created with Sign in with Apple enabled.
 
 If you enabled it in step 2, you are done. To double-check or enable it later:
 
-1. In **Identifiers**, click your App ID (e.g. `com.talivo.app`).
+1. In **Identifiers**, click your App ID (`ai.learnfromdata.talivo`).
 2. In the **Capabilities** list, find **Sign in with Apple**.
 3. Ensure it is **checked**.
 4. If you change it, click **Save**.
@@ -89,11 +91,11 @@ No extra configuration is required for the default “Sign in with Apple” (no 
 
 After the App ID exists in the Developer portal:
 
-1. **Update the Flutter/iOS project** to use the same bundle ID (e.g. `com.talivo.app`) in:
+1. **Update the Flutter/iOS project** to use the same bundle ID (`ai.learnfromdata.talivo`) in:
    - `app/ios/Runner.xcodeproj/project.pbxproj` (Runner and RunnerTests targets).
 2. **Open the iOS project in Xcode** (e.g. `app/ios/Runner.xcworkspace`).
 3. Select the **Runner** target → **Signing & Capabilities**.
-4. Confirm **Team** is your Apple Developer team and **Bundle Identifier** matches exactly (e.g. `com.talivo.app`).
+4. Confirm **Team** is your Apple Developer team and **Bundle Identifier** is `ai.learnfromdata.talivo`.
 5. In **Signing & Capabilities**, click **+ Capability** and add **Sign in with Apple** if it is not already there. Xcode will sync this with the App ID; the entitlement file (`Runner.entitlements`) should then contain the Sign in with Apple entitlement.
 
 Once the bundle ID and capability match the portal, archiving and uploading to App Store Connect will work with the correct App ID and Sign in with Apple.
@@ -104,7 +106,7 @@ Once the bundle ID and capability match the portal, archiving and uploading to A
 
 | Step | Where | Action |
 |------|--------|--------|
-| 1 | Your decision | Choose bundle ID (e.g. `com.talivo.app`). |
+| 1 | Your decision | Use bundle ID `ai.learnfromdata.talivo` (matches Android). |
 | 2 | developer.apple.com → Identifiers → + | Create App ID, explicit bundle ID, enable Sign in with Apple. |
 | 3 | Identifiers → your App ID | Verify Sign in with Apple is enabled. |
 | 4 | Xcode / project.pbxproj | Set same bundle ID; add Sign in with Apple capability. |

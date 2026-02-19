@@ -9,6 +9,6 @@
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>com.example.archipelago</string>
+	<string>ai.learnfromdata.talivo</string>
 </dict>
 </plist>
