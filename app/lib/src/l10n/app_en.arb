@@ -7,132 +7,132 @@
   },
   "@aboutBinLabel": {
     "placeholders": {
-      "number": {}
+      "number": { "type": "Object" }
     }
   },
   "@aboutVersionLabel": {
     "placeholders": {
-      "version": {}
+      "version": { "type": "Object" }
     }
   },
   "@commonMinutesShort": {
     "placeholders": {
-      "count": {}
+      "count": { "type": "Object" }
     }
   },
   "@createCardCreatedInMultiple": {
     "placeholders": {
-      "languages": {}
+      "languages": { "type": "Object" }
     }
   },
   "@createCardCreatedInSingle": {
     "placeholders": {
-      "language": {}
+      "language": { "type": "Object" }
     }
   },
   "@createCardsRemainingToday": {
     "placeholders": {
-      "count": {}
+      "count": { "type": "Object" }
     }
   },
   "@createEditQuotaInfoNoLimit": {
     "placeholders": {
-      "remaining": {}
+      "remaining": { "type": "Object" }
     }
   },
   "@createEditQuotaInfoWithLimit": {
     "placeholders": {
-      "remaining": {},
-      "limit": {}
+      "remaining": { "type": "Object" },
+      "limit": { "type": "Object" }
     }
   },
   "@createFailedToDeleteConcept": {
     "placeholders": {
-      "error": {}
+      "error": { "type": "Object" }
     }
   },
   "@dictionaryCardsLeftForGenerationToday": {
     "placeholders": {
-      "count": {}
+      "count": { "type": "Object" }
     }
   },
   "@dictionaryExportError": {
     "placeholders": {
-      "error": {}
+      "error": { "type": "Object" }
     }
   },
   "@dictionaryGenerateError": {
     "placeholders": {
-      "error": {}
+      "error": { "type": "Object" }
     }
   },
   "@dictionaryGenerationRequestedForCards": {
     "placeholders": {
-      "count": {}
+      "count": { "type": "Object" }
     }
   },
   "@dictionaryLemmaGeneratedWithRemaining": {
     "placeholders": {
-      "count": {},
-      "remaining": {}
+      "count": { "type": "Object" },
+      "remaining": { "type": "Object" }
     }
   },
   "@learnNextReviewAt": {
     "placeholders": {
-      "time": {}
+      "time": { "type": "Object" }
     }
   },
   "@notificationFollowedTopic": {
     "placeholders": {
-      "username": {},
-      "topicName": {}
+      "username": { "type": "Object" },
+      "topicName": { "type": "Object" }
     }
   },
   "@notificationSharedTopic": {
     "placeholders": {
-      "username": {},
-      "topicName": {}
+      "username": { "type": "Object" },
+      "topicName": { "type": "Object" }
     }
   },
   "@profileAccountError": {
     "placeholders": {
-      "error": {}
+      "error": { "type": "Object" }
     }
   },
   "@profileCardsPerDayLimit": {
     "placeholders": {
-      "count": {}
+      "count": { "type": "Object" }
     }
   },
   "@profileCardsTodayQuota": {
     "placeholders": {
-      "remaining": {},
-      "limit": {}
+      "remaining": { "type": "Object" },
+      "limit": { "type": "Object" }
     }
   },
   "@profileUnlinkAccountMessage": {
     "placeholders": {
-      "provider": {}
+      "provider": { "type": "Object" }
     }
   },
   "@topicsAccessRemovedFor": {
     "placeholders": {
-      "name": {}
+      "name": { "type": "Object" }
     }
   },
   "@topicsMakeTopicPrivateMessage": {
     "placeholders": {
-      "count": {}
+      "count": { "type": "Object" }
     }
   },
   "@topicsMakeTopicPublicMessage": {
     "placeholders": {
-      "count": {}
+      "count": { "type": "Object" }
     }
   },
   "@topicsSharedWithUser": {
     "placeholders": {
-      "username": {}
+      "username": { "type": "Object" }
     }
   },
   "aboutAfterInterval": "After {interval}",
@@ -311,16 +311,16 @@
   "dictionaryGenerationCancelled": "Generation Cancelled",
   "dictionaryGenerationComplete": "Generation Complete",
   "dictionaryFinishingCurrentCard": "Finishing current card: {term}",
-  "@dictionaryFinishingCurrentCard": {"placeholders": {"term": {}}},
+  "@dictionaryFinishingCurrentCard": {"placeholders": {"term": { "type": "Object" }}},
   "dictionaryFinishingCurrentCardShort": "Finishing current card…",
   "dictionaryLastCard": "Last card: {term}",
-  "@dictionaryLastCard": {"placeholders": {"term": {}}},
+  "@dictionaryLastCard": {"placeholders": {"term": { "type": "Object" }}},
   "dictionaryNotifiedWhenReady": "You'll be notified when ready.",
   "dictionaryWaitingForCurrentCard": "Waiting for the current card to finish, then generation will stop.",
   "dictionaryProcessingOf": "Processing {current} of {total}",
-  "@dictionaryProcessingOf": {"placeholders": {"current": {}, "total": {}}},
+  "@dictionaryProcessingOf": {"placeholders": {"current": { "type": "Object" }, "total": { "type": "Object" }}},
   "dictionaryCardsGeneratedOf": "{processed} of {total} cards generated",
-  "@dictionaryCardsGeneratedOf": {"placeholders": {"processed": {}, "total": {}}},
+  "@dictionaryCardsGeneratedOf": {"placeholders": {"processed": { "type": "Object" }, "total": { "type": "Object" }}},
   "dictionaryDismiss": "Dismiss",
   "dictionaryHowToUseDictionary": "How to use the Dictionary",
   "dictionaryLemmaGeneratedWithRemaining": "Generated {count} card(s). {remaining} cards left today.",
