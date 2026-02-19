@@ -46,6 +46,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Ensure api_key asset exists
+        run: mkdir -p assets/config && touch assets/config/api_key.txt
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
