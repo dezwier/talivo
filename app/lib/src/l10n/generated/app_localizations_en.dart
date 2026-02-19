@@ -268,6 +268,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authWelcomeBack => 'Welcome back';
 
   @override
+  String get authSessionExpired => 'Session expired. Please log in again.';
+
+  @override
   String get commonCancelButton => 'Cancel';
 
   @override

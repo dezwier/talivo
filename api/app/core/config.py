@@ -142,12 +142,28 @@ settings = Settings()
 if not settings.database_url:
     raise ValueError("DATABASE_URL environment variable is required")
 
-# Warn if SECRET_KEY is not set (will generate random key on each restart)
-if not os.getenv("SECRET_KEY"):
-    import logging
-    _logger = logging.getLogger(__name__)
-    _logger.warning(
-        "SECRET_KEY environment variable is not set. "
-        "A random key will be generated, but tokens will be invalidated on server restart. "
-        "Set SECRET_KEY in your environment for production use."
-    )
+# Production: enforce SECRET_KEY and explicit CORS (no "*")
+_env = os.getenv("ENVIRONMENT", "production").strip().lower()
+_is_production = _env not in ("development", "dev", "local")
+
+if _is_production:
+    if not (os.getenv("SECRET_KEY") or "").strip():
+        raise ValueError(
+            "SECRET_KEY environment variable is required in production. "
+            "Set SECRET_KEY in your environment (e.g. on Railway) so JWT tokens are not invalidated on restart."
+        )
+    _cors = (os.getenv("CORS_ORIGINS") or "").strip()
+    if not _cors or _cors == "*":
+        raise ValueError(
+            "CORS_ORIGINS must be set to explicit origins in production (e.g. https://your-app.com). "
+            "Cannot use '*' when credentials are allowed. Set CORS_ORIGINS in your environment."
+        )
+else:
+    if not os.getenv("SECRET_KEY"):
+        import logging
+        _logger = logging.getLogger(__name__)
+        _logger.warning(
+            "SECRET_KEY environment variable is not set. "
+            "A random key will be generated; tokens will be invalidated on server restart. "
+            "Set SECRET_KEY for production use."
+        )

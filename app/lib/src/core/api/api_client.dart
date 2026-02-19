@@ -6,16 +6,21 @@ import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/shared/data/token_storage.dart';
 
 /// Centralized API client for all HTTP requests.
-/// 
+///
 /// Provides:
 /// - Automatic token management
 /// - Consistent error handling
 /// - Request/response logging (in debug mode)
 /// - Retry logic for transient failures
+/// - Optional global 401 handler: when set, called before throwing [AuthenticationException]
 class ApiClient {
   static final ApiClient _instance = ApiClient._internal();
   factory ApiClient() => _instance;
   ApiClient._internal();
+
+  /// When set, invoked on any 401 response before throwing [AuthenticationException].
+  /// Register from app (e.g. in [TalivoApp] state) to clear auth, show "Session expired", and navigate to login.
+  static void Function()? onSessionExpired;
 
   /// Base URL for API requests
   String get baseUrl => ApiConfig.apiBaseUrl;
@@ -72,9 +77,10 @@ class ApiClient {
   /// Handle HTTP errors and throw appropriate exceptions
   Never _handleError(http.Response response) {
     final errorMessage = _parseErrorResponse(response);
-    
+
     switch (response.statusCode) {
       case 401:
+        onSessionExpired?.call();
         throw AuthenticationException(errorMessage);
       case 403:
         try {

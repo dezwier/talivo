@@ -556,6 +556,12 @@ abstract class AppLocalizations {
   /// **'Welcome back'**
   String get authWelcomeBack;
 
+  /// No description provided for @authSessionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Session expired. Please log in again.'**
+  String get authSessionExpired;
+
   /// No description provided for @commonCancelButton.
   ///
   /// In en, this message translates to:

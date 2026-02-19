@@ -211,6 +211,7 @@
   "authUsernameOrEmailHint": "Įveskite vartotojo vardą arba el. paštą",
   "authValidEmail": "Įveskite tinkamą el. paštą",
   "authWelcomeBack": "Sveiki sugrįžę",
+  "authSessionExpired": "Sesija baigėsi. Prisijunkite dar kartą.",
   "commonCancelButton": "Atšaukti",
   "commonCheckingQuota": "Tikrinama kvota…",
   "commonClearTooltip": "Išvalyti",

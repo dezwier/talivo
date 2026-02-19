@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/features/shared/providers/app_locale_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'features/create/presentation/screens/create_screen.dart';
@@ -45,6 +46,19 @@ class _TalivoAppState extends State<TalivoApp> {
   void initState() {
     super.initState();
     _loadThemePreference();
+    _registerSessionExpiredHandler();
+  }
+
+  /// On 401, clear auth and show "Session expired" then switch to Profile (login) tab.
+  void _registerSessionExpiredHandler() {
+    ApiClient.onSessionExpired = () {
+      if (!mounted) return;
+      final ctx = context;
+      Provider.of<AuthProvider>(ctx, listen: false).logout();
+      setState(() => _currentIndex = 4);
+      final message = AppLocalizations.of(ctx)?.authSessionExpired ?? 'Session expired. Please log in again.';
+      ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(message)));
+    };
   }
 
   List<Widget> _buildScreens(BuildContext scaffoldContext) {
