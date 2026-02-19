@@ -264,11 +264,8 @@ class ProfileController extends ChangeNotifier {
       if (loadLeitner &&
           currentUser.langLearning != null &&
           currentUser.langLearning!.isNotEmpty) {
-        int topicWaitRetries = 0;
-        while (_topicsProvider.isLoading && topicWaitRetries < 15 && _authProvider.isLoggedIn) {
-          await Future.delayed(const Duration(milliseconds: 100));
-          topicWaitRetries++;
-        }
+        await _topicsProvider.whenFirstLoadCompleted
+            .timeout(const Duration(seconds: 3), onTimeout: () {});
         const maxBins = 20;
         final leitnerResult = await StatisticsService.getLeitnerDistribution(
           userId: currentUser.id,

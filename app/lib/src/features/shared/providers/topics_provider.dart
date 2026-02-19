@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
@@ -13,6 +14,7 @@ class TopicsProvider extends ChangeNotifier {
   bool _isLoading = false;
   String? _errorMessage;
   bool? _previousLoggedIn;
+  Completer<void>? _firstLoadCompleter;
 
   TopicsProvider(this._authProvider) {
     _authProvider.addListener(_onAuthChanged);
@@ -23,6 +25,16 @@ class TopicsProvider extends ChangeNotifier {
   List<Topic> get topics => _topics;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+
+  /// Completes when the first load (from cache or API) has finished. One-shot.
+  Future<void> get whenFirstLoadCompleted =>
+      _firstLoadCompleter?.future ?? Future<void>.value();
+
+  void _completeFirstLoad() {
+    if (_firstLoadCompleter != null && !_firstLoadCompleter!.isCompleted) {
+      _firstLoadCompleter!.complete();
+    }
+  }
 
   void _onAuthChanged() {
     // Only reload when login state actually changes (not when auth finishes initialising)
@@ -36,6 +48,9 @@ class TopicsProvider extends ChangeNotifier {
 
   Future<void> _loadTopics({bool skipCache = false}) async {
     final userId = _authProvider.currentUser?.id;
+    if (_firstLoadCompleter == null) {
+      _firstLoadCompleter = Completer<void>();
+    }
 
     if (!skipCache) {
       final cached = await ApiResponseCache.instance.get('topics', userId);
@@ -50,6 +65,7 @@ class TopicsProvider extends ChangeNotifier {
             _errorMessage = null;
             _isLoading = false;
             notifyListeners();
+            _completeFirstLoad();
             // Background refresh from API; replace when done
             _fetchTopicsAndReplace(userId: userId);
             return;
@@ -78,6 +94,7 @@ class TopicsProvider extends ChangeNotifier {
     } finally {
       _isLoading = false;
       notifyListeners();
+      _completeFirstLoad();
     }
   }
 

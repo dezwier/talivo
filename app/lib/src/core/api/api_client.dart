@@ -116,6 +116,24 @@ class ApiClient {
     }
   }
 
+  /// Retry idempotent GET on transient failures (network/socket errors, 5xx). Max [maxAttempts] tries.
+  Future<T> _withRetry<T>(
+    Future<T> Function() fn, {
+    int maxAttempts = 3,
+  }) async {
+    int attempt = 0;
+    while (true) {
+      try {
+        return await fn();
+      } catch (e) {
+        final isRetryable = e is ServerException || e is NetworkException;
+        attempt++;
+        if (!isRetryable || attempt >= maxAttempts) rethrow;
+        await Future<void>.delayed(Duration(milliseconds: 300 * attempt));
+      }
+    }
+  }
+
   /// Perform GET request
   ///
   /// [path] - API endpoint path (e.g., '/topics' or '/concepts/123')
@@ -126,7 +144,24 @@ class ApiClient {
   ///
   /// Returns decoded JSON response
   /// Throws [ApiException] on error
+  /// Retries on transient failures (network errors, 5xx) up to 3 times.
   Future<dynamic> get(
+    String path, {
+    Map<String, String>? queryParameters,
+    Map<String, String>? additionalHeaders,
+    bool skipAuth = false,
+    String? authTokenOverride,
+  }) async {
+    return _withRetry(() => _getOnce(
+          path,
+          queryParameters: queryParameters,
+          additionalHeaders: additionalHeaders,
+          skipAuth: skipAuth,
+          authTokenOverride: authTokenOverride,
+        ));
+  }
+
+  Future<dynamic> _getOnce(
     String path, {
     Map<String, String>? queryParameters,
     Map<String, String>? additionalHeaders,
@@ -144,7 +179,7 @@ class ApiClient {
         skipAuth: skipAuth,
         authTokenOverride: authTokenOverride,
       );
-      
+
       final response = await http.get(uri, headers: headers);
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
@@ -152,15 +187,18 @@ class ApiClient {
           return null;
         }
         return jsonDecode(response.body);
-      } else {
-        _handleError(response);
       }
+      if (response.statusCode >= 500) {
+        throw ServerException(
+          _parseErrorResponse(response),
+          response.statusCode,
+        );
+      }
+      _handleError(response);
     } on ApiException {
       rethrow;
     } catch (e) {
-      if (e is ApiException) {
-        rethrow;
-      }
+      if (e is ApiException) rethrow;
       throw NetworkException(
         'Network error: ${e.toString()}',
         originalError: e,
