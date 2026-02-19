@@ -311,6 +311,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              if (!isLoggedIn) const SizedBox(height: 6),
                               _buildSectionTitle(
                                 AppLocalizations.of(context)!.topicsPublicTopicIslands,
                                 Icons.public_outlined,
@@ -406,11 +407,13 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                     ),
                   ],
                 ],
+                if (!isLoggedIn) const SizedBox(height: 5),
                 _buildSectionTitle(
                   AppLocalizations.of(context)!.topicsPublicTopicIslands,
                   Icons.public_outlined,
                   totalCount: _controller.publicTotal,
                 ),
+                const SizedBox(height: 5),
                 if (publicTopics.isNotEmpty)
                   RepaintBoundary(
                     key: _tutorialPublicTopicsKey,

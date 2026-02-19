@@ -162,23 +162,26 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
                               text: titleText,
                               style: _getTitleTextStyle(context),
                             ),
-                            // Audio button inline at end of phrase
-                            const TextSpan(text: ' '),
-                          WidgetSpan(
-                            alignment: PlaceholderAlignment.middle,
-                            child: LemmaAudioPlayer(
-                              lemmaId: widget.card.id,
-                              audioPath: widget.card.audioPath,
-                              term: widget.card.translation,
-                              description: widget.card.description,
-                              languageCode: widget.card.languageCode,
-                              onAudioUrlUpdated: widget.onAudioUrlUpdated,
-                              iconSize: 16.0,
-                              showLoadingIndicator: true,
-                              alwaysShowVolumeIcon: true,
-                            ),
-                          ),
-                        ],
+                            // Audio button only when logged in (dummy card has card.id == 0)
+                            if (widget.card.id != 0) ...[
+                              const TextSpan(text: ' '),
+                              WidgetSpan(
+                                alignment: PlaceholderAlignment.middle,
+                                child: LemmaAudioPlayer(
+                                  lemmaId: widget.card.id,
+                                  audioPath: widget.card.audioPath,
+                                  term: widget.card.translation,
+                                  description: widget.card.description,
+                                  languageCode: widget.card.languageCode,
+                                  onAudioUrlUpdated: widget.onAudioUrlUpdated,
+                                  iconSize: 16.0,
+                                  showLoadingIndicator: true,
+                                  alwaysShowVolumeIcon: true,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                     ),
                     ),
