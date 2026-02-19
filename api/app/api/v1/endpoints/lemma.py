@@ -269,7 +269,7 @@ async def generate_lemmas_for_concept(
         concept=concept_response,
         job_ids=job_ids,
         total_jobs=len(job_ids),
-        message=f"Enqueued {len(job_ids)} lemma generation jobs. Use /lemmas/batch-status to check progress."
+        message=f"Enqueued {len(job_ids)} lemma generation jobs. Use /lemmas/status-batch to check progress."
     )
 
 
@@ -373,7 +373,7 @@ async def _generate_lemmas_for_concepts_list(
     return GenerateLemmasForConceptsJobResponse(
         job_ids=job_ids,
         total_jobs=len(job_ids),
-        message=f"Enqueued {len(job_ids)} lemma generation jobs. Use /lemmas/batch-status to check progress."
+        message=f"Enqueued {len(job_ids)} lemma generation jobs. Use /lemmas/status-batch to check progress."
     )
 
 
@@ -425,7 +425,6 @@ async def get_lemma_generation_status(
 
 
 @router.post("/status-batch", response_model=BatchJobStatusResponse)
-@router.post("/batch-status", response_model=BatchJobStatusResponse)
 async def get_batch_lemma_generation_status(
     request: BatchJobStatusRequest,
     redis=Depends(get_redis),
