@@ -2,7 +2,7 @@
   "@@locale": "en",
   "@aboutAfterInterval": {
     "placeholders": {
-      "interval": {}
+      "interval": { "type": "Object" }
     }
   },
   "@aboutBinLabel": {
