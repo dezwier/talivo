@@ -22,7 +22,7 @@ class ExerciseCalendarCard extends StatefulWidget {
   final double? horizontalMargin; // Horizontal margin for the card
   final bool usePublicEndpoint; // Whether to use public endpoint (for viewing other users' data)
   final bool showDailyGoalSelector; // Whether to show the daily goal dropdown selector
-  /// When non-null, use this data instead of fetching (avoids duplicate API call with day chart).
+  /// When non-null, use this data instead of fetching (avoids duplicate API call).
   final PracticeDaily? practiceDaily;
 
   const ExerciseCalendarCard({

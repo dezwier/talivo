@@ -5,9 +5,7 @@ import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/profile/data/statistics_service.dart';
-import 'package:archipelago/src/features/profile/presentation/widgets/profile_header_card.dart';
-import 'package:archipelago/src/features/profile/presentation/widgets/topic_island_card.dart';
-import 'package:archipelago/src/features/profile/presentation/widgets/exercise_calendar_card.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/user_profile_content.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 
 class UserProfileDrawer extends StatefulWidget {
@@ -140,64 +138,30 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
               borderRadius: BorderRadius.circular(2),
             ),
           ),
-          // Content
+          // Content (shared with profile screen)
           Flexible(
             child: SingleChildScrollView(
               controller: widget.scrollController,
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Profile header card (read-only)
-                    ProfileHeaderCard(
-                      currentUser: widget.viewedUser,
-                      summaryStats: _summaryStats,
-                      statsError: _statsError,
-                      isRefreshingStats: _isLoadingStats,
-                      isUploadingImage: false,
-                      onImageTap: () {}, // No-op in read-only mode
-                      onRetryStats: _loadStatistics,
-                      showSettingsButton: false,
-                      showLogoutButton: false,
-                      isReadOnly: true,
-                      horizontalMargin: 0,
-                    ),
-                    // Topic islands card (read-only, public only) - only show if there are topics
-                    if (_isLoadingTopics || _topics.isNotEmpty) ...[
-                      const SizedBox(height: 16),
-                      TopicIslandCard(
-                        topics: _topics,
-                        currentUser: widget.currentUser,
-                        isLoading: _isLoadingTopics,
-                        showCreateButton: false,
-                        showOnlyPublicTopics: true,
-                        isReadOnly: true,
-                        horizontalMargin: 0,
-                        hideAvatarAndVisibilityIcon: true,
-                        onTopicUpdated: (_) => _loadTopics(),
-                        initialVisibleCount: 3,
-                        compactListPadding: true,
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                    // Add spacing before calendar when there are no topics
-                    if (!_isLoadingTopics && _topics.isEmpty)
-                      const SizedBox(height: 16),
-                    // Calendar (read-only, showing viewed user's data)
-                    ExerciseCalendarCard(
-                      key: ValueKey('calendar-${widget.viewedUser.id}'),
-                      userId: widget.viewedUser.id,
-                      usePublicEndpoint: true, // Use public endpoint to view other user's calendar
-                      filterState: null, // No filters for read-only view
-                      maxBins: 20, // Effective max for filter UI (Fibonacci has no cap)
-                      userCreatedAt: widget.viewedUser.createdAt,
-                      dailyGoal: widget.viewedUser.dailyGoal,
-                      maxMonthsPerRow: 6,
-                      horizontalMargin: 0,
-                      showDailyGoalSelector: false, // Hide dropdown in community profile drawer
-                    ),
-                  ],
+                child: UserProfileContent(
+                  user: widget.viewedUser,
+                  currentUser: widget.currentUser,
+                  summaryStats: _summaryStats,
+                  statsError: _statsError,
+                  isRefreshingStats: _isLoadingStats,
+                  isUploadingImage: false,
+                  onImageTap: () {},
+                  onRetryStats: _loadStatistics,
+                  showSettingsButton: false,
+                  showLogoutButton: false,
+                  isReadOnly: true,
+                  horizontalMargin: 0,
+                  publicTopics: _topics,
+                  isLoadingTopics: _isLoadingTopics,
+                  onTopicUpdated: (_) => _loadTopics(),
+                  usePublicEndpoint: true,
+                  filterState: null,
                 ),
               ),
             ),

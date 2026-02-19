@@ -115,6 +115,31 @@ Once the bundle ID and capability match the portal, archiving and uploading to A
 
 ## Troubleshooting
 
+### “No signing certificate iOS Distribution found” / “No profiles for 'ai.learnfromdata.talivo' were found”
+
+These appear when creating the IPA for App Store. Fix in order:
+
+1. **Create the App ID** (if not done): In [developer.apple.com](https://developer.apple.com/account) → **Certificates, Identifiers & Profiles** → **Identifiers** → **+** → App ID, explicit **`ai.learnfromdata.talivo`**, enable Sign in with Apple → Register.
+
+2. **iOS Distribution certificate**  
+   - In the portal: **Certificates** → **+** → **Apple Distribution** (for App Store).  
+   - Follow the steps to create a CSR (Keychain Access → Certificate Assistant → Request a Certificate From a Certificate Authority), upload it, then download and double‑click the certificate to install it in Keychain.  
+   - Or in **Xcode**: open the archive (`open build/ios/archive/Runner.xcarchive`), then **Distribute App** → **App Store Connect**; Xcode may offer to create the distribution certificate for you (you must be Account Holder or Admin).
+
+3. **Provisioning profile**  
+   - In the portal: **Profiles** → **+** → **App Store** (or **App Store Connect**) → select App ID **ai.learnfromdata.talivo** → select your **Apple Distribution** certificate → name the profile → Download, then double‑click to install.  
+   - Or let Xcode create it: with “Automatically manage signing” on and the correct Team, archive again; Xcode will create the profile if your account has permission.
+
+4. **“Team does not have permission to create iOS App Store provisioning profiles”**  
+   - Only **Account Holder** or **Admin** of the Apple Developer team can create App Store distribution certificates and profiles.  
+   - If you’re **Member** or **Developer**, an Admin must create the certificate and an App Store provisioning profile for `ai.learnfromdata.talivo` and either add you to the profile or share the certificate (and profile) with you.  
+   - Ensure the **Paid Apple Developer Program** agreement is accepted (Account → Agreements in the portal).  
+   - Free Apple Developer accounts cannot distribute to the App Store; you need a paid membership.
+
+**Quick path:** Open the archive in Xcode (`open app/build/ios/archive/Runner.xcarchive`), choose **Distribute App** → **App Store Connect** → **Upload**, and follow the prompts; Xcode will guide you to fix certificate/profile issues if your account has the right role.
+
+---
+
 - **“Failed to register bundle ID”**  
   The ID may already be taken or you may have used a restricted prefix. Try another (e.g. include your name or domain).
 

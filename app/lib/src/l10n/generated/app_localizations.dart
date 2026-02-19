@@ -1876,12 +1876,6 @@ abstract class AppLocalizations {
   /// **'Subscription Status'**
   String get profileSubscriptionStatus;
 
-  /// No description provided for @profileTimePerDay.
-  ///
-  /// In en, this message translates to:
-  /// **'Time per Day'**
-  String get profileTimePerDay;
-
   /// No description provided for @profileUnlink.
   ///
   /// In en, this message translates to:

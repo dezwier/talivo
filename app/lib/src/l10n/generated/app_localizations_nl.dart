@@ -1011,9 +1011,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get profileSubscriptionStatus => 'Abonnementsstatus';
 
   @override
-  String get profileTimePerDay => 'Tijd per dag';
-
-  @override
   String get profileUnlink => 'Ontkoppelen';
 
   @override

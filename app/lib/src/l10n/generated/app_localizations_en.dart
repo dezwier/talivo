@@ -1009,9 +1009,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileSubscriptionStatus => 'Subscription Status';
 
   @override
-  String get profileTimePerDay => 'Time per Day';
-
-  @override
   String get profileUnlink => 'Unlink';
 
   @override

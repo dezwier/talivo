@@ -435,7 +435,6 @@
   "profileSignInMethods": "Prisijungimo būdai",
   "profileSubscribed": "Prenumeruojate",
   "profileSubscriptionStatus": "Prenumeratos būsena",
-  "profileTimePerDay": "Laikas per dieną",
   "profileUnlink": "Atjungti",
   "profileUnlinkAccountMessage": "Pašalinti {provider} kaip prisijungimo būdą? Jums reikia bent vieno būdo prisijungimui.",
   "profileUnlinkAccountTitle": "Atjungti paskyrą",
