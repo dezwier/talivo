@@ -16,6 +16,8 @@ class ProfileController extends ChangeNotifier {
   final AuthProvider _authProvider;
   final TopicsProvider _topicsProvider;
   final LanguagesProvider _languagesProvider;
+  /// When set, stats are only scheduled on topic change when this tab is current (avoids cascade when Topics tab refreshes).
+  final ValueNotifier<bool>? _isCurrentTabNotifier;
 
   // Statistics state
   SummaryStats? _summaryStats;
@@ -48,8 +50,9 @@ class ProfileController extends ChangeNotifier {
   ProfileController(
     this._authProvider,
     this._topicsProvider,
-    this._languagesProvider,
-  ) {
+    this._languagesProvider, [
+    ValueNotifier<bool>? isCurrentTabNotifier,
+  ]) : _isCurrentTabNotifier = isCurrentTabNotifier {
     // Initialize previous user ID
     _previousUserId = _authProvider.currentUser?.id;
     // Listen to provider changes
@@ -61,7 +64,12 @@ class ProfileController extends ChangeNotifier {
     _loadLanguages(_languagesProvider);
     _loadTopics(_topicsProvider);
 
-    // Schedule one stats load when already logged in (e.g. app reopen)
+    // Stats load is deferred until the profile tab is first shown (screen calls startInitialLoadIfNeeded).
+  }
+
+  /// Call when the profile tab becomes current for the first time to load statistics. Idempotent.
+  void startInitialLoadIfNeeded() {
+    if (_loadStatisticsScheduled) return;
     if (_authProvider.isLoggedIn) {
       _scheduleLoadStatistics();
     }
@@ -137,7 +145,8 @@ class ProfileController extends ChangeNotifier {
 
   void _onTopicsChanged() {
     _loadTopics(_topicsProvider);
-    // Schedule one stats load when topics change (coalesced with other triggers)
+    // Only schedule stats when Profile tab is current (avoids summary/leitner/exercises-daily when user refreshed Topics tab)
+    if (_isCurrentTabNotifier != null && !_isCurrentTabNotifier!.value) return;
     if (_authProvider.currentUser != null) {
       _scheduleLoadStatistics();
     }

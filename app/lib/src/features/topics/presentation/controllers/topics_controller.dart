@@ -108,9 +108,15 @@ class TopicsController extends ChangeNotifier {
   }
 
   /// Pull-to-refresh: reset to first page (3 items per section) and reload.
+  /// Temporarily remove our listener so we don't run loadTopics twice (provider notifies during refresh()).
   Future<void> refresh() async {
-    await _topicsProvider.refresh();
-    await loadTopics(showLoading: false);
+    _topicsProvider.removeListener(_onTopicsProviderChanged);
+    try {
+      await _topicsProvider.refresh();
+      await loadTopics(showLoading: false);
+    } finally {
+      _topicsProvider.addListener(_onTopicsProviderChanged);
+    }
   }
 
   /// Load first page of topics (3 per section) from API, then card counts in background.
@@ -231,26 +237,15 @@ class TopicsController extends ChangeNotifier {
         languagesToShow.add('en');
       }
 
-      final futures = topicsToLoad.map((topic) async {
-        try {
-          final result = await DictionaryService.instance.getDictionary(
-            userId: topic.createdByUserId,
-            page: 1,
-            pageSize: 1,
-            sortBy: 'alphabetical',
-            visibleLanguageCodes: languagesToShow,
-            topicIds: [topic.id],
-            includeWithoutTopic: false,
-          );
-
-          return MapEntry(topic.id, result['total'] as int? ?? 0);
-        } catch (e) {
-          return MapEntry(topic.id, 0);
-        }
-      });
-
-      final results = await Future.wait(futures);
-      _topicCardCounts = Map<int, int>.fromEntries(results);
+      final topicUserPairs = topicsToLoad.map((t) => MapEntry(t.id, t.createdByUserId as int?)).toList();
+      final result = await DictionaryService.instance.getTopicCounts(
+        topicUserPairs: topicUserPairs,
+        visibleLanguageCodes: languagesToShow,
+      );
+      final countsMap = result?['counts'] as Map<String, int>?;
+      _topicCardCounts = countsMap != null
+          ? Map<int, int>.fromEntries(countsMap.entries.map((e) => MapEntry(int.parse(e.key), e.value)))
+          : <int, int>{};
       _isLoadingCounts = false;
     } catch (e) {
       _isLoadingCounts = false;
@@ -274,24 +269,16 @@ class TopicsController extends ChangeNotifier {
       }
       if (languagesToShow.isEmpty) languagesToShow.add('en');
 
-      final futures = topics.map((topic) async {
-        try {
-          final result = await DictionaryService.instance.getDictionary(
-            userId: topic.createdByUserId,
-            page: 1,
-            pageSize: 1,
-            sortBy: 'alphabetical',
-            visibleLanguageCodes: languagesToShow,
-            topicIds: [topic.id],
-            includeWithoutTopic: false,
-          );
-          return MapEntry(topic.id, result['total'] as int? ?? 0);
-        } catch (e) {
-          return MapEntry(topic.id, 0);
-        }
-      });
-      final results = await Future.wait(futures);
-      _topicCardCounts = Map<int, int>.from(_topicCardCounts)..addEntries(results);
+      final topicUserPairs = topics.map((t) => MapEntry(t.id, t.createdByUserId as int?)).toList();
+      final result = await DictionaryService.instance.getTopicCounts(
+        topicUserPairs: topicUserPairs,
+        visibleLanguageCodes: languagesToShow,
+      );
+      final countsMap = result?['counts'] as Map<String, int>?;
+      if (countsMap != null) {
+        final newCounts = Map<int, int>.fromEntries(countsMap.entries.map((e) => MapEntry(int.parse(e.key), e.value)));
+        _topicCardCounts = Map<int, int>.from(_topicCardCounts)..addAll(newCounts);
+      }
       notifyListeners();
     } catch (_) {}
   }

@@ -16,9 +16,11 @@ import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 
 class LearnScreen extends StatefulWidget {
+  /// When false, initial data load is deferred until the tab is first shown (reduces API calls on app start).
+  final bool isCurrentTab;
   final void Function()? onNavigateToProfile;
 
-  const LearnScreen({super.key, this.onNavigateToProfile});
+  const LearnScreen({super.key, this.isCurrentTab = true, this.onNavigateToProfile});
 
   @override
   State<LearnScreen> createState() => _LearnScreenState();
@@ -36,6 +38,7 @@ class _LearnScreenState extends State<LearnScreen> {
   bool _isLoadingLeitner = false;
   bool _isInitializingController = false;
   List<Language> _languages = [];
+  bool _hasPerformedInitialLoad = false;
 
   @override
   void initState() {
@@ -45,24 +48,14 @@ class _LearnScreenState extends State<LearnScreen> {
     final languagesProvider = Provider.of<LanguagesProvider>(context, listen: false);
     _controller = LearnController(authProvider);
     _controller.addListener(_onControllerChanged);
-    
-    // Load topics and languages from providers
-    _loadTopics(topicsProvider);
-    _loadLanguages(languagesProvider);
-    
-    // Listen to provider changes
+
     topicsProvider.addListener(_onTopicsChanged);
     languagesProvider.addListener(_onLanguagesChanged);
-    
-    // Listen to auth provider changes (for login/logout)
     authProvider.addListener(_onAuthChanged);
-    
-    // Wait for auth provider to finish initializing, then initialize controller
+
+    // Defer _loadTopics, _loadLanguages, _initializeController until tab is first shown (see build()).
     if (authProvider.isInitializing) {
-      // Wait for initialization to complete
       authProvider.addListener(_onAuthInitialized);
-    } else {
-      _initializeController();
     }
   }
 
@@ -87,6 +80,7 @@ class _LearnScreenState extends State<LearnScreen> {
   }
 
   void _onAuthInitialized() {
+    if (!_hasPerformedInitialLoad) return;
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     if (!authProvider.isInitializing) {
       authProvider.removeListener(_onAuthInitialized);
@@ -97,12 +91,11 @@ class _LearnScreenState extends State<LearnScreen> {
   void _onAuthChanged() async {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     if (authProvider.isLoggedIn) {
-      // User logged in - refresh controller's user state and re-initialize
       await _controller.refreshUser();
-      // Do NOT call _loadTopics here: TopicsProvider reloads asynchronously on login,
-      // so it may still have public-only topics. Let _onTopicsChanged run when the
-      // provider finishes loading (with all topics); then we set all topic IDs.
-      _initializeController();
+      // Only init when we have no lesson data yet (avoids 2nd/3rd init when auth notifies again on restart)
+      if (_controller.concepts.isEmpty && _controller.totalConceptsCount == 0) {
+        _initializeController();
+      }
     } else {
       // User logged out - clear Leitner distribution and allow re-init on next login
       if (mounted) {
@@ -251,12 +244,16 @@ class _LearnScreenState extends State<LearnScreen> {
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
     _loadTopics(topicsProvider);
     // Only refresh when the set of available topic IDs actually changed (e.g. new topic followed),
-    // not on every notify (avoids duplicate load when TopicsProvider notifies after app start).
+    // not on first sync (avoids duplicate load with initialize() on app start) or when unchanged.
     final currentTopicIds = topicsProvider.topics.map((t) => t.id).toSet();
     if (_previousTopicIds != null && _previousTopicIds == currentTopicIds) {
       return;
     }
+    final isFirstTopicSync = _previousTopicIds == null;
     _previousTopicIds = currentTopicIds;
+    if (isFirstTopicSync) return; // Let initialize() handle first load; avoid second generate-exercises on restart
+    // Only refresh Learn when this tab is current (avoids lessons/generate when user refreshed Topics tab)
+    if (!widget.isCurrentTab) return;
     if (_controller.currentUser != null && !_controller.isLoading) {
       if (_controller.concepts.isNotEmpty || _controller.totalConceptsCount > 0) {
         _controller.refresh();
@@ -531,9 +528,23 @@ class _LearnScreenState extends State<LearnScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.isCurrentTab && !_hasPerformedInitialLoad) {
+      _hasPerformedInitialLoad = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
+        final languagesProvider = Provider.of<LanguagesProvider>(context, listen: false);
+        final authProvider = Provider.of<AuthProvider>(context, listen: false);
+        _loadTopics(topicsProvider);
+        _loadLanguages(languagesProvider);
+        if (!authProvider.isInitializing) {
+          _initializeController();
+        }
+      });
+    }
     final authProvider = Provider.of<AuthProvider>(context);
     final isLoggedOut = !authProvider.isLoggedIn;
-    
+
     return Scaffold(
       body: ListenableBuilder(
         listenable: _controller,

@@ -20,11 +20,14 @@ import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 
 class ProfileScreen extends StatefulWidget {
+  /// When false, initial stats load is deferred until the tab is first shown (reduces API calls on app start).
+  final bool isCurrentTab;
   final bool isDarkMode;
   final Function(bool) onDarkModeChanged;
 
   const ProfileScreen({
     super.key,
+    this.isCurrentTab = true,
     required this.isDarkMode,
     required this.onDarkModeChanged,
   });
@@ -34,22 +37,24 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  late final ValueNotifier<bool> _isProfileCurrentTabNotifier;
   late final ProfileController _controller;
-  
+  bool _hasPerformedInitialLoad = false;
+
   // Login form controllers
   final _loginUsernameController = TextEditingController();
   final _loginPasswordController = TextEditingController();
   bool _isLoading = false;
-  
 
   @override
   void initState() {
     super.initState();
+    _isProfileCurrentTabNotifier = ValueNotifier(false);
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
     final languagesProvider = Provider.of<LanguagesProvider>(context, listen: false);
-    
-    _controller = ProfileController(authProvider, topicsProvider, languagesProvider);
+
+    _controller = ProfileController(authProvider, topicsProvider, languagesProvider, _isProfileCurrentTabNotifier);
     
     // Listen to lesson completion events to refresh statistics (which updates the calendar)
     LessonCompletionNotifier().addListener(_onLessonCompleted);
@@ -58,6 +63,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void dispose() {
     LessonCompletionNotifier().removeListener(_onLessonCompleted);
+    _isProfileCurrentTabNotifier.dispose();
     _controller.dispose();
     _loginUsernameController.dispose();
     _loginPasswordController.dispose();
@@ -420,6 +426,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    _isProfileCurrentTabNotifier.value = widget.isCurrentTab;
+    if (widget.isCurrentTab && !_hasPerformedInitialLoad) {
+      _hasPerformedInitialLoad = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _controller.startInitialLoadIfNeeded();
+      });
+    }
     return Consumer<AuthProvider>(
       builder: (context, authProvider, _) {
         // Show loading while initializing

@@ -67,14 +67,15 @@ class _TalivoAppState extends State<TalivoApp> {
     setState(() => _currentIndex = 4);
   }
 
-  List<Widget> _buildScreens(BuildContext scaffoldContext, void Function() onNavigateToProfile) {
+  List<Widget> _buildScreens(BuildContext scaffoldContext, void Function() onNavigateToProfile, int currentIndex) {
     return [
-      GenerateFlashcardsScreen(onNavigateToProfile: onNavigateToProfile),
-      DictionaryScreen(onNavigateToProfile: onNavigateToProfile),
-      LearnScreen(onNavigateToProfile: _goToProfileTab),
-      TopicsScreen(onNavigateToProfile: onNavigateToProfile),
+      GenerateFlashcardsScreen(isCurrentTab: currentIndex == 0, onNavigateToProfile: onNavigateToProfile),
+      DictionaryScreen(isCurrentTab: currentIndex == 1, onNavigateToProfile: onNavigateToProfile),
+      LearnScreen(isCurrentTab: currentIndex == 2, onNavigateToProfile: _goToProfileTab),
+      TopicsScreen(isCurrentTab: currentIndex == 3, onNavigateToProfile: onNavigateToProfile),
       ProfileScreen(
         key: const ValueKey('profile_screen'),
+        isCurrentTab: currentIndex == 4,
         isDarkMode: _isDarkMode,
         onDarkModeChanged: _toggleDarkMode,
       ),
@@ -356,7 +357,7 @@ class _TalivoAppState extends State<TalivoApp> {
                             width: contentWidth,
                             child: IndexedStack(
                               index: _currentIndex,
-                              children: _buildScreens(context, _goToProfileTab),
+                              children: _buildScreens(context, _goToProfileTab, _currentIndex),
                             ),
                           ),
                       );
@@ -383,7 +384,7 @@ class _TalivoAppState extends State<TalivoApp> {
                   drawer: const InfoDrawer(),
                   body: IndexedStack(
                     index: _currentIndex,
-                    children: _buildScreens(context, _goToProfileTab),
+                    children: _buildScreens(context, _goToProfileTab, _currentIndex),
                   ),
                   bottomNavigationBar: bottomNav,
                 );

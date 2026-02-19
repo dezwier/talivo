@@ -2,7 +2,7 @@
 Filter configuration schema for concept filtering across endpoints.
 """
 from pydantic import BaseModel, Field
-from typing import Optional, List
+from typing import Optional, List, Dict
 
 
 class FilterConfig(BaseModel):
@@ -62,14 +62,33 @@ class GeneratePreviewCountsResponse(BaseModel):
     lemmas_per_language: List[LemmaCountByLanguage] = Field(..., description="Per-language counts")
 
 
+class TopicCountsItem(BaseModel):
+    """One topic to get concept count for (with user context for visibility)."""
+    topic_id: int = Field(..., description="Topic ID")
+    user_id: Optional[int] = Field(None, description="User ID for filter (e.g. topic creator); when set, counts concepts visible to that user in this topic")
+
+
+class TopicCountsRequest(BaseModel):
+    """Request for batch topic concept counts."""
+    items: List[TopicCountsItem] = Field(..., description="List of topic_id + optional user_id to get count for")
+    visible_language_codes: List[str] = Field(..., description="Language codes for visible lemmas (concepts must have at least one lemma in these)")
+
+
+class TopicCountsResponse(BaseModel):
+    """Response: topic_id (as string) -> concept count."""
+    counts: Dict[str, int] = Field(..., description="Maps topic_id string to concept count")
+
+
 class LessonGenerateRequest(BaseModel):
     """Request model for lesson generation endpoint."""
     filter_config: FilterConfig
     language: str  # Learning language
     native_language: Optional[str] = None  # Native language (optional, will use user's if not provided)
-    max_n: Optional[int] = None  # Randomly select n concepts to return
-    include_with_user_lemma: bool = False  # Include concepts that have a user lemma for the user
-    include_without_user_lemma: bool = True  # Include concepts that don't have a user lemma for the user
+    max_n: Optional[int] = None  # Randomly select n concepts (learned: cards to learn; new: default 4; auto: learned batch size)
+    include_with_user_lemma: bool = False  # Ignored when card_mode is set
+    include_without_user_lemma: bool = True  # Ignored when card_mode is set
+    # When set, overrides include_* and drives behavior: "auto" = try due first, else new (single round-trip)
+    card_mode: Optional[str] = None  # "auto" | "new" | "learned"
 
 
 class StatsSummaryRequest(BaseModel):

@@ -211,53 +211,32 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
     try {
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
       final currentUser = authProvider.currentUser;
-      
-      // Use current user's languages if available, otherwise default to English
+
       final languagesToShow = <String>[];
       if (currentUser != null) {
         final nativeLang = currentUser.langNative;
         final learningLang = currentUser.langLearning;
-        if (nativeLang.isNotEmpty) {
-          languagesToShow.add(nativeLang);
-        }
+        if (nativeLang.isNotEmpty) languagesToShow.add(nativeLang);
         if (learningLang != null && learningLang.isNotEmpty && learningLang != nativeLang) {
           languagesToShow.add(learningLang);
         }
       }
-      if (languagesToShow.isEmpty) {
-        languagesToShow.add('en');
-      }
+      if (languagesToShow.isEmpty) languagesToShow.add('en');
 
-      // Load counts for all topics
-      final futures = topicsToLoad.map((topic) async {
-        try {
-          // Use the topic creator's user_id to see their concepts
-          // For public topics: shows creator's concepts + public concepts
-          // For private topics: shows creator's concepts (if shared with user)
-          final result = await DictionaryService.instance.getDictionary(
-            userId: topic.createdByUserId, // Use topic creator's ID to see their concepts
-            page: 1,
-            pageSize: 1, // We only need the total count
-            sortBy: 'alphabetical',
-            visibleLanguageCodes: languagesToShow,
-            topicIds: [topic.id],
-            includeWithoutTopic: false,
-          );
+      final topicUserPairs = topicsToLoad.map((t) => MapEntry(t.id, t.createdByUserId as int?)).toList();
+      final result = await DictionaryService.instance.getTopicCounts(
+        topicUserPairs: topicUserPairs,
+        visibleLanguageCodes: languagesToShow,
+      );
 
-          return MapEntry(topic.id, result['total'] as int? ?? 0);
-        } catch (e) {
-          return MapEntry(topic.id, 0);
-        }
+      if (!mounted) return;
+      final countsMap = result?['counts'] as Map<String, int>?;
+      final counts = countsMap != null
+          ? Map<int, int>.fromEntries(countsMap.entries.map((e) => MapEntry(int.parse(e.key), e.value)))
+          : <int, int>{};
+      setState(() {
+        _topicCardCounts = counts;
       });
-
-      final results = await Future.wait(futures);
-      final counts = Map<int, int>.fromEntries(results);
-
-      if (mounted) {
-        setState(() {
-          _topicCardCounts = counts;
-        });
-      }
     } catch (e) {
       // Keep previous counts on error
     }
@@ -278,27 +257,18 @@ class _TopicIslandsTabState extends State<TopicIslandsTab> with AutomaticKeepAli
         }
       }
       if (languagesToShow.isEmpty) languagesToShow.add('en');
-      final futures = topics.map((topic) async {
-        try {
-          final result = await DictionaryService.instance.getDictionary(
-            userId: topic.createdByUserId,
-            page: 1,
-            pageSize: 1,
-            sortBy: 'alphabetical',
-            visibleLanguageCodes: languagesToShow,
-            topicIds: [topic.id],
-            includeWithoutTopic: false,
-          );
-          return MapEntry(topic.id, result['total'] as int? ?? 0);
-        } catch (e) {
-          return MapEntry(topic.id, 0);
-        }
-      });
-      final results = await Future.wait(futures);
-      final counts = Map<int, int>.fromEntries(results);
-      if (mounted) {
+
+      final topicUserPairs = topics.map((t) => MapEntry(t.id, t.createdByUserId as int?)).toList();
+      final result = await DictionaryService.instance.getTopicCounts(
+        topicUserPairs: topicUserPairs,
+        visibleLanguageCodes: languagesToShow,
+      );
+      if (!mounted) return;
+      final countsMap = result?['counts'] as Map<String, int>?;
+      if (countsMap != null) {
+        final newCounts = Map<int, int>.fromEntries(countsMap.entries.map((e) => MapEntry(int.parse(e.key), e.value)));
         setState(() {
-          _topicCardCounts = Map<int, int>.from(_topicCardCounts)..addEntries(counts.entries);
+          _topicCardCounts = Map<int, int>.from(_topicCardCounts)..addAll(newCounts);
         });
       }
     } catch (_) {}

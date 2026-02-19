@@ -190,10 +190,15 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
   }
 
   Future<void> _playExistingAudio(int lemmaId, String audioPath) async {
+    if (!LemmaAudioService.tryAcquirePlay(lemmaId)) return;
     try {
       final audioUrl = LemmaAudioService.getPlaybackUrl(lemmaId);
       await _audioPlayer.play(UrlSource(audioUrl, mimeType: LemmaAudioService.lemmaAudioMimeType));
+      _audioPlayer.onPlayerComplete.first.then((_) {
+        LemmaAudioService.releasePlay(lemmaId);
+      });
     } catch (e) {
+      LemmaAudioService.releasePlay(lemmaId);
       // Silently fail - don't show errors for audio playback
     }
   }

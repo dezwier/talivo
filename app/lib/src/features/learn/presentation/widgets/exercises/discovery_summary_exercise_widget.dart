@@ -186,17 +186,17 @@ class _SummaryConceptCardState extends State<_SummaryConceptCard> {
   }
 
   Future<void> _playExistingAudio(String audioPath) async {
-    // Stop all other audio players before starting this one
+    if (widget.learningLemmaId == null) return;
+    if (!LemmaAudioService.tryAcquirePlay(widget.learningLemmaId!)) return;
     widget.onAudioPlayStart?.call(_audioPlayer);
-    
     setState(() {
       _isPlayingAudio = true;
     });
-
     try {
       final audioUrl = _getPlaybackUrl();
       await _audioPlayer.play(UrlSource(audioUrl, mimeType: LemmaAudioService.lemmaAudioMimeType));
       _audioPlayer.onPlayerComplete.listen((_) {
+        LemmaAudioService.releasePlay(widget.learningLemmaId!);
         if (mounted) {
           setState(() {
             _isPlayingAudio = false;
@@ -204,6 +204,7 @@ class _SummaryConceptCardState extends State<_SummaryConceptCard> {
         }
       });
     } catch (e) {
+      LemmaAudioService.releasePlay(widget.learningLemmaId!);
       if (mounted) {
         setState(() {
           _isPlayingAudio = false;
@@ -246,13 +247,15 @@ class _SummaryConceptCardState extends State<_SummaryConceptCard> {
         _isGeneratingAudio = false;
         _isPlayingAudio = true;
       });
-
-      // Stop all other audio players before starting this one
       widget.onAudioPlayStart?.call(_audioPlayer);
-
+      if (!LemmaAudioService.tryAcquirePlay(widget.learningLemmaId!)) {
+        setState(() => _isPlayingAudio = false);
+        return;
+      }
       final fullAudioUrl = _getPlaybackUrl();
       await _audioPlayer.play(UrlSource(fullAudioUrl, mimeType: LemmaAudioService.lemmaAudioMimeType));
       _audioPlayer.onPlayerComplete.listen((_) {
+        LemmaAudioService.releasePlay(widget.learningLemmaId!);
         if (mounted) {
           setState(() {
             _isPlayingAudio = false;
@@ -260,6 +263,7 @@ class _SummaryConceptCardState extends State<_SummaryConceptCard> {
         }
       });
     } catch (e) {
+      LemmaAudioService.releasePlay(widget.learningLemmaId!);
       setState(() {
         _isGeneratingAudio = false;
         _isPlayingAudio = false;

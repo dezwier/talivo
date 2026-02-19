@@ -31,6 +31,8 @@ import 'dictionary_screen_body.dart';
 
 class DictionaryScreen extends StatefulWidget {
   final int? topicId; // Optional topic ID to filter by
+  /// When false, initial data load is deferred until the tab is first shown (reduces API calls on app start).
+  final bool isCurrentTab;
   /// Called when screen is ready so the app can open the export drawer from notifications.
   final void Function(VoidCallback openExportDrawer)? onRegisterExportDrawer;
   /// When set, login prompt (when logged out) can tap to navigate to profile tab.
@@ -39,6 +41,7 @@ class DictionaryScreen extends StatefulWidget {
   const DictionaryScreen({
     super.key,
     this.topicId,
+    this.isCurrentTab = true,
     this.onRegisterExportDrawer,
     this.onNavigateToProfile,
   });
@@ -65,6 +68,8 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   int _tutorialStep = 0;
   Timer? _scrollDebounceTimer;
   Timer? _topicsDebounceTimer;
+  Timer? _generatePreviewDebounceTimer;
+  static const Duration _generatePreviewDebounceDuration = Duration(milliseconds: 400);
 
   // Filter state
   bool _showDescription = true;
@@ -86,6 +91,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   /// Used to show generate FAB only when this count is > 0.
   int? _generatePreviewCardCount;
   bool _hasFetchedGeneratePreview = false;
+  bool _hasPerformedInitialLoad = false;
 
   // Helper instances
   late final DictionaryScreenDataHelper _dataHelper;
@@ -168,24 +174,8 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     // Refetch generate count when filters change so FAB visibility stays in sync (own cards + current filters).
     _controller.addListener(_onControllerChangedForGenerateCount);
 
-    // Defer first load so language/topic filters are applied first (single initial load).
-    _controller.beginInitialization();
-    _dataHelper.loadLanguages();
-    _dataHelper.loadTopics();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (widget.topicId != null) {
-          _controller.batchUpdateFilters(
-            topicIds: {widget.topicId!},
-            showLemmasWithoutTopic: false,
-          );
-        }
-        _controller.initialize();
-        _controller.endInitialization();
-        if (mounted) setState(() {});
-      });
-    });
-    
+    // Initial data load is deferred until the tab is first shown (see build() when isCurrentTab && !_hasPerformedInitialLoad).
+
     _scrollController.addListener(_onScroll);
     
     // Listen to provider changes
@@ -201,7 +191,30 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       if (mounted) setState(() {});
     });
     
-    // Load existing task state for current user and start polling; resume task if app was closed mid-run
+    // Card generation task state load is done in _performInitialLoad() when tab is first shown.
+  }
+
+  /// Runs the first-time data load (dictionary, languages, topics, card generation state). Called when the tab becomes current.
+  void _performInitialLoad() {
+    if (!mounted) return;
+    _controller.beginInitialization();
+    _dataHelper.loadLanguages();
+    _dataHelper.loadTopics();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (widget.topicId != null) {
+          _controller.batchUpdateFilters(
+            topicIds: {widget.topicId!},
+            showLemmasWithoutTopic: false,
+          );
+        }
+        _controller.initialize();
+        _controller.endInitialization();
+        if (mounted) setState(() {});
+      });
+    });
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final currentUserId = authProvider.currentUser?.id;
     _cardGenerationState.loadExistingTaskState(currentUserId).then((_) async {
       if (_cardGenerationState.isGeneratingCards) {
@@ -226,7 +239,6 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
             store.setCurrentlyGeneratingConceptId(currentConceptId);
           },
         );
-        // Resume the background loop if we restored a running task (e.g. after app was killed)
         if (currentUserId != null && _cardGenerationState.isGeneratingCards) {
           final token = await TokenStorage.getToken();
           CardGenerationBackgroundService.executeTask(
@@ -242,7 +254,6 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
         }
       }
     });
-    
   }
 
   void _onControllerChanged() {
@@ -254,9 +265,12 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   }
 
   /// Refetch generate count when controller state changes (e.g. filters, load completed) so FAB reflects own cards matching current filters.
+  /// Debounced so many notifies in a short time result in a single API call.
   void _onControllerChangedForGenerateCount() {
     if (!_hasFetchedGeneratePreview || _controller.isLoading || !mounted) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    _generatePreviewDebounceTimer?.cancel();
+    _generatePreviewDebounceTimer = Timer(_generatePreviewDebounceDuration, () {
+      _generatePreviewDebounceTimer = null;
       if (!mounted) return;
       _refetchGeneratePreviewCount();
     });
@@ -318,13 +332,13 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   }
   
   void _onTopicsChanged() {
-    // Debounce: avoid duplicate refresh when TopicsProvider notifies multiple times (e.g. on app start)
+    // Sync topic filter from provider only; do not full-refresh dictionary (reduces API storm on app start).
+    // User can pull-to-refresh to refetch dictionary when needed.
     _topicsDebounceTimer?.cancel();
     _topicsDebounceTimer = Timer(const Duration(milliseconds: 400), () {
       _topicsDebounceTimer = null;
       if (!mounted) return;
       _dataHelper.loadTopics();
-      _controller.refresh();
       if (mounted) setState(() {});
     });
   }
@@ -340,6 +354,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     _removeTutorialOverlay();
     _scrollDebounceTimer?.cancel();
     _topicsDebounceTimer?.cancel();
+    _generatePreviewDebounceTimer?.cancel();
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
     final languagesProvider = Provider.of<LanguagesProvider>(context, listen: false);
@@ -592,6 +607,12 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.isCurrentTab && !_hasPerformedInitialLoad) {
+      _hasPerformedInitialLoad = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _performInitialLoad();
+      });
+    }
     return ListenableBuilder(
       listenable: _controller,
       builder: (context, _) {

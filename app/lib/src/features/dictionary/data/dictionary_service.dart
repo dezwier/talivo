@@ -70,6 +70,33 @@ class DictionaryService {
     };
   }
 
+  /// Get concept counts for multiple topics in one request. Replaces N× getDictionary(..., pageSize: 1).
+  /// [topicUserPairs] is (topicId, userId) pairs; userId is typically topic.createdByUserId.
+  /// Returns { 'counts': { 'topicId': count, ... } } or null on error.
+  Future<Map<String, dynamic>?> getTopicCounts({
+    required List<MapEntry<int, int?>> topicUserPairs,
+    required List<String> visibleLanguageCodes,
+  }) async {
+    if (topicUserPairs.isEmpty) return {'counts': <String, int>{}};
+    final requestBody = {
+      'items': topicUserPairs
+          .map((e) => {
+                'topic_id': e.key,
+                if (e.value != null) 'user_id': e.value,
+              })
+          .toList(),
+      'visible_language_codes': visibleLanguageCodes,
+    };
+    try {
+      final data = await _apiClient.post('/dictionary/topic-counts', body: requestBody) as Map<String, dynamic>?;
+      if (data == null) return null;
+      final counts = data['counts'] as Map<String, dynamic>?;
+      return counts != null ? {'counts': Map<String, int>.from(counts.map((k, v) => MapEntry(k, v is int ? v : (v is num ? v.toInt() : 0))))} : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Get generate-preview counts (affected cards and lemmas per language). Same filters as dictionary.
   /// When [onlyOwnConcepts] is true, only concepts owned by [userId] are counted (for generation).
   /// Returns { total_affected_cards: int, lemmas_per_language: [ { language_code, count } ] } or null on error.
