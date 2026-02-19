@@ -1,0 +1,44 @@
+# Scaling on Railway
+
+This doc describes how to scale the API (replicas, worker, DB, and resource limits) so the app stays responsive as usage grows. It complements [Railway: Heavy vs Light Jobs Setup](./railway-heavy-jobs-setup.md).
+
+## Replicas (API)
+
+- In Railway, you can run **multiple replicas** of the API service. Each replica gets its own CPU and memory; the load balancer spreads traffic across them.
+- **Rate limiting**: When `REDIS_URL` is set, rate limits are stored in Redis so all replicas share the same per-user/per-IP limits. Without Redis, each replica has its own in-memory limit (effective limit = limit × number of replicas). So **enable Redis** before scaling to multiple API replicas.
+- **Health and readiness**: Use `GET /health` for liveness and `GET /ready` for readiness. The readiness endpoint checks DB connectivity; configure Railway’s readiness probe to use `/ready` so replicas that cannot reach the DB are not sent traffic.
+
+## Worker
+
+- Heavy work (lemma generation, concept image generation) should run in a **separate Worker service** so the API stays responsive. See [Railway: Heavy vs Light Jobs Setup](./railway-heavy-jobs-setup.md).
+- Before scaling API replicas, ensure Redis and the Worker are in place; otherwise heavy jobs run in-process on the API and can starve light requests.
+
+## Database connections
+
+- The API uses a connection pool: `pool_size=10`, `max_overflow=20` per process (see `api/app/core/database.py`). So each API replica can use up to **30** connections.
+- Formula: **replicas × 30 + worker connections + headroom** must be **below** PostgreSQL’s `max_connections`.
+- Example: 3 API replicas + 1 worker (e.g. 10 connections) → 3×30 + 10 = 100. Set Postgres `max_connections` to at least **100** (or higher if you run migrations/admin from the same DB). Railway’s default Postgres plans have a fixed `max_connections`; check the plan and reduce `pool_size`/`max_overflow` if needed.
+
+## Resource limits (Railway)
+
+- Set **memory** (and CPU if your plan allows) per service in the Railway dashboard so the platform can scale or restart cleanly.
+- Suggested starting values:
+  - **API**: 512 MB–1 GB memory.
+  - **Worker**: 512 MB–1 GB memory (increase if jobs are large).
+- If the API is OOM-killed, increase memory or add replicas and ensure heavy work is in the Worker.
+
+## Health and readiness
+
+| Endpoint   | Use for   | Behavior |
+|-----------|-----------|----------|
+| `GET /health` | Liveness  | Returns 200 and `queue_mode` (no DB check). |
+| `GET /ready`  | Readiness | Returns 200 if DB is reachable, 503 otherwise. |
+
+Configure Railway (or your orchestrator) so that:
+- **Liveness** uses `/health`.
+- **Readiness** uses `/ready` so traffic only goes to replicas that can reach the DB.
+
+## Future: assets and egress
+
+- Today, images and audio are served from the API (`ASSETS_PATH` and `/assets`). This uses API CPU and Railway egress.
+- When you grow, plan to store assets in **object storage** (e.g. Cloudflare R2, S3) and serve via a CDN. You can introduce an `ASSETS_BASE_URL` (or similar) for public URLs and keep the API as fallback or remove `/assets` from the API later.

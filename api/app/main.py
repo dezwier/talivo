@@ -134,8 +134,13 @@ async def startup_event():
         app.state.arq_redis = await create_pool(redis_settings)
         logger.info("Connected to Redis for job queue (worker runs separately)")
         print("[Talivo] Queue: Redis (worker runs separately)", flush=True)
+        # Separate Redis client for rate limiting (shared across replicas when scaling)
+        from redis.asyncio import Redis
+        app.state.redis_rate_limit = Redis.from_url(settings.redis_url, decode_responses=True)
+        logger.info("Redis rate limiting enabled")
     else:
         app.state.arq_redis = None
+        app.state.redis_rate_limit = None
         from app.services.lemma_generation_queue import get_lemma_queue
         get_lemma_queue()  # In-process workers for local dev
         logger.info("Using in-process lemma queue (no REDIS_URL)")
@@ -156,9 +161,22 @@ async def root():
 
 @app.get("/health")
 async def health():
-    """Health check. queue_mode is 'redis' when REDIS_URL is set, else 'in_process'."""
+    """Liveness check. queue_mode is 'redis' when REDIS_URL is set, else 'in_process'."""
     queue_mode = "redis" if getattr(app.state, "arq_redis", None) is not None else "in_process"
     return {"status": "healthy", "queue_mode": queue_mode}
+
+
+@app.get("/ready")
+async def ready():
+    """
+    Readiness check: verifies DB connectivity. Use this as Railway (or other orchestrator)
+    readiness probe so replicas that cannot reach the DB are not sent traffic.
+    """
+    from app.core.database import check_connection
+    ok, msg = await check_connection()
+    if not ok:
+        raise HTTPException(status_code=503, detail=msg)
+    return {"status": "ready"}
 
 
 @app.on_event("shutdown")
@@ -167,7 +185,10 @@ async def shutdown_event():
     if getattr(app.state, "arq_redis", None) is not None:
         await app.state.arq_redis.close()
         logger.info("Closed Redis pool")
-    else:
+    if getattr(app.state, "redis_rate_limit", None) is not None:
+        await app.state.redis_rate_limit.aclose()
+        logger.info("Closed Redis rate limit client")
+    if getattr(app.state, "arq_redis", None) is None:
         from app.services.lemma_generation_queue import stop_lemma_queue
         stop_lemma_queue()
 
