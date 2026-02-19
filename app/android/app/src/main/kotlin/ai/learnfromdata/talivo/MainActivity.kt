@@ -1,4 +1,4 @@
-package com.example.archipelago
+package ai.learnfromdata.talivo
 
 import io.flutter.embedding.android.FlutterActivity
 
