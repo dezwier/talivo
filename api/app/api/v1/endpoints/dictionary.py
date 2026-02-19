@@ -12,7 +12,15 @@ from app.core.security import get_current_user_optional
 from app.models.models import Concept, Lemma, User
 from app.models.user_lemma import UserLemma
 from app.schemas.concept import DictionaryResponse
-from app.schemas.filter import DictionaryFilterRequest, GeneratePreviewCountsResponse, LemmaCountByLanguage
+from app.schemas.filter import (
+    DictionaryFilterRequest,
+    FilterConfig,
+    GeneratePreviewCountsResponse,
+    LemmaCountByLanguage,
+    TopicCountsRequest,
+    TopicCountsResponse,
+    TopicCountsItem,
+)
 from app.services.concept_service import get_generate_preview_counts
 from app.services.dictionary_service import (
     validate_request_parameters,
@@ -57,6 +65,34 @@ async def get_generate_preview(
         total_affected_cards=total,
         lemmas_per_language=lemmas_per_language,
     )
+
+
+@router.post("/topic-counts", response_model=TopicCountsResponse)
+async def get_topic_counts(
+    request: TopicCountsRequest,
+    session: Session = Depends(get_session),
+):
+    """
+    Return concept count per topic in one request. Replaces N calls to GET dictionary with page_size=1.
+    Each item can have topic_id and optional user_id (e.g. topic creator) for visibility.
+    """
+    if not request.visible_language_codes:
+        return TopicCountsResponse(counts={})
+    visible_languages = ",".join(request.visible_language_codes)
+    counts = {}
+    for item in request.items:
+        filter_config = FilterConfig(
+            user_id=item.user_id,
+            visible_languages=visible_languages,
+            topic_ids=str(item.topic_id),
+            include_without_topic=False,
+        )
+        concept_query = build_filtered_query(filter_config)
+        concept_subquery = concept_query.subquery()
+        total_count_query = select(func.count(func.distinct(concept_subquery.c.id)))
+        total = session.exec(total_count_query).one()
+        counts[str(item.topic_id)] = total
+    return TopicCountsResponse(counts=counts)
 
 
 @router.post("", response_model=DictionaryResponse)

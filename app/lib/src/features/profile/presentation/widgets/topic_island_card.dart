@@ -61,8 +61,10 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
   @override
   void didUpdateWidget(TopicIslandCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Reload counts if topics changed or visible count changed
-    if (oldWidget.topics != widget.topics) {
+    // Reload counts only when the set of topic IDs changed (avoids refetch on every parent rebuild / screen tap)
+    final oldIds = oldWidget.topics.map((t) => t.id).toSet();
+    final newIds = widget.topics.map((t) => t.id).toSet();
+    if (oldIds.length != newIds.length || !oldIds.containsAll(newIds)) {
       _loadAllCardCounts();
     }
   }
@@ -113,34 +115,20 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
         languagesToShow.add('en');
       }
 
-      // Load counts for ALL topics first (needed for sorting)
-      // Use topic creator's user ID to get the correct count for each topic
-      final futures = userTopics.map((topic) async {
-        try {
-          final result = await DictionaryService.instance.getDictionary(
-            userId: topic.createdByUserId, // Use topic creator's ID to see their concepts
-            page: 1,
-            pageSize: 1, // We only need the total count
-            sortBy: 'alphabetical',
-            visibleLanguageCodes: languagesToShow,
-            topicIds: [topic.id],
-            includeWithoutTopic: false,
-          );
+      final topicUserPairs = userTopics.map((t) => MapEntry(t.id, t.createdByUserId as int?)).toList();
+      final result = await DictionaryService.instance.getTopicCounts(
+        topicUserPairs: topicUserPairs,
+        visibleLanguageCodes: languagesToShow,
+      );
 
-          return MapEntry(topic.id, result['total'] as int? ?? 0);
-        } catch (e) {
-          return MapEntry(topic.id, 0);
-        }
+      if (!mounted) return;
+      final countsMap = result?['counts'] as Map<String, int>?;
+      final counts = countsMap != null
+          ? Map<int, int>.fromEntries(countsMap.entries.map((e) => MapEntry(int.parse(e.key), e.value)))
+          : <int, int>{};
+      setState(() {
+        _topicCardCounts = counts;
       });
-
-      final results = await Future.wait(futures);
-      final counts = Map<int, int>.fromEntries(results);
-
-      if (mounted) {
-        setState(() {
-          _topicCardCounts = counts;
-        });
-      }
     } catch (e) {
       // Keep previous counts on error
     }

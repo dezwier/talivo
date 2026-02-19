@@ -146,6 +146,9 @@ async def startup_event():
         logger.info("Using in-process lemma queue (no REDIS_URL)")
         print("[Talivo] Queue: in-process (no REDIS_URL)", flush=True)
 
+    # Rate limit debug: when True, middleware logs every rate-limited request (key, path, remaining). Set RATE_LIMIT_DEBUG=1.
+    app.state.rate_limit_debug = getattr(settings, "rate_limit_debug", False)
+
 
 @app.get("/")
 async def root():

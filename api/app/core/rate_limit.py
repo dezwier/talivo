@@ -198,6 +198,14 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         else:
             is_allowed, remaining = _rate_limiter.is_allowed(key, max_requests, window_seconds)
         
+        if getattr(request.app.state, "rate_limit_debug", False):
+            logger.info(
+                "Rate limit request key=%s path=%s remaining=%s",
+                key,
+                request.url.path,
+                remaining,
+            )
+
         if not is_allowed:
             logger.warning("Rate limit exceeded for %s on %s", key, request.url.path)
             return JSONResponse(

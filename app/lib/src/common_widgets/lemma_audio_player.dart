@@ -113,6 +113,7 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
 
   @override
   void dispose() {
+    if (_isPlayingAudio) LemmaAudioService.releasePlay(widget.lemmaId);
     _audioPlayer.dispose();
     super.dispose();
   }
@@ -135,6 +136,7 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
 
   Future<void> _playExistingAudio() async {
     if (!mounted) return;
+    if (!LemmaAudioService.tryAcquirePlay(widget.lemmaId)) return; // Dedupe: already playing this lemma
     setState(() {
       _isPlayingAudio = true;
     });
@@ -145,6 +147,7 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
       if (!mounted) return;
       widget.onPlayStart?.call();
       _audioPlayer.onPlayerComplete.listen((_) {
+        LemmaAudioService.releasePlay(widget.lemmaId);
         if (mounted) {
           setState(() {
             _isPlayingAudio = false;
@@ -153,6 +156,7 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
         }
       });
     } catch (e) {
+      LemmaAudioService.releasePlay(widget.lemmaId);
       if (mounted) {
         setState(() {
           _isPlayingAudio = false;
@@ -201,11 +205,16 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
       });
       widget.onAudioUrlUpdated?.call(audioUrl);
 
+      if (!LemmaAudioService.tryAcquirePlay(widget.lemmaId)) {
+        if (mounted) setState(() => _isPlayingAudio = false);
+        return;
+      }
       final playbackUrl = _getPlaybackUrl();
       await _audioPlayer.play(UrlSource(playbackUrl, mimeType: LemmaAudioService.lemmaAudioMimeType));
       if (!mounted) return;
       widget.onPlayStart?.call();
       _audioPlayer.onPlayerComplete.listen((_) {
+        LemmaAudioService.releasePlay(widget.lemmaId);
         if (mounted) {
           setState(() {
             _isPlayingAudio = false;
@@ -214,6 +223,7 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
         }
       });
     } catch (e) {
+      LemmaAudioService.releasePlay(widget.lemmaId);
       if (mounted) {
         setState(() {
           _isGeneratingAudio = false;

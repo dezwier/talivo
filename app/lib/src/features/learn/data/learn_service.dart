@@ -5,22 +5,13 @@ import 'package:archipelago/src/features/shared/domain/filter_config.dart';
 /// Service for learning feature - retrieving new cards for learning
 class LearnService {
   /// Get new cards (concepts with/without cards for the user in learning language).
-  /// Filters concepts using the same parameters as the dictionary endpoint.
-  /// Only returns concepts that have lemmas in both native and learning languages.
-  /// 
-  /// Returns a map with:
-  /// - 'success': bool
-  /// - 'concepts': List<Map<String, dynamic>> (if successful) - list of concepts, each with learning_lemma and native_lemma
-  /// - 'native_language': String (if successful) - user's native language code
-  /// - 'total_concepts_count': int (if successful) - total number of concepts visible to the user
-  /// - 'filtered_concepts_count': int (if successful) - number of concepts after dictionary filtering
-  /// - 'concepts_with_both_languages_count': int (if successful) - number of concepts with lemmas in both languages
-  /// - 'concepts_without_cards_count': int (if successful) - number of concepts matching user_lemma criteria
-  /// - 'message': String (if error)
+  /// When [cardMode] is 'auto', backend returns due cards first or new cards in a single call.
+  /// Returns a map with: success, concepts, native_language, counts, due_concept_ids, due_cards_count,
+  /// and when card_mode=auto: effective_card_mode ('learned' | 'new').
   static Future<Map<String, dynamic>> getNewCards({
     required int userId,
-    required String language, // Learning language
-    String? nativeLanguage, // Native language (optional)
+    required String language,
+    String? nativeLanguage,
     int? maxN,
     String? search,
     List<int>? topicIds,
@@ -28,15 +19,16 @@ class LearnService {
     int? hasImages,
     int? hasAudio,
     int? isComplete,
-    bool includeWithUserLemma = false, // Include concepts that have a user lemma
-    bool includeWithoutUserLemma = true, // Include concepts that don't have a user lemma
-    String? leitnerBins, // Comma-separated list of bin numbers, or null if all bins selected
-    String? learningStatus, // Comma-separated list, or null if all statuses selected
+    bool includeWithUserLemma = false,
+    bool includeWithoutUserLemma = true,
+    String? leitnerBins,
+    String? learningStatus,
+    /// When 'auto', one API call: due first, else new. Backend returns effective_card_mode.
+    String? cardMode,
   }) async {
-    // Create FilterConfig from parameters
     final filterConfig = FilterConfig(
       userId: userId,
-      visibleLanguages: null, // Will be set in backend based on native/learning languages
+      visibleLanguages: null,
       topicIds: topicIds != null && topicIds.isNotEmpty ? topicIds.join(',') : null,
       includeWithoutTopic: includeWithoutTopic,
       hasImages: hasImages,
@@ -46,9 +38,8 @@ class LearnService {
       leitnerBins: leitnerBins,
       learningStatus: learningStatus,
     );
-    
-    // Create request body
-    final requestBody = {
+
+    final requestBody = <String, dynamic>{
       'filter_config': filterConfig.toJson(),
       'language': language,
       if (nativeLanguage != null && nativeLanguage.isNotEmpty) 'native_language': nativeLanguage,
@@ -56,27 +47,32 @@ class LearnService {
       'include_with_user_lemma': includeWithUserLemma,
       'include_without_user_lemma': includeWithoutUserLemma,
     };
-    
+    if (cardMode != null && cardMode.isNotEmpty) {
+      requestBody['card_mode'] = cardMode;
+    }
+
     try {
       final responseData = await ApiClient().post('/lessons/generate', body: requestBody) as Map<String, dynamic>;
       final conceptsList = responseData['concepts'] as List<dynamic>;
-      final nativeLanguage = responseData['native_language'] as String?;
+      final nativeLang = responseData['native_language'] as String?;
       final totalConceptsCount = responseData['total_concepts_count'] as int? ?? 0;
       final filteredConceptsCount = responseData['filtered_concepts_count'] as int? ?? 0;
       final conceptsWithBothLanguagesCount = responseData['concepts_with_both_languages_count'] as int? ?? 0;
       final conceptsWithoutCardsCount = responseData['concepts_without_cards_count'] as int? ?? 0;
       final dueConceptIds = responseData['due_concept_ids'] as List<dynamic>?;
       final dueCardsCount = responseData['due_cards_count'] as int? ?? 0;
+      final effectiveCardMode = responseData['effective_card_mode'] as String?;
       return {
         'success': true,
         'concepts': conceptsList.map((concept) => concept as Map<String, dynamic>).toList(),
-        'native_language': nativeLanguage,
+        'native_language': nativeLang,
         'total_concepts_count': totalConceptsCount,
         'filtered_concepts_count': filteredConceptsCount,
         'concepts_with_both_languages_count': conceptsWithBothLanguagesCount,
         'concepts_without_cards_count': conceptsWithoutCardsCount,
         'due_concept_ids': dueConceptIds?.map((id) => id as int).toList(),
         'due_cards_count': dueCardsCount,
+        if (effectiveCardMode != null) 'effective_card_mode': effectiveCardMode,
       };
     } on ApiException catch (e) {
       return {

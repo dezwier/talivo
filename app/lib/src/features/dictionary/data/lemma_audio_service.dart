@@ -8,6 +8,20 @@ class LemmaAudioService {
   /// can set the source correctly; otherwise playback may fail with "Unknown error".
   static const String lemmaAudioMimeType = 'audio/mpeg';
 
+  static final Set<int> _playingLemmaIds = {};
+
+  /// Returns true if this lemma can start playing (no other play in progress for it). Call before play.
+  static bool tryAcquirePlay(int lemmaId) {
+    if (_playingLemmaIds.contains(lemmaId)) return false;
+    _playingLemmaIds.add(lemmaId);
+    return true;
+  }
+
+  /// Call when play completes or errors so the same lemma can be played again.
+  static void releasePlay(int lemmaId) {
+    _playingLemmaIds.remove(lemmaId);
+  }
+
   /// Generate audio for a lemma using TTS.
   /// 
   /// Returns a map with:

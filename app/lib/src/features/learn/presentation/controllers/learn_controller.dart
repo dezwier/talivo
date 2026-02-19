@@ -322,7 +322,7 @@ class LearnController extends ChangeNotifier implements FilterState {
       String effectiveMode;
       
       if (isAutoMode) {
-        // First, try to get due cards (learned mode)
+        // Single API call: backend tries due first, then new (card_mode=auto)
         result = await LearnService.getNewCards(
           userId: _authProvider.currentUser!.id,
           language: _stateController.learningLanguage!,
@@ -333,42 +333,14 @@ class LearnController extends ChangeNotifier implements FilterState {
           hasImages: getEffectiveHasImages(),
           hasAudio: getEffectiveHasAudio(),
           isComplete: getEffectiveIsComplete(),
-          includeWithUserLemma: true, // Try learned cards first
+          includeWithUserLemma: true,
           includeWithoutUserLemma: false,
           leitnerBins: getEffectiveLeitnerBinsForUser(),
           learningStatus: getEffectiveLearningStatus(),
+          cardMode: 'auto',
         );
-        
-        // Check if we got due cards
-        final dueConceptIds = result['due_concept_ids'] as List<dynamic>?;
-        final hasDueCards = dueConceptIds != null && dueConceptIds.isNotEmpty && 
-                           result['concepts'] != null && 
-                           (result['concepts'] as List).isNotEmpty;
-        
-        if (hasDueCards) {
-          // Use due cards (learned mode)
-          effectiveMode = 'learned';
-          _stateController.setCardMode('learned');
-        } else {
-          // No due cards, get new cards (4 lemmas)
-          result = await LearnService.getNewCards(
-            userId: _authProvider.currentUser!.id,
-            language: _stateController.learningLanguage!,
-            nativeLanguage: _authProvider.currentUser!.langNative,
-            maxN: 4, // 4 lemmas for new cards
-            topicIds: getEffectiveTopicIds(),
-            includeWithoutTopic: _filterController.showLemmasWithoutTopic,
-            hasImages: getEffectiveHasImages(),
-            hasAudio: getEffectiveHasAudio(),
-            isComplete: getEffectiveIsComplete(),
-            includeWithUserLemma: false,
-            includeWithoutUserLemma: true, // Get new cards
-            leitnerBins: getEffectiveLeitnerBinsForUser(),
-            learningStatus: getEffectiveLearningStatus(),
-          );
-          effectiveMode = 'new';
-          _stateController.setCardMode('new');
-        }
+        effectiveMode = result['effective_card_mode'] as String? ?? 'new';
+        _stateController.setCardMode(effectiveMode);
       } else {
         // Use explicit mode
         final includeNewCards = requestedMode == 'new';

@@ -95,15 +95,18 @@ class _SelectableConceptCardWidgetState extends State<SelectableConceptCardWidge
   }
 
   Future<void> _playExistingAudio(int lemmaId, String audioPath) async {
+    if (!LemmaAudioService.tryAcquirePlay(lemmaId)) return;
     try {
       final audioUrl = LemmaAudioService.getPlaybackUrl(lemmaId);
       await _audioPlayer.play(UrlSource(audioUrl, mimeType: LemmaAudioService.lemmaAudioMimeType));
       _audioPlayer.onPlayerComplete.first.then((_) {
+        LemmaAudioService.releasePlay(lemmaId);
         if (mounted) {
           widget.onPlaybackComplete?.call();
         }
       });
     } catch (e) {
+      LemmaAudioService.releasePlay(lemmaId);
       // Silently fail - don't show errors for audio playback
     }
   }

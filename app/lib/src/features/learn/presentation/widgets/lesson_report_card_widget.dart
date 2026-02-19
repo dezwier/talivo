@@ -180,15 +180,15 @@ class _LessonReportCardWidgetState extends State<LessonReportCardWidget> {
   }
 
   Future<void> _playExistingAudio(dynamic conceptId, int lemmaId, String audioPath) async {
+    if (!LemmaAudioService.tryAcquirePlay(lemmaId)) return;
     setState(() {
       _isPlayingAudio = true;
     });
-    
     try {
-      // Use API playback URL (with api_key) so streaming works in production; AVPlayer can't send headers.
       final audioUrl = LemmaAudioService.getPlaybackUrl(lemmaId);
       await _audioPlayer.play(UrlSource(audioUrl, mimeType: LemmaAudioService.lemmaAudioMimeType));
       _audioPlayer.onPlayerComplete.listen((_) {
+        LemmaAudioService.releasePlay(lemmaId);
         if (mounted) {
           setState(() {
             _isPlayingAudio = false;
@@ -197,6 +197,7 @@ class _LessonReportCardWidgetState extends State<LessonReportCardWidget> {
         }
       });
     } catch (e) {
+      LemmaAudioService.releasePlay(lemmaId);
       if (mounted) {
         setState(() {
           _isPlayingAudio = false;
@@ -239,11 +240,17 @@ class _LessonReportCardWidgetState extends State<LessonReportCardWidget> {
         _isGeneratingAudio = false;
         _isPlayingAudio = true;
       });
-      
-      // Use API playback URL (with api_key) so streaming works in production.
+      if (!LemmaAudioService.tryAcquirePlay(lemmaId)) {
+        setState(() {
+          _isPlayingAudio = false;
+          _currentPlayingConceptId = null;
+        });
+        return;
+      }
       final fullAudioUrl = LemmaAudioService.getPlaybackUrl(lemmaId);
       await _audioPlayer.play(UrlSource(fullAudioUrl, mimeType: LemmaAudioService.lemmaAudioMimeType));
       _audioPlayer.onPlayerComplete.listen((_) {
+        LemmaAudioService.releasePlay(lemmaId);
         if (mounted) {
           setState(() {
             _isPlayingAudio = false;
@@ -252,6 +259,7 @@ class _LessonReportCardWidgetState extends State<LessonReportCardWidget> {
         }
       });
     } catch (e) {
+      LemmaAudioService.releasePlay(lemmaId);
       setState(() {
         _isGeneratingAudio = false;
         _isPlayingAudio = false;

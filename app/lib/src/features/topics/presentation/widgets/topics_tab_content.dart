@@ -13,10 +13,13 @@ import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
 
 class TopicsTabContent extends StatefulWidget {
+  /// When false, initial data load is deferred until the tab is first shown.
+  final bool isCurrentTab;
   final void Function()? onNavigateToProfile;
 
   const TopicsTabContent({
     super.key,
+    this.isCurrentTab = true,
     this.onNavigateToProfile,
   });
 
@@ -32,6 +35,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
   final _tutorialPublicTopicsKey = GlobalKey();
   OverlayEntry? _tutorialOverlayEntry;
   int _tutorialStep = 0;
+  bool _hasPerformedInitialLoad = false;
 
   @override
   bool get wantKeepAlive => true;
@@ -42,8 +46,8 @@ class _TopicsTabContentState extends State<TopicsTabContent>
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
     _controller = TopicsController(authProvider, topicsProvider);
-    _controller.waitForAuthAndLoadTopics();
     _controller.addListener(_onControllerChanged);
+    // waitForAuthAndLoadTopics() is called when tab is first shown (see build()).
   }
 
   void _onControllerChanged() {
@@ -116,6 +120,12 @@ class _TopicsTabContentState extends State<TopicsTabContent>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    if (widget.isCurrentTab && !_hasPerformedInitialLoad) {
+      _hasPerformedInitialLoad = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _controller.waitForAuthAndLoadTopics();
+      });
+    }
 
     // Only show full-screen spinner on initial load; keep old content visible during refresh
     if (_controller.isLoading && !_controller.hasLoadedOnce) {

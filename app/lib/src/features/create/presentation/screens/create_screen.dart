@@ -4,10 +4,12 @@ import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 class GenerateFlashcardsScreen extends StatefulWidget {
+  final bool isCurrentTab;
   final void Function()? onNavigateToProfile;
 
   const GenerateFlashcardsScreen({
     super.key,
+    this.isCurrentTab = true,
     this.onNavigateToProfile,
   });
 

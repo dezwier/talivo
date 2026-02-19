@@ -184,7 +184,6 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
                         ),
                       ),
                     ),
-                    ),
               // Row 2: IPA (always below title when present)
               if (!widget.isEditing &&
                   widget.showExtraInfo &&

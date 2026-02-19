@@ -86,6 +86,9 @@ class Settings(BaseSettings):
     # Empty = check disabled (e.g. local dev). Set API_CLIENT_SECRET on Railway for production.
     api_client_secret: str = ""
 
+    # Rate limit debug: when true, log every rate-limited request (key, path, remaining) to diagnose 429s. Set RATE_LIMIT_DEBUG=1.
+    rate_limit_debug: bool = False
+
     # Daily concept/card creation limits (concepts per day). Override with DAILY_LIMIT_FREE, DAILY_LIMIT_SUBSCRIBER env vars.
     daily_limit_free: int = 5
     daily_limit_subscriber: int = 50

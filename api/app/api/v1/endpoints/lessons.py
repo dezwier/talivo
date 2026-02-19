@@ -153,18 +153,80 @@ async def generate_lesson(
     Only returns concepts that have lemmas in both native and learning languages.
     Returns concepts with both learning and native language lemmas coupled together.
     
-    Args:
-        request: LessonGenerateRequest containing filter_config, language, and other lesson parameters
-        current_user: The authenticated user
-    
-    Returns:
-        NewCardsResponse containing concepts with both native and learning language lemmas
+    When card_mode is "auto", tries due/learned cards first (one round-trip); if none, returns new cards.
     """
-    # Use authenticated user's ID (override any user_id in filter_config for security)
     user_id = current_user.id
-    # Update filter_config to use authenticated user's ID
     request.filter_config.user_id = user_id
-    
+    card_mode = getattr(request, "card_mode", None)
+
+    if card_mode == "auto":
+        # Single round-trip: try due/learned first, then new if empty
+        learned = generate_lesson_concepts(
+            session=session,
+            user_id=user_id,
+            language=request.language,
+            native_language=request.native_language,
+            max_n=request.max_n,
+            filter_config=request.filter_config,
+            include_with_user_lemma=True,
+            include_without_user_lemma=False,
+        )
+        if learned.concepts:
+            return NewCardsResponse(
+                concepts=learned.concepts,
+                native_language=learned.native_language,
+                total_concepts_count=learned.total_concepts_count,
+                filtered_concepts_count=learned.filtered_concepts_count,
+                concepts_with_both_languages_count=learned.concepts_with_both_languages_count,
+                concepts_without_cards_count=learned.concepts_without_cards_count,
+                due_concept_ids=learned.due_concept_ids,
+                due_cards_count=learned.due_cards_count,
+                effective_card_mode="learned",
+            )
+        new_resp = generate_lesson_concepts(
+            session=session,
+            user_id=user_id,
+            language=request.language,
+            native_language=request.native_language,
+            max_n=4,
+            filter_config=request.filter_config,
+            include_with_user_lemma=False,
+            include_without_user_lemma=True,
+        )
+        return NewCardsResponse(
+            concepts=new_resp.concepts,
+            native_language=new_resp.native_language,
+            total_concepts_count=new_resp.total_concepts_count,
+            filtered_concepts_count=new_resp.filtered_concepts_count,
+            concepts_with_both_languages_count=new_resp.concepts_with_both_languages_count,
+            concepts_without_cards_count=new_resp.concepts_without_cards_count,
+            due_concept_ids=new_resp.due_concept_ids,
+            due_cards_count=new_resp.due_cards_count,
+            effective_card_mode="new",
+        )
+    if card_mode == "learned":
+        return generate_lesson_concepts(
+            session=session,
+            user_id=user_id,
+            language=request.language,
+            native_language=request.native_language,
+            max_n=request.max_n,
+            filter_config=request.filter_config,
+            include_with_user_lemma=True,
+            include_without_user_lemma=False,
+        )
+    if card_mode == "new":
+        max_n = request.max_n if request.max_n is not None else 4
+        return generate_lesson_concepts(
+            session=session,
+            user_id=user_id,
+            language=request.language,
+            native_language=request.native_language,
+            max_n=max_n,
+            filter_config=request.filter_config,
+            include_with_user_lemma=False,
+            include_without_user_lemma=True,
+        )
     return generate_lesson_concepts(
         session=session,
         user_id=user_id,
