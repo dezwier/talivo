@@ -13,7 +13,7 @@ class SectionCard<T> extends StatefulWidget {
   final Widget? headerWidget; // Optional widget to show above items (e.g., time frame selector)
   final VoidCallback? onCreateAction; // Optional action button (e.g., "Create" button)
   final bool showVerticalTitle; // Whether to show the vertical title column
-  /// Optional icon shown in the vertical title (e.g. same as day chart metric buttons).
+  /// Optional icon shown in the vertical title (e.g. same as profile metric buttons).
   final IconData? titleIcon;
 
   /// When set, use show more/show less instead of pagination: show first [initialVisibleCount]

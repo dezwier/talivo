@@ -223,7 +223,5 @@ class PracticeDaily {
 }
 
 // Keep old names for backward compatibility
-typedef ExerciseDailyData = PracticeDailyData;
 typedef LanguageExerciseData = LanguagePracticeData;
-typedef ExercisesDaily = PracticeDaily;
 

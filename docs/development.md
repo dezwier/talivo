@@ -39,15 +39,15 @@ flutter run
 
 #### Running with API key (production API)
 
-The API is protected by an app-level API key. When running against production (Railway), you must provide the key before the build so it gets bundled. Use the wrapper script:
+The API is protected by an app-level API key. When running against production (Railway)—including **development on your iPhone**—you must provide the key so it gets bundled. Use the wrapper script:
 
 ```bash
 cd app
-./run_with_api_key.sh -d <device_id>         # debug
-./run_with_api_key.sh --release -d <device_id>  # release
+./run_with_api_key.sh -d <device_id>         # debug (e.g. iPhone)
+./run_with_api_key.sh --release -d <device_id>  # release to device
 ```
 
-The script reads the key from (in order): `API_CLIENT_KEY` env var, then `api_key_dart_defines.json`.
+The script runs `prepare_api_key.sh` (writes the key into `assets/config/api_key.txt`), then `flutter run`. The key is read from (in order): `API_CLIENT_KEY` env var, then `api_key_dart_defines.json`. Use this for **any** run that talks to the production API (debug on device, release on device, or simulator).
 
 **One-time setup for simpler runs:** add to `~/.zshrc`:
 
@@ -65,6 +65,12 @@ cd app
 ./tool/prepare_api_key.sh
 flutter build ipa   # or flutter build ios --release
 ```
+
+**"Could not run ... on iPhone" / "Error running application on iPhone" (build succeeded, install/launch failed):**  
+- Try **debug** first (no `--release`): `./run_with_api_key.sh -d <device_id>`. Debug uses development signing and often installs when release does not.  
+- On the iPhone: **Settings → General → VPN & Device Management** → under Developer App, tap your team/profile → **Trust**.  
+- Open the project in Xcode to see the exact error: `open ios/Runner.xcworkspace`, then **Product → Run** (select your iPhone). The report navigator or dialog will show the real failure (e.g. provisioning profile, untrusted device, or bundle ID not registered).  
+- If your Apple Developer enrollment is still pending, use **debug** only; release to device may require a paid account and an App ID for `ai.learnfromdata.talivo`.
 
 **If the app works on web but every API call is Forbidden (403) on iPhone:**  
 The iOS build must include the API key. The key is **not** read from the server; it is baked into the app at build time. Do this before building the IPA:

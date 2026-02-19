@@ -130,7 +130,6 @@ Map<String, String> _buildMapping() {
     'leaderboards': 'profileLeaderboards',
     'logout': 'profileLogout',
     'cardsMade': 'profileCardsMade',
-    'timePerDay': 'profileTimePerDay',
     'exerciseCalendar': 'profileExerciseCalendar',
     'accountTab': 'profileAccountTab',
     'subscriptionStatus': 'profileSubscriptionStatus',

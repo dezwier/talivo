@@ -435,7 +435,6 @@
   "profileSignInMethods": "Inlogmethoden",
   "profileSubscribed": "Abonnee",
   "profileSubscriptionStatus": "Abonnementsstatus",
-  "profileTimePerDay": "Tijd per dag",
   "profileUnlink": "Ontkoppelen",
   "profileUnlinkAccountMessage": "{provider} als inlogmethode verwijderen? Je hebt minstens één methode nodig om in te loggen.",
   "profileUnlinkAccountTitle": "Account ontkoppelen",

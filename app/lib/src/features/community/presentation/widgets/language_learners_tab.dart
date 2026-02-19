@@ -522,7 +522,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
     );
   }
 
-  /// Small ranking toggle button, same style as day chart in profile.
+  /// Small ranking toggle button, same style as profile section buttons.
   Widget _buildRankingButton(int index, IconData icon, String tooltip) {
     final isSelected = _selectedRankingIndex == index;
     return Tooltip(

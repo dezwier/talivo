@@ -1016,9 +1016,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String get profileSubscriptionStatus => 'Prenumeratos būsena';
 
   @override
-  String get profileTimePerDay => 'Laikas per dieną';
-
-  @override
   String get profileUnlink => 'Atjungti';
 
   @override

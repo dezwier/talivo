@@ -435,7 +435,6 @@
   "profileSignInMethods": "Sign-in methods",
   "profileSubscribed": "Subscribed",
   "profileSubscriptionStatus": "Subscription Status",
-  "profileTimePerDay": "Time per Day",
   "profileUnlink": "Unlink",
   "profileUnlinkAccountMessage": "Remove {provider} as a sign-in method? You will need at least one method to sign in.",
   "profileUnlinkAccountTitle": "Unlink account",

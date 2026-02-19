@@ -12,10 +12,8 @@ import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:archipelago/src/features/profile/data/oauth_sign_in_service.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/auth/auth_view.dart';
-import 'package:archipelago/src/features/profile/presentation/widgets/profile_header_card.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
-import 'package:archipelago/src/features/profile/presentation/widgets/exercises_daily_chart_card.dart';
-import 'package:archipelago/src/features/profile/presentation/widgets/exercise_calendar_card.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/user_profile_content.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/account_settings_sheet.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/language_learners_tab.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
@@ -53,7 +51,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     
     _controller = ProfileController(authProvider, topicsProvider, languagesProvider);
     
-    // Listen to lesson completion events to refresh statistics (which updates both charts)
+    // Listen to lesson completion events to refresh statistics (which updates the calendar)
     LessonCompletionNotifier().addListener(_onLessonCompleted);
   }
 
@@ -68,7 +66,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _onLessonCompleted() {
     // Refresh statistics when a lesson is completed
-    // This updates both the daily chart and the calendar chart
+    // This updates the calendar chart
     _controller.loadStatistics(isRefresh: true);
   }
 
@@ -452,138 +450,60 @@ class _ProfileScreenState extends State<ProfileScreen> {
         return Scaffold(
           body: RefreshIndicator(
             onRefresh: _controller.refreshProfile,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final isWideScreen = constraints.maxWidth >= 1024;
-                
-                return SingleChildScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ScreenHeader(
-                        title: AppLocalizations.of(context)!.navProfile,
-                        description: AppLocalizations.of(context)!.profileScreenDescription,
-                        icon: Icons.person_rounded,
-                      ),
-                      const SizedBox(height: 16),
-                      if (isWideScreen) ...[
-                        // Wide screen: 3 buttons full width, then Row so summary and calendar align at top
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              _buildProfileActionRow(context),
-                              const SizedBox(height: 12),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                                      children: [
-                                        ProfileHeaderCard(
-                                          currentUser: currentUser,
-                                          summaryStats: _controller.summaryStats,
-                                          statsError: _controller.statsError,
-                                          isRefreshingStats: _controller.isRefreshingStats,
-                                          isUploadingImage: _controller.isUploadingImage,
-                                          onImageTap: _handleImageUpload,
-                                          onRetryStats: () => _controller.loadStatistics(),
-                                          onSettingsTap: _showAccountSettings,
-                                          onLogoutTap: _handleLogout,
-                                          horizontalMargin: 0,
-                                          showSettingsButton: false,
-                                          showLogoutButton: false,
-                                        ),
-                                        const SizedBox(height: 16),
-                                        RepaintBoundary(
-                                          child: ExercisesDailyChartCard(
-                                            key: const ValueKey('practice-daily-time'),
-                                            practiceDaily: _controller.practiceDaily,
-                                            languages: _controller.languages,
-                                            horizontalMargin: 0,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 16),
-                                  Expanded(
-                                    child: RepaintBoundary(
-                                      child: ExerciseCalendarCard(
-                                        key: ValueKey('calendar-${_controller.practiceDaily?.languageData.length ?? 0}'),
-                                        userId: currentUser.id,
-                                        maxBins: 20,
-                                        userCreatedAt: currentUser.createdAt,
-                                        dailyGoal: currentUser.dailyGoal,
-                                        maxMonthsPerRow: 6,
-                                        horizontalMargin: 0,
-                                        showDailyGoalSelector: false,
-                                        practiceDaily: _controller.practiceDaily,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ]
-                      else
-                        // Small screen: 3 buttons then summary and day chart stacked
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                              child: _buildProfileActionRow(context),
-                            ),
-                            const SizedBox(height: 12),
-                            ProfileHeaderCard(
-                              currentUser: currentUser,
-                              summaryStats: _controller.summaryStats,
-                              statsError: _controller.statsError,
-                              isRefreshingStats: _controller.isRefreshingStats,
-                              isUploadingImage: _controller.isUploadingImage,
-                              onImageTap: _handleImageUpload,
-                              onRetryStats: () => _controller.loadStatistics(),
-                              onSettingsTap: _showAccountSettings,
-                              onLogoutTap: _handleLogout,
-                              showSettingsButton: false,
-                              showLogoutButton: false,
-                            ),
-                            const SizedBox(height: 16),
-                            RepaintBoundary(
-                              child: ExercisesDailyChartCard(
-                                key: const ValueKey('practice-daily-time'),
-                                practiceDaily: _controller.practiceDaily,
-                                languages: _controller.languages,
-                              ),
-                            ),
-                          ],
-                        ),
-                      // Calendar - full width for small screens, responsive months per row
-                      if (!isWideScreen) ...[
-                        const SizedBox(height: 16),
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ScreenHeader(
+                    title: AppLocalizations.of(context)!.navProfile,
+                    description: AppLocalizations.of(context)!.profileScreenDescription,
+                    icon: Icons.person_rounded,
+                  ),
+                  const SizedBox(height: 16),
+                  // 3 buttons then shared profile content (header + public topic islands + calendar)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildProfileActionRow(context),
+                        const SizedBox(height: 12),
                         RepaintBoundary(
-                          child: ExerciseCalendarCard(
-                            key: ValueKey('calendar-${_controller.practiceDaily?.languageData.length ?? 0}'),
-                            userId: currentUser.id,
-                            maxBins: 20, // Effective max for filter UI (Fibonacci has no cap)
-                            userCreatedAt: currentUser.createdAt,
-                            dailyGoal: currentUser.dailyGoal,
-                            showDailyGoalSelector: false,
+                          child: UserProfileContent(
+                            user: currentUser,
+                            currentUser: currentUser,
+                            summaryStats: _controller.summaryStats,
+                            statsError: _controller.statsError,
+                            isRefreshingStats: _controller.isRefreshingStats,
+                            isUploadingImage: _controller.isUploadingImage,
+                            onImageTap: _handleImageUpload,
+                            onRetryStats: () => _controller.loadStatistics(),
+                            onSettingsTap: _showAccountSettings,
+                            onLogoutTap: _handleLogout,
+                            showSettingsButton: false,
+                            showLogoutButton: false,
+                            isReadOnly: false,
+                            horizontalMargin: 0,
+                            publicTopics: _controller.topics
+                                .where((t) =>
+                                    t.visibility == 'public' &&
+                                    t.createdByUserId == currentUser.id)
+                                .toList(),
+                            isLoadingTopics: _controller.isLoadingTopics,
+                            onTopicUpdated: (_) =>
+                                Provider.of<TopicsProvider>(context, listen: false).refresh(),
                             practiceDaily: _controller.practiceDaily,
+                            usePublicEndpoint: false,
+                            filterState: _controller.filterState,
                           ),
                         ),
                       ],
-                      const SizedBox(height: 16), // Bottom margin
-                    ],
+                    ),
                   ),
-                );
-              },
+                  const SizedBox(height: 16), // Bottom margin
+                ],
+              ),
             ),
           ),
         );

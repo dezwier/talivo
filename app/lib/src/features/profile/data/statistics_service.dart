@@ -148,14 +148,14 @@ class StatisticsService {
   /// - 'data': PracticeDaily (if successful)
   /// - 'message': String (if error)
   /// 
-  /// Get practice daily statistics (time per language per day for the day chart).
+  /// Get practice daily statistics (time per language per day for the calendar).
   /// 
   /// If [usePublicEndpoint] is true, uses the public endpoint (no auth required).
   static Future<Map<String, dynamic>> getPracticeDaily({
     required int userId,
     bool usePublicEndpoint = false,
     String metricType = 'time',
-    /// Limit to last N days (reduces payload and speeds up the API). Default 365 for day chart + calendar.
+    /// Limit to last N days (reduces payload and speeds up the API). Default 365 for calendar.
     int? daysBack,
     List<String>? visibleLanguageCodes,
     List<int>? topicIds,

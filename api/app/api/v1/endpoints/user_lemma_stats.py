@@ -247,12 +247,12 @@ async def get_public_user_exercises_daily(
     """
     Get public practice data per language per day for a specific user (for community features).
     
-    Returns minutes spent per language per day (day chart uses time only).
+    Returns minutes spent per language per day (calendar uses time only).
     """
     # Use the provided user_id (no authentication required for public stats)
     request.filter_config.user_id = user_id
     
-    # Day chart only uses time (minutes per language per day)
+    # Calendar uses time (minutes per language per day)
     if request.metric_type != "time":
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -262,7 +262,7 @@ async def get_public_user_exercises_daily(
     visible_language_codes = get_visible_language_codes(request.filter_config)
     language_data_map: Dict[str, List[PracticeDailyData]] = {}
 
-    # Limit date range to reduce payload and query time (day chart + calendar need ~1 year)
+    # Limit date range to reduce payload and query time (calendar needs ~1 year)
     days_back = request.days_back if request.days_back is not None else 365
     cutoff_date = date.today() - timedelta(days=days_back)
 
@@ -682,13 +682,13 @@ async def get_exercises_daily(
     """
     Get practice data per language per day.
     
-    Returns minutes spent per language per day (day chart uses time only).
+    Returns minutes spent per language per day (calendar uses time only).
     """
     # Use authenticated user's ID (override any user_id in filter_config for security)
     user_id = current_user.id
     request.filter_config.user_id = user_id
     
-    # Day chart only uses time (minutes per language per day)
+    # Calendar uses time (minutes per language per day)
     if request.metric_type != "time":
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
