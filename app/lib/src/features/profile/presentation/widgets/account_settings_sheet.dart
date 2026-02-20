@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/shared/providers/app_locale_provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
@@ -53,6 +55,10 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
   String? _selectedLearningLanguage;
   /// Pending app UI language; applied only on save. Null means unchanged from provider.
   String? _selectedAppLanguageCode;
+  /// Pending dark mode; applied only on save. Null means use widget.isDarkMode.
+  bool? _pendingDarkMode;
+  bool _isUploadingImage = false;
+  final ImagePicker _imagePicker = ImagePicker();
 
   List<String> _linkedProviders = [];
   bool _isLoadingLinked = false;
@@ -387,6 +393,12 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
   }
 
   Future<void> _saveSettings() async {
+    // Apply app settings (dark + languages) first; they don't require form validation
+    if (_pendingDarkMode != null) {
+      widget.onDarkModeChanged(_pendingDarkMode!);
+      setState(() => _pendingDarkMode = null);
+    }
+
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -502,7 +514,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
             ? constraints.maxHeight
             : MediaQuery.of(context).size.height * 0.9;
         return DefaultTabController(
-          length: 2,
+          length: 3,
           child: Container(
             height: height,
             decoration: BoxDecoration(
@@ -543,13 +555,14 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                     ],
                   ),
                 ),
-                // Tabs
+                // Tabs: App settings, Profile, Account
                 TabBar(
                 labelColor: Theme.of(context).colorScheme.primary,
                 unselectedLabelColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                 tabs: [
-                  Tab(text: AppLocalizations.of(context)!.profileAccountTab),
+                  Tab(text: AppLocalizations.of(context)!.settingsAppSettingsTab),
                   Tab(text: AppLocalizations.of(context)!.navProfile),
+                  Tab(text: AppLocalizations.of(context)!.profileAccountTab),
                 ],
               ),
               // Content
@@ -558,8 +571,9 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                   key: _formKey,
                   child: TabBarView(
                     children: [
-                      _buildAccountTab(context),
+                      _buildAppSettingsTab(context),
                       _buildProfileTab(context),
+                      _buildAccountTab(context),
                     ],
                   ),
                 ),
@@ -611,6 +625,243 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
         ),
         );
       },
+    );
+  }
+
+  Widget _buildAppSettingsTab(BuildContext context) {
+    final effectiveDarkMode = _pendingDarkMode ?? widget.isDarkMode;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 16),
+          // Dark theme
+          Row(
+            children: [
+              Text(
+                AppLocalizations.of(context)!.settingsDarkTheme,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const Spacer(),
+              Switch(
+                value: effectiveDarkMode,
+                onChanged: (value) => setState(() => _pendingDarkMode = value),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          // App language
+          Consumer<AppLocaleProvider>(
+            builder: (context, appLocaleProvider, _) {
+              final currentCode = _selectedAppLanguageCode ??
+                  appLocaleProvider.locale?.languageCode ??
+                  'en';
+              final appL10n = AppLocalizations.of(context)!;
+              final appLanguages = [
+                Language(code: 'en', name: appL10n.settingsAppLanguageEnglish),
+                Language(code: 'nl', name: appL10n.settingsAppLanguageDutch),
+                Language(code: 'lt', name: appL10n.settingsAppLanguageLithuanian),
+              ];
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    appL10n.settingsAppLanguage,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: LanguageButton(
+                          language: appLanguages[0],
+                          isSelected: appLanguages[0].code == currentCode,
+                          onPressed: () => _onAppLanguageSelected(appLanguages[0].code),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: LanguageButton(
+                          language: appLanguages[1],
+                          isSelected: appLanguages[1].code == currentCode,
+                          onPressed: () => _onAppLanguageSelected(appLanguages[1].code),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: LanguageButton(
+                          language: appLanguages[2],
+                          isSelected: appLanguages[2].code == currentCode,
+                          onPressed: () => _onAppLanguageSelected(appLanguages[2].code),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 24),
+          // Native language & Learning language
+          Consumer<LanguagesProvider>(
+            builder: (context, languagesProvider, _) {
+              final languages = languagesProvider.languages;
+              final isLoadingLanguages = languagesProvider.isLoading;
+              final l10n = AppLocalizations.of(context)!;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.settingsNativeLanguage,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Column(
+                    children: [
+                      for (int i = 0; i < languages.length; i += 3)
+                        Padding(
+                          padding: EdgeInsets.only(
+                            bottom: i + 3 < languages.length ? 2 : 0,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: LanguageButton(
+                                  language: languages[i],
+                                  displayName: getLanguageDisplayName(context, languages[i]),
+                                  isSelected: languages[i].code == _selectedNativeLanguage,
+                                  onPressed: isLoadingLanguages
+                                      ? null
+                                      : () {
+                                          setState(() {
+                                            _selectedNativeLanguage = languages[i].code;
+                                          });
+                                        },
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: i + 1 < languages.length
+                                    ? LanguageButton(
+                                        language: languages[i + 1],
+                                        displayName: getLanguageDisplayName(context, languages[i + 1]),
+                                        isSelected: languages[i + 1].code == _selectedNativeLanguage,
+                                        onPressed: isLoadingLanguages
+                                            ? null
+                                            : () {
+                                                setState(() {
+                                                  _selectedNativeLanguage = languages[i + 1].code;
+                                                });
+                                              },
+                                      )
+                                    : const SizedBox.shrink(),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: i + 2 < languages.length
+                                    ? LanguageButton(
+                                        language: languages[i + 2],
+                                        displayName: getLanguageDisplayName(context, languages[i + 2]),
+                                        isSelected: languages[i + 2].code == _selectedNativeLanguage,
+                                        onPressed: isLoadingLanguages
+                                            ? null
+                                            : () {
+                                                setState(() {
+                                                  _selectedNativeLanguage = languages[i + 2].code;
+                                                });
+                                              },
+                                      )
+                                    : const SizedBox.shrink(),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    l10n.settingsLearningLanguage,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Column(
+                    children: [
+                      for (int i = 0; i < languages.length; i += 3)
+                        Padding(
+                          padding: EdgeInsets.only(
+                            bottom: i + 3 < languages.length ? 2 : 0,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: LanguageButton(
+                                  language: languages[i],
+                                  displayName: getLanguageDisplayName(context, languages[i]),
+                                  isSelected: languages[i].code == _selectedLearningLanguage,
+                                  onPressed: isLoadingLanguages
+                                      ? null
+                                      : () {
+                                          setState(() {
+                                            _selectedLearningLanguage = languages[i].code;
+                                          });
+                                        },
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: i + 1 < languages.length
+                                    ? LanguageButton(
+                                        language: languages[i + 1],
+                                        displayName: getLanguageDisplayName(context, languages[i + 1]),
+                                        isSelected: languages[i + 1].code == _selectedLearningLanguage,
+                                        onPressed: isLoadingLanguages
+                                            ? null
+                                            : () {
+                                                setState(() {
+                                                  _selectedLearningLanguage = languages[i + 1].code;
+                                                });
+                                              },
+                                      )
+                                    : const SizedBox.shrink(),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: i + 2 < languages.length
+                                    ? LanguageButton(
+                                        language: languages[i + 2],
+                                        displayName: getLanguageDisplayName(context, languages[i + 2]),
+                                        isSelected: languages[i + 2].code == _selectedLearningLanguage,
+                                        onPressed: isLoadingLanguages
+                                            ? null
+                                            : () {
+                                                setState(() {
+                                                  _selectedLearningLanguage = languages[i + 2].code;
+                                                });
+                                              },
+                                      )
+                                    : const SizedBox.shrink(),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+          SizedBox(height: MediaQuery.of(context).padding.bottom + 24),
+        ],
+      ),
     );
   }
 
@@ -812,6 +1063,51 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
     );
   }
 
+  static String _getImageUrl(String imageUrl) {
+    if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+      return imageUrl;
+    }
+    final cleanUrl = imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
+    return '${ApiConfig.baseUrl}/$cleanUrl';
+  }
+
+  Future<void> _pickProfileImage() async {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    if (authProvider.currentUser == null || _isUploadingImage) return;
+    try {
+      final XFile? image = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+      );
+      if (image == null) return;
+      if (!mounted) return;
+      setState(() => _isUploadingImage = true);
+      final bytes = await image.readAsBytes();
+      final filename = image.name.isEmpty ? 'profile.jpg' : image.name;
+      final result = await authProvider.uploadProfileImage(
+        (bytes: bytes, filename: filename),
+      );
+      if (!mounted) return;
+      setState(() => _isUploadingImage = false);
+      if (result['success'] == true) {
+        AppSnackbar.showSuccess(
+          context,
+          result['message'] as String? ?? AppLocalizations.of(context)!.settingsSavedSuccessfully,
+        );
+      } else {
+        AppSnackbar.showError(
+          context,
+          result['message'] as String? ?? AppLocalizations.of(context)!.profileFailedToUpdateProfile,
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isUploadingImage = false);
+        AppSnackbar.showError(context, 'Failed to upload: ${e.toString()}');
+      }
+    }
+  }
+
   Widget _buildProfileTab(BuildContext context) {
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 16.0),
@@ -819,21 +1115,58 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 16),
-          // Theme at top
-          Row(
-            children: [
-              Text(
-                AppLocalizations.of(context)!.settingsDarkTheme,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const Spacer(),
-              Switch(
-                value: widget.isDarkMode,
-                onChanged: widget.onDarkModeChanged,
-              ),
-            ],
+          // Profile image with replace
+          Consumer<AuthProvider>(
+            builder: (context, authProvider, _) {
+              final user = authProvider.currentUser ?? widget.currentUser;
+              return Row(
+                children: [
+                  GestureDetector(
+                    onTap: _isUploadingImage ? null : _pickProfileImage,
+                    child: Container(
+                      width: 64,
+                      height: 64,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Theme.of(context).colorScheme.primaryContainer,
+                      ),
+                      child: _isUploadingImage
+                          ? Padding(
+                              padding: const EdgeInsets.all(16.0),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  Theme.of(context).colorScheme.primary,
+                                ),
+                              ),
+                            )
+                          : user.imageUrl != null && user.imageUrl!.isNotEmpty
+                              ? ClipOval(
+                                  child: Image.network(
+                                    _getImageUrl(user.imageUrl!),
+                                    width: 64,
+                                    height: 64,
+                                    fit: BoxFit.cover,
+                                    cacheWidth: 128,
+                                    cacheHeight: 128,
+                                    filterQuality: FilterQuality.low,
+                                    errorBuilder: (_, __, ___) => Icon(
+                                      Icons.person,
+                                      size: 64,
+                                      color: Theme.of(context).colorScheme.primary,
+                                    ),
+                                  ),
+                                )
+                              : Icon(
+                                  Icons.person,
+                                  size: 64,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 24),
           // Username
@@ -887,209 +1220,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
             textCapitalization: TextCapitalization.words,
             maxLength: 200,
           ),
-          const SizedBox(height: 24),
-          // Languages
-          Consumer<LanguagesProvider>(
-            builder: (context, languagesProvider, _) {
-              final languages = languagesProvider.languages;
-              final isLoadingLanguages = languagesProvider.isLoading;
-              final l10n = AppLocalizations.of(context)!;
-
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.settingsNativeLanguage,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Column(
-                    children: [
-                      for (int i = 0; i < languages.length; i += 3)
-                        Padding(
-                          padding: EdgeInsets.only(
-                            bottom: i + 3 < languages.length ? 2 : 0,
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: LanguageButton(
-                                  language: languages[i],
-                                  displayName: getLanguageDisplayName(context, languages[i]),
-                                  isSelected: languages[i].code == _selectedNativeLanguage,
-                                  onPressed: isLoadingLanguages
-                                      ? null
-                                      : () {
-                                          setState(() {
-                                            _selectedNativeLanguage = languages[i].code;
-                                          });
-                                        },
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: i + 1 < languages.length
-                                    ? LanguageButton(
-                                        language: languages[i + 1],
-                                        displayName: getLanguageDisplayName(context, languages[i + 1]),
-                                        isSelected: languages[i + 1].code == _selectedNativeLanguage,
-                                        onPressed: isLoadingLanguages
-                                            ? null
-                                            : () {
-                                                setState(() {
-                                                  _selectedNativeLanguage = languages[i + 1].code;
-                                                });
-                                              },
-                                      )
-                                    : const SizedBox.shrink(),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: i + 2 < languages.length
-                                    ? LanguageButton(
-                                        language: languages[i + 2],
-                                        displayName: getLanguageDisplayName(context, languages[i + 2]),
-                                        isSelected: languages[i + 2].code == _selectedNativeLanguage,
-                                        onPressed: isLoadingLanguages
-                                            ? null
-                                            : () {
-                                                setState(() {
-                                                  _selectedNativeLanguage = languages[i + 2].code;
-                                                });
-                                              },
-                                      )
-                                    : const SizedBox.shrink(),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    l10n.settingsLearningLanguage,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Column(
-                    children: [
-                      for (int i = 0; i < languages.length; i += 3)
-                        Padding(
-                          padding: EdgeInsets.only(
-                            bottom: i + 3 < languages.length ? 2 : 0,
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: LanguageButton(
-                                  language: languages[i],
-                                  displayName: getLanguageDisplayName(context, languages[i]),
-                                  isSelected: languages[i].code == _selectedLearningLanguage,
-                                  onPressed: isLoadingLanguages
-                                      ? null
-                                      : () {
-                                          setState(() {
-                                            _selectedLearningLanguage = languages[i].code;
-                                          });
-                                        },
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: i + 1 < languages.length
-                                    ? LanguageButton(
-                                        language: languages[i + 1],
-                                        displayName: getLanguageDisplayName(context, languages[i + 1]),
-                                        isSelected: languages[i + 1].code == _selectedLearningLanguage,
-                                        onPressed: isLoadingLanguages
-                                            ? null
-                                            : () {
-                                                setState(() {
-                                                  _selectedLearningLanguage = languages[i + 1].code;
-                                                });
-                                              },
-                                      )
-                                    : const SizedBox.shrink(),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: i + 2 < languages.length
-                                    ? LanguageButton(
-                                        language: languages[i + 2],
-                                        displayName: getLanguageDisplayName(context, languages[i + 2]),
-                                        isSelected: languages[i + 2].code == _selectedLearningLanguage,
-                                        onPressed: isLoadingLanguages
-                                            ? null
-                                            : () {
-                                                setState(() {
-                                                  _selectedLearningLanguage = languages[i + 2].code;
-                                                });
-                                              },
-                                      )
-                                    : const SizedBox.shrink(),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    l10n.settingsAppLanguage,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Consumer<AppLocaleProvider>(
-                    builder: (context, appLocaleProvider, _) {
-                      final currentCode = _selectedAppLanguageCode ??
-                          appLocaleProvider.locale?.languageCode ??
-                          'en';
-                      final appL10n = AppLocalizations.of(context)!;
-                      final appLanguages = [
-                        Language(code: 'en', name: appL10n.settingsAppLanguageEnglish),
-                        Language(code: 'nl', name: appL10n.settingsAppLanguageDutch),
-                        Language(code: 'lt', name: appL10n.settingsAppLanguageLithuanian),
-                      ];
-                      return Row(
-                        children: [
-                          Expanded(
-                            child: LanguageButton(
-                              language: appLanguages[0],
-                              isSelected: appLanguages[0].code == currentCode,
-                              onPressed: () => _onAppLanguageSelected(appLanguages[0].code),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: LanguageButton(
-                              language: appLanguages[1],
-                              isSelected: appLanguages[1].code == currentCode,
-                              onPressed: () => _onAppLanguageSelected(appLanguages[1].code),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: LanguageButton(
-                              language: appLanguages[2],
-                              isSelected: appLanguages[2].code == currentCode,
-                              onPressed: () => _onAppLanguageSelected(appLanguages[2].code),
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: 24),
+          SizedBox(height: MediaQuery.of(context).padding.bottom + 24),
         ],
       ),
     );

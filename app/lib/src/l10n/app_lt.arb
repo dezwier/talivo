@@ -448,6 +448,7 @@
   "profileUsernameMin3": "Vartotojo vardas turi būti bent 3 simbolių",
   "profileUsernameNotAvailable": "Vartotojo vardas užimtas",
   "profileUsernameRequired": "Vartotojo vardas būtinas",
+  "settingsAppSettingsTab": "Programos nustatymai",
   "settingsAppLanguage": "Programos kalba",
   "settingsAppLanguageDutch": "Olandų",
   "settingsAppLanguageEnglish": "Anglų",

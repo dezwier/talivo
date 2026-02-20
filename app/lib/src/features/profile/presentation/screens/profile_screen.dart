@@ -489,8 +489,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             summaryStats: _controller.summaryStats,
                             statsError: _controller.statsError,
                             isRefreshingStats: _controller.isRefreshingStats,
-                            isUploadingImage: _controller.isUploadingImage,
-                            onImageTap: _handleImageUpload,
+                            isUploadingImage: false,
+                            onImageTap: () {}, // Replace image only in Settings → Profile tab
                             onRetryStats: () => _controller.loadStatistics(),
                             onSettingsTap: _showAccountSettings,
                             onLogoutTap: _handleLogout,
