@@ -137,6 +137,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get aboutStructure => 'Sandara';
 
   @override
+  String get aboutPolicies => 'Politikos';
+
+  @override
   String get aboutTalivo => 'Apie Talivo';
 
   @override

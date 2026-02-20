@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:go_router/go_router.dart';
 import 'package:archipelago/src/constants/app_constants.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/app_logo.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/legal/presentation/privacy_policy_screen.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 class InfoDrawer extends StatefulWidget {
@@ -194,39 +194,25 @@ class _InfoDrawerState extends State<InfoDrawer> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  ListTile(
-                    leading: Icon(
-                      Icons.privacy_tip_outlined,
-                      color: Theme.of(context).colorScheme.primary,
+                  Text(
+                    AppLocalizations.of(context)!.aboutPolicies,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
-                    title: Text(
-                      AppLocalizations.of(context)!.privacyPolicy,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: Theme.of(context).colorScheme.onSurface,
-                        ),
-                    ),
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      context.go('/privacy');
-                    },
                   ),
-                  ListTile(
-                    leading: Icon(
-                      Icons.delete_outline,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    title: Text(
-                      AppLocalizations.of(context)!.aboutDataAndAccountDeletion,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: Theme.of(context).colorScheme.onSurface,
-                        ),
-                    ),
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      context.go('/delete-account');
-                    },
+                  const SizedBox(height: 8),
+                  _buildExpandableSection(
+                    context,
+                    title: AppLocalizations.of(context)!.privacyPolicy,
+                    icon: Icons.privacy_tip_outlined,
+                    child: _buildPrivacyPolicyContent(context),
+                  ),
+                  _buildExpandableSection(
+                    context,
+                    title: AppLocalizations.of(context)!.aboutDataAndAccountDeletion,
+                    icon: Icons.delete_outline,
+                    child: _buildDataPolicyContent(context),
                   ),
                   const SizedBox(height: 16),
                 ],
@@ -381,6 +367,83 @@ class _InfoDrawerState extends State<InfoDrawer> {
           title: AppLocalizations.of(context)!.aboutSpacedRepetition,
           body: AppLocalizations.of(context)!.aboutSpacedRepetitionBody,
         ),
+      ],
+    );
+  }
+
+  Widget _buildPolicyBlock(BuildContext context, String title, String body) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: theme.colorScheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            body.trim(),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.85),
+              height: 1.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPrivacyPolicyContent(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildPolicyBlock(context, 'Introduction', '''
+Talivo ("we", "our", or "the app") is a language learning application that uses your own photos and phrases to create flashcards and supports spaced repetition (Leitner system). This Privacy Policy applies to the Talivo app and its web version and describes how we collect, use, and protect your information. By using Talivo, you agree to this policy.
+
+The data controller responsible for your personal data is Learn from Data. You can reach us at $kPrivacyContactEmail; for a postal address if required by your jurisdiction, please contact us.'''),
+        _buildPolicyBlock(context, 'Data we collect', '''
+• Account data: When you register or sign in (including via Google or Apple), we collect and store your email address, username, and optionally your name and profile photo. Passwords are stored in hashed form on our servers.
+
+• Learning content: Flashcards you create, including images, captions, translations, topics, and descriptions, are stored to provide the service and sync across your devices.
+
+• Photos and camera: If you grant access, we use your device camera and photo library only to let you create flashcards. We do not use your photos or camera for advertising, analytics, or any purpose other than providing this functionality.
+
+• Progress and settings: Your learning progress, daily goals, language preferences, and app settings are stored to personalize your experience.
+
+• Device and local storage: The app stores an authentication token and preferences on your device or in your browser to keep you signed in and remember your choices.'''),
+        _buildPolicyBlock(context, 'How we use your data', '''
+We use your data to provide and improve the Talivo service: to operate your account, sync your flashcards and progress, run learning exercises, and support you. We do not use your data for third-party advertising or sell your personal information.'''),
+        _buildPolicyBlock(context, 'Retention', '''
+We retain your account and learning data until you delete your account or request deletion. After account deletion, we may retain certain data as required by law or for legitimate operational purposes (e.g. backup retention for a limited period).'''),
+        _buildPolicyBlock(context, 'Your rights', '''
+Depending on your location, you may have the right to access, correct, delete, or export your personal data. To exercise these rights or ask questions about your data, please contact us at $kPrivacyContactEmail.'''),
+        _buildPolicyBlock(context, 'Contact', '''
+For privacy-related requests, questions, or complaints, contact us at $kPrivacyContactEmail.'''),
+        Text(
+          'Last updated: $kPrivacyPolicyLastUpdated',
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDataPolicyContent(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildPolicyBlock(context, 'Delete your account', '''
+In the app: Profile → Settings → "Delete account" → tap "Delete my account" → type DELETE and confirm. Your account and all associated data are permanently deleted. We remove your account, learning content (cards, lessons, exercises), concepts you own (where no one else has cards), topic subscriptions, notifications, and profile picture and name. Shared resources that other users rely on are not deleted.'''),
+        _buildPolicyBlock(context, 'Delete your data (keep account)', '''
+In the app: Profile → Settings → "Delete all data" → tap "Delete all my data (keep account)" → type DELETE DATA and confirm. All your content is permanently removed (cards, lessons, concepts you created, topics you own, profile picture and name). Your account (email, username, sign-in) is kept so you can continue using Talivo.'''),
+        _buildPolicyBlock(context, 'Contact', '''
+For questions about account or data deletion, contact us at $kPrivacyContactEmail.'''),
       ],
     );
   }

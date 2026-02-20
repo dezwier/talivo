@@ -1,52 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:archipelago/src/common_widgets/app_logo.dart';
-import 'package:archipelago/src/common_widgets/info_drawer.dart';
-import 'package:archipelago/src/constants/app_typography.dart';
-
 import 'privacy_policy_screen.dart';
 
 /// Full-screen page for requesting account deletion. Accessible at /delete-account for Play Store "Delete account URL".
-class DeleteAccountScreen extends StatefulWidget {
+class DeleteAccountScreen extends StatelessWidget {
   const DeleteAccountScreen({super.key});
-
-  @override
-  State<DeleteAccountScreen> createState() => _DeleteAccountScreenState();
-}
-
-class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    const topBarTextColor = Colors.white;
     return Scaffold(
-      key: _scaffoldKey,
-      drawer: const InfoDrawer(),
       appBar: AppBar(
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const AppLogo(
-              assetPath: 'assets/images/app_logo_transparant.png',
-              width: 45,
-              height: 45,
-            ),
-            const SizedBox(width: 12),
-            Text(
-              'Request account deletion',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: AppTypography.scaleFontSize(24),
-                color: topBarTextColor,
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: theme.colorScheme.primary,
-        foregroundColor: topBarTextColor,
+        title: const Text('Request account deletion'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () {
@@ -56,15 +22,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
               context.go('/');
             }
           },
-          tooltip: 'Back',
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.menu),
-            onPressed: () => _scaffoldKey.currentState?.openDrawer(),
-            tooltip: 'Menu',
-          ),
-        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
@@ -151,7 +109,7 @@ For questions about account deletion or your data, contact us at $kPrivacyContac
     );
   }
 
-  static Widget _section(ThemeData theme, String title, String body) {
+  Widget _section(ThemeData theme, String title, String body) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),
       child: Column(

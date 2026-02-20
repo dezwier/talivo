@@ -137,6 +137,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get aboutStructure => 'Structuur';
 
   @override
+  String get aboutPolicies => 'Beleid';
+
+  @override
   String get aboutTalivo => 'Over Talivo';
 
   @override
