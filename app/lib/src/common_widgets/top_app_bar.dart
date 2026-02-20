@@ -62,7 +62,7 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
                     child: Padding(
                       padding: const EdgeInsets.all(4.0),
                       child: const AppLogo(
-                        assetPath: 'assets/images/app_logo_transparant.png',
+                        assetPath: 'assets/images/app_logo_dark.jpeg',
                         width: 40,
                         height: 32,
                       ),
