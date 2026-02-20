@@ -398,7 +398,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get createCardCreatedInSuffix =>
-      '.\nWijzig je talen in Profiel > Instellingen.';
+      ' Wijzig je talen in Profiel > Instellingen.';
 
   @override
   String get createCardTitle => 'Maak een kaart';

@@ -609,10 +609,11 @@ class CreateConceptFormCard extends StatelessWidget {
     for (var i = 0; i < codes.length; i++) {
       final code = codes.elementAt(i);
       final name = _languageDisplayName(code);
+      final isLast = i == codes.length - 1;
       children.add(LanguageFlagWidget(languageCode: code, size: 14));
       children.add(const SizedBox(width: 4));
-      children.add(Text(name, style: style));
-      if (i < codes.length - 1) {
+      children.add(Text(isLast ? '$name.' : name, style: style));
+      if (!isLast) {
         children.add(Text(' ${l10n.createCardCreatedInConnector} ', style: style));
       }
     }

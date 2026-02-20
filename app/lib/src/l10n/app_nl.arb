@@ -251,7 +251,7 @@
   "createCardCreatedInConnector": " en ",
   "createCardCreatedInPrefix": "Deze kaart wordt gemaakt in ",
   "createCardCreatedInSingle": "Deze kaart wordt gemaakt in {language}.\nWijzig je talen in Profiel > Instellingen.",
-  "createCardCreatedInSuffix": ".\nWijzig je talen in Profiel > Instellingen.",
+  "createCardCreatedInSuffix": " Wijzig je talen in Profiel > Instellingen.",
   "createCardTitle": "Maak een kaart",
   "createCardsRemainingToday": "Je kunt vandaag nog {count} kaarten maken.",
   "createChangesSaved": "Wijzigingen opgeslagen.",

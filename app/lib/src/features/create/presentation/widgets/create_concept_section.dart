@@ -405,10 +405,11 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
           break;
         }
       }
+      final isLast = i == codes.length - 1;
       children.add(LanguageFlagWidget(languageCode: code, size: 14));
       children.add(const SizedBox(width: 4));
-      children.add(Text(name, style: style));
-      if (i < codes.length - 1) {
+      children.add(Text(isLast ? '$name.' : name, style: style));
+      if (!isLast) {
         children.add(Text(' ${l10n.createCardCreatedInConnector} ', style: style));
       }
     }

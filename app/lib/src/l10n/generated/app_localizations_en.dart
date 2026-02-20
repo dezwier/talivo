@@ -383,7 +383,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String createCardCreatedInMultiple(Object languages) {
-    return 'This card will be created in $languages.\nUpdate your languages in Profile > Settings.';
+    return 'This card will be created in $languages. Update your languages in Profile > Settings.';
   }
 
   @override
@@ -394,12 +394,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String createCardCreatedInSingle(Object language) {
-    return 'This card will be created in $language.\nUpdate your languages in Profile > Settings.';
+    return 'This card will be created in $language. Update your languages in Profile > Settings.';
   }
 
   @override
   String get createCardCreatedInSuffix =>
-      '.\nUpdate your languages in Profile > Settings.';
+      ' Update your languages in Profile > Settings.';
 
   @override
   String get createCardTitle => 'Create a card';
