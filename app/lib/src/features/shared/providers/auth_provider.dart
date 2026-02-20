@@ -390,12 +390,15 @@ class AuthProvider extends ChangeNotifier {
     try {
       final result = await AuthService.deleteAccount();
       if (result['success'] == true) {
-        // Defer logout to next frame so InheritedWidget/Provider dependents are not
-        // torn down during the same build that triggered the change (avoids
-        // "dependent.EMPTY is not true" when tree switches from profile to auth view).
+        // Defer logout so route/sheet teardown and dependents fully settle (avoids
+        // brief red screen / "dependent.EMPTY" when switching profile → auth view).
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          logout();
+          Future<void>.delayed(const Duration(milliseconds: 150), () {
+            _isLoading = false;
+            logout();
+          });
         });
+        return result;
       }
       _isLoading = false;
       notifyListeners();

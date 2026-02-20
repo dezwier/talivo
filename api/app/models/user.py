@@ -24,10 +24,10 @@ class User(SQLModel, table=True):
     image_url: Optional[str] = Field(default=None)  # Profile image URL
     
     # Leitner algorithm configuration (Fibonacci only, no bin cap)
-    leitner_interval_start: int = Field(default=23)  # Starting interval in hours
+    leitner_interval_start: int = Field(default=5)  # Starting interval in hours
     
     # Daily goal
-    daily_goal: int = Field(default=15)  # Daily training goal in minutes
+    daily_goal: int = Field(default=10)  # Daily training goal in minutes
     
     # Subscription (premium features, e.g. export)
     is_subscriber: bool = Field(default=False)
