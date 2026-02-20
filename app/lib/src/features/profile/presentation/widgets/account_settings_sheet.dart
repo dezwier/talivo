@@ -1057,10 +1057,92 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
             )
           else
             ..._buildLinkedAccountsRows(context),
+          const SizedBox(height: 32),
+          // Delete account
+          Text(
+            AppLocalizations.of(context)!.settingsDeleteAccountSection,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _requestDeleteAccount,
+              icon: Icon(Icons.delete_forever, color: Theme.of(context).colorScheme.error),
+              label: Text(
+                AppLocalizations.of(context)!.settingsDeleteAccountButton,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+              style: OutlinedButton.styleFrom(
+                side: BorderSide(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+          ),
           SizedBox(height: MediaQuery.of(context).padding.bottom + 24),
         ],
       ),
     );
+  }
+
+  Future<void> _requestDeleteAccount() async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmController = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final text = confirmController.text.trim();
+          final canConfirm = text == 'DELETE';
+          return AlertDialog(
+            title: Text(l10n.settingsDeleteAccountDialogTitle),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.settingsDeleteAccountDialogBody),
+                  const SizedBox(height: 20),
+                  Text(l10n.settingsDeleteAccountConfirmPrompt),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: confirmController,
+                    decoration: InputDecoration(
+                      hintText: l10n.settingsDeleteAccountConfirmHint,
+                      border: const OutlineInputBorder(),
+                      errorBorder: OutlineInputBorder(
+                        borderSide: BorderSide(color: Theme.of(context).colorScheme.error),
+                      ),
+                    ),
+                    onChanged: (_) => setDialogState(() {}),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: Text(l10n.commonCancelButton),
+              ),
+              TextButton(
+                onPressed: canConfirm ? () => Navigator.of(ctx).pop(true) : null,
+                child: Text(
+                  l10n.settingsDeleteAccountButton,
+                  style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    confirmController.dispose();
+    if (confirmed != true || !mounted) return;
+    // Close sheet first so when logout() triggers rebuild the sheet is not in the tree.
+    // Caller (profile screen) will perform deleteAccount() and show snackbar.
+    Navigator.of(context).pop(true);
   }
 
   static String _getImageUrl(String imageUrl) {

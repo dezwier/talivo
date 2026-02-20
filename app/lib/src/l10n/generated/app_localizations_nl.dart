@@ -1292,4 +1292,30 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get tutorialTopicsYourIslands =>
       'Dit zijn je topic eilanden: topics die jij hebt aangemaakt, die je volgt, of die iemand met jou heeft gedeeld. Deze staan standaard in je woordenboek en in je lessen.';
+
+  @override
+  String get settingsDeleteAccountSection => 'Account verwijderen';
+
+  @override
+  String get settingsDeleteAccountButton => 'Mijn account verwijderen';
+
+  @override
+  String get settingsDeleteAccountDialogTitle => 'Account verwijderen?';
+
+  @override
+  String get settingsDeleteAccountDialogBody =>
+      'Hiermee wordt je account en al je gegevens permanent verwijderd: profiel, topic-abonnementen, lessen, oefeningen, kaarten en door jou aangemaakte concepten (waar niemand anders kaarten van heeft). Dit kan niet ongedaan worden gemaakt.';
+
+  @override
+  String get settingsDeleteAccountConfirmPrompt =>
+      'Typ DELETE om te bevestigen';
+
+  @override
+  String get settingsDeleteAccountConfirmHint => 'DELETE';
+
+  @override
+  String get settingsDeleteAccountSuccess => 'Je account is verwijderd.';
+
+  @override
+  String get settingsDeleteAccountFailed => 'Account verwijderen mislukt';
 }

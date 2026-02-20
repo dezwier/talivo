@@ -375,6 +375,41 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Permanently delete the current user's account. On success, signs out.
+  Future<Map<String, dynamic>> deleteAccount() async {
+    if (_currentUser == null) {
+      return {
+        'success': false,
+        'message': 'No user logged in',
+      };
+    }
+
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      final result = await AuthService.deleteAccount();
+      if (result['success'] == true) {
+        // Defer logout to next frame so InheritedWidget/Provider dependents are not
+        // torn down during the same build that triggered the change (avoids
+        // "dependent.EMPTY is not true" when tree switches from profile to auth view).
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          logout();
+        });
+      }
+      _isLoading = false;
+      notifyListeners();
+      return result;
+    } catch (e) {
+      _isLoading = false;
+      notifyListeners();
+      return {
+        'success': false,
+        'message': 'Error deleting account: ${e.toString()}',
+      };
+    }
+  }
+
   /// Update daily goal
   Future<Map<String, dynamic>> updateDailyGoal(int dailyGoal) async {
     if (_currentUser == null) {

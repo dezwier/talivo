@@ -10,7 +10,18 @@ from sqlalchemy.orm import aliased
 from collections import defaultdict
 from datetime import datetime, timezone, timedelta
 
-from app.models.models import User, UserLemma, Exercise, Lesson, Lemma, Concept
+from app.models.models import (
+    User,
+    UserLemma,
+    Exercise,
+    Lesson,
+    Lemma,
+    Concept,
+    UserTopic,
+    UserNotification,
+    ConceptCreationLog,
+    UserAuthIdentity,
+)
 from app.schemas.leaderboard import (
     UserLanguageStat,
     UserWithStatsResponse,
@@ -123,6 +134,87 @@ def delete_user_data(
         'user_lemmas_deleted': user_lemmas_deleted,
         'lessons_deleted': lessons_deleted
     }
+
+
+def delete_user_account(session: Session, user_id: int) -> None:
+    """
+    Permanently delete a user and all data owned by or tied to that user only.
+    Does not delete shared resources (e.g. Topic rows, other users' UserLemmas).
+    Deletion order respects foreign key constraints. Single transaction (one commit at end).
+    """
+    user = session.get(User, user_id)
+    if not user:
+        raise ValueError(f"User with id {user_id} not found")
+
+    # 1. Exercises (via user's user_lemmas)
+    user_lemmas = session.exec(
+        select(UserLemma).where(UserLemma.user_id == user_id)
+    ).all()
+    user_lemma_ids = [ul.id for ul in user_lemmas]
+    if user_lemma_ids:
+        exercises = session.exec(
+            select(Exercise).where(Exercise.user_lemma_id.in_(user_lemma_ids))  # type: ignore
+        ).all()
+        for exercise in exercises:
+            session.delete(exercise)
+
+    # 2. UserLemmas (cards)
+    for user_lemma in user_lemmas:
+        session.delete(user_lemma)
+
+    # 3. Lessons
+    lessons = session.exec(select(Lesson).where(Lesson.user_id == user_id)).all()
+    for lesson in lessons:
+        session.delete(lesson)
+
+    # 4. UserTopics (subscriptions/ownership links; do not delete Topic rows)
+    user_topics = session.exec(select(UserTopic).where(UserTopic.user_id == user_id)).all()
+    for ut in user_topics:
+        session.delete(ut)
+
+    # 5. UserNotifications (recipient or actor)
+    notifications = session.exec(
+        select(UserNotification).where(
+            (UserNotification.user_id == user_id) | (UserNotification.actor_user_id == user_id)
+        )
+    ).all()
+    for notif in notifications:
+        session.delete(notif)
+
+    # 6. ConceptCreationLog
+    logs = session.exec(select(ConceptCreationLog).where(ConceptCreationLog.user_id == user_id)).all()
+    for log in logs:
+        session.delete(log)
+
+    # 7. Concepts owned by user: only delete if no other user has a UserLemma for its lemmas
+    from app.services.concept_service import delete_concept_owned_resources_only
+
+    concepts = session.exec(select(Concept).where(Concept.user_id == user_id)).all()
+    for concept in concepts:
+        lemmas = session.exec(select(Lemma).where(Lemma.concept_id == concept.id)).all()
+        lemma_ids = [l.id for l in lemmas]
+        if not lemma_ids:
+            delete_concept_owned_resources_only(session, concept.id)
+            continue
+        other_user_lemma = session.exec(
+            select(UserLemma).where(
+                UserLemma.lemma_id.in_(lemma_ids),  # type: ignore
+                UserLemma.user_id != user_id,
+            )
+        ).first()
+        if other_user_lemma is None:
+            delete_concept_owned_resources_only(session, concept.id)
+
+    # 8. UserAuthIdentity
+    identities = session.exec(select(UserAuthIdentity).where(UserAuthIdentity.user_id == user_id)).all()
+    for identity in identities:
+        session.delete(identity)
+
+    # 9. User
+    session.delete(user)
+
+    session.commit()
+    logger.info(f"Deleted user account and all associated data for user_id={user_id}")
 
 
 def get_all_users(session: Session) -> List[User]:

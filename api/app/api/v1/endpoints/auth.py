@@ -10,7 +10,7 @@ from app.schemas.auth import (
     GoogleLoginRequest, AppleLoginRequest,
     UpdateUserLanguagesRequest, UpdateLeitnerConfigRequest, UpdateDailyGoalRequest, UpdateProfileRequest,
 )
-from app.services.user_service import delete_user_data
+from app.services.user_service import delete_user_data, delete_user_account
 from app.services.image_service import process_user_profile_image, save_user_image, delete_user_image_file
 from app.services.oauth_verification import verify_google_id_token, verify_apple_id_token
 
@@ -877,5 +877,29 @@ async def delete_user_data_endpoint(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to delete user data: {str(e)}"
+        ) from e
+
+
+@router.delete("/account", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_account(
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """
+    Permanently delete the current user's account and all data owned by them.
+    Does not delete shared resources (e.g. topics, other users' cards).
+    """
+    try:
+        delete_user_account(session, current_user.id)
+        return None
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(e),
+        ) from e
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to delete account: {str(e)}",
         ) from e
 

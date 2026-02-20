@@ -1296,4 +1296,29 @@ class AppLocalizationsLt extends AppLocalizations {
   @override
   String get tutorialTopicsYourIslands =>
       'Čia – jūsų temų salos: temos, kurias sukūrėte, kuriomis sekate arba kurias su jumis pasidalino. Visos jos pagal numatytuosius nustatymus rodomos žodyne ir pamokose.';
+
+  @override
+  String get settingsDeleteAccountSection => 'Delete account';
+
+  @override
+  String get settingsDeleteAccountButton => 'Delete my account';
+
+  @override
+  String get settingsDeleteAccountDialogTitle => 'Delete account?';
+
+  @override
+  String get settingsDeleteAccountDialogBody =>
+      'This will permanently delete your account and all your data: profile, topic subscriptions, lessons, exercises, cards, and concepts you created (where no one else has cards). This cannot be undone.';
+
+  @override
+  String get settingsDeleteAccountConfirmPrompt => 'Type DELETE to confirm';
+
+  @override
+  String get settingsDeleteAccountConfirmHint => 'DELETE';
+
+  @override
+  String get settingsDeleteAccountSuccess => 'Your account has been deleted.';
+
+  @override
+  String get settingsDeleteAccountFailed => 'Failed to delete account';
 }
