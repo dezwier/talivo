@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-/// Placeholder contact email for privacy requests. Replace with your actual address.
-const String kPrivacyContactEmail = 'privacy@example.com';
+/// Contact email for privacy requests. Set to your real address (e.g. privacy@yourdomain.com).
+const String kPrivacyContactEmail = 'info@learnfromdata.ai';
 
-/// Last updated date shown in the policy. Update when you change the policy text.
+/// Date shown as "Last updated" in the policy. Change this whenever you edit the policy text.
 const String kPrivacyPolicyLastUpdated = 'February 20, 2025';
 
 /// Full-screen privacy policy page. Accessible at /privacy on web for Google and users.
@@ -34,11 +34,15 @@ class PrivacyPolicyScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _section(theme, 'Introduction', '''
-Talivo ("we", "our", or "the app") is a language learning application that uses your own photos and phrases to create flashcards and supports spaced repetition (Leitner system). This Privacy Policy applies to the Talivo app and its web version and describes how we collect, use, and protect your information. By using Talivo, you agree to this policy.'''),
+Talivo ("we", "our", or "the app") is a language learning application that uses your own photos and phrases to create flashcards and supports spaced repetition (Leitner system). This Privacy Policy applies to the Talivo app and its web version and describes how we collect, use, and protect your information. By using Talivo, you agree to this policy.
+
+The data controller responsible for your personal data is Learn from Data. You can reach us at $kPrivacyContactEmail; for a postal address if required by your jurisdiction, please contact us.'''),
             _section(theme, 'Data we collect', '''
 • Account data: When you register or sign in (including via Google or Apple), we collect and store your email address, username, and optionally your name and profile photo. Passwords are stored in hashed form on our servers.
 
 • Learning content: Flashcards you create, including images, captions, translations, topics, and descriptions, are stored to provide the service and sync across your devices.
+
+• Photos and camera: If you grant access, we use your device camera and photo library only to let you create flashcards (e.g. selecting or taking photos for cards). We do not use your photos or camera for advertising, analytics, or any purpose other than providing this functionality.
 
 • Progress and settings: Your learning progress (e.g. Leitner bin state), daily goals, language preferences, and app settings (e.g. theme, notification preferences) are stored to personalize your experience.
 
@@ -50,11 +54,17 @@ Where applicable (e.g. in the European Union), we process your data on the basis
             _section(theme, 'Sharing', '''
 • Sign-in providers: If you sign in with Google or Apple, their respective privacy policies apply to the data they process. We receive only the information necessary to create or link your account (e.g. email, name).
 
-• Backend and API: Your account and learning data are sent to our servers to provide the service. We do not sell or share your personal data with third parties for their marketing purposes.'''),
+• Backend and API: Your account and learning data are sent to our servers to provide the service. We do not sell or share your personal data with third parties for their marketing purposes. We do not use third-party analytics or advertising SDKs that collect personal data.'''),
+            _section(theme, 'Security', '''
+We protect your data using industry-standard measures: data is transmitted over HTTPS (TLS); passwords are stored in hashed form; and we use secure storage and access controls on our systems. No method of transmission or storage is 100% secure; we encourage you to use a strong password and keep your account credentials private.'''),
+            _section(theme, 'Data location and international transfer', '''
+Your data may be stored and processed on servers located in one or more countries (including outside your country of residence) to operate the service. Where we transfer data internationally, we rely on appropriate safeguards (such as adequacy decisions or standard contractual clauses) as required by applicable law.'''),
             _section(theme, 'Retention', '''
 We retain your account and learning data until you delete your account or request deletion. After account deletion, we may retain certain data as required by law or for legitimate operational purposes (e.g. backup retention for a limited period).'''),
             _section(theme, 'Your rights', '''
-Depending on your location, you may have the right to access, correct, delete, or export your personal data, or to object to or restrict certain processing. To exercise these rights or ask questions about your data, please contact us at $kPrivacyContactEmail. We will respond in accordance with applicable law.'''),
+Depending on your location, you may have the right to access, correct, delete, or export your personal data, or to object to or restrict certain processing. To exercise these rights or ask questions about your data, please contact us at $kPrivacyContactEmail. We will respond in accordance with applicable law.
+
+California residents: We do not sell your personal information. Under the California Consumer Privacy Act (CCPA) you may have the right to know what personal information we collect, to delete it, to correct it, and to opt out of "sale" or "sharing" (we do not sell or share for cross-context behavioral advertising). To exercise these rights, contact us at $kPrivacyContactEmail.'''),
             _section(theme, 'Children', '''
 Talivo is not directed at children under 13 (or under 16 in the EU). We do not knowingly collect personal information from children. If you believe we have collected data from a child, please contact us and we will delete it.'''),
             _section(theme, 'Changes to this policy', '''
