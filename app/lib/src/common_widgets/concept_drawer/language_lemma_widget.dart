@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
-import 'package:archipelago/src/utils/language_emoji.dart';
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
@@ -116,10 +116,9 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Language flag emoji
-        Text(
-          LanguageEmoji.getEmoji(widget.languageCode),
-          style: TextStyle(fontSize: AppTypography.scaleFontSize(20)),
+        LanguageFlagWidget(
+          languageCode: widget.languageCode,
+          size: 20,
         ),
         const SizedBox(width: 8),
         // Second column: term, tags, description

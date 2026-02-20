@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
-import 'package:archipelago/src/utils/language_emoji.dart';
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/card_generation_progress.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/card_generation_state.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
@@ -177,10 +177,19 @@ class _GenerateLemmasDrawerState extends State<GenerateLemmasDrawer> {
                         spacing: 12,
                         runSpacing: 4,
                         children: _lemmasPerLanguage.entries.map((e) {
-                          final flag = LanguageEmoji.getEmoji(e.key);
-                          return Text(
-                            '$flag ${e.key.toUpperCase()}: ${e.value}',
-                            style: Theme.of(context).textTheme.bodySmall,
+                          return Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              LanguageFlagWidget(
+                                languageCode: e.key,
+                                size: 16,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '${e.key.toUpperCase()}: ${e.value}',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
                           );
                         }).toList(),
                       ),

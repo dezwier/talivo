@@ -387,9 +387,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get createCardCreatedInConnector => ' and ';
+
+  @override
+  String get createCardCreatedInPrefix => 'This card will be created in ';
+
+  @override
   String createCardCreatedInSingle(Object language) {
     return 'This card will be created in $language.\nUpdate your languages in Profile > Settings.';
   }
+
+  @override
+  String get createCardCreatedInSuffix =>
+      '.\nUpdate your languages in Profile > Settings.';
 
   @override
   String get createCardTitle => 'Create a card';

@@ -5,7 +5,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/auth/login_form.dart';
-import 'package:archipelago/src/utils/language_emoji.dart';
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 
 typedef OnRegisterCallback = Future<void> Function(
@@ -630,7 +630,15 @@ class _SignUpTab extends StatelessWidget {
             ...sortedLanguages.map(
               (lang) => DropdownMenuItem<Language?>(
                 value: lang,
-                child: Text('${LanguageEmoji.getEmoji(lang.code)} ${getLanguageDisplayName(context, lang)}'),
+                child: Row(
+                  children: [
+                    LanguageFlagWidget(languageCode: lang.code, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(getLanguageDisplayName(context, lang)),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],

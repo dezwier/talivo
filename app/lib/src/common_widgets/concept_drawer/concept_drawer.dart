@@ -6,7 +6,7 @@ import 'dart:convert';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
-import 'package:archipelago/src/utils/language_emoji.dart';
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
@@ -1106,10 +1106,9 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Language flag emoji
-        Text(
-          LanguageEmoji.getEmoji(languageCode),
-          style: TextStyle(fontSize: AppTypography.scaleFontSize(20)),
+        LanguageFlagWidget(
+          languageCode: languageCode,
+          size: 20,
         ),
         const SizedBox(width: 8),
         // Placeholder text

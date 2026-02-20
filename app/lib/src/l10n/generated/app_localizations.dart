@@ -778,11 +778,29 @@ abstract class AppLocalizations {
   /// **'This card will be created in {languages}.\nUpdate your languages in Profile > Settings.'**
   String createCardCreatedInMultiple(Object languages);
 
+  /// No description provided for @createCardCreatedInConnector.
+  ///
+  /// In en, this message translates to:
+  /// **' and '**
+  String get createCardCreatedInConnector;
+
+  /// No description provided for @createCardCreatedInPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'This card will be created in '**
+  String get createCardCreatedInPrefix;
+
   /// No description provided for @createCardCreatedInSingle.
   ///
   /// In en, this message translates to:
   /// **'This card will be created in {language}.\nUpdate your languages in Profile > Settings.'**
   String createCardCreatedInSingle(Object language);
+
+  /// No description provided for @createCardCreatedInSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'.\nUpdate your languages in Profile > Settings.'**
+  String get createCardCreatedInSuffix;
 
   /// No description provided for @createCardTitle.
   ///

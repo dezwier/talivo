@@ -389,9 +389,19 @@ class AppLocalizationsLt extends AppLocalizations {
   }
 
   @override
+  String get createCardCreatedInConnector => ' ir ';
+
+  @override
+  String get createCardCreatedInPrefix => 'Ši kortelė bus sukurta ';
+
+  @override
   String createCardCreatedInSingle(Object language) {
     return 'Ši kortelė bus sukurta $language.\nAtnaujinkite kalbas skiltyje Profilis > Nustatymai.';
   }
+
+  @override
+  String get createCardCreatedInSuffix =>
+      '.\nAtnaujinkite kalbas skiltyje Profilis > Nustatymai.';
 
   @override
   String get createCardTitle => 'Sukurti kortelę';

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
-import 'package:archipelago/src/utils/language_emoji.dart';
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 
 class SummaryStatisticsWidget extends StatelessWidget {
   final SummaryStats? summaryStats;
@@ -31,23 +31,19 @@ class SummaryStatisticsWidget extends StatelessWidget {
     // If stats is null or empty, show 0s for learning language if available
     if (summaryStats == null || summaryStats!.languageStats.isEmpty) {
       if (learningLanguage != null && learningLanguage!.isNotEmpty) {
-        final emoji = LanguageEmoji.getEmoji(learningLanguage!);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
               padding: const EdgeInsets.only(bottom: 0.0),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(
                     child: Center(
-                        child: Padding(
-                        padding: const EdgeInsets.only(top: 0, bottom: 4),
-                        child: Text(
-                          emoji,
-                          style: Theme.of(context).textTheme.displaySmall,
-                        ),
+                      child: LanguageFlagWidget(
+                        languageCode: learningLanguage!,
+                        size: 40,
                       ),
                     ),
                   ),
@@ -97,23 +93,19 @@ class SummaryStatisticsWidget extends StatelessWidget {
 
     if (statsForLearningLang.isEmpty) {
       if (learningLanguage != null && learningLanguage!.isNotEmpty) {
-        final emoji = LanguageEmoji.getEmoji(learningLanguage!);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
               padding: const EdgeInsets.only(bottom: 0.0),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(
                     child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 0, bottom: 4),
-                        child: Text(
-                          emoji,
-                          style: Theme.of(context).textTheme.displaySmall,
-                        ),
+                      child: LanguageFlagWidget(
+                        languageCode: learningLanguage!,
+                        size: 40,
                       ),
                     ),
                   ),
@@ -165,23 +157,19 @@ class SummaryStatisticsWidget extends StatelessWidget {
           final index = entry.key;
           final stat = entry.value;
           final isLast = index == sortedStats.length - 1;
-          final emoji = LanguageEmoji.getEmoji(stat.languageCode);
 
           return Column(
             children: [
               Padding(
                 padding: const EdgeInsets.only(bottom: 0.0),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Expanded(
                       child: Center(
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 0, bottom: 4),
-                          child: Text(
-                            emoji,
-                            style: Theme.of(context).textTheme.displaySmall,
-                          ),
+                        child: LanguageFlagWidget(
+                          languageCode: stat.languageCode,
+                          size: 40,
                         ),
                       ),
                     ),

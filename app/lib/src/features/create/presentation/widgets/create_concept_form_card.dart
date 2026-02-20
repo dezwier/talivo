@@ -3,7 +3,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/create/presentation/controllers/create_concept_controller.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
-import 'package:archipelago/src/utils/language_emoji.dart';
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'image_selector_widget.dart';
 
 /// Form card for create concept: image selector, topic chips, caption, advanced options,
@@ -596,20 +596,31 @@ class CreateConceptFormCard extends StatelessWidget {
     if (user == null || controller.selectedLanguages.isEmpty) {
       return const SizedBox.shrink();
     }
-    final parts = <String>[];
-    for (final code in controller.selectedLanguages) {
-      final flag = LanguageEmoji.getEmoji(code);
-      final name = _languageDisplayName(code);
-      parts.add('$flag $name');
-    }
-    if (parts.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
-    final text = parts.length == 1
-        ? l10n.createCardCreatedInSingle(parts.first)
-        : l10n.createCardCreatedInMultiple(parts.join(' and '));
+    final style = Theme.of(context).textTheme.bodySmall?.copyWith(
+      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+    );
+    final prefix = l10n.createCardCreatedInPrefix;
+    final suffix = l10n.createCardCreatedInSuffix;
+    final codes = controller.selectedLanguages;
+    final children = <Widget>[
+      Text(prefix, style: style),
+    ];
+    for (var i = 0; i < codes.length; i++) {
+      final code = codes.elementAt(i);
+      final name = _languageDisplayName(code);
+      children.add(LanguageFlagWidget(languageCode: code, size: 14));
+      children.add(const SizedBox(width: 4));
+      children.add(Text(name, style: style));
+      if (i < codes.length - 1) {
+        children.add(Text(' ${l10n.createCardCreatedInConnector} ', style: style));
+      }
+    }
+    children.add(Text(suffix, style: style));
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(
             Icons.info_outline,
@@ -621,14 +632,9 @@ class CreateConceptFormCard extends StatelessWidget {
           ),
           const SizedBox(width: 6),
           Expanded(
-            child: Text(
-              text,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(alpha: 0.6),
-                  ),
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: children,
             ),
           ),
         ],
