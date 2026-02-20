@@ -448,6 +448,7 @@
   "profileUsernameMin3": "Username must be at least 3 characters",
   "profileUsernameNotAvailable": "Username is not available",
   "profileUsernameRequired": "Username is required",
+  "settingsAppSettingsTab": "App",
   "settingsAppLanguage": "App language",
   "settingsAppLanguageDutch": "Dutch",
   "settingsAppLanguageEnglish": "English",

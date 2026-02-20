@@ -1061,6 +1061,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get profileUsernameRequired => 'Vartotojo vardas būtinas';
 
   @override
+  String get settingsAppSettingsTab => 'Programos nustatymai';
+
+  @override
   String get settingsAppLanguage => 'Programos kalba';
 
   @override

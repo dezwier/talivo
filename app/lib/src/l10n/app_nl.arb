@@ -448,6 +448,7 @@
   "profileUsernameMin3": "Gebruikersnaam moet minstens 3 tekens bevatten",
   "profileUsernameNotAvailable": "Gebruikersnaam is niet beschikbaar",
   "profileUsernameRequired": "Gebruikersnaam is verplicht",
+  "settingsAppSettingsTab": "App",
   "settingsAppLanguage": "Apptaal",
   "settingsAppLanguageDutch": "Nederlands",
   "settingsAppLanguageEnglish": "Engels",

@@ -1954,6 +1954,12 @@ abstract class AppLocalizations {
   /// **'Username is required'**
   String get profileUsernameRequired;
 
+  /// No description provided for @settingsAppSettingsTab.
+  ///
+  /// In en, this message translates to:
+  /// **'App settings'**
+  String get settingsAppSettingsTab;
+
   /// No description provided for @settingsAppLanguage.
   ///
   /// In en, this message translates to:
