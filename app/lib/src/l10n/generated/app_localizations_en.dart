@@ -1284,4 +1284,29 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tutorialTopicsYourIslands =>
       'These are your own topic islands. These are topics you created or topics that someone shared with you. All of these will show up by default in your dictionary and your lessons.';
+
+  @override
+  String get settingsDeleteAccountSection => 'Delete account';
+
+  @override
+  String get settingsDeleteAccountButton => 'Delete my account';
+
+  @override
+  String get settingsDeleteAccountDialogTitle => 'Delete account?';
+
+  @override
+  String get settingsDeleteAccountDialogBody =>
+      'This will permanently delete your account and all your data: profile, topic subscriptions, lessons, exercises, cards, and concepts you created (where no one else has cards). This cannot be undone.';
+
+  @override
+  String get settingsDeleteAccountConfirmPrompt => 'Type DELETE to confirm';
+
+  @override
+  String get settingsDeleteAccountConfirmHint => 'DELETE';
+
+  @override
+  String get settingsDeleteAccountSuccess => 'Your account has been deleted.';
+
+  @override
+  String get settingsDeleteAccountFailed => 'Failed to delete account';
 }

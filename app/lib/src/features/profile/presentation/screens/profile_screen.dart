@@ -286,12 +286,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  void _showAccountSettings() {
+  Future<void> _showAccountSettings() async {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final currentUser = authProvider.currentUser;
     if (currentUser == null) return;
 
-    showModalBottomSheet(
+    final deleteRequested = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -306,6 +306,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       ),
     );
+
+    if (deleteRequested != true || !mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    final result = await authProvider.deleteAccount();
+    if (!mounted) return;
+    if (result['success'] == true) {
+      AppSnackbar.showSuccess(context, l10n.settingsDeleteAccountSuccess);
+    } else {
+      AppSnackbar.showError(context, result['message'] as String? ?? l10n.settingsDeleteAccountFailed);
+    }
   }
 
   Future<void> _handleLogout() async {

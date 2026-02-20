@@ -2385,6 +2385,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'These are your own topic islands. These are topics you created or topics that someone shared with you. All of these will show up by default in your dictionary and your lessons.'**
   String get tutorialTopicsYourIslands;
+
+  /// No description provided for @settingsDeleteAccountSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get settingsDeleteAccountSection;
+
+  /// No description provided for @settingsDeleteAccountButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete my account'**
+  String get settingsDeleteAccountButton;
+
+  /// No description provided for @settingsDeleteAccountDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account?'**
+  String get settingsDeleteAccountDialogTitle;
+
+  /// No description provided for @settingsDeleteAccountDialogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This will permanently delete your account and all your data: profile, topic subscriptions, lessons, exercises, cards, and concepts you created (where no one else has cards). This cannot be undone.'**
+  String get settingsDeleteAccountDialogBody;
+
+  /// No description provided for @settingsDeleteAccountConfirmPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Type DELETE to confirm'**
+  String get settingsDeleteAccountConfirmPrompt;
+
+  /// No description provided for @settingsDeleteAccountConfirmHint.
+  ///
+  /// In en, this message translates to:
+  /// **'DELETE'**
+  String get settingsDeleteAccountConfirmHint;
+
+  /// No description provided for @settingsDeleteAccountSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account has been deleted.'**
+  String get settingsDeleteAccountSuccess;
+
+  /// No description provided for @settingsDeleteAccountFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to delete account'**
+  String get settingsDeleteAccountFailed;
 }
 
 class _AppLocalizationsDelegate

@@ -88,6 +88,41 @@ def delete_concept_and_associated_resources(
     logger.info(f"Deleted concept {concept_id} and all associated resources")
 
 
+def delete_concept_owned_resources_only(session: Session, concept_id: int) -> None:
+    """
+    Delete a concept and its owned resources (image, ConceptTopic, Lemma, Concept)
+    without deleting any UserLemma rows. Used when deleting a user account:
+    only call this for concepts where no other user has a UserLemma for its lemmas.
+
+    Does not commit; caller is responsible for committing.
+    """
+    concept = session.get(Concept, concept_id)
+    if not concept:
+        raise ValueError(f"Concept with id {concept_id} not found")
+
+    image_path = get_concept_image_path(concept_id)
+    if image_path.exists():
+        try:
+            image_path.unlink()
+        except OSError:
+            pass
+
+    concept_topics = session.exec(
+        select(ConceptTopic).where(ConceptTopic.concept_id == concept_id)
+    ).all()
+    for concept_topic in concept_topics:
+        session.delete(concept_topic)
+
+    lemmas = session.exec(
+        select(Lemma).where(Lemma.concept_id == concept_id)
+    ).all()
+    for lemma in lemmas:
+        session.delete(lemma)
+
+    session.delete(concept)
+    logger.info(f"Deleted concept {concept_id} owned resources only (no UserLemmas)")
+
+
 from app.core.config import settings
 
 
