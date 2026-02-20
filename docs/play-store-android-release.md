@@ -67,74 +67,56 @@ After this, `flutter build appbundle` will sign the release with your upload key
 
 The app sends an API key to the backend. For release AABs you must bake it in before building.
 
-**Option A – asset (recommended for local builds):**
+**Recommended:** Put your keys in **`app/.env`** (do not commit; `.env` is gitignored). Add:
 
-```bash
-cd app
-export API_CLIENT_KEY=your-64-char-hex-key   # or use api_key_dart_defines.json
-./tool/prepare_api_key.sh
-flutter build appbundle
+```properties
+API_CLIENT_KEY=your-64-char-hex-key
+GOOGLE_WEB_CLIENT_ID=your-web-client-id.apps.googleusercontent.com
 ```
 
-**Option B – dart-define:**
-
-```bash
-cd app
-flutter build appbundle --dart-define=API_CLIENT_KEY=your-64-char-hex-key
-```
-
-Keep the key secret (env vars or CI secrets, never commit).
+Then use `./build_play` (see section 5); it reads `.env` and passes both to the build.
 
 ---
 
 ## 4. Google Sign-In on Android
 
-The app uses Google Sign-In. For Android you must register an **Android OAuth client** with the same application ID and the **SHA-1** of your upload (and optionally debug) keystore.
+The app uses Google Sign-In. For Android you must register an **Android OAuth client** with the same application ID and the **SHA-1** of your keystore. Debug and release both use the same upload keystore, so one SHA-1 is enough.
 
 ### 4.1 Get SHA-1
 
 You need the keystore file first (see section 2.1). Then run `keytool` and copy the **SHA-1** line from the output.
 
-**Upload keystore (for release / Play):**  
-Use the path that points to your `upload-keystore.jks` file:
+**Upload keystore (used for both debug and release):**
 
-- From **app/android/** (where you created the keystore):  
+- From **app/android/**:  
   `keytool -list -v -keystore upload-keystore.jks -alias upload`
 - From **app/**:  
   `keytool -list -v -keystore android/upload-keystore.jks -alias upload`
-- From **repo root** (archipelago/):  
+- From **repo root**:  
   `keytool -list -v -keystore app/android/upload-keystore.jks -alias upload`
 
-It will ask for the keystore password you chose when creating it.
+It will ask for the keystore password (in `app/android/key.properties`). Copy the **SHA-1** from the output.
 
-**Debug keystore (for local runs):**
+### 4.2 Create Android OAuth client (one client, one SHA-1)
 
-```bash
-keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android
-```
-
-Copy the **SHA-1** from the output.
-
-### 4.2 Create Android OAuth client
+Debug and release builds both use the same upload keystore (see `android/app/build.gradle.kts`), so you need **one** Android OAuth client with **one** SHA-1: the upload keystore’s.
 
 1. Open [Google Cloud Console](https://console.cloud.google.com/) (same project as your iOS app, if applicable).
 2. **APIs & Services → Credentials**.
-3. **Create credentials → OAuth 2.0 Client ID**.
+3. **Create credentials → OAuth 2.0 Client ID** (or edit your existing Android client).
 4. Application type: **Android**.
 5. **Package name**: `ai.learnfromdata.talivo`.
-6. **SHA-1 certificate fingerprint**: paste the upload keystore SHA-1 (and add debug SHA-1 for development if you want).
-7. Create. No `google-services.json` is required for Google Sign-In only; the OAuth client + SHA-1 is enough.
+6. **SHA-1 certificate fingerprint**: paste the upload keystore SHA-1 (section 4.1).
+7. Create/Save. No `google-services.json` is required for Google Sign-In only; the OAuth client + SHA-1 is enough.
 
 ### 4.3 Pass Web client ID when running or building
 
-The app needs your **OAuth 2.0 Web client ID** (same as for web) so it can get an `id_token` for the backend. Pass it when running or building:
+The app needs your **OAuth 2.0 Web client ID** (same as for web) so it can get an `id_token` for the backend. Set it in **`app/.env`** (do not commit) as `GOOGLE_WEB_CLIENT_ID=...`. This is the single source of truth for keys; `./run` and `./build_play` read only from `app/.env`.
 
 - **Run (debug):**  
-  `./run_with_api_key.sh -d <device_id>` — the script passes `GOOGLE_WEB_CLIENT_ID` automatically if set in **env** (`export GOOGLE_WEB_CLIENT_ID=...`) or in **`api_key_dart_defines.json`** (add `"GOOGLE_WEB_CLIENT_ID":"YOUR_WEB_CLIENT_ID.apps.googleusercontent.com"`).  
-  Or run Flutter directly:  
-  `flutter run --dart-define=GOOGLE_WEB_CLIENT_ID=YOUR_WEB_CLIENT_ID.apps.googleusercontent.com -d <device_id>`
+  `./run -d <device_id>` — reads `app/.env` and passes keys to Flutter.
 - **Build (release):**  
-  `flutter build appbundle --dart-define=GOOGLE_WEB_CLIENT_ID=YOUR_WEB_CLIENT_ID.apps.googleusercontent.com`
+  Use `./build_play` (section 5); it reads `app/.env` and passes keys to the build.
 
 Find the Web client ID in Google Cloud Console → APIs & Services → Credentials → your **Web application** OAuth 2.0 client.
 
@@ -142,12 +124,11 @@ Find the Web client ID in Google Cloud Console → APIs & Services → Credentia
 
 ## 5. Build the App Bundle
 
-From the repo root:
+Put `API_CLIENT_KEY` and `GOOGLE_WEB_CLIENT_ID` in **`app/.env`** (do not commit). Then from the app directory:
 
 ```bash
 cd app
-./tool/prepare_api_key.sh   # if using asset; set API_CLIENT_KEY or api_key_dart_defines.json first
-flutter build appbundle
+./build_play
 ```
 
 Output: `app/build/app/outputs/bundle/release/app-release.aab`. Upload this file in Play Console.
@@ -178,7 +159,7 @@ Complete in Play Console:
 
 - **Emulator**: Install Android Studio → Device Manager → Create Virtual Device (e.g. Pixel 6, API 34 with Play Store image). Run with:
   ```bash
-  cd app && ./run_with_api_key.sh -d <emulator_id>
+  cd app && ./run -d <emulator_id>
   ```
   List devices: `flutter devices`.
 - **Internal testing**: After uploading an AAB, add internal testers (e.g. your email). Install the app via the Play Store internal testing link on an emulator that has the Play Store, or on a borrowed device.
@@ -191,7 +172,7 @@ Complete in Play Console:
 |------|--------|
 | App ID | `ai.learnfromdata.talivo` (already set in `build.gradle.kts`) |
 | Signing | Create upload keystore, add `app/android/key.properties` from `key.properties.example` |
-| API key | `./tool/prepare_api_key.sh` or `--dart-define=API_CLIENT_KEY=...` before `flutter build appbundle` |
+| API key / Google ID | Put in `app/.env` (do not commit): `API_CLIENT_KEY`, `GOOGLE_WEB_CLIENT_ID` |
 | Google Sign-In | Add Android OAuth client with package `ai.learnfromdata.talivo` and upload keystore SHA-1 |
-| Build | `cd app && ./tool/prepare_api_key.sh && flutter build appbundle` |
+| Build | `cd app && ./build_play` (reads `app/.env`) |
 | Upload | Play Console → Your app → Release → Upload AAB |

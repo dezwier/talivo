@@ -39,35 +39,20 @@ flutter run
 
 #### Running with API key (production API)
 
-The API is protected by an app-level API key. When running against production (Railway)—including **development on your iPhone**—you must provide the key so it gets bundled. Use the wrapper script:
+The API is protected by an app-level API key. When running against production (Railway)—including **development on your iPhone**—use the `run` script so the key and Google Sign-In ID are loaded from `app/.env`:
 
 ```bash
 cd app
-./run_with_api_key.sh -d <device_id>         # debug (e.g. iPhone)
-./run_with_api_key.sh --release -d <device_id>  # release to device
+cp .env.example .env   # one-time: then edit .env and set API_CLIENT_KEY, GOOGLE_WEB_CLIENT_ID
+./run -d <device_id>         # debug (e.g. iPhone)
+./run --release -d <device_id>  # release to device
 ```
 
-The script runs `prepare_api_key.sh` (writes the key into `assets/config/api_key.txt`), then `flutter run`. The key is read from (in order): `API_CLIENT_KEY` env var, then `api_key_dart_defines.json`. Use this for **any** run that talks to the production API (debug on device, release on device, or simulator).
-
-**One-time setup for simpler runs:** add to `~/.zshrc`:
-
-```bash
-export API_CLIENT_KEY=<your-64-char-hex-key>
-alias fr='cd /path/to/archipelago/app && ./run_with_api_key.sh'
-```
-
-Then: `fr -d <device_id>` or `fr --release -d <device_id>`.
-
-**For release builds (IPA/App Store):**
-
-```bash
-cd app
-./tool/prepare_api_key.sh
-flutter build ipa   # or flutter build ios --release
-```
+**For release builds (IPA/App Store):**  
+Ensure `app/.env` has `API_CLIENT_KEY` and `GOOGLE_WEB_CLIENT_ID`. Run `./run` once (or `./tool/prepare_api_key.sh` with .env loaded) so the key is baked in, then `flutter build ipa` or build from Xcode.
 
 **"Could not run ... on iPhone" / "Error running application on iPhone" (build succeeded, install/launch failed):**  
-- Try **debug** first (no `--release`): `./run_with_api_key.sh -d <device_id>`. Debug uses development signing and often installs when release does not.  
+- Try **debug** first (no `--release`): `./run -d <device_id>`. Debug uses development signing and often installs when release does not.  
 - On the iPhone: **Settings → General → VPN & Device Management** → under Developer App, tap your team/profile → **Trust**.  
 - Open the project in Xcode to see the exact error: `open ios/Runner.xcworkspace`, then **Product → Run** (select your iPhone). The report navigator or dialog will show the real failure (e.g. provisioning profile, untrusted device, or bundle ID not registered).  
 - If your Apple Developer enrollment is still pending, use **debug** only; release to device may require a paid account and an App ID for `ai.learnfromdata.talivo`.
@@ -75,8 +60,8 @@ flutter build ipa   # or flutter build ios --release
 **If the app works on web but every API call is Forbidden (403) on iPhone:**  
 The iOS build must include the API key. The key is **not** read from the server; it is baked into the app at build time. Do this before building the IPA:
 
-1. Set the key: `export API_CLIENT_KEY=<same-64-char-hex-as-API_CLIENT_SECRET-on-Railway>`, or create `app/api_key_dart_defines.json` with `{"API_CLIENT_KEY":"<key>"}` (this file is gitignored).
-2. Run `./tool/prepare_api_key.sh` from the `app/` directory (this writes the key into `assets/config/api_key.txt`).
+1. Put the key in `app/.env`: `API_CLIENT_KEY=<same-64-char-hex-as-API_CLIENT_SECRET-on-Railway>` and `GOOGLE_WEB_CLIENT_ID=...`.
+2. Run `./run` once (or `./tool/prepare_api_key.sh` after sourcing .env) so the key is written into `assets/config/api_key.txt`.
 3. Then run `flutter build ipa` (or build from Xcode). Do not run `flutter clean` after step 2 without re-running step 2 before the next build.
 
 **For Docker build (web):** pass the key via build arg:

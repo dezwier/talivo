@@ -131,8 +131,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             final hasClientId = OAuthSignInService.hasServerClientId;
             _showError(
               hasClientId
-                  ? 'Google sign-in failed (client ID is set). Add debug SHA-1 to Android OAuth client in Google Cloud Console. Get SHA-1: keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android'
-                  : 'Google sign-in failed: app was built without GOOGLE_WEB_CLIENT_ID. Stop the app, then from terminal run: cd app && ./run_with_api_key.sh -d DEVICE_ID (flutter devices for ID). Do not start the app from the IDE Run button.',
+                  ? 'Google sign-in failed (client ID is set). Add your keystore SHA-1 to the Android OAuth client in Google Cloud Console. From app/android: keytool -list -v -keystore upload-keystore.jks -alias upload'
+                  : 'Google sign-in failed: app was built without GOOGLE_WEB_CLIENT_ID. Stop the app, then from terminal run: cd app && ./run -d DEVICE_ID (flutter devices for ID). Do not start the app from the IDE Run button.',
             );
           }
         }
