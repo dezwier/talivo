@@ -1,6 +1,6 @@
 """
 One-off script: set concept.user_id = 7 for all concepts that belong to topics
-whose created_by_user_id is 7. Run from api directory: python scripts/sync_concept_user_id_to_topic_owner.py
+that user 7 owns (user_topic.owner = true). Run from api directory: python scripts/sync_concept_user_id_to_topic_owner.py
 """
 import sys
 from pathlib import Path
@@ -13,20 +13,25 @@ from sqlmodel import Session, select
 from app.core.database import engine
 from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
-from app.models.topic import Topic
+from app.models.user_topic import UserTopic
 
 TARGET_USER_ID = 7
 
 
 def main() -> None:
     with Session(engine) as session:
-        # All topics owned by user 7
-        topics = session.exec(
-            select(Topic).where(Topic.created_by_user_id == TARGET_USER_ID)
-        ).all()
-        topic_ids = [t.id for t in topics]
+        # All topic IDs where user 7 is an owner (user_topic.owner = true)
+        topic_ids = [
+            row[0]
+            for row in session.exec(
+                select(UserTopic.topic_id).where(
+                    UserTopic.user_id == TARGET_USER_ID,
+                    UserTopic.owner == True,  # noqa: E712
+                )
+            ).all()
+        ]
         if not topic_ids:
-            print(f"No topics found with created_by_user_id = {TARGET_USER_ID}. Nothing to do.")
+            print(f"No topics found where user_id = {TARGET_USER_ID} is an owner. Nothing to do.")
             return
 
         # All concept_ids linked to those topics
@@ -37,7 +42,7 @@ def main() -> None:
         ).all()
         concept_ids = list(set(concept_links))
         if not concept_ids:
-            print(f"Topics with created_by_user_id = {TARGET_USER_ID} have no concepts. Nothing to do.")
+            print(f"Topics owned by user {TARGET_USER_ID} have no concepts. Nothing to do.")
             return
 
         # Concepts that need updating (currently not user_id = 7)

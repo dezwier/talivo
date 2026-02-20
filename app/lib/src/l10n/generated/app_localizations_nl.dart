@@ -1055,7 +1055,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get profileUsernameRequired => 'Gebruikersnaam is verplicht';
 
   @override
-  String get settingsAppSettingsTab => 'App-instellingen';
+  String get settingsAppSettingsTab => 'App';
 
   @override
   String get settingsAppLanguage => 'Apptaal';

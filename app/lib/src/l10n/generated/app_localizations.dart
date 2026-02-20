@@ -1957,7 +1957,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAppSettingsTab.
   ///
   /// In en, this message translates to:
-  /// **'App settings'**
+  /// **'App'**
   String get settingsAppSettingsTab;
 
   /// No description provided for @settingsAppLanguage.
