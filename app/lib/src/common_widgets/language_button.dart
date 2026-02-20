@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
-import 'package:archipelago/src/utils/language_emoji.dart';
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 
 class LanguageButton extends StatelessWidget {
@@ -46,9 +46,9 @@ class LanguageButton extends StatelessWidget {
             SizedBox(
               width: 32,
               child: Center(
-                child: Text(
-                  LanguageEmoji.getEmoji(language.code),
-                  style: TextStyle(fontSize: AppTypography.scaleFontSize(24), height: 1.0),
+                child: LanguageFlagWidget(
+                  languageCode: language.code,
+                  size: 24,
                 ),
               ),
             ),

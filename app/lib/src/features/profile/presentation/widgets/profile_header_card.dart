@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/summary_statistics_widget.dart';
-import 'package:archipelago/src/utils/language_emoji.dart';
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 
 class ProfileHeaderCard extends StatelessWidget {
@@ -152,10 +152,10 @@ class ProfileHeaderCard extends StatelessWidget {
                                     style: Theme.of(context).textTheme.headlineSmall,
                                   ),
                                 ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  LanguageEmoji.getEmoji(currentUser.langNative),
-                                  style: Theme.of(context).textTheme.headlineSmall,
+                                const SizedBox(width: 14),
+                                LanguageFlagWidget(
+                                  languageCode: currentUser.langNative,
+                                  size: 24,
                                 ),
                               ],
                             ),

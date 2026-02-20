@@ -386,9 +386,19 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get createCardCreatedInConnector => ' en ';
+
+  @override
+  String get createCardCreatedInPrefix => 'Deze kaart wordt gemaakt in ';
+
+  @override
   String createCardCreatedInSingle(Object language) {
     return 'Deze kaart wordt gemaakt in $language.\nWijzig je talen in Profiel > Instellingen.';
   }
+
+  @override
+  String get createCardCreatedInSuffix =>
+      '.\nWijzig je talen in Profiel > Instellingen.';
 
   @override
   String get createCardTitle => 'Maak een kaart';

@@ -15,7 +15,7 @@ import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
-import 'package:archipelago/src/utils/language_emoji.dart';
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/create_topic_dialog.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
@@ -386,9 +386,18 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     if (user == null || _controller.selectedLanguages.isEmpty) {
       return const SizedBox.shrink();
     }
-    final parts = <String>[];
-    for (final code in _controller.selectedLanguages) {
-      final flag = LanguageEmoji.getEmoji(code);
+    final l10n = AppLocalizations.of(context)!;
+    final style = Theme.of(context).textTheme.bodySmall?.copyWith(
+      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+    );
+    final prefix = l10n.createCardCreatedInPrefix;
+    final suffix = l10n.createCardCreatedInSuffix;
+    final codes = _controller.selectedLanguages;
+    final children = <Widget>[
+      Text(prefix, style: style),
+    ];
+    for (var i = 0; i < codes.length; i++) {
+      final code = codes.elementAt(i);
       String name = code;
       for (final lang in _controller.languages) {
         if (lang.code == code) {
@@ -396,16 +405,18 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
           break;
         }
       }
-      parts.add('$flag $name');
+      children.add(LanguageFlagWidget(languageCode: code, size: 14));
+      children.add(const SizedBox(width: 4));
+      children.add(Text(name, style: style));
+      if (i < codes.length - 1) {
+        children.add(Text(' ${l10n.createCardCreatedInConnector} ', style: style));
+      }
     }
-    if (parts.isEmpty) return const SizedBox.shrink();
-    final l10n = AppLocalizations.of(context)!;
-    final text = parts.length == 1
-        ? l10n.createCardCreatedInSingle(parts.first)
-        : l10n.createCardCreatedInMultiple(parts.join(' and '));
+    children.add(Text(suffix, style: style));
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(
             Icons.info_outline,
@@ -417,14 +428,9 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
           ),
           const SizedBox(width: 6),
           Expanded(
-            child: Text(
-              text,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(alpha: 0.6),
-                  ),
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: children,
             ),
           ),
         ],

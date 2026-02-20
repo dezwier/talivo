@@ -3,7 +3,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
-import 'package:archipelago/src/utils/language_emoji.dart';
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 
 /// Widget displaying Leitner bin distribution as a bar chart.
 /// Max bins shown are derived from distribution data (minimum 10). Bin 10+ use gold for "not due".
@@ -29,7 +29,6 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
 
   @override
   Widget build(BuildContext context) {
-    final emoji = LanguageEmoji.getEmoji(widget.distribution.languageCode);
     final newConceptsCount = widget.distribution.newConceptsCount;
     final hasGraduatedBins = widget.distribution.distribution.any((d) => d.bin >= 10 && d.count > 0);
 
@@ -120,9 +119,9 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
           children: [
             Row(
               children: [
-                Text(
-                  emoji,
-                  style: Theme.of(context).textTheme.titleSmall,
+                LanguageFlagWidget(
+                  languageCode: widget.distribution.languageCode,
+                  size: 20,
                 ),
                 const SizedBox(width: 8),
                 Expanded(

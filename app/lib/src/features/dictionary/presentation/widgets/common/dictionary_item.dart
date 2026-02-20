@@ -4,7 +4,7 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_logged_out_dummy.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
-import 'package:archipelago/src/utils/language_emoji.dart';
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/slidable_lemma_widget.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_image_widget.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
@@ -429,10 +429,9 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Language flag emoji
-        Text(
-          LanguageEmoji.getEmoji(languageCode),
-          style: TextStyle(fontSize: AppTypography.scaleFontSize(20)),
+        LanguageFlagWidget(
+          languageCode: languageCode,
+          size: 20,
         ),
         const SizedBox(width: 8),
         // Placeholder text

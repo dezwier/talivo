@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
-import 'package:archipelago/src/utils/language_emoji.dart';
-import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 
 /// A reusable widget that displays language selection buttons in a grid layout.
 /// Shows language flags as emoji buttons that can be toggled on/off.
@@ -109,9 +108,9 @@ class LanguageSelectionWidget extends StatelessWidget {
           ),
         ),
         child: Center(
-          child: Text(
-            LanguageEmoji.getEmoji(language.code),
-            style: TextStyle(fontSize: AppTypography.scaleFontSize(20), height: 1.0),
+          child: LanguageFlagWidget(
+            languageCode: language.code,
+            size: 20,
           ),
         ),
       ),

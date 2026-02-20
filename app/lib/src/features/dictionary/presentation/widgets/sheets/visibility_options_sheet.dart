@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
-import 'package:archipelago/src/utils/language_emoji.dart';
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_state_controller.dart' show SortOption;
 
@@ -532,15 +532,9 @@ class _LanguageFlagButton extends StatelessWidget {
             width: 1,
           ),
         ),
-        child: Text(
-          LanguageEmoji.getEmoji(language.code),
-          style: TextStyle(
-            fontSize: 18,
-            height: 1.2,
-            color: isVisible
-                ? Theme.of(context).colorScheme.onPrimaryContainer
-                : Theme.of(context).colorScheme.onSurface,
-          ),
+        child: LanguageFlagWidget(
+          languageCode: language.code,
+          size: 18,
         ),
       ),
     );

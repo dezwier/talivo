@@ -39,6 +39,7 @@ flutter:
   generate: true
   assets:
     - assets/images/
+    - assets/languages/
     - assets/config/api_key.txt
 
 # Launcher: light logo for iOS and default; Android uses drawable + drawable-night for light/dark (see tool/generate_android_launcher_day_night.dart)
