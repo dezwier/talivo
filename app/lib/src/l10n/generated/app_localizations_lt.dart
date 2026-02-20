@@ -31,7 +31,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get aboutDictionaryDrawerIntro =>
-      'Čia galite naršyti ir tvarkyti savo korteles.\n\nRasite visų sukurtų kortelių sąrašą – taip pat kortelių iš temų salų, kurias sekate ar kurios su jumis pasidalinta. Paspauskite kortelę, kad geriau peržiūrėtumėte, čia galite redaguoti ar ištrinti korteles.\n\nPagal numatytuosius nustatymus matysite korteles gimtąja ir mokomosiomis kalbomis, kaip nustatyta profilio puslapyje. Paspausdami garsiakalbio piktogramą paleisite įrašą. Žemiau matysite IPA (tarptautinės fonetinės abėcėlės) simbolius, skirtus standartizuoti tarimą. Dar žemiau – aprašymą kaip alternatyvą pažodinei vertimui.\n\nApatiniame dešiniajame kampe rasite iki 3 mygtukų.';
+      'Čia galite naršyti ir tvarkyti savo korteles.\n\nRasite visų sukurtų kortelių sąrašą – taip pat kortelių iš savo temų salų ir iš Talivo paruoštų temų salų, kuriomis sekate. Paspauskite kortelę, kad geriau peržiūrėtumėte, čia galite redaguoti ar ištrinti korteles.\n\nPagal numatytuosius nustatymus matysite korteles gimtąja ir mokomosiomis kalbomis, kaip nustatyta profilio puslapyje. Paspausdami garsiakalbio piktogramą paleisite įrašą. Žemiau matysite IPA (tarptautinės fonetinės abėcėlės) simbolius, skirtus standartizuoti tarimą. Dar žemiau – aprašymą kaip alternatyvą pažodinei vertimui.\n\nApatiniame dešiniajame kampe rasite iki 3 mygtukų.';
 
   @override
   String get aboutDictionaryDrawerFilterButton => 'Filtro mygtukas';
@@ -80,7 +80,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get aboutLearnDrawerDescription =>
-      'Temų salos yra kortelių rinkiniai, leidžiantys laisvai kalbėti tam tikra tema jūsų tiksline kalba. Kurkite savo temas, sekite bendruomenės viešas arba dalinkitės privačiomis su kitais. Temos, kurias kuriate, sekate ar kurios su jumis pasidalinta, pagal numatytuosius nustatymus rodomos jūsų žodyne ir pamokose.';
+      'Temų salos yra kortelių rinkiniai, leidžiantys laisvai kalbėti tam tikra tema jūsų tiksline kalba. Jūsų temos yra asmeninės. Taip pat galite sekti Talivo paruoštas temų salas. Temos, kurias kuriate ar sekate, pagal numatytuosius nustatymus rodomos jūsų žodyne ir pamokose.';
 
   @override
   String get aboutLearnIntro =>
@@ -165,7 +165,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get aboutTopicIslandsDrawerDescription =>
-      'Čia grupuojate korteles į temų salas.\n\nTemų salos yra kortelių rinkiniai, leidžiantys susieti susijusias korteles į konkrečias temas. Jos leidžia susitelkti į konkrečius kontekstus ir laisvai kalbėti tam tikromis temomis.\n\nPagalvokite apie tipines situacijas restorane, darbe ar kelionėse. Arba temas su konkrečia žodyno dale: sportas, kultūra, pomėgiai ir kt. Žinomi citatai, haiku, knygų pavadinimai ir pan. Iš esmės bet kas. Temų salos leidžia grupuoti korteles kaip norite. Gal net norėsite skirti kortų kaladę, pilną prisiminimų, artimam žmogui kaip dovaną.\n\nTemų salų ekrano viršuje matysite savo korteles. Kurti naujas – paspausdami „+“. Pasirinkite pavadinimą, aprašymą, vieną emodži ir matomumo būseną. Privatūs temų pavadinimai gali būti dalijamasi su pasirinktais naudotojais arba matomi tik jums. Vieši – matomi ir naudojami bet kam.\n\nKorteles galite pridėti prie bet kurios sukurtos temų salos. Žodyne kortelėse ieškokite redagavimo mygtuko. Kai sekate viešas temas ar su jumis dalijamasi privačiomis, jų kortelės automatiškai pridedamos prie jūsų žodyno ir pamokų.';
+      'Čia grupuojate korteles į temų salas.\n\nTemų salos yra kortelių rinkiniai, leidžiantys susieti susijusias korteles į konkrečias temas. Jos leidžia susitelkti į konkrečius kontekstus ir laisvai kalbėti tam tikromis temomis.\n\nPagalvokite apie tipines situacijas restorane, darbe ar kelionėse. Arba temas su konkrečia žodyno dale: sportas, kultūra, pomėgiai ir kt. Jūsų temų salos yra asmeninės: kurkite tiek, kiek norite, ir pridėkite savo korteles.\n\nTemų salų ekrano viršuje matysite savo temų salas. Kurti naujas – paspausdami „+“. Pasirinkite pavadinimą, aprašymą ir vieną emodži. Korteles galite pridėti prie bet kurios sukurtos temų salos per redagavimo mygtuką žodyne.\n\nBe to, Talivo siūlo paruoštas viešas temų salas. Sekdami jas automatiškai pridėsite jų korteles prie žodyno ir pamokų.';
 
   @override
   String get aboutTopicIslandsScience => 'Temų salos';
@@ -1216,7 +1216,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get topicsScreenDescription =>
-      'Tvarkykite temų salas ir atraskite temas, kuriomis bendruomenė dalijasi.';
+      'Tvarkykite asmenines temų salas ir atraskite Talivo paruoštas temų salas.';
 
   @override
   String get topicsSearchByNameOrUsername =>
@@ -1304,7 +1304,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get topicsYourTopicsEmptyDescription =>
-      'Čia – jūsų temos: sukurtos jumis, su jumis pasidalintos ar kuriomis sekate. Jos rodomos žodyne ir pamokose.';
+      'Čia – jūsų temų salos: sukurtos jumis ar Talivo paruoštos, kuriomis sekate. Jos rodomos žodyne ir pamokose.';
 
   @override
   String get tutorialTopicsAddButton =>
@@ -1312,15 +1312,15 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get tutorialTopicsIntro =>
-      'Temų salos\n\nČia – jūsų Temų salų ekranas. Temų sala yra kortelių rinkinys, leidžiantis laisvai kalbėti tam tikra tema savo kalba.\n\nČia galite tvarkyti temas: kurti savas, sekti kitų sukurtas, dalintis privačiomis arba peržiūrėti bendruomenės viešas temas.';
+      'Temų salos\n\nČia – jūsų Temų salų ekranas. Temų sala yra kortelių rinkinys, leidžiantis laisvai kalbėti tam tikra tema savo kalba.\n\nJūsų temos yra asmeninės. Čia kuriate ir tvarkote savo temų salas, taip pat galite sekti Talivo paruoštas temų salas.';
 
   @override
   String get tutorialTopicsPublic =>
-      'Čia – bendruomenės viešos temų salos. Sekdami jas automatiškai pridėsite jų korteles į savo žodyną ir pamokas.';
+      'Čia – Talivo paruoštos temų salos. Sekdami jas automatiškai pridėsite jų korteles į savo žodyną ir pamokas.';
 
   @override
   String get tutorialTopicsYourIslands =>
-      'Čia – jūsų temų salos: temos, kurias sukūrėte, kuriomis sekate arba kurias su jumis pasidalino. Visos jos pagal numatytuosius nustatymus rodomos žodyne ir pamokose.';
+      'Čia – jūsų temų salos: sukurtos jumis ar Talivo paruoštos, kuriomis sekate. Visos jos pagal numatytuosius nustatymus rodomos žodyne ir pamokose.';
 
   @override
   String get settingsDeleteAccountSection => 'Delete account';
