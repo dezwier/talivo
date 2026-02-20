@@ -133,7 +133,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutDictionaryDrawerIntro.
   ///
   /// In en, this message translates to:
-  /// **'This is where you can browse and manage your cards.\n\nHere you\'ll find a list of all cards you created - as well as cards of topic islands you follow or that were shared with you. Tap the cards for a better view, and edit or delete your cards here.\n\nBy default you will see the cards with your native and learning languages, as set in your settings (accessible in profile page). Tapping on the volume speaker will play a recording. Below you\'ll see a series of IPA (International Phonetic Alphabet) symbols, which is an alphabet meant to standardize pronunciation. Below that you will see a description, which is meant as an alternative for the literal translation.\n\nOn the lower right, you will find up to 3 buttons.'**
+  /// **'This is where you can browse and manage your cards.\n\nHere you\'ll find a list of all cards you created - as well as cards from your own topic islands and from prebuilt topic islands by Talivo that you follow. Tap the cards for a better view, and edit or delete your cards here.\n\nBy default you will see the cards with your native and learning languages, as set in your settings (accessible in profile page). Tapping on the volume speaker will play a recording. Below you\'ll see a series of IPA (International Phonetic Alphabet) symbols, which is an alphabet meant to standardize pronunciation. Below that you will see a description, which is meant as an alternative for the literal translation.\n\nOn the lower right, you will find up to 3 buttons.'**
   String get aboutDictionaryDrawerIntro;
 
   /// No description provided for @aboutDictionaryDrawerFilterButton.
@@ -217,7 +217,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutLearnDrawerDescription.
   ///
   /// In en, this message translates to:
-  /// **'Topic islands are collections of cards that let you talk comfortably about a particular subject in your target language. Create your own topics, follow public ones from the community, or share private topics with others. Topics you create, follow, or have shared with you appear in your dictionary and in your lessons by default.'**
+  /// **'Topic islands are collections of cards that let you talk comfortably about a particular subject in your target language. Your topics are personal to you. You can also follow prebuilt topic islands from Talivo. Topics you create or follow appear in your dictionary and in your lessons by default.'**
   String get aboutLearnDrawerDescription;
 
   /// No description provided for @aboutLearnIntro.
@@ -367,7 +367,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutTopicIslandsDrawerDescription.
   ///
   /// In en, this message translates to:
-  /// **'This is where you group your cards into topic islands.\n\nTopic islands are collections of cards that allow you to bundle related cards together into specific topics. They allow you to focus your learning to specific contexts, and enable you to speak comfortable about specific topics.\n\nThink of typical interactions at a restaurant, at work, or when travelling. Or topics with specific vocabulary, like sports, culture, hobbies, etc. Famous quotes, haikus, book titles, etc. Basically anything. Topic islands allow you to group your cards however you want. Maybe you even want to dedicate a deck of cards full of memories to a loved one as a gift.\n\nOn top of the Topic island screen, you\'ll see your own cards. Create new ones by tapping on the \'+\' sign. Choose name, description, a single emoji, and a visibility status. Private topics can be shared with specific users or just remain visible to you only. Public topics can be seen and used by anyone.\n\nYou can add cards to any topic island that you create. Just look for the edit button in cards in your dictionary. As you follow public topics, or as private topics are shared with you, its cards will be automatically added to both your dictionary and your lessons.'**
+  /// **'This is where you group your cards into topic islands.\n\nTopic islands are collections of cards that allow you to bundle related cards together into specific topics. They allow you to focus your learning to specific contexts, and enable you to speak comfortably about specific topics.\n\nThink of typical interactions at a restaurant, at work, or when travelling. Or topics with specific vocabulary, like sports, culture, hobbies, etc. Famous quotes, haikus, book titles, etc. Basically anything. Your topic islands are personal to you: create as many as you want and add your own cards to them.\n\nOn top of the Topic island screen you\'ll see your own topic islands. Create new ones by tapping on the \'+\' sign. Choose name, description, and a single emoji. You can add cards to any topic island that you create via the edit button on cards in your dictionary.\n\nIn addition, Talivo offers prebuilt public topic islands. Following them will automatically add their cards to your dictionary and lessons so you can learn from ready-made content.'**
   String get aboutTopicIslandsDrawerDescription;
 
   /// No description provided for @aboutTopicIslandsScience.
@@ -2233,7 +2233,7 @@ abstract class AppLocalizations {
   /// No description provided for @topicsScreenDescription.
   ///
   /// In en, this message translates to:
-  /// **'Manage your topic islands and explore topics shared by the community.'**
+  /// **'Manage your personal topic islands and explore prebuilt topic islands from Talivo.'**
   String get topicsScreenDescription;
 
   /// No description provided for @topicsSearchByNameOrUsername.
@@ -2401,7 +2401,7 @@ abstract class AppLocalizations {
   /// No description provided for @topicsYourTopicsEmptyDescription.
   ///
   /// In en, this message translates to:
-  /// **'These are your owned topics: created, shared with you, and followed by you. They show up in dictionary and lessons.'**
+  /// **'These are your topic islands: ones you created or prebuilt by Talivo that you follow. They show up in dictionary and lessons.'**
   String get topicsYourTopicsEmptyDescription;
 
   /// No description provided for @tutorialTopicsAddButton.
@@ -2413,19 +2413,19 @@ abstract class AppLocalizations {
   /// No description provided for @tutorialTopicsIntro.
   ///
   /// In en, this message translates to:
-  /// **'Topic Islands\n\nThis is your Topics Island screen. A topic island is a collection of cards that lets you talk comfortably about a particular topic in your language.\n\nHere you can manage your topics: create your own, follow topics others created, share private ones with others and see public community topics.'**
+  /// **'Topic Islands\n\nThis is your Topic Islands screen. A topic island is a collection of cards that lets you talk comfortably about a particular topic in your language.\n\nYour topics are personal. Here you create and manage your own topic islands, and you can follow prebuilt topic islands from Talivo.'**
   String get tutorialTopicsIntro;
 
   /// No description provided for @tutorialTopicsPublic.
   ///
   /// In en, this message translates to:
-  /// **'These are public topic islands made by the community. Following them will automatically add their cards to your dictionary and lessons.'**
+  /// **'These are prebuilt topic islands from Talivo. Following them will automatically add their cards to your dictionary and lessons.'**
   String get tutorialTopicsPublic;
 
   /// No description provided for @tutorialTopicsYourIslands.
   ///
   /// In en, this message translates to:
-  /// **'These are your own topic islands. These are topics you created or topics that someone shared with you. All of these will show up by default in your dictionary and your lessons.'**
+  /// **'These are your own topic islands: ones you created or prebuilt by Talivo that you follow. All of these will show up by default in your dictionary and your lessons.'**
   String get tutorialTopicsYourIslands;
 
   /// No description provided for @settingsDeleteAccountSection.

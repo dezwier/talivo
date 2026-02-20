@@ -31,7 +31,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get aboutDictionaryDrawerIntro =>
-      'Hier kun je je kaarten bekijken en beheren.\n\nJe vindt hier een lijst van alle kaarten die je hebt aangemaakt – en van kaarten van topic eilanden die je volgt of die met je gedeeld zijn. Tik op een kaart voor een beter overzicht, en bewerk of verwijder hier je kaarten.\n\nStandaard zie je de kaarten in je moedertaal en leertalen, zoals ingesteld in je instellingen (toegankelijk via de profielpagina). Tik op het luidsprekertje om een opname af te spelen. Daaronder zie je IPA-symbolen (Internationaal Fonetisch Alfabet), een alfabet om uitspraak te standaardiseren. Daaronder staat een beschrijving als alternatief voor de letterlijke vertaling.\n\nRechtsonder vind je tot 3 knoppen.';
+      'Hier kun je je kaarten bekijken en beheren.\n\nJe vindt hier een lijst van alle kaarten die je hebt aangemaakt – en van kaarten uit je eigen topic eilanden en uit kant-en-klare topic eilanden van Talivo die je volgt. Tik op een kaart voor een beter overzicht, en bewerk of verwijder hier je kaarten.\n\nStandaard zie je de kaarten in je moedertaal en leertalen, zoals ingesteld in je instellingen (toegankelijk via de profielpagina). Tik op het luidsprekertje om een opname af te spelen. Daaronder zie je IPA-symbolen (Internationaal Fonetisch Alfabet), een alfabet om uitspraak te standaardiseren. Daaronder staat een beschrijving als alternatief voor de letterlijke vertaling.\n\nRechtsonder vind je tot 3 knoppen.';
 
   @override
   String get aboutDictionaryDrawerFilterButton => 'Filterknop';
@@ -80,7 +80,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get aboutLearnDrawerDescription =>
-      'Topic eilanden zijn verzamelingen kaarten waarmee je comfortabel over een bepaald onderwerp in je doeltaal kunt praten. Maak eigen topic eilanden, volg openbare van de community, of deel privé-topic eilanden met anderen. Topics die jij aanmaakt, volgt of met jou gedeeld zijn, staan standaard in je woordenboek en in je lessen.';
+      'Topic eilanden zijn verzamelingen kaarten waarmee je comfortabel over een bepaald onderwerp in je doeltaal kunt praten. Je topics zijn persoonlijk. Je kunt ook kant-en-klare topic eilanden van Talivo volgen. Topics die jij aanmaakt of volgt staan standaard in je woordenboek en in je lessen.';
 
   @override
   String get aboutLearnIntro =>
@@ -165,7 +165,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get aboutTopicIslandsDrawerDescription =>
-      'Hier groepeer je je kaarten in topic eilanden.\n\nTopic eilanden zijn verzamelingen kaarten waarmee je verwante kaarten bundelt in specifieke onderwerpen. Ze helpen je je leren te richten op bepaalde contexten en maken het mogelijk comfortabel over bepaalde onderwerpen te spreken.\n\nDenk aan alledaagse situaties in een restaurant, op werk of op reis. Of onderwerpen met specifieke woordenschat, zoals sport, cultuur, hobby\'s, enz. Bekende citaten, haiku\'s, boektitels, enz. In feite van alles. Topic eilanden laten je kaarten groeperen zoals jij wilt. Misschien wil je zelfs een stapel kaarten vol herinneringen aan een dierbare geven als cadeau.\n\nBovenaan het topic eiland-scherm zie je je eigen kaarten. Maak nieuwe aan door op het \'+\' te tikken. Kies naam, beschrijving, één emoji en een zichtbaarheidsstatus. Privétopics kun je met specifieke gebruikers delen of alleen voor jezelf zichtbaar houden. Openbare topics zijn voor iedereen zichtbaar en bruikbaar.\n\nJe kunt kaarten toevoegen aan elk topic eiland dat je aanmaakt. Zoek daarvoor de bewerkknop bij kaarten in je woordenboek. Als je openbare topics volgt of privétopics met je gedeeld worden, worden die kaarten automatisch aan je woordenboek en je lessen toegevoegd.';
+      'Hier groepeer je je kaarten in topic eilanden.\n\nTopic eilanden zijn verzamelingen kaarten waarmee je verwante kaarten bundelt in specifieke onderwerpen. Ze helpen je je leren te richten op bepaalde contexten en maken het mogelijk comfortabel over bepaalde onderwerpen te spreken.\n\nDenk aan alledaagse situaties in een restaurant, op werk of op reis. Of onderwerpen met specifieke woordenschat, zoals sport, cultuur, hobby\'s, enz. Je topic eilanden zijn persoonlijk: maak er zoveel als je wilt en voeg je eigen kaarten toe.\n\nBovenaan het topic eiland-scherm zie je je eigen topic eilanden. Maak nieuwe aan door op het \'+\' te tikken. Kies naam, beschrijving en één emoji. Je kunt kaarten toevoegen aan elk topic eiland dat je aanmaakt via de bewerkknop bij kaarten in je woordenboek.\n\nDaarnaast biedt Talivo kant-en-klare openbare topic eilanden. Als je ze volgt, worden hun kaarten automatisch aan je woordenboek en lessen toegevoegd.';
 
   @override
   String get aboutTopicIslandsScience => 'Topic eilanden';
@@ -1212,7 +1212,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get topicsScreenDescription =>
-      'Beheer je topic eilanden en ontdek topics die door de community gedeeld worden.';
+      'Beheer je persoonlijke topic eilanden en ontdek kant-en-klare topic eilanden van Talivo.';
 
   @override
   String get topicsSearchByNameOrUsername => 'Zoeken op naam of gebruikersnaam';
@@ -1300,7 +1300,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get topicsYourTopicsEmptyDescription =>
-      'Dit zijn je topic eilanden: door jou aangemaakt, met jou gedeeld of die je volgt. Ze staan standaard in je woordenboek en in je lessen.';
+      'Dit zijn je topic eilanden: door jou aangemaakt of kant-en-klare van Talivo die je volgt. Ze staan standaard in je woordenboek en in je lessen.';
 
   @override
   String get tutorialTopicsAddButton =>
@@ -1308,15 +1308,15 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutorialTopicsIntro =>
-      'Topic eilanden\n\nDit is je Topic eilanden-scherm. Een topic eiland is een verzameling kaarten waarmee je comfortabel over een bepaald onderwerp in je taal kunt praten.\n\nHier beheer je je topics: maak eigen aan, volg topics van anderen, deel privé-topics of bekijk openbare community-topics.';
+      'Topic eilanden\n\nDit is je Topic eilanden-scherm. Een topic eiland is een verzameling kaarten waarmee je comfortabel over een bepaald onderwerp in je taal kunt praten.\n\nJe topics zijn persoonlijk. Hier maak en beheer je je eigen topic eilanden, en je kunt kant-en-klare topic eilanden van Talivo volgen.';
 
   @override
   String get tutorialTopicsPublic =>
-      'Dit zijn openbare topic eilanden van de community. Als je ze volgt, worden hun kaarten automatisch toegevoegd aan je woordenboek en lessen.';
+      'Dit zijn kant-en-klare topic eilanden van Talivo. Als je ze volgt, worden hun kaarten automatisch toegevoegd aan je woordenboek en lessen.';
 
   @override
   String get tutorialTopicsYourIslands =>
-      'Dit zijn je topic eilanden: topics die jij hebt aangemaakt, die je volgt, of die iemand met jou heeft gedeeld. Deze staan standaard in je woordenboek en in je lessen.';
+      'Dit zijn je topic eilanden: door jou aangemaakt of kant-en-klare van Talivo die je volgt. Deze staan standaard in je woordenboek en in je lessen.';
 
   @override
   String get settingsDeleteAccountSection => 'Account verwijderen';
