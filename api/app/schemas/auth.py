@@ -66,6 +66,9 @@ class UpdateProfileRequest(BaseModel):
 class GoogleLoginRequest(BaseModel):
     """Request body for Google OAuth login."""
     id_token: str = Field(..., description="Google ID token from the client")
+    native_language: Optional[str] = Field(None, max_length=2, description="Native language code (e.g. 'en', 'fr'); used when creating a new account")
+    learning_language: Optional[str] = Field(None, max_length=2, description="Learning language code (e.g. 'en', 'fr'); used when creating a new account")
+    login_only: bool = Field(False, description="If true, do not create a new account; return error if not registered")
 
 
 class AppleLoginRequest(BaseModel):
@@ -73,6 +76,9 @@ class AppleLoginRequest(BaseModel):
     id_token: str = Field(..., description="Apple identity token from the client")
     email: Optional[str] = Field(None, description="Email (only sent on first sign-in; may be private relay)")
     full_name: Optional[str] = Field(None, description="Full name (only sent on first sign-in)")
+    native_language: Optional[str] = Field(None, max_length=2, description="Native language code; used when creating a new account")
+    learning_language: Optional[str] = Field(None, max_length=2, description="Learning language code; used when creating a new account")
+    login_only: bool = Field(False, description="If true, do not create a new account; return error if not registered")
 
 
 class AuthResponse(BaseModel):

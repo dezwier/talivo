@@ -21,8 +21,9 @@ class AuthView extends StatefulWidget {
   final TextEditingController passwordController;
   final bool isLoading;
   final VoidCallback onLogin;
-  final Future<void> Function()? onSignInWithGoogle;
-  final Future<void> Function()? onSignInWithApple;
+  /// Optional [nativeLanguage] and [learningLanguage] when signing up; [loginOnly] true when from Sign-in tab (do not register).
+  final Future<void> Function({String? nativeLanguage, String? learningLanguage, bool loginOnly})? onSignInWithGoogle;
+  final Future<void> Function({String? nativeLanguage, String? learningLanguage, bool loginOnly})? onSignInWithApple;
   final OnRegisterCallback? onRegister;
   final void Function(String message)? onShowError;
 
@@ -39,10 +40,10 @@ class AuthView extends StatefulWidget {
   });
 
   @override
-  State<AuthView> createState() => _AuthViewState();
+  State<AuthView> createState() => AuthViewState();
 }
 
-class _AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin {
+class AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin {
   late TabController _tabController;
   LanguagesProvider? _languagesProvider;
 
@@ -87,12 +88,25 @@ class _AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin
   String _signUpLanguagesError(BuildContext context) =>
       AppLocalizations.of(context)!.authSelectNativeAndLearningLanguage;
 
-  Future<void> _handleSignUpWithGoogle() async {
+  /// Switch to the Sign up tab (e.g. when user is told to register from Sign-in tab).
+  void switchToSignUpTab() {
+    _tabController.animateTo(1);
+  }
+
+  Future<void> _handleSignUpWithGoogle({
+    String? nativeLanguage,
+    String? learningLanguage,
+    bool loginOnly = false,
+  }) async {
     if (!_signUpLanguagesSelected) {
       widget.onShowError?.call(_signUpLanguagesError(context));
       return;
     }
-    await widget.onSignInWithGoogle?.call();
+    await widget.onSignInWithGoogle?.call(
+      nativeLanguage: _selectedNativeLanguage!.code,
+      learningLanguage: _selectedLearningLanguage?.code,
+      loginOnly: false,
+    );
   }
 
   @override
@@ -188,6 +202,7 @@ class _AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin
                       onLogin: widget.onLogin,
                       onSignInWithGoogle: widget.onSignInWithGoogle,
                       buildQuickLoginButton: _buildQuickLoginButton,
+                      onSwitchToSignUp: switchToSignUpTab,
                     ),
                     _SignUpTab(
                       registerUsernameController: _registerUsernameController,
@@ -209,6 +224,7 @@ class _AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin
                       },
                       onLearningLanguageChanged: (lang) =>
                         setState(() => _selectedLearningLanguage = lang),
+                      onSwitchToSignIn: () => _tabController.animateTo(0),
                     ),
                   ],
                 ),
@@ -227,9 +243,10 @@ class _SignInTab extends StatelessWidget {
   final TextEditingController passwordController;
   final bool isLoading;
   final VoidCallback onLogin;
-  final Future<void> Function()? onSignInWithGoogle;
+  final Future<void> Function({String? nativeLanguage, String? learningLanguage, bool loginOnly})? onSignInWithGoogle;
   final Widget Function(BuildContext context, String username, String password)
       buildQuickLoginButton;
+  final VoidCallback onSwitchToSignUp;
 
   const _SignInTab({
     required this.usernameController,
@@ -238,6 +255,7 @@ class _SignInTab extends StatelessWidget {
     required this.onLogin,
     this.onSignInWithGoogle,
     required this.buildQuickLoginButton,
+    required this.onSwitchToSignUp,
   });
 
   @override
@@ -246,7 +264,7 @@ class _SignInTab extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
           Text(
             AppLocalizations.of(context)!.authWelcomeBack,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -254,53 +272,34 @@ class _SignInTab extends StatelessWidget {
                   color: Theme.of(context).colorScheme.onSurface,
                 ),
           ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              if (onSignInWithGoogle != null)
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: isLoading ? null : () async => await onSignInWithGoogle!(),
-                    icon: Icon(Icons.g_mobiledata,
-                        size: 22, color: Theme.of(context).colorScheme.onSurface),
-                    label: const Text('Google'),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      side: BorderSide(
-                          color: Theme.of(context).colorScheme.outline.withOpacity(0.5)),
-                    ),
-                  ),
-                ),
-              if (onSignInWithGoogle != null) const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: null,
-                  icon: Icon(Icons.apple,
-                      size: 22,
-                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5)),
-                  label: Text(
-                    'Apple',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
-                    ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    side: BorderSide(
-                        color: Theme.of(context).colorScheme.outline.withOpacity(0.3)),
-                  ),
-                ),
+          const SizedBox(height: 12),
+          Card(
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+              side: BorderSide(
+                color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
+                width: 1,
               ),
-            ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(14.0),
+              child: LoginForm(
+                usernameController: usernameController,
+                passwordController: passwordController,
+                isLoading: isLoading,
+                onLogin: onLogin,
+              ),
+            ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
                   child:
                       Divider(color: Theme.of(context).colorScheme.outline.withOpacity(0.5))),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Text(
                   AppLocalizations.of(context)!.authOrContinueWith,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -313,35 +312,72 @@ class _SignInTab extends StatelessWidget {
                       Divider(color: Theme.of(context).colorScheme.outline.withOpacity(0.5))),
             ],
           ),
-          const SizedBox(height: 20),
-          Card(
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(
-                color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
-                width: 1,
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              if (onSignInWithGoogle != null)
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: isLoading ? null : () async => await onSignInWithGoogle!(loginOnly: true),
+                    icon: Icon(Icons.g_mobiledata,
+                        size: 20, color: Theme.of(context).colorScheme.onSurface),
+                    label: const Text('Google'),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      side: BorderSide(
+                          color: Theme.of(context).colorScheme.outline.withOpacity(0.5)),
+                    ),
+                  ),
+                ),
+              if (onSignInWithGoogle != null) const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: null,
+                  icon: Icon(Icons.apple,
+                      size: 20,
+                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5)),
+                  label: Text(
+                    'Apple',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    side: BorderSide(
+                        color: Theme.of(context).colorScheme.outline.withOpacity(0.3)),
+                  ),
+                ),
               ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: LoginForm(
-                usernameController: usernameController,
-                passwordController: passwordController,
-                isLoading: isLoading,
-                onLogin: onLogin,
+            ],
+          ),
+          const SizedBox(height: 12),
+          Center(
+            child: TextButton(
+              onPressed: onSwitchToSignUp,
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(
+                AppLocalizations.of(context)!.authDontHaveAccountHeadToSignUp,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                    ),
               ),
             ),
           ),
           if (kDebugMode) ...[
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
             Text(
               AppLocalizations.of(context)!.authDebugQuickLogin,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
                   ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -354,7 +390,7 @@ class _SignInTab extends StatelessWidget {
               ],
             ),
           ],
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
         ],
       ),
     );
@@ -370,9 +406,10 @@ class _SignUpTab extends StatelessWidget {
   final Language? selectedLearningLanguage;
   final bool isLoading;
   final Future<void> Function() onRegister;
-  final Future<void> Function()? onSignInWithGoogle;
+  final Future<void> Function({String? nativeLanguage, String? learningLanguage, bool loginOnly})? onSignInWithGoogle;
   final ValueChanged<Language> onNativeLanguageChanged;
   final ValueChanged<Language?> onLearningLanguageChanged;
+  final VoidCallback onSwitchToSignIn;
 
   const _SignUpTab({
     required this.registerUsernameController,
@@ -386,6 +423,7 @@ class _SignUpTab extends StatelessWidget {
     this.onSignInWithGoogle,
     required this.onNativeLanguageChanged,
     required this.onLearningLanguageChanged,
+    required this.onSwitchToSignIn,
   });
 
   @override
@@ -394,7 +432,7 @@ class _SignUpTab extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
           Text(
             AppLocalizations.of(context)!.authCreateAnAccount,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -402,7 +440,7 @@ class _SignUpTab extends StatelessWidget {
                   color: Theme.of(context).colorScheme.onSurface,
                 ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -419,7 +457,7 @@ class _SignUpTab extends StatelessWidget {
                   isLoading: isLoading,
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 10),
               Expanded(
                 child: _buildLanguageDropdown(
                   context,
@@ -433,53 +471,29 @@ class _SignUpTab extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              if (onSignInWithGoogle != null)
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: isLoading ? null : () async => await onSignInWithGoogle!(),
-                    icon: Icon(Icons.g_mobiledata,
-                        size: 22, color: Theme.of(context).colorScheme.onSurface),
-                    label: const Text('Google'),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      side: BorderSide(
-                          color: Theme.of(context).colorScheme.outline.withOpacity(0.5)),
-                    ),
-                  ),
-                ),
-              if (onSignInWithGoogle != null) const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: null,
-                  icon: Icon(Icons.apple,
-                      size: 22,
-                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5)),
-                  label: Text(
-                    'Apple',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
-                    ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    side: BorderSide(
-                        color: Theme.of(context).colorScheme.outline.withOpacity(0.3)),
-                  ),
-                ),
+          const SizedBox(height: 12),
+          Card(
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+              side: BorderSide(
+                color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
+                width: 1,
               ),
-            ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(14.0),
+              child: _buildRegisterForm(context),
+            ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
                   child:
                       Divider(color: Theme.of(context).colorScheme.outline.withOpacity(0.5))),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Text(
                   AppLocalizations.of(context)!.authOrContinueWith,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -492,22 +506,64 @@ class _SignUpTab extends StatelessWidget {
                       Divider(color: Theme.of(context).colorScheme.outline.withOpacity(0.5))),
             ],
           ),
-          const SizedBox(height: 20),
-          Card(
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(
-                color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
-                width: 1,
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              if (onSignInWithGoogle != null)
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: isLoading ? null : () async => await onSignInWithGoogle!(),
+                    icon: Icon(Icons.g_mobiledata,
+                        size: 20, color: Theme.of(context).colorScheme.onSurface),
+                    label: const Text('Google'),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      side: BorderSide(
+                          color: Theme.of(context).colorScheme.outline.withOpacity(0.5)),
+                    ),
+                  ),
+                ),
+              if (onSignInWithGoogle != null) const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: null,
+                  icon: Icon(Icons.apple,
+                      size: 20,
+                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5)),
+                  label: Text(
+                    'Apple',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    side: BorderSide(
+                        color: Theme.of(context).colorScheme.outline.withOpacity(0.3)),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Center(
+            child: TextButton(
+              onPressed: onSwitchToSignIn,
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(
+                AppLocalizations.of(context)!.authAlreadyHaveAccountHeadToSignIn,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                    ),
               ),
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: _buildRegisterForm(context),
-            ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
         ],
       ),
     );
@@ -522,39 +578,82 @@ class _SignUpTab extends StatelessWidget {
     required List<Language> languages,
     required bool isLoading,
   }) {
-    return DropdownButtonFormField<Language?>(
-      value: value,
-      decoration: InputDecoration(
-        labelText: label,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-        filled: true,
-        fillColor: Theme.of(context).colorScheme.surface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      ),
-      hint: Text(hint),
-      isExpanded: true,
-      items: [
-        DropdownMenuItem<Language?>(
-          value: null,
-          child: Text(
-            hint,
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-            ),
+    final scheme = Theme.of(context).colorScheme;
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    final softBorderSide = BorderSide(
+      color: scheme.outline.withValues(alpha: isLight ? 0.3 : 0.5),
+    );
+    final outlineBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(8),
+      borderSide: softBorderSide,
+    );
+    final focusedBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(8),
+      borderSide: BorderSide(color: scheme.primary, width: 2),
+    );
+    final sortedLanguages = [...languages]
+      ..sort((a, b) => getLanguageDisplayName(context, a).compareTo(getLanguageDisplayName(context, b)));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
           ),
         ),
-        ...languages.map(
-          (lang) => DropdownMenuItem<Language?>(
-            value: lang,
-            child: Text('${LanguageEmoji.getEmoji(lang.code)} ${getLanguageDisplayName(context, lang)}'),
+        const SizedBox(height: 6),
+        DropdownButtonFormField<Language?>(
+          value: value,
+          decoration: InputDecoration(
+            border: outlineBorder,
+            enabledBorder: outlineBorder,
+            focusedBorder: focusedBorder,
+            filled: true,
+            fillColor: Theme.of(context).colorScheme.surface,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           ),
+          hint: Text(hint),
+          isExpanded: true,
+          isDense: true,
+          items: [
+            DropdownMenuItem<Language?>(
+              value: null,
+              child: Text(
+                hint,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                ),
+              ),
+            ),
+            ...sortedLanguages.map(
+              (lang) => DropdownMenuItem<Language?>(
+                value: lang,
+                child: Text('${LanguageEmoji.getEmoji(lang.code)} ${getLanguageDisplayName(context, lang)}'),
+              ),
+            ),
+          ],
+          onChanged: isLoading ? null : onChanged,
         ),
       ],
-      onChanged: isLoading ? null : onChanged,
     );
   }
 
   Widget _buildRegisterForm(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    final softBorderSide = BorderSide(
+      color: scheme.outline.withValues(alpha: isLight ? 0.3 : 0.5),
+    );
+    final outlineBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(8),
+      borderSide: softBorderSide,
+    );
+    final focusedBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(8),
+      borderSide: BorderSide(color: scheme.primary, width: 2),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -563,54 +662,66 @@ class _SignUpTab extends StatelessWidget {
           decoration: InputDecoration(
             labelText: AppLocalizations.of(context)!.profileUsernameLabel,
             hintText: AppLocalizations.of(context)!.authChooseUsername,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+            border: outlineBorder,
+            enabledBorder: outlineBorder,
+            focusedBorder: focusedBorder,
             filled: true,
             fillColor: Theme.of(context).colorScheme.surface,
-            prefixIcon: Icon(Icons.person_outline,
-                color: Theme.of(context).colorScheme.primary),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            prefixIcon: Icon(
+              Icons.person_outline,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           ),
           enabled: !isLoading,
           style: Theme.of(context).textTheme.bodyLarge,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
         TextField(
           controller: registerEmailController,
           decoration: InputDecoration(
             labelText: AppLocalizations.of(context)!.authEmailLabel,
             hintText: AppLocalizations.of(context)!.authEnterEmail,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+            border: outlineBorder,
+            enabledBorder: outlineBorder,
+            focusedBorder: focusedBorder,
             filled: true,
             fillColor: Theme.of(context).colorScheme.surface,
-            prefixIcon:
-                Icon(Icons.email_outlined, color: Theme.of(context).colorScheme.primary),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            prefixIcon: Icon(
+              Icons.email_outlined,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           ),
           keyboardType: TextInputType.emailAddress,
           enabled: !isLoading,
           style: Theme.of(context).textTheme.bodyLarge,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
         TextField(
           controller: registerPasswordController,
           decoration: InputDecoration(
             labelText: AppLocalizations.of(context)!.authPasswordLabel,
             hintText: AppLocalizations.of(context)!.authPasswordCreateHint,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+            border: outlineBorder,
+            enabledBorder: outlineBorder,
+            focusedBorder: focusedBorder,
             filled: true,
             fillColor: Theme.of(context).colorScheme.surface,
-            prefixIcon:
-                Icon(Icons.lock_outline, color: Theme.of(context).colorScheme.primary),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            prefixIcon: Icon(
+              Icons.lock_outline,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           ),
           obscureText: true,
           enabled: !isLoading,
           style: Theme.of(context).textTheme.bodyLarge,
           onSubmitted: (_) => onRegister(),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 14),
         SizedBox(
-          height: 48,
+          height: 42,
           child: ElevatedButton(
             onPressed: isLoading ? null : onRegister,
             style: ElevatedButton.styleFrom(

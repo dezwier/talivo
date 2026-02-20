@@ -225,11 +225,35 @@ async def login_google(
                 },
             )
 
-    # Create new user
+    # Sign-in tab: do not register; tell user to use Sign up tab
+    if body.login_only:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "account_not_found",
+                "message": "This email is not registered. Please go to the Sign up tab to create an account.",
+            },
+        )
+
+    # Resolve native and learning language (validate if provided)
     default_lang = "en"
-    lang = session.exec(select(Language).where(Language.code == default_lang)).first()
-    if not lang:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Default language not configured")
+    lang_native = (body.native_language or "").strip() or default_lang
+    lang_learning = (body.learning_language or "").strip()
+    native_lang_row = session.exec(select(Language).where(Language.code == lang_native)).first()
+    if not native_lang_row:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid language code: {lang_native}",
+        )
+    if lang_learning:
+        learning_lang_row = session.exec(select(Language).where(Language.code == lang_learning)).first()
+        if not learning_lang_row:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid language code: {lang_learning}",
+            )
+
+    # Create new user
     base_username = (email.split("@")[0] if email else "user").replace(".", "_")[:30] or "user"
     username = base_username
     n = 0
@@ -241,8 +265,8 @@ async def login_google(
         username=username,
         email=user_email,
         password=None,
-        lang_native=default_lang,
-        lang_learning="",
+        lang_native=lang_native,
+        lang_learning=lang_learning,
         full_name=full_name,
         image_url=None,
         leitner_interval_start=5,
@@ -304,11 +328,35 @@ async def login_apple(
                 },
             )
 
-    # Create new user
+    # Sign-in tab: do not register; tell user to use Sign up tab
+    if body.login_only:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "account_not_found",
+                "message": "This email is not registered. Please go to the Sign up tab to create an account.",
+            },
+        )
+
+    # Resolve native and learning language (validate if provided)
     default_lang = "en"
-    lang = session.exec(select(Language).where(Language.code == default_lang)).first()
-    if not lang:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Default language not configured")
+    lang_native = (body.native_language or "").strip() or default_lang
+    lang_learning = (body.learning_language or "").strip()
+    native_lang_row = session.exec(select(Language).where(Language.code == lang_native)).first()
+    if not native_lang_row:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid language code: {lang_native}",
+        )
+    if lang_learning:
+        learning_lang_row = session.exec(select(Language).where(Language.code == lang_learning)).first()
+        if not learning_lang_row:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid language code: {lang_learning}",
+            )
+
+    # Create new user
     base_username = (email.split("@")[0] if email else "apple_user").replace(".", "_")[:30] or "user"
     username = base_username
     n = 0
@@ -320,8 +368,8 @@ async def login_apple(
         username=username,
         email=user_email,
         password=None,
-        lang_native=default_lang,
-        lang_learning="",
+        lang_native=lang_native,
+        lang_learning=lang_learning,
         full_name=full_name,
         image_url=None,
         leitner_interval_start=5,

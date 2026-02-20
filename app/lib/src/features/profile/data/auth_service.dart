@@ -130,11 +130,26 @@ class AuthService {
     }
   }
 
-  static Future<Map<String, dynamic>> loginWithGoogle(String idToken) async {
+  static Future<Map<String, dynamic>> loginWithGoogle(
+    String idToken, {
+    String? nativeLanguage,
+    String? learningLanguage,
+    bool loginOnly = false,
+  }) async {
     try {
+      final body = <String, dynamic>{'id_token': idToken};
+      if (nativeLanguage != null && nativeLanguage.isNotEmpty) {
+        body['native_language'] = nativeLanguage;
+      }
+      if (learningLanguage != null && learningLanguage.isNotEmpty) {
+        body['learning_language'] = learningLanguage;
+      }
+      if (loginOnly) {
+        body['login_only'] = true;
+      }
       final data = await ApiClient().post(
         '/auth/google',
-        body: {'id_token': idToken},
+        body: body,
         skipAuth: true,
       ) as Map<String, dynamic>;
       final accessToken = data['access_token'] as String?;
@@ -161,11 +176,23 @@ class AuthService {
     required String idToken,
     String? email,
     String? fullName,
+    String? nativeLanguage,
+    String? learningLanguage,
+    bool loginOnly = false,
   }) async {
     try {
       final body = <String, dynamic>{'id_token': idToken};
       if (email != null) body['email'] = email;
       if (fullName != null) body['full_name'] = fullName;
+      if (nativeLanguage != null && nativeLanguage.isNotEmpty) {
+        body['native_language'] = nativeLanguage;
+      }
+      if (learningLanguage != null && learningLanguage.isNotEmpty) {
+        body['learning_language'] = learningLanguage;
+      }
+      if (loginOnly) {
+        body['login_only'] = true;
+      }
       final data = await ApiClient().post(
         '/auth/apple',
         body: body,
