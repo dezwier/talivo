@@ -98,6 +98,7 @@ async def get_all_users_list(
             leitner_interval_start=user.leitner_interval_start,
             daily_goal=user.daily_goal,
             is_subscriber=user.is_subscriber,
+            is_admin=user.is_admin,
             timezone=user.timezone,
         )
         leaderboard_entries.append(
@@ -180,6 +181,7 @@ async def get_cards_made_leaderboard(
                 leitner_interval_start=user.leitner_interval_start,
                 daily_goal=user.daily_goal,
                 is_subscriber=user.is_subscriber,
+                is_admin=user.is_admin,
                 timezone=user.timezone,
             )
             entries.append({
@@ -276,6 +278,7 @@ async def get_words_learned_leaderboard(
                 leitner_interval_start=user.leitner_interval_start,
                 daily_goal=user.daily_goal,
                 is_subscriber=user.is_subscriber,
+                is_admin=user.is_admin,
                 timezone=user.timezone,
             )
             entries.append({
@@ -346,6 +349,7 @@ def _build_leaderboard_response(
                 leitner_interval_start=user.leitner_interval_start,
                 daily_goal=user.daily_goal,
                 is_subscriber=user.is_subscriber,
+                is_admin=user.is_admin,
                 timezone=user.timezone,
             )
             entries.append({"user": user_response, "count": count})

@@ -216,31 +216,37 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                     },
                   ),
                   const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    value: _visibility,
-                    decoration: InputDecoration(
-                      labelText: AppLocalizations.of(context)!.dictionaryVisibilityLabel,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 14),
-                    ),
-                    items: [
-                      DropdownMenuItem(
-                        value: 'private',
-                        child: Text(AppLocalizations.of(context)!.topicsPrivateLabel),
-                      ),
-                      DropdownMenuItem(
-                        value: 'public',
-                        child: Text(AppLocalizations.of(context)!.topicsPublicLabel),
-                      ),
-                    ],
-                    onChanged: _isCreating
-                        ? null
-                        : (value) {
-                            setState(() => _visibility = value);
-                          },
+                  Builder(
+                    builder: (context) {
+                      final isAdmin = Provider.of<AuthProvider>(context, listen: false).currentUser?.isAdmin ?? false;
+                      return DropdownButtonFormField<String>(
+                        value: _visibility,
+                        decoration: InputDecoration(
+                          labelText: AppLocalizations.of(context)!.dictionaryVisibilityLabel,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 14),
+                        ),
+                        items: [
+                          DropdownMenuItem(
+                            value: 'private',
+                            child: Text(AppLocalizations.of(context)!.topicsPrivateLabel),
+                          ),
+                          if (isAdmin)
+                            DropdownMenuItem(
+                              value: 'public',
+                              child: Text(AppLocalizations.of(context)!.topicsPublicLabel),
+                            ),
+                        ],
+                        onChanged: _isCreating
+                            ? null
+                            : (value) {
+                                setState(() => _visibility = value);
+                              },
+                      );
+                    },
                   ),
                   const SizedBox(height: 24),
                   Row(

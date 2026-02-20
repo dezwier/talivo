@@ -31,6 +31,7 @@ class UserResponse(BaseModel):
     leitner_interval_start: int = 5
     daily_goal: int = 10
     is_subscriber: bool = False
+    is_admin: bool = False
     timezone: Optional[str] = None  # IANA e.g. "Europe/Brussels"; for daily quota "today"
 
     class Config:

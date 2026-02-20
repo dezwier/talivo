@@ -314,6 +314,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
         onSave: (ctx, newVisibility) => _saveSettingsSheet(ctx, newVisibility),
         onDelete: _handleDeleteTopic,
         onClose: () => Navigator.of(sheetContext).pop(),
+        canSetPublic: widget.currentUser.isAdmin,
       ),
     );
   }

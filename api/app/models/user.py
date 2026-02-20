@@ -32,6 +32,9 @@ class User(SQLModel, table=True):
     # Subscription (premium features, e.g. export)
     is_subscriber: bool = Field(default=False)
     
+    # Admin: can publish topics publicly and share topics with other users
+    is_admin: bool = Field(default=False)
+    
     # IANA timezone for daily limits (e.g. "Europe/Brussels"). None = UTC.
     timezone: Optional[str] = Field(default=None)
     

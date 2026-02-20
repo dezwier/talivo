@@ -32,6 +32,7 @@ def _auth_response_for_user(user: User, access_token: str, message: str) -> Auth
             leitner_interval_start=user.leitner_interval_start,
             daily_goal=user.daily_goal,
             is_subscriber=user.is_subscriber,
+            is_admin=user.is_admin,
             timezone=user.timezone,
         ),
         access_token=access_token,
@@ -104,6 +105,7 @@ async def login(
             leitner_interval_start=user.leitner_interval_start,
             daily_goal=user.daily_goal,
             is_subscriber=user.is_subscriber,
+            is_admin=user.is_admin,
             timezone=user.timezone,
         ),
         access_token=access_token,
@@ -581,6 +583,7 @@ async def update_user_languages(
             leitner_interval_start=user.leitner_interval_start,
             daily_goal=user.daily_goal,
             is_subscriber=user.is_subscriber,
+            is_admin=user.is_admin,
             timezone=user.timezone,
         ),
         access_token="",  # Token not changed on update
@@ -623,6 +626,7 @@ async def update_leitner_config(
             leitner_interval_start=user.leitner_interval_start,
             daily_goal=user.daily_goal,
             is_subscriber=user.is_subscriber,
+            is_admin=user.is_admin,
             timezone=user.timezone,
         ),
         access_token="",  # Token not changed on update
@@ -690,6 +694,7 @@ async def upload_profile_image(
                 leitner_interval_start=user.leitner_interval_start,
                 daily_goal=user.daily_goal,
                 is_subscriber=user.is_subscriber,
+                is_admin=user.is_admin,
                 timezone=user.timezone,
             ),
             access_token="",  # Token not changed on update
@@ -741,6 +746,7 @@ async def update_daily_goal(
             leitner_interval_start=user.leitner_interval_start,
             daily_goal=user.daily_goal,
             is_subscriber=user.is_subscriber,
+            is_admin=user.is_admin,
             timezone=user.timezone,
         ),
         access_token="",  # Token not changed on update
@@ -880,6 +886,7 @@ async def update_profile(
             leitner_interval_start=user.leitner_interval_start,
             daily_goal=user.daily_goal,
             is_subscriber=user.is_subscriber,
+            is_admin=user.is_admin,
             timezone=user.timezone,
         ),
         access_token="",  # Token not changed on update
