@@ -3,7 +3,9 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/features/shared/providers/app_locale_provider.dart';
+import 'package:archipelago/src/features/shared/providers/theme_mode_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import 'package:archipelago/src/app_router.dart';
 import 'features/create/presentation/screens/create_screen.dart';
 import 'features/learn/presentation/screens/learn_screen.dart';
 import 'features/dictionary/presentation/screens/dictionary_screen.dart';
@@ -38,12 +40,84 @@ class TalivoApp extends StatefulWidget {
 }
 
 class _TalivoAppState extends State<TalivoApp> {
+  final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer2<AppLocaleProvider, ThemeModeProvider>(
+      builder: (context, appLocaleProvider, themeModeProvider, _) {
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final screenWidth = constraints.maxWidth;
+            final fontScale = AppTypography.getFontScale(screenWidth);
+            final locale = appLocaleProvider.locale ?? defaultAppLocale;
+
+            return MaterialApp.router(
+              scaffoldMessengerKey: _scaffoldMessengerKey,
+              title: 'Talivo',
+              debugShowCheckedModeBanner: false,
+              locale: locale,
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              routerConfig: createAppRouter(),
+              builder: (context, child) {
+                final mediaQuery = MediaQuery.of(context);
+                final deviceScale = mediaQuery.textScaler.scale(1.0);
+                final effectiveScale =
+                    deviceScale * AppTypography.relativeFontScaleFactor;
+                return MediaQuery(
+                  data: mediaQuery.copyWith(
+                    textScaler: TextScaler.linear(effectiveScale),
+                  ),
+                  child: child!,
+                );
+              },
+              theme: ThemeData(
+                colorScheme: AppColors.lightColorScheme,
+                scaffoldBackgroundColor: AppColors.lightBackground,
+                useMaterial3: true,
+                textTheme: AppTypography.getScaledTextTheme(
+                  ThemeData.light(useMaterial3: true).textTheme,
+                  scale: fontScale,
+                ),
+                navigationBarTheme: const NavigationBarThemeData(
+                  indicatorColor: AppColors.lightNavBarIndicator,
+                ),
+              ),
+              darkTheme: ThemeData(
+                colorScheme: AppColors.darkColorScheme,
+                scaffoldBackgroundColor: AppColors.darkBackground,
+                useMaterial3: true,
+                textTheme: AppTypography.getScaledTextTheme(
+                  ThemeData.dark(useMaterial3: true).textTheme,
+                  scale: fontScale,
+                ),
+                navigationBarTheme: const NavigationBarThemeData(
+                  indicatorColor: AppColors.darkNavBarIndicator,
+                ),
+              ),
+              themeMode: themeModeProvider.themeMode,
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+/// Home content for route `/`: tab navigation, drawers, and main screens.
+class TalivoAppHome extends StatefulWidget {
+  const TalivoAppHome({super.key});
+
+  @override
+  State<TalivoAppHome> createState() => _TalivoAppHomeState();
+}
+
+class _TalivoAppHomeState extends State<TalivoAppHome> {
   int _currentIndex = 0;
-  bool _isDarkMode = false;
   bool _initialTabScheduled = false;
   final GlobalKey<ScaffoldState> _wideScreenScaffoldKey = GlobalKey<ScaffoldState>();
   final GlobalKey<ScaffoldState> _smallScreenScaffoldKey = GlobalKey<ScaffoldState>();
-  final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
 
   @override
   void initState() {
@@ -52,8 +126,6 @@ class _TalivoAppState extends State<TalivoApp> {
     _registerSessionExpiredHandler();
   }
 
-  /// On 401, clear auth and show "Session expired" then switch to Profile (login) tab.
-  /// Uses _scaffoldMessengerKey because TalivoApp's context is above MaterialApp and has no ScaffoldMessenger.
   void _registerSessionExpiredHandler() {
     ApiClient.onSessionExpired = () {
       if (!mounted) return;
@@ -61,7 +133,7 @@ class _TalivoAppState extends State<TalivoApp> {
       Provider.of<AuthProvider>(ctx, listen: false).logout();
       setState(() => _currentIndex = 4);
       final message = AppLocalizations.of(ctx)?.authSessionExpired ?? 'Session expired. Please log in again.';
-      _scaffoldMessengerKey.currentState?.showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(message)));
     };
   }
 
@@ -70,6 +142,7 @@ class _TalivoAppState extends State<TalivoApp> {
   }
 
   List<Widget> _buildScreens(BuildContext scaffoldContext, void Function() onNavigateToProfile, int currentIndex) {
+    final themeModeProvider = Provider.of<ThemeModeProvider>(context, listen: false);
     return [
       GenerateFlashcardsScreen(isCurrentTab: currentIndex == 0, onNavigateToProfile: onNavigateToProfile),
       DictionaryScreen(isCurrentTab: currentIndex == 1, onNavigateToProfile: onNavigateToProfile),
@@ -78,7 +151,7 @@ class _TalivoAppState extends State<TalivoApp> {
       ProfileScreen(
         key: const ValueKey('profile_screen'),
         isCurrentTab: currentIndex == 4,
-        isDarkMode: _isDarkMode,
+        isDarkMode: themeModeProvider.isDarkMode,
         onDarkModeChanged: _toggleDarkMode,
       ),
     ];
@@ -182,221 +255,147 @@ class _TalivoAppState extends State<TalivoApp> {
 
   Future<void> _loadThemePreference() async {
     final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      _isDarkMode = prefs.getBool('dark_mode') ?? false;
-    });
+    final isDark = prefs.getBool('dark_mode') ?? false;
+    if (mounted) {
+      Provider.of<ThemeModeProvider>(context, listen: false).setDarkMode(isDark);
+    }
   }
 
   Future<void> _toggleDarkMode(bool value) async {
-    setState(() {
-      _isDarkMode = value;
-    });
+    final themeModeProvider = Provider.of<ThemeModeProvider>(context, listen: false);
+    themeModeProvider.setDarkMode(value);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('dark_mode', value);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<AppLocaleProvider>(
-      builder: (context, appLocaleProvider, _) {
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            // Get screen width for responsive font scaling
-            final screenWidth = constraints.maxWidth;
-            final fontScale = AppTypography.getFontScale(screenWidth);
-            final locale = appLocaleProvider.locale ?? defaultAppLocale;
+    return Consumer<AuthProvider>(
+      builder: (context, auth, _) {
+        if (!auth.isInitializing && !_initialTabScheduled) {
+          _initialTabScheduled = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              setState(() => _currentIndex = auth.isLoggedIn ? 2 : 4);
+            }
+          });
+        }
+        if (!auth.isInitializing) {
+          Provider.of<TaskNotificationStore>(context, listen: false).setUserId(auth.currentUser?.id);
+        }
+        final l10n = AppLocalizations.of(context)!;
+        final List<String> screenTitles = [
+          l10n.navCreate,
+          l10n.navDictionary,
+          l10n.navLearn,
+          l10n.navTopicIslands,
+          l10n.navProfile,
+        ];
+        final currentTitle = screenTitles[_currentIndex];
 
-            return MaterialApp(
-              scaffoldMessengerKey: _scaffoldMessengerKey,
-              title: 'Talivo',
-              debugShowCheckedModeBanner: false,
-              locale: locale,
-              supportedLocales: AppLocalizations.supportedLocales,
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              builder: (context, child) {
-            // Respect device font size (accessibility) and apply config scale factor
-            final mediaQuery = MediaQuery.of(context);
-            final deviceScale = mediaQuery.textScaler.scale(1.0);
-            final effectiveScale =
-                deviceScale * AppTypography.relativeFontScaleFactor;
-            return MediaQuery(
-              data: mediaQuery.copyWith(
-                textScaler: TextScaler.linear(effectiveScale),
-              ),
-              child: child!,
-            );
+        final bottomNav = NavigationBar(
+          selectedIndex: _currentIndex,
+          onDestinationSelected: (int index) {
+            setState(() => _currentIndex = index);
           },
-          theme: ThemeData(
-            colorScheme: AppColors.lightColorScheme,
-            scaffoldBackgroundColor: AppColors.lightBackground,
-            useMaterial3: true,
-            textTheme: AppTypography.getScaledTextTheme(
-              ThemeData.light(useMaterial3: true).textTheme,
-              scale: fontScale,
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.edit_outlined),
+              selectedIcon: const Icon(Icons.edit),
+              label: l10n.navCreate,
             ),
-            navigationBarTheme: const NavigationBarThemeData(
-              indicatorColor: AppColors.lightNavBarIndicator,
+            NavigationDestination(
+              icon: const Icon(Icons.menu_book_outlined),
+              selectedIcon: const Icon(Icons.menu_book),
+              label: l10n.navDictionary,
             ),
-          ),
-          // Set app icon/logo
-          // Note: For actual app icon, update platform-specific files (ios/Runner/Assets.xcassets, android/app/src/main/res, etc.)
-          darkTheme: ThemeData(
-            colorScheme: AppColors.darkColorScheme,
-            scaffoldBackgroundColor: AppColors.darkBackground,
-            useMaterial3: true,
-            textTheme: AppTypography.getScaledTextTheme(
-              ThemeData.dark(useMaterial3: true).textTheme,
-              scale: fontScale,
+            NavigationDestination(
+              icon: const Icon(Icons.school_outlined),
+              selectedIcon: const Icon(Icons.school),
+              label: l10n.navLearn,
             ),
-            navigationBarTheme: const NavigationBarThemeData(
-              indicatorColor: AppColors.darkNavBarIndicator,
+            NavigationDestination(
+              icon: const Icon(Icons.folder_special_outlined),
+              selectedIcon: const Icon(Icons.folder_special),
+              label: l10n.navTopicIslands,
             ),
-          ),
-          themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
-          home: Consumer<AuthProvider>(
-        builder: (context, auth, _) {
-          // Once auth has finished initializing, set initial tab: Learn when logged in, Profile (login) when not
-          if (!auth.isInitializing && !_initialTabScheduled) {
-            _initialTabScheduled = true;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) {
-                setState(() {
-                  _currentIndex = auth.isLoggedIn ? 2 : 4; // 2 = Learn, 4 = Profile (login)
-                });
-              }
-            });
-          }
-          // Sync task notifications to current user so they reappear on login
-          if (!auth.isInitializing) {
-            Provider.of<TaskNotificationStore>(context, listen: false).setUserId(auth.currentUser?.id);
-          }
-          // Determine title based on current screen (localized)
-          final l10n = AppLocalizations.of(context)!;
-          final List<String> screenTitles = [
-            l10n.navCreate,
-            l10n.navDictionary,
-            l10n.navLearn,
-            l10n.navTopicIslands,
-            l10n.navProfile,
-          ];
-          final currentTitle = screenTitles[_currentIndex];
+            NavigationDestination(
+              icon: const Icon(Icons.person_outline),
+              selectedIcon: const Icon(Icons.person),
+              label: l10n.navProfile,
+            ),
+          ],
+        );
 
-          // Create bottom navigation bar
-          final bottomNav = NavigationBar(
-            selectedIndex: _currentIndex,
-            onDestinationSelected: (int index) {
-              setState(() {
-                _currentIndex = index;
-              });
-            },
-            destinations: [
-              NavigationDestination(
-                icon: const Icon(Icons.edit_outlined),
-                selectedIcon: const Icon(Icons.edit),
-                label: l10n.navCreate,
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.menu_book_outlined),
-                selectedIcon: const Icon(Icons.menu_book),
-                label: l10n.navDictionary,
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.school_outlined),
-                selectedIcon: const Icon(Icons.school),
-                label: l10n.navLearn,
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.folder_special_outlined),
-                selectedIcon: const Icon(Icons.folder_special),
-                label: l10n.navTopicIslands,
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.person_outline),
-                selectedIcon: const Icon(Icons.person),
-                label: l10n.navProfile,
-              ),
-            ],
-          );
+        return Builder(
+          builder: (context) {
+            final mediaQuery = MediaQuery.of(context);
+            final screenWidth = mediaQuery.size.width;
+            const breakpoint = 1024.0;
+            final isWideScreen = screenWidth >= breakpoint;
 
-          return Builder(
-            builder: (context) {
-              // Cache MediaQuery to avoid multiple calls
-              final mediaQuery = MediaQuery.of(context);
-              final screenWidth = mediaQuery.size.width;
-              const breakpoint = 1024.0;
-              final isWideScreen = screenWidth >= breakpoint;
-              
-              if (isWideScreen) {
-                // Wide screen layout: centered container with max width 1400px, top bar navigation, no bottom bar
-                const maxWidth = 1400.0;
-                return Scaffold(
-                  key: _wideScreenScaffoldKey,
-                  appBar: TopAppBar(
-                    title: currentTitle,
-                    currentIndex: _currentIndex,
-                    onNavigationChanged: (int index) {
-                      setState(() {
-                        _currentIndex = index;
-                      });
-                    },
-                    showNavigation: true,
-                    onLogoPressed: () {
-                      _wideScreenScaffoldKey.currentState?.openDrawer();
-                    },
-                    actions: [
-                      NotificationIconButton(
-                        onTapItem: (type, payload) => _onNotificationTap(type, payload, context),
-                        onTapUserNotification: (item) => _onUserNotificationTap(item, context),
+            if (isWideScreen) {
+              const maxWidth = 1400.0;
+              return Scaffold(
+                key: _wideScreenScaffoldKey,
+                appBar: TopAppBar(
+                  title: currentTitle,
+                  currentIndex: _currentIndex,
+                  onNavigationChanged: (int index) {
+                    setState(() => _currentIndex = index);
+                  },
+                  showNavigation: true,
+                  onLogoPressed: () {
+                    _wideScreenScaffoldKey.currentState?.openDrawer();
+                  },
+                  actions: [
+                    NotificationIconButton(
+                      onTapItem: (type, payload) => _onNotificationTap(type, payload, context),
+                      onTapUserNotification: (item) => _onUserNotificationTap(item, context),
+                    ),
+                  ],
+                ),
+                drawer: const InfoDrawer(),
+                body: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final availableWidth = constraints.maxWidth;
+                    final contentWidth = availableWidth < maxWidth ? availableWidth : maxWidth;
+                    return Center(
+                      child: SizedBox(
+                        width: contentWidth,
+                        child: IndexedStack(
+                          index: _currentIndex,
+                          children: _buildScreens(context, _goToProfileTab, _currentIndex),
+                        ),
                       ),
-                    ],
-                  ),
-                  drawer: const InfoDrawer(),
-                  body: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final availableWidth = constraints.maxWidth;
-                      final contentWidth = availableWidth < maxWidth ? availableWidth : maxWidth;
-                      return Center(
-                          child: SizedBox(
-                            width: contentWidth,
-                            child: IndexedStack(
-                              index: _currentIndex,
-                              children: _buildScreens(context, _goToProfileTab, _currentIndex),
-                            ),
-                          ),
-                      );
-                    },
-                  ),
-                );
-              } else {
-                // Small screen layout: full width, bottom navigation
-                return Scaffold(
-                  key: _smallScreenScaffoldKey,
-                  appBar: TopAppBar(
-                    title: currentTitle,
-                    showNavigation: false,
-                    onLogoPressed: () {
-                      _smallScreenScaffoldKey.currentState?.openDrawer();
-                    },
-                    actions: [
-                      NotificationIconButton(
-                        onTapItem: (type, payload) => _onNotificationTap(type, payload, context),
-                        onTapUserNotification: (item) => _onUserNotificationTap(item, context),
-                      ),
-                    ],
-                  ),
-                  drawer: const InfoDrawer(),
-                  body: IndexedStack(
-                    index: _currentIndex,
-                    children: _buildScreens(context, _goToProfileTab, _currentIndex),
-                  ),
-                  bottomNavigationBar: bottomNav,
-                );
-              }
-            },
-          );
-        },
-      ),
-            );
+                    );
+                  },
+                ),
+              );
+            } else {
+              return Scaffold(
+                key: _smallScreenScaffoldKey,
+                appBar: TopAppBar(
+                  title: currentTitle,
+                  showNavigation: false,
+                  onLogoPressed: () {
+                    _smallScreenScaffoldKey.currentState?.openDrawer();
+                  },
+                  actions: [
+                    NotificationIconButton(
+                      onTapItem: (type, payload) => _onNotificationTap(type, payload, context),
+                      onTapUserNotification: (item) => _onUserNotificationTap(item, context),
+                    ),
+                  ],
+                ),
+                drawer: const InfoDrawer(),
+                body: IndexedStack(
+                  index: _currentIndex,
+                  children: _buildScreens(context, _goToProfileTab, _currentIndex),
+                ),
+                bottomNavigationBar: bottomNav,
+              );
+            }
           },
         );
       },
