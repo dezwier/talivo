@@ -39,7 +39,7 @@ class OAuthSignInService {
     serverClientId: _hasServerClientId ? _kGoogleWebClientId : null,
   );
 
-  /// For debugging: whether GOOGLE_WEB_CLIENT_ID was passed at build time (must run via run_with_api_key.sh from terminal).
+  /// For debugging: whether GOOGLE_WEB_CLIENT_ID was passed at build time (run via ./run from app/).
   static bool get hasServerClientId => _hasServerClientId;
 
   /// Trigger Google Sign-In and return id_token. Returns null if cancelled or error.

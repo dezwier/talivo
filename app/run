@@ -1,0 +1,20 @@
+#!/bin/sh
+# Run the app. Keys are read only from app/.env (single source of truth).
+# Usage: ./run [flutter run args...]
+# One-time setup: cp .env.example .env and set API_CLIENT_KEY, GOOGLE_WEB_CLIENT_ID.
+
+cd "$(dirname "$0")"
+if [ ! -f .env ]; then
+  echo "Create app/.env with your keys. Copy: cp .env.example .env" >&2
+  echo "Then set API_CLIENT_KEY and GOOGLE_WEB_CLIENT_ID in .env" >&2
+  exit 1
+fi
+set -a
+. ./.env
+set +a
+if [ -z "$API_CLIENT_KEY" ] || [ -z "$GOOGLE_WEB_CLIENT_ID" ]; then
+  echo "Set API_CLIENT_KEY and GOOGLE_WEB_CLIENT_ID in app/.env" >&2
+  exit 1
+fi
+./tool/prepare_api_key.sh
+exec flutter run --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID" "$@"
