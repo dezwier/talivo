@@ -1106,9 +1106,12 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        LanguageFlagWidget(
-          languageCode: languageCode,
-          size: 20,
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: LanguageFlagWidget(
+            languageCode: languageCode,
+            size: 18,
+          ),
         ),
         const SizedBox(width: 8),
         // Placeholder text

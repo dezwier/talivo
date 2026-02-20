@@ -116,9 +116,12 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        LanguageFlagWidget(
-          languageCode: widget.languageCode,
-          size: 20,
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: LanguageFlagWidget(
+            languageCode: widget.languageCode,
+            size: 18,
+          ),
         ),
         const SizedBox(width: 8),
         // Second column: term, tags, description
