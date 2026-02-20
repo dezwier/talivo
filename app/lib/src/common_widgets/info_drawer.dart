@@ -55,7 +55,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     const AppLogo(
-                      assetPath: 'assets/images/app_logo_transparant.png',
+                      assetPath: 'assets/images/app_logo_dark.jpeg',
                       width: 45,
                       height: 45,
                     ),

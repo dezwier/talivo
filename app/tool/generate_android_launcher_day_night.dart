@@ -63,7 +63,7 @@ void main() async {
     final dir = Directory('$_resBase/${entry.key}');
     await dir.create(recursive: true);
     final outFile = File('${dir.path}/ic_launcher.png');
-    await outFile.writeAsBytes(_resizeToSquare(lightImage, entry.value, img.ColorRgba8(255, 255, 255, 255)));
+    await outFile.writeAsBytes(_resizeToSquareCover(lightImage, entry.value));
     print('Wrote ${entry.key}/ic_launcher.png (${entry.value}px)');
   }
 
@@ -71,7 +71,7 @@ void main() async {
     final dir = Directory('$_resBase/${entry.key}');
     await dir.create(recursive: true);
     final outFile = File('${dir.path}/ic_launcher.png');
-    await outFile.writeAsBytes(_resizeToSquare(darkImage, entry.value, img.ColorRgba8(30, 30, 30, 255)));
+    await outFile.writeAsBytes(_resizeToSquareCover(darkImage, entry.value));
     print('Wrote ${entry.key}/ic_launcher.png (${entry.value}px)');
   }
 
@@ -79,19 +79,21 @@ void main() async {
   print('Ensure AndroidManifest uses android:icon="@drawable/ic_launcher".');
 }
 
-/// Resizes image to fit inside [size]x[size], centered on a square canvas with [backgroundColor].
-List<int> _resizeToSquare(img.Image source, int size, img.ColorRgba8 backgroundColor) {
-  final scale = size / (source.width > source.height ? source.width : source.height);
+/// Resizes image to cover [size]x[size] and center-crops to square (no letterboxing).
+/// Use so the launcher circle is fully filled by the image.
+List<int> _resizeToSquareCover(img.Image source, int size) {
+  final minDim = source.width < source.height ? source.width : source.height;
+  final scale = size / minDim;
   final w = (source.width * scale).round();
   final h = (source.height * scale).round();
-  final resized = img.copyResize(
+  final scaled = img.copyResize(
     source,
     width: w,
     height: h,
     interpolation: img.Interpolation.cubic,
   );
-  final canvas = img.Image(width: size, height: size);
-  img.fill(canvas, color: backgroundColor);
-  img.compositeImage(canvas, resized, dstX: (size - w) ~/ 2, dstY: (size - h) ~/ 2);
-  return img.encodePng(canvas);
+  final x = (scaled.width - size) ~/ 2;
+  final y = (scaled.height - size) ~/ 2;
+  final cropped = img.copyCrop(scaled, x: x, y: y, width: size, height: size);
+  return img.encodePng(cropped);
 }
