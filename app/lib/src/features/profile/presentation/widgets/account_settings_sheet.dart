@@ -664,7 +664,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                 Language(code: 'en', name: appL10n.settingsAppLanguageEnglish),
                 Language(code: 'nl', name: appL10n.settingsAppLanguageDutch),
                 Language(code: 'lt', name: appL10n.settingsAppLanguageLithuanian),
-              ];
+              ]..sort((a, b) => a.name.compareTo(b.name));
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -711,6 +711,8 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
           Consumer<LanguagesProvider>(
             builder: (context, languagesProvider, _) {
               final languages = languagesProvider.languages;
+              final sortedLanguages = List<Language>.from(languages)
+                ..sort((a, b) => getLanguageDisplayName(context, a).compareTo(getLanguageDisplayName(context, b)));
               final isLoadingLanguages = languagesProvider.isLoading;
               final l10n = AppLocalizations.of(context)!;
               return Column(
@@ -725,39 +727,39 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                   const SizedBox(height: 12),
                   Column(
                     children: [
-                      for (int i = 0; i < languages.length; i += 3)
+                      for (int i = 0; i < sortedLanguages.length; i += 3)
                         Padding(
                           padding: EdgeInsets.only(
-                            bottom: i + 3 < languages.length ? 2 : 0,
+                            bottom: i + 3 < sortedLanguages.length ? 2 : 0,
                           ),
                           child: Row(
                             children: [
                               Expanded(
                                 child: LanguageButton(
-                                  language: languages[i],
-                                  displayName: getLanguageDisplayName(context, languages[i]),
-                                  isSelected: languages[i].code == _selectedNativeLanguage,
+                                  language: sortedLanguages[i],
+                                  displayName: getLanguageDisplayName(context, sortedLanguages[i]),
+                                  isSelected: sortedLanguages[i].code == _selectedNativeLanguage,
                                   onPressed: isLoadingLanguages
                                       ? null
                                       : () {
                                           setState(() {
-                                            _selectedNativeLanguage = languages[i].code;
+                                            _selectedNativeLanguage = sortedLanguages[i].code;
                                           });
                                         },
                                 ),
                               ),
                               const SizedBox(width: 8),
                               Expanded(
-                                child: i + 1 < languages.length
+                                child: i + 1 < sortedLanguages.length
                                     ? LanguageButton(
-                                        language: languages[i + 1],
-                                        displayName: getLanguageDisplayName(context, languages[i + 1]),
-                                        isSelected: languages[i + 1].code == _selectedNativeLanguage,
+                                        language: sortedLanguages[i + 1],
+                                        displayName: getLanguageDisplayName(context, sortedLanguages[i + 1]),
+                                        isSelected: sortedLanguages[i + 1].code == _selectedNativeLanguage,
                                         onPressed: isLoadingLanguages
                                             ? null
                                             : () {
                                                 setState(() {
-                                                  _selectedNativeLanguage = languages[i + 1].code;
+                                                  _selectedNativeLanguage = sortedLanguages[i + 1].code;
                                                 });
                                               },
                                       )
@@ -765,16 +767,16 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                               ),
                               const SizedBox(width: 8),
                               Expanded(
-                                child: i + 2 < languages.length
+                                child: i + 2 < sortedLanguages.length
                                     ? LanguageButton(
-                                        language: languages[i + 2],
-                                        displayName: getLanguageDisplayName(context, languages[i + 2]),
-                                        isSelected: languages[i + 2].code == _selectedNativeLanguage,
+                                        language: sortedLanguages[i + 2],
+                                        displayName: getLanguageDisplayName(context, sortedLanguages[i + 2]),
+                                        isSelected: sortedLanguages[i + 2].code == _selectedNativeLanguage,
                                         onPressed: isLoadingLanguages
                                             ? null
                                             : () {
                                                 setState(() {
-                                                  _selectedNativeLanguage = languages[i + 2].code;
+                                                  _selectedNativeLanguage = sortedLanguages[i + 2].code;
                                                 });
                                               },
                                       )
@@ -795,39 +797,39 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                   const SizedBox(height: 12),
                   Column(
                     children: [
-                      for (int i = 0; i < languages.length; i += 3)
+                      for (int i = 0; i < sortedLanguages.length; i += 3)
                         Padding(
                           padding: EdgeInsets.only(
-                            bottom: i + 3 < languages.length ? 2 : 0,
+                            bottom: i + 3 < sortedLanguages.length ? 2 : 0,
                           ),
                           child: Row(
                             children: [
                               Expanded(
                                 child: LanguageButton(
-                                  language: languages[i],
-                                  displayName: getLanguageDisplayName(context, languages[i]),
-                                  isSelected: languages[i].code == _selectedLearningLanguage,
+                                  language: sortedLanguages[i],
+                                  displayName: getLanguageDisplayName(context, sortedLanguages[i]),
+                                  isSelected: sortedLanguages[i].code == _selectedLearningLanguage,
                                   onPressed: isLoadingLanguages
                                       ? null
                                       : () {
                                           setState(() {
-                                            _selectedLearningLanguage = languages[i].code;
+                                            _selectedLearningLanguage = sortedLanguages[i].code;
                                           });
                                         },
                                 ),
                               ),
                               const SizedBox(width: 8),
                               Expanded(
-                                child: i + 1 < languages.length
+                                child: i + 1 < sortedLanguages.length
                                     ? LanguageButton(
-                                        language: languages[i + 1],
-                                        displayName: getLanguageDisplayName(context, languages[i + 1]),
-                                        isSelected: languages[i + 1].code == _selectedLearningLanguage,
+                                        language: sortedLanguages[i + 1],
+                                        displayName: getLanguageDisplayName(context, sortedLanguages[i + 1]),
+                                        isSelected: sortedLanguages[i + 1].code == _selectedLearningLanguage,
                                         onPressed: isLoadingLanguages
                                             ? null
                                             : () {
                                                 setState(() {
-                                                  _selectedLearningLanguage = languages[i + 1].code;
+                                                  _selectedLearningLanguage = sortedLanguages[i + 1].code;
                                                 });
                                               },
                                       )
@@ -835,16 +837,16 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                               ),
                               const SizedBox(width: 8),
                               Expanded(
-                                child: i + 2 < languages.length
+                                child: i + 2 < sortedLanguages.length
                                     ? LanguageButton(
-                                        language: languages[i + 2],
-                                        displayName: getLanguageDisplayName(context, languages[i + 2]),
-                                        isSelected: languages[i + 2].code == _selectedLearningLanguage,
+                                        language: sortedLanguages[i + 2],
+                                        displayName: getLanguageDisplayName(context, sortedLanguages[i + 2]),
+                                        isSelected: sortedLanguages[i + 2].code == _selectedLearningLanguage,
                                         onPressed: isLoadingLanguages
                                             ? null
                                             : () {
                                                 setState(() {
-                                                  _selectedLearningLanguage = languages[i + 2].code;
+                                                  _selectedLearningLanguage = sortedLanguages[i + 2].code;
                                                 });
                                               },
                                       )

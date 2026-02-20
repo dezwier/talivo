@@ -61,6 +61,8 @@ def get_language_code_for_tts(language_code: str) -> str:
         'th': 'th-TH',  # Thai
         'vi': 'vi-VN',  # Vietnamese
         'lt': 'lt-LT',  # Lithuanian
+        'lv': 'lv-LV',  # Latvian
+        'ee': 'et-EE',  # Estonian (DB uses 'ee'; ISO 639-1 / Google TTS use 'et')
     }
     
     # Return mapped code or default to en-US
@@ -107,6 +109,8 @@ def get_voice_name_for_language(language_code: str) -> str:
         'th': 'th-TH-Neural2-D',
         'vi': 'vi-VN-Neural2-D',
         'lt': 'lt-LT-Standard-B',  # Native Lithuanian (Neural2 may not exist)
+        'lv': 'lv-LV-Standard-B',  # Latvian
+        'ee': 'et-EE-Standard-A',  # Estonian (DB uses 'ee'; Google TTS uses 'et')
     }
     
     # Return mapped voice or default to en-US
