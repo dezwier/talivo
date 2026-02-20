@@ -273,10 +273,12 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
 
   Widget _buildFilterAndStartRow(BuildContext context, {required bool isWideScreen}) {
     const buttonHeight = 48.0;
+    // When due cards exist: review (auto = due first). When none: lesson of new cards only.
+    final effectiveCardMode = widget.dueCardsCount > 0 ? 'auto' : 'new';
     final startLessonButton = ElevatedButton.icon(
       onPressed: (widget.onGenerateAndStartLesson != null && widget.cardCount > 0)
           ? () async {
-              await widget.onGenerateAndStartLesson!(10, 'auto');
+              await widget.onGenerateAndStartLesson!(10, effectiveCardMode);
             }
           : null,
       icon: Icon(
@@ -284,9 +286,9 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
         size: isWideScreen ? 18 : 24,
       ),
       label: Text(
-        widget.cardMode == 'new'
-            ? AppLocalizations.of(context)!.learnStartLesson
-            : AppLocalizations.of(context)!.learnStartReview,
+        widget.dueCardsCount > 0
+            ? AppLocalizations.of(context)!.learnStartReview
+            : AppLocalizations.of(context)!.learnStartLesson,
         style: TextStyle(
           fontSize: AppTypography.scaleFontSize(isWideScreen ? 14 : 16),
         ),
