@@ -1050,7 +1050,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileUsernameRequired => 'Username is required';
 
   @override
-  String get settingsAppSettingsTab => 'App settings';
+  String get settingsAppSettingsTab => 'App';
 
   @override
   String get settingsAppLanguage => 'App language';

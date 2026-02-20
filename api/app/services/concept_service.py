@@ -10,6 +10,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
 from app.models.models import Concept, ConceptCreationLog, Lemma, UserLemma, Topic
+from app.models.user_topic import UserTopic
 
 # Sentinel for "field not provided" in update (allows clearing with None)
 NOT_GIVEN: Any = object()
@@ -183,8 +184,16 @@ def validate_user_owns_topics(session: Session, topic_ids: List[int], user_id: i
         topic = session.get(Topic, topic_id)
         if not topic:
             raise ValueError(f"Topic with ID {topic_id} not found")
-        if topic.created_by_user_id != user_id:
-            raise ValueError(f"Cannot assign concept to topic {topic_id} - you are not the creator of this topic")
+        # User must be an owner of the topic (UserTopic.owner=True)
+        owner_row = session.exec(
+            select(1).where(
+                UserTopic.topic_id == topic_id,
+                UserTopic.user_id == user_id,
+                UserTopic.owner == True,  # noqa: E712
+            )
+        ).first()
+        if not owner_row:
+            raise ValueError(f"Cannot assign concept to topic {topic_id} - you are not an owner of this topic")
 
 
 def create_concept_with_topics(

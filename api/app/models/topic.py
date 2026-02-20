@@ -4,7 +4,7 @@ Topic model.
 from sqlmodel import SQLModel, Field, Relationship
 from typing import Optional, List, TYPE_CHECKING
 from datetime import datetime
-from sqlalchemy import Column, String as SAString, Index, text
+from sqlalchemy import Column, String as SAString
 from app.models.enums import TopicVisibility
 
 if TYPE_CHECKING:
@@ -13,23 +13,13 @@ if TYPE_CHECKING:
 
 
 class Topic(SQLModel, table=True):
-    """Topic table for grouping concepts."""
+    """Topic table for grouping concepts. Ownership is in user_topic.owner."""
     __tablename__ = "topic"
-    __table_args__ = (
-        Index(
-            "uq_topic_created_by_user_id_icon",
-            "created_by_user_id",
-            "icon",
-            unique=True,
-            postgresql_where=text("icon IS NOT NULL"),
-        ),
-    )
 
     id: Optional[int] = Field(default=None, primary_key=True)
     name: str
     description: Optional[str] = None
     icon: Optional[str] = None  # Single emoji character
-    created_by_user_id: int = Field(foreign_key="user.id")  # User who created the topic (mandatory)
     visibility: TopicVisibility = Field(
         default=TopicVisibility.PRIVATE,
         sa_column=Column(SAString, default=TopicVisibility.PRIVATE.value)

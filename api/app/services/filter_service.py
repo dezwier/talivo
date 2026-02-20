@@ -109,7 +109,16 @@ def apply_user_id_filter(query, user_id: Optional[int], only_own_concepts: bool 
     if only_own_concepts:
         return query.where(Concept.user_id == user_id)
 
-    # Build subquery for concepts in topics where user has subscribed (public topics only)
+    # Concepts in subscribed (public) topics: concept's user must be one of the topic's owners
+    # correlate(Topic) so Topic.id is taken from the outer query and the subquery keeps a FROM clause
+    topic_owners = (
+        select(UserTopic.user_id)
+        .where(
+            UserTopic.topic_id == Topic.id,
+            UserTopic.owner == True,  # noqa: E712
+        )
+        .correlate(Topic)
+    )
     subscribed_topics_subquery = (
         select(ConceptTopic.concept_id)
         .join(Topic, ConceptTopic.topic_id == Topic.id)
@@ -122,14 +131,14 @@ def apply_user_id_filter(query, user_id: Optional[int], only_own_concepts: bool 
         .where(
             and_(
                 Topic.visibility == TopicVisibility.PUBLIC,
-                Concept.user_id == Topic.created_by_user_id
+                Concept.user_id.in_(topic_owners)
             )
         )
         .distinct()
         .subquery()
     )
 
-    # Build subquery for concepts in topics where user has shared (private topics only)
+    # Concepts in shared (private) topics: concept's user must be one of the topic's owners
     shared_topics_subquery = (
         select(ConceptTopic.concept_id)
         .join(Topic, ConceptTopic.topic_id == Topic.id)
@@ -142,7 +151,7 @@ def apply_user_id_filter(query, user_id: Optional[int], only_own_concepts: bool 
         .where(
             and_(
                 Topic.visibility == TopicVisibility.PRIVATE,
-                Concept.user_id == Topic.created_by_user_id
+                Concept.user_id.in_(topic_owners)
             )
         )
         .distinct()

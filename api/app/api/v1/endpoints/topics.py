@@ -29,23 +29,36 @@ from app.schemas.topic import (
 router = APIRouter(prefix="/topics", tags=["topics"])
 
 
+def _user_owns_topic(session: Session, topic_id: int, user_id: int) -> bool:
+    """True iff there exists UserTopic with topic_id, user_id, owner=True."""
+    return session.exec(
+        select(1).where(
+            UserTopic.topic_id == topic_id,
+            UserTopic.user_id == user_id,
+            UserTopic.owner == True,  # noqa: E712
+        )
+    ).first() is not None
+
+
 @dataclass
 class TopicListPrecomputed:
     """Precomputed data for building topic list responses without N+1 queries."""
     counts_map: dict  # topic_id -> (liked_count, subscribed_count, shared_count)
     user_state_map: dict  # topic_id -> (user_liked, user_subscribed, user_shared)
+    topic_to_creator_id: dict  # topic_id -> first owner user_id (min user_id among owners)
     creators_map: dict  # user_id -> AuthUserResponse
 
 
 def _precompute_topic_list_data(
     session: Session,
     topic_ids: list[int],
-    created_by_user_ids: list[int],
     current_user: Optional[User],
 ) -> TopicListPrecomputed:
-    """Bulk-load counts, current user state, and creators for a list of topics."""
+    """Bulk-load counts, current user state, first-owner per topic, and creator user data."""
     if not topic_ids:
-        return TopicListPrecomputed(counts_map={}, user_state_map={}, creators_map={})
+        return TopicListPrecomputed(
+            counts_map={}, user_state_map={}, topic_to_creator_id={}, creators_map={}
+        )
 
     # Counts: one query per metric, grouped by topic_id
     liked_counts = (
@@ -108,8 +121,17 @@ def _precompute_topic_list_data(
             if tid not in user_state_map:
                 user_state_map[tid] = (False, False, False)
 
-    # Creators: load all distinct created_by_user_id
-    creator_ids = list(dict.fromkeys(created_by_user_ids))
+    # First owner per topic (min user_id among UserTopic.owner=True)
+    owner_rows = session.exec(
+        select(UserTopic.topic_id, func.min(UserTopic.user_id).label("first_owner_id"))
+        .where(
+            UserTopic.topic_id.in_(topic_ids),
+            UserTopic.owner == True,  # noqa: E712
+        )
+        .group_by(UserTopic.topic_id)
+    ).all()
+    topic_to_creator_id = {tid: uid for tid, uid in owner_rows}
+    creator_ids = list(dict.fromkeys(topic_to_creator_id.values()))
     creators_map = {}
     if creator_ids:
         users = session.exec(select(User).where(User.id.in_(creator_ids))).all()
@@ -132,8 +154,20 @@ def _precompute_topic_list_data(
     return TopicListPrecomputed(
         counts_map=counts_by_id,
         user_state_map=user_state_map,
+        topic_to_creator_id=topic_to_creator_id,
         creators_map=creators_map,
     )
+
+
+def _get_first_owner_id_for_topic(session: Session, topic_id: int) -> Optional[int]:
+    """Return the first owner user_id for a topic (min user_id among owners), or None."""
+    row = session.exec(
+        select(func.min(UserTopic.user_id)).where(
+            UserTopic.topic_id == topic_id,
+            UserTopic.owner == True,  # noqa: E712
+        )
+    ).first()
+    return row
 
 
 def build_topic_response(
@@ -150,7 +184,8 @@ def build_topic_response(
         user_liked = user_state[0] if user_state else None
         user_subscribed = user_state[1] if user_state else None
         user_shared = user_state[2] if user_state else None
-        creator_resp = precomputed.creators_map.get(topic.created_by_user_id)
+        created_by_user_id = precomputed.topic_to_creator_id.get(topic.id)
+        creator_resp = precomputed.creators_map.get(created_by_user_id) if created_by_user_id else None
         created_by_username = creator_resp.username if creator_resp else None
         created_by_image_url = creator_resp.image_url if creator_resp else None
         created_by_user = creator_resp
@@ -201,7 +236,8 @@ def build_topic_response(
                 user_subscribed = False
                 user_shared = False
 
-        creator = session.get(User, topic.created_by_user_id)
+        created_by_user_id = _get_first_owner_id_for_topic(session, topic.id)
+        creator = session.get(User, created_by_user_id) if created_by_user_id else None
         created_by_username = creator.username if creator else None
         created_by_image_url = getattr(creator, "image_url", None) if creator else None
         created_by_user = None
@@ -226,7 +262,7 @@ def build_topic_response(
         name=topic.name,
         description=topic.description,
         icon=topic.icon,
-        created_by_user_id=topic.created_by_user_id,
+        created_by_user_id=created_by_user_id if created_by_user_id is not None else 0,
         created_by_username=created_by_username,
         created_by_image_url=created_by_image_url,
         created_by_user=created_by_user,
@@ -265,6 +301,8 @@ async def get_topics(
     from app.models.enums import TopicVisibility
     from sqlalchemy import or_
 
+    user_id = current_user.id if current_user else None
+
     # Subqueries for ordering: subscriber count and concept (card) count per topic
     subq = (
         select(UserTopic.topic_id, func.count().label("sub_cnt"))
@@ -275,18 +313,17 @@ async def get_topics(
         select(ConceptTopic.topic_id, func.count().label("concept_cnt"))
         .group_by(ConceptTopic.topic_id)
     ).subquery()
-    # "Shared" = private topic shared with at least one other user (user_id != owner)
+    # "Shared" = private topic shared with at least one other user (user_id != owner; in only_own branch user_id is owner)
+    _owner_id_for_shared = user_id if user_id is not None else -999
     shared_with_other = (
         select(1)
         .where(
             UserTopic.topic_id == Topic.id,
             UserTopic.shared == True,  # noqa: E712
-            UserTopic.user_id != Topic.created_by_user_id,
+            UserTopic.user_id != _owner_id_for_shared,
         )
         .exists()
     )
-
-    user_id = current_user.id if current_user else None
 
     # Public-only list: all public topics, ordered by followers desc then cards desc
     if only_public:
@@ -306,16 +343,14 @@ async def get_topics(
             query = query.offset(offset).limit(limit)
             topics = session.exec(query).all()
             topic_ids = [t.id for t in topics]
-            creator_ids = [t.created_by_user_id for t in topics]
-            precomputed = _precompute_topic_list_data(session, topic_ids, creator_ids, current_user)
+            precomputed = _precompute_topic_list_data(session, topic_ids, current_user)
             return TopicsResponse(
                 topics=[build_topic_response(t, session, current_user, precomputed) for t in topics],
                 total=total,
             )
         topics = session.exec(query).all()
         topic_ids = [t.id for t in topics]
-        creator_ids = [t.created_by_user_id for t in topics]
-        precomputed = _precompute_topic_list_data(session, topic_ids, creator_ids, current_user)
+        precomputed = _precompute_topic_list_data(session, topic_ids, current_user)
         return TopicsResponse(
             topics=[build_topic_response(t, session, current_user, precomputed) for t in topics],
         )
@@ -325,9 +360,14 @@ async def get_topics(
         if user_id is None:
             # Return empty list if not authenticated
             return TopicsResponse(topics=[], total=0 if limit is not None else None)
+        # Topics where current user is an owner
+        owned_topic_ids_subq = select(UserTopic.topic_id).where(
+            UserTopic.user_id == user_id,
+            UserTopic.owner == True,  # noqa: E712
+        )
         query = (
             select(Topic)
-            .where(Topic.created_by_user_id == user_id)
+            .where(Topic.id.in_(owned_topic_ids_subq))
             .outerjoin(subq, Topic.id == subq.c.topic_id)
             .outerjoin(ctq, Topic.id == ctq.c.topic_id)
         )
@@ -375,9 +415,13 @@ async def get_topics(
         ).all()
         borrowed_topic_ids = [ut.topic_id for ut in user_topics]
 
-        # When logged in, return: own, public, borrowed
+        # When logged in, return: own (topics where user is owner), public, borrowed
+        owned_topic_ids_subq = select(UserTopic.topic_id).where(
+            UserTopic.user_id == user_id,
+            UserTopic.owner == True,  # noqa: E712
+        )
         conditions = [
-            Topic.created_by_user_id == user_id,
+            Topic.id.in_(owned_topic_ids_subq),
             Topic.visibility == TopicVisibility.PUBLIC
         ]
         if borrowed_topic_ids:
@@ -402,16 +446,14 @@ async def get_topics(
         query = query.offset(offset).limit(limit)
         topics = session.exec(query).all()
         topic_ids = [t.id for t in topics]
-        creator_ids = [t.created_by_user_id for t in topics]
-        precomputed = _precompute_topic_list_data(session, topic_ids, creator_ids, current_user)
+        precomputed = _precompute_topic_list_data(session, topic_ids, current_user)
         return TopicsResponse(
             topics=[build_topic_response(t, session, current_user, precomputed) for t in topics],
             total=total
         )
     topics = session.exec(query).all()
     topic_ids = [t.id for t in topics]
-    creator_ids = [t.created_by_user_id for t in topics]
-    precomputed = _precompute_topic_list_data(session, topic_ids, creator_ids, current_user)
+    precomputed = _precompute_topic_list_data(session, topic_ids, current_user)
     return TopicsResponse(
         topics=[build_topic_response(t, session, current_user, precomputed) for t in topics]
     )
@@ -429,10 +471,15 @@ async def get_shared_with_me_topics(
         select(ConceptTopic.topic_id, func.count().label("concept_cnt"))
         .group_by(ConceptTopic.topic_id)
     ).subquery()
+    # Exclude topics where current user is an owner
+    owned_by_me = select(UserTopic.topic_id).where(
+        UserTopic.user_id == current_user.id,
+        UserTopic.owner == True,  # noqa: E712
+    )
     query = (
         select(Topic)
         .join(UserTopic, and_(Topic.id == UserTopic.topic_id, UserTopic.user_id == current_user.id, UserTopic.shared == True))  # type: ignore
-        .where(Topic.created_by_user_id != current_user.id)
+        .where(~Topic.id.in_(owned_by_me))
         .outerjoin(ctq, Topic.id == ctq.c.topic_id)
     )
     query = query.order_by(func.coalesce(ctq.c.concept_cnt, 0).desc())
@@ -441,16 +488,14 @@ async def get_shared_with_me_topics(
         total = session.exec(count_query).one()
         topics = session.exec(query.offset(offset).limit(limit)).all()
         topic_ids = [t.id for t in topics]
-        creator_ids = [t.created_by_user_id for t in topics]
-        precomputed = _precompute_topic_list_data(session, topic_ids, creator_ids, current_user)
+        precomputed = _precompute_topic_list_data(session, topic_ids, current_user)
         return TopicsResponse(
             topics=[build_topic_response(t, session, current_user, precomputed) for t in topics],
             total=total,
         )
     topics = session.exec(query).all()
     topic_ids = [t.id for t in topics]
-    creator_ids = [t.created_by_user_id for t in topics]
-    precomputed = _precompute_topic_list_data(session, topic_ids, creator_ids, current_user)
+    precomputed = _precompute_topic_list_data(session, topic_ids, current_user)
     return TopicsResponse(
         topics=[build_topic_response(t, session, current_user, precomputed) for t in topics],
         total=len(topics),
@@ -469,6 +514,8 @@ async def get_your_topic_islands(
     Requires authentication. Supports limit/offset and returns total."""
     from app.models.enums import TopicVisibility
 
+    user_id = current_user.id
+
     subq = (
         select(UserTopic.topic_id, func.count().label("sub_cnt"))
         .where(UserTopic.subscribed == True)  # noqa: E712
@@ -483,11 +530,14 @@ async def get_your_topic_islands(
         .where(
             UserTopic.topic_id == Topic.id,
             UserTopic.shared == True,  # noqa: E712
-            UserTopic.user_id != Topic.created_by_user_id,
+            UserTopic.user_id != user_id,
         )
         .exists()
     )
-    user_id = current_user.id
+    owned_topic_ids_subq = select(UserTopic.topic_id).where(
+        UserTopic.user_id == user_id,
+        UserTopic.owner == True,  # noqa: E712
+    )
 
     # (1) Own public: topic_id, segment=1, sort1=sub_cnt, sort2=concept_cnt
     q1 = (
@@ -498,7 +548,7 @@ async def get_your_topic_islands(
         )
         .select_from(Topic)
         .where(
-            Topic.created_by_user_id == user_id,
+            Topic.id.in_(owned_topic_ids_subq),
             Topic.visibility == TopicVisibility.PUBLIC,
         )
         .outerjoin(subq, Topic.id == subq.c.topic_id)
@@ -521,7 +571,7 @@ async def get_your_topic_islands(
                 UserTopic.shared == True,  # noqa: E712
             ),
         )
-        .where(Topic.created_by_user_id != user_id)
+        .where(~Topic.id.in_(owned_topic_ids_subq))
         .outerjoin(ctq, Topic.id == ctq.c.topic_id)
     )
     rows2 = session.exec(q2).all()
@@ -546,7 +596,7 @@ async def get_your_topic_islands(
         )
         .select_from(Topic)
         .where(
-            Topic.created_by_user_id == user_id,
+            Topic.id.in_(owned_topic_ids_subq),
             Topic.visibility == TopicVisibility.PRIVATE,
         )
         .outerjoin(shared_flag, Topic.id == shared_flag.c.topic_id)
@@ -577,8 +627,7 @@ async def get_your_topic_islands(
         if t is not None:
             topics_ordered.append(t)
     topic_ids = [t.id for t in topics_ordered]
-    creator_ids = [t.created_by_user_id for t in topics_ordered]
-    precomputed = _precompute_topic_list_data(session, topic_ids, creator_ids, current_user)
+    precomputed = _precompute_topic_list_data(session, topic_ids, current_user)
     return TopicsResponse(
         topics=[build_topic_response(t, session, current_user, precomputed) for t in topics_ordered],
         total=total,
@@ -592,16 +641,23 @@ async def get_shared_topics(
 ):
     """Get topics created by the current user that have been shared with other users."""
     from datetime import datetime
-    
-    # Find topics created by user that have UserTopic records with shared=True for other users
+
+    # Topics where current user is owner and that have UserTopic.shared=True for another user
+    topics_shared_with_other = select(UserTopic.topic_id).where(
+        UserTopic.shared == True,  # noqa: E712
+        UserTopic.user_id != current_user.id,
+    )
     shared_topics = session.exec(
         select(Topic)
-        .join(UserTopic, Topic.id == UserTopic.topic_id)
-        .where(
-            Topic.created_by_user_id == current_user.id,
-            UserTopic.shared == True,  # type: ignore
-            UserTopic.user_id != current_user.id
+        .join(
+            UserTopic,
+            and_(
+                Topic.id == UserTopic.topic_id,
+                UserTopic.user_id == current_user.id,
+                UserTopic.owner == True,  # noqa: E712
+            ),
         )
+        .where(Topic.id.in_(topics_shared_with_other))
         .distinct()
     ).all()
     
@@ -628,18 +684,21 @@ async def create_topic(
 ):
     """Create a new topic or return existing one if it already exists for this user."""
     from app.models.enums import TopicVisibility
-    
+
     topic_name_stripped = request.name.strip()
     topic_name_lower = topic_name_stripped.lower()
 
-    # Enforce unique (user_id, icon): no two topics for this user with the same non-empty icon
+    # Enforce unique (user, icon): no topic where current user is owner and has this icon
     icon_value = request.icon.strip() if request.icon else None
     if icon_value:
         existing_by_icon = session.exec(
-            select(Topic).where(
-                Topic.created_by_user_id == current_user.id,
-                Topic.icon == icon_value,
-            )
+            select(Topic)
+            .join(UserTopic, and_(
+                Topic.id == UserTopic.topic_id,
+                UserTopic.user_id == current_user.id,
+                UserTopic.owner == True,  # noqa: E712
+            ))
+            .where(Topic.icon == icon_value)
         ).first()
         if existing_by_icon:
             raise HTTPException(
@@ -647,29 +706,45 @@ async def create_topic(
                 detail="You already use this icon on another topic. Each topic must have a unique icon—please choose a different one.",
             )
 
-    # Check if topic already exists for this user (case-insensitive)
+    # Check if topic already exists for this user (case-insensitive, among topics they own)
+    owned_topic_ids = select(UserTopic.topic_id).where(
+        UserTopic.user_id == current_user.id,
+        UserTopic.owner == True,  # noqa: E712
+    )
     existing_topic = session.exec(
         select(Topic).where(
             Topic.name.ilike(topic_name_lower),  # type: ignore[attr-defined]
-            Topic.created_by_user_id == current_user.id
+            Topic.id.in_(owned_topic_ids),
         )
     ).first()
 
     if existing_topic:
         return build_topic_response(existing_topic, session, current_user)
 
-    # Create new topic (preserve user's casing)
+    # Create new topic (no created_by_user_id; ownership in user_topic)
     topic = Topic(
         name=topic_name_stripped,
         description=request.description,
         icon=icon_value,
-        created_by_user_id=current_user.id,
-        visibility=request.visibility or TopicVisibility.PRIVATE
+        visibility=request.visibility or TopicVisibility.PRIVATE,
     )
     session.add(topic)
     session.commit()
     session.refresh(topic)
-    
+
+    # Record current user as owner
+    session.add(
+        UserTopic(
+            user_id=current_user.id,
+            topic_id=topic.id,
+            owner=True,
+            liked=False,
+            subscribed=False,
+            shared=False,
+        )
+    )
+    session.commit()
+
     return build_topic_response(topic, session, current_user)
 
 
@@ -700,12 +775,12 @@ async def update_topic(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
     
     # Verify user owns the topic
-    if topic.created_by_user_id != current_user.id:
+    if not _user_owns_topic(session, topic_id, current_user.id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Cannot update another user's topic"
         )
-    
+
     # Update fields if provided (preserve user's exact casing for name)
     name_stripped = request.name.strip() if request.name is not None else None
     if name_stripped is not None:
@@ -715,13 +790,15 @@ async def update_topic(
     if request.icon is not None:
         new_icon = request.icon.strip() if request.icon.strip() else None
         if new_icon:
-            # Enforce unique (user_id, icon): no other topic of this user may use this icon
+            # Enforce unique (user, icon): no other topic where user is owner may use this icon
             other_with_icon = session.exec(
-                select(Topic).where(
-                    Topic.created_by_user_id == current_user.id,
-                    Topic.icon == new_icon,
-                    Topic.id != topic_id,
-                )
+                select(Topic)
+                .join(UserTopic, and_(
+                    Topic.id == UserTopic.topic_id,
+                    UserTopic.user_id == current_user.id,
+                    UserTopic.owner == True,  # noqa: E712
+                ))
+                .where(Topic.icon == new_icon, Topic.id != topic_id)
             ).first()
             if other_with_icon:
                 raise HTTPException(
@@ -812,7 +889,7 @@ async def toggle_subscribe_topic(
         )
     
     # Prevent users from following their own topics
-    if topic.created_by_user_id == current_user.id:
+    if _user_owns_topic(session, topic_id, current_user.id):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="You cannot follow your own topics"
@@ -852,15 +929,17 @@ async def toggle_subscribe_topic(
         newly_subscribed = True
 
     if newly_subscribed:
-        # Notify topic owner that someone followed their public topic
-        session.add(
-            UserNotification(
-                user_id=topic.created_by_user_id,
-                type=UserNotificationType.TOPIC_FOLLOWED,
-                topic_id=topic_id,
-                actor_user_id=current_user.id,
+        # Notify first topic owner that someone followed their public topic
+        first_owner_id = _get_first_owner_id_for_topic(session, topic_id)
+        if first_owner_id is not None:
+            session.add(
+                UserNotification(
+                    user_id=first_owner_id,
+                    type=UserNotificationType.TOPIC_FOLLOWED,
+                    topic_id=topic_id,
+                    actor_user_id=current_user.id,
+                )
             )
-        )
     
     session.commit()
     session.refresh(topic)
@@ -890,12 +969,12 @@ async def share_topic(
         )
     
     # Verify user owns the topic
-    if topic.created_by_user_id != current_user.id:
+    if not _user_owns_topic(session, topic_id, current_user.id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only the topic owner can share a topic"
         )
-    
+
     # Verify topic is private
     if topic.visibility != TopicVisibility.PRIVATE:
         raise HTTPException(
@@ -972,7 +1051,7 @@ async def get_topic_shared_with(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Topic not found",
         )
-    if topic.created_by_user_id != current_user.id:
+    if not _user_owns_topic(session, topic_id, current_user.id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only the topic owner can list shared-with users",
@@ -1023,7 +1102,7 @@ async def unshare_topic(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Topic not found",
         )
-    if topic.created_by_user_id != current_user.id:
+    if not _user_owns_topic(session, topic_id, current_user.id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only the topic owner can unshare",
@@ -1075,12 +1154,12 @@ async def delete_topic(
         )
     
     # Verify user owns the topic
-    if topic.created_by_user_id != current_user.id:
+    if not _user_owns_topic(session, topic_id, current_user.id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Cannot delete another user's topic"
         )
-    
+
     # Delete all ConceptTopic records that reference this topic
     # This removes the association between concepts and this topic, but does NOT delete the concepts themselves
     concept_topics = session.exec(

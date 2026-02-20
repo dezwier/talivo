@@ -15,6 +15,7 @@ class UserTopic(SQLModel, table=True):
     
     user_id: int = Field(foreign_key="user.id", primary_key=True)
     topic_id: int = Field(foreign_key="topic.id", primary_key=True)
+    owner: bool = Field(default=False)
     liked: bool = Field(default=False)
     subscribed: bool = Field(default=False)
     shared: bool = Field(default=False)
