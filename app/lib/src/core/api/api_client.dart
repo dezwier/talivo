@@ -75,13 +75,14 @@ class ApiClient {
     }
   }
 
-  /// Handle HTTP errors and throw appropriate exceptions
-  Never _handleError(http.Response response) {
+  /// Handle HTTP errors and throw appropriate exceptions.
+  /// [skipSessionExpiredOn401] when true (e.g. login request with skipAuth): do not call onSessionExpired, so 401 shows as login failed not "session expired".
+  Never _handleError(http.Response response, {bool skipSessionExpiredOn401 = false}) {
     final errorMessage = _parseErrorResponse(response);
 
     switch (response.statusCode) {
       case 401:
-        onSessionExpired?.call();
+        if (!skipSessionExpiredOn401) onSessionExpired?.call();
         throw AuthenticationException(errorMessage);
       case 403:
         try {
@@ -198,7 +199,7 @@ class ApiClient {
           response.statusCode,
         );
       }
-      _handleError(response);
+      _handleError(response, skipSessionExpiredOn401: skipAuth);
     } on ApiException {
       rethrow;
     } catch (e) {
@@ -258,7 +259,7 @@ class ApiClient {
           return null;
         }
       } else {
-        _handleError(response);
+        _handleError(response, skipSessionExpiredOn401: skipAuth);
       }
     } on ApiException {
       rethrow;
@@ -312,7 +313,7 @@ class ApiClient {
         }
         return jsonDecode(response.body);
       } else {
-        _handleError(response);
+        _handleError(response, skipSessionExpiredOn401: skipAuth);
       }
     } on ApiException {
       rethrow;
@@ -366,7 +367,7 @@ class ApiClient {
         }
         return jsonDecode(response.body);
       } else {
-        _handleError(response);
+        _handleError(response, skipSessionExpiredOn401: skipAuth);
       }
     } on ApiException {
       rethrow;
@@ -414,7 +415,7 @@ class ApiClient {
         }
         return jsonDecode(response.body);
       } else {
-        _handleError(response);
+        _handleError(response, skipSessionExpiredOn401: skipAuth);
       }
     } on ApiException {
       rethrow;
@@ -516,7 +517,7 @@ class ApiClient {
           return {'success': true};
         }
       } else {
-        _handleError(response);
+        _handleError(response, skipSessionExpiredOn401: skipAuth);
       }
     } on ApiException {
       rethrow;
@@ -589,7 +590,7 @@ class ApiClient {
         });
         return (bytes: response.bodyBytes, headers: headers);
       } else {
-        _handleError(response);
+        _handleError(response, skipSessionExpiredOn401: skipAuth);
       }
     } on ApiException {
       rethrow;
@@ -627,7 +628,7 @@ class ApiClient {
       if (response.statusCode >= 200 && response.statusCode < 300) {
         return response.bodyBytes;
       } else {
-        _handleError(response);
+        _handleError(response, skipSessionExpiredOn401: skipAuth);
       }
     } on ApiException {
       rethrow;
@@ -661,7 +662,7 @@ class ApiClient {
       if (response.statusCode >= 200 && response.statusCode < 300) {
         return response.bodyBytes;
       } else {
-        _handleError(response);
+        _handleError(response, skipSessionExpiredOn401: skipAuth);
       }
     } on ApiException {
       rethrow;

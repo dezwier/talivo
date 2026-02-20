@@ -122,10 +122,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final result = await OAuthSignInService.signInWithGoogle(forceAccountPicker: forceAccountPicker);
       if (result == null) {
         setState(() => _isLoading = false);
-        if (mounted && kIsWeb) {
-          _showError(
-            'Google sign-in was cancelled or failed. On web: add the exact URL from your address bar (e.g. http://localhost:PORT) to Authorized JavaScript origins for your Web client in Google Cloud Console. Open the browser console (F12 → Console) for the real error.',
-          );
+        if (mounted) {
+          if (kIsWeb) {
+            _showError(
+              'Google sign-in was cancelled or failed. On web: add the exact URL from your address bar (e.g. http://localhost:PORT) to Authorized JavaScript origins for your Web client in Google Cloud Console. Open the browser console (F12 → Console) for the real error.',
+            );
+          } else {
+            final hasClientId = OAuthSignInService.hasServerClientId;
+            _showError(
+              hasClientId
+                  ? 'Google sign-in failed (client ID is set). Add debug SHA-1 to Android OAuth client in Google Cloud Console. Get SHA-1: keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android'
+                  : 'Google sign-in failed: app was built without GOOGLE_WEB_CLIENT_ID. Stop the app, then from terminal run: cd app && ./run_with_api_key.sh -d DEVICE_ID (flutter devices for ID). Do not start the app from the IDE Run button.',
+            );
+          }
         }
         return;
       }

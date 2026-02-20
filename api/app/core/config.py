@@ -23,7 +23,8 @@ try:
             load_dotenv(current_env, override=True)
             _logger.info(f"Loaded .env file from: {current_env.absolute()}")
         else:
-            _logger.warning(f".env file not found at {env_path} or {current_env.absolute()}")
+            # In production (e.g. Railway) env vars are injected; no .env file. Log at DEBUG only.
+            _logger.debug("No .env file at %s or %s; using environment variables.", env_path, current_env.absolute())
 except ImportError:
     # dotenv not installed, will rely on environment variables
     import logging

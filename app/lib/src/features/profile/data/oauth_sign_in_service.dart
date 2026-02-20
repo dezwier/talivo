@@ -28,12 +28,19 @@ const String _kGoogleWebClientId = String.fromEnvironment(
 
 /// Wraps native Google and Apple sign-in. Returns id_token for backend verification.
 class OAuthSignInService {
+  static final bool _hasServerClientId = !kIsWeb && _kGoogleWebClientId.isNotEmpty;
   static final GoogleSignIn _googleSignIn = GoogleSignIn(
     scopes: const ['email', 'openid'],
+    // Web: OAuth 2.0 Web client ID for browser flow.
     clientId: kIsWeb && _kGoogleWebClientId.isNotEmpty
         ? _kGoogleWebClientId
         : null,
+    // Android/iOS: Web client ID is required for idToken (backend auth). Pass via --dart-define=GOOGLE_WEB_CLIENT_ID=xxx.
+    serverClientId: _hasServerClientId ? _kGoogleWebClientId : null,
   );
+
+  /// For debugging: whether GOOGLE_WEB_CLIENT_ID was passed at build time (must run via run_with_api_key.sh from terminal).
+  static bool get hasServerClientId => _hasServerClientId;
 
   /// Trigger Google Sign-In and return id_token. Returns null if cancelled or error.
   /// When [forceAccountPicker] is true, clears the current Google account first so
@@ -41,8 +48,12 @@ class OAuthSignInService {
   static Future<GoogleSignInResult?> signInWithGoogle({bool forceAccountPicker = false}) async {
     try {
       if (forceAccountPicker) {
-        await _googleSignIn.signOut();
-        await _googleSignIn.disconnect();
+        try {
+          await _googleSignIn.signOut();
+          await _googleSignIn.disconnect();
+        } catch (_) {
+          // Ignore: "Failed to disconnect" etc. when no prior account; still proceed to signIn().
+        }
       }
       final account = await _googleSignIn.signIn();
       if (account == null) return null;
@@ -51,7 +62,7 @@ class OAuthSignInService {
       if (idToken == null || idToken.isEmpty) return null;
       return GoogleSignInResult(idToken: idToken);
     } catch (e, st) {
-      if (kDebugMode && kIsWeb) {
+      if (kDebugMode) {
         // ignore: avoid_print
         print('Google sign-in error: $e');
         // ignore: avoid_print

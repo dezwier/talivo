@@ -125,6 +125,19 @@ Copy the **SHA-1** from the output.
 6. **SHA-1 certificate fingerprint**: paste the upload keystore SHA-1 (and add debug SHA-1 for development if you want).
 7. Create. No `google-services.json` is required for Google Sign-In only; the OAuth client + SHA-1 is enough.
 
+### 4.3 Pass Web client ID when running or building
+
+The app needs your **OAuth 2.0 Web client ID** (same as for web) so it can get an `id_token` for the backend. Pass it when running or building:
+
+- **Run (debug):**  
+  `./run_with_api_key.sh -d <device_id>` — the script passes `GOOGLE_WEB_CLIENT_ID` automatically if set in **env** (`export GOOGLE_WEB_CLIENT_ID=...`) or in **`api_key_dart_defines.json`** (add `"GOOGLE_WEB_CLIENT_ID":"YOUR_WEB_CLIENT_ID.apps.googleusercontent.com"`).  
+  Or run Flutter directly:  
+  `flutter run --dart-define=GOOGLE_WEB_CLIENT_ID=YOUR_WEB_CLIENT_ID.apps.googleusercontent.com -d <device_id>`
+- **Build (release):**  
+  `flutter build appbundle --dart-define=GOOGLE_WEB_CLIENT_ID=YOUR_WEB_CLIENT_ID.apps.googleusercontent.com`
+
+Find the Web client ID in Google Cloud Console → APIs & Services → Credentials → your **Web application** OAuth 2.0 client.
+
 ---
 
 ## 5. Build the App Bundle

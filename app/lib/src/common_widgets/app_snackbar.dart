@@ -33,20 +33,38 @@ class AppSnackbar {
     );
   }
 
+  /// Finds a ScaffoldMessenger (from context or root overlay). Avoids "no ScaffoldMessenger found".
+  static ScaffoldMessengerState? _messengerOf(BuildContext context) {
+    if (!context.mounted) return null;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger != null) return messenger;
+    // Fallback: try root navigator's overlay context (e.g. when auth view is not under same scaffold).
+    final nav = Navigator.maybeOf(context, rootNavigator: true);
+    if (nav != null && nav.mounted) {
+      final overlay = nav.overlay;
+      if (overlay != null && overlay.context.mounted) {
+        return ScaffoldMessenger.maybeOf(overlay.context);
+      }
+    }
+    return null;
+  }
+
   /// Shows a success snackbar (dark green).
   static void showSuccess(
     BuildContext context,
     String message, {
     Duration? duration,
   }) {
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      _build(
-        message: message,
-        backgroundColor: successBackground,
-        duration: duration ?? _defaultDuration,
-      ),
-    );
+    final messenger = _messengerOf(context);
+    if (messenger != null) {
+      messenger.showSnackBar(
+        _build(
+          message: message,
+          backgroundColor: successBackground,
+          duration: duration ?? _defaultDuration,
+        ),
+      );
+    }
   }
 
   /// Shows a warning snackbar (dark pastel orange).
@@ -55,30 +73,50 @@ class AppSnackbar {
     String message, {
     Duration? duration,
   }) {
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      _build(
-        message: message,
-        backgroundColor: warningBackground,
-        duration: duration ?? _defaultDuration,
-      ),
-    );
+    final messenger = _messengerOf(context);
+    if (messenger != null) {
+      messenger.showSnackBar(
+        _build(
+          message: message,
+          backgroundColor: warningBackground,
+          duration: duration ?? _defaultDuration,
+        ),
+      );
+    }
   }
 
-  /// Shows an error snackbar (dark pastel red).
+  /// Shows an error snackbar (dark pastel red). If no ScaffoldMessenger is found, shows an AlertDialog.
+  /// Also prints the message to stdout so it stays visible in the terminal.
   static void showError(
     BuildContext context,
     String message, {
     Duration? duration,
   }) {
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      _build(
-        message: message,
-        backgroundColor: errorBackground,
-        duration: duration ?? _defaultDuration,
-      ),
-    );
+    // ignore: avoid_print
+    print('[ERROR] $message');
+    final messenger = _messengerOf(context);
+    if (messenger != null) {
+      messenger.showSnackBar(
+        _build(
+          message: message,
+          backgroundColor: errorBackground,
+          duration: duration ?? _defaultDuration,
+        ),
+      );
+    } else if (context.mounted) {
+      showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          content: Text(message),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+    }
   }
 
   /// Short success (e.g. "Changes saved") with 2s duration.
