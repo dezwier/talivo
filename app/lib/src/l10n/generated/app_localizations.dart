@@ -310,6 +310,12 @@ abstract class AppLocalizations {
   /// **'Structure'**
   String get aboutStructure;
 
+  /// No description provided for @aboutPolicies.
+  ///
+  /// In en, this message translates to:
+  /// **'Policies'**
+  String get aboutPolicies;
+
   /// No description provided for @aboutTalivo.
   ///
   /// In en, this message translates to:

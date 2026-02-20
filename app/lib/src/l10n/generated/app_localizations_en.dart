@@ -137,6 +137,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutStructure => 'Structure';
 
   @override
+  String get aboutPolicies => 'Policies';
+
+  @override
   String get aboutTalivo => 'About Talivo';
 
   @override
