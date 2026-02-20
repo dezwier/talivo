@@ -43,6 +43,7 @@ class _TalivoAppState extends State<TalivoApp> {
   bool _initialTabScheduled = false;
   final GlobalKey<ScaffoldState> _wideScreenScaffoldKey = GlobalKey<ScaffoldState>();
   final GlobalKey<ScaffoldState> _smallScreenScaffoldKey = GlobalKey<ScaffoldState>();
+  final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
 
   @override
   void initState() {
@@ -52,6 +53,7 @@ class _TalivoAppState extends State<TalivoApp> {
   }
 
   /// On 401, clear auth and show "Session expired" then switch to Profile (login) tab.
+  /// Uses _scaffoldMessengerKey because TalivoApp's context is above MaterialApp and has no ScaffoldMessenger.
   void _registerSessionExpiredHandler() {
     ApiClient.onSessionExpired = () {
       if (!mounted) return;
@@ -59,7 +61,7 @@ class _TalivoAppState extends State<TalivoApp> {
       Provider.of<AuthProvider>(ctx, listen: false).logout();
       setState(() => _currentIndex = 4);
       final message = AppLocalizations.of(ctx)?.authSessionExpired ?? 'Session expired. Please log in again.';
-      ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(message)));
+      _scaffoldMessengerKey.currentState?.showSnackBar(SnackBar(content: Text(message)));
     };
   }
 
@@ -205,6 +207,7 @@ class _TalivoAppState extends State<TalivoApp> {
             final locale = appLocaleProvider.locale ?? defaultAppLocale;
 
             return MaterialApp(
+              scaffoldMessengerKey: _scaffoldMessengerKey,
               title: 'Talivo',
               debugShowCheckedModeBanner: false,
               locale: locale,

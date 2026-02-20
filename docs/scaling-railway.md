@@ -42,3 +42,11 @@ Configure Railway (or your orchestrator) so that:
 
 - Today, images and audio are served from the API (`ASSETS_PATH` and `/assets`). This uses API CPU and Railway egress.
 - When you grow, plan to store assets in **object storage** (e.g. Cloudflare R2, S3) and serve via a CDN. You can introduce an `ASSETS_BASE_URL` (or similar) for public URLs and keep the API as fallback or remove `/assets` from the API later.
+
+## Troubleshooting: "Can't locate revision" on deploy
+
+If the API service crashes on deploy with **"FAILED: Can't locate revision identified by '059_add_lv_ee'"** (or any revision), the cause is usually a **volume mounted at `/app`**.
+
+- The container runs `alembic upgrade head` from `/app`. If a Railway **volume** is mounted at **`/app`**, it replaces the image’s `/app` (including `alembic/versions/`), so migration files are missing and Alembic fails.
+- **Fix**: For the **API** service, do **not** mount a volume at `/app`. If you need persistent storage (e.g. for assets), mount the volume at a **subpath** such as `/app/data` or `/data`, and set `ASSETS_PATH` to that path (e.g. `/app/data` or `/data`). That way app code and `alembic/versions/` stay from the image.
+- In Railway: open the API service → **Settings** → **Volumes**. If the mount path is `/app`, change it to `/app/data` (or `/data`) and set the `ASSETS_PATH` variable to the same path. Redeploy.

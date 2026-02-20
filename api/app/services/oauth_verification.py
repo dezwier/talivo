@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 # Google
 def verify_google_id_token(token: str) -> dict[str, Any]:
     """Verify Google OAuth2 ID token. Returns payload with sub, email, etc. Raises on invalid token.
-    Accepts tokens from any of the configured client IDs (e.g. iOS + Android)."""
+    Accepts tokens from any of the configured client IDs (Web + iOS + Android)."""
     ids_str = settings.google_oauth_client_ids or ""
     allowed_audiences = [s.strip() for s in ids_str.split(",") if s.strip()]
     if not allowed_audiences:
@@ -26,8 +26,13 @@ def verify_google_id_token(token: str) -> dict[str, Any]:
         )
         return dict(payload)
     except Exception as e:
-        logger.warning("Google ID token verification failed: %s", e)
-        raise ValueError("Invalid Google ID token") from e
+        # Log full detail so API logs show the real reason (audience mismatch, expired, etc.)
+        logger.warning(
+            "Google ID token verification failed: %s (allowed_audiences=%s)",
+            e,
+            [a[:20] + "..." if len(a) > 20 else a for a in allowed_audiences],
+        )
+        raise ValueError(f"Invalid Google ID token: {e!s}") from e
 
 
 # Apple
