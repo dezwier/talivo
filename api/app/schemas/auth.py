@@ -28,8 +28,8 @@ class UserResponse(BaseModel):
     created_at: str
     full_name: Optional[str] = None
     image_url: Optional[str] = None
-    leitner_interval_start: int = 23
-    daily_goal: int = 15
+    leitner_interval_start: int = 5
+    daily_goal: int = 10
     is_subscriber: bool = False
     timezone: Optional[str] = None  # IANA e.g. "Europe/Brussels"; for daily quota "today"
 

@@ -161,8 +161,8 @@ async def register(
         lang_learning=learning_lang_code,
         full_name=register_data.full_name,
         image_url=None,
-        leitner_interval_start=23,
-        daily_goal=15
+        leitner_interval_start=5,
+        daily_goal=10
     )
     
     session.add(new_user)
@@ -245,8 +245,8 @@ async def login_google(
         lang_learning="",
         full_name=full_name,
         image_url=None,
-        leitner_interval_start=23,
-        daily_goal=15,
+        leitner_interval_start=5,
+        daily_goal=10,
     )
     session.add(new_user)
     session.commit()
@@ -324,8 +324,8 @@ async def login_apple(
         lang_learning="",
         full_name=full_name,
         image_url=None,
-        leitner_interval_start=23,
-        daily_goal=15,
+        leitner_interval_start=5,
+        daily_goal=10,
     )
     session.add(new_user)
     session.commit()

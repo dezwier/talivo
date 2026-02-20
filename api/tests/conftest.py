@@ -71,8 +71,8 @@ def _create_user(session: Session, username: str, email: str, password: str = "p
         lang_learning="",
         full_name=None,
         image_url=None,
-        leitner_interval_start=23,
-        daily_goal=15,
+        leitner_interval_start=5,
+        daily_goal=10,
     )
     session.add(user)
     session.commit()
