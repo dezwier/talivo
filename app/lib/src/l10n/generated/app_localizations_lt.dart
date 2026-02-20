@@ -1346,4 +1346,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get settingsDeleteAccountFailed => 'Failed to delete account';
+
+  @override
+  String get privacyPolicy => 'Privatumo politika';
 }

@@ -534,5 +534,6 @@
   "settingsDeleteAccountConfirmPrompt": "Typ DELETE om te bevestigen",
   "settingsDeleteAccountConfirmHint": "DELETE",
   "settingsDeleteAccountSuccess": "Je account is verwijderd.",
-  "settingsDeleteAccountFailed": "Account verwijderen mislukt"
+  "settingsDeleteAccountFailed": "Account verwijderen mislukt",
+  "privacyPolicy": "Privacybeleid"
 }

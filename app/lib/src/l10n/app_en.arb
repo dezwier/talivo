@@ -534,5 +534,6 @@
   "settingsDeleteAccountConfirmPrompt": "Type DELETE to confirm",
   "settingsDeleteAccountConfirmHint": "DELETE",
   "settingsDeleteAccountSuccess": "Your account has been deleted.",
-  "settingsDeleteAccountFailed": "Failed to delete account"
+  "settingsDeleteAccountFailed": "Failed to delete account",
+  "privacyPolicy": "Privacy policy"
 }

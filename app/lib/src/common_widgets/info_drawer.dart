@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:go_router/go_router.dart';
 import 'package:archipelago/src/constants/app_constants.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/app_logo.dart';
@@ -55,7 +56,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     const AppLogo(
-                      assetPath: 'assets/images/app_logo_dark.jpeg',
+                      assetPath: 'assets/images/app_logo_transparant.png',
                       width: 45,
                       height: 45,
                     ),
@@ -191,6 +192,24 @@ class _InfoDrawerState extends State<InfoDrawer> {
                         height: 1.6,
                       ),
                     ),
+                  ),
+                  const SizedBox(height: 16),
+                  ListTile(
+                    leading: Icon(
+                      Icons.privacy_tip_outlined,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    title: Text(
+                      AppLocalizations.of(context)!.privacyPolicy,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                    ),
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      context.go('/privacy');
+                    },
                   ),
                   const SizedBox(height: 16),
                 ],

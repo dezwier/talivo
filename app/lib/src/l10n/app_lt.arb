@@ -526,5 +526,6 @@
   "tutorialTopicsAddButton": "Kurkite čia naujas temų salas! Į jas galite pridėti esamas ar naujas korteles.",
   "tutorialTopicsIntro": "Temų salos\n\nČia – jūsų Temų salų ekranas. Temų sala yra kortelių rinkinys, leidžiantis laisvai kalbėti tam tikra tema savo kalba.\n\nČia galite tvarkyti temas: kurti savas, sekti kitų sukurtas, dalintis privačiomis arba peržiūrėti bendruomenės viešas temas.",
   "tutorialTopicsPublic": "Čia – bendruomenės viešos temų salos. Sekdami jas automatiškai pridėsite jų korteles į savo žodyną ir pamokas.",
-  "tutorialTopicsYourIslands": "Čia – jūsų temų salos: temos, kurias sukūrėte, kuriomis sekate arba kurias su jumis pasidalino. Visos jos pagal numatytuosius nustatymus rodomos žodyne ir pamokose."
+  "tutorialTopicsYourIslands": "Čia – jūsų temų salos: temos, kurias sukūrėte, kuriomis sekate arba kurias su jumis pasidalino. Visos jos pagal numatytuosius nustatymus rodomos žodyne ir pamokose.",
+  "privacyPolicy": "Privatumo politika"
 }
