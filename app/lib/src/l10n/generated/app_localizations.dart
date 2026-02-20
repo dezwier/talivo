@@ -775,7 +775,7 @@ abstract class AppLocalizations {
   /// No description provided for @createCardCreatedInMultiple.
   ///
   /// In en, this message translates to:
-  /// **'This card will be created in {languages}.\nUpdate your languages in Profile > Settings.'**
+  /// **'This card will be created in {languages}. Update your languages in Profile > Settings.'**
   String createCardCreatedInMultiple(Object languages);
 
   /// No description provided for @createCardCreatedInConnector.
@@ -793,13 +793,13 @@ abstract class AppLocalizations {
   /// No description provided for @createCardCreatedInSingle.
   ///
   /// In en, this message translates to:
-  /// **'This card will be created in {language}.\nUpdate your languages in Profile > Settings.'**
+  /// **'This card will be created in {language}. Update your languages in Profile > Settings.'**
   String createCardCreatedInSingle(Object language);
 
   /// No description provided for @createCardCreatedInSuffix.
   ///
   /// In en, this message translates to:
-  /// **'.\nUpdate your languages in Profile > Settings.'**
+  /// **' Update your languages in Profile > Settings.'**
   String get createCardCreatedInSuffix;
 
   /// No description provided for @createCardTitle.

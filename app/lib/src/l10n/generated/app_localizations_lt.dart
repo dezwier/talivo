@@ -401,7 +401,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get createCardCreatedInSuffix =>
-      '.\nAtnaujinkite kalbas skiltyje Profilis > Nustatymai.';
+      ' Atnaujinkite kalbas skiltyje Profilis > Nustatymai.';
 
   @override
   String get createCardTitle => 'Sukurti kortelę';
