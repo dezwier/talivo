@@ -153,6 +153,22 @@ Complete in Play Console:
 - **Content rating**: Complete the questionnaire in **Policy → App content**.
 - **Target audience**: Set age groups in **Policy → App content**.
 
+### Delete account URL and Delete data URL
+
+Google Play requires two separate URLs that users can use to request deletion:
+
+- **Delete account URL**: A link where users can learn how to request that their **account and associated data** be deleted. The page must refer to your app/developer name (Talivo / Learn from Data), prominently show the steps to request account deletion, and specify what data is deleted or kept and any retention period.
+- **Delete data URL**: A link where users can learn how to request that their **data** be deleted (account kept). Same requirements: app/developer name, steps, data types, retention.
+
+Both pages are part of the Talivo web app and are linked from the in-app **About** drawer under **Data and account deletion**. Use your app’s public base URL (e.g. `https://app.yourdomain.com`):
+
+| Play Console field   | URL to use |
+|---------------------|------------|
+| **Delete account URL** | `https://<your-app-domain>/delete-account` |
+| **Delete data URL**    | `https://<your-app-domain>/delete-data`   |
+
+Where to set them in Play Console: **Policy** → **App content** (or the equivalent section where Google shows the “Delete account URL” and “Delete data URL” fields). Each page explains steps (Profile → Settings → Delete account / Delete all data), what is deleted or kept, and retention (e.g. backups for a limited period as required by law or operations).
+
 ---
 
 ## 8. Testing without a physical Android device

@@ -1323,6 +1323,32 @@ class AppLocalizationsLt extends AppLocalizations {
       'Čia – jūsų temų salos: sukurtos jumis ar Talivo paruoštos, kuriomis sekate. Visos jos pagal numatytuosius nustatymus rodomos žodyne ir pamokose.';
 
   @override
+  String get settingsDeleteAllDataSection => 'Delete all data';
+
+  @override
+  String get settingsDeleteAllDataButton => 'Delete all my data (keep account)';
+
+  @override
+  String get settingsDeleteAllDataDialogTitle => 'Delete all data?';
+
+  @override
+  String get settingsDeleteAllDataDialogBody =>
+      'This will permanently delete all your content but keep your account. Your cards, concepts, topics, photos, profile picture and name will be removed. You can keep using the app and log in as usual. This cannot be undone.';
+
+  @override
+  String get settingsDeleteAllDataConfirmPrompt =>
+      'Type DELETE DATA to confirm';
+
+  @override
+  String get settingsDeleteAllDataConfirmHint => 'DELETE DATA';
+
+  @override
+  String get settingsDeleteAllDataSuccess => 'All your data has been deleted.';
+
+  @override
+  String get settingsDeleteAllDataFailed => 'Failed to delete all data';
+
+  @override
   String get settingsDeleteAccountSection => 'Delete account';
 
   @override
@@ -1346,6 +1372,9 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get settingsDeleteAccountFailed => 'Failed to delete account';
+
+  @override
+  String get aboutDataAndAccountDeletion => 'Duomenų ir paskyros trynimas';
 
   @override
   String get privacyPolicy => 'Privatumo politika';

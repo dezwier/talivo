@@ -395,6 +395,36 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Delete all user data but keep the account. On success, refreshes current user.
+  Future<Map<String, dynamic>> deleteAllDataKeepAccount() async {
+    if (_currentUser == null) {
+      return {
+        'success': false,
+        'message': 'No user logged in',
+      };
+    }
+
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      final result = await AuthService.deleteAllDataKeepAccount();
+      if (result['success'] == true) {
+        await _loadSavedUser();
+      }
+      _isLoading = false;
+      notifyListeners();
+      return result;
+    } catch (e) {
+      _isLoading = false;
+      notifyListeners();
+      return {
+        'success': false,
+        'message': 'Error deleting all data: ${e.toString()}',
+      };
+    }
+  }
+
   /// Permanently delete the current user's account. On success, signs out.
   Future<Map<String, dynamic>> deleteAccount() async {
     if (_currentUser == null) {

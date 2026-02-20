@@ -2428,6 +2428,54 @@ abstract class AppLocalizations {
   /// **'These are your own topic islands: ones you created or prebuilt by Talivo that you follow. All of these will show up by default in your dictionary and your lessons.'**
   String get tutorialTopicsYourIslands;
 
+  /// No description provided for @settingsDeleteAllDataSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all data'**
+  String get settingsDeleteAllDataSection;
+
+  /// No description provided for @settingsDeleteAllDataButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all my data (keep account)'**
+  String get settingsDeleteAllDataButton;
+
+  /// No description provided for @settingsDeleteAllDataDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all data?'**
+  String get settingsDeleteAllDataDialogTitle;
+
+  /// No description provided for @settingsDeleteAllDataDialogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This will permanently delete all your content but keep your account. Your cards, concepts, topics, photos, profile picture and name will be removed. You can keep using the app and log in as usual. This cannot be undone.'**
+  String get settingsDeleteAllDataDialogBody;
+
+  /// No description provided for @settingsDeleteAllDataConfirmPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Type DELETE DATA to confirm'**
+  String get settingsDeleteAllDataConfirmPrompt;
+
+  /// No description provided for @settingsDeleteAllDataConfirmHint.
+  ///
+  /// In en, this message translates to:
+  /// **'DELETE DATA'**
+  String get settingsDeleteAllDataConfirmHint;
+
+  /// No description provided for @settingsDeleteAllDataSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'All your data has been deleted.'**
+  String get settingsDeleteAllDataSuccess;
+
+  /// No description provided for @settingsDeleteAllDataFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to delete all data'**
+  String get settingsDeleteAllDataFailed;
+
   /// No description provided for @settingsDeleteAccountSection.
   ///
   /// In en, this message translates to:
@@ -2475,6 +2523,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed to delete account'**
   String get settingsDeleteAccountFailed;
+
+  /// No description provided for @aboutDataAndAccountDeletion.
+  ///
+  /// In en, this message translates to:
+  /// **'Data and account deletion'**
+  String get aboutDataAndAccountDeletion;
 
   /// No description provided for @privacyPolicy.
   ///

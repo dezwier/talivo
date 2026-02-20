@@ -552,6 +552,42 @@ class AuthService {
     }
   }
 
+  /// Delete all user data but keep the account. Returns success/error map.
+  /// On success the server returns 204 (no body).
+  static Future<Map<String, dynamic>> deleteAllDataKeepAccount() async {
+    try {
+      await ApiClient().delete('/auth/all-data');
+      return {'success': true};
+    } on NetworkException catch (e) {
+      String errorMessage = e.message;
+      final errorStr = e.toString();
+      if (errorStr.contains('Connection refused') ||
+          errorStr.contains('Failed host lookup') ||
+          errorStr.contains('SocketException')) {
+        final baseUrl = ApiConfig.baseUrl;
+        errorMessage = 'Cannot connect to server at $baseUrl.\n\n'
+            'Please ensure:\n'
+            '• The API server is running\n'
+            '• You are using the correct API URL for your platform\n'
+            '• For physical devices, set hostIp in api_config.dart';
+      }
+      return {
+        'success': false,
+        'message': errorMessage,
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Network error: ${e.toString()}',
+      };
+    }
+  }
+
   /// Permanently delete the current user's account and all their data. Returns success/error map.
   /// On success the server returns 204 (no body).
   static Future<Map<String, dynamic>> deleteAccount() async {

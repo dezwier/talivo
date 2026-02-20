@@ -23,6 +23,17 @@ There you set:
 
 “(unreviewed)” is a status badge, not part of the name; it goes away after review.
 
+### Delete account URL and Delete data URL
+
+In **Policy → App content** (or the section where Play shows these fields), set:
+
+| Field | URL | What the page contains |
+|-------|-----|-------------------------|
+| **Delete account URL** | `https://<your-app-domain>/delete-account` | Talivo / Learn from Data; steps to request account deletion (Profile → Settings → Delete account, type DELETE); data deleted/kept; retention. |
+| **Delete data URL** | `https://<your-app-domain>/delete-data` | Talivo / Learn from Data; steps to request data-only deletion (Profile → Settings → Delete all data, type DELETE DATA); data deleted/kept; retention. |
+
+Replace `<your-app-domain>` with your actual web app domain (e.g. `app.learnfromdata.ai`). Both pages are in the app; users can also open them from the in-app About drawer → **Data and account deletion**.
+
 ---
 
 ## Short description (max 80 characters)
