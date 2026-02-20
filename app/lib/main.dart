@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:image_picker_android/image_picker_android.dart';
+import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/shared/providers/app_locale_provider.dart';
 import 'package:archipelago/src/features/shared/providers/theme_mode_provider.dart';
@@ -13,6 +15,12 @@ import 'src/features/shared/providers/user_notification_store.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Use Android Photo Picker (no READ_MEDIA_IMAGES) for gallery picks on Android.
+  final ImagePickerPlatform imagePickerImplementation =
+      ImagePickerPlatform.instance;
+  if (imagePickerImplementation is ImagePickerAndroid) {
+    imagePickerImplementation.useAndroidPhotoPicker = true;
+  }
   await ApiConfig.loadApiKeyFromAsset();
   runApp(
     MultiProvider(
