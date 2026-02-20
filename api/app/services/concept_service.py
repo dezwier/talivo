@@ -88,6 +88,49 @@ def delete_concept_and_associated_resources(
     logger.info(f"Deleted concept {concept_id} and all associated resources")
 
 
+def delete_concept_and_associated_resources_no_commit(
+    session: Session,
+    concept_id: int
+) -> None:
+    """
+    Same as delete_concept_and_associated_resources but does not commit.
+    Caller is responsible for committing. Use inside a larger transaction.
+    """
+    concept = session.get(Concept, concept_id)
+    if not concept:
+        raise ValueError(f"Concept with id {concept_id} not found")
+
+    image_path = get_concept_image_path(concept_id)
+    if image_path.exists():
+        try:
+            image_path.unlink()
+        except OSError:
+            pass
+
+    concept_topics = session.exec(
+        select(ConceptTopic).where(ConceptTopic.concept_id == concept_id)
+    ).all()
+    for concept_topic in concept_topics:
+        session.delete(concept_topic)
+
+    lemmas = session.exec(
+        select(Lemma).where(Lemma.concept_id == concept_id)
+    ).all()
+    lemma_ids = [lemma.id for lemma in lemmas]
+    if lemma_ids:
+        user_lemmas = session.exec(
+            select(UserLemma).where(UserLemma.lemma_id.in_(lemma_ids))  # type: ignore
+        ).all()
+        for user_lemma in user_lemmas:
+            session.delete(user_lemma)
+
+    for lemma in lemmas:
+        session.delete(lemma)
+
+    session.delete(concept)
+    logger.info(f"Deleted concept {concept_id} and all associated resources (no commit)")
+
+
 def delete_concept_owned_resources_only(session: Session, concept_id: int) -> None:
     """
     Delete a concept and its owned resources (image, ConceptTopic, Lemma, Concept)

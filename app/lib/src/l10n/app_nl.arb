@@ -527,6 +527,14 @@
   "tutorialTopicsIntro": "Topic eilanden\n\nDit is je Topic eilanden-scherm. Een topic eiland is een verzameling kaarten waarmee je comfortabel over een bepaald onderwerp in je taal kunt praten.\n\nJe topics zijn persoonlijk. Hier maak en beheer je je eigen topic eilanden, en je kunt kant-en-klare topic eilanden van Talivo volgen.",
   "tutorialTopicsPublic": "Dit zijn kant-en-klare topic eilanden van Talivo. Als je ze volgt, worden hun kaarten automatisch toegevoegd aan je woordenboek en lessen.",
   "tutorialTopicsYourIslands": "Dit zijn je topic eilanden: door jou aangemaakt of kant-en-klare van Talivo die je volgt. Deze staan standaard in je woordenboek en in je lessen.",
+  "settingsDeleteAllDataSection": "Alle gegevens verwijderen",
+  "settingsDeleteAllDataButton": "Alle mijn gegevens verwijderen (account behouden)",
+  "settingsDeleteAllDataDialogTitle": "Alle gegevens verwijderen?",
+  "settingsDeleteAllDataDialogBody": "Hiermee worden al je inhoud permanent verwijderd, maar je account blijft bestaan. Je kaarten, concepten, topics, foto's, profielfoto en naam worden verwijderd. Je kunt de app blijven gebruiken en zoals gewoonlijk inloggen. Dit kan niet ongedaan worden gemaakt.",
+  "settingsDeleteAllDataConfirmPrompt": "Typ DELETE DATA om te bevestigen",
+  "settingsDeleteAllDataConfirmHint": "DELETE DATA",
+  "settingsDeleteAllDataSuccess": "Al je gegevens zijn verwijderd.",
+  "settingsDeleteAllDataFailed": "Alle gegevens verwijderen mislukt",
   "settingsDeleteAccountSection": "Account verwijderen",
   "settingsDeleteAccountButton": "Mijn account verwijderen",
   "settingsDeleteAccountDialogTitle": "Account verwijderen?",
@@ -535,5 +543,6 @@
   "settingsDeleteAccountConfirmHint": "DELETE",
   "settingsDeleteAccountSuccess": "Je account is verwijderd.",
   "settingsDeleteAccountFailed": "Account verwijderen mislukt",
+  "aboutDataAndAccountDeletion": "Gegevens en account verwijderen",
   "privacyPolicy": "Privacybeleid"
 }

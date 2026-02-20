@@ -202,13 +202,30 @@ class _InfoDrawerState extends State<InfoDrawer> {
                     title: Text(
                       AppLocalizations.of(context)!.privacyPolicy,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
+                          fontWeight: FontWeight.w600,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
                     ),
                     onTap: () {
                       Navigator.of(context).pop();
                       context.go('/privacy');
+                    },
+                  ),
+                  ListTile(
+                    leading: Icon(
+                      Icons.delete_outline,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    title: Text(
+                      AppLocalizations.of(context)!.aboutDataAndAccountDeletion,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                    ),
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      context.go('/delete-account');
                     },
                   ),
                   const SizedBox(height: 16),

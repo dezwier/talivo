@@ -15,6 +15,12 @@ import 'package:archipelago/src/common_widgets/language_button.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
+/// Result of account settings sheet when user confirms a destructive action.
+enum AccountSettingsResult {
+  deleteAccount,
+  deleteAllData,
+}
+
 class AccountSettingsSheet extends StatefulWidget {
   final User currentUser;
   final bool isDarkMode;
@@ -1060,6 +1066,29 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
           else
             ..._buildLinkedAccountsRows(context),
           const SizedBox(height: 32),
+          // Delete all data (keep account)
+          Text(
+            AppLocalizations.of(context)!.settingsDeleteAllDataSection,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _requestDeleteAllData,
+              icon: Icon(Icons.delete_sweep, color: Theme.of(context).colorScheme.error),
+              label: Text(
+                AppLocalizations.of(context)!.settingsDeleteAllDataButton,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+              style: OutlinedButton.styleFrom(
+                side: BorderSide(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
           // Delete account
           Text(
             AppLocalizations.of(context)!.settingsDeleteAccountSection,
@@ -1086,6 +1115,63 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
         ],
       ),
     );
+  }
+
+  Future<void> _requestDeleteAllData() async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmController = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final text = confirmController.text.trim();
+          final canConfirm = text == 'DELETE DATA';
+          return AlertDialog(
+            title: Text(l10n.settingsDeleteAllDataDialogTitle),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.settingsDeleteAllDataDialogBody),
+                  const SizedBox(height: 20),
+                  Text(l10n.settingsDeleteAllDataConfirmPrompt),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: confirmController,
+                    decoration: InputDecoration(
+                      hintText: l10n.settingsDeleteAllDataConfirmHint,
+                      border: const OutlineInputBorder(),
+                      errorBorder: OutlineInputBorder(
+                        borderSide: BorderSide(color: Theme.of(context).colorScheme.error),
+                      ),
+                    ),
+                    onChanged: (_) => setDialogState(() {}),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: Text(l10n.commonCancelButton),
+              ),
+              TextButton(
+                onPressed: canConfirm ? () => Navigator.of(ctx).pop(true) : null,
+                child: Text(
+                  l10n.settingsDeleteAllDataButton,
+                  style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    confirmController.dispose();
+    if (confirmed != true || !mounted) return;
+    Navigator.of(context).pop(AccountSettingsResult.deleteAllData);
   }
 
   Future<void> _requestDeleteAccount() async {
@@ -1144,7 +1230,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
     if (confirmed != true || !mounted) return;
     // Close sheet first so when logout() triggers rebuild the sheet is not in the tree.
     // Caller (profile screen) will perform deleteAccount() and show snackbar.
-    Navigator.of(context).pop(true);
+    Navigator.of(context).pop(AccountSettingsResult.deleteAccount);
   }
 
   static String _getImageUrl(String imageUrl) {

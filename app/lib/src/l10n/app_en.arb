@@ -527,6 +527,14 @@
   "tutorialTopicsIntro": "Topic Islands\n\nThis is your Topic Islands screen. A topic island is a collection of cards that lets you talk comfortably about a particular topic in your language.\n\nYour topics are personal. Here you create and manage your own topic islands, and you can follow prebuilt topic islands from Talivo.",
   "tutorialTopicsPublic": "These are prebuilt topic islands from Talivo. Following them will automatically add their cards to your dictionary and lessons.",
   "tutorialTopicsYourIslands": "These are your own topic islands: ones you created or prebuilt by Talivo that you follow. All of these will show up by default in your dictionary and your lessons.",
+  "settingsDeleteAllDataSection": "Delete all data",
+  "settingsDeleteAllDataButton": "Delete all my data (keep account)",
+  "settingsDeleteAllDataDialogTitle": "Delete all data?",
+  "settingsDeleteAllDataDialogBody": "This will permanently delete all your content but keep your account. Your cards, concepts, topics, photos, profile picture and name will be removed. You can keep using the app and log in as usual. This cannot be undone.",
+  "settingsDeleteAllDataConfirmPrompt": "Type DELETE DATA to confirm",
+  "settingsDeleteAllDataConfirmHint": "DELETE DATA",
+  "settingsDeleteAllDataSuccess": "All your data has been deleted.",
+  "settingsDeleteAllDataFailed": "Failed to delete all data",
   "settingsDeleteAccountSection": "Delete account",
   "settingsDeleteAccountButton": "Delete my account",
   "settingsDeleteAccountDialogTitle": "Delete account?",
@@ -535,5 +543,6 @@
   "settingsDeleteAccountConfirmHint": "DELETE",
   "settingsDeleteAccountSuccess": "Your account has been deleted.",
   "settingsDeleteAccountFailed": "Failed to delete account",
+  "aboutDataAndAccountDeletion": "Data and account deletion",
   "privacyPolicy": "Privacy policy"
 }

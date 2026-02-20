@@ -1319,6 +1319,33 @@ class AppLocalizationsNl extends AppLocalizations {
       'Dit zijn je topic eilanden: door jou aangemaakt of kant-en-klare van Talivo die je volgt. Deze staan standaard in je woordenboek en in je lessen.';
 
   @override
+  String get settingsDeleteAllDataSection => 'Alle gegevens verwijderen';
+
+  @override
+  String get settingsDeleteAllDataButton =>
+      'Alle mijn gegevens verwijderen (account behouden)';
+
+  @override
+  String get settingsDeleteAllDataDialogTitle => 'Alle gegevens verwijderen?';
+
+  @override
+  String get settingsDeleteAllDataDialogBody =>
+      'Hiermee worden al je inhoud permanent verwijderd, maar je account blijft bestaan. Je kaarten, concepten, topics, foto\'s, profielfoto en naam worden verwijderd. Je kunt de app blijven gebruiken en zoals gewoonlijk inloggen. Dit kan niet ongedaan worden gemaakt.';
+
+  @override
+  String get settingsDeleteAllDataConfirmPrompt =>
+      'Typ DELETE DATA om te bevestigen';
+
+  @override
+  String get settingsDeleteAllDataConfirmHint => 'DELETE DATA';
+
+  @override
+  String get settingsDeleteAllDataSuccess => 'Al je gegevens zijn verwijderd.';
+
+  @override
+  String get settingsDeleteAllDataFailed => 'Alle gegevens verwijderen mislukt';
+
+  @override
   String get settingsDeleteAccountSection => 'Account verwijderen';
 
   @override
@@ -1343,6 +1370,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get settingsDeleteAccountFailed => 'Account verwijderen mislukt';
+
+  @override
+  String get aboutDataAndAccountDeletion => 'Gegevens en account verwijderen';
 
   @override
   String get privacyPolicy => 'Privacybeleid';

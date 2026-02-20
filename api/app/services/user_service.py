@@ -18,6 +18,8 @@ from app.models.models import (
     Lemma,
     Concept,
     UserTopic,
+    Topic,
+    ConceptTopic,
     UserNotification,
     ConceptCreationLog,
     UserAuthIdentity,
@@ -215,6 +217,107 @@ def delete_user_account(session: Session, user_id: int) -> None:
 
     session.commit()
     logger.info(f"Deleted user account and all associated data for user_id={user_id}")
+
+
+def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
+    """
+    Delete all data owned by or tied to the user but keep the user account.
+    Single transaction (one commit at end). Does not delete User or UserAuthIdentity.
+    """
+    from app.services.concept_service import delete_concept_and_associated_resources_no_commit
+    from app.services.image_service import delete_user_image_file
+
+    user = session.get(User, user_id)
+    if not user:
+        raise ValueError(f"User with id {user_id} not found")
+
+    # 1. Exercises (via user's user_lemmas)
+    user_lemmas = session.exec(
+        select(UserLemma).where(UserLemma.user_id == user_id)
+    ).all()
+    user_lemma_ids = [ul.id for ul in user_lemmas]
+    if user_lemma_ids:
+        exercises = session.exec(
+            select(Exercise).where(Exercise.user_lemma_id.in_(user_lemma_ids))  # type: ignore
+        ).all()
+        for exercise in exercises:
+            session.delete(exercise)
+
+    # 2. UserLemmas
+    for user_lemma in user_lemmas:
+        session.delete(user_lemma)
+
+    # 3. Lessons
+    lessons = session.exec(select(Lesson).where(Lesson.user_id == user_id)).all()
+    for lesson in lessons:
+        session.delete(lesson)
+
+    # 4. UserNotifications (recipient or actor)
+    notifications = session.exec(
+        select(UserNotification).where(
+            (UserNotification.user_id == user_id) | (UserNotification.actor_user_id == user_id)
+        )
+    ).all()
+    for notif in notifications:
+        session.delete(notif)
+
+    # 5. ConceptCreationLog
+    logs = session.exec(select(ConceptCreationLog).where(ConceptCreationLog.user_id == user_id)).all()
+    for log in logs:
+        session.delete(log)
+
+    # 6. Concepts owned by user (and their lemmas, images, concept_topic, user_lemmas on those lemmas)
+    concepts = session.exec(select(Concept).where(Concept.user_id == user_id)).all()
+    for concept in concepts:
+        delete_concept_and_associated_resources_no_commit(session, concept.id)
+
+    # 7. Topics: delete topics where this user is the only owner; then remove all UserTopic for user
+    owned_topic_ids = [
+        ut.topic_id
+        for ut in session.exec(
+            select(UserTopic).where(
+                UserTopic.user_id == user_id,
+                UserTopic.owner == True,  # noqa: E712
+            )
+        ).all()
+    ]
+    for topic_id in owned_topic_ids:
+        other_owner = session.exec(
+            select(UserTopic).where(
+                UserTopic.topic_id == topic_id,
+                UserTopic.owner == True,  # noqa: E712
+                UserTopic.user_id != user_id,
+            )
+        ).first()
+        if other_owner is None:
+            concept_topics = session.exec(
+                select(ConceptTopic).where(ConceptTopic.topic_id == topic_id)
+            ).all()
+            for ct in concept_topics:
+                session.delete(ct)
+            user_topics_for_topic = session.exec(
+                select(UserTopic).where(UserTopic.topic_id == topic_id)
+            ).all()
+            for ut in user_topics_for_topic:
+                session.delete(ut)
+            topic = session.get(Topic, topic_id)
+            if topic:
+                session.delete(topic)
+
+    # Remove all UserTopic rows for this user (subscriptions and ownership links)
+    user_topics = session.exec(select(UserTopic).where(UserTopic.user_id == user_id)).all()
+    for ut in user_topics:
+        session.delete(ut)
+
+    # 8. Profile: delete profile image file and clear profile fields
+    if user.image_url:
+        delete_user_image_file(user.image_url)
+    user.full_name = None
+    user.image_url = None
+    session.add(user)
+
+    session.commit()
+    logger.info(f"Deleted all user data (kept account) for user_id={user_id}")
 
 
 def get_all_users(session: Session) -> List[User]:

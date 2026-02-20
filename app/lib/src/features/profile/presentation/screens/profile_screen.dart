@@ -346,7 +346,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final currentUser = authProvider.currentUser;
     if (currentUser == null) return;
 
-    final deleteRequested = await showModalBottomSheet<bool>(
+    final action = await showModalBottomSheet<AccountSettingsResult?>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -362,14 +362,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
     );
 
-    if (deleteRequested != true || !mounted) return;
+    if (action == null || !mounted) return;
     final l10n = AppLocalizations.of(context)!;
-    final result = await authProvider.deleteAccount();
-    if (!mounted) return;
-    if (result['success'] == true) {
-      AppSnackbar.showSuccess(context, l10n.settingsDeleteAccountSuccess);
+    if (action == AccountSettingsResult.deleteAccount) {
+      final result = await authProvider.deleteAccount();
+      if (!mounted) return;
+      if (result['success'] == true) {
+        AppSnackbar.showSuccess(context, l10n.settingsDeleteAccountSuccess);
+      } else {
+        AppSnackbar.showError(context, result['message'] as String? ?? l10n.settingsDeleteAccountFailed);
+      }
     } else {
-      AppSnackbar.showError(context, result['message'] as String? ?? l10n.settingsDeleteAccountFailed);
+      assert(action == AccountSettingsResult.deleteAllData);
+      final result = await authProvider.deleteAllDataKeepAccount();
+      if (!mounted) return;
+      if (result['success'] == true) {
+        AppSnackbar.showSuccess(context, l10n.settingsDeleteAllDataSuccess);
+      } else {
+        AppSnackbar.showError(context, result['message'] as String? ?? l10n.settingsDeleteAllDataFailed);
+      }
     }
   }
 

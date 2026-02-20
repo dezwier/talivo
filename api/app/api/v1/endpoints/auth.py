@@ -10,7 +10,7 @@ from app.schemas.auth import (
     GoogleLoginRequest, AppleLoginRequest,
     UpdateUserLanguagesRequest, UpdateLeitnerConfigRequest, UpdateDailyGoalRequest, UpdateProfileRequest,
 )
-from app.services.user_service import delete_user_data, delete_user_account
+from app.services.user_service import delete_user_data, delete_user_account, delete_all_user_data_keep_account
 from app.services.image_service import process_user_profile_image, save_user_image, delete_user_image_file
 from app.services.oauth_verification import verify_google_id_token, verify_apple_id_token
 
@@ -932,6 +932,31 @@ async def delete_user_data_endpoint(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to delete user data: {str(e)}"
+        ) from e
+
+
+@router.delete("/all-data", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_all_data_keep_account(
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """
+    Delete all data owned by or tied to the current user but keep the account.
+    Removes exercises, user_lemmas, lessons, notifications, concept creation logs,
+    all concepts owned by the user, topics only owned by the user, profile picture and name.
+    """
+    try:
+        delete_all_user_data_keep_account(session, current_user.id)
+        return None
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(e),
+        ) from e
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to delete all data: {str(e)}",
         ) from e
 
 
