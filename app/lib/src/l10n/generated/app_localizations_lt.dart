@@ -256,6 +256,13 @@ class AppLocalizationsLt extends AppLocalizations {
   String get authSignUp => 'Registruotis';
 
   @override
+  String get authAccountNotFoundGoToSignUp =>
+      'Šis el. paštas neregistruotas. Eikite į skirtuką „Registruotis“, kad sukurtumėte paskyrą.';
+
+  @override
+  String get authGoToSignUpButton => 'Eiti į Registraciją';
+
+  @override
   String get authUsernameOrEmail => 'Vartotojo vardas arba el. paštas';
 
   @override
@@ -270,6 +277,14 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get authSessionExpired => 'Sesija baigėsi. Prisijunkite dar kartą.';
+
+  @override
+  String get authDontHaveAccountHeadToSignUp =>
+      'Neturite paskyros? Eikite į Registraciją';
+
+  @override
+  String get authAlreadyHaveAccountHeadToSignIn =>
+      'Jau turite paskyrą? Eikite į Prisijungimą';
 
   @override
   String get commonCancelButton => 'Atšaukti';

@@ -256,6 +256,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authSignUp => 'Sign Up';
 
   @override
+  String get authAccountNotFoundGoToSignUp =>
+      'This email is not registered. Please go to the Sign up tab to create an account.';
+
+  @override
+  String get authGoToSignUpButton => 'Go to Sign up';
+
+  @override
   String get authUsernameOrEmail => 'Username or Email';
 
   @override
@@ -269,6 +276,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authSessionExpired => 'Session expired. Please log in again.';
+
+  @override
+  String get authDontHaveAccountHeadToSignUp =>
+      'Don\'t have an account? Sign up!';
+
+  @override
+  String get authAlreadyHaveAccountHeadToSignIn =>
+      'Already have an account? Sign in!';
 
   @override
   String get commonCancelButton => 'Cancel';

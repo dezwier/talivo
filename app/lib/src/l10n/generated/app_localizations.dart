@@ -532,6 +532,18 @@ abstract class AppLocalizations {
   /// **'Sign Up'**
   String get authSignUp;
 
+  /// No description provided for @authAccountNotFoundGoToSignUp.
+  ///
+  /// In en, this message translates to:
+  /// **'This email is not registered. Please go to the Sign up tab to create an account.'**
+  String get authAccountNotFoundGoToSignUp;
+
+  /// No description provided for @authGoToSignUpButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Sign up'**
+  String get authGoToSignUpButton;
+
   /// No description provided for @authUsernameOrEmail.
   ///
   /// In en, this message translates to:
@@ -561,6 +573,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Session expired. Please log in again.'**
   String get authSessionExpired;
+
+  /// No description provided for @authDontHaveAccountHeadToSignUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t have an account? Sign up!'**
+  String get authDontHaveAccountHeadToSignUp;
+
+  /// No description provided for @authAlreadyHaveAccountHeadToSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account? Sign in!'**
+  String get authAlreadyHaveAccountHeadToSignIn;
 
   /// No description provided for @commonCancelButton.
   ///

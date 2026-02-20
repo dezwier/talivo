@@ -111,12 +111,24 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Login with Google ID token (obtained from native Google Sign-In)
-  Future<Map<String, dynamic>> loginWithGoogle(String idToken) async {
+  /// Login with Google ID token (obtained from native Google Sign-In).
+  /// [nativeLanguage] and [learningLanguage] are used when creating a new account (e.g. sign-up with Google).
+  /// [loginOnly] when true: do not create a new account; API returns error if not registered (use from Sign-in tab).
+  Future<Map<String, dynamic>> loginWithGoogle(
+    String idToken, {
+    String? nativeLanguage,
+    String? learningLanguage,
+    bool loginOnly = false,
+  }) async {
     _isLoading = true;
     notifyListeners();
     try {
-      final result = await AuthService.loginWithGoogle(idToken);
+      final result = await AuthService.loginWithGoogle(
+        idToken,
+        nativeLanguage: nativeLanguage,
+        learningLanguage: learningLanguage,
+        loginOnly: loginOnly,
+      );
       if (result['success'] == true) {
         final user = result['user'] as User;
         final hasToken = await TokenStorage.hasToken();
@@ -140,11 +152,16 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Login with Apple ID token (and optional email/name from first sign-in)
+  /// Login with Apple ID token (and optional email/name from first sign-in).
+  /// [nativeLanguage] and [learningLanguage] are used when creating a new account.
+  /// [loginOnly] when true: do not create a new account; API returns error if not registered.
   Future<Map<String, dynamic>> loginWithApple({
     required String idToken,
     String? email,
     String? fullName,
+    String? nativeLanguage,
+    String? learningLanguage,
+    bool loginOnly = false,
   }) async {
     _isLoading = true;
     notifyListeners();
@@ -153,6 +170,9 @@ class AuthProvider extends ChangeNotifier {
         idToken: idToken,
         email: email,
         fullName: fullName,
+        nativeLanguage: nativeLanguage,
+        learningLanguage: learningLanguage,
+        loginOnly: loginOnly,
       );
       if (result['success'] == true) {
         final user = result['user'] as User;

@@ -255,6 +255,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get authSignUp => 'Registreren';
 
   @override
+  String get authAccountNotFoundGoToSignUp =>
+      'Dit e-mailadres is niet geregistreerd. Ga naar het tabblad Registreren om een account aan te maken.';
+
+  @override
+  String get authGoToSignUpButton => 'Ga naar Registreren';
+
+  @override
   String get authUsernameOrEmail => 'Gebruikersnaam of e-mail';
 
   @override
@@ -268,6 +275,14 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get authSessionExpired => 'Sessie verlopen. Log opnieuw in.';
+
+  @override
+  String get authDontHaveAccountHeadToSignUp =>
+      'Nog geen account? Ga naar Registreren';
+
+  @override
+  String get authAlreadyHaveAccountHeadToSignIn =>
+      'Heb je al een account? Ga naar Inloggen';
 
   @override
   String get commonCancelButton => 'Annuleren';

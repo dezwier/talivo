@@ -45,6 +45,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _loginUsernameController = TextEditingController();
   final _loginPasswordController = TextEditingController();
   bool _isLoading = false;
+  final GlobalKey<AuthViewState> _authViewKey = GlobalKey<AuthViewState>();
 
   @override
   void initState() {
@@ -110,7 +111,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  Future<void> _handleSignInWithGoogle({bool forceAccountPicker = true}) async {
+  Future<void> _handleSignInWithGoogle({
+    bool forceAccountPicker = true,
+    String? nativeLanguage,
+    String? learningLanguage,
+    bool loginOnly = false,
+  }) async {
     setState(() => _isLoading = true);
     try {
       final result = await OAuthSignInService.signInWithGoogle(forceAccountPicker: forceAccountPicker);
@@ -124,7 +130,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
         return;
       }
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
-      final loginResult = await authProvider.loginWithGoogle(result.idToken);
+      final loginResult = await authProvider.loginWithGoogle(
+        result.idToken,
+        nativeLanguage: nativeLanguage,
+        learningLanguage: learningLanguage,
+        loginOnly: loginOnly,
+      );
       setState(() => _isLoading = false);
       if (loginResult['success'] == true) {
         _showSuccess(loginResult['message'] as String);
@@ -138,7 +149,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       } else {
         final code = loginResult['code'] as String?;
         final message = loginResult['message'] as String? ?? '';
-        if (code == 'google_account_not_linked' && mounted) {
+        if (code == 'account_not_found' && mounted) {
+          await _showAccountNotFoundGoToSignUpDialog();
+        } else if (code == 'google_account_not_linked' && mounted) {
           await _showGoogleAccountNotLinkedDialog(message);
         } else {
           _showError(message);
@@ -148,6 +161,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
       setState(() => _isLoading = false);
       _showError('Google sign-in failed: ${e.toString()}');
     }
+  }
+
+  Future<void> _showAccountNotFoundGoToSignUpDialog() async {
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(AppLocalizations.of(ctx)!.authSignUp),
+        content: Text(AppLocalizations.of(ctx)!.authAccountNotFoundGoToSignUp),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              _authViewKey.currentState?.switchToSignUpTab();
+            },
+            child: Text(AppLocalizations.of(ctx)!.authGoToSignUpButton),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _showGoogleAccountNotLinkedDialog(String message) async {
@@ -174,7 +211,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  Future<void> _handleSignInWithApple() async {
+  Future<void> _handleSignInWithApple({
+    String? nativeLanguage,
+    String? learningLanguage,
+    bool loginOnly = false,
+  }) async {
     setState(() => _isLoading = true);
     try {
       final result = await OAuthSignInService.signInWithApple();
@@ -187,6 +228,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         idToken: result.idToken,
         email: result.email,
         fullName: result.fullName,
+        nativeLanguage: nativeLanguage,
+        learningLanguage: learningLanguage,
+        loginOnly: loginOnly,
       );
       setState(() => _isLoading = false);
       if (loginResult['success'] == true) {
@@ -201,7 +245,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       } else {
         final code = loginResult['code'] as String?;
         final message = loginResult['message'] as String? ?? '';
-        if (code == 'apple_account_not_linked' && mounted) {
+        if (code == 'account_not_found' && mounted) {
+          await _showAccountNotFoundGoToSignUpDialog();
+        } else if (code == 'apple_account_not_linked' && mounted) {
           await _showAppleAccountNotLinkedDialog(message);
         } else {
           _showError(message);
@@ -536,6 +582,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _buildAuthView() {
     return AuthView(
+      key: _authViewKey,
       usernameController: _loginUsernameController,
       passwordController: _loginPasswordController,
       isLoading: _isLoading,
