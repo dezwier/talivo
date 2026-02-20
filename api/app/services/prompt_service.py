@@ -3,6 +3,23 @@ Service for generating LLM prompts.
 """
 from typing import Optional
 
+# Map language code (as stored in DB) to full language name.
+# Used in prompts so the model clearly understands the target language (e.g. Estonian not Ewe for "ee").
+LANGUAGE_CODE_TO_NAME = {
+    "ar": "Arabic",
+    "de": "German",
+    "ee": "Estonian",
+    "en": "English",
+    "es": "Spanish",
+    "fr": "French",
+    "it": "Italian",
+    "jp": "Japanese",
+    "lt": "Lithuanian",
+    "lv": "Latvian",
+    "nl": "Dutch",
+    "pt": "Portuguese",
+}
+
 
 def generate_lemma_system_instruction(
     term: str,
@@ -39,16 +56,20 @@ def generate_lemma_user_prompt(target_language: str) -> str:
     """
     Generate the user prompt for a specific target language.
     Asks only for translation, IPA, and description.
+    Uses full language name (e.g. Estonian) plus code to avoid ambiguity (e.g. ee = Estonian, not Ewe).
 
     Args:
-        target_language: Target language code to translate to
+        target_language: Target language code to translate to (e.g. 'ee', 'en')
 
     Returns:
         The user prompt string
     """
-    return f"""Translate to {target_language.upper()} and return ONLY valid JSON (no markdown, no explanations):
+    code = target_language.lower()
+    name = LANGUAGE_CODE_TO_NAME.get(code, code.upper())
+    language_spec = f"{name} (language code: {code})"
+    return f"""Translate to {language_spec} and return ONLY valid JSON (no markdown, no explanations):
 {{
-  "term": "translation in {target_language.upper()}",
+  "term": "translation in {name}",
   "ipa": "pronunciation in standard IPA symbols, or null",
-  "description": "what the phrase means or expresses, in {target_language.upper()}, in simple terms—do not repeat the phrase"
+  "description": "what the phrase means or expresses, in {name}, in simple terms—do not repeat the phrase"
 }}"""
