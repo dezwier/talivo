@@ -404,6 +404,7 @@ def process_user_stats(
             leitner_interval_start=user.leitner_interval_start,
             daily_goal=user.daily_goal,
             is_subscriber=user.is_subscriber,
+            is_admin=user.is_admin,
             timezone=user.timezone,
         )
         

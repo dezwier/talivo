@@ -15,6 +15,8 @@ class TopicEditSheet extends StatelessWidget {
   final void Function(BuildContext sheetContext, String? newVisibility) onSave;
   final void Function(BuildContext sheetContext) onDelete;
   final VoidCallback onClose;
+  /// When false, only "Private" is shown and user cannot set visibility to public (e.g. non-admin).
+  final bool canSetPublic;
 
   const TopicEditSheet({
     super.key,
@@ -28,6 +30,7 @@ class TopicEditSheet extends StatelessWidget {
     required this.onSave,
     required this.onDelete,
     required this.onClose,
+    this.canSetPublic = true,
   });
 
   @override
@@ -153,7 +156,9 @@ class TopicEditSheet extends StatelessWidget {
                         ),
                         const SizedBox(height: 12),
                         DropdownButtonFormField<String>(
-                          value: visibilityValue ?? initialVisibility,
+                          value: canSetPublic
+                              ? (visibilityValue ?? initialVisibility)
+                              : 'private',
                           decoration: InputDecoration(
                             labelText: AppLocalizations.of(context)!.dictionaryVisibilityLabel,
                             border: OutlineInputBorder(
@@ -168,11 +173,12 @@ class TopicEditSheet extends StatelessWidget {
                               child: Text(
                                   AppLocalizations.of(context)!.topicsPrivateLabel),
                             ),
-                            DropdownMenuItem(
-                              value: 'public',
-                              child: Text(
-                                  AppLocalizations.of(context)!.topicsPublicLabel),
-                            ),
+                            if (canSetPublic)
+                              DropdownMenuItem(
+                                value: 'public',
+                                child: Text(
+                                    AppLocalizations.of(context)!.topicsPublicLabel),
+                              ),
                           ],
                           onChanged: (value) {
                             if (value == null) return;
@@ -217,7 +223,10 @@ class TopicEditSheet extends StatelessWidget {
                                   onPressed: (isUpdating || isDeleting)
                                       ? null
                                       : () => onSave(
-                                          context, visibilityNotifier.value),
+                                          context,
+                                          canSetPublic
+                                              ? visibilityNotifier.value
+                                              : 'private'),
                                   child: isUpdating
                                       ? const SizedBox(
                                           height: 20,

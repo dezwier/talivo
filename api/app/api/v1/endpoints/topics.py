@@ -148,6 +148,7 @@ def _precompute_topic_list_data(
                 leitner_interval_start=u.leitner_interval_start,
                 daily_goal=u.daily_goal,
                 is_subscriber=u.is_subscriber,
+                is_admin=u.is_admin,
                 timezone=u.timezone,
             )
 
@@ -254,6 +255,7 @@ def build_topic_response(
                 leitner_interval_start=creator.leitner_interval_start,
                 daily_goal=creator.daily_goal,
                 is_subscriber=creator.is_subscriber,
+                is_admin=creator.is_admin,
                 timezone=creator.timezone,
             )
 
@@ -721,12 +723,17 @@ async def create_topic(
     if existing_topic:
         return build_topic_response(existing_topic, session, current_user)
 
+    # Non-admins cannot create public topics; force private
+    visibility = request.visibility or TopicVisibility.PRIVATE
+    if not getattr(current_user, "is_admin", False) and visibility == TopicVisibility.PUBLIC:
+        visibility = TopicVisibility.PRIVATE
+
     # Create new topic (no created_by_user_id; ownership in user_topic)
     topic = Topic(
         name=topic_name_stripped,
         description=request.description,
         icon=icon_value,
-        visibility=request.visibility or TopicVisibility.PRIVATE,
+        visibility=visibility,
     )
     session.add(topic)
     session.commit()
@@ -809,6 +816,11 @@ async def update_topic(
     if request.visibility is not None:
         from app.models.enums import TopicVisibility
         new_visibility = request.visibility
+        if new_visibility == TopicVisibility.PUBLIC and not getattr(current_user, "is_admin", False):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only admins can make topics public",
+            )
         topic.visibility = new_visibility
         # When switching to public: clear all shared (set shared=False).
         # When switching to private: clear all followers (set subscribed=False).
@@ -956,11 +968,17 @@ async def share_topic(
 ):
     """Share a private topic with a specific user (one-way action).
     
-    Only the topic owner can share a topic.
+    Only admins can share topics. Only the topic owner can share a topic.
     Only private topics can be shared.
     """
     from app.models.enums import TopicVisibility
-    
+
+    if not getattr(current_user, "is_admin", False):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only admins can share topics",
+        )
+
     topic = session.get(Topic, topic_id)
     if not topic:
         raise HTTPException(

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart' show TopicService, topicIconAlreadyUsed, duplicateTopicIconErrorMessage;
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
@@ -574,30 +576,36 @@ class _TopicDrawerState extends State<TopicDrawer> {
                 },
               ),
               const SizedBox(height: 12),
-              // Visibility selector
-              DropdownButtonFormField<String>(
-                value: _editVisibility,
-                decoration: InputDecoration(
-                  labelText: 'Visibility',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                ),
-                items: const [
-                  DropdownMenuItem(
-                    value: 'private',
-                    child: Text('Private'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'public',
-                    child: Text('Public'),
-                  ),
-                ],
-                onChanged: (value) {
-                  setState(() {
-                    _editVisibility = value;
-                  });
+              // Visibility selector (Public only for admins)
+              Builder(
+                builder: (context) {
+                  final isAdmin = Provider.of<AuthProvider>(context, listen: false).currentUser?.isAdmin ?? false;
+                  return DropdownButtonFormField<String>(
+                    value: _editVisibility,
+                    decoration: InputDecoration(
+                      labelText: 'Visibility',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    ),
+                    items: [
+                      const DropdownMenuItem(
+                        value: 'private',
+                        child: Text('Private'),
+                      ),
+                      if (isAdmin)
+                        const DropdownMenuItem(
+                          value: 'public',
+                          child: Text('Public'),
+                        ),
+                    ],
+                    onChanged: (value) {
+                      setState(() {
+                        _editVisibility = value;
+                      });
+                    },
+                  );
                 },
               ),
             ],

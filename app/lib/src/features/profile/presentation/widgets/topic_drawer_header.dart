@@ -100,7 +100,7 @@ class TopicDrawerHeader extends StatelessWidget {
               ),
               if (topic.createdByUserId == currentUser.id) ...[
                 const SizedBox(width: 12),
-                if (topic.visibility == 'private') ...[
+                if (topic.visibility == 'private' && currentUser.isAdmin) ...[
                   IconButton(
                     icon: const Icon(Icons.share, size: 18),
                     padding: EdgeInsets.zero,

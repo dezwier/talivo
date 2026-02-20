@@ -10,6 +10,7 @@ class User {
   final int leitnerIntervalStart;
   final int dailyGoal;
   final bool isSubscriber;
+  final bool isAdmin;
   final String? timezone; // IANA or "offset:MINUTES" for daily quota "today"
 
   User({
@@ -24,6 +25,7 @@ class User {
     this.leitnerIntervalStart = 5,
     this.dailyGoal = 10,
     this.isSubscriber = false,
+    this.isAdmin = false,
     this.timezone,
   });
 
@@ -40,6 +42,7 @@ class User {
       leitnerIntervalStart: json['leitner_interval_start'] as int? ?? 5,
       dailyGoal: json['daily_goal'] as int? ?? 10,
       isSubscriber: json['is_subscriber'] as bool? ?? false,
+      isAdmin: json['is_admin'] as bool? ?? false,
       timezone: json['timezone'] as String?,
     );
   }
@@ -57,6 +60,7 @@ class User {
       'leitner_interval_start': leitnerIntervalStart,
       'daily_goal': dailyGoal,
       'is_subscriber': isSubscriber,
+      'is_admin': isAdmin,
       'timezone': timezone,
     };
   }
