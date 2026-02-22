@@ -795,6 +795,21 @@ class AppLocalizationsLt extends AppLocalizations {
   String get langPt => 'Portugalų';
 
   @override
+  String get langTr => 'Turkų';
+
+  @override
+  String get langHi => 'Hindi';
+
+  @override
+  String get langNo => 'Norvegų';
+
+  @override
+  String get langSv => 'Švedų';
+
+  @override
+  String get langFi => 'Suomi';
+
+  @override
   String get leaderboardCountLabelCards => 'kortelės';
 
   @override
@@ -1111,6 +1126,18 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get settingsNativeLanguage => 'Gimtoji kalba';
+
+  @override
+  String get settingsLanguagesHeader => 'Kalbos';
+
+  @override
+  String get settingsLanguageLabelApp => 'Programos kalba';
+
+  @override
+  String get settingsLanguageLabelNative => 'Gimtoji kalba';
+
+  @override
+  String get settingsLanguageLabelLearning => 'Mokomoji kalba';
 
   @override
   String get settingsSavedSuccessfully => 'Nustatymai išsaugoti';

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
-import 'package:archipelago/src/utils/language_emoji.dart';
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 
 /// Leaderboard entry for a user
@@ -153,9 +153,9 @@ class UserLeaderboardItem extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       // Native language flag
-                      Text(
-                        LanguageEmoji.getEmoji(user.langNative),
-                        style: Theme.of(context).textTheme.bodySmall,
+                      LanguageFlagWidget(
+                        languageCode: user.langNative,
+                        size: 16,
                       ),
                       if (user.langLearning != null && user.langLearning!.isNotEmpty) ...[
                         const SizedBox(width: 4),
@@ -167,9 +167,9 @@ class UserLeaderboardItem extends StatelessWidget {
                         ),
                         const SizedBox(width: 4),
                         // Learning language flag
-                        Text(
-                          LanguageEmoji.getEmoji(user.langLearning!),
-                          style: Theme.of(context).textTheme.bodySmall,
+                        LanguageFlagWidget(
+                          languageCode: user.langLearning!,
+                          size: 16,
                         ),
                       ],
                     ],

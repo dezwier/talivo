@@ -9,7 +9,7 @@ import 'package:archipelago/src/common_widgets/time_frame_selector.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/user_leaderboard_item.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/user_profile_drawer.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/community_filter_sheet.dart';
-import 'package:archipelago/src/utils/language_emoji.dart';
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
 class LanguageLearnersTab extends StatefulWidget {
@@ -606,9 +606,9 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
               style: Theme.of(context).textTheme.bodyLarge,
             )
           else if (singleLanguageSelected && selectedLanguageCode != null)
-            Text(
-              LanguageEmoji.getEmoji(selectedLanguageCode),
-              style: Theme.of(context).textTheme.bodyLarge,
+            LanguageFlagWidget(
+              languageCode: selectedLanguageCode,
+              size: 24,
             ),
           const SizedBox(width: 30),
           _buildRankingButton(0, Icons.edit_outlined, AppLocalizations.of(context)!.leaderboardLeaderboardCreated),

@@ -1474,6 +1474,36 @@ abstract class AppLocalizations {
   /// **'Portuguese'**
   String get langPt;
 
+  /// No description provided for @langTr.
+  ///
+  /// In en, this message translates to:
+  /// **'Turkish'**
+  String get langTr;
+
+  /// No description provided for @langHi.
+  ///
+  /// In en, this message translates to:
+  /// **'Hindi'**
+  String get langHi;
+
+  /// No description provided for @langNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Norwegian'**
+  String get langNo;
+
+  /// No description provided for @langSv.
+  ///
+  /// In en, this message translates to:
+  /// **'Swedish'**
+  String get langSv;
+
+  /// No description provided for @langFi.
+  ///
+  /// In en, this message translates to:
+  /// **'Finnish'**
+  String get langFi;
+
   /// No description provided for @leaderboardCountLabelCards.
   ///
   /// In en, this message translates to:
@@ -2049,6 +2079,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Native Language'**
   String get settingsNativeLanguage;
+
+  /// No description provided for @settingsLanguagesHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Languages'**
+  String get settingsLanguagesHeader;
+
+  /// No description provided for @settingsLanguageLabelApp.
+  ///
+  /// In en, this message translates to:
+  /// **'App language'**
+  String get settingsLanguageLabelApp;
+
+  /// No description provided for @settingsLanguageLabelNative.
+  ///
+  /// In en, this message translates to:
+  /// **'Native language'**
+  String get settingsLanguageLabelNative;
+
+  /// No description provided for @settingsLanguageLabelLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning language'**
+  String get settingsLanguageLabelLearning;
 
   /// No description provided for @settingsSavedSuccessfully.
   ///

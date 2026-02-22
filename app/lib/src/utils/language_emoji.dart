@@ -11,6 +11,11 @@ class LanguageEmoji {
     'lt': '🇱🇹', // Lithuanian
     'pt': '🇵🇹', // Portuguese
     'ar': '🇸🇦', // Arabic - Saudi Arabian flag
+    'tr': '🇹🇷', // Turkish
+    'hi': '🇮🇳', // Hindi
+    'no': '🇳🇴', // Norwegian
+    'sv': '🇸🇪', // Swedish
+    'fi': '🇫🇮', // Finnish
   };
 
   static String getEmoji(String languageCode) {

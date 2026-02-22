@@ -11,9 +11,9 @@ import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/profile/data/oauth_sign_in_service.dart';
 import 'package:archipelago/src/features/create/data/concept_service.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
-import 'package:archipelago/src/common_widgets/language_button.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 
 /// Result of account settings sheet when user confirms a destructive action.
 enum AccountSettingsResult {
@@ -659,217 +659,286 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
             ],
           ),
           const SizedBox(height: 24),
-          // App language
-          Consumer<AppLocaleProvider>(
-            builder: (context, appLocaleProvider, _) {
-              final currentCode = _selectedAppLanguageCode ??
-                  appLocaleProvider.locale?.languageCode ??
-                  'en';
-              final appL10n = AppLocalizations.of(context)!;
-              final appLanguages = [
-                Language(code: 'en', name: appL10n.settingsAppLanguageEnglish),
-                Language(code: 'nl', name: appL10n.settingsAppLanguageDutch),
-                Language(code: 'lt', name: appL10n.settingsAppLanguageLithuanian),
-              ]..sort((a, b) => a.name.compareTo(b.name));
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    appL10n.settingsAppLanguage,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: LanguageButton(
-                          language: appLanguages[0],
-                          isSelected: appLanguages[0].code == currentCode,
-                          onPressed: () => _onAppLanguageSelected(appLanguages[0].code),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: LanguageButton(
-                          language: appLanguages[1],
-                          isSelected: appLanguages[1].code == currentCode,
-                          onPressed: () => _onAppLanguageSelected(appLanguages[1].code),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: LanguageButton(
-                          language: appLanguages[2],
-                          isSelected: appLanguages[2].code == currentCode,
-                          onPressed: () => _onAppLanguageSelected(appLanguages[2].code),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: 24),
-          // Native language & Learning language
-          Consumer<LanguagesProvider>(
-            builder: (context, languagesProvider, _) {
-              final languages = languagesProvider.languages;
-              final sortedLanguages = List<Language>.from(languages)
-                ..sort((a, b) => getLanguageDisplayName(context, a).compareTo(getLanguageDisplayName(context, b)));
-              final isLoadingLanguages = languagesProvider.isLoading;
-              final l10n = AppLocalizations.of(context)!;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.settingsNativeLanguage,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Column(
-                    children: [
-                      for (int i = 0; i < sortedLanguages.length; i += 3)
-                        Padding(
-                          padding: EdgeInsets.only(
-                            bottom: i + 3 < sortedLanguages.length ? 2 : 0,
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: LanguageButton(
-                                  language: sortedLanguages[i],
-                                  displayName: getLanguageDisplayName(context, sortedLanguages[i]),
-                                  isSelected: sortedLanguages[i].code == _selectedNativeLanguage,
-                                  onPressed: isLoadingLanguages
-                                      ? null
-                                      : () {
-                                          setState(() {
-                                            _selectedNativeLanguage = sortedLanguages[i].code;
-                                          });
-                                        },
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: i + 1 < sortedLanguages.length
-                                    ? LanguageButton(
-                                        language: sortedLanguages[i + 1],
-                                        displayName: getLanguageDisplayName(context, sortedLanguages[i + 1]),
-                                        isSelected: sortedLanguages[i + 1].code == _selectedNativeLanguage,
-                                        onPressed: isLoadingLanguages
-                                            ? null
-                                            : () {
-                                                setState(() {
-                                                  _selectedNativeLanguage = sortedLanguages[i + 1].code;
-                                                });
-                                              },
-                                      )
-                                    : const SizedBox.shrink(),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: i + 2 < sortedLanguages.length
-                                    ? LanguageButton(
-                                        language: sortedLanguages[i + 2],
-                                        displayName: getLanguageDisplayName(context, sortedLanguages[i + 2]),
-                                        isSelected: sortedLanguages[i + 2].code == _selectedNativeLanguage,
-                                        onPressed: isLoadingLanguages
-                                            ? null
-                                            : () {
-                                                setState(() {
-                                                  _selectedNativeLanguage = sortedLanguages[i + 2].code;
-                                                });
-                                              },
-                                      )
-                                    : const SizedBox.shrink(),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    l10n.settingsLearningLanguage,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Column(
-                    children: [
-                      for (int i = 0; i < sortedLanguages.length; i += 3)
-                        Padding(
-                          padding: EdgeInsets.only(
-                            bottom: i + 3 < sortedLanguages.length ? 2 : 0,
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: LanguageButton(
-                                  language: sortedLanguages[i],
-                                  displayName: getLanguageDisplayName(context, sortedLanguages[i]),
-                                  isSelected: sortedLanguages[i].code == _selectedLearningLanguage,
-                                  onPressed: isLoadingLanguages
-                                      ? null
-                                      : () {
-                                          setState(() {
-                                            _selectedLearningLanguage = sortedLanguages[i].code;
-                                          });
-                                        },
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: i + 1 < sortedLanguages.length
-                                    ? LanguageButton(
-                                        language: sortedLanguages[i + 1],
-                                        displayName: getLanguageDisplayName(context, sortedLanguages[i + 1]),
-                                        isSelected: sortedLanguages[i + 1].code == _selectedLearningLanguage,
-                                        onPressed: isLoadingLanguages
-                                            ? null
-                                            : () {
-                                                setState(() {
-                                                  _selectedLearningLanguage = sortedLanguages[i + 1].code;
-                                                });
-                                              },
-                                      )
-                                    : const SizedBox.shrink(),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: i + 2 < sortedLanguages.length
-                                    ? LanguageButton(
-                                        language: sortedLanguages[i + 2],
-                                        displayName: getLanguageDisplayName(context, sortedLanguages[i + 2]),
-                                        isSelected: sortedLanguages[i + 2].code == _selectedLearningLanguage,
-                                        onPressed: isLoadingLanguages
-                                            ? null
-                                            : () {
-                                                setState(() {
-                                                  _selectedLearningLanguage = sortedLanguages[i + 2].code;
-                                                });
-                                              },
-                                      )
-                                    : const SizedBox.shrink(),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              );
-            },
-          ),
+          // Languages: header, 3 subheaders (App | Native | Learning), 3 dropdowns
+          _buildLanguagesSection(context),
           SizedBox(height: MediaQuery.of(context).padding.bottom + 24),
         ],
       ),
+    );
+  }
+
+  Widget _buildLanguagesSection(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isLight = theme.brightness == Brightness.light;
+    final borderSide = BorderSide(
+      color: scheme.outline.withValues(alpha: isLight ? 0.3 : 0.5),
+    );
+    final outlineBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(8),
+      borderSide: borderSide,
+    );
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.settingsLanguagesHeader,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                l10n.settingsLanguageLabelApp,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurface.withValues(alpha: 0.7),
+                  fontWeight: FontWeight.w500,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+            Expanded(
+              child: Text(
+                l10n.settingsLanguageLabelNative,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurface.withValues(alpha: 0.7),
+                  fontWeight: FontWeight.w500,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+            Expanded(
+              child: Text(
+                l10n.settingsLanguageLabelLearning,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurface.withValues(alpha: 0.7),
+                  fontWeight: FontWeight.w500,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            Expanded(
+              child: Consumer<AppLocaleProvider>(
+                builder: (context, appLocale, _) {
+                  final currentCode = _selectedAppLanguageCode ??
+                      appLocale.locale?.languageCode ??
+                      'en';
+                  final appLanguages = [
+                    Language(code: 'en', name: l10n.settingsAppLanguageEnglish),
+                    Language(code: 'nl', name: l10n.settingsAppLanguageDutch),
+                    Language(code: 'lt', name: l10n.settingsAppLanguageLithuanian),
+                  ]..sort((a, b) => a.name.compareTo(b.name));
+                  return DropdownButtonFormField<String>(
+                    value: currentCode,
+                    decoration: InputDecoration(
+                      border: outlineBorder,
+                      enabledBorder: outlineBorder,
+                      focusedBorder: outlineBorder,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 6,
+                      ),
+                      isDense: true,
+                    ),
+                    isExpanded: true,
+                    isDense: true,
+                    items: appLanguages
+                        .map(
+                          (lang) => DropdownMenuItem<String>(
+                            value: lang.code,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                LanguageFlagWidget(
+                                  languageCode: lang.code,
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    lang.name,
+                                    style: theme.textTheme.bodySmall,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (code) {
+                      if (code != null) _onAppLanguageSelected(code);
+                    },
+                  );
+                },
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Consumer<LanguagesProvider>(
+                builder: (context, langProvider, _) {
+                  final languages = List<Language>.from(langProvider.languages)
+                    ..sort((a, b) =>
+                        getLanguageDisplayName(context, a)
+                            .compareTo(getLanguageDisplayName(context, b)));
+                  final idx = _selectedNativeLanguage != null &&
+                          _selectedNativeLanguage!.isNotEmpty
+                      ? languages.indexWhere((l) => l.code == _selectedNativeLanguage)
+                      : -1;
+                  final value = idx >= 0 ? languages[idx] : null;
+                  return DropdownButtonFormField<Language?>(
+                    value: value,
+                    decoration: InputDecoration(
+                      border: outlineBorder,
+                      enabledBorder: outlineBorder,
+                      focusedBorder: outlineBorder,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 6,
+                      ),
+                      isDense: true,
+                    ),
+                    isExpanded: true,
+                    isDense: true,
+                    hint: Text(
+                      '—',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurface.withValues(alpha: 0.5),
+                      ),
+                    ),
+                    items: [
+                      DropdownMenuItem<Language?>(
+                        value: null,
+                        child: Text(
+                          '—',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurface.withValues(alpha: 0.5),
+                          ),
+                        ),
+                      ),
+                      ...languages.map(
+                        (lang) => DropdownMenuItem<Language?>(
+                          value: lang,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              LanguageFlagWidget(
+                                languageCode: lang.code,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  getLanguageDisplayName(context, lang),
+                                  style: theme.textTheme.bodySmall,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                    onChanged: langProvider.isLoading
+                        ? null
+                        : (lang) {
+                            setState(() {
+                              _selectedNativeLanguage = lang?.code;
+                            });
+                          },
+                  );
+                },
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Consumer<LanguagesProvider>(
+                builder: (context, langProvider, _) {
+                  final languages = List<Language>.from(langProvider.languages)
+                    ..sort((a, b) =>
+                        getLanguageDisplayName(context, a)
+                            .compareTo(getLanguageDisplayName(context, b)));
+                  final idx = _selectedLearningLanguage != null &&
+                          _selectedLearningLanguage!.isNotEmpty
+                      ? languages.indexWhere((l) => l.code == _selectedLearningLanguage)
+                      : -1;
+                  final value = idx >= 0 ? languages[idx] : null;
+                  return DropdownButtonFormField<Language?>(
+                    value: value,
+                    decoration: InputDecoration(
+                      border: outlineBorder,
+                      enabledBorder: outlineBorder,
+                      focusedBorder: outlineBorder,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 6,
+                      ),
+                      isDense: true,
+                    ),
+                    isExpanded: true,
+                    isDense: true,
+                    hint: Text(
+                      '—',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurface.withValues(alpha: 0.5),
+                      ),
+                    ),
+                    items: [
+                      DropdownMenuItem<Language?>(
+                        value: null,
+                        child: Text(
+                          '—',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurface.withValues(alpha: 0.5),
+                          ),
+                        ),
+                      ),
+                      ...languages.map(
+                        (lang) => DropdownMenuItem<Language?>(
+                          value: lang,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              LanguageFlagWidget(
+                                languageCode: lang.code,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  getLanguageDisplayName(context, lang),
+                                  style: theme.textTheme.bodySmall,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                    onChanged: langProvider.isLoading
+                        ? null
+                        : (lang) {
+                            setState(() {
+                              _selectedLearningLanguage = lang?.code;
+                            });
+                          },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 

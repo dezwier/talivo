@@ -3,7 +3,8 @@ import 'package:archipelago/src/utils/language_emoji.dart';
 
 /// Language codes that have a PNG asset in assets/languages/.
 const Set<String> _codesWithAssets = {
-  'en', 'es', 'it', 'fr', 'de', 'jp', 'nl', 'lt', 'pt', 'ar', 'lv', 'ee',
+  'en', 'es', 'it', 'fr', 'de', 'jp', 'nl', 'lt', 'pt', 'ar', 'lv', 'ee', 'tr', 'hi',
+  'no', 'sv', 'fi',
 };
 
 /// Shows a language flag as an image when available, otherwise the emoji fallback.

@@ -11,13 +11,18 @@ LANGUAGE_CODE_TO_NAME = {
     "ee": "Estonian",
     "en": "English (British)",
     "es": "Spanish",
+    "fi": "Finnish",
     "fr": "French",
+    "hi": "Hindi",
     "it": "Italian",
     "jp": "Japanese",
     "lt": "Lithuanian",
     "lv": "Latvian",
     "nl": "Dutch",
+    "no": "Norwegian",
     "pt": "Portuguese",
+    "sv": "Swedish",
+    "tr": "Turkish",
 }
 
 

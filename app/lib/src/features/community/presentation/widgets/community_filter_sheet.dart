@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
-import 'package:archipelago/src/utils/language_emoji.dart';
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
@@ -101,7 +101,9 @@ class _CommunityFilterSheetState extends State<CommunityFilterSheet> {
     required bool isSelected,
     required VoidCallback onTap,
     String? icon,
+    Widget? iconWidget,
   }) {
+    final hasIcon = iconWidget != null || (icon != null && icon.isNotEmpty);
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -122,12 +124,14 @@ class _CommunityFilterSheetState extends State<CommunityFilterSheet> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (icon != null && icon.isNotEmpty)
+            if (iconWidget != null)
+              iconWidget
+            else if (icon != null && icon.isNotEmpty)
               Text(
                 icon,
                 style: TextStyle(fontSize: AppTypography.scaleFontSize(18)),
               ),
-            if (icon != null && icon.isNotEmpty) const SizedBox(width: 6),
+            if (hasIcon) const SizedBox(width: 6),
             Text(
               label,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -215,7 +219,10 @@ class _CommunityFilterSheetState extends State<CommunityFilterSheet> {
                       return _buildFilterChip(
                         key: ValueKey('lang_${language.code}'),
                         label: language.code.toUpperCase(),
-                        icon: LanguageEmoji.getEmoji(language.code),
+                        iconWidget: LanguageFlagWidget(
+                          languageCode: language.code,
+                          size: 18,
+                        ),
                         isSelected: isSelected,
                         onTap: () {
                           setMenuState(() {
