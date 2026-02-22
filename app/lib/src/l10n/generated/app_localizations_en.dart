@@ -591,6 +591,16 @@ class AppLocalizationsEn extends AppLocalizations {
       '8 A7 cards per A4 sheet (4×2, landscape), backs on the reverse—aligned for double-sided printing.';
 
   @override
+  String get dictionaryExportAddTitleCard => 'Add title card';
+
+  @override
+  String get dictionaryExportAddTitleCardDescription =>
+      'First card is a cover with a grid of card images.';
+
+  @override
+  String get dictionaryExportAddTitleCardNeedSix => 'Need at least 6 cards';
+
+  @override
   String get dictionaryFailedToExportFlashcards =>
       'Failed to export flashcards';
 

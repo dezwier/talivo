@@ -158,19 +158,36 @@ def build_sides(
     return sides
 
 
-TITLE_CARD_IMAGES = 24  # 4 columns × 6 rows
-TITLE_CARD_COLS = 4
+def _title_card_grid_for_card_count(num_cards: int) -> Tuple[int, int]:
+    """Return (cols, rows) for title card grid: 4×6 if 24+, 3×4 if 12+, 2×3 if 6+. Otherwise (0, 0)."""
+    if num_cards >= 24:
+        return (4, 6)
+    if num_cards >= 12:
+        return (3, 4)
+    if num_cards >= 6:
+        return (2, 3)
+    return (0, 0)
 
 
-def build_title_card_data(sides: List[Dict[str, Any]]) -> Dict[str, Any]:
+def build_title_card_data(
+    sides: List[Dict[str, Any]],
+    include_title_card: bool = True,
+) -> Optional[Dict[str, Any]]:
     """
-    Build data for the title card: first 24 images from export (front sides only), 4×6 grid.
-    Returns a dict with is_title_card=True, images=[base64, ...] for template.
+    Build data for the title card when include_title_card is True and there are at least 6 cards.
+    Grid size: 4×6 (24+ cards), 3×4 (12+), 2×3 (6+). Returns None otherwise.
     """
+    if not include_title_card:
+        return None
+    num_cards = len(sides) // 2
+    cols, rows = _title_card_grid_for_card_count(num_cards)
+    if cols == 0:
+        return None
+    max_images = cols * rows
     front_sides = sides[0::2]
     images: List[str] = []
     for side in front_sides:
-        if len(images) >= TITLE_CARD_IMAGES:
+        if len(images) >= max_images:
             break
         img = side.get("image_base64")
         if img:
@@ -178,6 +195,8 @@ def build_title_card_data(sides: List[Dict[str, Any]]) -> Dict[str, Any]:
     return {
         "is_title_card": True,
         "images": images,
+        "grid_cols": cols,
+        "grid_rows": rows,
     }
 
 
@@ -334,17 +353,18 @@ def _html_to_pdf_weasyprint(html_string: str, page_size_a4: bool = False) -> Opt
 async def export_flashcards(
     sides: List[Dict[str, Any]],
     arrange_for_a4: bool = False,
+    include_title_card: bool = False,
 ) -> Tuple[bytes, str, str]:
     """
     Export flashcards: try PDF via headless Chromium print-to-PDF (vector), then WeasyPrint, else HTML.
     When arrange_for_a4 is True, layout is 8 A7 cards per A4 sheet (4×2 landscape) and 8 backs on reverse (aligned).
-    First card is a title card with image grid and Talivo banner.
+    When include_title_card is True and there are 6+ cards, first card is a title card (grid 2×3, 3×4, or 4×6).
     Returns (body_bytes, media_type, filename). Async so Playwright runs in the asyncio loop.
     """
     if not sides:
         raise ValueError("sides cannot be empty")
 
-    title_card = build_title_card_data(sides)
+    title_card = build_title_card_data(sides, include_title_card=include_title_card)
 
     if arrange_for_a4:
         html_string = render_flashcards_html_a4(sides, title_card=title_card)

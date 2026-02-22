@@ -594,6 +594,16 @@ class AppLocalizationsLt extends AppLocalizations {
       '8 A7 kortelės per A4 lapą (4×2, gulsčiai), užpakaliai kitoje pusėje—sulygiuota dvipusiam spausdinimui.';
 
   @override
+  String get dictionaryExportAddTitleCard => 'Pridėti antraščių kortelę';
+
+  @override
+  String get dictionaryExportAddTitleCardDescription =>
+      'Pirmoji kortelė yra viršelis su kortelių paveikslėlių tinkleliu.';
+
+  @override
+  String get dictionaryExportAddTitleCardNeedSix => 'Reikia bent 6 kortelių';
+
+  @override
   String get dictionaryFailedToExportFlashcards =>
       'Nepavyko eksportuoti kortelių';
 

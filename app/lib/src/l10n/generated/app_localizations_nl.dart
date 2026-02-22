@@ -590,6 +590,16 @@ class AppLocalizationsNl extends AppLocalizations {
       '8 A7-kaarten per A4-blad (4×2, liggend), achterkanten op de keerzijde—uitgelijnd voor dubbelzijdig printen.';
 
   @override
+  String get dictionaryExportAddTitleCard => 'Titelkaart toevoegen';
+
+  @override
+  String get dictionaryExportAddTitleCardDescription =>
+      'De eerste kaart is een omslag met een raster van kaartafbeeldingen.';
+
+  @override
+  String get dictionaryExportAddTitleCardNeedSix => 'Minimaal 6 kaarten nodig';
+
+  @override
   String get dictionaryFailedToExportFlashcards =>
       'Flashcards exporteren mislukt';
 
