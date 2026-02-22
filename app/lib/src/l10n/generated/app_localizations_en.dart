@@ -789,6 +789,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get langPt => 'Portuguese';
 
   @override
+  String get langTr => 'Turkish';
+
+  @override
+  String get langHi => 'Hindi';
+
+  @override
+  String get langNo => 'Norwegian';
+
+  @override
+  String get langSv => 'Swedish';
+
+  @override
+  String get langFi => 'Finnish';
+
+  @override
   String get leaderboardCountLabelCards => 'cards';
 
   @override
@@ -1100,6 +1115,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsNativeLanguage => 'Native Language';
+
+  @override
+  String get settingsLanguagesHeader => 'Languages';
+
+  @override
+  String get settingsLanguageLabelApp => 'App language';
+
+  @override
+  String get settingsLanguageLabelNative => 'Native language';
+
+  @override
+  String get settingsLanguageLabelLearning => 'Learning language';
 
   @override
   String get settingsSavedSuccessfully => 'Settings saved successfully';
