@@ -376,6 +376,8 @@
   "langIs": "Icelandic",
   "langZh": "Mandarin Chinese",
   "langTh": "Thai",
+  "langDa": "Danish",
+  "langEl": "Greek",
   "leaderboardCountLabelCards": "cards",
   "leaderboardCountLabelWords": "words",
   "leaderboardErrorLoadingLeaderboards": "Error loading leaderboards",

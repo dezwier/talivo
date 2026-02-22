@@ -8,7 +8,9 @@ from typing import Optional
 LANGUAGE_CODE_TO_NAME = {
     "ar": "Arabic",
     "de": "German",
+    "da": "Danish",
     "ee": "Estonian",
+    "el": "Greek",
     "en": "English (British)",
     "es": "Spanish",
     "fi": "Finnish",

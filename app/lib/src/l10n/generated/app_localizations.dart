@@ -1522,6 +1522,18 @@ abstract class AppLocalizations {
   /// **'Thai'**
   String get langTh;
 
+  /// No description provided for @langDa.
+  ///
+  /// In en, this message translates to:
+  /// **'Danish'**
+  String get langDa;
+
+  /// No description provided for @langEl.
+  ///
+  /// In en, this message translates to:
+  /// **'Greek'**
+  String get langEl;
+
   /// No description provided for @leaderboardCountLabelCards.
   ///
   /// In en, this message translates to:

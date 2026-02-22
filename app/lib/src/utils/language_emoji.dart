@@ -19,6 +19,8 @@ class LanguageEmoji {
     'is': '🇮🇸', // Icelandic
     'zh': '🇨🇳', // Mandarin Chinese
     'th': '🇹🇭', // Thai
+    'da': '🇩🇰', // Danish
+    'el': '🇬🇷', // Greek
   };
 
   static String getEmoji(String languageCode) {
