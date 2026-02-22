@@ -21,6 +21,9 @@ class LanguageEmoji {
     'th': '🇹🇭', // Thai
     'da': '🇩🇰', // Danish
     'el': '🇬🇷', // Greek
+    'pl': '🇵🇱', // Polish
+    'uk': '🇺🇦', // Ukrainian
+    'ro': '🇷🇴', // Romanian
   };
 
   static String getEmoji(String languageCode) {

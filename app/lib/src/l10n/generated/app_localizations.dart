@@ -1534,6 +1534,24 @@ abstract class AppLocalizations {
   /// **'Greek'**
   String get langEl;
 
+  /// No description provided for @langPl.
+  ///
+  /// In en, this message translates to:
+  /// **'Polish'**
+  String get langPl;
+
+  /// No description provided for @langUk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ukrainian'**
+  String get langUk;
+
+  /// No description provided for @langRo.
+  ///
+  /// In en, this message translates to:
+  /// **'Romanian'**
+  String get langRo;
+
   /// No description provided for @leaderboardCountLabelCards.
   ///
   /// In en, this message translates to:
