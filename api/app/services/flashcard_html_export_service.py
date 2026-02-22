@@ -158,12 +158,37 @@ def build_sides(
     return sides
 
 
+TITLE_CARD_IMAGES = 24  # 4 columns × 6 rows
+TITLE_CARD_COLS = 4
+
+
+def build_title_card_data(sides: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """
+    Build data for the title card: first 24 images from export (front sides only), 4×6 grid.
+    Returns a dict with is_title_card=True, images=[base64, ...] for template.
+    """
+    front_sides = sides[0::2]
+    images: List[str] = []
+    for side in front_sides:
+        if len(images) >= TITLE_CARD_IMAGES:
+            break
+        img = side.get("image_base64")
+        if img:
+            images.append(img)
+    return {
+        "is_title_card": True,
+        "images": images,
+    }
+
+
 def render_flashcards_html(
     sides: List[Dict[str, Any]],
     for_screenshot: bool = False,
+    title_card: Optional[Dict[str, Any]] = None,
 ) -> str:
     """Render card sides to HTML using the Jinja2 template (single source of styling).
-    When for_screenshot is False, uses @page and mm dimensions for print/PDF."""
+    When for_screenshot is False, uses @page and mm dimensions for print/PDF.
+    If title_card is provided, it is rendered as the first page (same card size)."""
     if not sides:
         raise ValueError("sides cannot be empty")
     font_medium = _load_font_base64("TT Ramillas Trial Medium.ttf")
@@ -175,28 +200,37 @@ def render_flashcards_html(
         font_ramillas_medium_base64=font_medium or "",
         font_ramillas_bold_base64=font_bold or "",
         for_screenshot=for_screenshot,
+        title_card=title_card,
     )
 
 
-CARDS_PER_A4_SHEET = 16
+CARDS_PER_A4_SHEET = 8
+A4_GRID_COLS = 4
+A4_GRID_ROWS = 2
 
 
-def _mirror_grid_horizontal(batch: List[Dict[str, Any]], cols: int = 4) -> List[Dict[str, Any]]:
-    """Reorder batch (row-major 4×4) so back sheet aligns when printed double-sided: row becomes 4,3,2,1."""
-    rows = (len(batch) + cols - 1) // cols
-    out: List[Dict[str, Any]] = []
-    for r in range(rows):
-        for c in range(cols - 1, -1, -1):
-            idx = r * cols + c
-            out.append(batch[idx] if idx < len(batch) else {})
-    return out
+def _mirror_grid_rows_for_back_4x2_long_edge(batch: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Reorder batch so back sheet aligns when printed double-sided (long-edge flip).
+    When flipped over the long edge, front top becomes back bottom and front bottom becomes back top.
+    So back sheet row 0 (top) = backs of front row 1 (cards 4,5,6,7); back row 1 (bottom) = backs of front row 0 (0,1,2,3).
+    Result: back order [4,5,6,7, 0,1,2,3] so front 1 aligns with back 1 after flip."""
+    if len(batch) <= A4_GRID_COLS:
+        return list(batch)
+    return list(batch[A4_GRID_COLS : A4_GRID_COLS + A4_GRID_COLS]) + list(batch[0:A4_GRID_COLS])
 
 
-def _chunk_sides_for_a4(sides: List[Dict[str, Any]]) -> List[Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]]:
-    """Split sides (front, back, front, back, ...) into batches of 16 fronts + 16 backs per sheet.
-    Backs are reordered so that on the back page top row is 4,3,2,1 (aligns when sheet is flipped)."""
+def _chunk_sides_for_a4(
+    sides: List[Dict[str, Any]],
+    title_card: Optional[Dict[str, Any]] = None,
+) -> List[Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]]:
+    """Split sides (front, back, front, back, ...) into batches of 8 fronts + 8 backs per sheet.
+    If title_card is provided, it is placed as the first front; first back slot is empty.
+    Backs are row-mirrored so that when the sheet is flipped over the long edge, each front aligns with its back."""
     fronts = sides[0::2]
     backs = sides[1::2]
+    if title_card is not None:
+        fronts = [title_card] + fronts
+        backs = [{"is_title_card_back": True}] + backs  # single source: _title_card_back_content.html
     sheets: List[Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]] = []
     for i in range(0, len(fronts), CARDS_PER_A4_SHEET):
         f_batch = fronts[i : i + CARDS_PER_A4_SHEET]
@@ -205,16 +239,20 @@ def _chunk_sides_for_a4(sides: List[Dict[str, Any]]) -> List[Tuple[List[Dict[str
             f_batch.append({})
         while len(b_batch) < CARDS_PER_A4_SHEET:
             b_batch.append({})
-        b_mirrored = _mirror_grid_horizontal(b_batch)
+        b_mirrored = _mirror_grid_rows_for_back_4x2_long_edge(b_batch)
         sheets.append((f_batch, b_mirrored))
     return sheets
 
 
-def render_flashcards_html_a4(sides: List[Dict[str, Any]]) -> str:
-    """Render card sides as A4 sheets: 16 fronts per page, then 16 backs (same order) for double-sided alignment."""
+def render_flashcards_html_a4(
+    sides: List[Dict[str, Any]],
+    title_card: Optional[Dict[str, Any]] = None,
+) -> str:
+    """Render card sides as A4 sheets: 8 A7 fronts per page (4×2 landscape), then 8 backs for double-sided alignment.
+    If title_card is provided, it is the first cell on the first sheet."""
     if not sides:
         raise ValueError("sides cannot be empty")
-    sheets = _chunk_sides_for_a4(sides)
+    sheets = _chunk_sides_for_a4(sides, title_card=title_card)
     font_medium = _load_font_base64("TT Ramillas Trial Medium.ttf")
     font_bold = _load_font_base64("TT Ramillas Trial Bold.ttf")
     env = Environment(loader=FileSystemLoader(str(_template_dir())))
@@ -256,29 +294,33 @@ async def _html_to_pdf_print_from_html(html_string: str) -> Optional[bytes]:
         return None
 
 
-async def _html_to_pdf_print(sides: List[Dict[str, Any]], arrange_for_a4: bool = False) -> Optional[bytes]:
+async def _html_to_pdf_print(
+    sides: List[Dict[str, Any]],
+    arrange_for_a4: bool = False,
+    title_card: Optional[Dict[str, Any]] = None,
+) -> Optional[bytes]:
     """
     Render all cards in a headless browser and print to PDF (vector text, sharp at any zoom).
     When arrange_for_a4 is False: CSS @page 74mm×105mm, one card per page.
-    When True: CSS @page A4, 16 fronts then 16 backs per sheet.
+    When True: CSS @page A4 landscape, 8 A7 fronts then 8 backs per sheet.
     Returns None on failure. Requires Chromium: `playwright install chromium` (e.g. in Docker).
     """
     if arrange_for_a4:
-        html_string = render_flashcards_html_a4(sides)
+        html_string = render_flashcards_html_a4(sides, title_card=title_card)
     else:
-        html_string = render_flashcards_html(sides, for_screenshot=False)
+        html_string = render_flashcards_html(sides, for_screenshot=False, title_card=title_card)
     return await _html_to_pdf_print_from_html(html_string)
 
 
 def _html_to_pdf_weasyprint(html_string: str, page_size_a4: bool = False) -> Optional[bytes]:
     """Convert HTML to PDF with WeasyPrint if available. Returns None on failure.
-    When page_size_a4 is True, use A4 page size; otherwise 74mm×105mm (A7)."""
+    When page_size_a4 is True, use A4 landscape; otherwise 74mm×105mm (A7)."""
     if not _weasyprint_ok():
         return None
     try:
         from weasyprint import CSS, HTML
         if page_size_a4:
-            page_css = "@page { size: A4; margin: 6mm; }"
+            page_css = "@page { size: A4 landscape; margin: 0; }"
         else:
             page_css = "@page { size: 74mm 105mm; margin: 4mm; }"
         doc = HTML(string=html_string)
@@ -295,19 +337,22 @@ async def export_flashcards(
 ) -> Tuple[bytes, str, str]:
     """
     Export flashcards: try PDF via headless Chromium print-to-PDF (vector), then WeasyPrint, else HTML.
-    When arrange_for_a4 is True, layout is 16 fronts per A4 sheet and 16 backs on reverse (aligned).
+    When arrange_for_a4 is True, layout is 8 A7 cards per A4 sheet (4×2 landscape) and 8 backs on reverse (aligned).
+    First card is a title card with image grid and Talivo banner.
     Returns (body_bytes, media_type, filename). Async so Playwright runs in the asyncio loop.
     """
     if not sides:
         raise ValueError("sides cannot be empty")
 
+    title_card = build_title_card_data(sides)
+
     if arrange_for_a4:
-        html_string = render_flashcards_html_a4(sides)
+        html_string = render_flashcards_html_a4(sides, title_card=title_card)
     else:
-        html_string = render_flashcards_html(sides)
+        html_string = render_flashcards_html(sides, title_card=title_card)
 
     # 1) Headless Chromium print-to-PDF (vector text, sharp at any zoom)
-    pdf_bytes = await _html_to_pdf_print(sides, arrange_for_a4=arrange_for_a4)
+    pdf_bytes = await _html_to_pdf_print(sides, arrange_for_a4=arrange_for_a4, title_card=title_card)
     if pdf_bytes is not None:
         return (pdf_bytes, "application/pdf", "flashcards.pdf")
 

@@ -23,193 +23,53 @@
     {% endif %}
 
     @page {
-      size: A4;
-      margin: 6mm;
+      size: A4 landscape;
+      margin: 0;
     }
     * { box-sizing: border-box; }
     body {
       font-family: 'TT Ramillas', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      font-size: 8pt;
+      font-size: 9pt;
       font-weight: 400;
       color: #1c1c1c;
       margin: 0;
       background: #fff;
     }
     .a4-sheet {
-      width: 100%;
-      height: 100%;
-      min-height: 277mm;
+      width: 297mm;
+      height: 210mm;
       page-break-after: always;
       padding: 0;
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      grid-template-rows: repeat(4, 1fr);
-      gap: 3mm;
+      grid-template-columns: repeat(4, 74mm);
+      grid-template-rows: repeat(2, 105mm);
+      gap: 0;
       box-sizing: border-box;
     }
     .a4-sheet:last-child { page-break-after: auto; }
-    @media print {
-      .a4-sheet {
-        min-height: 0;
-        height: 277mm;
-        width: 198mm;
-      }
-    }
-    /* One card cell in the 4×4 grid – tighter edge/border than 1×1 */
     .card-cell {
-      width: 100%;
-      height: 100%;
-      min-height: 0;
-      padding: 0;
+      width: 74mm;
+      height: 105mm;
+      overflow: hidden;
+      position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: flex-start;
-      gap: 0;
-      overflow: hidden;
-      position: relative;
       background: #fff;
     }
-    /* Drawn border: 1.5mm inset from card edge, 2mm radius (tighter than 1×1) */
-    .card-cell .card-border-wrap {
-      margin: 1mm;
-      flex: 1 1 0;
-      min-width: 0;
-      min-height: 0;
-      width: calc(100% - 3mm);
-      height: calc(100% - 3mm);
-      border: 1px solid rgba(180,175,165,0.6);
-      border-radius: 2mm;
-      position: relative;
-      overflow: hidden;
-      box-sizing: border-box;
-      display: flex;
-      flex-direction: column;
+    .card-cell.empty {
+      visibility: hidden;
+      background: transparent;
     }
-    .card-cell .card-border-wrap::after {
-      content: '';
-      position: absolute;
-      top: 3.5px;
-      left: 3.5px;
-      width: 10px;
-      height: 10px;
-      border-top: 1.5px solid #b8a99a;
-      border-left: 1.5px solid #b8a99a;
-      border-radius: 3px;
-      opacity: 0.7;
-      pointer-events: none;
-    }
-    /* Tighter padding inside drawn border than 1×1 */
-    .card-cell .card-inner {
-      width: 100%;
-      height: 100%;
-      min-height: 0;
-      padding: 2mm;
-      background: linear-gradient(to bottom, #ffffff 0%, #f8f6f3 18%, #f5f3ef 45%, #edece8 100%);
-      border-radius: calc(2mm - 1px);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 1mm;
-      box-sizing: border-box;
-    }
-    .card-cell.empty { visibility: hidden; border: none; background: transparent; }
     .card-cell.empty .card-border-wrap { display: none; }
-    .card-flag-wrap {
-      flex-shrink: 0;
-      border-radius: 2px;
-      overflow: hidden;
+    {% include '_card_styles.html' %}
+    @media print {
+      .a4-sheet {
+        width: 297mm;
+        height: 210mm;
+      }
     }
-    .card-flag {
-      display: block;
-      width: 14px;
-      height: 10px;
-      object-fit: cover;
-      vertical-align: middle;
-    }
-    .card-image-wrap {
-      position: relative;
-      width: 100%;
-      flex: 1 1 0;
-      min-height: 6mm;
-      min-width: 0;
-      border-radius: 2px;
-      overflow: hidden;
-      line-height: 0;
-    }
-    .card-image-wrap::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      border-radius: 2px;
-      background: linear-gradient(
-        125deg,
-        rgba(255,255,255,0.35) 0%,
-        rgba(255,255,255,0.12) 25%,
-        transparent 50%
-      );
-      pointer-events: none;
-      z-index: 1;
-    }
-    .card-image {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      vertical-align: top;
-    }
-    .card-text-block {
-      flex-shrink: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.5mm;
-      width: 100%;
-      min-width: 0;
-    }
-    .card-caption {
-      font-size: 5pt;
-      font-weight: 400;
-      color: #8a8a8a;
-      margin: 0;
-    }
-    .card-caption.empty { display: none; }
-    .card-divider {
-      width: 12px;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, #c4beb4, transparent);
-      margin: 0;
-    }
-    .card-phrase {
-      font-weight: 700;
-      font-size: 6.5pt;
-      margin: 0;
-      line-height: 1.3;
-      color: #1c1c1c;
-      text-align: center;
-    }
-    .card-phrase .card-flag-wrap {
-      display: inline-block;
-      vertical-align: middle;
-      margin-right: 2px;
-    }
-    .card-ipa {
-      font-size: 5.5pt;
-      font-weight: 400;
-      color: #8a8a8a;
-      font-style: italic;
-      margin: 0;
-      text-align: center;
-    }
-    .card-description {
-      font-size: 5.5pt;
-      font-weight: 400;
-      color: #8a8a8a;
-      line-height: 1.3;
-      margin: 0;
-      text-align: center;
-    }
-    .card-description.empty { display: none; }
   </style>
 </head>
 <body>
@@ -218,68 +78,25 @@
     {% for side in sheet.fronts %}
     <div class="card-cell {{ 'empty' if not side else '' }}">
       {% if side %}
-      <div class="card-border-wrap">
-      <div class="card-inner" style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;gap:1mm;">
-        {% if side.image_base64 %}
-        <div class="card-image-wrap">
-          <img class="card-image" src="data:image/png;base64,{{ side.image_base64 }}" alt="" />
-        </div>
-        {% endif %}
-        <div class="card-text-block">
-          {% if side.image_base64 %}
-          <p class="card-caption {{ 'empty' if not side.attribution and not side.caption_date else '' }}">{{ side.attribution or side.caption_date or '' }}</p>
-          {% endif %}
-          <div class="card-divider"></div>
-          <p class="card-phrase">
-            {% if side.flag_base64 %}
-            <span class="card-flag-wrap">
-              <img class="card-flag" src="data:image/png;base64,{{ side.flag_base64 }}" alt="" />
-            </span>
-            {% endif %}
-            {{ side.phrase }}
-          </p>
-          {% if side.ipa %}
-          <p class="card-ipa">/ {{ side.ipa }} /</p>
-          {% endif %}
-          <p class="card-description {{ 'empty' if not side.description else '' }}">{{ side.description or '' }}</p>
-        </div>
-      </div>
-      </div>
+      {% if side.get('is_title_card') %}
+      {% set title_card = side %}
+      {% include '_title_card_content.html' %}
+      {% else %}
+      {% include '_card_content.html' %}
+      {% endif %}
       {% endif %}
     </div>
     {% endfor %}
   </div>
-  <div class="a4-sheet">
+  <div class="a4-sheet a4-sheet-backs">
     {% for side in sheet.backs %}
     <div class="card-cell {{ 'empty' if not side else '' }}">
       {% if side %}
-      <div class="card-border-wrap">
-      <div class="card-inner" style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;gap:1mm;">
-        {% if side.image_base64 %}
-        <div class="card-image-wrap">
-          <img class="card-image" src="data:image/png;base64,{{ side.image_base64 }}" alt="" />
-        </div>
-        {% endif %}
-        <div class="card-text-block">
-          {% if side.image_base64 %}
-          <p class="card-caption {{ 'empty' if not side.attribution and not side.caption_date else '' }}">{{ side.attribution or side.caption_date or '' }}</p>
-          {% endif %}
-          <div class="card-divider"></div>
-          <p class="card-phrase">
-            {% if side.flag_base64 %}
-            <span class="card-flag-wrap">
-              <img class="card-flag" src="data:image/png;base64,{{ side.flag_base64 }}" alt="" />
-            </span>
-            {% endif %}
-            {{ side.phrase }}
-          </p>
-          {% if side.ipa %}
-          <p class="card-ipa">/ {{ side.ipa }} /</p>
-          {% endif %}
-          <p class="card-description {{ 'empty' if not side.description else '' }}">{{ side.description or '' }}</p>
-        </div>
-      </div>
-      </div>
+      {% if side.get('is_title_card_back') %}
+      {% include '_title_card_back_content.html' %}
+      {% else %}
+      {% include '_card_content.html' %}
+      {% endif %}
       {% endif %}
     </div>
     {% endfor %}

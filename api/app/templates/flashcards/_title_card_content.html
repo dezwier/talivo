@@ -1,0 +1,13 @@
+{# Single source of truth for the title card. Used in 1×1 (card.html) and 4×2 (card_a4_sheet.html). #}
+{# Expects: title_card with .images (list of base64 strings), 4×6 grid. #}
+<div class="card-border-wrap">
+  <div class="card-inner title-card-inner">
+    <div class="title-card-grid">
+      {% for img in title_card.images %}
+      <div class="title-card-cell">
+        <img class="title-card-thumb" src="data:image/png;base64,{{ img }}" alt="" />
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>

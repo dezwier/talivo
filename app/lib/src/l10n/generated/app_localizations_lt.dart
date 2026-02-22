@@ -591,7 +591,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get dictionaryExportArrangeForA4Description =>
-      '16 priekinių pusėlių per lapą, 16 užpakalio—sulygiuota dvipusiam spausdinimui.';
+      '8 A7 kortelės per A4 lapą (4×2, gulsčiai), užpakaliai kitoje pusėje—sulygiuota dvipusiam spausdinimui.';
 
   @override
   String get dictionaryFailedToExportFlashcards =>

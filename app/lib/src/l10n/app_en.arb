@@ -306,7 +306,7 @@
   "dictionaryExportWhatWillBeExported": "What will be exported?",
   "dictionaryExporting": "Exporting…",
   "dictionaryExportArrangeForA4": "Arrange for A4 printing",
-  "dictionaryExportArrangeForA4Description": "16 fronts per sheet, 16 backs on the reverse—aligned for double-sided printing.",
+  "dictionaryExportArrangeForA4Description": "8 A7 cards per A4 sheet (4×2, landscape), backs on the reverse—aligned for double-sided printing.",
   "dictionaryFailedToExportFlashcards": "Failed to export flashcards",
   "dictionaryFilteredLabel": "filtered",
   "dictionaryLogInToBrowseCards": "Log in to browse your cards",

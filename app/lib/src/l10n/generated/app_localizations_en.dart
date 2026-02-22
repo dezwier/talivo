@@ -588,7 +588,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dictionaryExportArrangeForA4Description =>
-      '16 fronts per sheet, 16 backs on the reverse—aligned for double-sided printing.';
+      '8 A7 cards per A4 sheet (4×2, landscape), backs on the reverse—aligned for double-sided printing.';
 
   @override
   String get dictionaryFailedToExportFlashcards =>

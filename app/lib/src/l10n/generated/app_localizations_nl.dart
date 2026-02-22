@@ -587,7 +587,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get dictionaryExportArrangeForA4Description =>
-      '16 voorkanten per blad, 16 achterkanten op de keerzijde—uitgelijnd voor dubbelzijdig printen.';
+      '8 A7-kaarten per A4-blad (4×2, liggend), achterkanten op de keerzijde—uitgelijnd voor dubbelzijdig printen.';
 
   @override
   String get dictionaryFailedToExportFlashcards =>
