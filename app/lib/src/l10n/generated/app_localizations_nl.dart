@@ -813,6 +813,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get langTh => 'Thai';
 
   @override
+  String get langDa => 'Deens';
+
+  @override
+  String get langEl => 'Grieks';
+
+  @override
   String get leaderboardCountLabelCards => 'kaarten';
 
   @override

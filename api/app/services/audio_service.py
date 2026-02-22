@@ -91,24 +91,24 @@ def get_voice_name_for_language(language_code: str) -> str:
         'ar': 'ar-XA-Wavenet-A',
         'ja': 'ja-JP-Standard-A',  # Neural2-D does not exist for Japanese
         'jp': 'ja-JP-Standard-A',  # Japanese (DB uses 'jp')
-        'zh': 'zh-CN-Neural2-D',
+        'zh': 'cmn-CN-Standard-A',  # Mandarin Chinese
         'ko': 'ko-KR-Neural2-D',
         'ru': 'ru-RU-Neural2-D',
         'nl': 'nl-NL-Wavenet-A',  # Neural2 voices don't exist for nl-NL
         'pl': 'pl-PL-Neural2-D',
-        'tr': 'tr-TR-Neural2-D',
-        'sv': 'sv-SE-Neural2-D',
-        'da': 'da-DK-Neural2-D',
-        'no': 'nb-NO-Neural2-D',
-        'fi': 'fi-FI-Neural2-D',
+        'tr': 'tr-TR-Standard-A',
+        'sv': 'sv-SE-Standard-C',
+        'da': 'da-DK-Standard-F',
+        'no': 'nb-NO-Standard-F',
+        'fi': 'fi-FI-Standard-B',
         'cs': 'cs-CZ-Neural2-D',
         'hu': 'hu-HU-Neural2-D',
         'ro': 'ro-RO-Neural2-D',
-        'el': 'el-GR-Neural2-D',
+        'el': 'el-GR-Standard-B',
         'he': 'he-IL-Neural2-D',
-        'hi': 'hi-IN-Neural2-D',
-        'is': 'is-IS-Neural2-D',
-        'th': 'th-TH-Neural2-D',
+        'hi': 'hi-IN-Standard-D',
+        'is': 'is-IS-Standard-B',
+        'th': 'th-TH-Standard-A',
         'vi': 'vi-VN-Neural2-D',
         'lt': 'lt-LT-Standard-B',  # Native Lithuanian (Neural2 may not exist)
         'lv': 'lv-LV-Standard-B',  # Latvian
