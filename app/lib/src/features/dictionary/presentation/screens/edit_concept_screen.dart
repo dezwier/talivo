@@ -244,6 +244,7 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                             return TextField(
                               controller: _controller.termController,
                               maxLength: maxTerm,
+                              textCapitalization: TextCapitalization.words,
                               minLines: 1,
                               maxLines: 3,
                               decoration: InputDecoration(
@@ -336,6 +337,7 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                             return TextField(
                               controller: _controller.descriptionController,
                               maxLength: maxDescription,
+                              textCapitalization: TextCapitalization.words,
                               minLines: 1,
                               maxLines: 5,
                               decoration: InputDecoration(
@@ -358,6 +360,7 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                             return TextField(
                               controller: _controller.attributionController,
                               maxLength: maxAttribution,
+                              textCapitalization: TextCapitalization.words,
                               minLines: 1,
                               maxLines: 3,
                               decoration: InputDecoration(
