@@ -391,7 +391,7 @@ class DictionaryService {
       topicIcon = topicData['icon'] as String?;
     }
 
-    // Construct PairedDictionaryItem format (concept no longer has part_of_speech or level)
+    // Construct PairedDictionaryItem format from concept + lemmas
     final item = <String, dynamic>{
       'concept_id': conceptId,
       'lemmas': lemmasData,

@@ -33,18 +33,18 @@ See [ERD.md](../api/ERD.md) for the visual diagram.
   - Has many Lessons
 
 ### Concept
-- **Purpose**: Core concept that can be expressed in multiple languages
+- **Purpose**: User-created phrase that can be expressed in multiple languages (via Lemmas).
 - **Key Fields**:
   - `id`: Primary key
-  - `term`: English term (mandatory)
+  - `user_id`: Owner (required)
+  - `term`: English (British) term (mandatory)
   - `description`: Concept description
-  - `part_of_speech`: Grammatical category
-  - `level`: CEFR proficiency level (A1-C2)
-  - `is_phrase`: Boolean indicating if it's a phrase (user-created) or word (script-created)
-  - `image_url`: URL to concept image
+  - `attribution`: Optional e.g. photo credit
+  - `photo_created_at`: When the photo was taken (EXIF or manual)
+  - `created_at`, `updated_at`
 - **Relationships**:
-  - Belongs to Topic (optional)
-  - Belongs to User (optional, for user-created concepts)
+  - Belongs to User (required)
+  - Linked to Topics via ConceptTopic (many-to-many)
   - Has many Lemmas (one per language)
 
 ### Lemma

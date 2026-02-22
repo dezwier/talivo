@@ -2023,7 +2023,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAppLanguageEnglish.
   ///
   /// In en, this message translates to:
-  /// **'English'**
+  /// **'English (British)'**
   String get settingsAppLanguageEnglish;
 
   /// No description provided for @settingsAppLanguageLithuanian.

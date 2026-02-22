@@ -102,7 +102,6 @@ Many GET endpoints support filtering via query parameters:
 - `topic_ids`: Comma-separated topic IDs
 - `language_codes`: Comma-separated language codes
 - `levels`: Comma-separated CEFR levels (A1, A2, B1, B2, C1, C2)
-- `part_of_speech`: Part of speech filter
 - `include_phrases`: Boolean (true/false)
 - `include_lemmas`: Boolean (true/false)
 - `has_images`: Boolean (true/false)

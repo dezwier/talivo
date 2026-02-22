@@ -55,7 +55,7 @@ def client(_ensure_env):
         # Seed default language for register flow
         with Session(engine) as session:
             if session.exec(select(Language).where(Language.code == "en")).first() is None:
-                session.add(Language(code="en", name="English"))
+                session.add(Language(code="en", name="English (British)"))
                 session.commit()
         yield c
 
