@@ -20,7 +20,14 @@ class _DictionaryCacheResult {
   final int page;
   final int total;
   final bool hasNext;
-  _DictionaryCacheResult({required this.items, required this.page, required this.total, required this.hasNext});
+  final int? totalConceptsWithoutTopic;
+  _DictionaryCacheResult({
+    required this.items,
+    required this.page,
+    required this.total,
+    required this.hasNext,
+    this.totalConceptsWithoutTopic,
+  });
 }
 
 /// Main dictionary controller that coordinates between focused sub-controllers.
@@ -133,6 +140,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   List<String> get languageCodes => _filterController.languageCodes;
   List<String> get visibleLanguageCodes => _filterController.visibleLanguageCodes;
   int? get totalConceptCount => _filterController.totalConceptCount;
+  int? get totalConceptsWithoutTopic => _filterController.totalConceptsWithoutTopic;
   bool get ownLemmasFilter => _filterController.ownLemmasFilter;
   
   // Filter getters - delegate to filter controller
@@ -232,7 +240,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   // Effective filter methods - delegate to filter controller
   // ============================================================================
   
-  List<int>? getEffectiveTopicIds() => _filterController.getEffectiveTopicIds();
+  List<int> getEffectiveTopicIds() => _filterController.getEffectiveTopicIds();
   String? getEffectiveLeitnerBinsForUser() => _filterController.getEffectiveLeitnerBinsForUser();
   int? getEffectiveHasImages() => _filterController.getEffectiveHasImages();
   int? getEffectiveHasAudio() => _filterController.getEffectiveHasAudio();
@@ -271,6 +279,9 @@ class DictionaryController extends ChangeNotifier implements FilterState {
             _stateController.setItems(result.items);
             _stateController.applySorting(_filterController.visibleLanguageCodes);
             _stateController.setPagination(result.page, result.total, result.hasNext);
+            if (result.totalConceptsWithoutTopic != null) {
+              _filterController.setTotalConceptsWithoutTopic(result.totalConceptsWithoutTopic);
+            }
             _stateController.setLoading(false);
             _stateController.setErrorMessage(null);
             notifyListeners();
@@ -325,6 +336,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         result['total'] as int,
         result['has_next'] as bool,
       );
+      _filterController.setTotalConceptsWithoutTopic(result['total_concepts_without_topic'] as int?);
       
       if (isRefresh) {
         _stateController.setRefreshing(false);
@@ -356,7 +368,14 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       final items = itemsData
           .map((json) => PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
           .toList();
-      return _DictionaryCacheResult(items: items, page: page, total: total, hasNext: hasNext);
+      final totalConceptsWithoutTopic = map['total_concepts_without_topic'] as int?;
+      return _DictionaryCacheResult(
+        items: items,
+        page: page,
+        total: total,
+        hasNext: hasNext,
+        totalConceptsWithoutTopic: totalConceptsWithoutTopic,
+      );
     } catch (_) {
       return null;
     }
@@ -390,6 +409,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         result['total'] as int,
         result['has_next'] as bool,
       );
+      _filterController.setTotalConceptsWithoutTopic(result['total_concepts_without_topic'] as int?);
       _stateController.setErrorMessage(null);
       await _writeDictionaryCache(userId, result);
     } catch (_) {
@@ -405,6 +425,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         'page': result['page'],
         'total': result['total'],
         'has_next': result['has_next'],
+        if (result['total_concepts_without_topic'] != null)
+          'total_concepts_without_topic': result['total_concepts_without_topic'],
       });
       await ApiResponseCache.instance.set('dictionary', userId, payload);
     } catch (_) {}
@@ -448,6 +470,10 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         result['total'] as int,
         result['has_next'] as bool,
       );
+      final withoutTopic = result['total_concepts_without_topic'] as int?;
+      if (withoutTopic != null) {
+        _filterController.setTotalConceptsWithoutTopic(withoutTopic);
+      }
       _stateController.setLoadingMore(false);
     } catch (e) {
       _stateController.setLoadingMore(false);

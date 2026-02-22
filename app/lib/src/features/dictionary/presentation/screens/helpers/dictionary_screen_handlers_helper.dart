@@ -80,6 +80,7 @@ class DictionaryScreenHandlersHelper {
       onSearchQueryChanged: (value) => controller.setSearchQuery(value),
       trailingContent: trailingContent,
       onTrailingApplyPending: onTrailingApplyPending,
+      countWithoutTopic: controller.totalConceptsWithoutTopic,
     );
   }
 

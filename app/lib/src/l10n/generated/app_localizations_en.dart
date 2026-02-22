@@ -754,6 +754,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterNoTopicsAvailable => 'No topics available';
 
   @override
+  String get filterNoTopicChip => 'No topic';
+
+  @override
   String get filterSearchHint => 'Search...';
 
   @override

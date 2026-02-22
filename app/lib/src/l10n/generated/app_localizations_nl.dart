@@ -754,6 +754,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get filterNoTopicsAvailable => 'Geen onderwerpen beschikbaar';
 
   @override
+  String get filterNoTopicChip => 'Geen onderwerp';
+
+  @override
   String get filterSearchHint => 'Zoeken...';
 
   @override

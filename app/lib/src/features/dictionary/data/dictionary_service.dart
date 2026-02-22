@@ -27,19 +27,19 @@ class DictionaryService {
     String sortBy = 'alphabetical', // Options: 'alphabetical', 'recent'
     String? search,
     List<String> visibleLanguageCodes = const [],
-    List<int>? topicIds, // Filter by topic IDs
-    bool includeWithoutTopic = false, // Include concepts without a topic (topic_id is null)
+    List<int> topicIds = const [], // Selected topic IDs; empty = no topics selected
+    bool includeWithoutTopic = false, // Include concepts without a topic
     int? hasImages, // 1 = include only concepts with images, 0 = include only concepts without images, null = include all
     int? hasAudio, // 1 = include only concepts with audio, 0 = include only concepts without audio, null = include all
     int? isComplete, // 1 = include only complete concepts, 0 = include only incomplete concepts, null = include all
     String? leitnerBins, // Comma-separated list of bin numbers, or null if all bins selected
     String? learningStatus, // Comma-separated list, or null if all statuses selected
   }) async {
-    // Create FilterConfig from parameters
+    // Create FilterConfig from parameters (always send topic_ids: "" or "1,2,3")
     final filterConfig = FilterConfig(
       userId: userId,
       visibleLanguages: visibleLanguageCodes.isNotEmpty ? visibleLanguageCodes.join(',') : null,
-      topicIds: topicIds != null && topicIds.isNotEmpty ? topicIds.join(',') : null,
+      topicIds: topicIds.isEmpty ? '' : topicIds.join(','),
       includeWithoutTopic: includeWithoutTopic,
       hasImages: hasImages,
       hasAudio: hasAudio,
@@ -67,6 +67,7 @@ class DictionaryService {
       'has_next': data['has_next'] as bool,
       'has_previous': data['has_previous'] as bool,
       'total_concepts_with_term': data['total_concepts_with_term'] as int?,
+      'total_concepts_without_topic': data['total_concepts_without_topic'] as int?,
     };
   }
 
@@ -116,7 +117,7 @@ class DictionaryService {
     final filterConfig = FilterConfig(
       userId: userId,
       visibleLanguages: visibleLanguageCodes.isNotEmpty ? visibleLanguageCodes.join(',') : null,
-      topicIds: topicIds != null && topicIds.isNotEmpty ? topicIds.join(',') : null,
+      topicIds: (topicIds == null || topicIds.isEmpty) ? '' : topicIds.join(','),
       includeWithoutTopic: includeWithoutTopic,
       hasImages: hasImages,
       hasAudio: hasAudio,

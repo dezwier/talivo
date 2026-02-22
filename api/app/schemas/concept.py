@@ -257,6 +257,7 @@ class DictionaryResponse(BaseModel):
     has_previous: bool = Field(..., description="Whether there are previous pages")
     concepts_with_all_visible_languages: Optional[int] = Field(None, description="Count of concepts that have lemmas for all visible languages")
     total_concepts_with_term: Optional[int] = Field(None, description="Total number of concepts with at least a term (not affected by search)")
+    total_concepts_without_topic: Optional[int] = Field(None, description="Count of concepts that have no topic (for current user/visible languages)")
 
 
 # Import at the end to resolve forward references at runtime

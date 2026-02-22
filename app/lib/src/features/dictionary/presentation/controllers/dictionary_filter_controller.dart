@@ -49,6 +49,7 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
   
   // Concept counts - fetched separately and not affected by search
   int? _totalConceptCount; // Total count of all concepts (doesn't change during search)
+  int? _totalConceptsWithoutTopic; // Count of concepts that have no topic (for filter sheet chip)
   
   // Callback for when filters change (to trigger reload)
   VoidCallback? onFiltersChanged;
@@ -93,6 +94,7 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
   List<String> get languageCodes => _languageCodes;
   List<String> get visibleLanguageCodes => _visibleLanguageCodes;
   int? get totalConceptCount => _totalConceptCount;
+  int? get totalConceptsWithoutTopic => _totalConceptsWithoutTopic;
   bool get ownLemmasFilter => _ownLemmasFilter;
   Set<int>? get allAvailableTopicIds => _allAvailableTopicIds;
   
@@ -186,6 +188,13 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
     }
   }
   
+  void setTotalConceptsWithoutTopic(int? count) {
+    if (_totalConceptsWithoutTopic != count) {
+      _totalConceptsWithoutTopic = count;
+      notifyListeners();
+    }
+  }
+  
   void setAllAvailableTopicIds(Set<int> topicIds) {
     _allAvailableTopicIds = topicIds;
   }
@@ -267,8 +276,10 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
     _isComplete = true;
     _isIncomplete = true;
 
-    // Reset topic filter: all topics (empty set means all)
-    _selectedTopicIds = {};
+    // Reset topic filter: all topics selected + include no-topic
+    _selectedTopicIds = _allAvailableTopicIds != null
+        ? Set<int>.from(_allAvailableTopicIds!)
+        : <int>{};
     _showLemmasWithoutTopic = true;
 
     final user = _authProvider.currentUser;
@@ -283,22 +294,8 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
     _triggerReload();
   }
   
-  List<int>? getEffectiveTopicIds() {
-    // If no topics selected, return null (show all)
-    if (_selectedTopicIds.isEmpty) {
-      return null;
-    }
-    // If all available topics are selected, return null (show all, more efficient)
-    if (_allAvailableTopicIds != null && 
-        _allAvailableTopicIds!.isNotEmpty &&
-        _selectedTopicIds.length == _allAvailableTopicIds!.length &&
-        _selectedTopicIds.containsAll(_allAvailableTopicIds!) &&
-        _allAvailableTopicIds!.containsAll(_selectedTopicIds)) {
-      return null;
-    }
-    // Otherwise return the selected topic IDs (this is a filter - only show these topics)
-    return _selectedTopicIds.toList();
-  }
+  /// Selected topic IDs for the API. Empty = no topics selected (backend returns only no-topic or only with-topic per include_without_topic).
+  List<int> getEffectiveTopicIds() => _selectedTopicIds.toList();
   
   String? getEffectiveLeitnerBinsForUser() {
     return getEffectiveLeitnerBins(_defaultMaxBinsForFilter);

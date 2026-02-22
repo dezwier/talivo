@@ -79,26 +79,30 @@ class DictionaryScreenDataHelper {
       setIsLoadingTopics(isLoading);
       setAllTopics(topics);
       
-      // Set all available topic IDs in controller first (this doesn't trigger reload)
       final topicIds = topics.map((t) => t.id).toSet();
+      final oldAvailable = controller.allAvailableTopicIds;
       controller.setAllAvailableTopicIds(topicIds);
       
-      // Remove any selected topic IDs that are no longer available (e.g., private topics after logout)
-      final validSelectedIds = controller.selectedTopicIds.intersection(topicIds);
-      if (validSelectedIds.length != controller.selectedTopicIds.length) {
-        // Some selected topics are no longer available, update the filter
-        if (validSelectedIds.isEmpty && topics.isNotEmpty) {
-          // If all selected topics were removed, select all available topics
-          controller.setTopicFilter(topicIds);
-        } else {
-          // Keep only the valid selected topics
-          controller.setTopicFilter(validSelectedIds);
+      // Default to "all topics" when none selected yet (avoids first load showing only no-topic cards)
+      if (controller.selectedTopicIds.isEmpty && topics.isNotEmpty) {
+        controller.setTopicFilter(topicIds);
+      } else if (oldAvailable != null &&
+          oldAvailable.isNotEmpty &&
+          controller.selectedTopicIds.length == oldAvailable.length &&
+          controller.selectedTopicIds.containsAll(oldAvailable)) {
+        // User had "all" selected (e.g. before login); expand to include new topics (e.g. private after login)
+        controller.setTopicFilter(topicIds);
+      } else {
+        // Remove any selected topic IDs that are no longer available (e.g., private topics after logout)
+        final validSelectedIds = controller.selectedTopicIds.intersection(topicIds);
+        if (validSelectedIds.length != controller.selectedTopicIds.length) {
+          if (validSelectedIds.isEmpty && topics.isNotEmpty) {
+            controller.setTopicFilter(topicIds);
+          } else {
+            controller.setTopicFilter(validSelectedIds);
+          }
         }
       }
-      // Note: We don't auto-select all topics if selectedTopicIds is empty
-      // This allows the filter to work correctly - empty means "no filter" (show all)
-      // The filter sheet will default to all topics when opened, but we preserve
-      // the user's explicit selection (including empty = show all)
       
       setState();
     });

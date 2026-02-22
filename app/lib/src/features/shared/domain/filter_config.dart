@@ -5,7 +5,7 @@
 class FilterConfig {
   final int? userId;
   final String? visibleLanguages; // Comma-separated list of visible language codes
-  final String? topicIds; // Comma-separated list of topic IDs to filter by
+  final String? topicIds; // Comma-separated list of topic IDs, or "" for none selected
   final bool includeWithoutTopic; // Include concepts without a topic (topic_id is null)
   final int? hasImages; // 1 = include only concepts with images, 0 = include only concepts without images, null = include all
   final int? hasAudio; // 1 = include only concepts with audio, 0 = include only concepts without audio, null = include all
@@ -52,7 +52,7 @@ class FilterConfig {
     final Map<String, dynamic> json = {};
     if (userId != null) json['user_id'] = userId;
     if (visibleLanguages != null) json['visible_languages'] = visibleLanguages;
-    if (topicIds != null) json['topic_ids'] = topicIds;
+    json['topic_ids'] = topicIds ?? '';
     json['include_without_topic'] = includeWithoutTopic;
     if (hasImages != null) json['has_images'] = hasImages;
     if (hasAudio != null) json['has_audio'] = hasAudio;

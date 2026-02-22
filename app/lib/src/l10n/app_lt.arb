@@ -356,6 +356,7 @@
   "filterAllOn": "Viskas įjungta",
   "filterFiltersTitle": "Filtrai",
   "filterNoTopicsAvailable": "Temų nėra",
+  "filterNoTopicChip": "Be temos",
   "filterSearchHint": "Ieškoti...",
   "filterSearchSectionLabel": "IEŠKOTI",
   "filterStatusDue": "Laika kartoti",
