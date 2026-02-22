@@ -33,6 +33,29 @@ class ExportFlashcardsDrawer extends StatefulWidget {
 class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
   bool _isExporting = false;
   bool _arrangeForA4 = false;
+  bool _addTitleCard = false;
+  List<int>? _conceptIds;
+  bool _loadingCount = true;
+
+  static const int _minCardsForTitleCard = 6;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadConceptCount());
+  }
+
+  Future<void> _loadConceptCount() async {
+    final ids = await widget.fetchConceptIds();
+    if (!mounted) return;
+    setState(() {
+      _conceptIds = ids;
+      _loadingCount = false;
+    });
+  }
+
+  bool get _canAddTitleCard =>
+      !_loadingCount && _conceptIds != null && _conceptIds!.length >= _minCardsForTitleCard;
 
   Future<void> _onExportPressed() async {
     final native = widget.nativeLanguageCode;
@@ -42,18 +65,15 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
       return;
     }
     if (_isExporting) return;
+    final conceptIds = _conceptIds;
+    if (conceptIds == null || conceptIds.isEmpty) {
+      AppSnackbar.showWarning(context, AppLocalizations.of(context)!.dictionaryNoConceptsToExport);
+      return;
+    }
 
     setState(() => _isExporting = true);
 
     try {
-      final conceptIds = await widget.fetchConceptIds();
-      if (!mounted) return;
-      if (conceptIds.isEmpty) {
-        setState(() => _isExporting = false);
-        AppSnackbar.showWarning(context, AppLocalizations.of(context)!.dictionaryNoConceptsToExport);
-        return;
-      }
-
       AppSnackbar.showSuccessShort(context, AppLocalizations.of(context)!.dictionaryExporting);
 
       final result = await FlashcardExportService.exportFlashcardsPdf(
@@ -61,6 +81,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
         languagesFront: [native],
         languagesBack: [learning],
         arrangeForA4: _arrangeForA4,
+        includeTitleCard: _canAddTitleCard && _addTitleCard,
       );
 
       if (!mounted) return;
@@ -238,6 +259,56 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                         ),
                       ),
                       const SizedBox(height: 16),
+                      // Add title card toggle
+                      Container(
+                        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.5),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    AppLocalizations.of(context)!.dictionaryExportAddTitleCard,
+                                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    AppLocalizations.of(context)!.dictionaryExportAddTitleCardDescription,
+                                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                        ),
+                                  ),
+                                  if (!_canAddTitleCard && !_loadingCount) ...[
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      AppLocalizations.of(context)!.dictionaryExportAddTitleCardNeedSix,
+                                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                          ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Switch(
+                              value: _addTitleCard,
+                              onChanged: _canAddTitleCard
+                                  ? (value) => setState(() => _addTitleCard = value ?? false)
+                                  : null,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
                       // A4 print layout toggle
                       Container(
                         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
@@ -280,7 +351,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
-                          onPressed: (canExport && !_isExporting) ? _onExportPressed : null,
+                          onPressed: (canExport && !_isExporting && !_loadingCount) ? _onExportPressed : null,
                           style: ElevatedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 16),
                             shape: RoundedRectangleBorder(

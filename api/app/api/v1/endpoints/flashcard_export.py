@@ -88,6 +88,7 @@ async def export_flashcards_pdf(
         body_bytes, media_type, filename = await export_flashcards(
             sides,
             arrange_for_a4=request.arrange_for_a4,
+            include_title_card=request.include_title_card,
         )
     except Exception as e:
         logger.exception("Export failed: %s", e)

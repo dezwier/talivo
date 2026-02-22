@@ -37,6 +37,7 @@ class FlashcardExportService {
     required List<String> languagesFront,
     required List<String> languagesBack,
     bool arrangeForA4 = false,
+    bool includeTitleCard = false,
   }) async {
     try {
       final requestBody = {
@@ -44,6 +45,7 @@ class FlashcardExportService {
         'languages_front': languagesFront,
         'languages_back': languagesBack,
         'arrange_for_a4': arrangeForA4,
+        'include_title_card': includeTitleCard,
       };
 
       final result = await ApiClient().postBytesWithHeaders(

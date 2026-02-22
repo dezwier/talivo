@@ -1132,6 +1132,24 @@ abstract class AppLocalizations {
   /// **'8 A7 cards per A4 sheet (4×2, landscape), backs on the reverse—aligned for double-sided printing.'**
   String get dictionaryExportArrangeForA4Description;
 
+  /// No description provided for @dictionaryExportAddTitleCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Add title card'**
+  String get dictionaryExportAddTitleCard;
+
+  /// No description provided for @dictionaryExportAddTitleCardDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'First card is a cover with a grid of card images.'**
+  String get dictionaryExportAddTitleCardDescription;
+
+  /// No description provided for @dictionaryExportAddTitleCardNeedSix.
+  ///
+  /// In en, this message translates to:
+  /// **'Need at least 6 cards'**
+  String get dictionaryExportAddTitleCardNeedSix;
+
   /// No description provided for @dictionaryFailedToExportFlashcards.
   ///
   /// In en, this message translates to:
