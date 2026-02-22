@@ -482,7 +482,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
       }).toList();
 
       // Construct PairedDictionaryItem format
-      // Concept no longer has part_of_speech or level from backend
+      // Concept is phrase-only (term, description, etc.)
       final itemData = <String, dynamic>{
         'concept_id': widget.conceptId,
         'user_id': _conceptData!['user_id'],

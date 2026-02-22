@@ -26,7 +26,7 @@ def upgrade() -> None:
     op.bulk_insert(
         languages_table,
         [
-            {'code': 'en', 'name': 'English'},
+            {'code': 'en', 'name': 'English (British)'},
             {'code': 'es', 'name': 'Spanish'},
             {'code': 'it', 'name': 'Italian'},
             {'code': 'fr', 'name': 'French'},

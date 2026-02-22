@@ -46,16 +46,11 @@ erDiagram
     
     Concept {
         int id PK
-        int topic_id FK
         int user_id FK
         string term
         string description
-        string part_of_speech
-        string frequency_bucket
-        enum level
-        string status
-        string image_url
-        bool is_phrase
+        string attribution
+        datetime photo_created_at
         datetime created_at
         datetime updated_at
     }

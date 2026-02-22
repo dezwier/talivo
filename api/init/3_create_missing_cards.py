@@ -115,15 +115,13 @@ def create_english_cards(concepts: list[Concept]) -> tuple[int, int]:
                     logger.info("Lemma already exists for concept %d, skipping", concept.id)
                     continue
                 
-                # Create new lemma with same term, description, and part_of_speech info
-                # Normalize the term (trim dots and whitespace)
+                # Create new lemma with same term and description. Normalize the term (trim dots and whitespace).
                 normalized_term = normalize_lemma_term(concept.term) if concept.term else None
                 lemma = Lemma(
                     concept_id=concept.id,
                     language_code='en',
                     term=normalized_term,
                     description=concept.description,
-                    # Note: Lemma model doesn't have part_of_speech field, it's on Concept
                 )
                 session.add(lemma)
                 session.commit()

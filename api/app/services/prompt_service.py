@@ -9,7 +9,7 @@ LANGUAGE_CODE_TO_NAME = {
     "ar": "Arabic",
     "de": "German",
     "ee": "Estonian",
-    "en": "English",
+    "en": "English (British)",
     "es": "Spanish",
     "fr": "French",
     "it": "Italian",

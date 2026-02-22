@@ -270,7 +270,6 @@ Many endpoints support filtering via query parameters:
 - `topic_ids`: Filter by topic IDs
 - `language_codes`: Filter by language codes
 - `levels`: Filter by CEFR levels
-- `part_of_speech`: Filter by part of speech
 - `include_phrases`: Include/exclude phrases
 - `include_lemmas`: Include/exclude lemmas
 
