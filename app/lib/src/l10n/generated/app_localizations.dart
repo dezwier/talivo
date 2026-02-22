@@ -1504,6 +1504,24 @@ abstract class AppLocalizations {
   /// **'Finnish'**
   String get langFi;
 
+  /// No description provided for @langIs.
+  ///
+  /// In en, this message translates to:
+  /// **'Icelandic'**
+  String get langIs;
+
+  /// No description provided for @langZh.
+  ///
+  /// In en, this message translates to:
+  /// **'Mandarin Chinese'**
+  String get langZh;
+
+  /// No description provided for @langTh.
+  ///
+  /// In en, this message translates to:
+  /// **'Thai'**
+  String get langTh;
+
   /// No description provided for @leaderboardCountLabelCards.
   ///
   /// In en, this message translates to:

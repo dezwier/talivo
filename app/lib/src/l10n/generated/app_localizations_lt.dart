@@ -810,6 +810,15 @@ class AppLocalizationsLt extends AppLocalizations {
   String get langFi => 'Suomi';
 
   @override
+  String get langIs => 'Islandų';
+
+  @override
+  String get langZh => 'Mandarinų kinų';
+
+  @override
+  String get langTh => 'Tajų';
+
+  @override
   String get leaderboardCountLabelCards => 'kortelės';
 
   @override

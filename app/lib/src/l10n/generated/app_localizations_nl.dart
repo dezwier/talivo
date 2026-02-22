@@ -804,6 +804,15 @@ class AppLocalizationsNl extends AppLocalizations {
   String get langFi => 'Fins';
 
   @override
+  String get langIs => 'IJslands';
+
+  @override
+  String get langZh => 'Mandarijn Chinees';
+
+  @override
+  String get langTh => 'Thai';
+
+  @override
   String get leaderboardCountLabelCards => 'kaarten';
 
   @override

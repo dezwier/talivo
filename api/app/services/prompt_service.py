@@ -14,6 +14,7 @@ LANGUAGE_CODE_TO_NAME = {
     "fi": "Finnish",
     "fr": "French",
     "hi": "Hindi",
+    "is": "Icelandic",
     "it": "Italian",
     "jp": "Japanese",
     "lt": "Lithuanian",
@@ -22,7 +23,9 @@ LANGUAGE_CODE_TO_NAME = {
     "no": "Norwegian",
     "pt": "Portuguese",
     "sv": "Swedish",
+    "th": "Thai",
     "tr": "Turkish",
+    "zh": "Mandarin Chinese",
 }
 
 
@@ -48,9 +51,9 @@ def generate_lemma_system_instruction(
         context += "\nInfer one clear meaning for the phrase."
 
     return f"""You are a language learning assistant. For the given phrase, you will be asked for a target language. Your task is to return only:
-1. **Translation** – the phrase in the target language (natural, idiomatic)
+1. **Translation** – the phrase in the target language. Be as literal as possible while still sounding natural in the target language.
 2. **IPA** – pronunciation in standard IPA symbols
-3. **Description** – in the target language: what the phrase means or expresses, in simple terms. Do NOT repeat or quote the phrase; describe the meaning in different, simpler words. Write naturally in the target language.
+3. **Description** – in the target language: what the phrase means or expresses, in simple terms (25 words max). Do NOT repeat or quote the phrase; describe the meaning in different, simpler words. Write naturally in the target language.
 
 {context}
 
@@ -75,6 +78,6 @@ def generate_lemma_user_prompt(target_language: str) -> str:
     return f"""Translate to {language_spec} and return ONLY valid JSON (no markdown, no explanations):
 {{
   "term": "translation in {name}",
-  "ipa": "pronunciation in standard IPA symbols, or null",
-  "description": "what the phrase means or expresses, in {name}, in simple terms—do not repeat the phrase"
+  "ipa": "pronunciation in standard IPA symbols",
+  "description": "what the phrase means or expresses, in {name}, in simple terms, 25 words max—do not repeat the phrase"
 }}"""
