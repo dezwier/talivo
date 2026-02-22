@@ -52,7 +52,8 @@ class FilterConfig {
     final Map<String, dynamic> json = {};
     if (userId != null) json['user_id'] = userId;
     if (visibleLanguages != null) json['visible_languages'] = visibleLanguages;
-    json['topic_ids'] = topicIds ?? '';
+    // Only include topic_ids when set (null = no topic filter for stats/other endpoints; "" or "1,2,3" = dictionary filter)
+    if (topicIds != null) json['topic_ids'] = topicIds;
     json['include_without_topic'] = includeWithoutTopic;
     if (hasImages != null) json['has_images'] = hasImages;
     if (hasAudio != null) json['has_audio'] = hasAudio;

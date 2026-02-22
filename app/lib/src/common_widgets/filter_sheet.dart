@@ -80,35 +80,21 @@ class _FilterSheetState extends State<FilterSheet> {
   }
 
   void _initializePendingState() {
-    // Initialize pending changes with current filter state.
-    // Default "all on" = every topic in the list enabled per user (not just my/borrowed).
+    // Initialize pending state from current filter (preserve user's choice, including "no topics")
     final allTopicIds = widget.topics.map((t) => t.id).toSet();
+    final currentSelected = Set<int>.from(widget.filterState.selectedTopicIds);
 
-    // Initialize topics - if empty, select ALL topics by default (all enabled on login per user)
-    if (widget.filterState.selectedTopicIds.isEmpty && allTopicIds.isNotEmpty) {
-      _pendingTopicIds = allTopicIds;
+    // Only add new topics if user had all available topics selected (e.g. new topics after login)
+    final allCurrentlySelected = allTopicIds.isNotEmpty &&
+        currentSelected.length >= allTopicIds.length &&
+        allTopicIds.every((id) => currentSelected.contains(id));
+    if (allCurrentlySelected) {
+      final newTopics = allTopicIds.difference(currentSelected);
+      _pendingTopicIds = newTopics.isNotEmpty ? currentSelected.union(newTopics) : currentSelected;
     } else {
-      // Preserve user's explicit filter choice
-      final currentSelected = Set<int>.from(widget.filterState.selectedTopicIds);
-
-      // Only add new topics if ALL currently available topics are selected
-      // This means user wants everything, so new topics should be auto-enabled
-      final allCurrentlySelected = allTopicIds.isNotEmpty &&
-          currentSelected.length >= allTopicIds.length &&
-          allTopicIds.every((id) => currentSelected.contains(id));
-
-      if (allCurrentlySelected) {
-        final newTopics = allTopicIds.difference(currentSelected);
-        if (newTopics.isNotEmpty) {
-          _pendingTopicIds = currentSelected.union(newTopics);
-        } else {
-          _pendingTopicIds = currentSelected;
-        }
-      } else {
-        _pendingTopicIds = currentSelected;
-      }
+      _pendingTopicIds = currentSelected;
     }
-    
+
     _pendingShowLemmasWithoutTopic = widget.filterState.showLemmasWithoutTopic;
     
     // Initialize learning status - default to all if empty
@@ -353,11 +339,16 @@ class _FilterSheetState extends State<FilterSheet> {
       );
     }
 
+    final hasNoTopicChip = widget.countWithoutTopic != null && widget.countWithoutTopic! > 0;
     return StatefulBuilder(
       builder: (context, setMenuState) {
         final currentTopicIds = _pendingTopicIds ?? widget.filterState.selectedTopicIds;
-        final allSelected = allTopicIds.isNotEmpty &&
+        final noTopicOn = _pendingShowLemmasWithoutTopic ?? widget.filterState.showLemmasWithoutTopic;
+        final allTopicsSelected = allTopicIds.isNotEmpty &&
             allTopicIds.every((id) => currentTopicIds.contains(id));
+        // "All on" = all topic chips + No topic chip (when present)
+        final allSelected = allTopicsSelected &&
+            (!hasNoTopicChip || noTopicOn);
         return Padding(
           padding: const EdgeInsets.only(top: 12.0, bottom: 12.0),
           child: Row(
@@ -432,9 +423,11 @@ class _FilterSheetState extends State<FilterSheet> {
                           if (allSelected) {
                             currentSet.removeAll(allTopicIds);
                             _pendingTopicIds = currentSet;
+                            if (hasNoTopicChip) _pendingShowLemmasWithoutTopic = false;
                           } else {
                             currentSet.addAll(allTopicIds);
                             _pendingTopicIds = currentSet;
+                            if (hasNoTopicChip) _pendingShowLemmasWithoutTopic = true;
                           }
                         });
                       },
