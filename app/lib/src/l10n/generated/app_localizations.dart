@@ -1129,7 +1129,7 @@ abstract class AppLocalizations {
   /// No description provided for @dictionaryExportArrangeForA4Description.
   ///
   /// In en, this message translates to:
-  /// **'16 fronts per sheet, 16 backs on the reverse—aligned for double-sided printing.'**
+  /// **'8 A7 cards per A4 sheet (4×2, landscape), backs on the reverse—aligned for double-sided printing.'**
   String get dictionaryExportArrangeForA4Description;
 
   /// No description provided for @dictionaryFailedToExportFlashcards.

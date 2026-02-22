@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Flashcards</title>
   <style>
-    /* TT Ramillas – embed when provided by backend */
     {% if font_ramillas_medium_base64 %}
     @font-face {
       font-family: 'TT Ramillas';
@@ -23,7 +22,6 @@
     }
     {% endif %}
 
-    /* A7: full-bleed page so card and PDF dimensions match (no margin = card fills page) */
     {% if not for_screenshot %}
     @page {
       size: 74mm 105mm;
@@ -39,7 +37,6 @@
       margin: 0;
       background: #2a2a2a;
     }
-    /* 1×1 card = same as 4×4: outer box, drawn border inset 3mm, content inside */
     .card-page {
       width: 74mm;
       height: 105mm;
@@ -57,50 +54,7 @@
       background: #fff;
     }
     .card-page:last-child { page-break-after: auto; }
-    /* Drawn border: 3mm inset from card edge, 2mm corner radius */
-    .card-border-wrap {
-      margin: 3mm;
-      width: calc(100% - 6mm);
-      height: calc(100% - 6mm);
-      min-height: 0;
-      border: 1px solid rgba(180,175,165,0.6);
-      border-radius: 2mm;
-      position: relative;
-      overflow: hidden;
-      box-sizing: border-box;
-      display: flex;
-      flex-direction: column;
-    }
-    .card-border-wrap::after {
-      content: '';
-      position: absolute;
-      top: 6px;
-      left: 6px;
-      width: 14px;
-      height: 14px;
-      border-top: 1.5px solid #b8a99a;
-      border-left: 1.5px solid #b8a99a;
-      border-radius: 4px;
-      opacity: 0.7;
-      pointer-events: none;
-    }
-    /* Same as 4×4 .card-inner – gradient fills to border, 4mm padding inside */
-    .card-page .card-inner {
-      width: 100%;
-      height: 100%;
-      min-height: 0;
-      padding: 3mm;
-      box-sizing: border-box;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-start;
-      gap: 2mm;
-      background: linear-gradient(to bottom, #ffffff 0%, #f8f6f3 18%, #f5f3ef 45%, #edece8 100%);
-      border-radius: calc(2mm - 1px);
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
-    }
+    {% include '_card_styles.html' %}
     @media print {
       body { background: #fff; }
       .card-page {
@@ -109,166 +63,20 @@
         background: #fff;
       }
     }
-    /* Flag: rounded container */
-    .card-flag-wrap {
-      position: relative;
-      flex-shrink: 0;
-      border-radius: 4px;
-      overflow: hidden;
-    }
-    .card-flag-wrap::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(
-        135deg,
-        rgba(245,243,239,0.4) 0%,
-        transparent 40%,
-        transparent 60%,
-        rgba(0,0,0,0.08) 100%
-      );
-      pointer-events: none;
-    }
-    .card-flag {
-      display: block;
-      width: 22px;
-      height: 16px;
-      object-fit: cover;
-      vertical-align: middle;
-    }
-    /* Image: flexes to fill remaining space so text fits in A7, min height so it doesn’t vanish */
-    .card-image-wrap {
-      position: relative;
-      width: 100%;
-      flex: 1 1 0;
-      min-height: 10mm;
-      min-width: 0;
-      border-radius: 4px;
-      overflow: hidden;
-      background: transparent;
-      line-height: 0;
-    }
-    /* Subtle gloss overlay: diagonal highlight for a polished look (PDF-safe) */
-    .card-image-wrap::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      border-radius: 4px;
-      background: linear-gradient(
-        125deg,
-        rgba(255,255,255,0.35) 0%,
-        rgba(255,255,255,0.12) 25%,
-        transparent 50%
-      );
-      pointer-events: none;
-      z-index: 1;
-    }
-    .card-image {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      vertical-align: top;
-      border: none;
-      outline: none;
-      transform: translateZ(0);
-    }
-    /* Text block: fixed size, no shrink – image area takes the rest */
-    .card-text-block {
-      flex-shrink: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2mm;
-      width: 100%;
-      min-width: 0;
-    }
-    /* Tighter space between image and attribution caption */
-    .card-image-wrap + .card-text-block {
-      margin-top: -1mm;
-    }
-    .card-caption {
-      font-family: 'TT Ramillas', sans-serif;
-      font-size: 7pt;
-      font-weight: 400;
-      color: #8a8a8a;
-      margin: 1mm 0 0;
-    }
-    .card-caption.empty { display: none; }
-    /* Phrase: flag inline at start of text (same line) */
-    .card-phrase {
-      font-family: 'TT Ramillas', sans-serif;
-      font-weight: 700;
-      font-size: 11pt;
-      margin: 0;
-      line-height: 1.35;
-      color: #1c1c1c;
-      letter-spacing: 0.02em;
-      text-align: center;
-    }
-    .card-phrase .card-flag-wrap {
-      display: inline-block;
-      vertical-align: middle;
-      margin-right: 4px;
-    }
-    .card-ipa {
-      font-family: 'TT Ramillas', sans-serif;
-      font-size: 8pt;
-      font-weight: 400;
-      color: #8a8a8a;
-      font-style: italic;
-      margin: 0;
-      letter-spacing: 0.02em;
-    }
-    .card-description {
-      font-family: 'TT Ramillas', sans-serif;
-      font-size: 8pt;
-      font-weight: 400;
-      color: #8a8a8a;
-      line-height: 1.4;
-      margin: 0;
-      letter-spacing: 0.01em;
-    }
-    .card-description.empty { display: none; }
-    /* Thin divider above phrase (board-game detail) */
-    .card-divider {
-      width: 24px;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, #c4beb4, transparent);
-      margin: 0;
-    }
   </style>
 </head>
 <body>
+  {% if title_card %}
+  <div class="card-page">
+    {% include '_title_card_content.html' %}
+  </div>
+  <div class="card-page">
+    {% include '_title_card_back_content.html' %}
+  </div>
+  {% endif %}
   {% for side in sides %}
   <div class="card-page">
-    <div class="card-border-wrap">
-    <div class="card-inner" style="background: linear-gradient(to bottom, #ffffff 0%, #f8f6f3 18%, #f5f3ef 45%, #edece8 100%);">
-      {% if side.image_base64 %}
-      <div class="card-image-wrap">
-        <img class="card-image" src="data:image/png;base64,{{ side.image_base64 }}" alt="" />
-      </div>
-      {% endif %}
-      <div class="card-text-block">
-        {% if side.image_base64 %}
-        <p class="card-caption {{ 'empty' if not side.attribution and not side.caption_date else '' }}">{{ side.attribution or side.caption_date or '' }}</p>
-        {% endif %}
-        <div class="card-divider"></div>
-        <p class="card-phrase">
-          {% if side.flag_base64 %}
-          <span class="card-flag-wrap">
-            <img class="card-flag" src="data:image/png;base64,{{ side.flag_base64 }}" alt="" />
-          </span>
-          {% endif %}
-          {{ side.phrase }}
-        </p>
-        {% if side.ipa %}
-        <p class="card-ipa">/ {{ side.ipa }} /</p>
-        {% endif %}
-        <p class="card-description {{ 'empty' if not side.description else '' }}">{{ side.description or '' }}</p>
-      </div>
-    </div>
-    </div>
+    {% include '_card_content.html' %}
   </div>
   {% endfor %}
 </body>

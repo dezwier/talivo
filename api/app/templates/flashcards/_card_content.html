@@ -1,0 +1,30 @@
+{# Renders the inner card markup for one side. Used by card.html (1×1) and card_a4_sheet.html (A4 grid). #}
+<div class="card-border-wrap">
+  <div class="card-inner">
+    <div class="card-inner-content">
+      {% if side.image_base64 %}
+      <div class="card-image-wrap">
+        <img class="card-image" src="data:image/png;base64,{{ side.image_base64 }}" alt="" />
+      </div>
+      {% endif %}
+      <div class="card-text-block">
+        {% if side.image_base64 %}
+        <p class="card-caption {{ 'empty' if not side.attribution and not side.caption_date else '' }}">{{ side.attribution or side.caption_date or '' }}</p>
+        {% endif %}
+        <div class="card-divider"></div>
+        <p class="card-phrase">
+          {% if side.flag_base64 %}
+          <span class="card-flag-wrap">
+            <img class="card-flag" src="data:image/png;base64,{{ side.flag_base64 }}" alt="" />
+          </span>
+          {% endif %}
+          {{ side.phrase }}
+        </p>
+        {% if side.ipa %}
+        <p class="card-ipa">/ {{ side.ipa }} /</p>
+        {% endif %}
+        <p class="card-description {{ 'empty' if not side.description else '' }}">{{ side.description or '' }}</p>
+      </div>
+    </div>
+  </div>
+</div>

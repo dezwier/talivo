@@ -306,7 +306,7 @@
   "dictionaryExportWhatWillBeExported": "Wat wordt geëxporteerd?",
   "dictionaryExporting": "Exporteren…",
   "dictionaryExportArrangeForA4": "Rangschikken voor A4-afdruk",
-  "dictionaryExportArrangeForA4Description": "16 voorkanten per blad, 16 achterkanten op de keerzijde—uitgelijnd voor dubbelzijdig printen.",
+  "dictionaryExportArrangeForA4Description": "8 A7-kaarten per A4-blad (4×2, liggend), achterkanten op de keerzijde—uitgelijnd voor dubbelzijdig printen.",
   "dictionaryFailedToExportFlashcards": "Flashcards exporteren mislukt",
   "dictionaryFilteredLabel": "gefilterd",
   "dictionaryLogInToBrowseCards": "Log in om je kaarten te bekijken",

@@ -306,7 +306,7 @@
   "dictionaryExportWhatWillBeExported": "Kas bus eksportuota?",
   "dictionaryExporting": "Eksportuojama…",
   "dictionaryExportArrangeForA4": "Išdėstyti A4 spausdinimui",
-  "dictionaryExportArrangeForA4Description": "16 priekinių pusėlių per lapą, 16 užpakalio—sulygiuota dvipusiam spausdinimui.",
+  "dictionaryExportArrangeForA4Description": "8 A7 kortelės per A4 lapą (4×2, gulsčiai), užpakaliai kitoje pusėje—sulygiuota dvipusiam spausdinimui.",
   "dictionaryFailedToExportFlashcards": "Nepavyko eksportuoti kortelių",
   "dictionaryFilteredLabel": "atfiltruota",
   "dictionaryLogInToBrowseCards": "Prisijunkite, kad peržiūrėtumėte savo korteles",
