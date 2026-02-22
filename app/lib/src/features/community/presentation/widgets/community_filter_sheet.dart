@@ -4,6 +4,7 @@ import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import 'package:archipelago/src/utils/language_display_name.dart';
 
 /// Filter sheet for community leaderboard
 class CommunityFilterSheet extends StatefulWidget {
@@ -214,23 +215,28 @@ class _CommunityFilterSheetState extends State<CommunityFilterSheet> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    ...widget.languages.map((language) {
-                      final isSelected = _pendingLanguages.contains(language.code);
-                      return _buildFilterChip(
-                        key: ValueKey('lang_${language.code}'),
-                        label: language.code.toUpperCase(),
-                        iconWidget: LanguageFlagWidget(
-                          languageCode: language.code,
-                          size: 18,
-                        ),
-                        isSelected: isSelected,
-                        onTap: () {
-                          setMenuState(() {
-                            _toggleLanguage(language.code);
-                          });
-                        },
-                      );
-                    }),
+                    ...() {
+                      final sorted = List<Language>.from(widget.languages)
+                        ..sort((a, b) => getLanguageDisplayName(context, a)
+                            .compareTo(getLanguageDisplayName(context, b)));
+                      return sorted.map((language) {
+                        final isSelected = _pendingLanguages.contains(language.code);
+                        return _buildFilterChip(
+                          key: ValueKey('lang_${language.code}'),
+                          label: language.code.toUpperCase(),
+                          iconWidget: LanguageFlagWidget(
+                            languageCode: language.code,
+                            size: 18,
+                          ),
+                          isSelected: isSelected,
+                          onTap: () {
+                            setMenuState(() {
+                              _toggleLanguage(language.code);
+                            });
+                          },
+                        );
+                      }).toList();
+                    }(),
                     _buildAllOnButton(
                       allSelected: allSelected,
                       onPressed: () {

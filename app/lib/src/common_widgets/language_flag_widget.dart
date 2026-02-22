@@ -5,6 +5,7 @@ import 'package:archipelago/src/utils/language_emoji.dart';
 const Set<String> _codesWithAssets = {
   'en', 'es', 'it', 'fr', 'de', 'jp', 'nl', 'lt', 'pt', 'ar', 'lv', 'ee', 'tr', 'hi',
   'no', 'sv', 'fi',
+  'is', 'zh', 'th',
 };
 
 /// Shows a language flag as an image when available, otherwise the emoji fallback.

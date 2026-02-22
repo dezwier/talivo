@@ -5,6 +5,7 @@ import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_state_controller.dart' show SortOption;
+import 'package:archipelago/src/utils/language_display_name.dart';
 
 /// Embeddable content for visibility options (SORT, LANGUAGE, DISPLAY).
 /// Can be used inside [VisibilityOptionsSheet] or as [FilterSheet] trailing content.
@@ -257,14 +258,19 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
                 : Wrap(
                     spacing: 8,
                     runSpacing: 8,
-                    children: widget.allLanguages
-                        .map((language) => _LanguageFlagButton(
-                              language: language,
-                              isVisible:
-                                  _localVisibility[language.code] ?? false,
-                              onTap: () => _toggleLanguage(language.code),
-                            ))
-                        .toList(),
+                    children: () {
+                      final sorted = List<Language>.from(widget.allLanguages)
+                        ..sort((a, b) => getLanguageDisplayName(context, a)
+                            .compareTo(getLanguageDisplayName(context, b)));
+                      return sorted
+                          .map((language) => _LanguageFlagButton(
+                                language: language,
+                                isVisible:
+                                    _localVisibility[language.code] ?? false,
+                                onTap: () => _toggleLanguage(language.code),
+                              ))
+                          .toList();
+                    }(),
                   ),
           ),
         ],

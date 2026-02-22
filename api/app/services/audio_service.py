@@ -58,6 +58,7 @@ def get_language_code_for_tts(language_code: str) -> str:
         'el': 'el-GR',  # Greek
         'he': 'he-IL',  # Hebrew
         'hi': 'hi-IN',  # Hindi
+        'is': 'is-IS',  # Icelandic
         'th': 'th-TH',  # Thai
         'vi': 'vi-VN',  # Vietnamese
         'lt': 'lt-LT',  # Lithuanian
@@ -106,6 +107,7 @@ def get_voice_name_for_language(language_code: str) -> str:
         'el': 'el-GR-Neural2-D',
         'he': 'he-IL-Neural2-D',
         'hi': 'hi-IN-Neural2-D',
+        'is': 'is-IS-Neural2-D',
         'th': 'th-TH-Neural2-D',
         'vi': 'vi-VN-Neural2-D',
         'lt': 'lt-LT-Standard-B',  # Native Lithuanian (Neural2 may not exist)
