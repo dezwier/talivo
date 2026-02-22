@@ -7,6 +7,8 @@ const Set<String> _codesWithAssets = {
   'no', 'sv', 'fi',
   'is', 'zh', 'th',
   'da', 'el',
+  'pl', 'uk',
+  'ro',
 };
 
 /// Shows a language flag as an image when available, otherwise the emoji fallback.

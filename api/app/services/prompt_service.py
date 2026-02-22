@@ -23,10 +23,13 @@ LANGUAGE_CODE_TO_NAME = {
     "lv": "Latvian",
     "nl": "Dutch",
     "no": "Norwegian",
+    "pl": "Polish",
     "pt": "Portuguese",
+    "ro": "Romanian",
     "sv": "Swedish",
     "th": "Thai",
     "tr": "Turkish",
+    "uk": "Ukrainian",
     "zh": "Mandarin Chinese",
 }
 
