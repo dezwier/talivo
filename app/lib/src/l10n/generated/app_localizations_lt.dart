@@ -760,6 +760,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get filterNoTopicsAvailable => 'Temų nėra';
 
   @override
+  String get filterNoTopicChip => 'Be temos';
+
+  @override
   String get filterSearchHint => 'Ieškoti...';
 
   @override

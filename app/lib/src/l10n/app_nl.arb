@@ -356,6 +356,7 @@
   "filterAllOn": "Alles aan",
   "filterFiltersTitle": "Filters",
   "filterNoTopicsAvailable": "Geen onderwerpen beschikbaar",
+  "filterNoTopicChip": "Geen onderwerp",
   "filterSearchHint": "Zoeken...",
   "filterSearchSectionLabel": "ZOEKEN",
   "filterStatusDue": "Te herhalen",

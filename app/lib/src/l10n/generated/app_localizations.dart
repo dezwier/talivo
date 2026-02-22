@@ -1402,6 +1402,12 @@ abstract class AppLocalizations {
   /// **'No topics available'**
   String get filterNoTopicsAvailable;
 
+  /// No description provided for @filterNoTopicChip.
+  ///
+  /// In en, this message translates to:
+  /// **'No topic'**
+  String get filterNoTopicChip;
+
   /// No description provided for @filterSearchHint.
   ///
   /// In en, this message translates to:

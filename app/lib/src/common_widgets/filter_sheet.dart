@@ -21,6 +21,8 @@ class FilterSheet extends StatefulWidget {
   final Widget? trailingContent;
   /// Called when the sheet is dismissed, after applying filter changes. Use to apply pending state from [trailingContent].
   final VoidCallback? onTrailingApplyPending;
+  /// When non-null and > 0, shows a "No topic" chip in the topics section to toggle including topic-less cards.
+  final int? countWithoutTopic;
 
   const FilterSheet({
     super.key,
@@ -34,6 +36,7 @@ class FilterSheet extends StatefulWidget {
     this.scrollController,
     this.trailingContent,
     this.onTrailingApplyPending,
+    this.countWithoutTopic,
   });
 
   @override
@@ -326,7 +329,7 @@ class _FilterSheetState extends State<FilterSheet> {
         ),
       );
     }
-    if (allTopicIds.isEmpty) {
+    if (allTopicIds.isEmpty && (widget.countWithoutTopic == null || widget.countWithoutTopic! == 0)) {
       return Padding(
         padding: const EdgeInsets.only(top: 12.0, bottom: 12.0),
         child: Row(
@@ -407,6 +410,20 @@ class _FilterSheetState extends State<FilterSheet> {
                         },
                       );
                     }),
+                    if (widget.countWithoutTopic != null && widget.countWithoutTopic! > 0)
+                      _buildFilterChip(
+                        key: const ValueKey('filter_no_topic'),
+                        label: widget.countWithoutTopic! > 1
+                            ? '${AppLocalizations.of(context)!.filterNoTopicChip} (${widget.countWithoutTopic})'
+                            : AppLocalizations.of(context)!.filterNoTopicChip,
+                        isSelected: _pendingShowLemmasWithoutTopic ?? widget.filterState.showLemmasWithoutTopic,
+                        onTap: () {
+                          setMenuState(() {
+                            final current = _pendingShowLemmasWithoutTopic ?? widget.filterState.showLemmasWithoutTopic;
+                            _pendingShowLemmasWithoutTopic = !current;
+                          });
+                        },
+                      ),
                     _buildAllOnButton(
                       allSelected: allSelected,
                       onPressed: () {
@@ -656,6 +673,7 @@ void showFilterSheet({
   ValueChanged<String>? onSearchQueryChanged,
   Widget? trailingContent,
   VoidCallback? onTrailingApplyPending,
+  int? countWithoutTopic,
 }) {
   showModalBottomSheet(
     context: context,
@@ -675,6 +693,7 @@ void showFilterSheet({
         scrollController: scrollController,
         trailingContent: trailingContent,
         onTrailingApplyPending: onTrailingApplyPending,
+        countWithoutTopic: countWithoutTopic,
       ),
     ),
   );

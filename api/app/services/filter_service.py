@@ -26,9 +26,13 @@ def parse_visible_languages(visible_languages: Optional[str]) -> Optional[List[s
 
 
 def parse_topic_ids(topic_ids: Optional[str]) -> Optional[List[int]]:
-    """Parse topic_ids parameter into a list of topic IDs."""
-    if not topic_ids:
+    """Parse topic_ids parameter into a list of topic IDs.
+    None = not sent (no topic filter). [] = explicit empty (no topics selected).
+    """
+    if topic_ids is None:
         return None
+    if not topic_ids.strip():
+        return []
     try:
         return [int(tid.strip()) for tid in topic_ids.split(',') if tid.strip()]
     except ValueError as exc:
@@ -167,25 +171,68 @@ def apply_user_id_filter(query, user_id: Optional[int], only_own_concepts: bool 
     )
 
 
-def apply_topic_filter(query, topic_id_list: Optional[List[int]], include_without_topic: bool):
-    """Apply topic_ids filter to concept query.
+def apply_topic_filter(
+    query,
+    topic_id_list: Optional[List[int]],
+    include_without_topic: bool,
+):
+    """Apply topic filter to concept query.
 
-    Uses ConceptTopic junction table to filter concepts by topic(s).
+    - topic_id_list None: no topic filter (show all).
+    - topic_id_list []: no topics selected; if include_without_topic → only concepts
+      without topic, else → only concepts with at least one topic.
+    - topic_id_list [1,2,3]: concepts in those topics; if include_without_topic also
+      include concepts without topic.
     """
+    concepts_with_any_topic = select(ConceptTopic.concept_id).distinct()
+    if topic_id_list is not None and len(topic_id_list) == 0:
+        # Explicit empty: only no-topic or only with-topic
+        if include_without_topic:
+            return query.where(Concept.id.not_in(concepts_with_any_topic))
+        return query.where(Concept.id.in_(concepts_with_any_topic))
     if topic_id_list is not None and len(topic_id_list) > 0:
         topic_subquery = (
             select(ConceptTopic.concept_id)
             .where(ConceptTopic.topic_id.in_(topic_id_list))
             .distinct()
         )
+        if include_without_topic:
+            # Those topics OR no topic
+            return query.where(
+                or_(
+                    Concept.id.in_(topic_subquery),
+                    Concept.id.not_in(concepts_with_any_topic),
+                )
+            )
         return query.where(Concept.id.in_(topic_subquery))
-    if not include_without_topic:
-        concepts_with_topics_subquery = (
-            select(ConceptTopic.concept_id)
+    # topic_id_list is None: no topic filter (show all)
+    return query
+
+
+def count_concepts_without_topic(session, filter_config: FilterConfig) -> int:
+    """Count concepts that have no topic (for current user / visible languages).
+    Uses minimal filters: user_id and optional visible_language_codes.
+    """
+    parsed = parse_filter_config(filter_config)
+    query = select(Concept)
+    query = apply_user_id_filter(
+        query,
+        parsed["user_id"],
+        only_own_concepts=bool(parsed.get("only_own_concepts")),
+    )
+    concepts_with_any_topic = select(ConceptTopic.concept_id).distinct()
+    query = query.where(Concept.id.not_in(concepts_with_any_topic))
+    visible = parsed.get("visible_language_codes") or []
+    if visible:
+        concepts_with_lemma_in_langs = (
+            select(Lemma.concept_id)
+            .where(Lemma.language_code.in_(visible))
             .distinct()
         )
-        return query.where(Concept.id.in_(concepts_with_topics_subquery))
-    return query
+        query = query.where(Concept.id.in_(concepts_with_lemma_in_langs))
+    subquery = query.subquery()
+    count_result = session.exec(select(func.count()).select_from(subquery)).one()
+    return count_result or 0
 
 
 def apply_has_images_filter(query, has_images: Optional[int]):
@@ -564,7 +611,11 @@ def build_filtered_query(filter_config: FilterConfig):
         parsed["user_id"],
         only_own_concepts=bool(parsed.get("only_own_concepts")),
     )
-    query = apply_topic_filter(query, parsed["topic_id_list"], parsed["include_without_topic"])
+    query = apply_topic_filter(
+        query,
+        parsed["topic_id_list"],
+        parsed["include_without_topic"],
+    )
     query = apply_has_images_filter(query, parsed["has_images"])
     query = apply_has_audio_filter(query, parsed["has_audio"], parsed["visible_language_codes"])
     query = apply_is_complete_filter(query, parsed["is_complete"], parsed["visible_language_codes"])

@@ -30,6 +30,7 @@ from app.services.dictionary_service import (
 )
 from app.services.filter_service import (
     build_filtered_query,
+    count_concepts_without_topic,
     get_visible_language_codes,
 )
 import logging
@@ -250,7 +251,11 @@ async def get_dictionary(
             visible_language_codes=visible_language_codes
         )
 
-    
+    # Count concepts without topic (for filter sheet "No topic" chip); only when useful
+    total_concepts_without_topic = None
+    if request.filter_config.user_id is not None and visible_language_codes:
+        total_concepts_without_topic = count_concepts_without_topic(session, request.filter_config)
+
     return DictionaryResponse(
         items=paired_items,
         total=total,
@@ -259,5 +264,6 @@ async def get_dictionary(
         has_next=has_next,
         has_previous=has_previous,
         concepts_with_all_visible_languages=concepts_with_all_visible_languages,
-        total_concepts_with_term=total_concepts_with_term
+        total_concepts_with_term=total_concepts_with_term,
+        total_concepts_without_topic=total_concepts_without_topic
     )
