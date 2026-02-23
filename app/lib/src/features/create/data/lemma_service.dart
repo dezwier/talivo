@@ -15,6 +15,7 @@ class LemmaService {
     required String term,
     required String targetLanguage,
     String? description,
+    String? attribution,
     int? conceptId,
   }) async {
     try {
@@ -23,12 +24,12 @@ class LemmaService {
         'target_language': targetLanguage.toLowerCase(),
       };
       
-      // Only include description if provided
       if (description != null && description.trim().isNotEmpty) {
         body['description'] = description.trim();
       }
-      
-      // Only include concept_id if provided (will save lemma to database)
+      if (attribution != null && attribution.trim().isNotEmpty) {
+        body['attribution'] = attribution.trim();
+      }
       if (conceptId != null) {
         body['concept_id'] = conceptId;
       }
@@ -72,6 +73,7 @@ class LemmaService {
     required String term,
     required List<String> targetLanguages,
     String? description,
+    String? attribution,
     int? conceptId,
     String? authToken,
   }) async {
@@ -87,13 +89,12 @@ class LemmaService {
         'term': term.trim(),
         'target_languages': targetLanguages.map((lang) => lang.toLowerCase()).toList(),
       };
-      
-      // Only include description if provided
       if (description != null && description.trim().isNotEmpty) {
         body['description'] = description.trim();
       }
-      
-      // Only include concept_id if provided (will save cards to database)
+      if (attribution != null && attribution.trim().isNotEmpty) {
+        body['attribution'] = attribution.trim();
+      }
       if (conceptId != null) {
         body['concept_id'] = conceptId;
       }
@@ -169,6 +170,7 @@ class LemmaService {
     
     final term = conceptData['term'] as String?;
     final description = conceptData['description'] as String?;
+    final attribution = conceptData['attribution'] as String?;
     
     if (term == null || term.isEmpty) {
       return {
@@ -181,6 +183,7 @@ class LemmaService {
       term: term,
       targetLanguages: languages,
       description: description,
+      attribution: attribution,
       conceptId: conceptId,
       authToken: authToken,
     );

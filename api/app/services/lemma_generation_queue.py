@@ -36,6 +36,7 @@ async def run_lemma_generation(
     term: str,
     target_language: str,
     description: Optional[str] = None,
+    attribution: Optional[str] = None,
     concept_id: Optional[int] = None,
 ) -> tuple[Optional[Dict[str, Any]], Optional[str]]:
     """
@@ -47,7 +48,9 @@ async def run_lemma_generation(
         with Session(engine) as session:
             validate_language_codes(session, [target_language_code])
         # Always call LLM and overwrite; same behaviour for missing or existing lemma (replace_existing=True below)
-        system_instruction = generate_lemma_system_instruction(term=term, description=description)
+        system_instruction = generate_lemma_system_instruction(
+            term=term, description=description, attribution=attribution
+        )
         user_prompt = generate_lemma_user_prompt(target_language=target_language_code)
         llm_data, token_usage = call_gemini_api(prompt=user_prompt, system_instruction=system_instruction)
         validate_llm_lemma_data(llm_data, target_language_code)
@@ -90,12 +93,14 @@ class LemmaGenerationJob:
         term: str,
         target_language: str,
         description: Optional[str] = None,
+        attribution: Optional[str] = None,
         concept_id: Optional[int] = None,
     ):
         self.job_id = job_id
         self.term = term
         self.target_language = target_language
         self.description = description
+        self.attribution = attribution
         self.concept_id = concept_id
         self.status = JobStatus.PENDING
         self.created_at = datetime.utcnow()
@@ -185,6 +190,7 @@ class LemmaGenerationQueue:
                 term=job.term,
                 target_language=job.target_language,
                 description=job.description,
+                attribution=job.attribution,
                 concept_id=job.concept_id,
             )
             if error:
@@ -208,6 +214,7 @@ class LemmaGenerationQueue:
         term: str,
         target_language: str,
         description: Optional[str] = None,
+        attribution: Optional[str] = None,
         concept_id: Optional[int] = None,
     ) -> str:
         """Enqueue a lemma generation job and return the job ID."""
@@ -217,6 +224,7 @@ class LemmaGenerationQueue:
             term=term,
             target_language=target_language,
             description=description,
+            attribution=attribution,
             concept_id=concept_id,
         )
         

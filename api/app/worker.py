@@ -28,6 +28,7 @@ async def lemma_task(
     term: str,
     target_language: str,
     description: Optional[str],
+    attribution: Optional[str],
     concept_id: Optional[int],
 ) -> None:
     """ARQ task: run lemma generation and update Redis job status."""
@@ -46,6 +47,7 @@ async def lemma_task(
             term=term,
             target_language=target_language,
             description=description,
+            attribution=attribution,
             concept_id=concept_id,
         )
         completed_at = datetime.utcnow()

@@ -70,6 +70,7 @@ async def generate_lemma(
         term=request.term,
         target_language=target_language_code,
         description=request.description,
+        attribution=request.attribution,
         concept_id=request.concept_id,
     )
     return GenerateLemmaJobResponse(
@@ -131,6 +132,7 @@ def _run_batch_lemma_generation_sync(
     term: str,
     target_language_codes: list,
     description: str | None,
+    attribution: str | None,
     concept_id: int | None,
     user_id: int | None = None,
 ) -> GenerateLemmasBatchResponse:
@@ -148,7 +150,9 @@ def _run_batch_lemma_generation_sync(
             logger.exception("Failed to log concept creation for quota: %s", e)
             raise  # Do not generate if we could not reserve the credit
 
-    system_instruction = generate_lemma_system_instruction(term=term, description=description)
+    system_instruction = generate_lemma_system_instruction(
+        term=term, description=description, attribution=attribution
+    )
     generated_lemmas = []
     total_prompt_tokens = 0
     total_output_tokens = 0
@@ -257,6 +261,7 @@ async def generate_lemmas_batch(
         request.term,
         target_language_codes,
         request.description,
+        request.attribution,
         request.concept_id,
         user_id_for_quota,
     )
