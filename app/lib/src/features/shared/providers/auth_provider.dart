@@ -121,7 +121,7 @@ class AuthProvider extends ChangeNotifier {
     bool loginOnly = false,
   }) async {
     _isLoading = true;
-    notifyListeners();
+    // Do not notify here: avoids a rebuild while the Google picker is dismissing (prevents barrier flicker).
     try {
       final result = await AuthService.loginWithGoogle(
         idToken,
@@ -164,7 +164,7 @@ class AuthProvider extends ChangeNotifier {
     bool loginOnly = false,
   }) async {
     _isLoading = true;
-    notifyListeners();
+    // Do not notify here: avoids a rebuild while the account picker is dismissing (prevents barrier flicker).
     try {
       final result = await AuthService.loginWithApple(
         idToken: idToken,

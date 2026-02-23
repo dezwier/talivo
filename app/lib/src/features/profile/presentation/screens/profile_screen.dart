@@ -77,6 +77,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _controller.loadStatistics(isRefresh: true);
   }
 
+  static String _googleSignInErrorMessage(bool hasClientId) {
+    if (hasClientId) {
+      return 'Google sign-in failed (client ID is set). '
+          'For Play Store add the SHA-1 from Play Console App integrity (App signing key) '
+          'to your Android OAuth client in Google Cloud Console. '
+          'For local release add your upload keystore SHA-1 (keytool -list -v -keystore path) '
+          'to the same OAuth client.';
+    }
+    return 'Google sign-in failed: app was built without GOOGLE_WEB_CLIENT_ID. '
+        'Stop the app, then from terminal run: cd app; ./run -d DEVICE_ID (flutter devices for ID). '
+        'Do not start the app from the IDE Run button.';
+  }
+
   Future<void> _handleLogin() async {
     final username = _loginUsernameController.text.trim();
     final password = _loginPasswordController.text;
@@ -98,14 +111,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
 
     if (result['success'] == true) {
-      _showSuccess(result['message'] as String);
-      if (mounted) {
-        final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
-        Provider.of<UserNotificationStore>(context, listen: false).refresh();
-        if (user != null) {
-          Provider.of<TaskNotificationStore>(context, listen: false).setUserId(user.id);
-        }
-      }
+      final message = result['message'] as String;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _showSuccess(message);
+        Future.delayed(const Duration(milliseconds: 600), () {
+          if (!mounted) return;
+          final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
+          Provider.of<UserNotificationStore>(context, listen: false).refresh();
+          if (user != null) {
+            Provider.of<TaskNotificationStore>(context, listen: false).setUserId(user.id);
+          }
+        });
+      });
     } else {
       _showError(result['message'] as String);
     }
@@ -129,11 +147,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             );
           } else {
             final hasClientId = OAuthSignInService.hasServerClientId;
-            _showError(
-              hasClientId
-                  ? 'Google sign-in failed (client ID is set). Add your keystore SHA-1 to the Android OAuth client in Google Cloud Console. From app/android: keytool -list -v -keystore upload-keystore.jks -alias upload'
-                  : 'Google sign-in failed: app was built without GOOGLE_WEB_CLIENT_ID. Stop the app, then from terminal run: cd app && ./run -d DEVICE_ID (flutter devices for ID). Do not start the app from the IDE Run button.',
-            );
+            _showError(_googleSignInErrorMessage(hasClientId));
           }
         }
         return;
@@ -145,17 +159,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
         learningLanguage: learningLanguage,
         loginOnly: loginOnly,
       );
-      setState(() => _isLoading = false);
       if (loginResult['success'] == true) {
-        _showSuccess(loginResult['message'] as String);
-        if (mounted) {
-          final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
-          Provider.of<UserNotificationStore>(context, listen: false).refresh();
-          if (user != null) {
-            Provider.of<TaskNotificationStore>(context, listen: false).setUserId(user.id);
-          }
-        }
+        // Defer to next frame so auth→profile transition paints once; then success + notification stores after a short delay.
+        final message = loginResult['message'] as String;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          setState(() => _isLoading = false);
+          _showSuccess(message);
+          // Run notification stores after profile stats have had time to load (single update), so no extra flash.
+          Future.delayed(const Duration(milliseconds: 600), () {
+            if (!mounted) return;
+            final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
+            Provider.of<UserNotificationStore>(context, listen: false).refresh();
+            if (user != null) {
+              Provider.of<TaskNotificationStore>(context, listen: false).setUserId(user.id);
+            }
+          });
+        });
       } else {
+        setState(() => _isLoading = false);
         final code = loginResult['code'] as String?;
         final message = loginResult['message'] as String? ?? '';
         if (code == 'account_not_found' && mounted) {
@@ -241,17 +263,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
         learningLanguage: learningLanguage,
         loginOnly: loginOnly,
       );
-      setState(() => _isLoading = false);
       if (loginResult['success'] == true) {
-        _showSuccess(loginResult['message'] as String);
-        if (mounted) {
-          final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
-          Provider.of<UserNotificationStore>(context, listen: false).refresh();
-          if (user != null) {
-            Provider.of<TaskNotificationStore>(context, listen: false).setUserId(user.id);
-          }
-        }
+        final message = loginResult['message'] as String;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          setState(() => _isLoading = false);
+          _showSuccess(message);
+          Future.delayed(const Duration(milliseconds: 600), () {
+            if (!mounted) return;
+            final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
+            Provider.of<UserNotificationStore>(context, listen: false).refresh();
+            if (user != null) {
+              Provider.of<TaskNotificationStore>(context, listen: false).setUserId(user.id);
+            }
+          });
+        });
       } else {
+        setState(() => _isLoading = false);
         final code = loginResult['code'] as String?;
         final message = loginResult['message'] as String? ?? '';
         if (code == 'account_not_found' && mounted) {

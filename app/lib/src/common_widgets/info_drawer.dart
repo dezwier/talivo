@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:archipelago/src/constants/app_constants.dart';
+import 'package:archipelago/src/constants/app_version.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/app_logo.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -75,7 +75,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
                           ),
                         ),
                         Text(
-                          AppLocalizations.of(context)!.aboutVersionLabel(AppConstants.appVersion),
+                          AppLocalizations.of(context)!.aboutVersionLabel(appVersion),
                           style: TextStyle(
                             fontSize: AppTypography.scaleFontSize(12),
                             color: topBarTextColor.withValues(alpha: 0.85),

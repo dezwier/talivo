@@ -1139,7 +1139,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAppLanguage => 'App language';
 
   @override
-  String get settingsAppLanguageDutch => 'Dutch';
+  String get settingsAppLanguageDutch => 'Dutch (Flemish)';
 
   @override
   String get settingsAppLanguageEnglish => 'English (British)';

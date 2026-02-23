@@ -45,7 +45,7 @@ def get_language_code_for_tts(language_code: str) -> str:
         'zh': 'zh-CN',  # Chinese
         'ko': 'ko-KR',  # Korean
         'ru': 'ru-RU',  # Russian
-        'nl': 'nl-NL',  # Dutch
+        'nl': 'nl-NL',  # Dutch (Flemish)
         'pl': 'pl-PL',  # Polish
         'tr': 'tr-TR',  # Turkish
         'sv': 'sv-SE',  # Swedish

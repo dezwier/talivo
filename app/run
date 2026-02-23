@@ -17,9 +17,11 @@ if [ -z "$API_CLIENT_KEY" ] || [ -z "$GOOGLE_WEB_CLIENT_ID" ]; then
   exit 1
 fi
 ./tool/prepare_api_key.sh
+# Version from pubspec.yaml (single source of truth)
+APP_VERSION=$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml | tr -d ' ')
 # Optional: SENTRY_DSN in .env enables crash reporting to Sentry (Flutter project DSN).
-EXTRA_DEFINES=""
+EXTRA_DEFINES="--dart-define=APP_VERSION=$APP_VERSION"
 if [ -n "$SENTRY_DSN" ]; then
-  EXTRA_DEFINES="--dart-define=SENTRY_DSN=$SENTRY_DSN"
+  EXTRA_DEFINES="$EXTRA_DEFINES --dart-define=SENTRY_DSN=$SENTRY_DSN"
 fi
 exec flutter run --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID" $EXTRA_DEFINES "$@"

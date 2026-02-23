@@ -171,7 +171,6 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                     valueListenable: _iconController,
                     builder: (context, value, _) {
                       const maxIcon = 1;
-                      final len = value.text.length;
                       return TextField(
                         controller: _iconController,
                         enabled: !_isCreating,
@@ -184,7 +183,7 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                           ),
                           contentPadding: const EdgeInsets.symmetric(
                               horizontal: 16, vertical: 14),
-                          counterText: len >= maxIcon ? '$len / $maxIcon' : '',
+                          counterText: '',
                         ),
                         textCapitalization: TextCapitalization.sentences,
                       );

@@ -135,7 +135,8 @@ class ProfileController extends ChangeNotifier {
     }
     _loadStatisticsScheduled = true;
 
-    Future.delayed(const Duration(milliseconds: 100), () async {
+    // Delay so the profile view can paint first after login (avoids flashy transition).
+    Future.delayed(const Duration(milliseconds: 350), () async {
       _loadStatisticsScheduled = false;
       if (_authProvider.isLoggedIn) {
         loadStatistics();
@@ -228,7 +229,8 @@ class ProfileController extends ChangeNotifier {
       _isRefreshingStats = true;
     }
     _statsError = null;
-    notifyListeners();
+    // On initial load (!isRefresh) notify only at the end to avoid multiple UI flashes after login.
+    if (isRefresh) notifyListeners();
 
     try {
       final learningLangOnly = currentUser.langLearning != null &&
@@ -255,7 +257,7 @@ class ProfileController extends ChangeNotifier {
           }
         }
       }
-      notifyListeners();
+      if (isRefresh) notifyListeners();
 
       // Step 2: Time/day (practice daily); calendar uses same data, no separate API
       final practiceDailyResult = await StatisticsService.getPracticeDaily(
@@ -266,7 +268,7 @@ class ProfileController extends ChangeNotifier {
         practiceDaily = practiceDailyResult['data'] as PracticeDaily;
       }
       _practiceDaily = practiceDaily;
-      notifyListeners();
+      if (isRefresh) notifyListeners();
 
       // Step 3: Leitner distribution (filter-dependent) – used on learn page, skip for profile refresh.
       // Wait for topics only when loading Leitner, so summary chart can paint without delay.

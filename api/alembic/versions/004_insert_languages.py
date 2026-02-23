@@ -32,7 +32,7 @@ def upgrade() -> None:
             {'code': 'fr', 'name': 'French'},
             {'code': 'de', 'name': 'German'},
             {'code': 'jp', 'name': 'Japanese'},
-            {'code': 'nl', 'name': 'Dutch'},
+            {'code': 'nl', 'name': 'Dutch (Flemish)'},
             {'code': 'lt', 'name': 'Lithuanian'},
         ]
     )

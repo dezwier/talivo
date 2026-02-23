@@ -73,7 +73,8 @@ class CloseExerciseWidget extends StatefulWidget {
 
 class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   List<String> _allWords = [];
-  List<String> _wordPunctuation = []; // Trailing punctuation for each word
+  List<String> _wordLeadingPunctuation = []; // Leading punctuation (e.g. «) shown before word/blank
+  List<String> _wordTrailingPunctuation = []; // Trailing punctuation (e.g. ; , .) shown after word/blank
   List<int> _blankIndices = []; // Indices of words that should be blank
   List<String> _blankInputs = []; // Current input for each blank word
   int _currentBlankIndex = 0; // Which blank word is currently being filled
@@ -169,8 +170,9 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
       final word = isBlank && blankIdx >= 0 && blankIdx < _blankInputs.length
           ? _blankInputs[blankIdx]
           : _allWords[i];
-      final punct = i < _wordPunctuation.length ? _wordPunctuation[i] : '';
-      parts.add(word + punct);
+      final leading = i < _wordLeadingPunctuation.length ? _wordLeadingPunctuation[i] : '';
+      final trailing = i < _wordTrailingPunctuation.length ? _wordTrailingPunctuation[i] : '';
+      parts.add(leading + word + trailing);
     }
     return parts.join(' ');
   }
@@ -225,7 +227,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     if (learningLemma == null) {
       _originalPhrase = '';
       _allWords = [];
-      _wordPunctuation = [];
+      _wordLeadingPunctuation = [];
+      _wordTrailingPunctuation = [];
       _blankIndices = [];
       return;
     }
@@ -233,22 +236,27 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     final phrase = learningLemma['translation'] as String? ?? '';
     _originalPhrase = phrase.trim();
     
-    // Split phrase by spaces and separate words from trailing punctuation
+    // Split phrase by spaces. For each token, only letters, numbers, apostrophe and hyphen
+    // are the "word" to type; any leading/trailing punctuation is shown but not required.
     _allWords = [];
-    _wordPunctuation = [];
+    _wordLeadingPunctuation = [];
+    _wordTrailingPunctuation = [];
     final wordParts = _originalPhrase.split(' ').where((w) => w.trim().isNotEmpty);
     
     for (final wordPart in wordParts) {
-      // Match everything except spaces and punctuation (.!?,)
-      // Keep accented letters, hyphens, apostrophes, and all other characters as part of the word
-      final match = RegExp(r'^([^\s\.!?,]+)([\.!?,]*)$').firstMatch(wordPart.trim());
-      if (match != null) {
-        _allWords.add(match.group(1) ?? ''); // Word with all characters except .!?,
-        _wordPunctuation.add(match.group(2) ?? ''); // Trailing punctuation (.!?,)
+      final trimmed = wordPart.trim();
+      // Word = only letters (Unicode), digits, apostrophe, hyphen. Rest is punctuation.
+      // Word = letters (ASCII + Latin extended for accents), digits, apostrophe, hyphen. No \p{} for release build.
+      final match = RegExp(r"^(.*?)([a-zA-Z0-9\u00C0-\u024F'\-]+)(.*)").firstMatch(trimmed);
+      if (match != null && (match.group(2) ?? '').isNotEmpty) {
+        _wordLeadingPunctuation.add(match.group(1) ?? '');
+        _allWords.add(match.group(2) ?? '');
+        _wordTrailingPunctuation.add(match.group(3) ?? '');
       } else {
-        // Fallback: if no match, treat entire part as word
-        _allWords.add(wordPart.trim());
-        _wordPunctuation.add('');
+        // Fallback: no content characters, treat entire part as word (user must type as-is)
+        _wordLeadingPunctuation.add('');
+        _allWords.add(trimmed);
+        _wordTrailingPunctuation.add('');
       }
     }
     
@@ -562,7 +570,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     
     final wordIndex = _blankIndices[blankIndex];
     final expectedWord = _allWords[wordIndex];
-    final punctuation = wordIndex < _wordPunctuation.length ? _wordPunctuation[wordIndex] : '';
+    final leadingPunct = wordIndex < _wordLeadingPunctuation.length ? _wordLeadingPunctuation[wordIndex] : '';
+    final trailingPunct = wordIndex < _wordTrailingPunctuation.length ? _wordTrailingPunctuation[wordIndex] : '';
     final input = blankIndex < _blankInputs.length ? _blankInputs[blankIndex] : '';
     final isWordCorrect = blankIndex < _isCorrect.length ? _isCorrect[blankIndex] : false;
     final isCurrentBlank = blankIndex == _currentBlankIndex;
@@ -662,16 +671,21 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
       }
     }
     
-    // Make the word tappable and include punctuation after it
+    // Make the word tappable and include leading/trailing punctuation (shown but not required to type)
     return GestureDetector(
       onTap: () => _handleBlankTap(blankIndex),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          wordWidget,
-          if (punctuation.isNotEmpty)
+          if (leadingPunct.isNotEmpty)
             Text(
-              punctuation,
+              leadingPunct,
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+          wordWidget,
+          if (trailingPunct.isNotEmpty)
+            Text(
+              trailingPunct,
               style: Theme.of(context).textTheme.bodyLarge,
             ),
         ],
@@ -843,13 +857,14 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                         children: List.generate(_allWords.length, (index) {
                           final isBlank = _blankIndices.contains(index);
                           final blankIndex = isBlank ? _blankIndices.indexOf(index) : -1;
-                          final punctuation = index < _wordPunctuation.length ? _wordPunctuation[index] : '';
+                          final leading = index < _wordLeadingPunctuation.length ? _wordLeadingPunctuation[index] : '';
+                          final trailing = index < _wordTrailingPunctuation.length ? _wordTrailingPunctuation[index] : '';
 
                           if (isBlank && blankIndex >= 0) {
                             return _buildColoredWord(blankIndex);
                           } else {
                             return Text(
-                              _allWords[index] + punctuation,
+                              leading + _allWords[index] + trailing,
                               style: Theme.of(context).textTheme.bodyLarge,
                             );
                           }

@@ -7,7 +7,7 @@ class LanguageEmoji {
     'fr': '🇫🇷', // French
     'de': '🇩🇪', // German
     'jp': '🇯🇵', // Japanese
-    'nl': '🇳🇱', // Dutch
+    'nl': '🇳🇱', // Dutch (Flemish)
     'lt': '🇱🇹', // Lithuanian
     'pt': '🇵🇹', // Portuguese
     'ar': '🇸🇦', // Arabic - Saudi Arabian flag
