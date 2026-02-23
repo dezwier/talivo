@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
+import 'package:archipelago/src/features/profile/data/oauth_sign_in_service.dart';
+import 'package:archipelago/src/features/profile/data/oauth_web_stub.dart' if (dart.library.html) 'package:archipelago/src/features/profile/data/oauth_web_impl.dart' as oauth_web;
 import 'package:archipelago/src/features/profile/presentation/widgets/auth/login_form.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
@@ -24,6 +26,10 @@ class AuthView extends StatefulWidget {
   /// Optional [nativeLanguage] and [learningLanguage] when signing up; [loginOnly] true when from Sign-in tab (do not register).
   final Future<void> Function({String? nativeLanguage, String? learningLanguage, bool loginOnly})? onSignInWithGoogle;
   final Future<void> Function({String? nativeLanguage, String? learningLanguage, bool loginOnly})? onSignInWithApple;
+  /// Web only: GIS button to show instead of the regular Google button. When set, [onWebGoogleSignInWithToken] is used.
+  final Widget? googleSignInButton;
+  /// Web only: called when user completes Google sign-in via the GIS button. [loginOnly] true on Sign-in tab.
+  final void Function(String idToken, {String? nativeLanguage, String? learningLanguage, bool loginOnly})? onWebGoogleSignInWithToken;
   final OnRegisterCallback? onRegister;
   final void Function(String message)? onShowError;
 
@@ -35,6 +41,8 @@ class AuthView extends StatefulWidget {
     required this.onLogin,
     this.onSignInWithGoogle,
     this.onSignInWithApple,
+    this.googleSignInButton,
+    this.onWebGoogleSignInWithToken,
     this.onRegister,
     this.onShowError,
   });
@@ -62,6 +70,21 @@ class AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin 
     _languagesProvider = Provider.of<LanguagesProvider>(context, listen: false);
     _loadLanguages(_languagesProvider!);
     _languagesProvider!.addListener(_onLanguagesChanged);
+    if (widget.googleSignInButton != null && widget.onWebGoogleSignInWithToken != null) {
+      oauth_web.setPendingWebGoogleSignIn((result) {
+        if (!mounted) return;
+        if (_tabController.index == 0) {
+          widget.onWebGoogleSignInWithToken!(result.idToken, loginOnly: true);
+        } else {
+          widget.onWebGoogleSignInWithToken!(
+            result.idToken,
+            nativeLanguage: _selectedNativeLanguage?.code,
+            learningLanguage: _selectedLearningLanguage?.code,
+            loginOnly: false,
+          );
+        }
+      });
+    }
   }
 
   void _onLanguagesChanged() {
@@ -111,6 +134,9 @@ class AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin 
 
   @override
   void dispose() {
+    if (widget.googleSignInButton != null) {
+      oauth_web.setPendingWebGoogleSignIn(null);
+    }
     _languagesProvider?.removeListener(_onLanguagesChanged);
     _tabController.dispose();
     _registerUsernameController.dispose();
@@ -201,6 +227,7 @@ class AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin 
                       isLoading: widget.isLoading,
                       onLogin: widget.onLogin,
                       onSignInWithGoogle: widget.onSignInWithGoogle,
+                      googleSignInButton: widget.googleSignInButton,
                       buildQuickLoginButton: _buildQuickLoginButton,
                       onSwitchToSignUp: switchToSignUpTab,
                     ),
@@ -214,6 +241,7 @@ class AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin 
                       isLoading: widget.isLoading,
                       onRegister: _handleRegister,
                       onSignInWithGoogle: _handleSignUpWithGoogle,
+                      googleSignInButton: widget.googleSignInButton,
                       onNativeLanguageChanged: (lang) {
                         setState(() {
                           _selectedNativeLanguage = lang;
@@ -244,6 +272,7 @@ class _SignInTab extends StatelessWidget {
   final bool isLoading;
   final VoidCallback onLogin;
   final Future<void> Function({String? nativeLanguage, String? learningLanguage, bool loginOnly})? onSignInWithGoogle;
+  final Widget? googleSignInButton;
   final Widget Function(BuildContext context, String username, String password)
       buildQuickLoginButton;
   final VoidCallback onSwitchToSignUp;
@@ -254,6 +283,7 @@ class _SignInTab extends StatelessWidget {
     required this.isLoading,
     required this.onLogin,
     this.onSignInWithGoogle,
+    this.googleSignInButton,
     required this.buildQuickLoginButton,
     required this.onSwitchToSignUp,
   });
@@ -315,7 +345,9 @@ class _SignInTab extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              if (onSignInWithGoogle != null)
+              if (googleSignInButton != null)
+                Expanded(child: googleSignInButton!)
+              else if (onSignInWithGoogle != null)
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: isLoading ? null : () async => await onSignInWithGoogle!(loginOnly: true),
@@ -329,7 +361,7 @@ class _SignInTab extends StatelessWidget {
                     ),
                   ),
                 ),
-              if (onSignInWithGoogle != null) const SizedBox(width: 10),
+              if (onSignInWithGoogle != null || googleSignInButton != null) const SizedBox(width: 10),
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: null,
@@ -407,6 +439,7 @@ class _SignUpTab extends StatelessWidget {
   final bool isLoading;
   final Future<void> Function() onRegister;
   final Future<void> Function({String? nativeLanguage, String? learningLanguage, bool loginOnly})? onSignInWithGoogle;
+  final Widget? googleSignInButton;
   final ValueChanged<Language> onNativeLanguageChanged;
   final ValueChanged<Language?> onLearningLanguageChanged;
   final VoidCallback onSwitchToSignIn;
@@ -421,6 +454,7 @@ class _SignUpTab extends StatelessWidget {
     required this.isLoading,
     required this.onRegister,
     this.onSignInWithGoogle,
+    this.googleSignInButton,
     required this.onNativeLanguageChanged,
     required this.onLearningLanguageChanged,
     required this.onSwitchToSignIn,
@@ -509,7 +543,9 @@ class _SignUpTab extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              if (onSignInWithGoogle != null)
+              if (googleSignInButton != null)
+                Expanded(child: googleSignInButton!)
+              else if (onSignInWithGoogle != null)
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: isLoading ? null : () async => await onSignInWithGoogle!(),
@@ -523,7 +559,7 @@ class _SignUpTab extends StatelessWidget {
                     ),
                   ),
                 ),
-              if (onSignInWithGoogle != null) const SizedBox(width: 10),
+              if (onSignInWithGoogle != null || googleSignInButton != null) const SizedBox(width: 10),
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: null,

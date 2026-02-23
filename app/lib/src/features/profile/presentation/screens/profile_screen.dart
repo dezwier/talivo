@@ -11,6 +11,7 @@ import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:archipelago/src/features/profile/data/oauth_sign_in_service.dart';
+import 'package:archipelago/src/features/profile/data/oauth_web_stub.dart' if (dart.library.html) 'package:archipelago/src/features/profile/data/oauth_web_impl.dart' as oauth_web;
 import 'package:archipelago/src/features/profile/presentation/widgets/auth/auth_view.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/user_profile_content.dart';
@@ -56,7 +57,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final languagesProvider = Provider.of<LanguagesProvider>(context, listen: false);
 
     _controller = ProfileController(authProvider, topicsProvider, languagesProvider, _isProfileCurrentTabNotifier);
-    
+
+    if (kIsWeb) {
+      oauth_web.warmUpGoogleSignInWeb();
+    }
+
     // Listen to lesson completion events to refresh statistics (which updates the calendar)
     LessonCompletionNotifier().addListener(_onLessonCompleted);
   }
@@ -129,44 +134,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  Future<void> _handleSignInWithGoogle({
-    bool forceAccountPicker = true,
+  /// Shared success/error handling for Google sign-in (used by both button flow and web GIS flow).
+  Future<void> _handleSignInWithGoogleWithToken(
+    String idToken, {
     String? nativeLanguage,
     String? learningLanguage,
     bool loginOnly = false,
   }) async {
     setState(() => _isLoading = true);
     try {
-      final result = await OAuthSignInService.signInWithGoogle(forceAccountPicker: forceAccountPicker);
-      if (result == null) {
-        setState(() => _isLoading = false);
-        if (mounted) {
-          if (kIsWeb) {
-            _showError(
-              'Google sign-in was cancelled or failed. On web: add the exact URL from your address bar (e.g. http://localhost:PORT) to Authorized JavaScript origins for your Web client in Google Cloud Console. Open the browser console (F12 → Console) for the real error.',
-            );
-          } else {
-            final hasClientId = OAuthSignInService.hasServerClientId;
-            _showError(_googleSignInErrorMessage(hasClientId));
-          }
-        }
-        return;
-      }
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
       final loginResult = await authProvider.loginWithGoogle(
-        result.idToken,
+        idToken,
         nativeLanguage: nativeLanguage,
         learningLanguage: learningLanguage,
         loginOnly: loginOnly,
       );
       if (loginResult['success'] == true) {
-        // Defer to next frame so auth→profile transition paints once; then success + notification stores after a short delay.
         final message = loginResult['message'] as String;
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           setState(() => _isLoading = false);
           _showSuccess(message);
-          // Run notification stores after profile stats have had time to load (single update), so no extra flash.
           Future.delayed(const Duration(milliseconds: 600), () {
             if (!mounted) return;
             final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
@@ -188,6 +177,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _showError(message);
         }
       }
+    } catch (e) {
+      setState(() => _isLoading = false);
+      _showError('Google sign-in failed: ${e.toString()}');
+    }
+  }
+
+  Future<void> _handleSignInWithGoogle({
+    bool forceAccountPicker = true,
+    String? nativeLanguage,
+    String? learningLanguage,
+    bool loginOnly = false,
+  }) async {
+    if (kIsWeb) {
+      // Web uses GIS button + authenticationEvents; this path is only for mobile.
+      return;
+    }
+    setState(() => _isLoading = true);
+    try {
+      final result = await OAuthSignInService.signInWithGoogle(forceAccountPicker: forceAccountPicker);
+      if (result == null) {
+        setState(() => _isLoading = false);
+        if (mounted) {
+          final hasClientId = OAuthSignInService.hasServerClientId;
+          _showError(_googleSignInErrorMessage(hasClientId));
+        }
+        return;
+      }
+      await _handleSignInWithGoogleWithToken(
+        result.idToken,
+        nativeLanguage: nativeLanguage,
+        learningLanguage: learningLanguage,
+        loginOnly: loginOnly,
+      );
     } catch (e) {
       setState(() => _isLoading = false);
       _showError('Google sign-in failed: ${e.toString()}');
@@ -629,6 +651,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildAuthView() {
+    final googleSignInButton = oauth_web.getGoogleSignInButtonWidget(OAuthSignInService.googleSignInForWeb);
     return AuthView(
       key: _authViewKey,
       usernameController: _loginUsernameController,
@@ -637,6 +660,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       onLogin: _handleLogin,
       onSignInWithGoogle: _handleSignInWithGoogle,
       onSignInWithApple: _handleSignInWithApple,
+      googleSignInButton: googleSignInButton,
+      onWebGoogleSignInWithToken: _handleSignInWithGoogleWithToken,
       onRegister: _handleRegister,
       onShowError: _showError,
     );
