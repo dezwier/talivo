@@ -46,6 +46,7 @@ async def enqueue_lemma_job(
     term: str,
     target_language: str,
     description: Optional[str] = None,
+    attribution: Optional[str] = None,
     concept_id: Optional[int] = None,
 ) -> str:
     """
@@ -70,6 +71,7 @@ async def enqueue_lemma_job(
             term,
             target_language,
             description,
+            attribution,
             concept_id,
         )
         logger.info(f"Enqueued lemma job {job_id} to Redis")
@@ -80,6 +82,7 @@ async def enqueue_lemma_job(
         term=term,
         target_language=target_language,
         description=description,
+        attribution=attribution,
         concept_id=concept_id,
     )
 

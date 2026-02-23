@@ -91,12 +91,14 @@ class FlashcardService {
     required String term,
     required String targetLanguage,
     String? description,
+    String? attribution,
     int? conceptId,
   }) =>
       LemmaService.generateLemma(
         term: term,
         targetLanguage: targetLanguage,
         description: description,
+        attribution: attribution,
         conceptId: conceptId,
       );
 
@@ -104,12 +106,14 @@ class FlashcardService {
     required String term,
     required List<String> targetLanguages,
     String? description,
+    String? attribution,
     int? conceptId,
   }) =>
       LemmaService.generateLemmasBatch(
         term: term,
         targetLanguages: targetLanguages,
         description: description,
+        attribution: attribution,
         conceptId: conceptId,
       );
 

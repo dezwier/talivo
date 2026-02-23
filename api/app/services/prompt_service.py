@@ -37,32 +37,39 @@ LANGUAGE_CODE_TO_NAME = {
 def generate_lemma_system_instruction(
     term: str,
     description: Optional[str] = None,
+    attribution: Optional[str] = None,
 ) -> str:
     """
     Generate the system instruction for lemma generation.
-    Focus: translate the phrase, add IPA, add description. Reusable for multiple languages.
+    Translate the phrase only; description/attribution are context for disambiguation.
 
     Args:
         term: The phrase to translate
-        description: Optional context for disambiguation
+        description: Optional context (e.g. concept description)
+        attribution: Optional context (e.g. photo credit, citation source)
 
     Returns:
         The system instruction string
     """
     context = f"Term: {term}"
-    if description:
-        context += f"\nDescription/Context: {description}\n\nUse ONLY this meaning for your translation and description."
+    if description or attribution:
+        parts = []
+        if description:
+            parts.append(description.strip())
+        if attribution:
+            parts.append(f"(Attribution: {attribution.strip()})")
+        context += f"\nContext (use only to disambiguate meaning; do not translate): {' '.join(parts)}"
     else:
         context += "\nInfer one clear meaning for the phrase."
 
-    return f"""You are a language learning assistant. For the given phrase, you will be asked for a target language. Your task is to return only:
-1. **Translation** – the phrase in the target language. Be as literal as possible while still sounding natural in the target language.
+    return f"""You are a language learning assistant. For the given phrase, you will be asked for a target language. Return only:
+1. **Translation** – the phrase in the target language (literal but natural).
 2. **IPA** – pronunciation in standard IPA symbols
-3. **Description** – in the target language: what the phrase means or expresses, in simple terms (25 words max). Do NOT repeat or quote the phrase; describe the meaning in different, simpler words. Write naturally in the target language.
+3. **Description** – in the target language: what the phrase means, in simple terms (25 words max). Do not repeat the phrase.
 
 {context}
 
-Return only valid JSON in the format specified in the user message. No markdown, no explanations."""
+Return only valid JSON as in the user message. No markdown, no explanations."""
 
 
 def generate_lemma_user_prompt(target_language: str) -> str:
