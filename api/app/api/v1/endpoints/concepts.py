@@ -35,6 +35,7 @@ from app.services.concept_service import (
     create_concept_response,
     get_daily_concept_creation_count,
     get_daily_concept_limit,
+    log_concept_creation_for_quota,
     NOT_GIVEN,
 )
 from typing import List, Optional
@@ -115,6 +116,8 @@ async def create_concept_only(
             topic_ids=request.topic_ids,
             photo_created_at=request.photo_created_at,
         )
+        log_concept_creation_for_quota(session, current_user.id)
+        session.commit()
         concept_response = create_concept_response(concept, session, topic_ids=request.topic_ids or [])
         cards_created_today = created_today + 1
         cards_remaining_today = max(0, limit - cards_created_today)
@@ -195,6 +198,7 @@ async def update_concept(
 ):
     """
     Update a concept.
+    Quota is not consumed here. Edit of card consumes 1 quota when batch generation runs (lemma endpoints).
     
     Args:
         concept_id: The concept ID

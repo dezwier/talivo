@@ -15,21 +15,6 @@ import 'package:archipelago/src/features/dictionary/presentation/controllers/dic
 // Re-export SortOption for backward compatibility
 export 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_state_controller.dart' show SortOption;
 
-class _DictionaryCacheResult {
-  final List<PairedDictionaryItem> items;
-  final int page;
-  final int total;
-  final bool hasNext;
-  final int? totalConceptsWithoutTopic;
-  _DictionaryCacheResult({
-    required this.items,
-    required this.page,
-    required this.total,
-    required this.hasNext,
-    this.totalConceptsWithoutTopic,
-  });
-}
-
 /// Main dictionary controller that coordinates between focused sub-controllers.
 /// Maintains backward compatibility with existing DictionaryScreen.
 class DictionaryController extends ChangeNotifier implements FilterState {
@@ -251,7 +236,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   // Dictionary loading methods
   // ============================================================================
   
-  Future<void> _loadUserAndDictionary({bool reset = false, bool showLoading = true, bool isRefresh = false}) async {
+  Future<void> _loadUserAndDictionary({bool reset = false, bool showLoading = true, bool isRefresh = false, void Function()? onComplete}) async {
     final userId = _authProvider.currentUser?.id;
 
     if (isRefresh) {
@@ -270,28 +255,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       }
       notifyListeners();
     } else {
-      // Initial load (cold start): try cache first; leave existing data untouched until we have new data
-      final cached = await ApiResponseCache.instance.get('dictionary', userId);
-      if (cached != null) {
-        try {
-          final result = _parseDictionaryResult(cached);
-          if (result != null) {
-            _stateController.setItems(result.items);
-            _stateController.applySorting(_filterController.visibleLanguageCodes);
-            _stateController.setPagination(result.page, result.total, result.hasNext);
-            if (result.totalConceptsWithoutTopic != null) {
-              _filterController.setTotalConceptsWithoutTopic(result.totalConceptsWithoutTopic);
-            }
-            _stateController.setLoading(false);
-            _stateController.setErrorMessage(null);
-            notifyListeners();
-            _fetchDictionaryAndReplace(userId: userId);
-            return;
-          }
-        } catch (_) {
-          // Ignore cache parse errors; fall through to API load
-        }
-      }
+      // Initial load (cold start): show loading until API returns (no cache display to avoid wrong cards flash)
       if (showLoading) {
         _stateController.setLoading(true);
       }
@@ -345,6 +309,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       }
       _stateController.setErrorMessage(null);
       await _writeDictionaryCache(userId, result);
+      onComplete?.call();
     } catch (e) {
       _stateController.setErrorMessage('Error loading dictionary: ${e.toString()}');
       if (isRefresh) {
@@ -352,68 +317,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       } else if (showLoading) {
         _stateController.setLoading(false);
       }
-    }
-    notifyListeners();
-  }
-
-  static _DictionaryCacheResult? _parseDictionaryResult(String cached) {
-    try {
-      final map = jsonDecode(cached) as Map<String, dynamic>?;
-      if (map == null) return null;
-      final itemsData = map['items'] as List<dynamic>?;
-      final page = map['page'] as int?;
-      final total = map['total'] as int?;
-      final hasNext = map['has_next'] as bool?;
-      if (itemsData == null || page == null || total == null || hasNext == null) return null;
-      final items = itemsData
-          .map((json) => PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
-          .toList();
-      final totalConceptsWithoutTopic = map['total_concepts_without_topic'] as int?;
-      return _DictionaryCacheResult(
-        items: items,
-        page: page,
-        total: total,
-        hasNext: hasNext,
-        totalConceptsWithoutTopic: totalConceptsWithoutTopic,
-      );
-    } catch (_) {
-      return null;
-    }
-  }
-
-  Future<void> _fetchDictionaryAndReplace({int? userId}) async {
-    try {
-      final result = await _dictionaryService.getDictionary(
-        userId: _authProvider.currentUser?.id,
-        page: 1,
-        pageSize: DictionaryStateController.pageSize,
-        sortBy: _stateController.getSortByParameter(),
-        search: _searchController.searchQuery.trim().isNotEmpty ? _searchController.searchQuery.trim() : null,
-        visibleLanguageCodes: _filterController.visibleLanguageCodes,
-        topicIds: _filterController.getEffectiveTopicIds(),
-        includeWithoutTopic: _filterController.showLemmasWithoutTopic,
-        hasImages: _filterController.getEffectiveHasImages(),
-        hasAudio: _filterController.getEffectiveHasAudio(),
-        isComplete: _filterController.getEffectiveIsComplete(),
-        leitnerBins: _filterController.getEffectiveLeitnerBinsForUser(),
-        learningStatus: _filterController.getEffectiveLearningStatus(),
-      );
-      final List<dynamic> itemsData = result['items'] as List<dynamic>;
-      final items = itemsData
-          .map((json) => PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
-          .toList();
-      _stateController.setItems(items);
-      _stateController.applySorting(_filterController.visibleLanguageCodes);
-      _stateController.setPagination(
-        result['page'] as int,
-        result['total'] as int,
-        result['has_next'] as bool,
-      );
-      _filterController.setTotalConceptsWithoutTopic(result['total_concepts_without_topic'] as int?);
-      _stateController.setErrorMessage(null);
-      await _writeDictionaryCache(userId, result);
-    } catch (_) {
-      // Keep existing items
+      onComplete?.call();
     }
     notifyListeners();
   }
@@ -503,10 +407,20 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   void beginInitialization() => _filterController.beginInitialization();
   void endInitialization() => _filterController.endInitialization();
 
-  void initialize() {
+  /// Clears displayed items and sets loading. Call when the dictionary tab is first
+  /// shown so we never display items that were loaded in the background (e.g. from
+  /// topics-changed) before the user opened the tab.
+  void prepareForFirstDisplay() {
+    _stateController.clearItems();
+    _stateController.setLoading(true);
+    _stateController.setErrorMessage(null);
+    notifyListeners();
+  }
+
+  void initialize({void Function()? onFirstLoadComplete}) {
     _stateController.setSortOption(SortOption.timeCreatedRecentFirst);
     _loadConceptCountTotal();
-    _loadUserAndDictionary();
+    _loadUserAndDictionary(onComplete: onFirstLoadComplete);
   }
   
   Future<void> _loadConceptCountTotal() async {
