@@ -107,7 +107,6 @@ class TopicEditSheet extends StatelessWidget {
                           valueListenable: iconController,
                           builder: (context, value, _) {
                             const maxIcon = 1;
-                            final len = value.text.length;
                             return TextField(
                               controller: iconController,
                               textInputAction: TextInputAction.done,
@@ -120,7 +119,7 @@ class TopicEditSheet extends StatelessWidget {
                                 ),
                                 contentPadding: const EdgeInsets.symmetric(
                                     horizontal: 16, vertical: 14),
-                                counterText: len >= maxIcon ? '$len / $maxIcon' : '',
+                                counterText: '',
                               ),
                               textCapitalization: TextCapitalization.sentences,
                             );

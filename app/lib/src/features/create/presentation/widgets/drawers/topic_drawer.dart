@@ -345,7 +345,6 @@ class _TopicDrawerState extends State<TopicDrawer> {
               valueListenable: _iconController,
               builder: (context, value, _) {
                 const maxIcon = 1;
-                final len = value.text.length;
                 return TextField(
                   controller: _iconController,
                   maxLength: maxIcon,
@@ -356,7 +355,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    counterText: len >= maxIcon ? '$len / $maxIcon' : '',
+                    counterText: '',
                   ),
                   textCapitalization: TextCapitalization.sentences,
                 );
@@ -535,7 +534,6 @@ class _TopicDrawerState extends State<TopicDrawer> {
                 valueListenable: _editIconController,
                 builder: (context, value, _) {
                   const maxIcon = 1;
-                  final len = value.text.length;
                   return TextField(
                     controller: _editIconController,
                     maxLength: maxIcon,
@@ -546,7 +544,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                         borderRadius: BorderRadius.circular(10),
                       ),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                      counterText: len >= maxIcon ? '$len / $maxIcon' : '',
+                      counterText: '',
                     ),
                     textCapitalization: TextCapitalization.sentences,
                   );
