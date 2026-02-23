@@ -328,22 +328,30 @@ async def _generate_lemmas_for_concepts_list(
             )
         concepts.append(concept)
     
-    # Enforce daily quota (one deduction per concept)
+    # Generation of lemmas: 1 quota per card — but only when the card already has lemmas.
+    # Initial lemma fill (0 → 2 lemmas) is part of "creation" and already counted at concept create.
+    from sqlalchemy import func
+    concepts_that_need_quota = []
+    for concept in concepts:
+        count = session.exec(
+            select(func.count(Lemma.id)).where(Lemma.concept_id == concept.id)
+        ).one()
+        if (count or 0) > 0:
+            concepts_that_need_quota.append(concept)
     created_today = get_daily_concept_creation_count(
         session, current_user.id, timezone_str=current_user.timezone
     )
     limit = get_daily_concept_limit(current_user.is_subscriber)
-    if created_today + len(concepts) > limit:
+    if created_today + len(concepts_that_need_quota) > limit:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=f"Daily limit reached ({limit} cards per day). Resets at midnight in your timezone.",
         )
-    
-    # Log one concept creation per concept for quota (caller path commits)
-    for _ in concepts:
+    for _ in concepts_that_need_quota:
         log_concept_creation_for_quota(session, current_user.id)
-    session.commit()
-    
+    if concepts_that_need_quota:
+        session.commit()
+
     # Enqueue jobs immediately without checking for existing lemmas
     # The worker will check for existing lemmas and skip if complete
     job_ids = []

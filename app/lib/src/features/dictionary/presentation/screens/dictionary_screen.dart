@@ -92,6 +92,9 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   int? _generatePreviewCardCount;
   bool _hasFetchedGeneratePreview = false;
   bool _hasPerformedInitialLoad = false;
+  /// True only after the initial load started in _performInitialLoad has completed (success or error).
+  /// Until then we show empty/loading so we never display items from any other load.
+  bool _initialLoadCompleted = false;
 
   // Helper instances
   late final DictionaryScreenDataHelper _dataHelper;
@@ -197,6 +200,8 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   /// Runs the first-time data load (dictionary, languages, topics, card generation state). Called when the tab becomes current.
   void _performInitialLoad() {
     if (!mounted) return;
+    // Clear any items loaded in background (e.g. from topics-changed before tab was shown) so we never show wrong cards first.
+    _controller.prepareForFirstDisplay();
     _controller.beginInitialization();
     _dataHelper.loadLanguages();
     _dataHelper.loadTopics();
@@ -209,7 +214,9 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
             showLemmasWithoutTopic: false,
           );
         }
-        _controller.initialize();
+        _controller.initialize(onFirstLoadComplete: () {
+          if (mounted) setState(() => _initialLoadCompleted = true);
+        });
         _controller.endInitialization();
         if (mounted) setState(() {});
       });
@@ -612,14 +619,20 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _performInitialLoad();
       });
+      // First time showing tab: show loading immediately so we never paint stale items from background loads.
+      if (_controller.currentUser != null) {
+        return const Scaffold(
+          body: Center(child: CircularProgressIndicator()),
+        );
+      }
     }
     return ListenableBuilder(
       listenable: _controller,
       builder: (context, _) {
         final isLoggedIn = _controller.currentUser != null;
         // When logged out, show body immediately with dummy card (no loading).
-        // When logged in, show loading state only on initial load (not when refreshing)
-        if (isLoggedIn && _controller.isLoading && !_controller.isRefreshing) {
+        // When logged in, show empty/loading until OUR initial load has completed; never show items from any other load.
+        if (isLoggedIn && !_initialLoadCompleted) {
           return const Scaffold(
             body: Center(
               child: CircularProgressIndicator(),

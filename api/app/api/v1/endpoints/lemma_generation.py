@@ -6,10 +6,11 @@ import asyncio
 # pyright: reportCallIssue=false
 # pyright: reportArgumentType=false
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlmodel import Session
+from sqlmodel import Session, select
+from sqlalchemy import func
 from app.core.config import settings
 from app.core.database import get_session, engine
-from app.models.models import Concept, User
+from app.models.models import Concept, Lemma, User
 from app.services.concept_service import (
     get_daily_concept_creation_count,
     get_daily_concept_limit,
@@ -137,9 +138,7 @@ def _run_batch_lemma_generation_sync(
     user_id: int | None = None,
 ) -> GenerateLemmasBatchResponse:
     """Sync batch lemma generation (run in thread pool so API event loop is not blocked).
-    Quota is logged at the start so cancelling does not cause a surprise deduction."""
-    # Log one card toward daily quota at the start (before generating). When the user cancels,
-    # we only have spent credits for concepts we already started; no extra deduction when we stop.
+    Quota is only passed when concept already had lemmas (caller checks); initial fill is part of creation."""
     if concept_id is not None and user_id is not None:
         try:
             with Session(engine) as session:
@@ -148,7 +147,7 @@ def _run_batch_lemma_generation_sync(
             logger.info("Logged concept creation for quota (concept_id=%s, user_id=%s)", concept_id, user_id)
         except Exception as e:
             logger.exception("Failed to log concept creation for quota: %s", e)
-            raise  # Do not generate if we could not reserve the credit
+            raise
 
     system_instruction = generate_lemma_system_instruction(
         term=term, description=description, attribution=attribution
@@ -245,16 +244,22 @@ async def generate_lemmas_batch(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Concept does not belong to you",
             )
-        created_today = get_daily_concept_creation_count(
-            session, current_user.id, timezone_str=current_user.timezone
-        )
-        limit = get_daily_concept_limit(current_user.is_subscriber)
-        if created_today >= limit:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Daily limit reached ({limit} cards per day). Resets at midnight in your timezone.",
+        # Only consume quota when concept already has lemmas (add languages / regenerate).
+        # Initial fill (0 lemmas) is part of "creation" and already counted at concept create.
+        lemma_count = session.exec(
+            select(func.count(Lemma.id)).where(Lemma.concept_id == request.concept_id)
+        ).one()
+        if (lemma_count or 0) > 0:
+            created_today = get_daily_concept_creation_count(
+                session, current_user.id, timezone_str=current_user.timezone
             )
-        user_id_for_quota = current_user.id
+            limit = get_daily_concept_limit(current_user.is_subscriber)
+            if created_today >= limit:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail=f"Daily limit reached ({limit} cards per day). Resets at midnight in your timezone.",
+                )
+            user_id_for_quota = current_user.id
     logger.info(f"Batch lemma generation (thread): term='{request.term}', languages={target_language_codes}")
     return await asyncio.to_thread(
         _run_batch_lemma_generation_sync,
