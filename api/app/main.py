@@ -94,7 +94,9 @@ async def global_exception_handler(request: Request, exc: Exception):
     """Catch all unhandled exceptions to prevent 502 errors."""
     # Log full traceback
     logger.error(f"Unhandled exception on {request.method} {request.url.path}", exc_info=exc)
-    
+    # Send to Sentry (our handler runs before Sentry's; capture explicitly so the event is reported)
+    if settings.sentry_dsn:
+        sentry_sdk.capture_exception(exc)
     # In development, show full error details
     if IS_DEVELOPMENT:
         return JSONResponse(
