@@ -323,7 +323,6 @@ def create_concept_with_topics(
     )
     
     session.add(concept)
-    log_concept_creation_for_quota(session, user_id)
     session.commit()
     session.refresh(concept)
     
