@@ -1225,6 +1225,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get topicsMakeTopicPublicConfirmMessage =>
+      'Making it public will remove all sharing. Continue?';
+
+  @override
   String get topicsMakeTopicPublicTitle => 'Make topic public?';
 
   @override

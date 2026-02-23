@@ -11,8 +11,6 @@ class TopicSectionCard extends StatefulWidget {
   /// When true (Your Topics): show visibility icon at end; show shared count for private.
   /// When false (Public Topic Islands): hide visibility icon in items.
   final bool isOwnTopicsSection;
-  /// When set, tapping the share count on private topics opens the share drawer.
-  final ValueChanged<Topic>? onShareCountTap;
   /// When set with [onLoadMore], enables server-driven "show more": show button when topics.length < total (or when [hasMore] is true if set).
   final int? total;
   /// When set in server mode, overrides the default hasMore (topics.length < total). Use when displayed list is a subset (e.g. filtered); pass true only when more can be loaded from server.
@@ -31,7 +29,6 @@ class TopicSectionCard extends StatefulWidget {
     required this.onTopicTap,
     required this.onTopicUpdated,
     this.isOwnTopicsSection = false,
-    this.onShareCountTap,
     this.total,
     this.hasMore,
     this.onLoadMore,
@@ -123,9 +120,6 @@ class _TopicSectionCardState extends State<TopicSectionCard> {
                     onTap: () => widget.onTopicTap(topic),
                     onTopicUpdated: widget.onTopicUpdated,
                     isOwnTopicsSection: widget.isOwnTopicsSection,
-                    onShareCountTap: widget.onShareCountTap != null
-                        ? () => widget.onShareCountTap!(topic)
-                        : null,
                   ),
                 ],
               );

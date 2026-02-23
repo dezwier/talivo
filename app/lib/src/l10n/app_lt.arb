@@ -502,6 +502,7 @@
   "topicsMakeTopicPrivateMessage": "Ši tema turi {count} sekėjų. Padarius privačią, visi sekėjai bus pašalinti. Tęsti?",
   "topicsMakeTopicPrivateTitle": "Padaryti temą privačią?",
   "topicsMakeTopicPublicMessage": "Ši tema bendrinama su {count} naudotojų. Padarius viešą, visi bendrinimai bus pašalinti. Tęsti?",
+  "topicsMakeTopicPublicConfirmMessage": "Padarius viešą, visi bendrinimai bus pašalinti. Tęsti?",
   "topicsMakeTopicPublicTitle": "Padaryti temą viešą?",
   "topicsNoItemsInTopic": "Šioje temoje nėra elementų",
   "topicsNoOtherUsersToShareWith": "Nėra kitų vartotojų, su kuriais galima dalintis.",

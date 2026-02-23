@@ -76,28 +76,27 @@ class TopicDrawerHeader extends StatelessWidget {
               const SizedBox(width: 8),
               _buildCreatorAvatar(context),
               const SizedBox(width: 8),
-              Icon(
-                topic.visibility == 'public'
-                    ? (topic.userSubscribed == true ||
-                            topic.createdByUserId == currentUser.id
-                        ? Icons.people
-                        : Icons.people_outline)
-                    : Icons.lock,
-                size: 14,
-                color: Theme.of(context)
-                    .colorScheme
-                    .onSurface
-                    .withValues(alpha: 0.6),
-              ),
-              const SizedBox(width: 4),
-              Text(
-                topic.visibility == 'public'
-                    ? topic.subscribedCount.toString()
-                    : topic.sharedCount.toString(),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      fontSize: 12,
-                    ),
-              ),
+              // Visibility count: only for public (people + follower count)
+              if (topic.visibility == 'public') ...[
+                Icon(
+                  topic.userSubscribed == true ||
+                          topic.createdByUserId == currentUser.id
+                      ? Icons.people
+                      : Icons.people_outline,
+                  size: 14,
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.6),
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  topic.subscribedCount.toString(),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        fontSize: 12,
+                      ),
+                ),
+              ],
               if (topic.createdByUserId == currentUser.id) ...[
                 const SizedBox(width: 12),
                 if (topic.visibility == 'private' && currentUser.isAdmin) ...[

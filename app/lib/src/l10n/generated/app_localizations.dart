@@ -2278,6 +2278,12 @@ abstract class AppLocalizations {
   /// **'This topic is shared with {count} user(s). Making it public will remove all sharing. Continue?'**
   String topicsMakeTopicPublicMessage(Object count);
 
+  /// No description provided for @topicsMakeTopicPublicConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Making it public will remove all sharing. Continue?'**
+  String get topicsMakeTopicPublicConfirmMessage;
+
   /// No description provided for @topicsMakeTopicPublicTitle.
   ///
   /// In en, this message translates to:
