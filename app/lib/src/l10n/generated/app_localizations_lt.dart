@@ -1236,6 +1236,10 @@ class AppLocalizationsLt extends AppLocalizations {
   }
 
   @override
+  String get topicsMakeTopicPublicConfirmMessage =>
+      'Padarius viešą, visi bendrinimai bus pašalinti. Tęsti?';
+
+  @override
   String get topicsMakeTopicPublicTitle => 'Padaryti temą viešą?';
 
   @override

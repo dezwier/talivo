@@ -502,6 +502,7 @@
   "topicsMakeTopicPrivateMessage": "Dit topic heeft {count} volger(s). Privé maken verwijdert alle volgers. Doorgaan?",
   "topicsMakeTopicPrivateTitle": "Topic privé maken?",
   "topicsMakeTopicPublicMessage": "Dit topic eiland is gedeeld met {count} gebruiker(s). Openbaar maken verwijdert alle delingen. Doorgaan?",
+  "topicsMakeTopicPublicConfirmMessage": "Openbaar maken verwijdert alle delingen. Doorgaan?",
   "topicsMakeTopicPublicTitle": "Topic openbaar maken?",
   "topicsNoItemsInTopic": "Geen items in dit topic eiland",
   "topicsNoOtherUsersToShareWith": "Geen andere gebruikers om mee te delen.",

@@ -1230,6 +1230,10 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get topicsMakeTopicPublicConfirmMessage =>
+      'Openbaar maken verwijdert alle delingen. Doorgaan?';
+
+  @override
   String get topicsMakeTopicPublicTitle => 'Topic openbaar maken?';
 
   @override

@@ -461,19 +461,6 @@ class _TopicListItem extends StatelessWidget {
                           fontSize: 12,
                         ),
                   ),
-                ] else if (!hideAvatarAndVisibilityIcon) ...[
-                  Icon(
-                    Icons.lock,
-                    size: 14,
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    topic.sharedCount.toString(),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          fontSize: 12,
-                        ),
-                  ),
                 ],
               ],
             ),

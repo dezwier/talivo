@@ -327,20 +327,17 @@ class _TopicDrawerState extends State<TopicDrawer> {
   ) async {
     final newVal = newVisibility ?? _editVisibility;
     final currentVisibility = _currentTopic?.visibility;
-    final sharedCount = _currentTopic?.sharedCount ?? 0;
     final subscribedCount = _currentTopic?.subscribedCount ?? 0;
 
     bool proceed = true;
-    if (newVal == 'public' &&
-        currentVisibility == 'private' &&
-        sharedCount > 0) {
+    if (newVal == 'public' && currentVisibility == 'private') {
       proceed = await showDialog<bool>(
         context: sheetContext,
         builder: (ctx) {
           final l10n = AppLocalizations.of(ctx)!;
           return AlertDialog(
             title: Text(l10n.topicsMakeTopicPublicTitle),
-            content: Text(l10n.topicsMakeTopicPublicMessage(sharedCount.toString())),
+            content: Text(l10n.topicsMakeTopicPublicConfirmMessage),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop(false),

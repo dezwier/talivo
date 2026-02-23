@@ -220,6 +220,7 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                   Builder(
                     builder: (context) {
                       final isAdmin = Provider.of<AuthProvider>(context, listen: false).currentUser?.isAdmin ?? false;
+                      if (!isAdmin) return const SizedBox.shrink();
                       return DropdownButtonFormField<String>(
                         value: _visibility,
                         decoration: InputDecoration(
@@ -235,11 +236,10 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                             value: 'private',
                             child: Text(AppLocalizations.of(context)!.topicsPrivateLabel),
                           ),
-                          if (isAdmin)
-                            DropdownMenuItem(
-                              value: 'public',
-                              child: Text(AppLocalizations.of(context)!.topicsPublicLabel),
-                            ),
+                          DropdownMenuItem(
+                            value: 'public',
+                            child: Text(AppLocalizations.of(context)!.topicsPublicLabel),
+                          ),
                         ],
                         onChanged: _isCreating
                             ? null

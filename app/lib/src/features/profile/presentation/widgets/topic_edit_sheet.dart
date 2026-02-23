@@ -15,7 +15,7 @@ class TopicEditSheet extends StatelessWidget {
   final void Function(BuildContext sheetContext, String? newVisibility) onSave;
   final void Function(BuildContext sheetContext) onDelete;
   final VoidCallback onClose;
-  /// When false, only "Private" is shown and user cannot set visibility to public (e.g. non-admin).
+  /// When false, visibility row is hidden and topic is always saved as private (e.g. non-admin).
   final bool canSetPublic;
 
   const TopicEditSheet({
@@ -155,36 +155,35 @@ class TopicEditSheet extends StatelessWidget {
                           },
                         ),
                         const SizedBox(height: 12),
-                        DropdownButtonFormField<String>(
-                          value: canSetPublic
-                              ? (visibilityValue ?? initialVisibility)
-                              : 'private',
-                          decoration: InputDecoration(
-                            labelText: AppLocalizations.of(context)!.dictionaryVisibilityLabel,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
+                        if (canSetPublic) ...[
+                          DropdownButtonFormField<String>(
+                            value: (visibilityValue ?? initialVisibility) ?? 'private',
+                            decoration: InputDecoration(
+                              labelText: AppLocalizations.of(context)!.dictionaryVisibilityLabel,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 14),
                             ),
-                            contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 14),
-                          ),
-                          items: [
-                            DropdownMenuItem(
-                              value: 'private',
-                              child: Text(
-                                  AppLocalizations.of(context)!.topicsPrivateLabel),
-                            ),
-                            if (canSetPublic)
+                            items: [
+                              DropdownMenuItem(
+                                value: 'private',
+                                child: Text(
+                                    AppLocalizations.of(context)!.topicsPrivateLabel),
+                              ),
                               DropdownMenuItem(
                                 value: 'public',
                                 child: Text(
                                     AppLocalizations.of(context)!.topicsPublicLabel),
                               ),
-                          ],
-                          onChanged: (value) {
-                            if (value == null) return;
-                            visibilityNotifier.value = value;
-                          },
-                        ),
+                            ],
+                            onChanged: (value) {
+                              if (value == null) return;
+                              visibilityNotifier.value = value;
+                            },
+                          ),
+                        ],
                         const SizedBox(height: 24),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,

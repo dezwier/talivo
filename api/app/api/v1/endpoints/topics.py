@@ -43,7 +43,7 @@ def _user_owns_topic(session: Session, topic_id: int, user_id: int) -> bool:
 @dataclass
 class TopicListPrecomputed:
     """Precomputed data for building topic list responses without N+1 queries."""
-    counts_map: dict  # topic_id -> (liked_count, subscribed_count, shared_count)
+    counts_map: dict  # topic_id -> (liked_count, subscribed_count)
     user_state_map: dict  # topic_id -> (user_liked, user_subscribed, user_shared)
     topic_to_creator_id: dict  # topic_id -> first owner user_id (min user_id among owners)
     creators_map: dict  # user_id -> AuthUserResponse
@@ -81,30 +81,15 @@ def _precompute_topic_list_data(
             .group_by(UserTopic.topic_id)
         )
     ).all()
-    shared_counts = (
-        session.exec(
-            select(UserTopic.topic_id, func.count().label("cnt"))
-            .where(
-                UserTopic.topic_id.in_(topic_ids),
-                UserTopic.shared == True,  # noqa: E712
-            )
-            .group_by(UserTopic.topic_id)
-        )
-    ).all()
-
-    counts_by_id = {tid: (0, 0, 0) for tid in topic_ids}
+    counts_by_id = {tid: (0, 0) for tid in topic_ids}
     for row in liked_counts:
         tid, cnt = row[0], row[1]
-        prev = counts_by_id.get(tid, (0, 0, 0))
-        counts_by_id[tid] = (cnt, prev[1], prev[2])
+        prev = counts_by_id.get(tid, (0, 0))
+        counts_by_id[tid] = (cnt, prev[1])
     for row in sub_counts:
         tid, cnt = row[0], row[1]
-        prev = counts_by_id.get(tid, (0, 0, 0))
-        counts_by_id[tid] = (prev[0], cnt, prev[2])
-    for row in shared_counts:
-        tid, cnt = row[0], row[1]
-        prev = counts_by_id.get(tid, (0, 0, 0))
-        counts_by_id[tid] = (prev[0], prev[1], cnt)
+        prev = counts_by_id.get(tid, (0, 0))
+        counts_by_id[tid] = (prev[0], cnt)
 
     # Current user's UserTopic rows for these topics
     user_state_map = {}
@@ -179,8 +164,8 @@ def build_topic_response(
 ) -> TopicResponse:
     """Build TopicResponse with computed liked_count, subscribed_count and user status."""
     if precomputed is not None:
-        counts = precomputed.counts_map.get(topic.id, (0, 0, 0))
-        liked_count, subscribed_count, shared_count = counts
+        counts = precomputed.counts_map.get(topic.id, (0, 0))
+        liked_count, subscribed_count = counts
         user_state = precomputed.user_state_map.get(topic.id)
         user_liked = user_state[0] if user_state else None
         user_subscribed = user_state[1] if user_state else None
@@ -207,14 +192,6 @@ def build_topic_response(
             )
         ).all()
         subscribed_count = len(subscribed_user_topics)
-
-        shared_user_topics = session.exec(
-            select(UserTopic).where(
-                UserTopic.topic_id == topic.id,
-                UserTopic.shared == True  # type: ignore
-            )
-        ).all()
-        shared_count = len(shared_user_topics)
 
         user_liked = None
         user_subscribed = None
@@ -271,7 +248,6 @@ def build_topic_response(
         visibility=topic.visibility,
         liked_count=liked_count,
         subscribed_count=subscribed_count,
-        shared_count=shared_count,
         user_liked=user_liked,
         user_subscribed=user_subscribed,
         user_shared=user_shared,

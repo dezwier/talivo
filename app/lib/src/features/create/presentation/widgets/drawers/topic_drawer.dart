@@ -578,10 +578,11 @@ class _TopicDrawerState extends State<TopicDrawer> {
                 },
               ),
               const SizedBox(height: 12),
-              // Visibility selector (Public only for admins)
+              // Visibility selector (admin only; non-admins always private)
               Builder(
                 builder: (context) {
                   final isAdmin = Provider.of<AuthProvider>(context, listen: false).currentUser?.isAdmin ?? false;
+                  if (!isAdmin) return const SizedBox.shrink();
                   return DropdownButtonFormField<String>(
                     value: _editVisibility,
                     decoration: InputDecoration(
@@ -596,11 +597,10 @@ class _TopicDrawerState extends State<TopicDrawer> {
                         value: 'private',
                         child: Text('Private'),
                       ),
-                      if (isAdmin)
-                        const DropdownMenuItem(
-                          value: 'public',
-                          child: Text('Public'),
-                        ),
+                      const DropdownMenuItem(
+                        value: 'public',
+                        child: Text('Public'),
+                      ),
                     ],
                     onChanged: (value) {
                       setState(() {
@@ -677,7 +677,9 @@ class _TopicDrawerState extends State<TopicDrawer> {
           ? _editDescriptionController.text.trim()
           : null,
       icon: iconTrimmed.isNotEmpty ? iconTrimmed : null,
-      visibility: _editVisibility,
+      visibility: Provider.of<AuthProvider>(context, listen: false).currentUser?.isAdmin == true
+          ? _editVisibility
+          : 'private',
     );
 
     setState(() {

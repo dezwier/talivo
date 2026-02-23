@@ -9,11 +9,9 @@ class TopicListItem extends StatefulWidget {
   final int? cardCount;
   final VoidCallback onTap;
   final ValueChanged<Topic> onTopicUpdated;
-  /// When true (own topics section): show visibility icon at end of row; show shared count for private topics.
+  /// When true (own topics section): show visibility icon at end of row.
   /// When false (public topics section): hide visibility icon.
   final bool isOwnTopicsSection;
-  /// When set, tapping the share count (private topic, own section) opens the share drawer.
-  final VoidCallback? onShareCountTap;
 
   const TopicListItem({
     super.key,
@@ -22,7 +20,6 @@ class TopicListItem extends StatefulWidget {
     required this.onTap,
     required this.onTopicUpdated,
     this.isOwnTopicsSection = false,
-    this.onShareCountTap,
   });
 
   @override
@@ -43,8 +40,7 @@ class _TopicListItemState extends State<TopicListItem> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.topic.id != widget.topic.id ||
         oldWidget.topic.userSubscribed != widget.topic.userSubscribed ||
-        oldWidget.topic.subscribedCount != widget.topic.subscribedCount ||
-        oldWidget.topic.sharedCount != widget.topic.sharedCount) {
+        oldWidget.topic.subscribedCount != widget.topic.subscribedCount) {
       _currentTopic = widget.topic;
     }
   }
@@ -82,33 +78,6 @@ class _TopicListItemState extends State<TopicListItem> {
                     ),
               ),
       ),
-    );
-  }
-
-  Widget _buildShareCount(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(
-          Icons.lock,
-          size: 14,
-          color: Theme.of(context)
-              .colorScheme
-              .onSurface
-              .withValues(alpha: 0.5),
-        ),
-        const SizedBox(width: 3),
-        Text(
-          _currentTopic.sharedCount.toString(),
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                fontSize: 12,
-                color: Theme.of(context)
-                    .colorScheme
-                    .onSurface
-                    .withValues(alpha: 0.5),
-              ),
-        ),
-      ],
     );
   }
 
@@ -162,12 +131,12 @@ class _TopicListItemState extends State<TopicListItem> {
                     ],
                   ),
                 ),
-                // Your Topic Islands: show avatar only for topics from another user. Public Topic Islands: always show avatar.
-                if (!widget.isOwnTopicsSection || !isOwnTopic) ...[
+                // Your Topic Islands: show avatar only for topics from another user. Public section: no avatar (admin-only).
+                if (widget.isOwnTopicsSection && !isOwnTopic) ...[
                   _buildCreatorAvatar(context),
                   const SizedBox(width: 8),
                 ],
-                // Count with visibility icon (people for public, lock for private)
+                // Count with visibility icon (people for public only; private has no icon/count)
                 if (_currentTopic.visibility == 'public') ...[
                   const SizedBox(width: 3),
                   Row(
@@ -196,10 +165,6 @@ class _TopicListItemState extends State<TopicListItem> {
                       ),
                     ],
                   ),
-                ] else if (widget.isOwnTopicsSection) ...[
-                  // Private topic in own section: show shared count (tappable if onShareCountTap set)
-                  const SizedBox(width: 8),
-                  _buildShareCount(context),
                 ],
               ],
             ),

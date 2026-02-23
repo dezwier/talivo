@@ -502,6 +502,7 @@
   "topicsMakeTopicPrivateMessage": "This topic has {count} follower(s). Making it private will remove all followers. Continue?",
   "topicsMakeTopicPrivateTitle": "Make topic private?",
   "topicsMakeTopicPublicMessage": "This topic is shared with {count} user(s). Making it public will remove all sharing. Continue?",
+  "topicsMakeTopicPublicConfirmMessage": "Making it public will remove all sharing. Continue?",
   "topicsMakeTopicPublicTitle": "Make topic public?",
   "topicsNoItemsInTopic": "No items in this topic",
   "topicsNoOtherUsersToShareWith": "No other users to share with.",
