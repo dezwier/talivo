@@ -2110,6 +2110,12 @@ abstract class AppLocalizations {
   /// **'App'**
   String get settingsAppSettingsTab;
 
+  /// No description provided for @settingsAppAndProfileTab.
+  ///
+  /// In en, this message translates to:
+  /// **'App & Profile'**
+  String get settingsAppAndProfileTab;
+
   /// No description provided for @settingsAppLanguage.
   ///
   /// In en, this message translates to:

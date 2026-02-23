@@ -1133,6 +1133,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAppSettingsTab => 'App';
 
   @override
+  String get settingsAppAndProfileTab => 'App & Profile';
+
+  @override
   String get settingsAppLanguage => 'App language';
 
   @override

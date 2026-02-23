@@ -520,7 +520,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
             ? constraints.maxHeight
             : MediaQuery.of(context).size.height * 0.9;
         return DefaultTabController(
-          length: 3,
+          length: 2,
           child: Container(
             height: height,
             decoration: BoxDecoration(
@@ -561,13 +561,12 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                     ],
                   ),
                 ),
-                // Tabs: App settings, Profile, Account
+                // Tabs: App & Profile, Account
                 TabBar(
                 labelColor: Theme.of(context).colorScheme.primary,
                 unselectedLabelColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                 tabs: [
-                  Tab(text: AppLocalizations.of(context)!.settingsAppSettingsTab),
-                  Tab(text: AppLocalizations.of(context)!.navProfile),
+                  Tab(text: AppLocalizations.of(context)!.settingsAppAndProfileTab),
                   Tab(text: AppLocalizations.of(context)!.profileAccountTab),
                 ],
               ),
@@ -577,8 +576,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                   key: _formKey,
                   child: TabBarView(
                     children: [
-                      _buildAppSettingsTab(context),
-                      _buildProfileTab(context),
+                      _buildAppAndProfileTab(context),
                       _buildAccountTab(context),
                     ],
                   ),
@@ -634,33 +632,40 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
     );
   }
 
-  Widget _buildAppSettingsTab(BuildContext context) {
-    final effectiveDarkMode = _pendingDarkMode ?? widget.isDarkMode;
+  Widget _buildAppAndProfileTab(BuildContext context) {
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 16.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 16),
+          // --- App settings (first) ---
           // Dark theme
-          Row(
-            children: [
-              Text(
-                AppLocalizations.of(context)!.settingsDarkTheme,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const Spacer(),
-              Switch(
-                value: effectiveDarkMode,
-                onChanged: (value) => setState(() => _pendingDarkMode = value),
-              ),
-            ],
+          Builder(
+            builder: (context) {
+              final effectiveDarkMode = _pendingDarkMode ?? widget.isDarkMode;
+              return Row(
+                children: [
+                  Text(
+                    AppLocalizations.of(context)!.settingsDarkTheme,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const Spacer(),
+                  Switch(
+                    value: effectiveDarkMode,
+                    onChanged: (value) => setState(() => _pendingDarkMode = value),
+                  ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 24),
-          // Languages: header, 3 subheaders (App | Native | Learning), 3 dropdowns
           _buildLanguagesSection(context),
+          const SizedBox(height: 32),
+          // --- Profile settings (below app settings) ---
+          ..._buildProfileTabContent(context),
           SizedBox(height: MediaQuery.of(context).padding.bottom + 24),
         ],
       ),
@@ -1347,122 +1352,123 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
     }
   }
 
-  Widget _buildProfileTab(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 16),
-          // Profile image with replace
-          Consumer<AuthProvider>(
-            builder: (context, authProvider, _) {
-              final user = authProvider.currentUser ?? widget.currentUser;
-              return Row(
-                children: [
-                  GestureDetector(
-                    onTap: _isUploadingImage ? null : _pickProfileImage,
-                    child: Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Theme.of(context).colorScheme.primaryContainer,
-                      ),
-                      child: _isUploadingImage
-                          ? Padding(
-                              padding: const EdgeInsets.all(16.0),
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  Theme.of(context).colorScheme.primary,
-                                ),
-                              ),
-                            )
-                          : user.imageUrl != null && user.imageUrl!.isNotEmpty
-                              ? ClipOval(
-                                  child: Image.network(
-                                    _getImageUrl(user.imageUrl!),
-                                    width: 64,
-                                    height: 64,
-                                    fit: BoxFit.cover,
-                                    cacheWidth: 128,
-                                    cacheHeight: 128,
-                                    filterQuality: FilterQuality.low,
-                                    errorBuilder: (_, __, ___) => Icon(
-                                      Icons.person,
-                                      size: 64,
-                                      color: Theme.of(context).colorScheme.primary,
-                                    ),
-                                  ),
-                                )
-                              : Icon(
+  List<Widget> _buildProfileTabContent(BuildContext context) {
+    return [
+      // Profile section header (like Dark theme & Languages)
+      Text(
+        AppLocalizations.of(context)!.navProfile,
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      const SizedBox(height: 16),
+      // Profile image with replace
+      Consumer<AuthProvider>(
+        builder: (context, authProvider, _) {
+          final user = authProvider.currentUser ?? widget.currentUser;
+          return Row(
+            children: [
+              GestureDetector(
+                onTap: _isUploadingImage ? null : _pickProfileImage,
+                child: Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Theme.of(context).colorScheme.primaryContainer,
+                  ),
+                  child: _isUploadingImage
+                      ? Padding(
+                          padding: const EdgeInsets.all(16.0),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Theme.of(context).colorScheme.primary,
+                            ),
+                          ),
+                        )
+                      : user.imageUrl != null && user.imageUrl!.isNotEmpty
+                          ? ClipOval(
+                              child: Image.network(
+                                _getImageUrl(user.imageUrl!),
+                                width: 64,
+                                height: 64,
+                                fit: BoxFit.cover,
+                                cacheWidth: 128,
+                                cacheHeight: 128,
+                                filterQuality: FilterQuality.low,
+                                errorBuilder: (_, __, ___) => Icon(
                                   Icons.person,
                                   size: 64,
                                   color: Theme.of(context).colorScheme.primary,
                                 ),
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: 24),
-          // Username
-          TextFormField(
-            controller: _usernameController,
-            decoration: InputDecoration(
-              labelText: AppLocalizations.of(context)!.profileUsernameLabel,
-              border: const OutlineInputBorder(),
-              suffixIcon: _isCheckingUsername
-                  ? const Padding(
-                      padding: EdgeInsets.all(12.0),
-                      child: SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    )
-                  : _usernameAvailable == true
-                      ? const Icon(Icons.check_circle, color: Colors.green)
-                      : _usernameAvailable == false
-                          ? const Icon(Icons.cancel, color: Colors.red)
-                          : null,
-              errorText: _usernameError,
-            ),
-            validator: (value) {
-              final l10n = AppLocalizations.of(context)!;
-              if (value == null || value.trim().isEmpty) {
-                return l10n.profileUsernameRequired;
-              }
-              if (value.trim().length < 3) {
-                return l10n.profileUsernameMin3;
-              }
-              if (value.trim().length > 50) {
-                return l10n.profileUsernameMax50;
-              }
-              if (_usernameController.text.trim() != widget.currentUser.username &&
-                  _usernameAvailable != true) {
-                return l10n.profileUsernameNotAvailable;
-              }
-              return null;
-            },
-          ),
-          const SizedBox(height: 16),
-          // Full Name
-          TextFormField(
-            controller: _fullNameController,
-            decoration: InputDecoration(
-              labelText: AppLocalizations.of(context)!.profileFullNameLabel,
-              border: const OutlineInputBorder(),
-            ),
-            textCapitalization: TextCapitalization.words,
-            maxLength: 200,
-          ),
-          SizedBox(height: MediaQuery.of(context).padding.bottom + 24),
-        ],
+                              ),
+                            )
+                          : Icon(
+                              Icons.person,
+                              size: 64,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
-    );
+      const SizedBox(height: 24),
+      // Username
+      TextFormField(
+        controller: _usernameController,
+        decoration: InputDecoration(
+          labelText: AppLocalizations.of(context)!.profileUsernameLabel,
+          border: const OutlineInputBorder(),
+          suffixIcon: _isCheckingUsername
+              ? const Padding(
+                  padding: EdgeInsets.all(12.0),
+                  child: SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                )
+              : _usernameAvailable == true
+                  ? const Icon(Icons.check_circle, color: Colors.green)
+                  : _usernameAvailable == false
+                      ? const Icon(Icons.cancel, color: Colors.red)
+                      : null,
+          errorText: _usernameError,
+        ),
+        validator: (value) {
+          final l10n = AppLocalizations.of(context)!;
+          if (value == null || value.trim().isEmpty) {
+            return l10n.profileUsernameRequired;
+          }
+          if (value.trim().length < 3) {
+            return l10n.profileUsernameMin3;
+          }
+          if (value.trim().length > 50) {
+            return l10n.profileUsernameMax50;
+          }
+          if (_usernameController.text.trim() != widget.currentUser.username &&
+              _usernameAvailable != true) {
+            return l10n.profileUsernameNotAvailable;
+          }
+          return null;
+        },
+      ),
+      const SizedBox(height: 16),
+      // Full Name (counter hidden, maxLength still enforced)
+      TextFormField(
+        controller: _fullNameController,
+        decoration: InputDecoration(
+          labelText: AppLocalizations.of(context)!.profileFullNameLabel,
+          border: const OutlineInputBorder(),
+          counterText: '',
+        ),
+        textCapitalization: TextCapitalization.words,
+        maxLength: 200,
+      ),
+    ];
   }
 }
 
