@@ -21,7 +21,7 @@ LANGUAGE_CODE_TO_NAME = {
     "jp": "Japanese",
     "lt": "Lithuanian",
     "lv": "Latvian",
-    "nl": "Dutch",
+    "nl": "Dutch (Flemish)",
     "no": "Norwegian",
     "pl": "Polish",
     "pt": "Portuguese",

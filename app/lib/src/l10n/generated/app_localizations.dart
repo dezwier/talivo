@@ -2125,7 +2125,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAppLanguageDutch.
   ///
   /// In en, this message translates to:
-  /// **'Dutch'**
+  /// **'Dutch (Flemish)'**
   String get settingsAppLanguageDutch;
 
   /// No description provided for @settingsAppLanguageEnglish.
