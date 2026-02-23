@@ -27,8 +27,10 @@ dependencies:
   google_sign_in: ^6.2.2
   sign_in_with_apple: ^6.1.3
   go_router: ^14.2.0
+  sentry_flutter: ^9.0.0
 
 dev_dependencies:
+  sentry_dart_plugin: ^3.2.1
   flutter_test:
     sdk: flutter
   flutter_lints: ^3.0.0
@@ -42,6 +44,7 @@ flutter:
     - assets/images/
     - assets/languages/
     - assets/config/api_key.txt
+    - assets/config/sentry_dsn.txt
 
 # Launcher: use square cover asset so Android circle is fully filled (no white). Generate with:
 #   dart run tool/generate_launcher_square.dart
@@ -54,3 +57,9 @@ flutter_launcher_icons:
   remove_alpha_ios: true
   background_color_ios: "#000000"
 
+
+sentry:
+  upload_debug_symbols: true
+  upload_source_maps: true
+  project: talivo-flutter
+  org: learnfromdataai

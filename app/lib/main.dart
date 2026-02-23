@@ -1,8 +1,14 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker_android/image_picker_android.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:archipelago/src/constants/api_config.dart';
+import 'package:archipelago/src/constants/app_constants.dart';
 import 'package:archipelago/src/features/shared/providers/app_locale_provider.dart';
 import 'package:archipelago/src/features/shared/providers/theme_mode_provider.dart';
 import 'src/app.dart';
@@ -22,30 +28,58 @@ void main() async {
     imagePickerImplementation.useAndroidPhotoPicker = true;
   }
   await ApiConfig.loadApiKeyFromAsset();
-  runApp(
-    MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => AppLocaleProvider()),
-        ChangeNotifierProvider(create: (_) => ThemeModeProvider()),
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
-        ChangeNotifierProxyProvider<AuthProvider, TopicsProvider>(
-          create: (context) {
-            final authProvider = Provider.of<AuthProvider>(context, listen: false);
-            return TopicsProvider(authProvider);
-          },
-          update: (context, authProvider, previous) {
-            // If previous instance exists, just update the auth provider reference
-            // Otherwise create a new one
-            return previous ?? TopicsProvider(authProvider);
-          },
-        ),
-        ChangeNotifierProvider(create: (_) => LanguagesProvider()),
-        ChangeNotifierProvider(create: (_) => TaskNotificationStore()),
-        ChangeNotifierProvider(create: (_) => CardProcessingStore()),
-        ChangeNotifierProvider(create: (_) => UserNotificationStore()),
-      ],
-      child: const TalivoApp(),
-    ),
+
+  // Crash logging: DSN from --dart-define=SENTRY_DSN=... or assets/config/sentry_dsn.txt. Empty = disabled.
+  String sentryDsn = const String.fromEnvironment('SENTRY_DSN', defaultValue: '');
+  if (sentryDsn.isEmpty) {
+    try {
+      sentryDsn = (await rootBundle.loadString('assets/config/sentry_dsn.txt')).trim();
+    } catch (_) {
+      sentryDsn = '';
+    }
+  }
+
+  final app = MultiProvider(
+    providers: [
+      ChangeNotifierProvider(create: (_) => AppLocaleProvider()),
+      ChangeNotifierProvider(create: (_) => ThemeModeProvider()),
+      ChangeNotifierProvider(create: (_) => AuthProvider()),
+      ChangeNotifierProxyProvider<AuthProvider, TopicsProvider>(
+        create: (context) {
+          final authProvider = Provider.of<AuthProvider>(context, listen: false);
+          return TopicsProvider(authProvider);
+        },
+        update: (context, authProvider, previous) {
+          return previous ?? TopicsProvider(authProvider);
+        },
+      ),
+      ChangeNotifierProvider(create: (_) => LanguagesProvider()),
+      ChangeNotifierProvider(create: (_) => TaskNotificationStore()),
+      ChangeNotifierProvider(create: (_) => CardProcessingStore()),
+      ChangeNotifierProvider(create: (_) => UserNotificationStore()),
+    ],
+    child: const TalivoApp(),
   );
+
+  if (sentryDsn.isNotEmpty) {
+    await SentryFlutter.init(
+      (options) {
+        options.dsn = sentryDsn;
+        options.tracesSampleRate = 0;
+        options.environment = kDebugMode ? 'development' : 'production';
+        options.release = 'archipelago@${AppConstants.appVersion}';
+      },
+      appRunner: () {
+        runZonedGuarded(
+          () => runApp(app),
+          (error, stackTrace) {
+            Sentry.captureException(error, stackTrace: stackTrace);
+          },
+        );
+      },
+    );
+  } else {
+    runApp(app);
+  }
 }
 

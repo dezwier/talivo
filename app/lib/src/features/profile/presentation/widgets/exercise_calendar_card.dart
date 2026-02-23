@@ -213,46 +213,17 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
     }
   }
 
-  /// Day color: 0 min = transparent (white), 1–9 min = 50% green, ≥10 min = full green.
-  /// Full weeks (Mon–Sun all ≥10 min) use gold; see _getColorForDay.
+  /// Day color by minutes; same palette as Leitner bins bar chart on learn screen.
+  /// 15+ min = gold, 10+ min = blue, 5+ min = green, <5 min = transparent.
   static const _pastelDarkGreen = Color(0xFF6B8E5A);
-  static const _gold = Color.fromARGB(255, 223, 175, 17); // Same as graduated bar in learn screen
+  static const _pastelBlue = Color.fromARGB(255, 86, 165, 197);
+  static const _gold = Color.fromARGB(255, 223, 175, 17);
 
-  Color _getColorForDay(int minutes, bool isFuture, DateTime date, Set<String> fullWeekKeys) {
-    if (isFuture || minutes == 0) return Colors.transparent;
-    if (minutes >= 10) {
-      final monday = date.subtract(Duration(days: date.weekday - 1));
-      final weekKey = DateFormat('yyyy-MM-dd').format(monday);
-      if (fullWeekKeys.contains(weekKey)) return _gold;
-      return _pastelDarkGreen;
-    }
-    return _pastelDarkGreen.withValues(alpha: 0.5);
-  }
-
-  /// Week key = Monday's date (yyyy-MM-dd). Full = all 7 days (Mon–Sun) have ≥10 min.
-  Set<String> _getFullWeekKeys() {
-    final fullWeekKeys = <String>{};
-    final seenWeekKeys = <String>{};
-    for (final entry in _dailyMinutes.entries) {
-      final date = DateTime.tryParse(entry.key);
-      if (date == null || date.year != _selectedYear) continue;
-      final monday = date.subtract(Duration(days: date.weekday - 1));
-      seenWeekKeys.add(DateFormat('yyyy-MM-dd').format(monday));
-    }
-    for (final mondayStr in seenWeekKeys) {
-      final monday = DateTime.parse(mondayStr);
-      bool allFull = true;
-      for (int i = 0; i < 7; i++) {
-        final d = monday.add(Duration(days: i));
-        final ds = DateFormat('yyyy-MM-dd').format(d);
-        if ((_dailyMinutes[ds] ?? 0) < 10) {
-          allFull = false;
-          break;
-        }
-      }
-      if (allFull) fullWeekKeys.add(mondayStr);
-    }
-    return fullWeekKeys;
+  Color _getColorForDay(int minutes, bool isFuture) {
+    if (isFuture || minutes < 5) return Colors.transparent;
+    if (minutes >= 15) return _gold;
+    if (minutes >= 10) return _pastelBlue;
+    return _pastelDarkGreen;
   }
 
   bool _isFutureDate(DateTime date) {
@@ -458,14 +429,13 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
         final rows = <Widget>[];
         final numRows = (12 / monthsPerRow).ceil();
         
-        final fullWeekKeys = _getFullWeekKeys();
         for (int row = 0; row < numRows; row++) {
           final startIndex = row * monthsPerRow;
           final endIndex = (startIndex + monthsPerRow < 12) 
               ? startIndex + monthsPerRow 
               : 12;
           final rowMonths = months.sublist(startIndex, endIndex);
-          rows.add(_buildMonthRow(rowMonths, fullWeekKeys));
+          rows.add(_buildMonthRow(rowMonths));
           if (row < numRows - 1) {
             rows.add(const SizedBox(height: 6));
           }
@@ -478,7 +448,7 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
     );
   }
 
-  Widget _buildMonthRow(List<int> months, Set<String> fullWeekKeys) {
+  Widget _buildMonthRow(List<int> months) {
     final monthWidgets = <Widget>[];
     for (int i = 0; i < months.length; i++) {
       if (i > 0) {
@@ -486,7 +456,7 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
       }
       monthWidgets.add(
         Expanded(
-          child: _buildMonth(_selectedYear, months[i], fullWeekKeys),
+          child: _buildMonth(_selectedYear, months[i]),
         ),
       );
     }
@@ -496,7 +466,7 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
     );
   }
 
-  Widget _buildMonth(int year, int month, Set<String> fullWeekKeys) {
+  Widget _buildMonth(int year, int month) {
     final firstDay = DateTime(year, month, 1);
     final lastDay = DateTime(year, month + 1, 0);
     final firstDayOfWeek = firstDay.weekday; // 1 = Monday, 7 = Sunday
@@ -565,7 +535,7 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
       final minutes = _dailyMinutes[dateStr] ?? 0;
       final isFuture = _isFutureDate(date);
       
-      currentWeek.add(_buildDay(day, minutes, isFuture, date, fullWeekKeys));
+      currentWeek.add(_buildDay(day, minutes, isFuture, date));
       
       // Start new row every 7 days
       if (currentWeek.length == 7) {
@@ -602,10 +572,10 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
     );
   }
 
-  Widget _buildDay(int dayNumber, int minutes, bool isFuture, DateTime date, Set<String> fullWeekKeys) {
+  Widget _buildDay(int dayNumber, int minutes, bool isFuture, DateTime date) {
     final color = isFuture
         ? Colors.transparent
-        : _getColorForDay(minutes, isFuture, date, fullWeekKeys);
+        : _getColorForDay(minutes, isFuture);
     final opacity = isFuture ? 0.3 : 1.0;
 
     // Determine text color based on background (white on green/gold for contrast)

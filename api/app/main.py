@@ -9,6 +9,8 @@ import os
 import traceback
 from app.core.config import settings
 from app.core.database import init_db
+import sentry_sdk
+from sentry_sdk.integrations.fastapi import FastApiIntegration
 from app.core.exceptions import (
     TalivoException,
     ValidationError,
@@ -28,6 +30,15 @@ logger = logging.getLogger(__name__)
 
 # Check if we're in development mode
 IS_DEVELOPMENT = os.getenv("ENVIRONMENT", "production").lower() in ("development", "dev", "local")
+
+if settings.sentry_dsn:
+    sentry_sdk.init(
+        dsn=settings.sentry_dsn,
+        environment=os.getenv("ENVIRONMENT", "production"),
+        release="talivo-api@1.0.0",
+        traces_sample_rate=0,
+        integrations=[FastApiIntegration()],
+    )
 
 app = FastAPI(title="Talivo API", version="1.0.0")
 
@@ -160,6 +171,13 @@ async def root():
             "redoc": "/redoc"
         }
     }
+
+
+@app.get("/sentry-debug")
+async def sentry_debug():
+    """Trigger an error to verify Sentry is capturing. Hit GET /sentry-debug once after setting SENTRY_DSN."""
+    division_by_zero = 1 / 0  # noqa: F841
+    return {}  # unreachable
 
 
 @app.get("/health")

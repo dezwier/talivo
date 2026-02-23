@@ -90,6 +90,9 @@ class Settings(BaseSettings):
     # Rate limit debug: when true, log every rate-limited request (key, path, remaining) to diagnose 429s. Set RATE_LIMIT_DEBUG=1.
     rate_limit_debug: bool = False
 
+    # Crash logging: Sentry DSN. Empty = disabled (e.g. local dev). Set SENTRY_DSN in production.
+    sentry_dsn: str = ""
+
     # Daily concept/card creation limits (concepts per day). Override with DAILY_LIMIT_FREE, DAILY_LIMIT_SUBSCRIBER env vars.
     daily_limit_free: int = 5
     daily_limit_subscriber: int = 50
@@ -133,6 +136,8 @@ class Settings(BaseSettings):
             kwargs["apple_client_id"] = os.getenv("APPLE_CLIENT_ID", "")
         if not kwargs.get("api_client_secret"):
             kwargs["api_client_secret"] = (os.getenv("API_CLIENT_SECRET", "") or "").strip()
+        if "sentry_dsn" not in kwargs or not kwargs.get("sentry_dsn"):
+            kwargs["sentry_dsn"] = (os.getenv("SENTRY_DSN", "") or "").strip()
         cors_env = os.getenv("CORS_ORIGINS", "").strip()
         if cors_env:
             kwargs["cors_origins_str"] = cors_env
