@@ -335,7 +335,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                     counterText: len >= maxTitle ? '$len / $maxTitle' : '',
                   ),
-                  textCapitalization: TextCapitalization.words,
+                  textCapitalization: TextCapitalization.sentences,
                 );
               },
             ),
@@ -358,7 +358,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                     counterText: len >= maxIcon ? '$len / $maxIcon' : '',
                   ),
-                  textCapitalization: TextCapitalization.words,
+                  textCapitalization: TextCapitalization.sentences,
                 );
               },
             ),
@@ -381,7 +381,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                     counterText: len >= maxDescription ? '$len / $maxDescription' : '',
                   ),
-                  textCapitalization: TextCapitalization.words,
+                  textCapitalization: TextCapitalization.sentences,
                   minLines: 2,
                   maxLines: 4,
                 );
@@ -525,7 +525,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                       counterText: len >= maxTitle ? '$len / $maxTitle' : '',
                     ),
-                    textCapitalization: TextCapitalization.words,
+                    textCapitalization: TextCapitalization.sentences,
                   );
                 },
               ),
@@ -548,7 +548,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                       counterText: len >= maxIcon ? '$len / $maxIcon' : '',
                     ),
-                    textCapitalization: TextCapitalization.words,
+                    textCapitalization: TextCapitalization.sentences,
                   );
                 },
               ),
@@ -571,7 +571,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                       counterText: len >= maxDescription ? '$len / $maxDescription' : '',
                     ),
-                    textCapitalization: TextCapitalization.words,
+                    textCapitalization: TextCapitalization.sentences,
                     minLines: 2,
                     maxLines: 4,
                   );

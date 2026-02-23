@@ -359,7 +359,7 @@ class CreateConceptFormCard extends StatelessWidget {
           focusNode: termFocusNode,
           autofocus: false,
           enabled: true,
-          textCapitalization: TextCapitalization.words,
+          textCapitalization: TextCapitalization.sentences,
           maxLength: _maxCaption,
           onTap: () {
             termFocusNode.canRequestFocus = true;
@@ -431,7 +431,7 @@ class CreateConceptFormCard extends StatelessWidget {
               return TextFormField(
                 controller: descriptionController,
                 enabled: controller.isLoggedIn,
-                textCapitalization: TextCapitalization.words,
+                textCapitalization: TextCapitalization.sentences,
                 maxLength: _maxDescription,
                 decoration: InputDecoration(
                   labelText:
@@ -491,7 +491,7 @@ class CreateConceptFormCard extends StatelessWidget {
               return TextFormField(
                 controller: attributionController,
                 enabled: controller.isLoggedIn,
-                textCapitalization: TextCapitalization.words,
+                textCapitalization: TextCapitalization.sentences,
                 maxLength: _maxAttribution,
                 decoration: InputDecoration(
                   labelText:
