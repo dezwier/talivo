@@ -474,6 +474,7 @@
   "profileUsernameNotAvailable": "Username is not available",
   "profileUsernameRequired": "Username is required",
   "settingsAppSettingsTab": "App",
+  "settingsAppAndProfileTab": "App & Profile",
   "settingsAppLanguage": "App language",
   "settingsAppLanguageDutch": "Dutch",
   "settingsAppLanguageEnglish": "English (British)",

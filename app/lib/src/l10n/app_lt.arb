@@ -474,6 +474,7 @@
   "profileUsernameNotAvailable": "Vartotojo vardas užimtas",
   "profileUsernameRequired": "Vartotojo vardas būtinas",
   "settingsAppSettingsTab": "Programos nustatymai",
+  "settingsAppAndProfileTab": "Programa ir profilis",
   "settingsAppLanguage": "Programos kalba",
   "settingsAppLanguageDutch": "Olandų",
   "settingsAppLanguageEnglish": "Anglų (britų)",

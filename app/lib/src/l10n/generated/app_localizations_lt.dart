@@ -1144,6 +1144,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get settingsAppSettingsTab => 'Programos nustatymai';
 
   @override
+  String get settingsAppAndProfileTab => 'Programa ir profilis';
+
+  @override
   String get settingsAppLanguage => 'Programos kalba';
 
   @override
