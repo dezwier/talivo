@@ -95,7 +95,7 @@ def get_voice_name_for_language(language_code: str) -> str:
         'zh': 'cmn-CN-Standard-A',  # Mandarin Chinese
         'ko': 'ko-KR-Neural2-D',
         'ru': 'ru-RU-Neural2-D',
-        'nl': 'nl-NL-Wavenet-A',  # Neural2 voices don't exist for nl-NL
+        'nl': 'nl-BE-Standard-D',  # Neural2 voices don't exist for nl-NL
         'pl': 'pl-PL-Standard-F',
         'tr': 'tr-TR-Standard-A',
         'sv': 'sv-SE-Standard-C',
