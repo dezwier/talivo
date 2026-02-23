@@ -72,9 +72,18 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
   String? _generatedAudioPath; // Track generated audio path internally
   bool _hasAutoPlayed = false; // Track if we've already autoplayed for this widget instance
 
+  void _stopAndRelease() {
+    _audioPlayer.stop();
+    LemmaAudioService.releasePlay(widget.lemmaId);
+    if (mounted) {
+      setState(() => _isPlayingAudio = false);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    LemmaAudioService.registerStopCallback(widget.lemmaId, _stopAndRelease);
     // Auto-play audio if requested (only once per widget instance)
     if (widget.autoPlay && !_hasAutoPlayed) {
       _hasAutoPlayed = true;
@@ -113,6 +122,7 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
 
   @override
   void dispose() {
+    LemmaAudioService.unregisterStopCallback(widget.lemmaId);
     if (_isPlayingAudio) LemmaAudioService.releasePlay(widget.lemmaId);
     _audioPlayer.dispose();
     super.dispose();

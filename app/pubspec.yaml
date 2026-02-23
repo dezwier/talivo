@@ -25,6 +25,8 @@ dependencies:
   native_exif: ^0.7.0
   permission_handler: ^11.3.1
   google_sign_in: ^6.2.2
+  google_sign_in_platform_interface: ^2.5.0  # For web GIS flow (AuthenticationEvent, etc.)
+  google_sign_in_web: ^0.12.0  # Required for web: renderButton + authenticationEvents (no deprecated signIn popup)
   sign_in_with_apple: ^6.1.3
   go_router: ^14.2.0
   sentry_flutter: ^9.0.0

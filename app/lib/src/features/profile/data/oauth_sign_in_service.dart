@@ -42,10 +42,22 @@ class OAuthSignInService {
   /// For debugging: whether GOOGLE_WEB_CLIENT_ID was passed at build time (run via ./run from app/).
   static bool get hasServerClientId => _hasServerClientId;
 
+  /// Exposed for web-only GIS flow (renderButton + authenticationEvents). Do not use on mobile.
+  static GoogleSignIn get googleSignInForWeb => _googleSignIn;
+
+  /// Web client ID for plugin init (from dart-define or meta tag). Null = plugin uses meta tag.
+  static String? get webClientIdForPlugin =>
+      _kGoogleWebClientId.isNotEmpty ? _kGoogleWebClientId : null;
+
   /// Trigger Google Sign-In and return id_token. Returns null if cancelled or error.
   /// When [forceAccountPicker] is true, clears the current Google account first so
   /// the user is shown the account picker (e.g. after "Google account not linked").
+  /// On web, prefer the GIS flow (renderButton + setPendingWebGoogleSignIn) instead of calling this.
   static Future<GoogleSignInResult?> signInWithGoogle({bool forceAccountPicker = false}) async {
+    if (kIsWeb) {
+      // Web: signIn() is deprecated and blocked by COOP; use renderButton + authenticationEvents.
+      return null;
+    }
     try {
       if (forceAccountPicker) {
         try {

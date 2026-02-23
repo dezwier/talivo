@@ -8,18 +8,35 @@ class LemmaAudioService {
   /// can set the source correctly; otherwise playback may fail with "Unknown error".
   static const String lemmaAudioMimeType = 'audio/mpeg';
 
-  static final Set<int> _playingLemmaIds = {};
+  static int? _currentPlayingLemmaId;
+  static final Map<int, void Function()> _stopCallbacks = {};
 
-  /// Returns true if this lemma can start playing (no other play in progress for it). Call before play.
+  /// Register a callback to stop this lemma's playback (used when another lemma starts).
+  static void registerStopCallback(int lemmaId, void Function() stop) {
+    _stopCallbacks[lemmaId] = stop;
+  }
+
+  /// Unregister when widget is disposed.
+  static void unregisterStopCallback(int lemmaId) {
+    _stopCallbacks.remove(lemmaId);
+  }
+
+  /// Returns true if this lemma can start playing. Stops any other currently playing lemma.
   static bool tryAcquirePlay(int lemmaId) {
-    if (_playingLemmaIds.contains(lemmaId)) return false;
-    _playingLemmaIds.add(lemmaId);
+    if (_currentPlayingLemmaId == lemmaId) return false; // Already playing this lemma
+    if (_currentPlayingLemmaId != null) {
+      _stopCallbacks[_currentPlayingLemmaId]?.call();
+      _currentPlayingLemmaId = null;
+    }
+    _currentPlayingLemmaId = lemmaId;
     return true;
   }
 
   /// Call when play completes or errors so the same lemma can be played again.
   static void releasePlay(int lemmaId) {
-    _playingLemmaIds.remove(lemmaId);
+    if (_currentPlayingLemmaId == lemmaId) {
+      _currentPlayingLemmaId = null;
+    }
   }
 
   /// Generate audio for a lemma using TTS.

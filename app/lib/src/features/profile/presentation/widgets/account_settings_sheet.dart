@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -9,6 +10,7 @@ import 'package:archipelago/src/features/shared/providers/languages_provider.dar
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/profile/data/oauth_sign_in_service.dart';
+import 'package:archipelago/src/features/profile/data/oauth_web_stub.dart' if (dart.library.html) 'package:archipelago/src/features/profile/data/oauth_web_impl.dart' as oauth_web;
 import 'package:archipelago/src/features/create/data/concept_service.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
@@ -89,6 +91,15 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
     _loadLinkedAccounts();
     _loadDailyQuota();
     _quotaRefetchedSinceVisible = true;
+    if (kIsWeb) {
+      oauth_web.setPendingWebGoogleSignIn(_onWebGoogleSignInResult);
+    }
+  }
+
+  void _onWebGoogleSignInResult(GoogleSignInResult result) {
+    oauth_web.setPendingWebGoogleSignIn(null);
+    if (!mounted) return;
+    _linkGoogleWithToken(result.idToken);
   }
 
   @override
@@ -156,6 +167,9 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
         onLink: !hasGoogle ? () => _linkGoogle(context) : null,
         onUnlink: canUnlink && hasGoogle ? () => _unlinkProvider(context, 'google') : null,
         isLoading: _isLinkingOrUnlinking,
+        linkButtonWidget: kIsWeb && !hasGoogle
+            ? oauth_web.getGoogleSignInButtonWidget(OAuthSignInService.googleSignInForWeb)
+            : null,
       ),
       _linkedAccountRow(
         context,
@@ -177,6 +191,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
     VoidCallback? onLink,
     VoidCallback? onUnlink,
     required bool isLoading,
+    Widget? linkButtonWidget,
   }) {
     final icon = providerKey == 'password'
         ? Icons.lock_outline
@@ -204,7 +219,10 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                 color: Theme.of(context).colorScheme.primary,
               ),
             ),
-          if (onLink != null) ...[
+          if (linkButtonWidget != null) ...[
+            const SizedBox(width: 8),
+            linkButtonWidget,
+          ] else if (onLink != null) ...[
             const SizedBox(width: 8),
             TextButton(
               onPressed: isLoading ? null : onLink,
@@ -226,17 +244,11 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
     );
   }
 
-  Future<void> _linkGoogle(BuildContext context) async {
+  Future<void> _linkGoogleWithToken(String idToken) async {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     setState(() => _isLinkingOrUnlinking = true);
     try {
-      final result = await OAuthSignInService.signInWithGoogle(forceAccountPicker: true);
-      if (result == null) {
-        if (mounted) setState(() => _isLinkingOrUnlinking = false);
-        return;
-      }
-      if (!mounted) return;
-      final linkResult = await authProvider.linkGoogle(result.idToken);
+      final linkResult = await authProvider.linkGoogle(idToken);
       if (!mounted) return;
       setState(() => _isLinkingOrUnlinking = false);
       if (linkResult['success'] == true) {
@@ -245,6 +257,27 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
       } else {
         AppSnackbar.showError(context, linkResult['message'] as String? ?? AppLocalizations.of(context)!.profileFailedToLink);
       }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLinkingOrUnlinking = false);
+      AppSnackbar.showError(context, AppLocalizations.of(context)!.profileAccountError(e.toString()));
+    }
+  }
+
+  Future<void> _linkGoogle(BuildContext context) async {
+    if (kIsWeb) {
+      // Web: use GIS button; pending callback is set in initState and will call _linkGoogleWithToken.
+      return;
+    }
+    setState(() => _isLinkingOrUnlinking = true);
+    try {
+      final result = await OAuthSignInService.signInWithGoogle(forceAccountPicker: true);
+      if (result == null) {
+        if (mounted) setState(() => _isLinkingOrUnlinking = false);
+        return;
+      }
+      if (!mounted) return;
+      await _linkGoogleWithToken(result.idToken);
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLinkingOrUnlinking = false);
@@ -319,6 +352,9 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
 
   @override
   void dispose() {
+    if (kIsWeb) {
+      oauth_web.setPendingWebGoogleSignIn(null);
+    }
     _usernameCheckTimer?.cancel();
     _fullNameController.dispose();
     _usernameController.dispose();
