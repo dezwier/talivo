@@ -22,8 +22,8 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
-# Paths that never require the API key (health checks, root, readiness, static assets)
-EXCLUDED_EXACT_PATHS = {"/", "/health", "/ready"}
+# Paths that never require the API key (health checks, root, readiness, static assets, Sentry verification)
+EXCLUDED_EXACT_PATHS = {"/", "/health", "/ready", "/sentry-debug"}
 
 # Paths where api_key may be provided via query param (for media players that can't send headers)
 LEMMA_AUDIO_STREAM_PATTERN = re.compile(r"^/api/v1/lemma-audio/\d+$")

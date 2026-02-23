@@ -21,3 +21,4 @@ passlib[bcrypt]
 redis
 arq
 playwright
+sentry-sdk[fastapi]

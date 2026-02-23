@@ -17,4 +17,9 @@ if [ -z "$API_CLIENT_KEY" ] || [ -z "$GOOGLE_WEB_CLIENT_ID" ]; then
   exit 1
 fi
 ./tool/prepare_api_key.sh
-exec flutter run --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID" "$@"
+# Optional: SENTRY_DSN in .env enables crash reporting to Sentry (Flutter project DSN).
+EXTRA_DEFINES=""
+if [ -n "$SENTRY_DSN" ]; then
+  EXTRA_DEFINES="--dart-define=SENTRY_DSN=$SENTRY_DSN"
+fi
+exec flutter run --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID" $EXTRA_DEFINES "$@"

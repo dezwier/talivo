@@ -74,7 +74,9 @@ API_CLIENT_KEY=your-64-char-hex-key
 GOOGLE_WEB_CLIENT_ID=your-web-client-id.apps.googleusercontent.com
 ```
 
-Then use `./build_play` (see section 5); it reads `.env` and passes both to the build.
+Optional: add **`SENTRY_DSN`** (your Sentry Flutter project DSN) to enable crash reporting in Play Store builds. `./build_play` passes it to the build when set.
+
+Then use `./build_play` (see section 5); it reads `.env` and passes the keys (and optional SENTRY_DSN) to the build.
 
 ---
 
