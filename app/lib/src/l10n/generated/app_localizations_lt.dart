@@ -904,6 +904,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get langRo => 'Rumunų';
 
   @override
+  String get langEv => 'Elfų (Sindarino)';
+
+  @override
   String get leaderboardCountLabelCards => 'kortelės';
 
   @override

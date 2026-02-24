@@ -75,3 +75,20 @@ The application will also look for these fonts in system directories:
 - Liberation Sans
 
 But bundled fonts in this directory take priority.
+
+### Tengwar Annatar (for Elvish / Ring-style Tengwar script)
+
+For rendering Tengwar in the style of the One Ring inscription (Lord of the Rings) in flashcard exports and the app.
+
+- **Source**: [ttf-tengwar-annatar](https://github.com/luxcem/ttf-tengwar-annatar) (Johan Winge’s Tengwar Annatar)
+- **Encoding**: Dan Smith key-binding (same as the Ring inscription)
+- **File**: `TengwarAnnatar.ttf` (italic variant `tngani.ttf`)
+
+#### Setup
+
+```bash
+cd api/assets/fonts
+python3 download_tengwar_annatar_font.py
+```
+
+This downloads `tngani.ttf` from GitHub, saves it as `api/assets/fonts/tengwar/TengwarAnnatar.ttf`, and copies it to `app/assets/fonts/TengwarAnnatar.ttf` if the app directory exists.

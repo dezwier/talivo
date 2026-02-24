@@ -1678,6 +1678,12 @@ abstract class AppLocalizations {
   /// **'Romanian'**
   String get langRo;
 
+  /// No description provided for @langEv.
+  ///
+  /// In en, this message translates to:
+  /// **'Elvish (Sindarin)'**
+  String get langEv;
+
   /// No description provided for @leaderboardCountLabelCards.
   ///
   /// In en, this message translates to:

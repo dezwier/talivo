@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
+import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 
 /// Widget that displays concept content (term, IPA, description)
 /// with toggle functionality between learning and native language
@@ -90,7 +91,7 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> {
           children: [
             // Show learning or native language based on state
             if (_showingLearningLanguage) ...[
-              // Learning Term with Language Emoji and Audio Button
+              // Learning Term: Elvish = Tengwar only (Ring script); else Latin term. Emoji + audio unchanged.
               Text.rich(
                 TextSpan(
                   children: [
@@ -101,9 +102,14 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> {
                       ),
                     ),
                     TextSpan(
-                      text: learningTerm,
+                      text: learningLanguageCode == 'ev'
+                          ? transcribeToTengwar(learningTerm)
+                          : learningTerm,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
+                        fontFamily: learningLanguageCode == 'ev'
+                            ? 'TengwarAnnatar'
+                            : null,
                       ),
                     ),
                     if (learningLemmaId != null)
@@ -143,7 +149,7 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> {
                 textAlign: TextAlign.center,
               ),
               
-              // IPA
+              // IPA (IPA symbols only; never Tengwar)
               if (learningIpa != null && learningIpa.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(
@@ -156,19 +162,24 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> {
                 ),
               ],
               
-              // Learning Description
+              // Learning Description: Elvish = Tengwar only; else Latin
               if (widget.showDescription && learningDescription != null && learningDescription.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Text(
-                  learningDescription,
+                  learningLanguageCode == 'ev'
+                      ? transcribeToTengwar(learningDescription)
+                      : learningDescription,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                    fontFamily: learningLanguageCode == 'ev'
+                        ? 'TengwarAnnatar'
+                        : null,
                   ),
                 ),
               ],
             ] else ...[
-              // Native Term with Language Emoji
+              // Native Term: Elvish = Tengwar only; else Latin
               if (nativeLanguageCode != null)
                 Text.rich(
                   TextSpan(
@@ -180,9 +191,14 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> {
                         ),
                       ),
                       TextSpan(
-                        text: nativeTerm ?? 'Unknown',
+                        text: nativeLanguageCode == 'ev'
+                            ? transcribeToTengwar(nativeTerm ?? '')
+                            : (nativeTerm ?? 'Unknown'),
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
+                          fontFamily: nativeLanguageCode == 'ev'
+                              ? 'TengwarAnnatar'
+                              : null,
                         ),
                       ),
                       if (canToggle)
@@ -209,9 +225,14 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> {
                   TextSpan(
                     children: [
                       TextSpan(
-                        text: nativeTerm ?? 'Unknown',
+                        text: nativeLanguageCode == 'ev'
+                            ? transcribeToTengwar(nativeTerm ?? '')
+                            : (nativeTerm ?? 'Unknown'),
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
+                          fontFamily: nativeLanguageCode == 'ev'
+                              ? 'TengwarAnnatar'
+                              : null,
                         ),
                       ),
                       if (canToggle)
@@ -233,8 +254,7 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> {
                   ),
                   textAlign: TextAlign.center,
                 ),
-              
-              // Native IPA (if available)
+              // Native IPA (IPA symbols only)
               if (nativeIpa != null && nativeIpa.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(
@@ -247,14 +267,19 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> {
                 ),
               ],
               
-              // Native Description
+              // Native Description: Elvish = Tengwar only; else Latin
               if (widget.showDescription && nativeDescription != null && nativeDescription.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Text(
-                  nativeDescription,
+                  nativeLanguageCode == 'ev'
+                      ? transcribeToTengwar(nativeDescription)
+                      : nativeDescription,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                    fontFamily: nativeLanguageCode == 'ev'
+                        ? 'TengwarAnnatar'
+                        : null,
                   ),
                 ),
               ],

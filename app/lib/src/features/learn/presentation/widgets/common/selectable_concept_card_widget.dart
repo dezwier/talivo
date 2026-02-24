@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
+import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 
 /// Display mode for the selectable concept card
@@ -226,11 +227,16 @@ class _SelectableConceptCardWidgetState extends State<SelectableConceptCardWidge
                                     : Theme.of(context).colorScheme.onSurface,
                               ),
                             ),
-                            // Title text
+                            // Title: Elvish = Tengwar only; else Latin. IPA stays IPA.
                             TextSpan(
-                              text: learningTerm,
+                              text: learningLanguageCode == 'ev'
+                                  ? transcribeToTengwar(learningTerm)
+                                  : learningTerm,
                               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                                 fontWeight: FontWeight.w600,
+                                fontFamily: learningLanguageCode == 'ev'
+                                    ? 'TengwarAnnatar'
+                                    : null,
                                 color: widget.isSelected && !widget.hasAnswered
                                     ? Theme.of(context).colorScheme.onPrimaryContainer
                                     : Theme.of(context).colorScheme.onSurface,
@@ -242,7 +248,7 @@ class _SelectableConceptCardWidgetState extends State<SelectableConceptCardWidge
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      // IPA text
+                      // IPA (IPA symbols only)
                       if (learningIpa != null && learningIpa.isNotEmpty) ...[
                         const SizedBox(height: 3),
                         Text(
@@ -268,10 +274,15 @@ class _SelectableConceptCardWidgetState extends State<SelectableConceptCardWidge
                                     : Theme.of(context).colorScheme.onSurface,
                               ),
                             ),
-                            // Description text
+                            // Description: Elvish = Tengwar only; else Latin
                             TextSpan(
-                              text: learningDescription ?? 'No description',
+                              text: learningLanguageCode == 'ev'
+                                  ? transcribeToTengwar(learningDescription ?? '')
+                                  : (learningDescription ?? 'No description'),
                               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                fontFamily: learningLanguageCode == 'ev'
+                                    ? 'TengwarAnnatar'
+                                    : null,
                                 color: widget.isSelected && !widget.hasAnswered
                                     ? Theme.of(context).colorScheme.onPrimaryContainer
                                     : Theme.of(context).colorScheme.onSurface,

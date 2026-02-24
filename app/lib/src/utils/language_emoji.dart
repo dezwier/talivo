@@ -24,6 +24,7 @@ class LanguageEmoji {
     'pl': '🇵🇱', // Polish
     'uk': '🇺🇦', // Ukrainian
     'ro': '🇷🇴', // Romanian
+    'ev': '🧝', // Elvish (Sindarin)
   };
 
   static String getEmoji(String languageCode) {
