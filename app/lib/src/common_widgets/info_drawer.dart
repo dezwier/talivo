@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:archipelago/src/constants/app_version.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/app_logo.dart';
@@ -136,6 +137,12 @@ class _InfoDrawerState extends State<InfoDrawer> {
                     title: AppLocalizations.of(context)!.aboutScienceBehindLanguageAcquisition,
                     icon: Icons.psychology_outlined,
                     child: _buildScienceContent(context),
+                  ),
+                  _buildExpandableSection(
+                    context,
+                    title: AppLocalizations.of(context)!.aboutIpaTitle,
+                    icon: Icons.record_voice_over_outlined,
+                    child: _buildIpaContent(context),
                   ),
                   const SizedBox(height: 16),
                   Text(
@@ -378,6 +385,103 @@ class _InfoDrawerState extends State<InfoDrawer> {
           body: AppLocalizations.of(context)!.aboutSpacedRepetitionBody,
         ),
       ],
+    );
+  }
+
+  static const String _kIpaChartAsset = 'assets/images/IPA_chart_2020.png';
+  static const String _kIpaChartUrl =
+      'https://www.internationalphoneticassociation.org/content/full-ipa-chart';
+
+  Widget _buildIpaContent(BuildContext context) {
+    final bodyStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(
+      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+      height: 1.6,
+    );
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.aboutIpaWhatIs, style: bodyStyle),
+        const SizedBox(height: 12),
+        Text(l10n.aboutIpaWhyEssential, style: bodyStyle),
+        const SizedBox(height: 16),
+        GestureDetector(
+          onTap: () => _showIpaChartZoom(context),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
+                width: 1,
+              ),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(7),
+              child: Image.asset(
+                _kIpaChartAsset,
+                fit: BoxFit.contain,
+                width: double.infinity,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: () => launchUrl(
+              Uri.parse(_kIpaChartUrl),
+              mode: LaunchMode.externalApplication,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l10n.aboutIpaMoreInfo,
+                  style: bodyStyle?.copyWith(
+                    color: Theme.of(context).colorScheme.primary,
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Icon(
+                  Icons.open_in_new,
+                  size: 16,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _showIpaChartZoom(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (context) => Scaffold(
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          appBar: AppBar(
+            title: Text(AppLocalizations.of(context)!.aboutIpaTitle),
+            leading: IconButton(
+              icon: const Icon(Icons.close),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ),
+          body: InteractiveViewer(
+            minScale: 0.5,
+            maxScale: 4,
+            child: Center(
+              child: Image.asset(
+                _kIpaChartAsset,
+                fit: BoxFit.contain,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 

@@ -214,6 +214,30 @@ abstract class AppLocalizations {
   /// **'Introduction'**
   String get aboutIntroduction;
 
+  /// No description provided for @aboutIpaMoreInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'More information'**
+  String get aboutIpaMoreInfo;
+
+  /// No description provided for @aboutIpaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'International Phonetic Alphabet (IPA)'**
+  String get aboutIpaTitle;
+
+  /// No description provided for @aboutIpaWhatIs.
+  ///
+  /// In en, this message translates to:
+  /// **'The International Phonetic Alphabet (IPA) is a standardized system of phonetic notation: one symbol per distinct sound. It is maintained by the International Phonetic Association and used worldwide for transcribing the sounds of any language. Learning IPA gives you a precise, unambiguous way to read and produce pronunciation.'**
+  String get aboutIpaWhatIs;
+
+  /// No description provided for @aboutIpaWhyEssential.
+  ///
+  /// In en, this message translates to:
+  /// **'In language acquisition, IPA is essential because it gives you a consistent target for pronunciation across accents and languages, bridges the gap between spelling and sound (especially in irregular orthographies), supports self-correction and listening practice, and aligns with a pronunciation-first approach—like the one Talivo uses on every card.'**
+  String get aboutIpaWhyEssential;
+
   /// No description provided for @aboutLearnDrawerDescription.
   ///
   /// In en, this message translates to:

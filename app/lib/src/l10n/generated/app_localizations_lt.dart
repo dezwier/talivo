@@ -79,6 +79,20 @@ class AppLocalizationsLt extends AppLocalizations {
   String get aboutIntroduction => 'Įvadas';
 
   @override
+  String get aboutIpaMoreInfo => 'Daugiau informacijos';
+
+  @override
+  String get aboutIpaTitle => 'Tarptautinė fonetinė abėcėlė (IPA)';
+
+  @override
+  String get aboutIpaWhatIs =>
+      'Tarptautinė fonetinė abėcėlė (IPA) yra standartinė fonetinio užrašymo sistema: vienas simbolis kiekvienam skirtingam garsui. Ją prižiūri Tarptautinė fonetikos asociacija ir naudoja visame pasaulyje bet kurios kalbos garsams transkribuoti. IPA suteikia tikslų, vienareikšmį būdą skaityti ir tarti.';
+
+  @override
+  String get aboutIpaWhyEssential =>
+      'Kalbų mokymuisi IPA būtina, nes suteikia nuoseklų tarimo tikslą nepriklausomai nuo akcento ar kalbos, užpildo spragą tarp rašymo ir garsų (ypač netaisyklingoje ortografijoje), palaiko savikorekciją ir klausymosi praktiką bei atitinka „pirmiausia tarimas“ požiūrį—kaip Talivo naudoja kiekvienoje kortelėje.';
+
+  @override
   String get aboutLearnDrawerDescription =>
       'Temų salos yra kortelių rinkiniai, leidžiantys laisvai kalbėti tam tikra tema jūsų tiksline kalba. Jūsų temos yra asmeninės. Taip pat galite sekti Talivo paruoštas temų salas. Temos, kurias kuriate ar sekate, pagal numatytuosius nustatymus rodomos jūsų žodyne ir pamokose.';
 
