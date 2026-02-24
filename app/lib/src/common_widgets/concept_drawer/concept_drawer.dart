@@ -754,7 +754,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                             widget.onItemUpdated?.call();
                                           },
                                           onUploadComplete: _loadConcept,
-                                          showEditButtons: !isBeingProcessed,
+                                          showEditButtons: !isBeingProcessed && _item!.userId == _userId,
                                           onEditButtonsChanged: () {},
                                         ),
                                         const SizedBox(height: 12),
@@ -793,7 +793,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                                 widget.onItemUpdated?.call();
                                               },
                                               onUploadComplete: _loadConcept,
-                                              showEditButtons: !isBeingProcessed,
+                                              showEditButtons: !isBeingProcessed && _item!.userId == _userId,
                                               onEditButtonsChanged: () {},
                                             ),
                                             ),
