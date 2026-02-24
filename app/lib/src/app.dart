@@ -327,7 +327,9 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           ],
         );
 
-        return Builder(
+        return PopScope(
+          canPop: false,
+          child: Builder(
           builder: (context) {
             final mediaQuery = MediaQuery.of(context);
             final screenWidth = mediaQuery.size.width;
@@ -397,6 +399,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
               );
             }
           },
+        ),
         );
       },
     );
