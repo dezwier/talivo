@@ -718,6 +718,108 @@ abstract class AppLocalizations {
   /// **'Tap anywhere to continue.'**
   String get commonTutorialTapToContinue;
 
+  /// No description provided for @lemmaActionEditLemma.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit lemma'**
+  String get lemmaActionEditLemma;
+
+  /// No description provided for @lemmaActionEditHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit phrase, IPA and description.'**
+  String get lemmaActionEditHint;
+
+  /// No description provided for @lemmaActionRegenerateAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Regenerate with AI'**
+  String get lemmaActionRegenerateAi;
+
+  /// No description provided for @lemmaActionRegenerateAiHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses 1 daily quota.'**
+  String get lemmaActionRegenerateAiHint;
+
+  /// No description provided for @lemmaActionRegenerateSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Regenerate sound'**
+  String get lemmaActionRegenerateSound;
+
+  /// No description provided for @lemmaActionRegenerateSoundHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-record audio for this lemma.'**
+  String get lemmaActionRegenerateSoundHint;
+
+  /// No description provided for @lemmaActionRegenerateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Regenerate'**
+  String get lemmaActionRegenerateLabel;
+
+  /// No description provided for @lemmaActionSoundLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get lemmaActionSoundLabel;
+
+  /// No description provided for @lemmaEditPhraseLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Phrase'**
+  String get lemmaEditPhraseLabel;
+
+  /// No description provided for @lemmaEditIpaLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'IPA'**
+  String get lemmaEditIpaLabel;
+
+  /// No description provided for @lemmaEditDescriptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get lemmaEditDescriptionLabel;
+
+  /// No description provided for @lemmaEditSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Lemma updated.'**
+  String get lemmaEditSaved;
+
+  /// No description provided for @lemmaRegenerateAiSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation regenerated.'**
+  String get lemmaRegenerateAiSuccess;
+
+  /// No description provided for @lemmaRegenerateSoundSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio regenerated.'**
+  String get lemmaRegenerateSoundSuccess;
+
+  /// No description provided for @lemmaRegenerateQuotaExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'No cards left today. Try again tomorrow.'**
+  String get lemmaRegenerateQuotaExceeded;
+
+  /// No description provided for @lemmaRegenerateError.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to regenerate lemma: {error}'**
+  String lemmaRegenerateError(Object error);
+
+  /// No description provided for @lemmaRegenerateSoundError.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to regenerate audio: {error}'**
+  String lemmaRegenerateSoundError(Object error);
+
   /// No description provided for @createAdvancedLabel.
   ///
   /// In en, this message translates to:
@@ -1087,7 +1189,7 @@ abstract class AppLocalizations {
   /// No description provided for @dictionaryExportDescription.
   ///
   /// In en, this message translates to:
-  /// **'Concepts matching your current filters will be exported as A7 cards. Native language on front, learning language on back.'**
+  /// **'Concepts matching your current filters will be exported as A7 cards. First visible language on front, second on back (from visibility settings).'**
   String get dictionaryExportDescription;
 
   /// No description provided for @dictionaryExportError.
@@ -1315,7 +1417,7 @@ abstract class AppLocalizations {
   /// No description provided for @dictionarySetNativeAndLearningLanguageToExport.
   ///
   /// In en, this message translates to:
-  /// **'Set your native and learning language in Profile to export.'**
+  /// **'Enable at least two languages in the filter\'s visibility settings to export.'**
   String get dictionarySetNativeAndLearningLanguageToExport;
 
   /// No description provided for @dictionaryTutorialExport.

@@ -109,9 +109,23 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
     );
   }
 
+  TextStyle? _getPlaceholderTitleStyle(BuildContext context) {
+    return Theme.of(context).textTheme.titleSmall?.copyWith(
+      fontWeight: FontWeight.w400,
+      fontStyle: FontStyle.italic,
+      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final titleText = HtmlEntityDecoder.decode(widget.card.translation);
+    final isPlaceholder = widget.card.id == 0;
+    final titleText = isPlaceholder
+        ? 'Lemma to be retrieved'
+        : HtmlEntityDecoder.decode(widget.card.translation);
+    final titleStyle = isPlaceholder
+        ? _getPlaceholderTitleStyle(context)
+        : _getTitleTextStyle(context);
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -162,7 +176,7 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
                           children: [
                             TextSpan(
                               text: titleText,
-                              style: _getTitleTextStyle(context),
+                              style: titleStyle,
                             ),
                             // Audio button only when logged in (dummy card has card.id == 0)
                             if (widget.card.id != 0) ...[

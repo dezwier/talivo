@@ -66,6 +66,16 @@
       "error": { "type": "Object" }
     }
   },
+  "@lemmaRegenerateError": {
+    "placeholders": {
+      "error": { "type": "Object" }
+    }
+  },
+  "@lemmaRegenerateSoundError": {
+    "placeholders": {
+      "error": { "type": "Object" }
+    }
+  },
   "@dictionaryGenerationRequestedForCards": {
     "placeholders": {
       "count": { "type": "Object" }
@@ -238,6 +248,23 @@
   "commonTutorialNext": "Next",
   "commonTutorialPrevious": "Previous",
   "commonTutorialTapToContinue": "Tap anywhere to continue.",
+  "lemmaActionEditLemma": "Edit lemma",
+  "lemmaActionEditHint": "Edit phrase, IPA and description.",
+  "lemmaActionRegenerateAi": "Regenerate with AI",
+  "lemmaActionRegenerateAiHint": "Uses 1 daily quota.",
+  "lemmaActionRegenerateSound": "Regenerate sound",
+  "lemmaActionRegenerateSoundHint": "Re-record audio for this lemma.",
+  "lemmaActionRegenerateLabel": "Regenerate",
+  "lemmaActionSoundLabel": "Sound",
+  "lemmaEditPhraseLabel": "Phrase",
+  "lemmaEditIpaLabel": "IPA",
+  "lemmaEditDescriptionLabel": "Description",
+  "lemmaEditSaved": "Lemma updated.",
+  "lemmaRegenerateAiSuccess": "Translation regenerated.",
+  "lemmaRegenerateSoundSuccess": "Audio regenerated.",
+  "lemmaRegenerateQuotaExceeded": "No cards left today. Try again tomorrow.",
+  "lemmaRegenerateError": "Failed to regenerate lemma: {error}",
+  "lemmaRegenerateSoundError": "Failed to regenerate audio: {error}",
   "createAdvancedLabel": "Advanced",
   "createAttributionHint": "e.g. photo credit",
   "createAttributionLabel": "Attribution",
@@ -299,7 +326,7 @@
   "dictionaryDisplayExtraInfo": "Extra info",
   "dictionaryExportBackLabel": "Back:",
   "dictionaryExportButton": "Export",
-  "dictionaryExportDescription": "Concepts matching your current filters will be exported as A7 cards. Native language on front, learning language on back.",
+  "dictionaryExportDescription": "Concepts matching your current filters will be exported as A7 cards. First visible language on front, second on back (from visibility settings).",
   "dictionaryExportError": "Error: {error}",
   "dictionaryExportFlashcardsTitle": "Export Flashcards",
   "dictionaryExportFrontLabel": "Front:",
@@ -341,7 +368,7 @@
   "dictionaryNoConceptsToExport": "No concepts found to export with current filters",
   "dictionaryNoLanguagesAvailable": "No languages available",
   "dictionaryScreenDescription": "Browse and manage your vocabulary. Search, filter, and organize your flashcards by topic, language, and more.",
-  "dictionarySetNativeAndLearningLanguageToExport": "Set your native and learning language in Profile to export.",
+  "dictionarySetNativeAndLearningLanguageToExport": "Enable at least two languages in the filter's visibility settings to export.",
   "dictionaryTutorialExport": "Export the visible cards to a nice PDF format for printing!",
   "dictionaryTutorialFilter": "Filter which cards are shown as well as what information is being displayed.",
   "dictionaryTutorialGenerate": "Generate lemmas for new languages here!",

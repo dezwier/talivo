@@ -38,7 +38,8 @@ from app.services.lemma_service import (
 )
 from app.services import job_queue as jq
 from app.core.dependencies import get_redis
-from app.core.security import get_current_user
+from app.core.security import get_current_user, get_current_user_optional
+from typing import Optional
 
 logger = logging.getLogger(__name__)
 
@@ -50,12 +51,16 @@ async def generate_lemma(
     request: GenerateLemmaRequest,
     session: Session = Depends(get_session),
     redis=Depends(get_redis),
+    current_user: Optional[User] = Depends(get_current_user_optional),
 ):
     """
     Generate a lemma (translation) for a term in a target language.
     
     This endpoint now queues the generation task and returns immediately.
     Use the /status endpoint to check job progress.
+    
+    When concept_id is set, requires authentication and consumes 1 daily quota
+    if the concept already has lemmas (same as batch regenerate).
     
     Args:
         request: Request containing term, target_language, optional description, optional concept_id
@@ -65,6 +70,38 @@ async def generate_lemma(
     """
     target_language_code = request.target_language.lower()
     validate_language_codes(session, [target_language_code])
+    if request.concept_id is not None:
+        if current_user is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Authentication required to regenerate a lemma for a concept",
+            )
+        concept = session.get(Concept, request.concept_id)
+        if not concept:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Concept with id {request.concept_id} not found",
+            )
+        if concept.user_id != current_user.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Concept does not belong to you",
+            )
+        lemma_count = session.exec(
+            select(func.count(Lemma.id)).where(Lemma.concept_id == request.concept_id)
+        ).one()
+        if (lemma_count or 0) > 0:
+            created_today = get_daily_concept_creation_count(
+                session, current_user.id, timezone_str=current_user.timezone
+            )
+            limit = get_daily_concept_limit(current_user.is_subscriber)
+            if created_today >= limit:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail=f"Daily limit reached ({limit} cards per day). Resets at midnight in your timezone.",
+                )
+            log_concept_creation_for_quota(session, current_user.id)
+            session.commit()
     logger.info("Lemma generate: term=%r target_language=%s concept_id=%s", request.term, target_language_code, request.concept_id)
     job_id = await jq.enqueue_lemma_job(
         redis,

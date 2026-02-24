@@ -6,7 +6,7 @@ import 'package:archipelago/src/features/dictionary/data/flashcard_export_servic
 import 'package:archipelago/src/constants/app_typography.dart';
 
 /// Bottom drawer for confirming export of completed concepts as flashcards (A7).
-/// Always uses native language on front, learning language on back.
+/// Uses the first two visible languages from dictionary visibility settings (first = front, second = back).
 /// Concept IDs are fetched only when the user presses Export.
 class ExportFlashcardsDrawer extends StatefulWidget {
   /// Called when user presses Export; returns concept IDs matching current filters.
@@ -302,7 +302,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                             Switch(
                               value: _addTitleCard,
                               onChanged: _canAddTitleCard
-                                  ? (value) => setState(() => _addTitleCard = value ?? false)
+                                  ? (value) => setState(() => _addTitleCard = value == true)
                                   : null,
                             ),
                           ],

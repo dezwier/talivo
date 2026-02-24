@@ -104,7 +104,7 @@ def get_voice_name_for_language(language_code: str) -> str:
         'fi': 'fi-FI-Standard-B',
         'cs': 'cs-CZ-Neural2-D',
         'hu': 'hu-HU-Neural2-D',
-        'ro': 'ro-RO-Neural2-D',
+        'ro': 'ro-RO-Standard-B',
         'el': 'el-GR-Standard-B',
         'he': 'he-IL-Neural2-D',
         'hi': 'hi-IN-Standard-D',

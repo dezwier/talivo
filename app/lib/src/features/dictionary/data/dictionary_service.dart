@@ -216,12 +216,35 @@ class DictionaryService {
   // Mutation Methods
   // ============================================================================
 
-  /// Update a lemma's translation and/or description.
+  /// Create a lemma for a concept (user-provided phrase). Use when the lemma does not exist yet (e.g. placeholder).
+  ///
+  /// Throws [ApiException] on error.
+  Future<Map<String, dynamic>> createCard({
+    required int conceptId,
+    required String languageCode,
+    required String translation,
+    String? ipa,
+    String? description,
+  }) async {
+    final body = <String, dynamic>{
+      'concept_id': conceptId,
+      'language_code': languageCode.toLowerCase(),
+      'translation': translation.trim(),
+    };
+    if (ipa != null && ipa.trim().isNotEmpty) body['ipa'] = ipa.trim();
+    if (description != null && description.trim().isNotEmpty) body['description'] = description.trim();
+
+    final card = await _apiClient.post('/lemmas', body: body) as Map<String, dynamic>;
+    return card;
+  }
+
+  /// Update a lemma's translation, IPA and/or description.
   /// 
   /// Throws [ApiException] on error.
   Future<Map<String, dynamic>> updateCard({
     required int cardId,
     String? translation,
+    String? ipa,
     String? description,
   }) async {
     final body = <String, dynamic>{};
@@ -230,6 +253,9 @@ class DictionaryService {
     }
     if (description != null) {
       body['description'] = description;
+    }
+    if (ipa != null) {
+      body['ipa'] = ipa;
     }
 
     final card = await _apiClient.put('/lemmas/$cardId', body: body) as Map<String, dynamic>;

@@ -386,6 +386,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
           languageCode: languageCode,
           showDescription: widget.showDescription,
           showExtraInfo: widget.showExtraInfo,
+          enableSlidable: false,
         ),
         // Notes
         if (card.notes != null && card.notes!.isNotEmpty) ...[

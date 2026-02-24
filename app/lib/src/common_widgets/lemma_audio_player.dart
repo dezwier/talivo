@@ -7,7 +7,6 @@ import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 ///
 /// Handles the flow:
 /// - **Tap**: If audio exists in storage → play it; if first time (no audio) → generate via API, then play.
-/// - **Long press**: Always retrieve from API (regenerate), then play.
 class LemmaAudioPlayer extends StatefulWidget {
   /// The lemma ID
   final int lemmaId;
@@ -254,18 +253,12 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
                      (_generatedAudioPath != null && _generatedAudioPath!.isNotEmpty);
     final showVolumeIcon = hasAudio || widget.alwaysShowVolumeIcon;
 
-    // Long press: only disabled while already generating
-    final isLongPressDisabled = _isGeneratingAudio;
-
     return Tooltip(
-      message: hasAudio
-          ? 'Play audio. Long press to regenerate from server.'
-          : 'Generate and play audio',
+      message: hasAudio ? 'Play audio' : 'Generate and play audio',
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: isDisabled ? null : _playAudio,
-          onLongPress: isLongPressDisabled ? null : _generateAndPlayAudio,
           borderRadius: BorderRadius.circular(4),
           child: Padding(
             padding: const EdgeInsets.all(4),

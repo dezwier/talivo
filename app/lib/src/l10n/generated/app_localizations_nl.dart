@@ -353,6 +353,63 @@ class AppLocalizationsNl extends AppLocalizations {
   String get commonTutorialTapToContinue => 'Tik ergens om door te gaan.';
 
   @override
+  String get lemmaActionEditLemma => 'Lemma bewerken';
+
+  @override
+  String get lemmaActionEditHint => 'Bewerk zin, IPA en beschrijving.';
+
+  @override
+  String get lemmaActionRegenerateAi => 'Opnieuw genereren met AI';
+
+  @override
+  String get lemmaActionRegenerateAiHint => 'Gebruikt 1 dagelijkse quota.';
+
+  @override
+  String get lemmaActionRegenerateSound => 'Geluid opnieuw genereren';
+
+  @override
+  String get lemmaActionRegenerateSoundHint =>
+      'Audio voor dit lemma opnieuw opnemen.';
+
+  @override
+  String get lemmaActionRegenerateLabel => 'Regenereren';
+
+  @override
+  String get lemmaActionSoundLabel => 'Geluid';
+
+  @override
+  String get lemmaEditPhraseLabel => 'Zin';
+
+  @override
+  String get lemmaEditIpaLabel => 'IPA';
+
+  @override
+  String get lemmaEditDescriptionLabel => 'Beschrijving';
+
+  @override
+  String get lemmaEditSaved => 'Lemma bijgewerkt.';
+
+  @override
+  String get lemmaRegenerateAiSuccess => 'Vertaling gegenereerd.';
+
+  @override
+  String get lemmaRegenerateSoundSuccess => 'Audio gegenereerd.';
+
+  @override
+  String get lemmaRegenerateQuotaExceeded =>
+      'Geen kaarten meer vandaag. Probeer het morgen opnieuw.';
+
+  @override
+  String lemmaRegenerateError(Object error) {
+    return 'Lemma opnieuw genereren mislukt: $error';
+  }
+
+  @override
+  String lemmaRegenerateSoundError(Object error) {
+    return 'Audio opnieuw genereren mislukt: $error';
+  }
+
+  @override
   String get createAdvancedLabel => 'Geavanceerd';
 
   @override
@@ -563,7 +620,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get dictionaryExportDescription =>
-      'Concepten die overeenkomen met je huidige filters worden geëxporteerd als A7-kaarten. Moedertaal op de voorkant, leertaal op de achterkant.';
+      'Concepten die overeenkomen met je huidige filters worden geëxporteerd als A7-kaarten. Eerste zichtbare taal op de voorkant, tweede op de achterkant (uit zichtbaarheidsinstellingen).';
 
   @override
   String dictionaryExportError(Object error) {
@@ -703,7 +760,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get dictionarySetNativeAndLearningLanguageToExport =>
-      'Stel je moedertaal en leertaal in bij Profiel om te exporteren.';
+      'Schakel minimaal twee talen in bij de zichtbaarheidsinstellingen van het filter om te exporteren.';
 
   @override
   String get dictionaryTutorialExport =>

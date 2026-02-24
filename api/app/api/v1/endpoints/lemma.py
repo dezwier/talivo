@@ -11,11 +11,12 @@ from datetime import datetime, timezone
 from typing import List, Optional
 import logging
 from app.core.database import get_session
-from app.core.security import get_current_user_optional
+from app.core.security import get_current_user, get_current_user_optional
 from app.models.models import Lemma, Concept, UserLemma, User
 from app.schemas.lemma import (
-    LemmaResponse, 
-    LemmaWithUserDataResponse, 
+    LemmaResponse,
+    LemmaWithUserDataResponse,
+    CreateLemmaRequest,
     UpdateLemmaRequest,
     JobStatusResponse,
     BatchJobStatusRequest,
@@ -166,6 +167,66 @@ async def get_lemmas_by_concept_id(
         result.append(LemmaWithUserDataResponse(**lemma_data))
     
     return result
+
+
+@router.post("", response_model=LemmaResponse, status_code=status.HTTP_201_CREATED)
+async def create_lemma(
+    request: CreateLemmaRequest,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """
+    Create a lemma for an existing concept (user-provided phrase, no LLM).
+    Requires authentication; concept must belong to the current user.
+    """
+    concept = session.get(Concept, request.concept_id)
+    if not concept:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Concept not found",
+        )
+    if concept.user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Concept does not belong to you",
+        )
+    validate_language_codes(session, [request.language_code.lower()])
+    term = normalize_lemma_term(request.translation)
+    term = ensure_capitalized(term)
+    lemma = Lemma(
+        concept_id=request.concept_id,
+        language_code=request.language_code.lower(),
+        term=term,
+        ipa=(request.ipa or "").strip() or None,
+        description=(request.description or "").strip() or None,
+        status="active",
+        source="user",
+    )
+    try:
+        session.add(lemma)
+        session.commit()
+        session.refresh(lemma)
+    except IntegrityError as e:
+        session.rollback()
+        error_str = str(e).lower()
+        if "unique constraint" in error_str or "uq_lemma_concept_language_term" in str(e):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="A lemma for this concept and language already exists with the same phrase",
+            ) from e
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Failed to create lemma",
+        ) from e
+    return LemmaResponse(
+        id=lemma.id,
+        concept_id=lemma.concept_id,
+        language_code=lemma.language_code,
+        translation=ensure_capitalized(lemma.term),
+        description=lemma.description,
+        ipa=lemma.ipa,
+        notes=lemma.notes,
+    )
 
 
 @router.post("/generate")
@@ -574,6 +635,10 @@ async def update_lemma(
     
     if request.description is not None:
         lemma.description = request.description.strip()
+        lemma.updated_at = datetime.now(timezone.utc)
+    
+    if request.ipa is not None:
+        lemma.ipa = request.ipa.strip() or None
         lemma.updated_at = datetime.now(timezone.utc)
     
     try:
