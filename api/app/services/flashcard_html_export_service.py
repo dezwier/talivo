@@ -21,6 +21,7 @@ from app.services.flashcard_service import (
     should_use_unicode_font,
 )
 from app.services.image_service import get_concept_image_url
+from app.utils.tengwar_transcribe import transcribe_to_tengwar
 
 logger = logging.getLogger(__name__)
 
@@ -61,6 +62,24 @@ def _template_dir() -> Path:
 
 def _assets_fonts_dir() -> Path:
     return Path(__file__).resolve().parent.parent.parent / "assets" / "fonts" / "tt_ramillas"
+
+
+def _tengwar_fonts_dir() -> Path:
+    return Path(__file__).resolve().parent.parent.parent / "assets" / "fonts" / "tengwar"
+
+
+def _load_tengwar_font_base64() -> Optional[str]:
+    """Load Tengwar Annatar font for Elvish (Ring-style) script; return base64 or None."""
+    path = _tengwar_fonts_dir() / "TengwarAnnatar.ttf"
+    if not path.exists():
+        logger.debug("Tengwar font not found: %s", path)
+        return None
+    try:
+        with open(path, "rb") as f:
+            return base64.b64encode(f.read()).decode("ascii")
+    except OSError as e:
+        logger.warning("Could not read Tengwar font %s: %s", path, e)
+        return None
 
 
 def _load_font_base64(filename: str) -> Optional[str]:
@@ -143,18 +162,22 @@ def build_sides(
                 if concept.photo_created_at
                 else None
             )
-            sides.append(
-                {
-                    "flag_base64": flag_base64,
-                    "image_base64": image_base64,
-                    "phrase": phrase or "",
-                    "ipa": ipa,
-                    "description": description or "",
-                    "language_code": lang_code,
-                    "attribution": attribution,
-                    "caption_date": caption_date,
-                }
-            )
+            side_data: Dict[str, Any] = {
+                "flag_base64": flag_base64,
+                "image_base64": image_base64,
+                "phrase": phrase or "",
+                "ipa": ipa,
+                "description": description or "",
+                "language_code": lang_code,
+                "attribution": attribution,
+                "caption_date": caption_date,
+            }
+            if lang_code.lower() == "ev":
+                side_data["phrase_tengwar"] = transcribe_to_tengwar(lemma.term or "")
+                side_data["description_tengwar"] = transcribe_to_tengwar(
+                    lemma.description or ""
+                )
+            sides.append(side_data)
     return sides
 
 
@@ -212,12 +235,14 @@ def render_flashcards_html(
         raise ValueError("sides cannot be empty")
     font_medium = _load_font_base64("TT Ramillas Trial Medium.ttf")
     font_bold = _load_font_base64("TT Ramillas Trial Bold.ttf")
+    font_tengwar_base64 = _load_tengwar_font_base64()
     env = Environment(loader=FileSystemLoader(str(_template_dir())))
     template = env.get_template("card.html")
     return template.render(
         sides=sides,
         font_ramillas_medium_base64=font_medium or "",
         font_ramillas_bold_base64=font_bold or "",
+        font_tengwar_base64=font_tengwar_base64 or "",
         for_screenshot=for_screenshot,
         title_card=title_card,
     )
@@ -274,12 +299,14 @@ def render_flashcards_html_a4(
     sheets = _chunk_sides_for_a4(sides, title_card=title_card)
     font_medium = _load_font_base64("TT Ramillas Trial Medium.ttf")
     font_bold = _load_font_base64("TT Ramillas Trial Bold.ttf")
+    font_tengwar_base64 = _load_tengwar_font_base64()
     env = Environment(loader=FileSystemLoader(str(_template_dir())))
     template = env.get_template("card_a4_sheet.html")
     return template.render(
         sheets=[{"fronts": f, "backs": b} for f, b in sheets],
         font_ramillas_medium_base64=font_medium or "",
         font_ramillas_bold_base64=font_bold or "",
+        font_tengwar_base64=font_tengwar_base64 or "",
     )
 
 

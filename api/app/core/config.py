@@ -95,7 +95,7 @@ class Settings(BaseSettings):
 
     # Daily concept/card creation limits (concepts per day). Override with DAILY_LIMIT_FREE, DAILY_LIMIT_SUBSCRIBER env vars.
     daily_limit_free: int = 5
-    daily_limit_subscriber: int = 50
+    daily_limit_subscriber: int = 100
 
     class Config:
         env_file = ".env"

@@ -6,6 +6,7 @@ import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
+import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 
 class LanguageLemmaWidget extends StatefulWidget {
   final DictionaryCard card;
@@ -175,8 +176,14 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
                         TextSpan(
                           children: [
                             TextSpan(
-                              text: titleText,
-                              style: titleStyle,
+                              text: widget.languageCode.toLowerCase() == 'ev' && !isPlaceholder
+                                  ? transcribeToTengwar(titleText)
+                                  : titleText,
+                              style: titleStyle?.copyWith(
+                                fontFamily: widget.languageCode.toLowerCase() == 'ev' && !isPlaceholder
+                                    ? 'TengwarAnnatar'
+                                    : null,
+                              ),
                             ),
                             // Audio button only when logged in (dummy card has card.id == 0)
                             if (widget.card.id != 0) ...[
@@ -200,7 +207,7 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
                         ),
                       ),
                     ),
-              // Row 2: IPA (always below title when present)
+              // IPA (IPA symbols only)
               if (!widget.isEditing &&
                   widget.showExtraInfo &&
                   widget.card.ipa != null &&
@@ -217,17 +224,22 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
                   overflow: TextOverflow.visible,
                 ),
               ],
-              // Row 3: Description
+              // Description: Elvish = Tengwar only; else Latin
               if (widget.card.description != null && 
                   widget.card.description!.isNotEmpty && 
                   widget.showDescription && 
                   !widget.isEditing) ...[
                 const SizedBox(height: 6),
                 Text(
-                  HtmlEntityDecoder.decode(widget.card.description!),
+                  widget.languageCode.toLowerCase() == 'ev'
+                      ? transcribeToTengwar(widget.card.description!)
+                      : HtmlEntityDecoder.decode(widget.card.description!),
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
                     height: 1.4,
+                    fontFamily: widget.languageCode.toLowerCase() == 'ev'
+                        ? 'TengwarAnnatar'
+                        : null,
                   ),
                 ),
               ],

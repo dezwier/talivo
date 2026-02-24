@@ -10,6 +10,7 @@ LANGUAGE_CODE_TO_NAME = {
     "de": "German",
     "da": "Danish",
     "ee": "Estonian",
+    "ev": "Sindarin (Elvish from J.R.R. Tolkien's Lord of the Rings, Romanized Latin script)",
     "el": "Greek",
     "en": "English (British)",
     "es": "Spanish",
@@ -87,9 +88,14 @@ def generate_lemma_user_prompt(target_language: str) -> str:
     code = target_language.lower()
     name = LANGUAGE_CODE_TO_NAME.get(code, code.upper())
     language_spec = f"{name} (language code: {code})"
+    ipa_instruction = (
+        "IPA for how the Elvish word/phrase is pronounced (standard IPA symbols)"
+        if code == "ev"
+        else "pronunciation in standard IPA symbols"
+    )
     return f"""Translate to {language_spec} and return ONLY valid JSON (no markdown, no explanations):
 {{
   "term": "translation in {name}",
-  "ipa": "pronunciation in standard IPA symbols",
+  "ipa": "{ipa_instruction}",
   "description": "what the phrase means or expresses, in {name}, in simple terms, 25 words max—do not repeat the phrase"
 }}"""

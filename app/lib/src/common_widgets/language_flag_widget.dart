@@ -9,6 +9,7 @@ const Set<String> _codesWithAssets = {
   'da', 'el',
   'pl', 'uk',
   'ro',
+  'ev', // Elvish (Sindarin) - One Ring image
 };
 
 /// Shows a language flag as an image when available, otherwise the emoji fallback.

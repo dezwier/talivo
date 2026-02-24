@@ -45,8 +45,13 @@ flutter:
   assets:
     - assets/images/
     - assets/languages/
+    - assets/fonts/
     - assets/config/api_key.txt
     - assets/config/sentry_dsn.txt
+  fonts:
+    - family: TengwarAnnatar
+      fonts:
+        - asset: assets/fonts/TengwarAnnatar.ttf
 
 # Launcher: use square cover asset so Android circle is fully filled (no white). Generate with:
 #   dart run tool/generate_launcher_square.dart
