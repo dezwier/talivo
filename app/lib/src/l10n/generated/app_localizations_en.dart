@@ -79,6 +79,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutIntroduction => 'Introduction';
 
   @override
+  String get aboutIpaMoreInfo => 'More information';
+
+  @override
+  String get aboutIpaTitle => 'International Phonetic Alphabet (IPA)';
+
+  @override
+  String get aboutIpaWhatIs =>
+      'The International Phonetic Alphabet (IPA) is a standardized system of phonetic notation: one symbol per distinct sound. It is maintained by the International Phonetic Association and used worldwide for transcribing the sounds of any language. Learning IPA gives you a precise, unambiguous way to read and produce pronunciation.';
+
+  @override
+  String get aboutIpaWhyEssential =>
+      'In language acquisition, IPA is essential because it gives you a consistent target for pronunciation across accents and languages, bridges the gap between spelling and sound (especially in irregular orthographies), supports self-correction and listening practice, and aligns with a pronunciation-first approach—like the one Talivo uses on every card.';
+
+  @override
   String get aboutLearnDrawerDescription =>
       'Topic islands are collections of cards that let you talk comfortably about a particular subject in your target language. Your topics are personal to you. You can also follow prebuilt topic islands from Talivo. Topics you create or follow appear in your dictionary and in your lessons by default.';
 

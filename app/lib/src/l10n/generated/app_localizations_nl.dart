@@ -79,6 +79,20 @@ class AppLocalizationsNl extends AppLocalizations {
   String get aboutIntroduction => 'Introductie';
 
   @override
+  String get aboutIpaMoreInfo => 'Meer informatie';
+
+  @override
+  String get aboutIpaTitle => 'Internationaal Fonetisch Alfabet (IPA)';
+
+  @override
+  String get aboutIpaWhatIs =>
+      'Het Internationaal Fonetisch Alfabet (IPA) is een gestandaardiseerd systeem van fonetische notatie: één symbool per klank. Het wordt beheerd door de International Phonetic Association en wereldwijd gebruikt om de klanken van elke taal weer te geven. Met IPA kun je uitspraak precies en eenduidig lezen en produceren.';
+
+  @override
+  String get aboutIpaWhyEssential =>
+      'Bij taalverwerving is IPA onmisbaar omdat het een consistent doel voor uitspraak biedt ongeacht accent of taal, de kloof tussen spelling en klank overbrugt (vooral bij onregelmatige schrijfwijzen), zelfcorrectie en luisteroefeningen ondersteunt, en aansluit bij een uitspraak-eerst aanpak—zoals Talivo die op elke kaart gebruikt.';
+
+  @override
   String get aboutLearnDrawerDescription =>
       'Topic eilanden zijn verzamelingen kaarten waarmee je comfortabel over een bepaald onderwerp in je doeltaal kunt praten. Je topics zijn persoonlijk. Je kunt ook kant-en-klare topic eilanden van Talivo volgen. Topics die jij aanmaakt of volgt staan standaard in je woordenboek en in je lessen.';
 
