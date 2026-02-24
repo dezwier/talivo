@@ -354,6 +354,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonTutorialTapToContinue => 'Tap anywhere to continue.';
 
   @override
+  String get lemmaActionEditLemma => 'Edit lemma';
+
+  @override
+  String get lemmaActionEditHint => 'Edit phrase, IPA and description.';
+
+  @override
+  String get lemmaActionRegenerateAi => 'Regenerate with AI';
+
+  @override
+  String get lemmaActionRegenerateAiHint => 'Uses 1 daily quota.';
+
+  @override
+  String get lemmaActionRegenerateSound => 'Regenerate sound';
+
+  @override
+  String get lemmaActionRegenerateSoundHint =>
+      'Re-record audio for this lemma.';
+
+  @override
+  String get lemmaActionRegenerateLabel => 'Regenerate';
+
+  @override
+  String get lemmaActionSoundLabel => 'Sound';
+
+  @override
+  String get lemmaEditPhraseLabel => 'Phrase';
+
+  @override
+  String get lemmaEditIpaLabel => 'IPA';
+
+  @override
+  String get lemmaEditDescriptionLabel => 'Description';
+
+  @override
+  String get lemmaEditSaved => 'Lemma updated.';
+
+  @override
+  String get lemmaRegenerateAiSuccess => 'Translation regenerated.';
+
+  @override
+  String get lemmaRegenerateSoundSuccess => 'Audio regenerated.';
+
+  @override
+  String get lemmaRegenerateQuotaExceeded =>
+      'No cards left today. Try again tomorrow.';
+
+  @override
+  String lemmaRegenerateError(Object error) {
+    return 'Failed to regenerate lemma: $error';
+  }
+
+  @override
+  String lemmaRegenerateSoundError(Object error) {
+    return 'Failed to regenerate audio: $error';
+  }
+
+  @override
   String get createAdvancedLabel => 'Advanced';
 
   @override
@@ -564,7 +621,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dictionaryExportDescription =>
-      'Concepts matching your current filters will be exported as A7 cards. Native language on front, learning language on back.';
+      'Concepts matching your current filters will be exported as A7 cards. First visible language on front, second on back (from visibility settings).';
 
   @override
   String dictionaryExportError(Object error) {
@@ -703,7 +760,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dictionarySetNativeAndLearningLanguageToExport =>
-      'Set your native and learning language in Profile to export.';
+      'Enable at least two languages in the filter\'s visibility settings to export.';
 
   @override
   String get dictionaryTutorialExport =>

@@ -35,10 +35,20 @@ class LemmaWithUserDataResponse(LemmaResponse):
         from_attributes = True
 
 
+class CreateLemmaRequest(BaseModel):
+    """Request schema for creating a lemma (user-provided phrase for a concept + language)."""
+    concept_id: int = Field(..., description="Concept ID")
+    language_code: str = Field(..., min_length=1, max_length=2, description="Language code (e.g. en, nl)")
+    translation: str = Field(..., min_length=1, max_length=100, description="Translation/phrase text")
+    ipa: Optional[str] = Field(None, max_length=100, description="IPA pronunciation")
+    description: Optional[str] = Field(None, max_length=300, description="Description text")
+
+
 class UpdateLemmaRequest(BaseModel):
     """Request schema for updating a lemma."""
-    translation: Optional[str] = Field(None, min_length=1, description="Updated translation text")
-    description: Optional[str] = Field(None, description="Updated description text")
+    translation: Optional[str] = Field(None, min_length=1, max_length=100, description="Updated translation text")
+    ipa: Optional[str] = Field(None, max_length=100, description="Updated IPA pronunciation")
+    description: Optional[str] = Field(None, max_length=300, description="Updated description text")
 
 
 class GenerateAudioRequest(BaseModel):

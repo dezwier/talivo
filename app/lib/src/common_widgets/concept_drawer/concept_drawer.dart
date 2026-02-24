@@ -6,7 +6,6 @@ import 'dart:convert';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
-import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
@@ -608,27 +607,30 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                         }
                       });
                     }
-                    return Column(
-                      mainAxisSize: MainAxisSize.max,
-                      children: [
-                        // Drag handle
-                        Container(
-                          margin: const EdgeInsets.only(top: 8),
-                          width: 40,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withValues(alpha: 0.3),
-                            borderRadius: BorderRadius.circular(2),
+                    return SingleChildScrollView(
+                      controller: widget.scrollController,
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Drag handle
+                          Container(
+                            margin: const EdgeInsets.only(top: 8),
+                            width: 40,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: 0.3),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 20),
-                        if (isBeingProcessed && _item != null) ...[
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                            child: Container(
+                          const SizedBox(height: 20),
+                          if (isBeingProcessed && _item != null) ...[
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                              child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                               decoration: BoxDecoration(
                                 color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.6),
@@ -936,33 +938,29 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                             },
                           ),
                         ),
-                        // Content - show progressively as data loads
-                        Expanded(
-                          child: _shouldShowContent()
-                              ? SingleChildScrollView(
-                                  controller: widget.scrollController,
-                                  padding: const EdgeInsets.fromLTRB(16.0, 0, 16.0, 16.0),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      const SizedBox(height: 24),
-                                      if (_isLoadingLemmas && _item == null)
-                                        Padding(
-                                          padding: const EdgeInsets.symmetric(vertical: 16.0),
-                                          child: Center(
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                            ),
-                                          ),
-                                        )
-                                      else if (_item != null)
-                                        ..._buildLanguageSections(context),
-                                    ],
+                          // Content - show progressively as data loads
+                          if (_shouldShowContent()) ...[
+                            const SizedBox(height: 24),
+                            if (_isLoadingLemmas && _item == null)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 16.0),
+                                child: Center(
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
                                   ),
-                                )
-                              : const SizedBox.shrink(),
-                        ),
-                      ],
+                                ),
+                              )
+                            else if (_item != null)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: _buildLanguageSections(context),
+                                ),
+                              ),
+                          ],
+                        ],
+                      ),
                     );
                   },
                 ),
@@ -1025,10 +1023,17 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
           ),
         );
       } else {
-        // Show placeholder for missing lemma
+        // Show slidable placeholder for missing lemma (sound button disabled)
+        final placeholderCard = DictionaryCard(
+          id: 0,
+          conceptId: _item!.conceptId,
+          languageCode: languageCode,
+          translation: '',
+        );
         widgets.add(
-          _buildPlaceholderSection(
+          _buildLanguageSection(
             context,
+            card: placeholderCard,
             languageCode: languageCode,
           ),
         );
@@ -1052,6 +1057,13 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
           showDescription: true,
           showExtraInfo: true,
           onAudioUrlUpdated: (_) => _loadConcept(),
+          enableSlidable: true,
+          isOwner: _item != null && _userId != null && _item!.userId == _userId,
+          conceptId: _item?.conceptId,
+          conceptTerm: _item?.conceptTerm,
+          conceptDescription: _item?.conceptDescription,
+          conceptAttribution: _item?.conceptAttribution,
+          onLemmaUpdated: _loadConcept,
         ),
         // Notes
         if (card.notes != null &&
@@ -1095,42 +1107,6 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
             ),
           ),
         ],
-      ],
-    );
-  }
-
-  Widget _buildPlaceholderSection(
-    BuildContext context, {
-    required String languageCode,
-  }) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: LanguageFlagWidget(
-            languageCode: languageCode,
-            size: 18,
-          ),
-        ),
-        const SizedBox(width: 8),
-        // Placeholder text
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.only(top: 4.0),
-            child: Text(
-              'Lemma to be retrieved',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w400,
-                    fontStyle: FontStyle.italic,
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(alpha: 0.5),
-                  ),
-            ),
-          ),
-        ),
       ],
     );
   }

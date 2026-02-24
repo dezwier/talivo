@@ -356,6 +356,63 @@ class AppLocalizationsLt extends AppLocalizations {
       'Palieskite bet kur, kad tęstumėte.';
 
   @override
+  String get lemmaActionEditLemma => 'Redaguoti lemmą';
+
+  @override
+  String get lemmaActionEditHint => 'Redaguoti frazę, IPA ir aprašymą.';
+
+  @override
+  String get lemmaActionRegenerateAi => 'Generuoti iš naujo su AI';
+
+  @override
+  String get lemmaActionRegenerateAiHint => 'Naudoja 1 dienos kvotą.';
+
+  @override
+  String get lemmaActionRegenerateSound => 'Generuoti garsą iš naujo';
+
+  @override
+  String get lemmaActionRegenerateSoundHint =>
+      'Įrašyti garso įrašą šiai lemmai iš naujo.';
+
+  @override
+  String get lemmaActionRegenerateLabel => 'Generuoti';
+
+  @override
+  String get lemmaActionSoundLabel => 'Garsas';
+
+  @override
+  String get lemmaEditPhraseLabel => 'Frazė';
+
+  @override
+  String get lemmaEditIpaLabel => 'IPA';
+
+  @override
+  String get lemmaEditDescriptionLabel => 'Aprašymas';
+
+  @override
+  String get lemmaEditSaved => 'Lemma atnaujinta.';
+
+  @override
+  String get lemmaRegenerateAiSuccess => 'Vertimas atnaujintas.';
+
+  @override
+  String get lemmaRegenerateSoundSuccess => 'Garsas atnaujintas.';
+
+  @override
+  String get lemmaRegenerateQuotaExceeded =>
+      'Šiandien nebeliko kortelių. Bandykite rytoj.';
+
+  @override
+  String lemmaRegenerateError(Object error) {
+    return 'Nepavyko generuoti lemmos iš naujo: $error';
+  }
+
+  @override
+  String lemmaRegenerateSoundError(Object error) {
+    return 'Nepavyko generuoti garso iš naujo: $error';
+  }
+
+  @override
   String get createAdvancedLabel => 'Išplėstiniai';
 
   @override
@@ -567,7 +624,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get dictionaryExportDescription =>
-      'Konceptai, atitinkantys jūsų filtrus, bus eksportuoti kaip A7 kortelės. Gimtoji kalba priekyje, mokomoji – gale.';
+      'Konceptai, atitinkantys jūsų filtrus, bus eksportuoti kaip A7 kortelės. Pirma matomoji kalba priekyje, antra – gale (pagal matomumo nustatymus).';
 
   @override
   String dictionaryExportError(Object error) {
@@ -709,7 +766,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get dictionarySetNativeAndLearningLanguageToExport =>
-      'Nustatykite gimtąją ir mokomąją kalbas skiltyje Profilis, kad galėtumėte eksportuoti.';
+      'Įjunkite bent dvi kalbas filtro matomumo nustatymuose, kad galėtumėte eksportuoti.';
 
   @override
   String get dictionaryTutorialExport =>

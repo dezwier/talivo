@@ -66,6 +66,16 @@
       "error": { "type": "Object" }
     }
   },
+  "@lemmaRegenerateError": {
+    "placeholders": {
+      "error": { "type": "Object" }
+    }
+  },
+  "@lemmaRegenerateSoundError": {
+    "placeholders": {
+      "error": { "type": "Object" }
+    }
+  },
   "@dictionaryGenerationRequestedForCards": {
     "placeholders": {
       "count": { "type": "Object" }
@@ -238,6 +248,23 @@
   "commonTutorialNext": "Kitas",
   "commonTutorialPrevious": "Ankstesnis",
   "commonTutorialTapToContinue": "Palieskite bet kur, kad tęstumėte.",
+  "lemmaActionEditLemma": "Redaguoti lemmą",
+  "lemmaActionEditHint": "Redaguoti frazę, IPA ir aprašymą.",
+  "lemmaActionRegenerateAi": "Generuoti iš naujo su AI",
+  "lemmaActionRegenerateAiHint": "Naudoja 1 dienos kvotą.",
+  "lemmaActionRegenerateSound": "Generuoti garsą iš naujo",
+  "lemmaActionRegenerateSoundHint": "Įrašyti garso įrašą šiai lemmai iš naujo.",
+  "lemmaActionRegenerateLabel": "Generuoti",
+  "lemmaActionSoundLabel": "Garsas",
+  "lemmaEditPhraseLabel": "Frazė",
+  "lemmaEditIpaLabel": "IPA",
+  "lemmaEditDescriptionLabel": "Aprašymas",
+  "lemmaEditSaved": "Lemma atnaujinta.",
+  "lemmaRegenerateAiSuccess": "Vertimas atnaujintas.",
+  "lemmaRegenerateSoundSuccess": "Garsas atnaujintas.",
+  "lemmaRegenerateQuotaExceeded": "Šiandien nebeliko kortelių. Bandykite rytoj.",
+  "lemmaRegenerateError": "Nepavyko generuoti lemmos iš naujo: {error}",
+  "lemmaRegenerateSoundError": "Nepavyko generuoti garso iš naujo: {error}",
   "createAdvancedLabel": "Išplėstiniai",
   "createAttributionHint": "pvz. nuotraukos autorius",
   "createAttributionLabel": "Autorystė",
@@ -299,7 +326,7 @@
   "dictionaryDisplayExtraInfo": "Papildoma info",
   "dictionaryExportBackLabel": "Galas:",
   "dictionaryExportButton": "Eksportuoti",
-  "dictionaryExportDescription": "Konceptai, atitinkantys jūsų filtrus, bus eksportuoti kaip A7 kortelės. Gimtoji kalba priekyje, mokomoji – gale.",
+  "dictionaryExportDescription": "Konceptai, atitinkantys jūsų filtrus, bus eksportuoti kaip A7 kortelės. Pirma matomoji kalba priekyje, antra – gale (pagal matomumo nustatymus).",
   "dictionaryExportError": "Klaida: {error}",
   "dictionaryExportFlashcardsTitle": "Eksportuoti korteles",
   "dictionaryExportFrontLabel": "Priekis:",
@@ -341,7 +368,7 @@
   "dictionaryNoConceptsToExport": "Su dabartiniais filtrais nerasta eksportuotinų konceptų",
   "dictionaryNoLanguagesAvailable": "Nėra prieinamų kalbų",
   "dictionaryScreenDescription": "Naršykite ir tvarkykite žodyną. Ieškokite, filtruokite ir rūšiuokite korteles pagal temą, kalbą ir kt.",
-  "dictionarySetNativeAndLearningLanguageToExport": "Nustatykite gimtąją ir mokomąją kalbas skiltyje Profilis, kad galėtumėte eksportuoti.",
+  "dictionarySetNativeAndLearningLanguageToExport": "Įjunkite bent dvi kalbas filtro matomumo nustatymuose, kad galėtumėte eksportuoti.",
   "dictionaryTutorialExport": "Eksportuokite matomas korteles į patogų PDF formatą spausdinimui!",
   "dictionaryTutorialFilter": "Filtruokite, kurios kortelės rodomos ir kokia informacija atvaizduojama.",
   "dictionaryTutorialGenerate": "Čia generuokite lemas naujoms kalboms!",

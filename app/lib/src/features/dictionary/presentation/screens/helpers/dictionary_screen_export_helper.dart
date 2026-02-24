@@ -73,12 +73,15 @@ class DictionaryScreenExportHelper {
 
   void showExportDrawer() {
     if (!context.mounted) return;
+    final visibleCodes = languageVisibilityManager.getVisibleLanguageCodes();
+    final firstLanguageCode = visibleCodes.isNotEmpty ? visibleCodes.first : null;
+    final secondLanguageCode = visibleCodes.length >= 2 ? visibleCodes[1] : null;
     // Open drawer immediately; concept IDs are fetched only when user presses Export.
     showExportFlashcardsDrawer(
       context: context,
       fetchConceptIds: fetchConceptIdsForExport,
-      nativeLanguageCode: controller.currentUser?.langNative,
-      learningLanguageCode: controller.currentUser?.langLearning,
+      nativeLanguageCode: firstLanguageCode,
+      learningLanguageCode: secondLanguageCode,
     );
   }
 }

@@ -66,6 +66,16 @@
       "error": { "type": "Object" }
     }
   },
+  "@lemmaRegenerateError": {
+    "placeholders": {
+      "error": { "type": "Object" }
+    }
+  },
+  "@lemmaRegenerateSoundError": {
+    "placeholders": {
+      "error": { "type": "Object" }
+    }
+  },
   "@dictionaryGenerationRequestedForCards": {
     "placeholders": {
       "count": { "type": "Object" }
@@ -238,6 +248,23 @@
   "commonTutorialNext": "Volgende",
   "commonTutorialPrevious": "Vorige",
   "commonTutorialTapToContinue": "Tik ergens om door te gaan.",
+  "lemmaActionEditLemma": "Lemma bewerken",
+  "lemmaActionEditHint": "Bewerk zin, IPA en beschrijving.",
+  "lemmaActionRegenerateAi": "Opnieuw genereren met AI",
+  "lemmaActionRegenerateAiHint": "Gebruikt 1 dagelijkse quota.",
+  "lemmaActionRegenerateSound": "Geluid opnieuw genereren",
+  "lemmaActionRegenerateSoundHint": "Audio voor dit lemma opnieuw opnemen.",
+  "lemmaActionRegenerateLabel": "Regenereren",
+  "lemmaActionSoundLabel": "Geluid",
+  "lemmaEditPhraseLabel": "Zin",
+  "lemmaEditIpaLabel": "IPA",
+  "lemmaEditDescriptionLabel": "Beschrijving",
+  "lemmaEditSaved": "Lemma bijgewerkt.",
+  "lemmaRegenerateAiSuccess": "Vertaling gegenereerd.",
+  "lemmaRegenerateSoundSuccess": "Audio gegenereerd.",
+  "lemmaRegenerateQuotaExceeded": "Geen kaarten meer vandaag. Probeer het morgen opnieuw.",
+  "lemmaRegenerateError": "Lemma opnieuw genereren mislukt: {error}",
+  "lemmaRegenerateSoundError": "Audio opnieuw genereren mislukt: {error}",
   "createAdvancedLabel": "Geavanceerd",
   "createAttributionHint": "bijv. fotocredit",
   "createAttributionLabel": "Bronvermelding",
@@ -299,7 +326,7 @@
   "dictionaryDisplayExtraInfo": "Extra info",
   "dictionaryExportBackLabel": "Achterkant:",
   "dictionaryExportButton": "Exporteren",
-  "dictionaryExportDescription": "Concepten die overeenkomen met je huidige filters worden geëxporteerd als A7-kaarten. Moedertaal op de voorkant, leertaal op de achterkant.",
+  "dictionaryExportDescription": "Concepten die overeenkomen met je huidige filters worden geëxporteerd als A7-kaarten. Eerste zichtbare taal op de voorkant, tweede op de achterkant (uit zichtbaarheidsinstellingen).",
   "dictionaryExportError": "Fout: {error}",
   "dictionaryExportFlashcardsTitle": "Flashcards exporteren",
   "dictionaryExportFrontLabel": "Voorkant:",
@@ -341,7 +368,7 @@
   "dictionaryNoConceptsToExport": "Geen concepten gevonden om te exporteren met de huidige filters",
   "dictionaryNoLanguagesAvailable": "Geen talen beschikbaar",
   "dictionaryScreenDescription": "Blader en beheer je woordenschat. Zoek, filter en orden je flitskaarten op topic eilanden, taal en meer.",
-  "dictionarySetNativeAndLearningLanguageToExport": "Stel je moedertaal en leertaal in bij Profiel om te exporteren.",
+  "dictionarySetNativeAndLearningLanguageToExport": "Schakel minimaal twee talen in bij de zichtbaarheidsinstellingen van het filter om te exporteren.",
   "dictionaryTutorialExport": "Exporteer de zichtbare kaarten naar een handig PDF-formaat om te printen!",
   "dictionaryTutorialFilter": "Filter welke kaarten worden getoond en welke informatie zichtbaar is.",
   "dictionaryTutorialGenerate": "Genereer hier lemma's voor nieuwe talen!",
