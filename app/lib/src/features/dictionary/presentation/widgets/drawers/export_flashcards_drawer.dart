@@ -33,7 +33,7 @@ class ExportFlashcardsDrawer extends StatefulWidget {
 class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
   bool _isExporting = false;
   bool _arrangeForA4 = false;
-  bool _addTitleCard = false;
+  bool _addTitleCard = true;
   List<int>? _conceptIds;
   bool _loadingCount = true;
 
@@ -58,23 +58,33 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
       !_loadingCount && _conceptIds != null && _conceptIds!.length >= _minCardsForTitleCard;
 
   Future<void> _onExportPressed() async {
+    final l10n = AppLocalizations.of(context);
     final native = widget.nativeLanguageCode;
     final learning = widget.learningLanguageCode;
     if (native == null || native.isEmpty || learning == null || learning.isEmpty) {
-      AppSnackbar.showWarning(context, AppLocalizations.of(context)!.dictionarySetNativeAndLearningLanguageToExport);
+      AppSnackbar.showWarning(
+        context,
+        l10n?.dictionarySetNativeAndLearningLanguageToExport ?? 'Set native and learning language to export',
+      );
       return;
     }
     if (_isExporting) return;
     final conceptIds = _conceptIds;
     if (conceptIds == null || conceptIds.isEmpty) {
-      AppSnackbar.showWarning(context, AppLocalizations.of(context)!.dictionaryNoConceptsToExport);
+      AppSnackbar.showWarning(
+        context,
+        l10n?.dictionaryNoConceptsToExport ?? 'No concepts to export',
+      );
       return;
     }
 
     setState(() => _isExporting = true);
 
     try {
-      AppSnackbar.showSuccessShort(context, AppLocalizations.of(context)!.dictionaryExporting);
+      AppSnackbar.showSuccessShort(
+        context,
+        l10n?.dictionaryExporting ?? 'Exporting…',
+      );
 
       final result = await FlashcardExportService.exportFlashcardsPdf(
         conceptIds: conceptIds,
@@ -88,17 +98,29 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
 
       setState(() => _isExporting = false);
 
+      // Capture localizations once; may be null if context is no longer valid (e.g. sheet dismissed).
+      final l10nAfter = AppLocalizations.of(context);
       final success = result['success'] == true;
       if (success) {
-        AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.dictionaryFlashcardsExportedSuccessfully);
+        AppSnackbar.showSuccess(
+          context,
+          l10nAfter?.dictionaryFlashcardsExportedSuccessfully ?? 'Flashcards exported successfully',
+        );
         Navigator.of(context).pop();
       } else {
-        AppSnackbar.showError(context, result['message'] as String? ?? AppLocalizations.of(context)!.dictionaryFailedToExportFlashcards);
+        AppSnackbar.showError(
+          context,
+          result['message'] as String? ?? l10nAfter?.dictionaryFailedToExportFlashcards ?? 'Failed to export flashcards',
+        );
       }
     } catch (e) {
       if (!mounted) return;
       setState(() => _isExporting = false);
-      AppSnackbar.showError(context, AppLocalizations.of(context)!.dictionaryExportError(e.toString()));
+      final l10nCatch = AppLocalizations.of(context);
+      AppSnackbar.showError(
+        context,
+        l10nCatch?.dictionaryExportError(e.toString()) ?? 'Export error: $e',
+      );
     }
   }
 
