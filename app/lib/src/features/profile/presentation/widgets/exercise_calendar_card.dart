@@ -213,17 +213,13 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
     }
   }
 
-  /// Day color by minutes; same palette as Leitner bins bar chart on learn screen.
-  /// 15+ min = gold, 10+ min = blue, 5+ min = green, <5 min = transparent.
-  static const _pastelDarkGreen = Color(0xFF6B8E5A);
-  static const _pastelBlue = Color.fromARGB(255, 86, 165, 197);
+  /// Day color by minutes: no time = transparent, <10 min = gold at 50%, >=10 min = full gold.
   static const _gold = Color.fromARGB(255, 223, 175, 17);
 
   Color _getColorForDay(int minutes, bool isFuture) {
-    if (isFuture || minutes < 5) return Colors.transparent;
-    if (minutes >= 15) return _gold;
-    if (minutes >= 10) return _pastelBlue;
-    return _pastelDarkGreen;
+    if (isFuture || minutes == 0) return Colors.transparent;
+    if (minutes >= 10) return _gold;
+    return _gold.withValues(alpha: 0.5);
   }
 
   bool _isFutureDate(DateTime date) {
@@ -578,7 +574,7 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
         : _getColorForDay(minutes, isFuture);
     final opacity = isFuture ? 0.3 : 1.0;
 
-    // Determine text color based on background (white on green/gold for contrast)
+    // Determine text color based on background (white on gold for contrast)
     Color textColor;
     if (isFuture) {
       textColor = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3 * opacity);
