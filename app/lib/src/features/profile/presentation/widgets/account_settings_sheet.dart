@@ -31,12 +31,16 @@ class AccountSettingsSheet extends StatefulWidget {
   /// When provided (e.g. by [DraggableSheetWrapper]), dragging down when at top shrinks the sheet.
   final ScrollController? scrollController;
 
+  /// Called when user taps Log out in the Account tab. Caller should pop the sheet then perform logout.
+  final VoidCallback? onLogout;
+
   const AccountSettingsSheet({
     super.key,
     required this.currentUser,
     required this.isDarkMode,
     required this.onDarkModeChanged,
     this.scrollController,
+    this.onLogout,
   });
 
   @override
@@ -1175,6 +1179,31 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
             )
           else
             ..._buildLinkedAccountsRows(context),
+          const SizedBox(height: 24),
+          // Log out
+          Text(
+            AppLocalizations.of(context)!.profileLogout,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: widget.onLogout == null
+                  ? null
+                  : () {
+                      Navigator.of(context).pop();
+                      widget.onLogout!();
+                    },
+              icon: Icon(Icons.logout, size: 18, color: Theme.of(context).colorScheme.onSurface),
+              label: Text(AppLocalizations.of(context)!.profileLogout),
+              style: OutlinedButton.styleFrom(
+                alignment: Alignment.centerLeft,
+              ),
+            ),
+          ),
           const SizedBox(height: 32),
           // Delete all data (keep account)
           Text(

@@ -126,6 +126,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final canExport = widget.nativeLanguageCode != null &&
         widget.nativeLanguageCode!.isNotEmpty &&
         widget.learningLanguageCode != null &&
@@ -161,7 +162,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                 child: Row(
                   children: [
                     Text(
-                      AppLocalizations.of(context)!.dictionaryExportFlashcardsTitle,
+                      l10n?.dictionaryExportFlashcardsTitle ?? 'Export flashcards',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
@@ -208,7 +209,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    AppLocalizations.of(context)!.dictionaryExportWhatWillBeExported,
+                                    l10n?.dictionaryExportWhatWillBeExported ?? 'What will be exported',
                                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                           fontWeight: FontWeight.bold,
                                           color: Theme.of(context).colorScheme.primary,
@@ -219,7 +220,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                             ),
                             const SizedBox(height: 12),
                             Text(
-                              AppLocalizations.of(context)!.dictionaryExportDescription,
+                              l10n?.dictionaryExportDescription ?? 'Completed concepts as flashcards (front/back).',
                               style: Theme.of(context).textTheme.bodyMedium,
                             ),
                             const SizedBox(height: 8),
@@ -229,7 +230,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                                 runSpacing: 8,
                                 children: [
                                   Text(
-                                    AppLocalizations.of(context)!.dictionaryExportFrontLabel,
+                                    l10n?.dictionaryExportFrontLabel ?? 'Front',
                                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -249,7 +250,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                                   ),
                                   const SizedBox(width: 16),
                                   Text(
-                                    AppLocalizations.of(context)!.dictionaryExportBackLabel,
+                                    l10n?.dictionaryExportBackLabel ?? 'Back',
                                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -271,7 +272,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                               ),
                             ] else ...[
                               Text(
-                                AppLocalizations.of(context)!.dictionarySetNativeAndLearningLanguageToExport,
+                                l10n?.dictionarySetNativeAndLearningLanguageToExport ?? 'Set native and learning language to export',
                                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                       color: Theme.of(context).colorScheme.error,
                                     ),
@@ -296,14 +297,14 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    AppLocalizations.of(context)!.dictionaryExportAddTitleCard,
+                                    l10n?.dictionaryExportAddTitleCard ?? 'Add title card',
                                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                                           fontWeight: FontWeight.w600,
                                         ),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    AppLocalizations.of(context)!.dictionaryExportAddTitleCardDescription,
+                                    l10n?.dictionaryExportAddTitleCardDescription ?? 'Include a first card with topic title.',
                                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                                         ),
@@ -311,7 +312,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                                   if (!_canAddTitleCard && !_loadingCount) ...[
                                     const SizedBox(height: 4),
                                     Text(
-                                      AppLocalizations.of(context)!.dictionaryExportAddTitleCardNeedSix,
+                                      l10n?.dictionaryExportAddTitleCardNeedSix ?? 'Need at least 6 cards.',
                                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                             color: Theme.of(context).colorScheme.onSurfaceVariant,
                                           ),
@@ -346,14 +347,14 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    AppLocalizations.of(context)!.dictionaryExportArrangeForA4,
+                                    l10n?.dictionaryExportArrangeForA4 ?? 'Arrange for A4',
                                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                                           fontWeight: FontWeight.w600,
                                         ),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    AppLocalizations.of(context)!.dictionaryExportArrangeForA4Description,
+                                    l10n?.dictionaryExportArrangeForA4Description ?? 'Optimize layout for A4 printing.',
                                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                                         ),
@@ -395,7 +396,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                                     const Icon(Icons.file_download),
                                     const SizedBox(width: 8),
                                     Text(
-                                      AppLocalizations.of(context)!.dictionaryExportButton,
+                                      l10n?.dictionaryExportButton ?? 'Export',
                                       style: TextStyle(
                                         fontSize: AppTypography.scaleFontSize(16),
                                         fontWeight: FontWeight.w600,

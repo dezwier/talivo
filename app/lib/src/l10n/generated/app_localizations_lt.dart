@@ -1152,6 +1152,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get profileGoogleAccountLinked => 'Google paskyra susieta';
 
   @override
+  String get profileJoin => 'Prisijungti';
+
+  @override
   String get profileLeaderboards => 'Lyderių lentelės';
 
   @override
@@ -1526,4 +1529,131 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get privacyPolicy => 'Privatumo politika';
+
+  @override
+  String get membershipTitle => 'Narystė';
+
+  @override
+  String get membershipFree => 'Nemokama';
+
+  @override
+  String get membershipMember => 'Narys';
+
+  @override
+  String get membershipTranslateLanguages => '25+ kalbos';
+
+  @override
+  String get membershipUnlimitedCards => 'Neribota kortelių';
+
+  @override
+  String get membershipCreationLimit => 'Kortelių kūrimas per dieną';
+
+  @override
+  String get membershipCreationLimitFree => '5 per dieną';
+
+  @override
+  String get membershipCreationLimitMember => '100 per dieną';
+
+  @override
+  String get membershipAiImageCaption => 'AI paveikslas ir antraštė';
+
+  @override
+  String get membershipExportPrint => 'Eksportas ir PDF spausdinimas';
+
+  @override
+  String get membershipExportPrintFree => '1 per savaitę';
+
+  @override
+  String get membershipExportPrintMember => 'Neribota';
+
+  @override
+  String get membershipCustomizePrinting => 'Pritaikyti PDF išdėstymą';
+
+  @override
+  String get membershipLessons => 'Neribota pamokų';
+
+  @override
+  String get membershipCustomizedLessons => 'Pritaikytos pamokos';
+
+  @override
+  String get membershipTopicIslands => 'Temų salos';
+
+  @override
+  String get membershipTopicIslandsFree => 'Iki 5';
+
+  @override
+  String get membershipTopicIslandsMember => 'Neribota';
+
+  @override
+  String get membershipRowStatistics => 'Statistika';
+
+  @override
+  String get membershipStatistics => 'Pagrindinė';
+
+  @override
+  String get membershipStatisticsMember => 'Išplėstinė';
+
+  @override
+  String get membershipTrophies => 'Lyderių lentelės taurės';
+
+  @override
+  String get membershipBecomeMember => 'Tapti nariu';
+
+  @override
+  String get membershipSectionCards => 'Kortelių kūrimas';
+
+  @override
+  String get membershipSectionPhysical => 'Fizinės kortelės';
+
+  @override
+  String get membershipSectionLearning => 'Mokymasis';
+
+  @override
+  String get membershipSectionTopics => 'Temų salos';
+
+  @override
+  String get membershipSectionProfile => 'Profilis';
+
+  @override
+  String get membershipInfoTranslateLanguages =>
+      'Šiuo metu galime kurti korteles 26 kalbomis – daug kalbų, taip pat lotynų ir elfų!';
+
+  @override
+  String get membershipInfoUnlimitedCards => 'Kortelių skaičiaus limito nėra.';
+
+  @override
+  String get membershipInfoLessons =>
+      'Dalykite kiek norite pamokų praktikuoti korteles.';
+
+  @override
+  String get membershipInfoCreationLimit =>
+      'Prenumeratoriams praktiškai nėra dienos limito kortelių kūrimui.';
+
+  @override
+  String get membershipInfoExportPrint =>
+      'Eksportuokite ir spausdinkite fizines korteles! Su galimybe juos suprojektuoti savo nuožiūra.';
+
+  @override
+  String get membershipInfoTopicIslands =>
+      'Temų salos grupuoja susijusias korteles ir leidžia laisvai kalbėti tam tikromis temomis.';
+
+  @override
+  String get membershipInfoStatistics =>
+      'Naršykite naudingą mokymosi statistiką: įvaldytų žodžių skaičius, CEFR lygio įvertinimas.';
+
+  @override
+  String get membershipInfoAiImageCaption =>
+      'Generuokite paveikslėlius pagal antraštę arba antraštę pagal paveikslėlį, kad pagreitintumėte kūrimą.';
+
+  @override
+  String get membershipInfoCustomizePrinting =>
+      'Pritaikykite, kaip kortelės eksportuojamos į PDF: formatas (A4 ar A7) arba antraščių kortelė.';
+
+  @override
+  String get membershipInfoCustomizedLessons =>
+      'Pritaikykite pamokas tam tikroms temų saloms arba kortelėms su tam tikra kartojimo būsena.';
+
+  @override
+  String get membershipInfoTrophies =>
+      'Užsidirbkite taurių ir varžykitės su bendruomene.';
 }

@@ -1143,6 +1143,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileGoogleAccountLinked => 'Google account linked';
 
   @override
+  String get profileJoin => 'Join';
+
+  @override
   String get profileLeaderboards => 'Leaderboards';
 
   @override
@@ -1514,4 +1517,132 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyPolicy => 'Privacy policy';
+
+  @override
+  String get membershipTitle => 'Membership';
+
+  @override
+  String get membershipFree => 'Free';
+
+  @override
+  String get membershipMember => 'Member';
+
+  @override
+  String get membershipTranslateLanguages => '25+ languages';
+
+  @override
+  String get membershipUnlimitedCards => 'Unlimited ownership';
+
+  @override
+  String get membershipCreationLimit => 'Card creation per day';
+
+  @override
+  String get membershipCreationLimitFree => '5 per day';
+
+  @override
+  String get membershipCreationLimitMember => '100 per day';
+
+  @override
+  String get membershipAiImageCaption => 'AI image & caption';
+
+  @override
+  String get membershipExportPrint => 'Export & print PDF';
+
+  @override
+  String get membershipExportPrintFree => '1 per week';
+
+  @override
+  String get membershipExportPrintMember => 'Unlimited';
+
+  @override
+  String get membershipCustomizePrinting => 'Customize PDF layout';
+
+  @override
+  String get membershipLessons => 'Unlimited lessons';
+
+  @override
+  String get membershipCustomizedLessons => 'Customized lessons';
+
+  @override
+  String get membershipTopicIslands => 'Topic islands';
+
+  @override
+  String get membershipTopicIslandsFree => 'Up to 5';
+
+  @override
+  String get membershipTopicIslandsMember => 'Unlimited';
+
+  @override
+  String get membershipRowStatistics => 'Statistics & Trophies';
+
+  @override
+  String get membershipStatistics => 'Basic';
+
+  @override
+  String get membershipStatisticsMember => 'Expanded';
+
+  @override
+  String get membershipTrophies => 'Leaderboard Trophies';
+
+  @override
+  String get membershipBecomeMember => 'Become a member';
+
+  @override
+  String get membershipSectionCards => 'Cards creation';
+
+  @override
+  String get membershipSectionPhysical => 'Physical cards';
+
+  @override
+  String get membershipSectionLearning => 'Learning';
+
+  @override
+  String get membershipSectionTopics => 'Topic islands';
+
+  @override
+  String get membershipSectionProfile => 'Profile';
+
+  @override
+  String get membershipInfoTranslateLanguages =>
+      'We have currently 26 languages available to create cards in, many spoken languages but also Latin and Elvish!';
+
+  @override
+  String get membershipInfoUnlimitedCards =>
+      'There is no limit in how many cards you can have.';
+
+  @override
+  String get membershipInfoLessons =>
+      'Take as many lessons as you want to practise your cards.';
+
+  @override
+  String get membershipInfoCreationLimit =>
+      'For or subscribers, there is practically no limit in how many cards you can create per day.';
+
+  @override
+  String get membershipInfoExportPrint =>
+      'Export and print physical flashcards! With options to design cards the way you want them.';
+
+  @override
+  String get membershipInfoTopicIslands =>
+      'Topic islands bundle related cards together and let you become fluent in particular topics.';
+
+  @override
+  String get membershipInfoStatistics =>
+      'Dive in useful learning statistics, such as the number of words mastered, giving an estimate of CEFR level. Earch trophies and compete with the community.';
+
+  @override
+  String get membershipInfoAiImageCaption =>
+      'Generate images based on a given caption with AI or vice versa to speed up the creation process.';
+
+  @override
+  String get membershipInfoCustomizePrinting =>
+      'Customize the way you want cards to be exported to PDF, such as the format (on A4 or A7) or the title card.';
+
+  @override
+  String get membershipInfoCustomizedLessons =>
+      'Tailor your lessons to focus on certain topic islands, or cards with a given review status.';
+
+  @override
+  String get membershipInfoTrophies =>
+      'Earn trophies and compete with the community.';
 }
