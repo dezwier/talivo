@@ -1145,6 +1145,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get profileGoogleAccountLinked => 'Google-account gekoppeld';
 
   @override
+  String get profileJoin => 'Word lid';
+
+  @override
   String get profileLeaderboards => 'Ranglijsten';
 
   @override
@@ -1524,4 +1527,132 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get privacyPolicy => 'Privacybeleid';
+
+  @override
+  String get membershipTitle => 'Lidmaatschap';
+
+  @override
+  String get membershipFree => 'Gratis';
+
+  @override
+  String get membershipMember => 'Lid';
+
+  @override
+  String get membershipTranslateLanguages => '25+ talen';
+
+  @override
+  String get membershipUnlimitedCards => 'Onbeperkt kaarten';
+
+  @override
+  String get membershipCreationLimit => 'Kaarten per dag';
+
+  @override
+  String get membershipCreationLimitFree => '5 per dag';
+
+  @override
+  String get membershipCreationLimitMember => '100 per dag';
+
+  @override
+  String get membershipAiImageCaption => 'AI-afbeelding & bijschrift';
+
+  @override
+  String get membershipExportPrint => 'Exporteren & PDF printen';
+
+  @override
+  String get membershipExportPrintFree => '1 per week';
+
+  @override
+  String get membershipExportPrintMember => 'Onbeperkt';
+
+  @override
+  String get membershipCustomizePrinting => 'PDF-lay-out aanpassen';
+
+  @override
+  String get membershipLessons => 'Onbeperkt aantal lessen';
+
+  @override
+  String get membershipCustomizedLessons => 'Aangepaste lessen';
+
+  @override
+  String get membershipTopicIslands => 'Topic eilanden';
+
+  @override
+  String get membershipTopicIslandsFree => 'Tot 5';
+
+  @override
+  String get membershipTopicIslandsMember => 'Onbeperkt';
+
+  @override
+  String get membershipRowStatistics => 'Statistieken';
+
+  @override
+  String get membershipStatistics => 'Basis';
+
+  @override
+  String get membershipStatisticsMember => 'Uitgebreid';
+
+  @override
+  String get membershipTrophies => 'Ranglijsttrofeeën';
+
+  @override
+  String get membershipBecomeMember => 'Word lid';
+
+  @override
+  String get membershipSectionCards => 'Kaarten maken';
+
+  @override
+  String get membershipSectionPhysical => 'Fysieke kaarten';
+
+  @override
+  String get membershipSectionLearning => 'Leren';
+
+  @override
+  String get membershipSectionTopics => 'Topic eilanden';
+
+  @override
+  String get membershipSectionProfile => 'Profiel';
+
+  @override
+  String get membershipInfoTranslateLanguages =>
+      'Er zijn momenteel 26 talen beschikbaar om kaarten in te maken, veel gesproken talen maar ook Latijn en Elfs!';
+
+  @override
+  String get membershipInfoUnlimitedCards =>
+      'Er is geen limiet aan het aantal kaarten dat je kunt hebben.';
+
+  @override
+  String get membershipInfoLessons =>
+      'Volg zo veel lessen als je wilt om je kaarten te oefenen.';
+
+  @override
+  String get membershipInfoCreationLimit =>
+      'Voor abonnees is er vrijwel geen limiet aan het aantal kaarten dat je per dag kunt maken.';
+
+  @override
+  String get membershipInfoExportPrint =>
+      'Exporteer en print fysieke flitskaarten! Met opties om kaarten naar wens vorm te geven.';
+
+  @override
+  String get membershipInfoTopicIslands =>
+      'Topic eilanden bundelen verwante kaarten en helpen je vloeiend te worden in bepaalde onderwerpen.';
+
+  @override
+  String get membershipInfoStatistics =>
+      'Duik in nuttige leerstatistieken, zoals het aantal beheerste woorden, met een schatting van CEFR-niveau.';
+
+  @override
+  String get membershipInfoAiImageCaption =>
+      'Genereer afbeeldingen op basis van een bijschrift of een bijschrift op basis van een afbeelding om het aanmaken te versnellen.';
+
+  @override
+  String get membershipInfoCustomizePrinting =>
+      'Pas aan hoe kaarten naar PDF worden geëxporteerd: formaat (A4 of A7) of titelkaart.';
+
+  @override
+  String get membershipInfoCustomizedLessons =>
+      'Richt je lessen op bepaalde topic eilanden of kaarten met een bepaalde herhalingsstatus.';
+
+  @override
+  String get membershipInfoTrophies =>
+      'Verdien trofeeën en wedijver met de community.';
 }

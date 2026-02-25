@@ -16,6 +16,7 @@ import 'package:archipelago/src/features/profile/presentation/widgets/auth/auth_
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/user_profile_content.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/account_settings_sheet.dart';
+import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/language_learners_tab.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
@@ -408,6 +409,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           isDarkMode: widget.isDarkMode,
           onDarkModeChanged: widget.onDarkModeChanged,
           scrollController: scrollController,
+          onLogout: _handleLogout,
         ),
       ),
     );
@@ -441,6 +443,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       Provider.of<UserNotificationStore>(context, listen: false).clear();
       Provider.of<TaskNotificationStore>(context, listen: false).setUserId(null);
     }
+  }
+
+  void _showMembershipComparison() {
+    showMembershipComparisonDrawer(context);
   }
 
   void _showLeaderboardsDrawer() {
@@ -535,9 +541,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         Expanded(
           child: TextButton.icon(
-            onPressed: _handleLogout,
-            icon: Icon(Icons.logout, size: 18, color: color),
-            label: Text(AppLocalizations.of(context)!.profileLogout, style: textStyle),
+            onPressed: _showMembershipComparison,
+            icon: Icon(Icons.workspace_premium_outlined, size: 18, color: color),
+            label: Text(AppLocalizations.of(context)!.profileJoin, style: textStyle),
             style: TextButton.styleFrom(
               foregroundColor: color,
               padding: const EdgeInsets.symmetric(vertical: 8),
