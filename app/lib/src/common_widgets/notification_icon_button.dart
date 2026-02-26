@@ -71,7 +71,7 @@ class NotificationIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer2<TaskNotificationStore, UserNotificationStore>(
       builder: (context, taskStore, userStore, _) {
-        final cardsDueUnread = userStore.cardsDueCount >= 10
+        final cardsDueUnread = (userStore.cardsDueCount >= 10 && !userStore.liveCardsDueBadgeDismissed)
             ? 1
             : userStore.items.where((e) => e.isCardsDue && !e.read).length;
         final serverUnread = cardsDueUnread + userStore.items.where((e) => e.isCardReady && !e.read).length;
@@ -98,6 +98,12 @@ class NotificationIconButton extends StatelessWidget {
     UserNotificationStore userStore,
   ) async {
     await userStore.refresh();
+    if (!context.mounted) return;
+    taskStore.markAllRead();
+    for (final e in userStore.items.where((e) => !e.read)) {
+      await userStore.markRead(e.id);
+    }
+    userStore.dismissCardsDueBadge();
     if (!context.mounted) return;
     final box = context.findRenderObject() as RenderBox?;
     if (box == null) return;
@@ -162,6 +168,7 @@ class NotificationIconButton extends StatelessWidget {
                       onTapCardsDueLive: () {
                         if (_notificationTapScheduled) return;
                         _notificationTapScheduled = true;
+                        userStore.dismissCardsDueBadge();
                         remove();
                         WidgetsBinding.instance.addPostFrameCallback((_) {
                           _notificationTapScheduled = false;
@@ -267,6 +274,7 @@ class _NotificationListContent extends StatelessWidget {
                         context,
                         e.count,
                         l10n,
+                        userStore.liveCardsDueBadgeDismissed,
                         onTapCardsDueLive,
                       ),
                   _ServerCardReadyEntry e => _buildCardReadyServerTile(
@@ -391,6 +399,7 @@ class _NotificationListContent extends StatelessWidget {
     BuildContext context,
     int count,
     AppLocalizations l10n,
+    bool isRead,
     VoidCallback onTap,
   ) {
     final titleText = l10n.settingsNotificationsCardsDueMessage.replaceAll('10', '$count');
@@ -403,7 +412,9 @@ class _NotificationListContent extends StatelessWidget {
         children: [
           Icon(
             Icons.school,
-            color: Theme.of(context).colorScheme.primary,
+            color: isRead
+                ? Theme.of(context).colorScheme.onSurfaceVariant
+                : Theme.of(context).colorScheme.primary,
           ),
           const SizedBox(height: 2),
           Text(
@@ -420,7 +431,7 @@ class _NotificationListContent extends StatelessWidget {
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
-          fontWeight: FontWeight.w600,
+          fontWeight: isRead ? FontWeight.normal : FontWeight.w600,
           fontSize: AppTypography.scaleFontSize(15),
         ),
       ),
