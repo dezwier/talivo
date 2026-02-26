@@ -1,0 +1,109 @@
+"""
+Verify Firebase ID tokens and return decoded claims (uid, email, etc.).
+Uses Firebase Admin SDK; requires GOOGLE_APPLICATION_CREDENTIALS (path) or
+FIREBASE_SERVICE_ACCOUNT_JSON (raw JSON string, e.g. for Railway).
+"""
+import logging
+import os
+import tempfile
+from typing import Any
+
+logger = logging.getLogger(__name__)
+
+_firebase_app = None
+_credentials_env_done = False
+
+
+def _ensure_credentials_env():
+    """
+    If FIREBASE_SERVICE_ACCOUNT_JSON is set, write it to a temp file and set
+    GOOGLE_APPLICATION_CREDENTIALS so Firebase Admin SDK can use it (e.g. on Railway).
+    """
+    global _credentials_env_done
+    if _credentials_env_done:
+        return
+    _credentials_env_done = True
+    json_str = os.environ.get("FIREBASE_SERVICE_ACCOUNT_JSON", "").strip()
+    if not json_str:
+        return
+    try:
+        fd, path = tempfile.mkstemp(suffix=".json", prefix="firebase-cred-")
+        with os.fdopen(fd, "w") as f:
+            f.write(json_str)
+        os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = path
+    except Exception as e:
+        logger.warning("Could not write FIREBASE_SERVICE_ACCOUNT_JSON to temp file: %s", e)
+
+
+def _get_firebase_app():
+    """Initialize Firebase Admin app once (uses GOOGLE_APPLICATION_CREDENTIALS by default)."""
+    global _firebase_app
+    if _firebase_app is None:
+        _ensure_credentials_env()
+        try:
+            import firebase_admin
+            if not firebase_admin._apps:
+                _firebase_app = firebase_admin.initialize_app()
+            else:
+                _firebase_app = firebase_admin.get_app()
+        except Exception as e:
+            logger.exception("Firebase Admin init failed: %s", e)
+            raise ValueError("Firebase is not configured") from e
+    return _firebase_app
+
+
+def verify_firebase_id_token(id_token: str) -> dict[str, Any]:
+    """
+    Verify a Firebase ID token and return decoded claims.
+    Returns dict with at least: uid, email (if available), name, picture (if available).
+    Raises ValueError on invalid or expired token.
+    """
+    from firebase_admin import auth
+    _get_firebase_app()
+    try:
+        decoded = auth.verify_id_token(id_token)
+    except auth.ExpiredIdTokenError as e:
+        raise ValueError("Firebase token has expired") from e
+    except auth.InvalidIdTokenError as e:
+        raise ValueError("Invalid Firebase token") from e
+    except Exception as e:
+        logger.warning("Firebase token verification failed: %s", e)
+        raise ValueError("Invalid Firebase token") from e
+    uid = decoded.get("uid")
+    if not uid:
+        raise ValueError("Firebase token missing uid")
+    return {
+        "uid": uid,
+        "email": (decoded.get("email") or "").strip().lower() or None,
+        "name": decoded.get("name"),
+        "picture": decoded.get("picture"),
+    }
+
+
+def ensure_firebase_uid_for_email_password(email: str, password: str) -> str:
+    """
+    Create or get a Firebase user with the given email and password (for lazy migration).
+    Returns the Firebase UID. Raises ValueError if Firebase is not configured or operation fails.
+    """
+    from firebase_admin import auth
+    _get_firebase_app()
+    email_clean = (email or "").strip().lower()
+    if not email_clean:
+        raise ValueError("Email required for Firebase migration")
+    try:
+        user_record = auth.create_user(
+            email=email_clean,
+            password=password,
+            email_verified=True,
+        )
+        return user_record.uid
+    except auth.EmailAlreadyExistsError:
+        user_record = auth.get_user_by_email(email_clean)
+        try:
+            auth.update_user(user_record.uid, password=password)
+        except Exception:
+            pass  # Keep existing password if update fails
+        return user_record.uid
+    except Exception as e:
+        logger.warning("Firebase ensure user failed: %s", e)
+        raise ValueError(f"Could not create Firebase user: {e}") from e

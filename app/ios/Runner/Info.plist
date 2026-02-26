@@ -47,6 +47,8 @@
 	<true/>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>This app needs access to your photo library to select images for flashcards.</string>
+	<key>GIDClientID</key>
+	<string>555077282104-0i17pljd3ittgnhgqigntmfh3ucthu01.apps.googleusercontent.com</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

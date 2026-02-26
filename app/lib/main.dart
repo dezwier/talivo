@@ -28,6 +28,8 @@ void main() async {
     imagePickerImplementation.useAndroidPhotoPicker = true;
   }
   await ApiConfig.loadApiKeyFromAsset();
+  // Do not init Firebase here: it can crash on release if config is missing.
+  // FCM is initialized on first use (e.g. when registering token after login).
 
   // Crash logging: DSN from --dart-define=SENTRY_DSN=... or assets/config/sentry_dsn.txt. Empty = disabled.
   String sentryDsn = const String.fromEnvironment('SENTRY_DSN', defaultValue: '');

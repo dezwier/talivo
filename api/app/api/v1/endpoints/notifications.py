@@ -8,6 +8,7 @@ from app.core.security import get_current_user
 from app.models.models import User
 from app.models.user_notification import UserNotification, UserNotificationType
 from app.models.topic import Topic
+from app.models.concept import Concept
 from app.schemas.notification import UserNotificationResponse, UserNotificationsResponse
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
@@ -27,8 +28,9 @@ async def get_notifications(
 
     result = []
     for n in notifications:
-        topic = session.get(Topic, n.topic_id)
-        actor = session.get(User, n.actor_user_id)
+        topic = session.get(Topic, n.topic_id) if n.topic_id is not None else None
+        actor = session.get(User, n.actor_user_id) if n.actor_user_id is not None else None
+        concept = session.get(Concept, n.concept_id) if getattr(n, "concept_id", None) is not None else None
         result.append(
             UserNotificationResponse(
                 id=n.id,
@@ -37,6 +39,8 @@ async def get_notifications(
                 topic_name=topic.name if topic else "",
                 actor_user_id=n.actor_user_id,
                 actor_username=actor.username if actor else "",
+                concept_id=getattr(n, "concept_id", None),
+                concept_term=concept.term if concept else "",
                 read=n.read,
                 created_at=n.created_at,
             )

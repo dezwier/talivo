@@ -12,6 +12,10 @@ class User {
   final bool isSubscriber;
   final bool isAdmin;
   final String? timezone; // IANA or "offset:MINUTES" for daily quota "today"
+  final bool pushCardCreationEnabled;
+  final bool pushCardsDueEnabled;
+  final bool pushDailyReminderEnabled;
+  final int dailyReminderMinutes; // 0-1439; 480 = 8:00
 
   User({
     required this.id,
@@ -27,6 +31,10 @@ class User {
     this.isSubscriber = false,
     this.isAdmin = false,
     this.timezone,
+    this.pushCardCreationEnabled = true,
+    this.pushCardsDueEnabled = true,
+    this.pushDailyReminderEnabled = true,
+    this.dailyReminderMinutes = 480,
   });
 
   factory User.fromJson(Map<String, dynamic> json) {
@@ -44,6 +52,10 @@ class User {
       isSubscriber: json['is_subscriber'] as bool? ?? false,
       isAdmin: json['is_admin'] as bool? ?? false,
       timezone: json['timezone'] as String?,
+      pushCardCreationEnabled: json['push_card_creation_enabled'] as bool? ?? true,
+      pushCardsDueEnabled: json['push_cards_due_enabled'] as bool? ?? true,
+      pushDailyReminderEnabled: json['push_daily_reminder_enabled'] as bool? ?? true,
+      dailyReminderMinutes: json['daily_reminder_minutes'] as int? ?? 480,
     );
   }
 
@@ -62,6 +74,10 @@ class User {
       'is_subscriber': isSubscriber,
       'is_admin': isAdmin,
       'timezone': timezone,
+      'push_card_creation_enabled': pushCardCreationEnabled,
+      'push_cards_due_enabled': pushCardsDueEnabled,
+      'push_daily_reminder_enabled': pushDailyReminderEnabled,
+      'daily_reminder_minutes': dailyReminderMinutes,
     };
   }
 }

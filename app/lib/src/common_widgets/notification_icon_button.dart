@@ -11,24 +11,33 @@ import 'package:archipelago/src/constants/app_typography.dart';
 // Fixed color for top bar - match TopAppBar
 const Color _iconColor = Colors.white;
 
-/// Unified entry for merged notification list (task or user notification).
-sealed class _MergedNotification {
+/// Unified entry for merged list (task or server cards_due).
+sealed class _MergedEntry {
   DateTime get createdAt;
   bool get read;
 }
 
-class _TaskNotificationEntry extends _MergedNotification {
+class _TaskEntry extends _MergedEntry {
   final NotificationItem item;
-  _TaskNotificationEntry(this.item);
+  _TaskEntry(this.item);
   @override
   DateTime get createdAt => item.createdAt;
   @override
   bool get read => item.read;
 }
 
-class _UserNotificationEntry extends _MergedNotification {
+class _ServerCardsDueEntry extends _MergedEntry {
   final UserNotificationItem item;
-  _UserNotificationEntry(this.item);
+  _ServerCardsDueEntry(this.item);
+  @override
+  DateTime get createdAt => item.createdAt;
+  @override
+  bool get read => item.read;
+}
+
+class _ServerCardReadyEntry extends _MergedEntry {
+  final UserNotificationItem item;
+  _ServerCardReadyEntry(this.item);
   @override
   DateTime get createdAt => item.createdAt;
   @override
@@ -36,27 +45,24 @@ class _UserNotificationEntry extends _MergedNotification {
 }
 
 /// Notification icon for the app bar with red badge count.
-/// Tap opens a list of task + user notifications; tap on item triggers [onTapItem] or [onTapUserNotification].
+/// Tap opens task notifications + server cards_due notifications; tap triggers [onTapItem].
 class NotificationIconButton extends StatelessWidget {
   static bool _notificationTapScheduled = false;
 
-  /// Called when user taps a task notification. App should navigate (e.g. open concept drawer).
+  /// Called when user taps a notification. App should navigate (e.g. open concept drawer or Learn tab).
   final void Function(HeavyTaskType type, Map<String, dynamic>? payload) onTapItem;
-
-  /// Called when user taps a user notification (topic followed/shared). App should open the topic drawer.
-  final void Function(UserNotificationItem item)? onTapUserNotification;
 
   const NotificationIconButton({
     super.key,
     required this.onTapItem,
-    this.onTapUserNotification,
   });
 
   @override
   Widget build(BuildContext context) {
     return Consumer2<TaskNotificationStore, UserNotificationStore>(
       builder: (context, taskStore, userStore, _) {
-        final unread = taskStore.unreadCount + userStore.unreadCount;
+        final serverUnread = userStore.items.where((e) => (e.isCardsDue || e.isCardReady) && !e.read).length;
+        final unread = taskStore.unreadCount + serverUnread;
         return IconButton(
           icon: Badge(
             isLabelVisible: unread > 0,
@@ -78,10 +84,8 @@ class NotificationIconButton extends StatelessWidget {
     TaskNotificationStore taskStore,
     UserNotificationStore userStore,
   ) async {
-    // Refresh user notifications when opening panel (so user sees them after login)
     await userStore.refresh();
     if (!context.mounted) return;
-
     final box = context.findRenderObject() as RenderBox?;
     if (box == null) return;
     final position = box.localToGlobal(Offset.zero);
@@ -126,25 +130,33 @@ class NotificationIconButton extends StatelessWidget {
                         _notificationTapScheduled = true;
                         taskStore.markRead(item.id);
                         remove();
-                        final type = item.type;
-                        final payload = item.payload;
                         WidgetsBinding.instance.addPostFrameCallback((_) {
                           _notificationTapScheduled = false;
-                          onTapItem(type, payload);
+                          onTapItem(item.type, item.payload);
                         });
                       },
-                      onTapUserItem: onTapUserNotification == null
-                          ? null
-                          : (item) {
-                              if (_notificationTapScheduled) return;
-                              _notificationTapScheduled = true;
-                              userStore.markRead(item.id);
-                              remove();
-                              WidgetsBinding.instance.addPostFrameCallback((_) {
-                                _notificationTapScheduled = false;
-                                onTapUserNotification!(item);
-                              });
-                            },
+                      onTapCardsDueServer: (item) async {
+                        if (_notificationTapScheduled) return;
+                        _notificationTapScheduled = true;
+                        await userStore.markRead(item.id);
+                        if (!context.mounted) return;
+                        remove();
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          _notificationTapScheduled = false;
+                          onTapItem(HeavyTaskType.cardsDue, null);
+                        });
+                      },
+                      onTapCardReadyServer: (item) async {
+                        if (_notificationTapScheduled) return;
+                        _notificationTapScheduled = true;
+                        await userStore.markRead(item.id);
+                        if (!context.mounted) return;
+                        remove();
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          _notificationTapScheduled = false;
+                          onTapItem(HeavyTaskType.cardCreated, {'conceptId': item.conceptId});
+                        });
+                      },
                       onMarkAllTaskRead: () => taskStore.markAllRead(),
                     ),
                   ),
@@ -163,26 +175,26 @@ class _NotificationListContent extends StatelessWidget {
   final TaskNotificationStore taskStore;
   final UserNotificationStore userStore;
   final void Function(NotificationItem item) onTapTaskItem;
-  final void Function(UserNotificationItem item)? onTapUserItem;
+  final void Function(UserNotificationItem item) onTapCardsDueServer;
+  final void Function(UserNotificationItem item) onTapCardReadyServer;
   final VoidCallback onMarkAllTaskRead;
 
   const _NotificationListContent({
     required this.taskStore,
     required this.userStore,
     required this.onTapTaskItem,
-    this.onTapUserItem,
+    required this.onTapCardsDueServer,
+    required this.onTapCardReadyServer,
     required this.onMarkAllTaskRead,
   });
 
   static const double _listMaxHeight = 320.0;
 
-  static List<_MergedNotification> _mergeAndSort(
-    TaskNotificationStore taskStore,
-    UserNotificationStore userStore,
-  ) {
-    final list = <_MergedNotification>[
-      ...taskStore.items.map((e) => _TaskNotificationEntry(e)),
-      ...userStore.items.map((e) => _UserNotificationEntry(e)),
+  static List<_MergedEntry> _merge(TaskNotificationStore taskStore, UserNotificationStore userStore) {
+    final list = <_MergedEntry>[
+      ...taskStore.items.map((e) => _TaskEntry(e)),
+      ...userStore.items.where((e) => e.isCardsDue).map((e) => _ServerCardsDueEntry(e)),
+      ...userStore.items.where((e) => e.isCardReady).map((e) => _ServerCardReadyEntry(e)),
     ];
     list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return list;
@@ -190,7 +202,8 @@ class _NotificationListContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final merged = _mergeAndSort(taskStore, userStore);
+    final merged = _merge(taskStore, userStore);
+    final l10n = AppLocalizations.of(context)!;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -199,7 +212,7 @@ class _NotificationListContent extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.all(24),
             child: Text(
-              AppLocalizations.of(context)!.notificationNoNotificationsYet,
+              l10n.notificationNoNotificationsYet,
               style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: AppTypography.scaleFontSize(14),
@@ -216,8 +229,19 @@ class _NotificationListContent extends StatelessWidget {
               itemBuilder: (context, index) {
                 final entry = merged[index];
                 return switch (entry) {
-                  _TaskNotificationEntry e => _buildTaskTile(context, e.item, onTapTaskItem),
-                  _UserNotificationEntry e => _buildUserTile(context, e.item, onTapUserItem),
+                  _TaskEntry e => _buildTaskTile(context, e.item, onTapTaskItem),
+                  _ServerCardsDueEntry e => _buildCardsDueServerTile(
+                        context,
+                        e.item,
+                        l10n.settingsNotificationsCardsDueMessage,
+                        onTapCardsDueServer,
+                      ),
+                  _ServerCardReadyEntry e => _buildCardReadyServerTile(
+                        context,
+                        e.item,
+                        onTapCardReadyServer,
+                        l10n,
+                      ),
                 };
               },
             ),
@@ -280,15 +304,13 @@ class _NotificationListContent extends StatelessWidget {
     );
   }
 
-  Widget _buildUserTile(
+  Widget _buildCardsDueServerTile(
     BuildContext context,
     UserNotificationItem item,
-    void Function(UserNotificationItem item)? onTap,
+    String titleText,
+    void Function(UserNotificationItem) onTap,
   ) {
     final l10n = AppLocalizations.of(context)!;
-    final titleText = item.type == 'topic_followed'
-        ? l10n.notificationFollowedTopic(item.actorUsername, item.topicName)
-        : l10n.notificationSharedTopic(item.actorUsername, item.topicName);
     final timeText = DateFormat.Hm().format(item.createdAt.toLocal());
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
@@ -297,7 +319,7 @@ class _NotificationListContent extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
-            item.type == 'topic_followed' ? Icons.people : Icons.share,
+            Icons.school,
             color: item.read
                 ? Theme.of(context).colorScheme.onSurfaceVariant
                 : Theme.of(context).colorScheme.primary,
@@ -322,13 +344,65 @@ class _NotificationListContent extends StatelessWidget {
         ),
       ),
       subtitle: Text(
-        AppLocalizations.of(context)!.notificationTapToOpenTopic,
+        l10n.notificationTapToGoToLearn,
         style: TextStyle(
           fontSize: AppTypography.scaleFontSize(12),
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
-      onTap: onTap != null ? () => onTap(item) : null,
+      onTap: () => onTap(item),
+    );
+  }
+
+  Widget _buildCardReadyServerTile(
+    BuildContext context,
+    UserNotificationItem item,
+    void Function(UserNotificationItem) onTap,
+    AppLocalizations l10n,
+  ) {
+    final titleText = item.conceptTerm.isNotEmpty
+        ? '${l10n.notificationCardReady}: ${item.conceptTerm}'
+        : l10n.notificationCardReady;
+    final timeText = DateFormat.Hm().format(item.createdAt.toLocal());
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+      leading: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.edit_note,
+            color: item.read
+                ? Theme.of(context).colorScheme.onSurfaceVariant
+                : Theme.of(context).colorScheme.primary,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            timeText,
+            style: TextStyle(
+              fontSize: AppTypography.scaleFontSize(11),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+      title: Text(
+        titleText,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontWeight: item.read ? FontWeight.normal : FontWeight.w600,
+          fontSize: AppTypography.scaleFontSize(15),
+        ),
+      ),
+      subtitle: Text(
+        l10n.notificationTapToOpenCard,
+        style: TextStyle(
+          fontSize: AppTypography.scaleFontSize(12),
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+      onTap: () => onTap(item),
     );
   }
 
@@ -339,6 +413,8 @@ class _NotificationListContent extends StatelessWidget {
         return Icons.edit_note;
       case HeavyTaskType.generateLemmas:
         return Icons.auto_awesome;
+      case HeavyTaskType.cardsDue:
+        return Icons.school;
     }
   }
 
@@ -351,6 +427,8 @@ class _NotificationListContent extends StatelessWidget {
         return l10n.notificationTapToOpenCard;
       case HeavyTaskType.generateLemmas:
         return l10n.notificationTapToGoToDictionary;
+      case HeavyTaskType.cardsDue:
+        return l10n.notificationTapToGoToLearn;
     }
   }
 }

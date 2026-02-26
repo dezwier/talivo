@@ -1,34 +1,43 @@
-/// Server-backed user notification (e.g. topic followed, topic shared).
+/// Server-backed user notification (topic_followed, topic_shared, cards_due, card_ready).
 class UserNotificationItem {
   final int id;
-  final String type; // 'topic_followed' | 'topic_shared'
-  final int topicId;
+  final String type; // 'topic_followed' | 'topic_shared' | 'cards_due' | 'card_ready'
+  final int? topicId;
   final String topicName;
-  final int actorUserId;
+  final int? actorUserId;
   final String actorUsername;
+  final int? conceptId;  // For card_ready
+  final String conceptTerm;  // For card_ready display
   final bool read;
   final DateTime createdAt;
 
   const UserNotificationItem({
     required this.id,
     required this.type,
-    required this.topicId,
-    required this.topicName,
-    required this.actorUserId,
-    required this.actorUsername,
+    this.topicId,
+    this.topicName = '',
+    this.actorUserId,
+    this.actorUsername = '',
+    this.conceptId,
+    this.conceptTerm = '',
     required this.read,
     required this.createdAt,
   });
+
+  bool get isCardsDue => type == 'cards_due';
+  bool get isCardReady => type == 'card_ready';
 
   factory UserNotificationItem.fromJson(Map<String, dynamic> json) {
     final createdAt = _parseUtcThenLocal(json['created_at'] as String);
     return UserNotificationItem(
       id: json['id'] as int,
       type: json['type'] as String,
-      topicId: json['topic_id'] as int,
+      topicId: json['topic_id'] as int?,
       topicName: json['topic_name'] as String? ?? '',
-      actorUserId: json['actor_user_id'] as int,
+      actorUserId: json['actor_user_id'] as int?,
       actorUsername: json['actor_username'] as String? ?? '',
+      conceptId: json['concept_id'] as int?,
+      conceptTerm: json['concept_term'] as String? ?? '',
       read: json['read'] as bool? ?? false,
       createdAt: createdAt,
     );

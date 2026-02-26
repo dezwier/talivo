@@ -24,6 +24,11 @@ class SettingsDrawer extends StatefulWidget {
 }
 
 class _SettingsDrawerState extends State<SettingsDrawer> {
+  static String _formatDailyReminderMinutes(int minutes) {
+    final h = minutes ~/ 60;
+    final m = minutes % 60;
+    return '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}';
+  }
 
   Future<void> _handleLogout(AuthProvider authProvider) async {
     // Clear user notifications; switch task notifications to no user (so they reappear for that user on next login)
@@ -123,6 +128,146 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                 padding: EdgeInsets.zero,
                 children: [
                   const SizedBox(height: 22),
+                  // Notification toggles inline - only when logged in
+                  if (widget.isLoggedIn)
+                    Consumer<AuthProvider>(
+                      builder: (context, auth, _) {
+                        final user = auth.currentUser;
+                        if (user == null) return const SizedBox.shrink();
+                        final l10n = AppLocalizations.of(context)!;
+                        final theme = Theme.of(context);
+                        final smallLabelStyle = theme.textTheme.bodySmall;
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                              child: Text(
+                                l10n.settingsNotificationsTitle,
+                                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // Part 1: Card creation
+                                  InkWell(
+                                    onTap: () async {
+                                      await auth.updatePushPreferences(
+                                        pushCardCreationEnabled: !user.pushCardCreationEnabled,
+                                      );
+                                    },
+                                    child: Row(
+                                      children: [
+                                        Checkbox(
+                                          value: user.pushCardCreationEnabled,
+                                          onChanged: (value) async {
+                                            if (value != null) await auth.updatePushPreferences(pushCardCreationEnabled: value);
+                                          },
+                                        ),
+                                        Flexible(
+                                          child: Text(
+                                            l10n.settingsNotificationsCardCreation,
+                                            style: smallLabelStyle,
+                                            overflow: TextOverflow.ellipsis,
+                                            textAlign: TextAlign.left,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  // Part 2: Cards due
+                                  InkWell(
+                                    onTap: () async {
+                                      await auth.updatePushPreferences(
+                                        pushCardsDueEnabled: !user.pushCardsDueEnabled,
+                                      );
+                                    },
+                                    child: Row(
+                                      children: [
+                                        Checkbox(
+                                          value: user.pushCardsDueEnabled,
+                                          onChanged: (value) async {
+                                            if (value != null) await auth.updatePushPreferences(pushCardsDueEnabled: value);
+                                          },
+                                        ),
+                                        Flexible(
+                                          child: Text(
+                                            l10n.settingsNotificationsCardsDue,
+                                            style: smallLabelStyle,
+                                            overflow: TextOverflow.ellipsis,
+                                            textAlign: TextAlign.left,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  // Part 3: Daily reminder with time inline (when visible)
+                                  InkWell(
+                                    onTap: () async {
+                                      await auth.updatePushPreferences(
+                                        pushDailyReminderEnabled: !user.pushDailyReminderEnabled,
+                                      );
+                                    },
+                                    child: Row(
+                                      children: [
+                                        Checkbox(
+                                          value: user.pushDailyReminderEnabled,
+                                          onChanged: (value) async {
+                                            if (value != null) await auth.updatePushPreferences(pushDailyReminderEnabled: value);
+                                          },
+                                        ),
+                                        Flexible(
+                                          child: Text(
+                                            l10n.settingsNotificationsDailyReminder,
+                                            style: smallLabelStyle,
+                                            overflow: TextOverflow.ellipsis,
+                                            textAlign: TextAlign.left,
+                                          ),
+                                        ),
+                                        if (user.pushDailyReminderEnabled) ...[
+                                          const SizedBox(width: 8),
+                                          InkWell(
+                                            onTap: () async {
+                                              final initial = TimeOfDay(
+                                                hour: user.dailyReminderMinutes ~/ 60,
+                                                minute: user.dailyReminderMinutes % 60,
+                                              );
+                                              final picked = await showTimePicker(
+                                                context: context,
+                                                initialTime: initial,
+                                              );
+                                              if (picked != null && context.mounted) {
+                                                await auth.updatePushPreferences(
+                                                  dailyReminderMinutes: picked.hour * 60 + picked.minute,
+                                                );
+                                              }
+                                            },
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(Icons.schedule, size: 18, color: theme.colorScheme.primary),
+                                                const SizedBox(width: 4),
+                                                Text(
+                                                  _formatDailyReminderMinutes(user.dailyReminderMinutes),
+                                                  style: smallLabelStyle?.copyWith(color: theme.colorScheme.primary),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   // Logout button - only show when logged in
                   if (widget.isLoggedIn)
                     Padding(

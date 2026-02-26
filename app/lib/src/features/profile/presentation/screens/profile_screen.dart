@@ -97,10 +97,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _handleLogin() async {
-    final username = _loginUsernameController.text.trim();
+    final email = _loginUsernameController.text.trim();
     final password = _loginPasswordController.text;
 
-    if (username.isEmpty || password.isEmpty) {
+    if (email.isEmpty || password.isEmpty) {
       _showError('Please fill in all fields');
       return;
     }
@@ -110,7 +110,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
 
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final result = await authProvider.login(username, password);
+    final result = await authProvider.login(email, password);
 
     setState(() {
       _isLoading = false;
@@ -138,6 +138,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   /// Shared success/error handling for Google sign-in (used by both button flow and web GIS flow).
   Future<void> _handleSignInWithGoogleWithToken(
     String idToken, {
+    String? accessToken,
     String? nativeLanguage,
     String? learningLanguage,
     bool loginOnly = false,
@@ -147,6 +148,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
       final loginResult = await authProvider.loginWithGoogle(
         idToken,
+        accessToken: accessToken,
         nativeLanguage: nativeLanguage,
         learningLanguage: learningLanguage,
         loginOnly: loginOnly,
@@ -207,6 +209,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
       await _handleSignInWithGoogleWithToken(
         result.idToken,
+        accessToken: result.accessToken,
         nativeLanguage: nativeLanguage,
         learningLanguage: learningLanguage,
         loginOnly: loginOnly,
@@ -280,8 +283,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
       final loginResult = await authProvider.loginWithApple(
         idToken: result.idToken,
-        email: result.email,
-        fullName: result.fullName,
+        rawNonce: result.rawNonce,
         nativeLanguage: nativeLanguage,
         learningLanguage: learningLanguage,
         loginOnly: loginOnly,
@@ -656,6 +658,59 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  Future<void> _handleForgotPassword() async {
+    final emailController = TextEditingController(text: _loginUsernameController.text.trim());
+    if (!mounted) return;
+    final submitted = await showDialog<bool>(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          title: Text(AppLocalizations.of(ctx)!.authForgotPasswordDialogTitle),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(AppLocalizations.of(ctx)!.authForgotPasswordDialogMessage),
+              const SizedBox(height: 16),
+              TextField(
+                controller: emailController,
+                keyboardType: TextInputType.emailAddress,
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(ctx)!.authEmailLabel,
+                  hintText: AppLocalizations.of(ctx)!.authEmailHint,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(AppLocalizations.of(ctx)!.authSendResetLink),
+            ),
+          ],
+        );
+      },
+    );
+    if (submitted != true || !mounted) return;
+    final email = emailController.text.trim();
+    if (email.isEmpty) {
+      _showError(AppLocalizations.of(context)!.authValidEmail);
+      return;
+    }
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final result = await authProvider.sendPasswordResetEmail(email);
+    if (!mounted) return;
+    if (result['success'] == true) {
+      _showSuccess(AppLocalizations.of(context)!.authResetEmailSent);
+    } else {
+      _showError(result['message'] as String? ?? 'Failed to send reset email.');
+    }
+  }
+
   Widget _buildAuthView() {
     final googleSignInButton = oauth_web.getGoogleSignInButtonWidget(OAuthSignInService.googleSignInForWeb);
     return AuthView(
@@ -664,6 +719,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       passwordController: _loginPasswordController,
       isLoading: _isLoading,
       onLogin: _handleLogin,
+      onForgotPassword: _handleForgotPassword,
       onSignInWithGoogle: _handleSignInWithGoogle,
       onSignInWithApple: _handleSignInWithApple,
       googleSignInButton: googleSignInButton,

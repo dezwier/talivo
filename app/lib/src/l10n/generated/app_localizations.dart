@@ -586,6 +586,42 @@ abstract class AppLocalizations {
   /// **'Enter your username or email'**
   String get authUsernameOrEmailHint;
 
+  /// No description provided for @authEmailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email'**
+  String get authEmailHint;
+
+  /// No description provided for @authForgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get authForgotPassword;
+
+  /// No description provided for @authForgotPasswordDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset password'**
+  String get authForgotPasswordDialogTitle;
+
+  /// No description provided for @authForgotPasswordDialogMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email and we\'ll send you a link to reset your password.'**
+  String get authForgotPasswordDialogMessage;
+
+  /// No description provided for @authSendResetLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Send reset link'**
+  String get authSendResetLink;
+
+  /// No description provided for @authResetEmailSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your email for a link to reset your password.'**
+  String get authResetEmailSent;
+
   /// No description provided for @authValidEmail.
   ///
   /// In en, this message translates to:
@@ -2008,6 +2044,12 @@ abstract class AppLocalizations {
   /// **'Tap to open topic'**
   String get notificationTapToOpenTopic;
 
+  /// No description provided for @notificationTapToGoToLearn.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to go to Learn'**
+  String get notificationTapToGoToLearn;
+
   /// No description provided for @profileAccountError.
   ///
   /// In en, this message translates to:
@@ -2385,6 +2427,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settings'**
   String get settingsTitle;
+
+  /// No description provided for @settingsNotificationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Push notifications'**
+  String get settingsNotificationsTitle;
+
+  /// No description provided for @settingsNotificationsCardCreation.
+  ///
+  /// In en, this message translates to:
+  /// **'Card creation'**
+  String get settingsNotificationsCardCreation;
+
+  /// No description provided for @settingsNotificationsCardsDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards due for review'**
+  String get settingsNotificationsCardsDue;
+
+  /// No description provided for @settingsNotificationsCardsDueMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'A 10-card review is waiting for you!'**
+  String get settingsNotificationsCardsDueMessage;
+
+  /// No description provided for @settingsNotificationsDailyReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily reminder'**
+  String get settingsNotificationsDailyReminder;
+
+  /// No description provided for @settingsNotificationsDailyReminderMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Get your daily dose of language learning!'**
+  String get settingsNotificationsDailyReminderMessage;
+
+  /// No description provided for @settingsNotificationsDailyReminderTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily reminder time'**
+  String get settingsNotificationsDailyReminderTime;
 
   /// No description provided for @topicsAccessRemovedFor.
   ///

@@ -287,6 +287,26 @@ class AppLocalizationsLt extends AppLocalizations {
       'Įveskite vartotojo vardą arba el. paštą';
 
   @override
+  String get authEmailHint => 'Įveskite savo el. paštą';
+
+  @override
+  String get authForgotPassword => 'Pamiršote slaptažodį?';
+
+  @override
+  String get authForgotPasswordDialogTitle => 'Atstatyti slaptažodį';
+
+  @override
+  String get authForgotPasswordDialogMessage =>
+      'Įveskite el. paštą ir atsiųsime nuorodą slaptažodžiui atstatyti.';
+
+  @override
+  String get authSendResetLink => 'Siųsti nuorodą';
+
+  @override
+  String get authResetEmailSent =>
+      'Patikrinkite el. paštą – atsiuntėme nuorodą slaptažodžiui atstatyti.';
+
+  @override
   String get authValidEmail => 'Įveskite tinkamą el. paštą';
 
   @override
@@ -1088,6 +1108,10 @@ class AppLocalizationsLt extends AppLocalizations {
   String get notificationTapToOpenTopic => 'Palieskite, kad atidarytumėte temą';
 
   @override
+  String get notificationTapToGoToLearn =>
+      'Palieskite, kad atidarytumėte Mokymąsi';
+
+  @override
   String profileAccountError(Object error) {
     return 'Klaida: $error';
   }
@@ -1293,6 +1317,30 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get settingsTitle => 'Nustatymai';
+
+  @override
+  String get settingsNotificationsTitle => 'Stumdomieji pranešimai';
+
+  @override
+  String get settingsNotificationsCardCreation => 'Kortelė sukurta';
+
+  @override
+  String get settingsNotificationsCardsDue => 'Kortelės laukia peržiūros';
+
+  @override
+  String get settingsNotificationsCardsDueMessage =>
+      'Jums laukia 10 kortelių peržiūrai!';
+
+  @override
+  String get settingsNotificationsDailyReminder => 'Kasdienė priminimas';
+
+  @override
+  String get settingsNotificationsDailyReminderMessage =>
+      'Kasdienė dozė kalbos mokymosi!';
+
+  @override
+  String get settingsNotificationsDailyReminderTime =>
+      'Kasdienės priminimo laikas';
 
   @override
   String topicsAccessRemovedFor(Object name) {

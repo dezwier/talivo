@@ -1,43 +1,127 @@
 import uuid
+from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile, Query
 from sqlmodel import Session, select
 from sqlalchemy import or_, func
 from app.core.database import get_session
 from app.core.security import create_access_token, get_current_user
-from app.models.models import User, UserAuthIdentity, Language
+from app.models.models import User, UserAuthIdentity, UserDeviceToken, Language
 from app.schemas.auth import (
     LoginRequest, RegisterRequest, AuthResponse, UserResponse,
-    GoogleLoginRequest, AppleLoginRequest,
+    FirebaseLoginRequest, GoogleLoginRequest, AppleLoginRequest,
     UpdateUserLanguagesRequest, UpdateLeitnerConfigRequest, UpdateDailyGoalRequest, UpdateProfileRequest,
+    UpdatePushPreferencesRequest, RegisterDeviceTokenRequest, PushPreferencesResponse,
 )
 from app.services.user_service import delete_user_data, delete_user_account, delete_all_user_data_keep_account
 from app.services.image_service import process_user_profile_image, save_user_image, delete_user_image_file
 from app.services.oauth_verification import verify_google_id_token, verify_apple_id_token
+from app.services.firebase_auth import verify_firebase_id_token, ensure_firebase_uid_for_email_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+def _user_to_response(user: User) -> UserResponse:
+    """Build UserResponse from User (including push preferences)."""
+    return UserResponse(
+        id=user.id,
+        username=user.username,
+        email=user.email,
+        lang_native=user.lang_native,
+        lang_learning=user.lang_learning,
+        created_at=user.created_at.isoformat(),
+        full_name=user.full_name,
+        image_url=user.image_url,
+        leitner_interval_start=user.leitner_interval_start,
+        daily_goal=user.daily_goal,
+        is_subscriber=user.is_subscriber,
+        is_admin=user.is_admin,
+        timezone=user.timezone,
+        push_card_creation_enabled=getattr(user, "push_card_creation_enabled", False),
+        push_cards_due_enabled=getattr(user, "push_cards_due_enabled", False),
+        push_daily_reminder_enabled=getattr(user, "push_daily_reminder_enabled", False),
+        daily_reminder_minutes=getattr(user, "daily_reminder_minutes", 480),
+    )
 
 
 def _auth_response_for_user(user: User, access_token: str, message: str) -> AuthResponse:
     """Build AuthResponse from User."""
     return AuthResponse(
-        user=UserResponse(
-            id=user.id,
-            username=user.username,
-            email=user.email,
-            lang_native=user.lang_native,
-            lang_learning=user.lang_learning,
-            created_at=user.created_at.isoformat(),
-            full_name=user.full_name,
-            image_url=user.image_url,
-            leitner_interval_start=user.leitner_interval_start,
-            daily_goal=user.daily_goal,
-            is_subscriber=user.is_subscriber,
-            is_admin=user.is_admin,
-            timezone=user.timezone,
-        ),
+        user=_user_to_response(user),
         access_token=access_token,
         message=message
     )
+
+
+@router.post("/firebase", response_model=AuthResponse)
+async def login_firebase(
+    body: FirebaseLoginRequest,
+    session: Session = Depends(get_session),
+):
+    """Exchange Firebase ID token for app JWT. Login or register (create user if new)."""
+    try:
+        claims = verify_firebase_id_token(body.id_token)
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=str(e),
+        ) from e
+    uid = claims["uid"]
+    email = claims.get("email") or ""
+    name = claims.get("name")
+    # Find existing user by Firebase UID
+    user = session.exec(select(User).where(User.firebase_uid == uid)).first()
+    if user:
+        access_token = create_access_token(data={"sub": str(user.id)})
+        return _auth_response_for_user(user, access_token, "Login successful")
+
+    # New user: create User and identity
+    default_lang = "en"
+    lang_native = (body.native_language or "").strip() or default_lang
+    lang_learning = (body.learning_language or "").strip()
+    native_lang_row = session.exec(select(Language).where(Language.code == lang_native)).first()
+    if not native_lang_row:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid language code: {lang_native}",
+        )
+    if lang_learning:
+        learning_lang_row = session.exec(select(Language).where(Language.code == lang_learning)).first()
+        if not learning_lang_row:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid language code: {lang_learning}",
+            )
+    base_username = (email.split("@")[0] if email else "user").replace(".", "_")[:30] or "user"
+    username = base_username
+    n = 0
+    while session.exec(select(User).where(User.username == username)).first():
+        n += 1
+        username = f"{base_username}{n}" if n > 0 else f"{base_username}_{uuid.uuid4().hex[:8]}"
+    user_email = email or f"firebase_{uid}@placeholder.local"
+    new_user = User(
+        username=username,
+        email=user_email,
+        password=None,
+        firebase_uid=uid,
+        lang_native=lang_native,
+        lang_learning=lang_learning,
+        full_name=name or (email.split("@")[0] if email else None),
+        image_url=claims.get("picture"),
+        leitner_interval_start=5,
+        daily_goal=10,
+    )
+    session.add(new_user)
+    session.commit()
+    session.refresh(new_user)
+    session.add(UserAuthIdentity(
+        user_id=new_user.id,
+        provider="firebase",
+        provider_user_id=uid,
+        email=email or None,
+    ))
+    session.commit()
+    access_token = create_access_token(data={"sub": str(new_user.id)})
+    return _auth_response_for_user(new_user, access_token, "Login successful")
 
 
 @router.post("/login", response_model=AuthResponse)
@@ -73,6 +157,30 @@ async def login(
             detail="Invalid username/email or password"
         )
 
+    # Lazy Firebase migration: if user has no firebase_uid, create/link Firebase user (same email+password)
+    if user.firebase_uid is None and user.email and "@" in user.email and "placeholder" not in user.email.lower():
+        try:
+            firebase_uid = ensure_firebase_uid_for_email_password(user.email, login_data.password)
+            user.firebase_uid = firebase_uid
+            session.add(user)
+            existing_firebase_identity = session.exec(
+                select(UserAuthIdentity).where(
+                    UserAuthIdentity.user_id == user.id,
+                    UserAuthIdentity.provider == "firebase",
+                )
+            ).first()
+            if not existing_firebase_identity:
+                session.add(UserAuthIdentity(
+                    user_id=user.id,
+                    provider="firebase",
+                    provider_user_id=firebase_uid,
+                    email=user.email,
+                ))
+            session.commit()
+        except Exception:
+            session.rollback()
+            # Do not fail login; user can migrate on next login or via script
+
     # Ensure password identity exists (e.g. for users created before backfill)
     existing_password_identity = session.exec(
         select(UserAuthIdentity).where(
@@ -93,21 +201,7 @@ async def login(
     access_token = create_access_token(data={"sub": str(user.id)})
     
     return AuthResponse(
-        user=UserResponse(
-            id=user.id,
-            username=user.username,
-            email=user.email,
-            lang_native=user.lang_native,
-            lang_learning=user.lang_learning,
-            created_at=user.created_at.isoformat(),
-            full_name=user.full_name,
-            image_url=user.image_url,
-            leitner_interval_start=user.leitner_interval_start,
-            daily_goal=user.daily_goal,
-            is_subscriber=user.is_subscriber,
-            is_admin=user.is_admin,
-            timezone=user.timezone,
-        ),
+        user=_user_to_response(user),
         access_token=access_token,
         message="Login successful"
     )
@@ -498,7 +592,7 @@ async def unlink_provider(
     session: Session = Depends(get_session),
 ):
     """Unlink an auth provider. At least one method must remain."""
-    if provider not in ("password", "google", "apple"):
+    if provider not in ("password", "google", "apple", "firebase"):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid provider")
 
     current_providers = _get_providers(session, current_user)
@@ -571,21 +665,7 @@ async def update_user_languages(
     session.refresh(user)
     
     return AuthResponse(
-        user=UserResponse(
-            id=user.id,
-            username=user.username,
-            email=user.email,
-            lang_native=user.lang_native,
-            lang_learning=user.lang_learning,
-            created_at=user.created_at.isoformat(),
-            full_name=user.full_name,
-            image_url=user.image_url,
-            leitner_interval_start=user.leitner_interval_start,
-            daily_goal=user.daily_goal,
-            is_subscriber=user.is_subscriber,
-            is_admin=user.is_admin,
-            timezone=user.timezone,
-        ),
+        user=_user_to_response(user),
         access_token="",  # Token not changed on update
         message="Languages updated successfully"
     )
@@ -614,21 +694,7 @@ async def update_leitner_config(
     session.refresh(user)
     
     return AuthResponse(
-        user=UserResponse(
-            id=user.id,
-            username=user.username,
-            email=user.email,
-            lang_native=user.lang_native,
-            lang_learning=user.lang_learning,
-            created_at=user.created_at.isoformat(),
-            full_name=user.full_name,
-            image_url=user.image_url,
-            leitner_interval_start=user.leitner_interval_start,
-            daily_goal=user.daily_goal,
-            is_subscriber=user.is_subscriber,
-            is_admin=user.is_admin,
-            timezone=user.timezone,
-        ),
+        user=_user_to_response(user),
         access_token="",  # Token not changed on update
         message="Leitner configuration updated successfully"
     )
@@ -682,21 +748,7 @@ async def upload_profile_image(
         session.refresh(user)
         
         return AuthResponse(
-            user=UserResponse(
-                id=user.id,
-                username=user.username,
-                email=user.email,
-                lang_native=user.lang_native,
-                lang_learning=user.lang_learning,
-                created_at=user.created_at.isoformat(),
-                full_name=user.full_name,
-                image_url=user.image_url,
-                leitner_interval_start=user.leitner_interval_start,
-                daily_goal=user.daily_goal,
-                is_subscriber=user.is_subscriber,
-                is_admin=user.is_admin,
-                timezone=user.timezone,
-            ),
+            user=_user_to_response(user),
             access_token="",  # Token not changed on update
             message="Profile image uploaded successfully"
         )
@@ -734,21 +786,7 @@ async def update_daily_goal(
     session.refresh(user)
     
     return AuthResponse(
-        user=UserResponse(
-            id=user.id,
-            username=user.username,
-            email=user.email,
-            lang_native=user.lang_native,
-            lang_learning=user.lang_learning,
-            created_at=user.created_at.isoformat(),
-            full_name=user.full_name,
-            image_url=user.image_url,
-            leitner_interval_start=user.leitner_interval_start,
-            daily_goal=user.daily_goal,
-            is_subscriber=user.is_subscriber,
-            is_admin=user.is_admin,
-            timezone=user.timezone,
-        ),
+        user=_user_to_response(user),
         access_token="",  # Token not changed on update
         message="Daily goal updated successfully"
     )
@@ -874,24 +912,83 @@ async def update_profile(
     session.refresh(user)
     
     return AuthResponse(
-        user=UserResponse(
-            id=user.id,
-            username=user.username,
-            email=user.email,
-            lang_native=user.lang_native,
-            lang_learning=user.lang_learning,
-            created_at=user.created_at.isoformat(),
-            full_name=user.full_name,
-            image_url=user.image_url,
-            leitner_interval_start=user.leitner_interval_start,
-            daily_goal=user.daily_goal,
-            is_subscriber=user.is_subscriber,
-            is_admin=user.is_admin,
-            timezone=user.timezone,
-        ),
+        user=_user_to_response(user),
         access_token="",  # Token not changed on update
         message="Profile updated successfully"
     )
+
+
+@router.get("/push-preferences", response_model=PushPreferencesResponse)
+async def get_push_preferences(
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Get current user's push notification preferences."""
+    session.refresh(current_user)  # ensure we have latest from DB
+    return PushPreferencesResponse(
+        push_card_creation_enabled=current_user.push_card_creation_enabled,
+        push_cards_due_enabled=current_user.push_cards_due_enabled,
+        push_daily_reminder_enabled=current_user.push_daily_reminder_enabled,
+        daily_reminder_minutes=current_user.daily_reminder_minutes,
+    )
+
+
+@router.patch("/push-preferences", response_model=AuthResponse)
+async def update_push_preferences(
+    update_data: UpdatePushPreferencesRequest,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Update current user's push notification preferences."""
+    user = current_user
+    if update_data.push_card_creation_enabled is not None:
+        user.push_card_creation_enabled = update_data.push_card_creation_enabled
+    if update_data.push_cards_due_enabled is not None:
+        user.push_cards_due_enabled = update_data.push_cards_due_enabled
+    if update_data.push_daily_reminder_enabled is not None:
+        user.push_daily_reminder_enabled = update_data.push_daily_reminder_enabled
+    if update_data.daily_reminder_minutes is not None:
+        user.daily_reminder_minutes = update_data.daily_reminder_minutes
+    session.add(user)
+    session.commit()
+    session.refresh(user)
+    return AuthResponse(
+        user=_user_to_response(user),
+        access_token="",
+        message="Push preferences updated",
+    )
+
+
+@router.post("/device-token", status_code=status.HTTP_204_NO_CONTENT)
+async def register_device_token(
+    body: RegisterDeviceTokenRequest,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Register or refresh FCM (or other) device token for push notifications."""
+    now = datetime.utcnow()
+    existing = session.exec(
+        select(UserDeviceToken).where(UserDeviceToken.token == body.token)
+    ).first()
+    if existing:
+        if existing.user_id != current_user.id:
+            # Token moved to another user (e.g. reinstall / new account on same device)
+            existing.user_id = current_user.id
+            existing.last_used_at = now
+            session.add(existing)
+        else:
+            existing.last_used_at = now
+            existing.platform = body.platform
+            session.add(existing)
+    else:
+        session.add(UserDeviceToken(
+            user_id=current_user.id,
+            token=body.token,
+            platform=body.platform,
+            last_used_at=now,
+        ))
+    session.commit()
+    return None
 
 
 @router.delete("/delete-user-data")

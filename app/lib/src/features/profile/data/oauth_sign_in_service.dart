@@ -5,18 +5,20 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'oauth_platform_stub.dart'
     if (dart.library.io) 'oauth_platform_io.dart' as oauth_platform;
 
-/// Result of Google Sign-In: id_token to send to backend
+/// Result of Google Sign-In: id_token and access_token (for Firebase Auth).
 class GoogleSignInResult {
   final String idToken;
-  GoogleSignInResult({required this.idToken});
+  final String? accessToken;
+  GoogleSignInResult({required this.idToken, this.accessToken});
 }
 
-/// Result of Apple Sign-In: id_token and optionally email/name (only on first sign-in)
+/// Result of Apple Sign-In: id_token, rawNonce (for Firebase), and optionally email/name (only on first sign-in)
 class AppleSignInResult {
   final String idToken;
+  final String rawNonce;
   final String? email;
   final String? fullName;
-  AppleSignInResult({required this.idToken, this.email, this.fullName});
+  AppleSignInResult({required this.idToken, required this.rawNonce, this.email, this.fullName});
 }
 
 /// Web client ID for Google Sign-In (OAuth 2.0 Web application client).
@@ -72,7 +74,7 @@ class OAuthSignInService {
       final auth = await account.authentication;
       final idToken = auth.idToken;
       if (idToken == null || idToken.isEmpty) return null;
-      return GoogleSignInResult(idToken: idToken);
+      return GoogleSignInResult(idToken: idToken, accessToken: auth.accessToken);
     } catch (e, st) {
       if (kDebugMode) {
         // ignore: avoid_print
@@ -84,15 +86,17 @@ class OAuthSignInService {
     }
   }
 
-  /// Trigger Sign in with Apple and return id_token and optionally email/name.
+  /// Trigger Sign in with Apple and return id_token, rawNonce (for Firebase), and optionally email/name.
   /// Returns null if cancelled or not available (e.g. Android without support).
   static Future<AppleSignInResult?> signInWithApple() async {
     try {
+      final rawNonce = generateNonce();
       final credential = await SignInWithApple.getAppleIDCredential(
         scopes: [
           AppleIDAuthorizationScopes.email,
           AppleIDAuthorizationScopes.fullName,
         ],
+        nonce: rawNonce,
       );
       final idToken = credential.identityToken;
       if (idToken == null || idToken.isEmpty) return null;
@@ -101,6 +105,7 @@ class OAuthSignInService {
           : null;
       return AppleSignInResult(
         idToken: idToken,
+        rawNonce: rawNonce,
         email: credential.email,
         fullName: fullName?.isEmpty == true ? null : fullName,
       );

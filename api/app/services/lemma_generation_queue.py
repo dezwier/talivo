@@ -203,6 +203,16 @@ class LemmaGenerationQueue:
                 job.status = JobStatus.COMPLETED
                 job.completed_at = datetime.utcnow()
                 logger.info(f"Job {job.job_id} completed successfully")
+                # Send push if concept owner has card-creation push enabled
+                if job.concept_id is not None:
+                    try:
+                        from sqlmodel import Session
+                        from app.core.database import engine
+                        from app.services.push_service import send_card_ready_push
+                        with Session(engine) as session:
+                            send_card_ready_push(session, job.concept_id, job.term)
+                    except Exception as push_err:
+                        logger.warning("Push after lemma completion failed: %s", push_err)
         except Exception as e:
             job.status = JobStatus.FAILED
             job.error = str(e)

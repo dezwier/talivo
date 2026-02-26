@@ -20,6 +20,7 @@ web/
 .Python
 api/venv/
 api/.env
+api/config/firebase-service-account.json
 .env
 .env.local
 
