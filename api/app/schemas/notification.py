@@ -24,5 +24,6 @@ class UserNotificationResponse(BaseModel):
 
 
 class UserNotificationsResponse(BaseModel):
-    """List of user notifications."""
+    """List of user notifications and live cards-due count for in-app display."""
     notifications: list[UserNotificationResponse]
+    cards_due_count: int = 0
