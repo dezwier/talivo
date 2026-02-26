@@ -14,7 +14,6 @@ from app.core.security import get_current_user, get_current_user_optional
 from app.models.models import Topic, User
 from app.models.concept_topic import ConceptTopic
 from app.models.user_topic import UserTopic
-from app.models.user_notification import UserNotification, UserNotificationType
 from app.schemas.auth import UserResponse as AuthUserResponse
 from app.schemas.topic import (
     TopicResponse,
@@ -916,19 +915,7 @@ async def toggle_subscribe_topic(
         session.add(user_topic)
         newly_subscribed = True
 
-    if newly_subscribed:
-        # Notify first topic owner that someone followed their public topic
-        first_owner_id = _get_first_owner_id_for_topic(session, topic_id)
-        if first_owner_id is not None:
-            session.add(
-                UserNotification(
-                    user_id=first_owner_id,
-                    type=UserNotificationType.TOPIC_FOLLOWED,
-                    topic_id=topic_id,
-                    actor_user_id=current_user.id,
-                )
-            )
-    
+    # In-app notifications for topic_followed removed; use push only if added later
     session.commit()
     session.refresh(topic)
     
@@ -1014,16 +1001,7 @@ async def share_topic(
         )
         session.add(user_topic)
     
-    # Notify target user that a topic was shared with them
-    session.add(
-        UserNotification(
-            user_id=request.target_user_id,
-            type=UserNotificationType.TOPIC_SHARED,
-            topic_id=topic_id,
-            actor_user_id=current_user.id,
-        )
-    )
-    
+    # In-app notifications for topic_shared removed; use push only if added later
     session.commit()
     session.refresh(topic)
     

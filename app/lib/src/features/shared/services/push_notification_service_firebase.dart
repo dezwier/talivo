@@ -1,0 +1,66 @@
+import 'dart:io';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:archipelago/src/core/api/api_client.dart';
+import 'package:archipelago/src/features/shared/data/token_storage.dart';
+
+/// FCM push notification: register device token with backend when user is logged in.
+/// Talivo branding (app name, logo) is from Android notification channel and iOS app display name.
+/// Used only when built with --dart-define=FIREBASE_PUSH=true and valid GoogleService-Info.plist / google-services.json.
+class PushNotificationService {
+  static bool _initialized = false;
+
+  static Future<void> init() async {
+    if (_initialized) return;
+    try {
+      if (Firebase.apps.isEmpty) {
+        await Firebase.initializeApp();
+      }
+      if (!kIsWeb && Platform.isIOS) {
+        await FirebaseMessaging.instance.requestPermission(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+      }
+      FirebaseMessaging.instance.onTokenRefresh.listen((String token) {
+        registerTokenWithBackend(token);
+      });
+      _initialized = true;
+    } catch (_) {
+      // Firebase not configured; push will be no-op
+    }
+  }
+
+  static Future<void> registerTokenIfLoggedIn() async {
+    final hasToken = await TokenStorage.hasToken();
+    if (!hasToken) return;
+    try {
+      if (!_initialized) await init();
+      final fcmToken = await FirebaseMessaging.instance.getToken();
+      if (fcmToken != null && fcmToken.isNotEmpty) {
+        await registerTokenWithBackend(fcmToken);
+      }
+    } catch (_) {
+      // FCM not available or not configured
+    }
+  }
+
+  static String _getPlatform() {
+    if (kIsWeb) return 'web';
+    if (Platform.isIOS) return 'ios';
+    return 'android';
+  }
+
+  static Future<void> registerTokenWithBackend(String fcmToken) async {
+    try {
+      await ApiClient().post(
+        '/auth/device-token',
+        body: {'token': fcmToken, 'platform': _getPlatform()},
+      );
+    } catch (_) {
+      // Backend may be unreachable or auth expired; ignore
+    }
+  }
+}

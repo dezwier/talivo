@@ -6,6 +6,7 @@ class LoginForm extends StatelessWidget {
   final TextEditingController passwordController;
   final bool isLoading;
   final VoidCallback onLogin;
+  final VoidCallback? onForgotPassword;
 
   const LoginForm({
     super.key,
@@ -13,6 +14,7 @@ class LoginForm extends StatelessWidget {
     required this.passwordController,
     required this.isLoading,
     required this.onLogin,
+    this.onForgotPassword,
   });
 
   @override
@@ -35,9 +37,10 @@ class LoginForm extends StatelessWidget {
       children: [
         TextField(
           controller: usernameController,
+          keyboardType: TextInputType.emailAddress,
           decoration: InputDecoration(
-            labelText: AppLocalizations.of(context)!.authUsernameOrEmail,
-            hintText: AppLocalizations.of(context)!.authUsernameOrEmailHint,
+            labelText: AppLocalizations.of(context)!.authEmailLabel,
+            hintText: AppLocalizations.of(context)!.authEmailHint,
             border: outlineBorder,
             enabledBorder: outlineBorder,
             focusedBorder: focusedBorder,
@@ -74,6 +77,16 @@ class LoginForm extends StatelessWidget {
           style: Theme.of(context).textTheme.bodyLarge,
           onSubmitted: (_) => onLogin(),
         ),
+        if (onForgotPassword != null) ...[
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: isLoading ? null : onForgotPassword,
+              child: Text(AppLocalizations.of(context)!.authForgotPassword),
+            ),
+          ),
+        ],
         const SizedBox(height: 14),
         SizedBox(
           height: 42,

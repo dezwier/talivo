@@ -1,0 +1,173 @@
+"""
+Push notification service (FCM). Sends to user device tokens when configured.
+If Firebase Admin is not configured or credentials are missing, sends are no-ops.
+"""
+import logging
+from typing import List, Optional
+
+from sqlmodel import Session, select
+
+logger = logging.getLogger(__name__)
+
+# Lazy init of Firebase app (once)
+_firebase_app = None
+
+
+def _get_firebase_app():
+    """Return Firebase app if credentials are available, else None."""
+    global _firebase_app
+    if _firebase_app is not None:
+        return _firebase_app
+    try:
+        import firebase_admin
+        from firebase_admin import credentials
+        if not firebase_admin._apps:
+            # Use default credentials (GOOGLE_APPLICATION_CREDENTIALS env or default)
+            cred = credentials.ApplicationDefault()
+            _firebase_app = firebase_admin.initialize_app(cred)
+        else:
+            _firebase_app = firebase_admin.get_app()
+        return _firebase_app
+    except Exception as e:
+        _firebase_app = False  # Mark as tried so we don't log repeatedly
+        logger.debug("Firebase Admin not available for push: %s", e)
+        return None
+
+
+def get_device_tokens(session: Session, user_id: int) -> List[str]:
+    """Return list of FCM tokens for the user."""
+    from app.models.user_device_token import UserDeviceToken
+    rows = session.exec(
+        select(UserDeviceToken.token).where(UserDeviceToken.user_id == user_id)
+    ).all()
+    return list(rows) if rows else []
+
+
+def send_push_to_tokens(
+    tokens: List[str],
+    title: str,
+    body: str,
+    data: Optional[dict] = None,
+) -> List[str]:
+    """
+    Send FCM notification to the given tokens.
+    Returns list of token strings that failed (invalid/unregistered) so caller can remove them.
+    """
+    app = _get_firebase_app()
+    if not app or not tokens:
+        return []
+    try:
+        from firebase_admin import messaging
+        invalid_tokens = []
+        for token in tokens:
+            try:
+                msg = messaging.Message(
+                    notification=messaging.Notification(title=title, body=body),
+                    data=data or {},
+                    token=token,
+                )
+                messaging.send(msg)
+            except messaging.UnregisteredError:
+                invalid_tokens.append(token)
+            except Exception as e:
+                logger.warning("FCM send failed for token %s...: %s", token[:20], e)
+                if "not found" in str(e).lower() or "unregistered" in str(e).lower():
+                    invalid_tokens.append(token)
+        return invalid_tokens
+    except Exception as e:
+        logger.warning("FCM send failed: %s", e)
+        return []
+
+
+def remove_tokens(session: Session, tokens: List[str]) -> None:
+    """Remove device tokens from the database (e.g. after FCM reports invalid)."""
+    if not tokens:
+        return
+    from app.models.user_device_token import UserDeviceToken
+    for token in tokens:
+        row = session.exec(select(UserDeviceToken).where(UserDeviceToken.token == token)).first()
+        if row:
+            session.delete(row)
+    session.commit()
+
+
+def send_card_ready_push(session: Session, concept_id: int, term: str) -> None:
+    """
+    If the concept owner has "card creation" push enabled, send a push and always create an in-app
+    notification so the user sees it when opening the app (push when closed/background, in-app when open).
+    """
+    from app.models.concept import Concept
+    from app.models.user import User
+    from app.models.user_notification import UserNotification, UserNotificationType
+
+    concept = session.get(Concept, concept_id)
+    if not concept:
+        return
+    user = session.get(User, concept.user_id)
+    if not user:
+        return
+
+    # Always create in-app notification so user sees it when opening/resuming the app
+    session.add(
+        UserNotification(
+            user_id=user.id,
+            type=UserNotificationType.CARD_READY,
+            concept_id=concept_id,
+        )
+    )
+    session.commit()
+
+    # Send push if user has the preference and device tokens
+    if not getattr(user, "push_card_creation_enabled", False):
+        return
+    tokens = get_device_tokens(session, user.id)
+    if not tokens:
+        return
+    title = "Talivo"
+    body = f"Your card '{term}' is ready"
+    invalid = send_push_to_tokens(
+        tokens,
+        title=title,
+        body=body,
+        data={"type": "card_ready", "concept_id": str(concept_id)},
+    )
+    if invalid:
+        remove_tokens(session, invalid)
+
+
+def send_cards_due_push(session: Session, user_id: int, message: str = "A 10-card review is waiting for you!") -> None:
+    """Send push to user for cards due (if they have the preference and tokens)."""
+    from app.models.user import User
+    user = session.get(User, user_id)
+    if not user or not getattr(user, "push_cards_due_enabled", False):
+        return
+    tokens = get_device_tokens(session, user_id)
+    if not tokens:
+        return
+    invalid = send_push_to_tokens(
+        tokens,
+        title="Talivo",
+        body=message,
+        data={"type": "cards_due"},
+    )
+    if invalid:
+        remove_tokens(session, invalid)
+
+
+def send_daily_reminder_push(session: Session, user_id: int) -> None:
+    """Send daily reminder push: 'Get your daily dose of language learning!'"""
+    from app.models.user import User
+    user = session.get(User, user_id)
+    if not user or not getattr(user, "push_daily_reminder_enabled", False):
+        return
+    tokens = get_device_tokens(session, user_id)
+    if not tokens:
+        return
+    invalid = send_push_to_tokens(
+        tokens,
+        title="Talivo",
+        body="Get your daily dose of language learning!",
+        data={"type": "daily_reminder"},
+    )
+    if invalid:
+        remove_tokens(session, invalid)

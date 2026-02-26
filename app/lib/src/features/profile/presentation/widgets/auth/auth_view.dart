@@ -23,6 +23,7 @@ class AuthView extends StatefulWidget {
   final TextEditingController passwordController;
   final bool isLoading;
   final VoidCallback onLogin;
+  final VoidCallback? onForgotPassword;
   /// Optional [nativeLanguage] and [learningLanguage] when signing up; [loginOnly] true when from Sign-in tab (do not register).
   final Future<void> Function({String? nativeLanguage, String? learningLanguage, bool loginOnly})? onSignInWithGoogle;
   final Future<void> Function({String? nativeLanguage, String? learningLanguage, bool loginOnly})? onSignInWithApple;
@@ -39,6 +40,7 @@ class AuthView extends StatefulWidget {
     required this.passwordController,
     required this.isLoading,
     required this.onLogin,
+    this.onForgotPassword,
     this.onSignInWithGoogle,
     this.onSignInWithApple,
     this.googleSignInButton,
@@ -226,6 +228,7 @@ class AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin 
                       passwordController: widget.passwordController,
                       isLoading: widget.isLoading,
                       onLogin: widget.onLogin,
+                      onForgotPassword: widget.onForgotPassword,
                       onSignInWithGoogle: widget.onSignInWithGoogle,
                       googleSignInButton: widget.googleSignInButton,
                       buildQuickLoginButton: _buildQuickLoginButton,
@@ -271,6 +274,7 @@ class _SignInTab extends StatelessWidget {
   final TextEditingController passwordController;
   final bool isLoading;
   final VoidCallback onLogin;
+  final VoidCallback? onForgotPassword;
   final Future<void> Function({String? nativeLanguage, String? learningLanguage, bool loginOnly})? onSignInWithGoogle;
   final Widget? googleSignInButton;
   final Widget Function(BuildContext context, String username, String password)
@@ -282,6 +286,7 @@ class _SignInTab extends StatelessWidget {
     required this.passwordController,
     required this.isLoading,
     required this.onLogin,
+    this.onForgotPassword,
     this.onSignInWithGoogle,
     this.googleSignInButton,
     required this.buildQuickLoginButton,
@@ -319,6 +324,7 @@ class _SignInTab extends StatelessWidget {
                 passwordController: passwordController,
                 isLoading: isLoading,
                 onLogin: onLogin,
+                onForgotPassword: onForgotPassword,
               ),
             ),
           ),

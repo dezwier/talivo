@@ -33,9 +33,36 @@ class UserResponse(BaseModel):
     is_subscriber: bool = False
     is_admin: bool = False
     timezone: Optional[str] = None  # IANA e.g. "Europe/Brussels"; for daily quota "today"
+    # Push notification preferences
+    push_card_creation_enabled: bool = False
+    push_cards_due_enabled: bool = False
+    push_daily_reminder_enabled: bool = False
+    daily_reminder_minutes: int = 480  # 0-1439; default 480 = 8:00
 
     class Config:
         from_attributes = True
+
+
+class PushPreferencesResponse(BaseModel):
+    """Push notification preferences (subset for GET)."""
+    push_card_creation_enabled: bool = False
+    push_cards_due_enabled: bool = False
+    push_daily_reminder_enabled: bool = False
+    daily_reminder_minutes: int = 480
+
+
+class UpdatePushPreferencesRequest(BaseModel):
+    """Update push notification preferences."""
+    push_card_creation_enabled: Optional[bool] = None
+    push_cards_due_enabled: Optional[bool] = None
+    push_daily_reminder_enabled: Optional[bool] = None
+    daily_reminder_minutes: Optional[int] = Field(None, ge=0, le=1439, description="Minutes since midnight (0-1439); 480 = 8:00")
+
+
+class RegisterDeviceTokenRequest(BaseModel):
+    """Register FCM (or other) device token for push."""
+    token: str = Field(..., min_length=1, description="FCM device token")
+    platform: str = Field(default="android", description="android | ios | web")
 
 
 class UpdateUserLanguagesRequest(BaseModel):
@@ -64,8 +91,15 @@ class UpdateProfileRequest(BaseModel):
     timezone: Optional[str] = Field(None, max_length=64, description="IANA timezone (e.g. Europe/Brussels) for daily quota")
 
 
+class FirebaseLoginRequest(BaseModel):
+    """Request body for Firebase Auth token exchange (email, Google, Apple)."""
+    id_token: str = Field(..., description="Firebase ID token from the client")
+    native_language: Optional[str] = Field(None, max_length=2, description="Native language code; used when creating a new account")
+    learning_language: Optional[str] = Field(None, max_length=2, description="Learning language code; used when creating a new account")
+
+
 class GoogleLoginRequest(BaseModel):
-    """Request body for Google OAuth login."""
+    """Request body for Google OAuth login (legacy; use Firebase when possible)."""
     id_token: str = Field(..., description="Google ID token from the client")
     native_language: Optional[str] = Field(None, max_length=2, description="Native language code (e.g. 'en', 'fr'); used when creating a new account")
     learning_language: Optional[str] = Field(None, max_length=2, description="Learning language code (e.g. 'en', 'fr'); used when creating a new account")

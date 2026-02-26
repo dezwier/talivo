@@ -22,3 +22,4 @@ redis
 arq
 playwright
 sentry-sdk[fastapi]
+firebase-admin

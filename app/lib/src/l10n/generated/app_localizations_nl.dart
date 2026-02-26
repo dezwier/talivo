@@ -285,6 +285,26 @@ class AppLocalizationsNl extends AppLocalizations {
   String get authUsernameOrEmailHint => 'Voer je gebruikersnaam of e-mail in';
 
   @override
+  String get authEmailHint => 'Voer je e-mailadres in';
+
+  @override
+  String get authForgotPassword => 'Wachtwoord vergeten?';
+
+  @override
+  String get authForgotPasswordDialogTitle => 'Wachtwoord resetten';
+
+  @override
+  String get authForgotPasswordDialogMessage =>
+      'Voer je e-mail in en we sturen je een link om je wachtwoord te resetten.';
+
+  @override
+  String get authSendResetLink => 'Stuur resetlink';
+
+  @override
+  String get authResetEmailSent =>
+      'Controleer je e-mail voor een link om je wachtwoord te resetten.';
+
+  @override
   String get authValidEmail => 'Voer een geldig e-mailadres in';
 
   @override
@@ -1080,6 +1100,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get notificationTapToOpenTopic => 'Tik om onderwerp te openen';
 
   @override
+  String get notificationTapToGoToLearn => 'Tik om naar Leren te gaan';
+
+  @override
   String profileAccountError(Object error) {
     return 'Fout: $error';
   }
@@ -1286,6 +1309,30 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get settingsTitle => 'Instellingen';
+
+  @override
+  String get settingsNotificationsTitle => 'Pushmeldingen';
+
+  @override
+  String get settingsNotificationsCardCreation => 'Kaart aangemaakt';
+
+  @override
+  String get settingsNotificationsCardsDue => 'Kaarten klaar om te herhalen';
+
+  @override
+  String get settingsNotificationsCardsDueMessage =>
+      'Er wachten 10 kaarten op herhaling!';
+
+  @override
+  String get settingsNotificationsDailyReminder => 'Dagelijkse herinnering';
+
+  @override
+  String get settingsNotificationsDailyReminderMessage =>
+      'Je dagelijkse portie taal leren!';
+
+  @override
+  String get settingsNotificationsDailyReminderTime =>
+      'Tijd dagelijkse herinnering';
 
   @override
   String topicsAccessRemovedFor(Object name) {

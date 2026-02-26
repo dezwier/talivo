@@ -1,3 +1,17 @@
+# Load .env before config so migrations work when run as: cd api && alembic upgrade head
+import os
+from pathlib import Path
+try:
+    from dotenv import load_dotenv
+    _env_path = Path(__file__).resolve().parent.parent / ".env"
+    if _env_path.exists():
+        load_dotenv(_env_path, override=True)
+except Exception:
+    pass
+# If SECRET_KEY is still missing, avoid production check so migrations can run (e.g. .env not loaded or not set)
+if not (os.getenv("SECRET_KEY") or "").strip():
+    os.environ["ENVIRONMENT"] = "development"
+
 from alembic import context
 from sqlmodel import SQLModel
 from app.core.config import settings

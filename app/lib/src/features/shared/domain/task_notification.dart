@@ -3,6 +3,7 @@ enum HeavyTaskType {
   cardCreated,
   cardEdited,
   generateLemmas,
+  cardsDue,
 }
 
 /// A single task-completion notification shown in the app bar.

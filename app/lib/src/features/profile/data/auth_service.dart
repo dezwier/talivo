@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart' hide User;
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/constants/api_config.dart';
@@ -6,38 +8,68 @@ import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/data/token_storage.dart';
 
 class AuthService {
-  static Future<Map<String, dynamic>> login(String username, String password) async {
+  /// Ensure Firebase is initialized (required for auth).
+  static Future<void> _ensureFirebaseInit() async {
+    if (Firebase.apps.isEmpty) {
+      await Firebase.initializeApp();
+    }
+  }
+
+  /// Exchange Firebase ID token for app JWT and user; store token.
+  static Future<Map<String, dynamic>> _exchangeFirebaseToken(
+    String idToken, {
+    String? nativeLanguage,
+    String? learningLanguage,
+  }) async {
+    final body = <String, dynamic>{'id_token': idToken};
+    if (nativeLanguage != null && nativeLanguage.isNotEmpty) {
+      body['native_language'] = nativeLanguage;
+    }
+    if (learningLanguage != null && learningLanguage.isNotEmpty) {
+      body['learning_language'] = learningLanguage;
+    }
+    final data = await ApiClient().post(
+      '/auth/firebase',
+      body: body,
+      skipAuth: true,
+    ) as Map<String, dynamic>;
+    final accessToken = data['access_token'] as String?;
+    if (accessToken != null) {
+      await TokenStorage.saveToken(accessToken);
+    }
+    return {
+      'success': true,
+      'user': User.fromJson(data['user'] as Map<String, dynamic>),
+      'message': data['message'] as String,
+      'access_token': accessToken,
+    };
+  }
+
+  /// Login with email and password (Firebase Auth, then exchange for app JWT).
+  static Future<Map<String, dynamic>> login(String email, String password) async {
     try {
-      final data = await ApiClient().post(
-        '/auth/login',
-        body: {
-          'username': username,
-          'password': password,
-        },
-        skipAuth: true, // Don't add auth token for login
-      ) as Map<String, dynamic>;
-      
-      // Store JWT token
-      final accessToken = data['access_token'] as String?;
-      if (accessToken != null) {
-        await TokenStorage.saveToken(accessToken);
-        // Debug: verify token was saved
-        final savedToken = await TokenStorage.getToken();
-        print('DEBUG: Token saved successfully (length: ${savedToken?.length ?? 0})');
-      } else {
-        print('DEBUG: No access_token in login response');
+      await _ensureFirebaseInit();
+      final cred = await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
+      final idToken = await cred.user?.getIdToken();
+      if (idToken == null || idToken.isEmpty) {
+        return {'success': false, 'message': 'Could not get sign-in token.'};
       }
-      
-      return {
-        'success': true,
-        'user': User.fromJson(data['user'] as Map<String, dynamic>),
-        'message': data['message'] as String,
-        'access_token': accessToken,
-      };
+      return _exchangeFirebaseToken(idToken);
+    } on FirebaseAuthException catch (e) {
+      String msg = e.message ?? e.code;
+      if (e.code == 'user-not-found' || e.code == 'wrong-password' || e.code == 'invalid-credential') {
+        msg = 'Invalid email or password.';
+      } else if (e.code == 'invalid-email') {
+        msg = 'Invalid email address.';
+      }
+      return {'success': false, 'message': msg};
     } on NetworkException catch (e) {
       String errorMessage = e.message;
       final errorStr = e.toString();
-      if (errorStr.contains('Connection refused') || 
+      if (errorStr.contains('Connection refused') ||
           errorStr.contains('Failed host lookup') ||
           errorStr.contains('SocketException')) {
         final baseUrl = ApiConfig.baseUrl;
@@ -47,20 +79,30 @@ class AuthService {
             '• You are using the correct API URL for your platform\n'
             '• For physical devices, set hostIp in api_config.dart';
       }
-      return {
-        'success': false,
-        'message': errorMessage,
-      };
+      return {'success': false, 'message': errorMessage};
     } on ApiException catch (e) {
-      return {
-        'success': false,
-        'message': e.message,
-      };
+      return {'success': false, 'message': e.message};
     } catch (e) {
-      return {
-        'success': false,
-        'message': 'Network error: ${e.toString()}',
-      };
+      return {'success': false, 'message': 'Network error: ${e.toString()}'};
+    }
+  }
+
+  /// Send password reset email (Firebase only).
+  static Future<Map<String, dynamic>> sendPasswordResetEmail(String email) async {
+    try {
+      await _ensureFirebaseInit();
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: email.trim());
+      return {'success': true, 'message': 'Check your email for a reset link.'};
+    } on FirebaseAuthException catch (e) {
+      String msg = e.message ?? e.code;
+      if (e.code == 'user-not-found') {
+        msg = 'No account found with this email.';
+      } else if (e.code == 'invalid-email') {
+        msg = 'Invalid email address.';
+      }
+      return {'success': false, 'message': msg};
+    } catch (e) {
+      return {'success': false, 'message': 'Could not send reset email: ${e.toString()}'};
     }
   }
 
@@ -72,38 +114,37 @@ class AuthService {
     String? learningLanguage,
   ) async {
     try {
-      final body = {
-        'username': username,
-        'email': email,
-        'password': password,
-        'native_language': nativeLanguage,
-      };
-      if (learningLanguage != null && learningLanguage.isNotEmpty) {
-        body['learning_language'] = learningLanguage;
+      await _ensureFirebaseInit();
+      final cred = await FirebaseAuth.instance.createUserWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
+      if (username.trim().isNotEmpty && cred.user != null) {
+        await cred.user!.updateDisplayName(username.trim());
       }
-      
-      final data = await ApiClient().post(
-        '/auth/register',
-        body: body,
-        skipAuth: true, // Don't add auth token for register
-      ) as Map<String, dynamic>;
-      
-      // Store JWT token
-      final accessToken = data['access_token'] as String?;
-      if (accessToken != null) {
-        await TokenStorage.saveToken(accessToken);
+      final idToken = await cred.user?.getIdToken();
+      if (idToken == null || idToken.isEmpty) {
+        return {'success': false, 'message': 'Could not get sign-in token.'};
       }
-      
-      return {
-        'success': true,
-        'user': User.fromJson(data['user'] as Map<String, dynamic>),
-        'message': data['message'] as String,
-        'access_token': accessToken,
-      };
+      return _exchangeFirebaseToken(
+        idToken,
+        nativeLanguage: nativeLanguage,
+        learningLanguage: learningLanguage,
+      );
+    } on FirebaseAuthException catch (e) {
+      String msg = e.message ?? e.code;
+      if (e.code == 'email-already-in-use') {
+        msg = 'This email is already registered. Sign in or use another email.';
+      } else if (e.code == 'invalid-email') {
+        msg = 'Invalid email address.';
+      } else if (e.code == 'weak-password') {
+        msg = 'Password is too weak. Use at least 6 characters.';
+      }
+      return {'success': false, 'message': msg};
     } on NetworkException catch (e) {
       String errorMessage = e.message;
       final errorStr = e.toString();
-      if (errorStr.contains('Connection refused') || 
+      if (errorStr.contains('Connection refused') ||
           errorStr.contains('Failed host lookup') ||
           errorStr.contains('SocketException')) {
         final baseUrl = ApiConfig.baseUrl;
@@ -113,55 +154,41 @@ class AuthService {
             '• You are using the correct API URL for your platform\n'
             '• For physical devices, set hostIp in api_config.dart';
       }
-      return {
-        'success': false,
-        'message': errorMessage,
-      };
+      return {'success': false, 'message': errorMessage};
     } on ApiException catch (e) {
-      return {
-        'success': false,
-        'message': e.message,
-      };
+      return {'success': false, 'message': e.message};
     } catch (e) {
-      return {
-        'success': false,
-        'message': 'Network error: ${e.toString()}',
-      };
+      return {'success': false, 'message': 'Network error: ${e.toString()}'};
     }
   }
 
+  /// Google: sign in to Firebase with Google credential, then exchange for app JWT.
+  /// [googleIdToken] and [googleAccessToken] from OAuthSignInService.signInWithGoogle().
   static Future<Map<String, dynamic>> loginWithGoogle(
-    String idToken, {
+    String googleIdToken,
+    String? googleAccessToken, {
     String? nativeLanguage,
     String? learningLanguage,
     bool loginOnly = false,
   }) async {
     try {
-      final body = <String, dynamic>{'id_token': idToken};
-      if (nativeLanguage != null && nativeLanguage.isNotEmpty) {
-        body['native_language'] = nativeLanguage;
+      await _ensureFirebaseInit();
+      final credential = GoogleAuthProvider.credential(
+        idToken: googleIdToken,
+        accessToken: googleAccessToken,
+      );
+      final cred = await FirebaseAuth.instance.signInWithCredential(credential);
+      final idToken = await cred.user?.getIdToken();
+      if (idToken == null || idToken.isEmpty) {
+        return {'success': false, 'message': 'Could not get sign-in token.'};
       }
-      if (learningLanguage != null && learningLanguage.isNotEmpty) {
-        body['learning_language'] = learningLanguage;
-      }
-      if (loginOnly) {
-        body['login_only'] = true;
-      }
-      final data = await ApiClient().post(
-        '/auth/google',
-        body: body,
-        skipAuth: true,
-      ) as Map<String, dynamic>;
-      final accessToken = data['access_token'] as String?;
-      if (accessToken != null) {
-        await TokenStorage.saveToken(accessToken);
-      }
-      return {
-        'success': true,
-        'user': User.fromJson(data['user'] as Map<String, dynamic>),
-        'message': data['message'] as String,
-        'access_token': accessToken,
-      };
+      return _exchangeFirebaseToken(
+        idToken,
+        nativeLanguage: nativeLanguage,
+        learningLanguage: learningLanguage,
+      );
+    } on FirebaseAuthException catch (e) {
+      return {'success': false, 'message': e.message ?? e.code};
     } on ApiException catch (e) {
       final code = e.originalError is Map<String, dynamic>
           ? (e.originalError as Map<String, dynamic>)['code'] as String?
@@ -172,42 +199,33 @@ class AuthService {
     }
   }
 
+  /// Apple: sign in to Firebase with Apple credential, then exchange for app JWT.
+  /// [appleIdToken] and [appleRawNonce] from Apple sign-in (nonce must be the one used in the Apple request).
   static Future<Map<String, dynamic>> loginWithApple({
-    required String idToken,
-    String? email,
-    String? fullName,
+    required String appleIdToken,
+    required String appleRawNonce,
     String? nativeLanguage,
     String? learningLanguage,
     bool loginOnly = false,
   }) async {
     try {
-      final body = <String, dynamic>{'id_token': idToken};
-      if (email != null) body['email'] = email;
-      if (fullName != null) body['full_name'] = fullName;
-      if (nativeLanguage != null && nativeLanguage.isNotEmpty) {
-        body['native_language'] = nativeLanguage;
+      await _ensureFirebaseInit();
+      final credential = OAuthProvider('apple.com').credential(
+        idToken: appleIdToken,
+        rawNonce: appleRawNonce,
+      );
+      final cred = await FirebaseAuth.instance.signInWithCredential(credential);
+      final idToken = await cred.user?.getIdToken();
+      if (idToken == null || idToken.isEmpty) {
+        return {'success': false, 'message': 'Could not get sign-in token.'};
       }
-      if (learningLanguage != null && learningLanguage.isNotEmpty) {
-        body['learning_language'] = learningLanguage;
-      }
-      if (loginOnly) {
-        body['login_only'] = true;
-      }
-      final data = await ApiClient().post(
-        '/auth/apple',
-        body: body,
-        skipAuth: true,
-      ) as Map<String, dynamic>;
-      final accessToken = data['access_token'] as String?;
-      if (accessToken != null) {
-        await TokenStorage.saveToken(accessToken);
-      }
-      return {
-        'success': true,
-        'user': User.fromJson(data['user'] as Map<String, dynamic>),
-        'message': data['message'] as String,
-        'access_token': accessToken,
-      };
+      return _exchangeFirebaseToken(
+        idToken,
+        nativeLanguage: nativeLanguage,
+        learningLanguage: learningLanguage,
+      );
+    } on FirebaseAuthException catch (e) {
+      return {'success': false, 'message': e.message ?? e.code};
     } on ApiException catch (e) {
       final code = e.originalError is Map<String, dynamic>
           ? (e.originalError as Map<String, dynamic>)['code'] as String?
@@ -474,6 +492,31 @@ class AuthService {
         'success': false,
         'message': 'Network error: ${e.toString()}',
       };
+    }
+  }
+
+  static Future<Map<String, dynamic>> updatePushPreferences({
+    bool? pushCardCreationEnabled,
+    bool? pushCardsDueEnabled,
+    bool? pushDailyReminderEnabled,
+    int? dailyReminderMinutes,
+  }) async {
+    try {
+      final body = <String, dynamic>{};
+      if (pushCardCreationEnabled != null) body['push_card_creation_enabled'] = pushCardCreationEnabled;
+      if (pushCardsDueEnabled != null) body['push_cards_due_enabled'] = pushCardsDueEnabled;
+      if (pushDailyReminderEnabled != null) body['push_daily_reminder_enabled'] = pushDailyReminderEnabled;
+      if (dailyReminderMinutes != null) body['daily_reminder_minutes'] = dailyReminderMinutes;
+      final data = await ApiClient().patch('/auth/push-preferences', body: body) as Map<String, dynamic>;
+      return {
+        'success': true,
+        'user': User.fromJson(data['user'] as Map<String, dynamic>),
+        'message': data['message'] as String? ?? 'Push preferences updated',
+      };
+    } on ApiException catch (e) {
+      return {'success': false, 'message': e.message};
+    } catch (e) {
+      return {'success': false, 'message': 'Network error: ${e.toString()}'};
     }
   }
 

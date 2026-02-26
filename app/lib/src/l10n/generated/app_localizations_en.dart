@@ -286,6 +286,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authUsernameOrEmailHint => 'Enter your username or email';
 
   @override
+  String get authEmailHint => 'Enter your email';
+
+  @override
+  String get authForgotPassword => 'Forgot password?';
+
+  @override
+  String get authForgotPasswordDialogTitle => 'Reset password';
+
+  @override
+  String get authForgotPasswordDialogMessage =>
+      'Enter your email and we\'ll send you a link to reset your password.';
+
+  @override
+  String get authSendResetLink => 'Send reset link';
+
+  @override
+  String get authResetEmailSent =>
+      'Check your email for a link to reset your password.';
+
+  @override
   String get authValidEmail => 'Please enter a valid email';
 
   @override
@@ -1079,6 +1099,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationTapToOpenTopic => 'Tap to open topic';
 
   @override
+  String get notificationTapToGoToLearn => 'Tap to go to Learn';
+
+  @override
   String profileAccountError(Object error) {
     return 'Error: $error';
   }
@@ -1281,6 +1304,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsTitle => 'Settings';
+
+  @override
+  String get settingsNotificationsTitle => 'Push notifications';
+
+  @override
+  String get settingsNotificationsCardCreation => 'Card creation';
+
+  @override
+  String get settingsNotificationsCardsDue => 'Cards due for review';
+
+  @override
+  String get settingsNotificationsCardsDueMessage =>
+      'A 10-card review is waiting for you!';
+
+  @override
+  String get settingsNotificationsDailyReminder => 'Daily reminder';
+
+  @override
+  String get settingsNotificationsDailyReminderMessage =>
+      'Get your daily dose of language learning!';
+
+  @override
+  String get settingsNotificationsDailyReminderTime => 'Daily reminder time';
 
   @override
   String topicsAccessRemovedFor(Object name) {

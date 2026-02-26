@@ -17,10 +17,10 @@ import 'features/profile/presentation/screens/profile_screen.dart';
 import 'features/shared/providers/auth_provider.dart';
 import 'features/shared/providers/topics_provider.dart';
 import 'features/shared/providers/task_notification_store.dart';
+import 'features/shared/providers/user_notification_store.dart';
 import 'features/shared/providers/card_processing_store.dart';
 import 'features/shared/domain/task_notification.dart';
 import 'features/shared/domain/topic.dart';
-import 'features/shared/domain/user_notification.dart';
 import 'features/shared/data/topic_service.dart';
 import 'features/profile/presentation/widgets/topic_drawer.dart';
 import 'common_widgets/top_app_bar.dart';
@@ -39,8 +39,35 @@ class TalivoApp extends StatefulWidget {
   State<TalivoApp> createState() => _TalivoAppState();
 }
 
-class _TalivoAppState extends State<TalivoApp> {
+class _TalivoAppState extends State<TalivoApp> with WidgetsBindingObserver {
   final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        try {
+          final auth = Provider.of<AuthProvider>(context, listen: false);
+          if (auth.isLoggedIn) {
+            Provider.of<UserNotificationStore>(context, listen: false).refresh();
+          }
+        } catch (_) {}
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -220,37 +247,16 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       }
       return;
     }
+    if (type == HeavyTaskType.cardsDue) {
+      setState(() {
+        _currentIndex = 2; // Learn tab
+      });
+      return;
+    }
     // Switch to Dictionary for generateLemmas
     setState(() {
       _currentIndex = 1;
     });
-  }
-
-  Future<void> _onUserNotificationTap(UserNotificationItem item, BuildContext scaffoldContext) async {
-    final auth = Provider.of<AuthProvider>(scaffoldContext, listen: false);
-    final currentUser = auth.currentUser;
-    if (currentUser == null || !scaffoldContext.mounted) return;
-    final topicsProvider = Provider.of<TopicsProvider>(scaffoldContext, listen: false);
-    Topic? topic;
-    for (final t in topicsProvider.topics) {
-      if (t.id == item.topicId) {
-        topic = t;
-        break;
-      }
-    }
-    if (topic == null) {
-      topic = await TopicService.getTopic(item.topicId);
-    }
-    if (!scaffoldContext.mounted) return;
-    if (topic == null) {
-      AppSnackbar.showError(scaffoldContext, 'Topic not found');
-      return;
-    }
-    showTopicDrawer(
-      context: scaffoldContext,
-      topic: topic,
-      currentUser: currentUser,
-    );
   }
 
   static const String _themeModeKey = 'theme_mode';
@@ -366,7 +372,6 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                   actions: [
                     NotificationIconButton(
                       onTapItem: (type, payload) => _onNotificationTap(type, payload, context),
-                      onTapUserNotification: (item) => _onUserNotificationTap(item, context),
                     ),
                   ],
                 ),
@@ -399,7 +404,6 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                   actions: [
                     NotificationIconButton(
                       onTapItem: (type, payload) => _onNotificationTap(type, payload, context),
-                      onTapUserNotification: (item) => _onUserNotificationTap(item, context),
                     ),
                   ],
                 ),

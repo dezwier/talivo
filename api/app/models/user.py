@@ -15,6 +15,7 @@ class User(SQLModel, table=True):
     username: str = Field(unique=True, index=True)  # Unique username
     email: str = Field(unique=True, index=True)  # Email address
     password: Optional[str] = Field(default=None)  # Hashed password; null for OAuth-only users
+    firebase_uid: Optional[str] = Field(default=None, unique=True, index=True)  # Firebase Auth UID; set after migration
     lang_native: str  # Native language code
     lang_learning: str  # Learning language code
     created_at: datetime = Field(default_factory=datetime.utcnow)
@@ -38,11 +39,21 @@ class User(SQLModel, table=True):
     # IANA timezone for daily limits (e.g. "Europe/Brussels"). None = UTC.
     timezone: Optional[str] = Field(default=None)
     
+    # Push notification preferences
+    push_card_creation_enabled: bool = Field(default=False)
+    push_cards_due_enabled: bool = Field(default=False)
+    push_daily_reminder_enabled: bool = Field(default=False)
+    # Daily reminder time as minutes since midnight (0-1439). Default 480 = 8:00.
+    daily_reminder_minutes: int = Field(default=480)
+    # When we last sent a "cards due" push/in-app (to avoid spamming; one per ~24h).
+    last_due_notification_sent_at: Optional[datetime] = Field(default=None)
+    
     # Relationships
     user_lemmas: List["UserLemma"] = Relationship(back_populates="user")
     lessons: List["Lesson"] = Relationship(back_populates="user")
     user_topics: List["UserTopic"] = Relationship(back_populates="user")
     auth_identities: List["UserAuthIdentity"] = Relationship(back_populates="user")
+    device_tokens: List["UserDeviceToken"] = Relationship(back_populates="user")
     
     @staticmethod
     def hash_password(password: str) -> str:

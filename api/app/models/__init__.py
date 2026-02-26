@@ -18,6 +18,7 @@ from app.models.user_topic import UserTopic
 from app.models.concept_topic import ConceptTopic
 from app.models.concept_creation_log import ConceptCreationLog
 from app.models.user_notification import UserNotification
+from app.models.user_device_token import UserDeviceToken
 
 # For backward compatibility: allow importing from models.models
 # This maintains existing imports like "from app.models.models import Concept"
@@ -41,6 +42,7 @@ _models_module.UserTopic = UserTopic
 _models_module.ConceptTopic = ConceptTopic
 _models_module.ConceptCreationLog = ConceptCreationLog
 _models_module.UserNotification = UserNotification
+_models_module.UserDeviceToken = UserDeviceToken
 
 # Add to sys.modules so imports work
 sys.modules['app.models.models'] = _models_module
@@ -61,5 +63,6 @@ __all__ = [
     'ConceptTopic',
     'ConceptCreationLog',
     'UserNotification',
+    'UserDeviceToken',
 ]
 

@@ -5,6 +5,9 @@ import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/profile/data/auth_service.dart';
 import 'package:archipelago/src/features/shared/data/token_storage.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
+// Using stub so app runs without valid Firebase config (avoids iOS crash on invalid GOOGLE_APP_ID).
+// To enable push: use push_notification_service_firebase.dart and valid GoogleService-Info.plist.
+import 'package:archipelago/src/features/shared/services/push_notification_service_firebase.dart' as push;
 
 /// Global state provider for authentication and user data
 class AuthProvider extends ChangeNotifier {
@@ -33,6 +36,7 @@ class AuthProvider extends ChangeNotifier {
           final userMap = jsonDecode(userJson) as Map<String, dynamic>;
           _currentUser = User.fromJson(userMap);
           syncTimezone(); // refresh timezone on app start (e.g. after travel)
+          push.PushNotificationService.registerTokenIfLoggedIn();
         } else {
           // No token found - clear saved user (might be from before JWT was implemented)
           _currentUser = null;
@@ -54,6 +58,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('current_user', jsonEncode(user.toJson()));
+      push.PushNotificationService.registerTokenIfLoggedIn();
     } catch (e) {
       // If saving fails, continue anyway
     }
@@ -71,13 +76,13 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Login with username and password
-  Future<Map<String, dynamic>> login(String username, String password) async {
+  /// Login with email and password (Firebase Auth)
+  Future<Map<String, dynamic>> login(String email, String password) async {
     _isLoading = true;
     notifyListeners();
 
     try {
-      final result = await AuthService.login(username, password);
+      final result = await AuthService.login(email, password);
       
       if (result['success'] == true) {
         final user = result['user'] as User;
@@ -111,20 +116,20 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Login with Google ID token (obtained from native Google Sign-In).
-  /// [nativeLanguage] and [learningLanguage] are used when creating a new account (e.g. sign-up with Google).
-  /// [loginOnly] when true: do not create a new account; API returns error if not registered (use from Sign-in tab).
+  /// Login with Google (Firebase: sign in with Google credential then exchange for app JWT).
+  /// Pass [idToken] and [accessToken] from OAuthSignInService.signInWithGoogle().
   Future<Map<String, dynamic>> loginWithGoogle(
     String idToken, {
+    String? accessToken,
     String? nativeLanguage,
     String? learningLanguage,
     bool loginOnly = false,
   }) async {
     _isLoading = true;
-    // Do not notify here: avoids a rebuild while the Google picker is dismissing (prevents barrier flicker).
     try {
       final result = await AuthService.loginWithGoogle(
         idToken,
+        accessToken ?? '',
         nativeLanguage: nativeLanguage,
         learningLanguage: learningLanguage,
         loginOnly: loginOnly,
@@ -152,24 +157,20 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Login with Apple ID token (and optional email/name from first sign-in).
-  /// [nativeLanguage] and [learningLanguage] are used when creating a new account.
-  /// [loginOnly] when true: do not create a new account; API returns error if not registered.
+  /// Login with Apple (Firebase: sign in with Apple credential then exchange for app JWT).
+  /// Pass [idToken] and [rawNonce] from OAuthSignInService.signInWithApple().
   Future<Map<String, dynamic>> loginWithApple({
     required String idToken,
-    String? email,
-    String? fullName,
+    required String rawNonce,
     String? nativeLanguage,
     String? learningLanguage,
     bool loginOnly = false,
   }) async {
     _isLoading = true;
-    // Do not notify here: avoids a rebuild while the account picker is dismissing (prevents barrier flicker).
     try {
       final result = await AuthService.loginWithApple(
-        idToken: idToken,
-        email: email,
-        fullName: fullName,
+        appleIdToken: idToken,
+        appleRawNonce: rawNonce,
         nativeLanguage: nativeLanguage,
         learningLanguage: learningLanguage,
         loginOnly: loginOnly,
@@ -237,6 +238,16 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Send password reset email (Firebase). Returns success/error map.
+  Future<Map<String, dynamic>> sendPasswordResetEmail(String email) async {
+    try {
+      final result = await AuthService.sendPasswordResetEmail(email);
+      return result;
+    } catch (e) {
+      return {'success': false, 'message': 'Error: ${e.toString()}'};
+    }
+  }
+
   /// Logout the current user
   Future<void> logout() async {
     final userId = _currentUser?.id;
@@ -284,6 +295,35 @@ class AuthProvider extends ChangeNotifier {
         'success': false,
         'message': 'Error updating languages: ${e.toString()}',
       };
+    }
+  }
+
+  /// Update push notification preferences
+  Future<Map<String, dynamic>> updatePushPreferences({
+    bool? pushCardCreationEnabled,
+    bool? pushCardsDueEnabled,
+    bool? pushDailyReminderEnabled,
+    int? dailyReminderMinutes,
+  }) async {
+    if (_currentUser == null) {
+      return {'success': false, 'message': 'No user logged in'};
+    }
+    try {
+      final result = await AuthService.updatePushPreferences(
+        pushCardCreationEnabled: pushCardCreationEnabled,
+        pushCardsDueEnabled: pushCardsDueEnabled,
+        pushDailyReminderEnabled: pushDailyReminderEnabled,
+        dailyReminderMinutes: dailyReminderMinutes,
+      );
+      if (result['success'] == true && result['user'] != null) {
+        final user = result['user'] as User;
+        _currentUser = user;
+        notifyListeners();
+        await _saveUser(user);
+      }
+      return result;
+    } catch (e) {
+      return {'success': false, 'message': 'Error: ${e.toString()}'};
     }
   }
 
