@@ -461,7 +461,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get createCardCreatedInConnector => ' and ';
+  String get createCardCreatedInConnector => 'and ';
 
   @override
   String get createCardCreatedInPrefix => 'This card will be created in ';
@@ -1225,6 +1225,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAppLanguageLithuanian => 'Lithuanian';
 
   @override
+  String get settingsAppearance => 'Appearance';
+
+  @override
+  String get settingsAppearanceDescription =>
+      'Light, dark, or follow device setting.';
+
+  @override
+  String get settingsAppearanceLight => 'Light';
+
+  @override
+  String get settingsAppearanceDark => 'Dark';
+
+  @override
+  String get settingsAppearanceDevice => 'Device';
+
+  @override
   String get settingsDarkTheme => 'Dark Theme';
 
   @override
@@ -1246,7 +1262,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLanguageLabelLearning => 'Learning language';
 
   @override
+  String get settingsAppLanguageDescription =>
+      'The language of the app itself, menus and interface.';
+
+  @override
+  String get settingsNativeLanguageDescription =>
+      'The language to be used as front of cards and for explanations.';
+
+  @override
+  String get settingsLearningLanguageDescription =>
+      'The language you aim to learn.';
+
+  @override
   String get settingsSavedSuccessfully => 'Settings saved successfully';
+
+  @override
+  String get settingsProfileDescription => 'Tap to change your profile photo.';
 
   @override
   String get settingsTitle => 'Settings';

@@ -913,7 +913,7 @@ abstract class AppLocalizations {
   /// No description provided for @createCardCreatedInConnector.
   ///
   /// In en, this message translates to:
-  /// **' and '**
+  /// **'and '**
   String get createCardCreatedInConnector;
 
   /// No description provided for @createCardCreatedInPrefix.
@@ -2278,6 +2278,36 @@ abstract class AppLocalizations {
   /// **'Lithuanian'**
   String get settingsAppLanguageLithuanian;
 
+  /// No description provided for @settingsAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsAppearance;
+
+  /// No description provided for @settingsAppearanceDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Light, dark, or follow device setting.'**
+  String get settingsAppearanceDescription;
+
+  /// No description provided for @settingsAppearanceLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get settingsAppearanceLight;
+
+  /// No description provided for @settingsAppearanceDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get settingsAppearanceDark;
+
+  /// No description provided for @settingsAppearanceDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Device'**
+  String get settingsAppearanceDevice;
+
   /// No description provided for @settingsDarkTheme.
   ///
   /// In en, this message translates to:
@@ -2320,11 +2350,35 @@ abstract class AppLocalizations {
   /// **'Learning language'**
   String get settingsLanguageLabelLearning;
 
+  /// No description provided for @settingsAppLanguageDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The language of the app itself, menus and interface.'**
+  String get settingsAppLanguageDescription;
+
+  /// No description provided for @settingsNativeLanguageDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The language to be used as front of cards and for explanations.'**
+  String get settingsNativeLanguageDescription;
+
+  /// No description provided for @settingsLearningLanguageDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The language you aim to learn.'**
+  String get settingsLearningLanguageDescription;
+
   /// No description provided for @settingsSavedSuccessfully.
   ///
   /// In en, this message translates to:
   /// **'Settings saved successfully'**
   String get settingsSavedSuccessfully;
+
+  /// No description provided for @settingsProfileDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to change your profile photo.'**
+  String get settingsProfileDescription;
 
   /// No description provided for @settingsTitle.
   ///

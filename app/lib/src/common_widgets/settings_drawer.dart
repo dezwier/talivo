@@ -9,14 +9,14 @@ import 'package:archipelago/src/constants/app_typography.dart';
 
 class SettingsDrawer extends StatefulWidget {
   final bool isLoggedIn;
-  final bool isDarkMode;
-  final Function(bool) onDarkModeChanged;
+  final ThemeMode themeMode;
+  final void Function(ThemeMode) onThemeModeChanged;
 
   const SettingsDrawer({
     super.key,
     required this.isLoggedIn,
-    required this.isDarkMode,
-    required this.onDarkModeChanged,
+    required this.themeMode,
+    required this.onThemeModeChanged,
   });
 
   @override
