@@ -640,11 +640,11 @@ class AuthProvider extends ChangeNotifier {
   }
 
   /// Link Google account (requires current user)
-  Future<Map<String, dynamic>> linkGoogle(String idToken) async {
+  Future<Map<String, dynamic>> linkGoogle(String idToken, [String? accessToken]) async {
     if (_currentUser == null) {
       return {'success': false, 'message': 'No user logged in'};
     }
-    return AuthService.linkGoogle(idToken);
+    return AuthService.linkGoogle(idToken, accessToken);
   }
 
   /// Link Apple account (requires current user)

@@ -98,7 +98,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
   void _onWebGoogleSignInResult(GoogleSignInResult result) {
     oauth_web.setPendingWebGoogleSignIn(null);
     if (!mounted) return;
-    _linkGoogleWithToken(result.idToken);
+    _linkGoogleWithToken(result.idToken, result.accessToken);
   }
 
   @override
@@ -242,11 +242,11 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
     );
   }
 
-  Future<void> _linkGoogleWithToken(String idToken) async {
+  Future<void> _linkGoogleWithToken(String idToken, [String? accessToken]) async {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     setState(() => _isLinkingOrUnlinking = true);
     try {
-      final linkResult = await authProvider.linkGoogle(idToken);
+      final linkResult = await authProvider.linkGoogle(idToken, accessToken);
       if (!mounted) return;
       setState(() => _isLinkingOrUnlinking = false);
       if (linkResult['success'] == true) {
@@ -272,7 +272,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
         return;
       }
       if (!mounted) return;
-      await _linkGoogleWithToken(result.idToken);
+      await _linkGoogleWithToken(result.idToken, result.accessToken);
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLinkingOrUnlinking = false);

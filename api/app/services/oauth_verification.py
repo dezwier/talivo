@@ -32,6 +32,12 @@ def verify_google_id_token(token: str) -> dict[str, Any]:
             e,
             [a[:20] + "..." if len(a) > 20 else a for a in allowed_audiences],
         )
+        err_str = str(e).lower()
+        if "audience" in err_str or "wrong audience" in err_str:
+            raise ValueError(
+                "Invalid Google ID token: wrong audience. Add the app's OAuth client ID to "
+                "GOOGLE_OAUTH_CLIENT_IDS (comma-separated: Web, Android, iOS as used by the app)."
+            ) from e
         raise ValueError(f"Invalid Google ID token: {e!s}") from e
 
 

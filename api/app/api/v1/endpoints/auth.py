@@ -8,7 +8,7 @@ from app.core.security import create_access_token, get_current_user
 from app.models.models import User, UserAuthIdentity, UserDeviceToken, Language
 from app.schemas.auth import (
     LoginRequest, RegisterRequest, AuthResponse, UserResponse,
-    FirebaseLoginRequest, GoogleLoginRequest, AppleLoginRequest,
+    FirebaseLoginRequest, GoogleLoginRequest, LinkGoogleRequest, AppleLoginRequest,
     UpdateUserLanguagesRequest, UpdateLeitnerConfigRequest, UpdateDailyGoalRequest, UpdateProfileRequest,
     UpdatePushPreferencesRequest, RegisterDeviceTokenRequest, PushPreferencesResponse,
 )
@@ -19,6 +19,7 @@ from app.services.firebase_auth import (
     verify_firebase_id_token,
     ensure_firebase_uid_for_email_password,
     get_firebase_user_providers,
+    get_google_sub_from_firebase_user,
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -565,30 +566,62 @@ async def get_linked_accounts(
     session: Session = Depends(get_session),
 ):
     """Return list of linked auth providers for the current user (e.g. ['password', 'google']).
-    When user has firebase_uid, providers are read from Firebase so the account settings UI matches Firebase."""
+    When user has firebase_uid, providers are read from Firebase; we exclude any they've explicitly unlinked."""
     if current_user.firebase_uid:
         providers = get_firebase_user_providers(current_user.firebase_uid)
         if current_user.password is not None and "password" not in providers:
             providers = list(providers) + ["password"]
+        # Don't show providers the user disconnected (Firebase may still list them until next sign-in).
+        unlinked = _unlinked_firebase_providers_set(current_user)
+        providers = [p for p in providers if p not in unlinked]
         return {"providers": providers}
     return {"providers": _get_providers(session, current_user)}
 
 
 @router.post("/link/google")
 async def link_google(
-    body: GoogleLoginRequest,
+    body: LinkGoogleRequest,
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    """Link Google account to the current user. Requires JWT."""
-    try:
-        payload = verify_google_id_token(body.id_token)
-    except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e)) from e
-    sub = payload.get("sub")
-    email = (payload.get("email") or "").strip().lower() or None
-    if not sub:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Google token")
+    """Link Google account to the current user. Requires JWT.
+    Accepts either firebase_id_token (same token used for login; no Google audience config needed)
+    or id_token (Google ID token; requires GOOGLE_OAUTH_CLIENT_IDS to match)."""
+    sub: str | None = None
+    email: str | None = None
+
+    if body.firebase_id_token and current_user.firebase_uid:
+        # Same path as login: verify Firebase token, get Google sub from Firebase user (no Google audience check).
+        try:
+            claims = verify_firebase_id_token(body.firebase_id_token)
+        except ValueError as e:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e)) from e
+        uid = claims.get("uid")
+        if uid != current_user.firebase_uid:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Firebase token does not match the current user",
+            )
+        sub, email = get_google_sub_from_firebase_user(uid)
+        if not sub:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Google is not linked on this Firebase user. Complete Google sign-in in the app first.",
+            )
+    elif body.id_token:
+        try:
+            payload = verify_google_id_token(body.id_token)
+        except ValueError as e:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e)) from e
+        sub = payload.get("sub")
+        email = (payload.get("email") or "").strip().lower() or None
+        if not sub:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Google token")
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Provide either firebase_id_token (recommended) or id_token",
+        )
 
     existing = session.exec(
         select(UserAuthIdentity).where(

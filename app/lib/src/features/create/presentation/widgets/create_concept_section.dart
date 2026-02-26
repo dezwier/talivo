@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/providers/task_notification_store.dart';
+import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/shared/domain/task_notification.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_drawer.dart';
@@ -224,6 +225,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
             title: AppLocalizations.of(context)!.notificationCardReady,
             payload: {'conceptId': conceptId, 'conceptTerm': conceptTerm},
           );
+          // Refresh server notifications so the new card_ready appears and bell badge updates (cross-platform).
+          Provider.of<UserNotificationStore>(context, listen: false).refresh();
         }
       };
 

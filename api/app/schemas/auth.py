@@ -98,6 +98,12 @@ class FirebaseLoginRequest(BaseModel):
     learning_language: Optional[str] = Field(None, max_length=2, description="Learning language code; used when creating a new account")
 
 
+class LinkGoogleRequest(BaseModel):
+    """Request body for linking Google: either Google id_token or Firebase id_token (same as login flow)."""
+    id_token: Optional[str] = Field(None, description="Google ID token (optional if firebase_id_token provided)")
+    firebase_id_token: Optional[str] = Field(None, description="Firebase ID token after linking credential; avoids Google audience check")
+
+
 class GoogleLoginRequest(BaseModel):
     """Request body for Google OAuth login (legacy; use Firebase when possible)."""
     id_token: str = Field(..., description="Google ID token from the client")
