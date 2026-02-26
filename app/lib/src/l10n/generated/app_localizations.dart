@@ -1990,6 +1990,12 @@ abstract class AppLocalizations {
   /// **'Topic Islands'**
   String get navTopicIslands;
 
+  /// No description provided for @notificationBatchReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch ready'**
+  String get notificationBatchReady;
+
   /// No description provided for @notificationCardReady.
   ///
   /// In en, this message translates to:

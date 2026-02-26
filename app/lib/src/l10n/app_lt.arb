@@ -465,6 +465,7 @@
   "navLearn": "Mokytis",
   "navProfile": "Profilis",
   "navTopicIslands": "Temų salos",
+  "notificationBatchReady": "Partija paruošta",
   "notificationCardReady": "Kortelė paruošta",
   "notificationCardUpdated": "Kortelė atnaujinta",
   "notificationFollowedTopic": "{username} pradėjo sekti jūsų temą \"{topicName}\"",

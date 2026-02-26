@@ -465,6 +465,7 @@
   "navLearn": "Leren",
   "navProfile": "Profiel",
   "navTopicIslands": "Topics",
+  "notificationBatchReady": "Batch klaar",
   "notificationCardReady": "Kaart klaar",
   "notificationCardUpdated": "Kaart bijgewerkt",
   "notificationFollowedTopic": "{username} volgt je onderwerp \"{topicName}\"",

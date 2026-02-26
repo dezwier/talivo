@@ -1068,6 +1068,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get navTopicIslands => 'Topics';
 
   @override
+  String get notificationBatchReady => 'Batch klaar';
+
+  @override
   String get notificationCardReady => 'Kaart klaar';
 
   @override
