@@ -45,6 +45,16 @@ Without this, `verify_firebase_id_token()` and the migration script will fail wi
   - **Android emulator / debug:** If you run without `app/android/key.properties` (or with a different keystore), the app is signed with the **debug** keystore and its SHA-1 is different. Add the debug SHA-1 in Firebase (Project settings → Your apps → Android → Add fingerprint), create a second **Android** OAuth client in GCP with the same package and the **debug** SHA-1, then re-download `google-services.json`. Debug SHA-1: `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android`.
   - **Android: "Google sign-in failed" or no token:** Some setups need the **Web** client ID as `GOOGLE_WEB_CLIENT_ID` (in `app/.env`) so the Android app gets an id_token. Try `GOOGLE_WEB_CLIENT_ID=713082101815-m6ojt1oebbbn5mqiefm1b1umg7atio62.apps.googleusercontent.com` (your Web client from GCP). If that fixes Android but breaks iOS, use the iOS client in `.env` when building for iOS and the Web client when building for Android, or keep one and accept the trade-off.
 
+### 2.4 API: GOOGLE_OAUTH_CLIENT_IDS (fix “wrong audience” when linking Google)
+
+The API verifies Google ID tokens when you **link** Google or sign in with Google. The token’s **audience** (`aud`) must match one of the client IDs configured on the API.
+
+- In the API’s environment (e.g. `api/.env` or Railway), set **GOOGLE_OAUTH_CLIENT_IDS** to a comma-separated list of OAuth client IDs that the app can send:
+  - **Web:** the same Web client ID as in `app/web/index.html` (`<meta name="google-signin-client_id" content="...">`).
+  - **Android / iOS:** if the app uses `GOOGLE_WEB_CLIENT_ID` as `serverClientId`, the token audience is usually the **Web** client ID, so that one is enough. If you don’t use `serverClientId`, add the Android and/or iOS client IDs as well.
+- Example: `GOOGLE_OAUTH_CLIENT_IDS=123456789-xxx.apps.googleusercontent.com,987654321-yyy.apps.googleusercontent.com`
+- If you get **“Invalid Google ID token: wrong audience”** when linking or signing in with Google, add the missing client ID (the one your app is using) to `GOOGLE_OAUTH_CLIENT_IDS`.
+
 ---
 
 ## Step 3: App (Flutter) Firebase config

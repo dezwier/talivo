@@ -257,11 +257,41 @@ class AuthService {
     }
   }
 
-  static Future<Map<String, dynamic>> linkGoogle(String idToken) async {
+  /// Link Google to the current user. Uses Firebase token when possible (same as login; no Google audience config needed).
+  static Future<Map<String, dynamic>> linkGoogle(String idToken, [String? accessToken]) async {
     try {
+      await _ensureFirebaseInit();
+      final user = FirebaseAuth.instance.currentUser;
+      final Map<String, dynamic> body;
+      if (user != null) {
+        // Link credential to current Firebase user, then send Firebase token (avoids wrong-audience on API).
+        try {
+          final credential = GoogleAuthProvider.credential(
+            idToken: idToken,
+            accessToken: accessToken ?? '',
+          );
+          await user.linkWithCredential(credential);
+          final firebaseToken = await user.getIdToken(true);
+          if (firebaseToken != null && firebaseToken.isNotEmpty) {
+            body = {'firebase_id_token': firebaseToken};
+          } else {
+            body = {'id_token': idToken};
+          }
+        } on FirebaseAuthException catch (e) {
+          if (e.code == 'credential-already-in-use') {
+            return {'success': false, 'message': 'This Google account is already linked to another user.'};
+          }
+          if (e.code == 'provider-already-linked') {
+            return {'success': true, 'message': 'Google account linked', 'providers': <String>[]};
+          }
+          rethrow;
+        }
+      } else {
+        body = {'id_token': idToken};
+      }
       final data = await ApiClient().post(
         '/auth/link/google',
-        body: {'id_token': idToken},
+        body: body,
       ) as Map<String, dynamic>;
       final list = data['providers'] as List<dynamic>?;
       return {
