@@ -72,12 +72,43 @@ def verify_firebase_id_token(id_token: str) -> dict[str, Any]:
     uid = decoded.get("uid")
     if not uid:
         raise ValueError("Firebase token missing uid")
+    # Map Firebase sign_in_provider to our provider names (for linked-accounts UI)
+    firebase_claims = decoded.get("firebase") or {}
+    sign_in_provider = firebase_claims.get("sign_in_provider") or ""
+    provider_map = {"google.com": "google", "apple.com": "apple", "password": "password"}
+    sign_in_provider_normalized = provider_map.get(sign_in_provider)
     return {
         "uid": uid,
         "email": (decoded.get("email") or "").strip().lower() or None,
         "name": decoded.get("name"),
         "picture": decoded.get("picture"),
+        "sign_in_provider": sign_in_provider_normalized,
     }
+
+
+def get_firebase_user_providers(uid: str) -> list[str]:
+    """
+    Return list of linked provider names for a Firebase user (e.g. ['password', 'google']).
+    Used by GET /auth/linked-accounts when user has firebase_uid. Returns [] on error.
+    """
+    from firebase_admin import auth
+    _get_firebase_app()
+    try:
+        user_record = auth.get_user(uid)
+    except Exception as e:
+        logger.warning("Firebase get_user failed: %s", e)
+        return []
+    provider_map = {"google.com": "google", "apple.com": "apple", "password": "password"}
+    providers: list[str] = []
+    for info in getattr(user_record, "provider_data", []) or []:
+        pid = getattr(info, "provider_id", None)
+        if pid and pid in provider_map and provider_map[pid] not in providers:
+            providers.append(provider_map[pid])
+    # Firebase user with email/password has provider_id "password" in provider_data
+    if not providers and user_record.email and getattr(user_record, "password_hash", None):
+        if "password" not in providers:
+            providers.append("password")
+    return providers
 
 
 def ensure_firebase_uid_for_email_password(email: str, password: str) -> str:

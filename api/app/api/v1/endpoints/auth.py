@@ -15,7 +15,11 @@ from app.schemas.auth import (
 from app.services.user_service import delete_user_data, delete_user_account, delete_all_user_data_keep_account
 from app.services.image_service import process_user_profile_image, save_user_image, delete_user_image_file
 from app.services.oauth_verification import verify_google_id_token, verify_apple_id_token
-from app.services.firebase_auth import verify_firebase_id_token, ensure_firebase_uid_for_email_password
+from app.services.firebase_auth import (
+    verify_firebase_id_token,
+    ensure_firebase_uid_for_email_password,
+    get_firebase_user_providers,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -71,6 +75,8 @@ async def login_firebase(
     # Find existing user by Firebase UID
     user = session.exec(select(User).where(User.firebase_uid == uid)).first()
     if user:
+        _ensure_firebase_provider_synced(session, user, uid, claims.get("sign_in_provider"))
+        session.commit()
         access_token = create_access_token(data={"sub": str(user.id)})
         return _auth_response_for_user(user, access_token, "Login successful")
 
@@ -119,6 +125,7 @@ async def login_firebase(
         provider_user_id=uid,
         email=email or None,
     ))
+    _ensure_firebase_provider_synced(session, new_user, uid, claims.get("sign_in_provider"))
     session.commit()
     access_token = create_access_token(data={"sub": str(new_user.id)})
     return _auth_response_for_user(new_user, access_token, "Login successful")
@@ -485,8 +492,30 @@ async def login_apple(
     return _auth_response_for_user(new_user, access_token, "Login successful")
 
 
+def _ensure_firebase_provider_synced(
+    session: Session, user: User, firebase_uid: str, sign_in_provider: str | None
+) -> None:
+    """Ensure we have a UserAuthIdentity for the sign-in provider (google/apple/password) when user signed in via Firebase."""
+    if not sign_in_provider or sign_in_provider not in ("google", "apple", "password"):
+        return
+    existing = session.exec(
+        select(UserAuthIdentity).where(
+            UserAuthIdentity.user_id == user.id,
+            UserAuthIdentity.provider == sign_in_provider,
+        )
+    ).first()
+    if existing:
+        return
+    session.add(UserAuthIdentity(
+        user_id=user.id,
+        provider=sign_in_provider,
+        provider_user_id=firebase_uid,
+        email=user.email,
+    ))
+
+
 def _get_providers(session: Session, user: User) -> list[str]:
-    """Return list of linked provider names for user."""
+    """Return list of linked provider names for user (from DB only)."""
     identities = session.exec(
         select(UserAuthIdentity.provider).where(UserAuthIdentity.user_id == user.id)
     ).all()
@@ -501,7 +530,13 @@ async def get_linked_accounts(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    """Return list of linked auth providers for the current user (e.g. ['password', 'google'])."""
+    """Return list of linked auth providers for the current user (e.g. ['password', 'google']).
+    When user has firebase_uid, providers are read from Firebase so the account settings UI matches Firebase."""
+    if current_user.firebase_uid:
+        providers = get_firebase_user_providers(current_user.firebase_uid)
+        if current_user.password is not None and "password" not in providers:
+            providers = list(providers) + ["password"]
+        return {"providers": providers}
     return {"providers": _get_providers(session, current_user)}
 
 
