@@ -6,8 +6,9 @@ import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/features/shared/data/token_storage.dart';
 
 /// FCM push notification: register device token with backend when user is logged in.
-/// Talivo branding (app name, logo) is from Android notification channel and iOS app display name.
-/// Used only when built with --dart-define=FIREBASE_PUSH=true and valid GoogleService-Info.plist / google-services.json.
+/// Android and iOS are treated the same (token registered, backend sends to all tokens).
+/// Web is skipped so only in-app notifications are used there.
+/// iOS push delivery also requires APNs key in Firebase (Apple Developer).
 class PushNotificationService {
   static bool _initialized = false;
 
@@ -34,6 +35,7 @@ class PushNotificationService {
   }
 
   static Future<void> registerTokenIfLoggedIn() async {
+    if (kIsWeb) return;
     final hasToken = await TokenStorage.hasToken();
     if (!hasToken) return;
     try {

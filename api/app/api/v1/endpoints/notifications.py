@@ -10,6 +10,7 @@ from app.models.user_notification import UserNotification, UserNotificationType
 from app.models.topic import Topic
 from app.models.concept import Concept
 from app.schemas.notification import UserNotificationResponse, UserNotificationsResponse
+from app.services.lesson_generation_service import get_due_cards_count
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 
@@ -19,7 +20,7 @@ async def get_notifications(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    """List current user's notifications (topic_followed, topic_shared). Most recent first."""
+    """List current user's notifications. Includes live cards_due_count for in-app display."""
     notifications = session.exec(
         select(UserNotification)
         .where(UserNotification.user_id == current_user.id)
@@ -45,7 +46,8 @@ async def get_notifications(
                 created_at=n.created_at,
             )
         )
-    return UserNotificationsResponse(notifications=result)
+    cards_due_count = get_due_cards_count(session, current_user.id)
+    return UserNotificationsResponse(notifications=result, cards_due_count=cards_due_count)
 
 
 @router.patch("/{notification_id}/read")

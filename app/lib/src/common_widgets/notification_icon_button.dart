@@ -44,6 +44,16 @@ class _ServerCardReadyEntry extends _MergedEntry {
   bool get read => item.read;
 }
 
+/// Synthetic "cards due" entry when live count >= 10 (no server notification yet).
+class _LiveCardsDueEntry extends _MergedEntry {
+  final int count;
+  _LiveCardsDueEntry(this.count);
+  @override
+  DateTime get createdAt => DateTime.now();
+  @override
+  bool get read => false;
+}
+
 /// Notification icon for the app bar with red badge count.
 /// Tap opens task notifications + server cards_due notifications; tap triggers [onTapItem].
 class NotificationIconButton extends StatelessWidget {
@@ -61,7 +71,10 @@ class NotificationIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer2<TaskNotificationStore, UserNotificationStore>(
       builder: (context, taskStore, userStore, _) {
-        final serverUnread = userStore.items.where((e) => (e.isCardsDue || e.isCardReady) && !e.read).length;
+        final cardsDueUnread = userStore.cardsDueCount >= 10
+            ? 1
+            : userStore.items.where((e) => e.isCardsDue && !e.read).length;
+        final serverUnread = cardsDueUnread + userStore.items.where((e) => e.isCardReady && !e.read).length;
         final unread = taskStore.unreadCount + serverUnread;
         return IconButton(
           icon: Badge(
@@ -146,6 +159,15 @@ class NotificationIconButton extends StatelessWidget {
                           onTapItem(HeavyTaskType.cardsDue, null);
                         });
                       },
+                      onTapCardsDueLive: () {
+                        if (_notificationTapScheduled) return;
+                        _notificationTapScheduled = true;
+                        remove();
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          _notificationTapScheduled = false;
+                          onTapItem(HeavyTaskType.cardsDue, null);
+                        });
+                      },
                       onTapCardReadyServer: (item) async {
                         if (_notificationTapScheduled) return;
                         _notificationTapScheduled = true;
@@ -176,6 +198,7 @@ class _NotificationListContent extends StatelessWidget {
   final UserNotificationStore userStore;
   final void Function(NotificationItem item) onTapTaskItem;
   final void Function(UserNotificationItem item) onTapCardsDueServer;
+  final VoidCallback onTapCardsDueLive;
   final void Function(UserNotificationItem item) onTapCardReadyServer;
   final VoidCallback onMarkAllTaskRead;
 
@@ -184,6 +207,7 @@ class _NotificationListContent extends StatelessWidget {
     required this.userStore,
     required this.onTapTaskItem,
     required this.onTapCardsDueServer,
+    required this.onTapCardsDueLive,
     required this.onTapCardReadyServer,
     required this.onMarkAllTaskRead,
   });
@@ -193,7 +217,10 @@ class _NotificationListContent extends StatelessWidget {
   static List<_MergedEntry> _merge(TaskNotificationStore taskStore, UserNotificationStore userStore) {
     final list = <_MergedEntry>[
       ...taskStore.items.map((e) => _TaskEntry(e)),
-      ...userStore.items.where((e) => e.isCardsDue).map((e) => _ServerCardsDueEntry(e)),
+      if (userStore.cardsDueCount >= 10)
+        _LiveCardsDueEntry(userStore.cardsDueCount)
+      else
+        ...userStore.items.where((e) => e.isCardsDue).map((e) => _ServerCardsDueEntry(e)),
       ...userStore.items.where((e) => e.isCardReady).map((e) => _ServerCardReadyEntry(e)),
     ];
     list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -235,6 +262,12 @@ class _NotificationListContent extends StatelessWidget {
                         e.item,
                         l10n.settingsNotificationsCardsDueMessage,
                         onTapCardsDueServer,
+                      ),
+                  _LiveCardsDueEntry e => _buildCardsDueLiveTile(
+                        context,
+                        e.count,
+                        l10n,
+                        onTapCardsDueLive,
                       ),
                   _ServerCardReadyEntry e => _buildCardReadyServerTile(
                         context,
@@ -351,6 +384,54 @@ class _NotificationListContent extends StatelessWidget {
         ),
       ),
       onTap: () => onTap(item),
+    );
+  }
+
+  Widget _buildCardsDueLiveTile(
+    BuildContext context,
+    int count,
+    AppLocalizations l10n,
+    VoidCallback onTap,
+  ) {
+    final titleText = l10n.settingsNotificationsCardsDueMessage.replaceAll('10', '$count');
+    final timeText = DateFormat.Hm().format(DateTime.now());
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+      leading: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.school,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            timeText,
+            style: TextStyle(
+              fontSize: AppTypography.scaleFontSize(11),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+      title: Text(
+        titleText,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontWeight: FontWeight.w600,
+          fontSize: AppTypography.scaleFontSize(15),
+        ),
+      ),
+      subtitle: Text(
+        l10n.notificationTapToGoToLearn,
+        style: TextStyle(
+          fontSize: AppTypography.scaleFontSize(12),
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+      onTap: onTap,
     );
   }
 

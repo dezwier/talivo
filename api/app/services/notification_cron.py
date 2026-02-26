@@ -24,15 +24,13 @@ CARDS_DUE_COOLDOWN_HOURS = 24
 
 def run_cards_due_notifications(session: Session) -> int:
     """
-    For each user with push_cards_due_enabled, if due_cards_count >= 10 and cooldown passed,
-    send push, create in-app notification, update last_due_notification_sent_at.
-    Returns number of users notified.
+    For each user with due_cards_count >= 10 and cooldown passed: create in-app notification.
+    Send push only if push_cards_due_enabled. Returns number of users notified.
     """
     now = datetime.utcnow()
     cutoff = now - timedelta(hours=CARDS_DUE_COOLDOWN_HOURS)
     users = session.exec(
         select(User).where(
-            User.push_cards_due_enabled == True,  # noqa: E712
             (User.last_due_notification_sent_at.is_(None)) | (User.last_due_notification_sent_at < cutoff),
         )
     ).all()
@@ -42,7 +40,8 @@ def run_cards_due_notifications(session: Session) -> int:
             count = get_due_cards_count(session, user.id)
             if count < 10:
                 continue
-            send_cards_due_push(session, user.id)
+            if getattr(user, "push_cards_due_enabled", False):
+                send_cards_due_push(session, user.id)
             session.add(
                 UserNotification(
                     user_id=user.id,
