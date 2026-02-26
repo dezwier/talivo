@@ -61,7 +61,7 @@ class AuthService {
     } on FirebaseAuthException catch (e) {
       String msg = e.message ?? e.code;
       if (e.code == 'user-not-found' || e.code == 'wrong-password' || e.code == 'invalid-credential') {
-        msg = 'Invalid email or password.';
+        msg = 'Invalid email or password. If you are an existing user, use Forgot password to set a new password.';
       } else if (e.code == 'invalid-email') {
         msg = 'Invalid email address.';
       }
@@ -188,14 +188,20 @@ class AuthService {
         learningLanguage: learningLanguage,
       );
     } on FirebaseAuthException catch (e) {
-      return {'success': false, 'message': e.message ?? e.code};
+      String msg = e.message ?? e.code;
+      if (e.code == 'account-exists-with-different-credential') {
+        msg = 'This email is already used with another sign-in method. Try signing in with email or another provider.';
+      } else if (e.code == 'invalid-credential' || e.code == 'operation-not-allowed') {
+        msg = 'Google sign-in is not set up correctly. Check that this app\'s SHA-1 is added in Firebase Console (Authentication → Sign-in method → Google).';
+      }
+      return {'success': false, 'message': msg};
     } on ApiException catch (e) {
       final code = e.originalError is Map<String, dynamic>
           ? (e.originalError as Map<String, dynamic>)['code'] as String?
           : null;
       return {'success': false, 'message': e.message, 'code': code};
     } catch (e) {
-      return {'success': false, 'message': 'Network error: ${e.toString()}'};
+      return {'success': false, 'message': 'Google sign-in failed. Try again or use email sign-in.'};
     }
   }
 

@@ -41,7 +41,7 @@ def main() -> None:
         _get_firebase_app()
     except Exception as e:
         print(f"Firebase not configured: {e}")
-        print("Set GOOGLE_APPLICATION_CREDENTIALS or use default credentials.")
+        print("Set GOOGLE_APPLICATION_CREDENTIALS (path to JSON) or FIREBASE_SERVICE_ACCOUNT_JSON (raw JSON).")
         sys.exit(1)
 
     from firebase_admin import auth as firebase_auth
