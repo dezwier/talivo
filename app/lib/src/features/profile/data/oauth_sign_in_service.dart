@@ -21,8 +21,8 @@ class AppleSignInResult {
   AppleSignInResult({required this.idToken, required this.rawNonce, this.email, this.fullName});
 }
 
-/// Web client ID for Google Sign-In (OAuth 2.0 Web application client).
-/// Set via --dart-define=GOOGLE_WEB_CLIENT_ID=xxx and match the meta tag in web/index.html.
+/// Web (and iOS) server client ID for Google Sign-In.
+/// Set via --dart-define=GOOGLE_WEB_CLIENT_ID=xxx; match the meta tag in web/index.html for web.
 const String _kGoogleWebClientId = String.fromEnvironment(
   'GOOGLE_WEB_CLIENT_ID',
   defaultValue: '',
@@ -30,15 +30,21 @@ const String _kGoogleWebClientId = String.fromEnvironment(
 
 /// Wraps native Google and Apple sign-in. Returns id_token for backend verification.
 class OAuthSignInService {
-  static final bool _hasServerClientId = !kIsWeb && _kGoogleWebClientId.isNotEmpty;
+  /// Use Web client ID as serverClientId so Google returns id_token (recommended for Android and iOS).
+  static String get _effectiveServerClientId {
+    if (kIsWeb) return '';
+    return _kGoogleWebClientId;
+  }
+
+  static final bool _hasServerClientId = !kIsWeb && _effectiveServerClientId.isNotEmpty;
   static final GoogleSignIn _googleSignIn = GoogleSignIn(
     scopes: const ['email', 'openid'],
     // Web: OAuth 2.0 Web client ID for browser flow.
     clientId: kIsWeb && _kGoogleWebClientId.isNotEmpty
         ? _kGoogleWebClientId
         : null,
-    // Android/iOS: Web client ID is required for idToken (backend auth). Pass via --dart-define=GOOGLE_WEB_CLIENT_ID=xxx.
-    serverClientId: _hasServerClientId ? _kGoogleWebClientId : null,
+    // Android/iOS: Web client ID so id_token is returned for Firebase/backend.
+    serverClientId: _hasServerClientId ? _effectiveServerClientId : null,
   );
 
   /// For debugging: whether GOOGLE_WEB_CLIENT_ID was passed at build time (run via ./run from app/).

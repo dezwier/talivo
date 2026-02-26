@@ -15,6 +15,7 @@ class TopicsProvider extends ChangeNotifier {
   String? _errorMessage;
   bool? _previousLoggedIn;
   Completer<void>? _firstLoadCompleter;
+  bool _firstLoadCompleted = false;
 
   TopicsProvider(this._authProvider) {
     _authProvider.addListener(_onAuthChanged);
@@ -31,7 +32,9 @@ class TopicsProvider extends ChangeNotifier {
       _firstLoadCompleter?.future ?? Future<void>.value();
 
   void _completeFirstLoad() {
-    if (_firstLoadCompleter != null && !_firstLoadCompleter!.isCompleted) {
+    if (_firstLoadCompleter == null || _firstLoadCompleted) return;
+    _firstLoadCompleted = true;
+    if (!_firstLoadCompleter!.isCompleted) {
       _firstLoadCompleter!.complete();
     }
   }
