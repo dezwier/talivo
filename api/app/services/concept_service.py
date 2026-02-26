@@ -11,6 +11,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.models.models import Concept, ConceptCreationLog, Lemma, UserLemma, Topic
 from app.models.user_topic import UserTopic
+from app.models.user_notification import UserNotification
 
 # Sentinel for "field not provided" in update (allows clearing with None)
 NOT_GIVEN: Any = object()
@@ -62,7 +63,14 @@ def delete_concept_and_associated_resources(
     ).all()
     for concept_topic in concept_topics:
         session.delete(concept_topic)
-    
+
+    # Delete user_notification rows that reference this concept (card_ready type)
+    notifications = session.exec(
+        select(UserNotification).where(UserNotification.concept_id == concept_id)
+    ).all()
+    for n in notifications:
+        session.delete(n)
+
     # Get all lemmas for this concept
     lemmas = session.exec(
         select(Lemma).where(Lemma.concept_id == concept_id)
@@ -113,6 +121,12 @@ def delete_concept_and_associated_resources_no_commit(
     for concept_topic in concept_topics:
         session.delete(concept_topic)
 
+    notifications = session.exec(
+        select(UserNotification).where(UserNotification.concept_id == concept_id)
+    ).all()
+    for n in notifications:
+        session.delete(n)
+
     lemmas = session.exec(
         select(Lemma).where(Lemma.concept_id == concept_id)
     ).all()
@@ -155,6 +169,12 @@ def delete_concept_owned_resources_only(session: Session, concept_id: int) -> No
     ).all()
     for concept_topic in concept_topics:
         session.delete(concept_topic)
+
+    notifications = session.exec(
+        select(UserNotification).where(UserNotification.concept_id == concept_id)
+    ).all()
+    for n in notifications:
+        session.delete(n)
 
     lemmas = session.exec(
         select(Lemma).where(Lemma.concept_id == concept_id)
