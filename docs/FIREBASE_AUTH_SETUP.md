@@ -32,8 +32,15 @@ Without this, `verify_firebase_id_token()` and the migration script will fail wi
 
 ### 2.3 OAuth client IDs (Google) for your app
 
-- **Web:** In Firebase Console → Authentication → Sign-in method → Google → Web SDK configuration, copy the **Web client ID**. Use it in the Flutter web build (e.g. `--dart-define=GOOGLE_WEB_CLIENT_ID=...` or the meta tag in `web/index.html`).
-- **iOS/Android:** Create OAuth 2.0 client IDs in [Google Cloud Console](https://console.cloud.google.com/apis/credentials) (iOS and Android application types), then add their client IDs in Firebase → Authentication → Google (or keep using them in your backend’s `GOOGLE_OAUTH_CLIENT_IDS` for any legacy flows). The Flutter app uses Firebase for Google sign-in, so Firebase must know these clients if you use them there.
+- **Web:** Create a **Web application** OAuth client in [Google Cloud Console](https://console.cloud.google.com/apis/credentials) (same project as Firebase). Add **Authorized JavaScript origins** (e.g. `http://localhost:PORT`, `https://yourdomain.com`). Put the client ID in `app/web/index.html` in the `<meta name="google-signin-client_id" content="...">` tag. See `app/web/README.md`.
+- **iOS:** When you add an iOS app in Firebase and download `GoogleService-Info.plist`, Firebase creates an iOS OAuth client in GCP. Use the **CLIENT_ID** and **REVERSED_CLIENT_ID** from that plist in `app/ios/Runner/Info.plist` (GIDClientID and CFBundleURLSchemes). No need to create an iOS client manually in GCP unless you use a different flow.
+- **Android:** Create an **Android** OAuth client in [Google Cloud Console](https://console.cloud.google.com/apis/credentials) (same project as Firebase):
+  1. **APIs & Services** → **Credentials** → **Create credentials** → **OAuth client ID**.
+  2. Application type: **Android**.
+  3. Name: e.g. `Talivo Android`.
+  4. **Package name:** `ai.learnfromdata.talivo` (must match your app).
+  5. **SHA-1 certificate fingerprint:** use the same SHA-1 you added in Firebase (e.g. from Play Console → App integrity → App signing key certificate, or from your upload keystore: `keytool -list -v -keystore your.keystore`). Format: `AA:BB:CC:...` (colons).
+  6. Create. Then in Firebase → Project settings → Your apps → Android app, you can re-download `google-services.json` so it includes this client (or Firebase may already have linked it if you added the SHA-1 there first).
 
 ---
 
@@ -59,7 +66,11 @@ The app calls `Firebase.initializeApp()` in `AuthService._ensureFirebaseInit()` 
 - If the config files are missing or invalid, `Firebase.initializeApp()` can throw; the app catches it and returns a friendly error (e.g. “Could not get sign-in token” or “Firebase is not configured”).
 - For **web**, ensure the same `firebaseConfig` is used when initializing the app (e.g. from `index.html` script or from a Dart config).
 
-### 3.3 Optional: run without Firebase (e.g. dev)
+### 3.3 Linked accounts (Account settings)
+
+For users who sign in with Firebase (`firebase_uid` set), the **Account settings → Link** section shows the providers that are actually linked on Firebase (password, Google, Apple). The API reads them from Firebase when you open linked accounts (`GET /auth/linked-accounts`). On each Firebase login we also sync the sign-in method into the app DB so legacy paths stay consistent. Link/unlink in the app still update the app DB; the list shown comes from Firebase when the user has `firebase_uid`.
+
+### 3.4 Optional: run without Firebase (e.g. dev)
 
 If you run the app without valid Firebase config (e.g. no `GoogleService-Info.plist` or wrong project), auth flows will fail at `Firebase.initializeApp()` or at sign-in. To test the rest of the app without signing in, you can keep using a stub or skip opening the auth screen.
 
