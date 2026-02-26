@@ -2,48 +2,44 @@
 Verify Firebase ID tokens and return decoded claims (uid, email, etc.).
 Uses Firebase Admin SDK; requires GOOGLE_APPLICATION_CREDENTIALS (path) or
 FIREBASE_SERVICE_ACCOUNT_JSON (raw JSON string, e.g. for Railway).
+We never overwrite GOOGLE_APPLICATION_CREDENTIALS so TTS and other Google APIs
+keep using the existing env (or ADC).
 """
+import json
 import logging
 import os
-import tempfile
 from typing import Any
 
 logger = logging.getLogger(__name__)
 
 _firebase_app = None
-_credentials_env_done = False
 
 
-def _ensure_credentials_env():
+def _get_firebase_credentials():
     """
-    If FIREBASE_SERVICE_ACCOUNT_JSON is set, write it to a temp file and set
-    GOOGLE_APPLICATION_CREDENTIALS so Firebase Admin SDK can use it (e.g. on Railway).
+    Credentials for Firebase Admin SDK. Prefer FIREBASE_SERVICE_ACCOUNT_JSON
+    (passed explicitly to init); otherwise Firebase uses GOOGLE_APPLICATION_CREDENTIALS.
     """
-    global _credentials_env_done
-    if _credentials_env_done:
-        return
-    _credentials_env_done = True
     json_str = os.environ.get("FIREBASE_SERVICE_ACCOUNT_JSON", "").strip()
-    if not json_str:
-        return
-    try:
-        fd, path = tempfile.mkstemp(suffix=".json", prefix="firebase-cred-")
-        with os.fdopen(fd, "w") as f:
-            f.write(json_str)
-        os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = path
-    except Exception as e:
-        logger.warning("Could not write FIREBASE_SERVICE_ACCOUNT_JSON to temp file: %s", e)
+    if json_str:
+        try:
+            from firebase_admin import credentials
+            info = json.loads(json_str)
+            return credentials.Certificate(info)
+        except Exception as e:
+            logger.warning("Invalid FIREBASE_SERVICE_ACCOUNT_JSON: %s", e)
+    return None
 
 
 def _get_firebase_app():
-    """Initialize Firebase Admin app once (uses GOOGLE_APPLICATION_CREDENTIALS by default)."""
+    """Initialize Firebase Admin app once. Uses FIREBASE_SERVICE_ACCOUNT_JSON or GOOGLE_APPLICATION_CREDENTIALS."""
     global _firebase_app
     if _firebase_app is None:
-        _ensure_credentials_env()
         try:
             import firebase_admin
             if not firebase_admin._apps:
-                _firebase_app = firebase_admin.initialize_app()
+                cred = _get_firebase_credentials()
+                _firebase_app = firebase_admin.initialize_app(cred) if cred else firebase_admin.initialize_app()
             else:
                 _firebase_app = firebase_admin.get_app()
         except Exception as e:
