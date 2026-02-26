@@ -14,6 +14,7 @@ import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart'
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
+import 'package:archipelago/src/features/shared/data/notifications_service.dart';
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
@@ -1151,8 +1152,10 @@ Future<void> runPostEditRegenAndAudio(PairedDictionaryItem item) async {
         jobIds.cast<String>(),
         conceptId: item.conceptId,
       );
+      await NotificationsService.ensureCardEdit(item.conceptId);
     } else if (lemmaResult['success'] == true) {
       await LemmaAudioService.generateAudioForConcept(item.conceptId);
+      await NotificationsService.ensureCardEdit(item.conceptId);
     }
   } catch (_) {
     // Ignore; drawer will show existing data

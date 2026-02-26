@@ -44,6 +44,15 @@ class _ServerCardReadyEntry extends _MergedEntry {
   bool get read => item.read;
 }
 
+class _ServerBatchReadyEntry extends _MergedEntry {
+  final UserNotificationItem item;
+  _ServerBatchReadyEntry(this.item);
+  @override
+  DateTime get createdAt => item.createdAt;
+  @override
+  bool get read => item.read;
+}
+
 /// Notification icon for the app bar with red badge count.
 /// Tap opens task notifications + server cards_due notifications; tap triggers [onTapItem].
 class NotificationIconButton extends StatelessWidget {
@@ -158,6 +167,17 @@ class NotificationIconButton extends StatelessWidget {
                           onTapItem(HeavyTaskType.cardCreated, {'conceptId': item.conceptId});
                         });
                       },
+                      onTapBatchReadyServer: (item) async {
+                        if (_notificationTapScheduled) return;
+                        _notificationTapScheduled = true;
+                        await userStore.markRead(item.id);
+                        if (!context.mounted) return;
+                        remove();
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          _notificationTapScheduled = false;
+                          onTapItem(HeavyTaskType.generateLemmas, null);
+                        });
+                      },
                       onMarkAllTaskRead: () => taskStore.markAllRead(),
                     )
                   ),
@@ -178,6 +198,7 @@ class _NotificationListContent extends StatelessWidget {
   final void Function(NotificationItem item) onTapTaskItem;
   final void Function(UserNotificationItem item) onTapCardsDueServer;
   final void Function(UserNotificationItem item) onTapCardReadyServer;
+  final void Function(UserNotificationItem item) onTapBatchReadyServer;
   final VoidCallback onMarkAllTaskRead;
 
   const _NotificationListContent({
@@ -186,6 +207,7 @@ class _NotificationListContent extends StatelessWidget {
     required this.onTapTaskItem,
     required this.onTapCardsDueServer,
     required this.onTapCardReadyServer,
+    required this.onTapBatchReadyServer,
     required this.onMarkAllTaskRead,
   });
 
@@ -196,7 +218,8 @@ class _NotificationListContent extends StatelessWidget {
     // displayed time for consistency across web and mobile.
     final list = <_MergedEntry>[
       ...userStore.items.where((e) => e.isCardsDue).map((e) => _ServerCardsDueEntry(e)),
-      ...userStore.items.where((e) => e.isCardReady).map((e) => _ServerCardReadyEntry(e)),
+      ...userStore.items.where((e) => e.isCardRelated).map((e) => _ServerCardReadyEntry(e)),
+      ...userStore.items.where((e) => e.isBatchReady).map((e) => _ServerBatchReadyEntry(e)),
     ];
     list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return list;
@@ -243,6 +266,12 @@ class _NotificationListContent extends StatelessWidget {
                         context,
                         e.item,
                         onTapCardReadyServer,
+                        l10n,
+                      ),
+                  _ServerBatchReadyEntry e => _buildBatchReadyServerTile(
+                        context,
+                        e.item,
+                        onTapBatchReadyServer,
                         l10n,
                       ),
                 };
@@ -365,9 +394,10 @@ class _NotificationListContent extends StatelessWidget {
     void Function(UserNotificationItem) onTap,
     AppLocalizations l10n,
   ) {
+    final label = item.isCardEdit ? l10n.notificationCardUpdated : l10n.notificationCardReady;
     final titleText = item.conceptTerm.isNotEmpty
-        ? '${l10n.notificationCardReady}: ${item.conceptTerm}'
-        : l10n.notificationCardReady;
+        ? '$label: ${item.conceptTerm}'
+        : label;
     final timeText = DateFormat.Hm().format(item.createdAt.toLocal());
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
@@ -402,6 +432,59 @@ class _NotificationListContent extends StatelessWidget {
       ),
       subtitle: Text(
         l10n.notificationTapToOpenCard,
+        style: TextStyle(
+          fontSize: AppTypography.scaleFontSize(12),
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+      onTap: () => onTap(item),
+    );
+  }
+
+  Widget _buildBatchReadyServerTile(
+    BuildContext context,
+    UserNotificationItem item,
+    void Function(UserNotificationItem) onTap,
+    AppLocalizations l10n,
+  ) {
+    final count = item.batchCount ?? 0;
+    final titleText = count > 0
+        ? '${l10n.notificationBatchReady}: $count ${count == 1 ? 'card' : 'cards'}'
+        : l10n.notificationBatchReady;
+    final timeText = DateFormat.Hm().format(item.createdAt.toLocal());
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+      leading: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.auto_awesome,
+            color: item.read
+                ? Theme.of(context).colorScheme.onSurfaceVariant
+                : Theme.of(context).colorScheme.primary,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            timeText,
+            style: TextStyle(
+              fontSize: AppTypography.scaleFontSize(11),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+      title: Text(
+        titleText,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontWeight: item.read ? FontWeight.normal : FontWeight.w600,
+          fontSize: AppTypography.scaleFontSize(15),
+        ),
+      ),
+      subtitle: Text(
+        l10n.notificationTapToGoToDictionary,
         style: TextStyle(
           fontSize: AppTypography.scaleFontSize(12),
           color: Theme.of(context).colorScheme.onSurfaceVariant,

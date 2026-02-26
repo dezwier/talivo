@@ -1,7 +1,7 @@
 """
 User notifications endpoint (topic followed, topic shared).
 """
-from fastapi import APIRouter, Depends, status, HTTPException
+from fastapi import APIRouter, Depends, status, HTTPException, Body
 from sqlmodel import Session, select
 from app.core.database import get_session
 from app.core.security import get_current_user
@@ -11,6 +11,7 @@ from app.models.topic import Topic
 from app.models.concept import Concept
 from app.schemas.notification import UserNotificationResponse, UserNotificationsResponse
 from app.services.lesson_generation_service import get_due_cards_count
+from app.services.push_service import send_card_ready_push, send_card_edit_push, send_batch_ready_push
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 
@@ -31,6 +32,7 @@ def _notifications_to_response(session: Session, notifications: list) -> list:
                 actor_username=actor.username if actor else "",
                 concept_id=getattr(n, "concept_id", None),
                 concept_term=concept.term if concept else "",
+                batch_count=getattr(n, "batch_count", None),
                 read=n.read,
                 created_at=n.created_at,
             )
@@ -72,6 +74,53 @@ async def get_notifications(
 
     result = _notifications_to_response(session, notifications)
     return UserNotificationsResponse(notifications=result, cards_due_count=cards_due_count)
+
+
+@router.post("/ensure-card-ready")
+async def ensure_card_ready_notification(
+    concept_id: int = Body(..., embed=True),
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Ensure a card_ready in-app notification exists for this concept (after creation when jobs complete). Creates one if none in dedupe window."""
+    concept = session.get(Concept, concept_id)
+    if not concept:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Concept not found")
+    if concept.user_id != current_user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not your concept")
+    term = (concept.term or "").strip() or "Card"
+    send_card_ready_push(session, concept_id, term)
+    return {"ok": True}
+
+
+@router.post("/ensure-card-edit")
+async def ensure_card_edit_notification(
+    concept_id: int = Body(..., embed=True),
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Ensure a card_edit in-app notification exists for this concept (after edit when lemma jobs complete). Creates one if none in dedupe window."""
+    concept = session.get(Concept, concept_id)
+    if not concept:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Concept not found")
+    if concept.user_id != current_user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not your concept")
+    term = (concept.term or "").strip() or "Card"
+    send_card_edit_push(session, concept_id, term)
+    return {"ok": True}
+
+
+@router.post("/ensure-batch-ready")
+async def ensure_batch_ready_notification(
+    count: int = Body(..., embed=True),
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Ensure a batch_ready in-app notification exists (when dictionary generate-batch has completed for all concepts). Creates one if none in dedupe window."""
+    if count < 1:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="count must be at least 1")
+    send_batch_ready_push(session, current_user.id, count)
+    return {"ok": True}
 
 
 @router.patch("/{notification_id}/read")

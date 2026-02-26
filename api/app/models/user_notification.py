@@ -19,17 +19,20 @@ class UserNotificationType:
     TOPIC_SHARED = "topic_shared"
     CARDS_DUE = "cards_due"
     CARD_READY = "card_ready"
+    CARD_EDIT = "card_edit"
+    BATCH_READY = "batch_ready"
 
 
 class UserNotification(SQLModel, table=True):
-    """Stored notification for a user (topic followed/shared, cards_due, card_ready)."""
+    """Stored notification for a user (topic followed/shared, cards_due, card_ready, card_edit, batch_ready)."""
     __tablename__ = "user_notification"
 
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="user.id")  # Recipient
-    type: str = Field(sa_column=Column(SAString, nullable=False))  # topic_followed | topic_shared | cards_due | card_ready
-    topic_id: Optional[int] = Field(default=None, foreign_key="topic.id")  # None for cards_due, card_ready
-    actor_user_id: Optional[int] = Field(default=None, foreign_key="user.id")  # None for cards_due, card_ready
-    concept_id: Optional[int] = Field(default=None, foreign_key="concept.id")  # For card_ready only
+    type: str = Field(sa_column=Column(SAString, nullable=False))  # topic_followed | topic_shared | cards_due | card_ready | card_edit | batch_ready
+    topic_id: Optional[int] = Field(default=None, foreign_key="topic.id")  # None for cards_due, card_ready, card_edit, batch_ready
+    actor_user_id: Optional[int] = Field(default=None, foreign_key="user.id")  # None for cards_due, card_ready, card_edit, batch_ready
+    concept_id: Optional[int] = Field(default=None, foreign_key="concept.id")  # For card_ready, card_edit; None for batch_ready
+    batch_count: Optional[int] = Field(default=None)  # For batch_ready: number of cards in the batch
     read: bool = Field(default=False)
     created_at: datetime = Field(default_factory=datetime.utcnow)

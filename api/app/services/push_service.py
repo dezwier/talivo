@@ -94,6 +94,8 @@ def remove_tokens(session: Session, tokens: List[str]) -> None:
 
 # Skip creating a second card_ready for the same concept within this many minutes.
 CARD_READY_DEDUPE_MINUTES = 15
+CARD_EDIT_DEDUPE_MINUTES = 15
+BATCH_READY_DEDUPE_MINUTES = 15
 
 
 def send_card_ready_push(session: Session, concept_id: int, term: str) -> None:
@@ -147,6 +149,111 @@ def send_card_ready_push(session: Session, concept_id: int, term: str) -> None:
         title=title,
         body=body,
         data={"type": "card_ready", "concept_id": str(concept_id)},
+    )
+    if invalid:
+        remove_tokens(session, invalid)
+
+
+def send_card_edit_push(session: Session, concept_id: int, term: str) -> None:
+    """
+    When an edit completes: create an in-app card_edit notification and optionally send push.
+    At most one card_edit per (user, concept) per CARD_EDIT_DEDUPE_MINUTES.
+    """
+    from app.models.concept import Concept
+    from app.models.user import User
+    from app.models.user_notification import UserNotification, UserNotificationType
+
+    concept = session.get(Concept, concept_id)
+    if not concept:
+        return
+    user = session.get(User, concept.user_id)
+    if not user:
+        return
+
+    cutoff = datetime.utcnow() - timedelta(minutes=CARD_EDIT_DEDUPE_MINUTES)
+    existing = session.exec(
+        select(UserNotification)
+        .where(UserNotification.user_id == user.id)
+        .where(UserNotification.type == UserNotificationType.CARD_EDIT)
+        .where(UserNotification.concept_id == concept_id)
+        .where(UserNotification.created_at >= cutoff)
+    ).first()
+    if existing:
+        return
+
+    session.add(
+        UserNotification(
+            user_id=user.id,
+            type=UserNotificationType.CARD_EDIT,
+            concept_id=concept_id,
+        )
+    )
+    session.commit()
+
+    if not getattr(user, "push_card_creation_enabled", False):
+        return
+    tokens = get_device_tokens(session, user.id)
+    if not tokens:
+        return
+    title = "Talivo"
+    body = f"Your card '{term}' has been updated"
+    invalid = send_push_to_tokens(
+        tokens,
+        title=title,
+        body=body,
+        data={"type": "card_edit", "concept_id": str(concept_id)},
+    )
+    if invalid:
+        remove_tokens(session, invalid)
+
+
+def send_batch_ready_push(session: Session, user_id: int, count: int) -> None:
+    """
+    When a generate-batch completes (all concepts in the batch done): create one in-app
+    batch_ready notification and optionally send push. At most one batch_ready per user
+    per BATCH_READY_DEDUPE_MINUTES.
+    """
+    from app.models.user import User
+    from app.models.user_notification import UserNotification, UserNotificationType
+
+    user = session.get(User, user_id)
+    if not user:
+        return
+
+    cutoff = datetime.utcnow() - timedelta(minutes=BATCH_READY_DEDUPE_MINUTES)
+    existing = session.exec(
+        select(UserNotification)
+        .where(UserNotification.user_id == user_id)
+        .where(UserNotification.type == UserNotificationType.BATCH_READY)
+        .where(UserNotification.created_at >= cutoff)
+    ).first()
+    if existing:
+        return
+
+    session.add(
+        UserNotification(
+            user_id=user_id,
+            type=UserNotificationType.BATCH_READY,
+            topic_id=None,
+            actor_user_id=None,
+            concept_id=None,
+            batch_count=count,
+        )
+    )
+    session.commit()
+
+    if not getattr(user, "push_card_creation_enabled", False):
+        return
+    tokens = get_device_tokens(session, user_id)
+    if not tokens:
+        return
+    title = "Talivo"
+    body = f"Your batch of {count} card{'s' if count != 1 else ''} is ready"
+    invalid = send_push_to_tokens(
+        tokens,
+        title=title,
+        body=body,
+        data={"type": "batch_ready", "count": str(count)},
     )
     if invalid:
         remove_tokens(session, invalid)

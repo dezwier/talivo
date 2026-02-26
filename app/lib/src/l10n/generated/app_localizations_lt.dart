@@ -1075,6 +1075,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get navTopicIslands => 'Temų salos';
 
   @override
+  String get notificationBatchReady => 'Partija paruošta';
+
+  @override
   String get notificationCardReady => 'Kortelė paruošta';
 
   @override

@@ -7,15 +7,16 @@ from datetime import datetime
 
 
 class UserNotificationResponse(BaseModel):
-    """Single user notification (topic_followed, topic_shared, cards_due, card_ready)."""
+    """Single user notification (topic_followed, topic_shared, cards_due, card_ready, card_edit, batch_ready)."""
     id: int
-    type: str  # topic_followed | topic_shared | cards_due | card_ready
+    type: str  # topic_followed | topic_shared | cards_due | card_ready | card_edit | batch_ready
     topic_id: Optional[int] = None
     topic_name: str = ""
     actor_user_id: Optional[int] = None
     actor_username: str = ""
-    concept_id: Optional[int] = None  # For card_ready
-    concept_term: str = ""  # For card_ready display
+    concept_id: Optional[int] = None  # For card_ready, card_edit
+    concept_term: str = ""  # For card_ready, card_edit display
+    batch_count: Optional[int] = None  # For batch_ready
     read: bool
     created_at: datetime
 

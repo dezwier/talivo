@@ -465,6 +465,7 @@
   "navLearn": "Learn",
   "navProfile": "Profile",
   "navTopicIslands": "Topic Islands",
+  "notificationBatchReady": "Batch ready",
   "notificationCardReady": "Card ready",
   "notificationCardUpdated": "Card updated",
   "notificationFollowedTopic": "{username} followed your topic \"{topicName}\"",
