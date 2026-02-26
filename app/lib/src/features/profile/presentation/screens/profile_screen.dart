@@ -174,6 +174,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         } else if (code == 'google_account_not_linked' && mounted) {
           await _showGoogleAccountNotLinkedDialog(message);
         } else {
+          // Includes provider_disconnected (unlinked Google/Apple) and other errors
           _showError(message);
         }
       }

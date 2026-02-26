@@ -72,10 +72,20 @@ async def login_firebase(
     uid = claims["uid"]
     email = claims.get("email") or ""
     name = claims.get("name")
+    sign_in_provider = claims.get("sign_in_provider")
     # Find existing user by Firebase UID
     user = session.exec(select(User).where(User.firebase_uid == uid)).first()
     if user:
-        _ensure_firebase_provider_synced(session, user, uid, claims.get("sign_in_provider"))
+        # User previously unlinked this provider; don't allow login with it until they link again.
+        if sign_in_provider and sign_in_provider in _unlinked_firebase_providers_set(user):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={
+                    "code": "provider_disconnected",
+                    "message": "This sign-in method was disconnected. Sign in with your password or another linked method, then you can link it again in Account Settings.",
+                },
+            )
+        _ensure_firebase_provider_synced(session, user, uid, sign_in_provider)
         session.commit()
         access_token = create_access_token(data={"sub": str(user.id)})
         return _auth_response_for_user(user, access_token, "Login successful")
@@ -525,6 +535,30 @@ def _get_providers(session: Session, user: User) -> list[str]:
     return providers
 
 
+def _unlinked_firebase_providers_set(user: User) -> set[str]:
+    """Parse user.unlinked_firebase_providers into a set of provider names."""
+    raw = (user.unlinked_firebase_providers or "").strip()
+    if not raw:
+        return set()
+    return {p.strip() for p in raw.split(",") if p.strip()}
+
+
+def _add_unlinked_firebase_provider(user: User, provider: str) -> None:
+    """Add provider to user's unlinked_firebase_providers (e.g. after they unlink Google)."""
+    s = _unlinked_firebase_providers_set(user)
+    if provider not in s:
+        s.add(provider)
+        user.unlinked_firebase_providers = ",".join(sorted(s))
+
+
+def _remove_unlinked_firebase_provider(user: User, provider: str) -> None:
+    """Remove provider from user's unlinked_firebase_providers (e.g. after they link Google)."""
+    s = _unlinked_firebase_providers_set(user)
+    if provider in s:
+        s.discard(provider)
+        user.unlinked_firebase_providers = ",".join(sorted(s)) if s else None
+
+
 @router.get("/linked-accounts")
 async def get_linked_accounts(
     current_user: User = Depends(get_current_user),
@@ -576,6 +610,8 @@ async def link_google(
         provider_user_id=sub,
         email=email,
     ))
+    _remove_unlinked_firebase_provider(current_user, "google")
+    session.add(current_user)
     session.commit()
     return {"message": "Google account linked", "providers": _get_providers(session, current_user)}
 
@@ -616,6 +652,8 @@ async def link_apple(
         provider_user_id=sub,
         email=email,
     ))
+    _remove_unlinked_firebase_provider(current_user, "apple")
+    session.add(current_user)
     session.commit()
     return {"message": "Apple account linked", "providers": _get_providers(session, current_user)}
 
@@ -669,6 +707,10 @@ async def unlink_provider(
         if identity:
             session.delete(identity)
         # For firebase_uid users, provider may exist only on Firebase (no DB row); don't 404.
+        # Record that this provider was unlinked so we reject Firebase login with it until they link again.
+        if current_user.firebase_uid and provider in ("google", "apple"):
+            _add_unlinked_firebase_provider(current_user, provider)
+            session.add(current_user)
 
     session.commit()
 

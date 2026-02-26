@@ -16,6 +16,8 @@ class User(SQLModel, table=True):
     email: str = Field(unique=True, index=True)  # Email address
     password: Optional[str] = Field(default=None)  # Hashed password; null for OAuth-only users
     firebase_uid: Optional[str] = Field(default=None, unique=True, index=True)  # Firebase Auth UID; set after migration
+    # Comma-separated provider names (e.g. "google,apple") the user has unlinked; login via that provider is rejected until they link again.
+    unlinked_firebase_providers: Optional[str] = Field(default=None)
     lang_native: str  # Native language code
     lang_learning: str  # Learning language code
     created_at: datetime = Field(default_factory=datetime.utcnow)
