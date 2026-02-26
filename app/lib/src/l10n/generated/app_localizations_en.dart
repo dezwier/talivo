@@ -1071,10 +1071,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationBatchReady => 'Batch ready';
 
   @override
-  String get notificationCardReady => 'Card ready';
+  String get notificationCardReady => 'Your card is ready';
 
   @override
-  String get notificationCardUpdated => 'Card updated';
+  String get notificationCardUpdated => 'Your card is edited';
 
   @override
   String notificationFollowedTopic(Object username, Object topicName) {
@@ -1083,6 +1083,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationLemmaDone => 'Card generation done';
+
+  @override
+  String notificationBatchCardsUpdated(int count) {
+    return '$count cards updated';
+  }
+
+  @override
+  String get notificationBatchOneCardUpdated => '1 card updated';
+
+  @override
+  String get notificationNewLanguagesGenerated => 'New languages generated';
 
   @override
   String get notificationNoNotificationsYet => 'No notifications yet';

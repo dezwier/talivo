@@ -92,6 +92,11 @@
       "time": { "type": "Object" }
     }
   },
+  "@notificationBatchCardsUpdated": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "@notificationFollowedTopic": {
     "placeholders": {
       "username": { "type": "Object" },
@@ -466,10 +471,13 @@
   "navProfile": "Profile",
   "navTopicIslands": "Topic Islands",
   "notificationBatchReady": "Batch ready",
-  "notificationCardReady": "Card ready",
-  "notificationCardUpdated": "Card updated",
+  "notificationCardReady": "Your card is ready",
+  "notificationCardUpdated": "Your card is edited",
   "notificationFollowedTopic": "{username} followed your topic \"{topicName}\"",
   "notificationLemmaDone": "Card generation done",
+  "notificationBatchCardsUpdated": "{count} cards updated",
+  "notificationBatchOneCardUpdated": "1 card updated",
+  "notificationNewLanguagesGenerated": "New languages generated",
   "notificationNoNotificationsYet": "No notifications yet",
   "notificationSharedTopic": "{username} shared \"{topicName}\" with you",
   "notificationTapToGoToDictionary": "Tap to go to Dictionary",

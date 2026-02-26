@@ -395,9 +395,6 @@ class _NotificationListContent extends StatelessWidget {
     AppLocalizations l10n,
   ) {
     final label = item.isCardEdit ? l10n.notificationCardUpdated : l10n.notificationCardReady;
-    final titleText = item.conceptTerm.isNotEmpty
-        ? '$label: ${item.conceptTerm}'
-        : label;
     final timeText = DateFormat.Hm().format(item.createdAt.toLocal());
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
@@ -422,7 +419,7 @@ class _NotificationListContent extends StatelessWidget {
         ],
       ),
       title: Text(
-        titleText,
+        label,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
@@ -430,13 +427,17 @@ class _NotificationListContent extends StatelessWidget {
           fontSize: AppTypography.scaleFontSize(15),
         ),
       ),
-      subtitle: Text(
-        l10n.notificationTapToOpenCard,
-        style: TextStyle(
-          fontSize: AppTypography.scaleFontSize(12),
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
-      ),
+      subtitle: item.conceptTerm.isNotEmpty
+          ? Text(
+              item.conceptTerm,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: AppTypography.scaleFontSize(12),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            )
+          : null,
       onTap: () => onTap(item),
     );
   }
@@ -448,9 +449,9 @@ class _NotificationListContent extends StatelessWidget {
     AppLocalizations l10n,
   ) {
     final count = item.batchCount ?? 0;
-    final titleText = count > 0
-        ? '${l10n.notificationBatchReady}: $count ${count == 1 ? 'card' : 'cards'}'
-        : l10n.notificationBatchReady;
+    final subtitleText = count == 1
+        ? l10n.notificationBatchOneCardUpdated
+        : (count > 0 ? l10n.notificationBatchCardsUpdated(count) : l10n.notificationBatchReady);
     final timeText = DateFormat.Hm().format(item.createdAt.toLocal());
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
@@ -475,7 +476,7 @@ class _NotificationListContent extends StatelessWidget {
         ],
       ),
       title: Text(
-        titleText,
+        l10n.notificationNewLanguagesGenerated,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
@@ -484,7 +485,9 @@ class _NotificationListContent extends StatelessWidget {
         ),
       ),
       subtitle: Text(
-        l10n.notificationTapToGoToDictionary,
+        subtitleText,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: AppTypography.scaleFontSize(12),
           color: Theme.of(context).colorScheme.onSurfaceVariant,
