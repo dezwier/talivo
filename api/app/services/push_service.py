@@ -3,6 +3,7 @@ Push notification service (FCM). Sends to user device tokens when configured.
 If Firebase Admin is not configured or credentials are missing, sends are no-ops.
 """
 import logging
+from datetime import datetime, timedelta
 from typing import List, Optional
 
 from sqlmodel import Session, select
@@ -91,10 +92,15 @@ def remove_tokens(session: Session, tokens: List[str]) -> None:
     session.commit()
 
 
+# Skip creating a second card_ready for the same concept within this many minutes.
+CARD_READY_DEDUPE_MINUTES = 15
+
+
 def send_card_ready_push(session: Session, concept_id: int, term: str) -> None:
     """
     If the concept owner has "card creation" push enabled, send a push and always create an in-app
     notification so the user sees it when opening the app (push when closed/background, in-app when open).
+    At most one card_ready per (user, concept) per CARD_READY_DEDUPE_MINUTES to avoid duplicates.
     """
     from app.models.concept import Concept
     from app.models.user import User
@@ -105,6 +111,17 @@ def send_card_ready_push(session: Session, concept_id: int, term: str) -> None:
         return
     user = session.get(User, concept.user_id)
     if not user:
+        return
+
+    cutoff = datetime.utcnow() - timedelta(minutes=CARD_READY_DEDUPE_MINUTES)
+    existing = session.exec(
+        select(UserNotification)
+        .where(UserNotification.user_id == user.id)
+        .where(UserNotification.type == UserNotificationType.CARD_READY)
+        .where(UserNotification.concept_id == concept_id)
+        .where(UserNotification.created_at >= cutoff)
+    ).first()
+    if existing:
         return
 
     # Always create in-app notification so user sees it when opening/resuming the app
