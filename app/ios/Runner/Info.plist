@@ -48,7 +48,7 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>This app needs access to your photo library to select images for flashcards.</string>
 	<key>GIDClientID</key>
-	<string>555077282104-0i17pljd3ittgnhgqigntmfh3ucthu01.apps.googleusercontent.com</string>
+	<string>555077282104-v18s1nf2ut60tjnl4rls9q0pvtr71qgs.apps.googleusercontent.com</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -56,7 +56,7 @@
 			<string>Editor</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>com.googleusercontent.apps.555077282104-0i17pljd3ittgnhgqigntmfh3ucthu01</string>
+				<string>com.googleusercontent.apps.555077282104-v18s1nf2ut60tjnl4rls9q0pvtr71qgs</string>
 			</array>
 		</dict>
 	</array>

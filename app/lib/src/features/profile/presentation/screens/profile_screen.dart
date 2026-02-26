@@ -216,7 +216,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
     } catch (e) {
       setState(() => _isLoading = false);
-      _showError('Google sign-in failed: ${e.toString()}');
+      _showError('Google sign-in failed. Try again or use email sign-in.');
     }
   }
 
