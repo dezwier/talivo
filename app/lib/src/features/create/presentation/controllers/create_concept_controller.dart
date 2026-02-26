@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
@@ -295,12 +297,6 @@ class CreateConceptController extends ChangeNotifier {
     }
   }
 
-  /// Generate audio for concept on the web (so it writes to the volume), then open the drawer.
-  Future<void> _generateAudioForConceptThenOpen(int conceptId) async {
-    await LemmaAudioService.generateAudioForConcept(conceptId);
-    _notifyLemmaGenerationComplete(conceptId);
-  }
-
   /// Notify that lemma generation is complete
   void _notifyLemmaGenerationComplete(int conceptId) {
     if (onLemmaGenerationComplete != null) {
@@ -367,10 +363,9 @@ class CreateConceptController extends ChangeNotifier {
         if (completed + failed == jobIds.length) {
           _isLemmaGenerationInProgress = false;
           notifyListeners();
+          _notifyLemmaGenerationComplete(conceptId);
           if (failed == 0) {
-            await _generateAudioForConceptThenOpen(conceptId);
-          } else {
-            _notifyLemmaGenerationComplete(conceptId);
+            unawaited(LemmaAudioService.generateAudioForConcept(conceptId));
           }
           return;
         }

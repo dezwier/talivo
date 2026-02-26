@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -1183,7 +1185,7 @@ Future<void> _pollForLemmaCompletionThenAudio(
       }
       if (completed + failed == jobIds.length) {
         if (failed == 0) {
-          await LemmaAudioService.generateAudioForConcept(conceptId);
+          unawaited(LemmaAudioService.generateAudioForConcept(conceptId));
         }
         return;
       }
