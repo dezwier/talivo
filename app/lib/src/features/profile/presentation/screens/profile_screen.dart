@@ -85,11 +85,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   static String _googleSignInErrorMessage(bool hasClientId) {
     if (hasClientId) {
-      return 'Google sign-in failed (client ID is set). '
-          'For Play Store add the SHA-1 from Play Console App integrity (App signing key) '
-          'to your Android OAuth client in Google Cloud Console. '
-          'For local release add your upload keystore SHA-1 (keytool -list -v -keystore path) '
-          'to the same OAuth client.';
+      return 'Google sign-in failed (no token from Google). '
+          'Run the app with ./run from the app directory so the server client ID matches your Firebase app. '
+          'On Android, also add your SHA-1 to the Android OAuth client in Google Cloud Console.';
     }
     return 'Google sign-in failed: app was built without GOOGLE_WEB_CLIENT_ID. '
         'Stop the app, then from terminal run: cd app; ./run -d DEVICE_ID (flutter devices for ID). '
