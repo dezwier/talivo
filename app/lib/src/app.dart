@@ -143,6 +143,7 @@ class TalivoAppHome extends StatefulWidget {
 class _TalivoAppHomeState extends State<TalivoAppHome> {
   int _currentIndex = 0;
   bool _initialTabScheduled = false;
+  bool _didRefreshNotificationsOnColdStart = false;
   final GlobalKey<ScaffoldState> _wideScreenScaffoldKey = GlobalKey<ScaffoldState>();
   final GlobalKey<ScaffoldState> _smallScreenScaffoldKey = GlobalKey<ScaffoldState>();
 
@@ -301,6 +302,15 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         }
         if (!auth.isInitializing) {
           Provider.of<TaskNotificationStore>(context, listen: false).setUserId(auth.currentUser?.id);
+        }
+        // Once auth is ready and user is logged in (cold start / restart), refresh notifications so bell shows unread count (Android & iOS).
+        if (!auth.isInitializing && auth.isLoggedIn && !_didRefreshNotificationsOnColdStart) {
+          _didRefreshNotificationsOnColdStart = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              Provider.of<UserNotificationStore>(context, listen: false).refresh();
+            }
+          });
         }
         final l10n = AppLocalizations.of(context)!;
         final List<String> screenTitles = [
