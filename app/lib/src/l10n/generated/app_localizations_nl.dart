@@ -1071,10 +1071,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get notificationBatchReady => 'Batch klaar';
 
   @override
-  String get notificationCardReady => 'Kaart klaar';
+  String get notificationCardReady => 'Je kaart is klaar';
 
   @override
-  String get notificationCardUpdated => 'Kaart bijgewerkt';
+  String get notificationCardUpdated => 'Je kaart is bewerkt';
 
   @override
   String notificationFollowedTopic(Object username, Object topicName) {
@@ -1083,6 +1083,17 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get notificationLemmaDone => 'Kaartgeneratie voltooid';
+
+  @override
+  String notificationBatchCardsUpdated(int count) {
+    return '$count kaarten bijgewerkt';
+  }
+
+  @override
+  String get notificationBatchOneCardUpdated => '1 kaart bijgewerkt';
+
+  @override
+  String get notificationNewLanguagesGenerated => 'Nieuwe talen gegenereerd';
 
   @override
   String get notificationNoNotificationsYet => 'Nog geen meldingen';

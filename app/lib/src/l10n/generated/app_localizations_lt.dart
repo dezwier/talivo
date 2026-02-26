@@ -1078,10 +1078,10 @@ class AppLocalizationsLt extends AppLocalizations {
   String get notificationBatchReady => 'Partija paruošta';
 
   @override
-  String get notificationCardReady => 'Kortelė paruošta';
+  String get notificationCardReady => 'Jūsų kortelė paruošta';
 
   @override
-  String get notificationCardUpdated => 'Kortelė atnaujinta';
+  String get notificationCardUpdated => 'Jūsų kortelė redaguota';
 
   @override
   String notificationFollowedTopic(Object username, Object topicName) {
@@ -1090,6 +1090,17 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get notificationLemmaDone => 'Kortelių generavimas baigtas';
+
+  @override
+  String notificationBatchCardsUpdated(int count) {
+    return '$count kortelės atnaujintos';
+  }
+
+  @override
+  String get notificationBatchOneCardUpdated => '1 kortelė atnaujinta';
+
+  @override
+  String get notificationNewLanguagesGenerated => 'Sugeneruotos naujos kalbos';
 
   @override
   String get notificationNoNotificationsYet => 'Dar nėra pranešimų';

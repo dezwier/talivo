@@ -1999,13 +1999,13 @@ abstract class AppLocalizations {
   /// No description provided for @notificationCardReady.
   ///
   /// In en, this message translates to:
-  /// **'Card ready'**
+  /// **'Your card is ready'**
   String get notificationCardReady;
 
   /// No description provided for @notificationCardUpdated.
   ///
   /// In en, this message translates to:
-  /// **'Card updated'**
+  /// **'Your card is edited'**
   String get notificationCardUpdated;
 
   /// No description provided for @notificationFollowedTopic.
@@ -2019,6 +2019,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Card generation done'**
   String get notificationLemmaDone;
+
+  /// No description provided for @notificationBatchCardsUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} cards updated'**
+  String notificationBatchCardsUpdated(int count);
+
+  /// No description provided for @notificationBatchOneCardUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'1 card updated'**
+  String get notificationBatchOneCardUpdated;
+
+  /// No description provided for @notificationNewLanguagesGenerated.
+  ///
+  /// In en, this message translates to:
+  /// **'New languages generated'**
+  String get notificationNewLanguagesGenerated;
 
   /// No description provided for @notificationNoNotificationsYet.
   ///
