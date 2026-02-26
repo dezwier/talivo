@@ -4,25 +4,30 @@ import 'package:archipelago/src/features/shared/data/notifications_service.dart'
 
 /// Store for server-backed user notifications (topic followed, topic shared, cards_due, card_ready).
 /// Holds live cards_due_count from API so the bell can show "cards due" when >= 10.
-/// Fetch on login and when opening the notification panel; clear on logout.
+/// Badge shows unread count; opening the panel marks current items as "seen for badge" (badge goes to 0)
+/// without marking them read on the server. Only tapping a notification marks it read (and syncs).
 class UserNotificationStore extends ChangeNotifier {
   final List<UserNotificationItem> _items = [];
   int _cardsDueCount = 0;
   bool _isLoading = false;
-  bool _liveCardsDueBadgeDismissed = false;
+  final Set<int> _seenForBadgeIds = {};
 
   List<UserNotificationItem> get items => List.unmodifiable(_items);
   int get cardsDueCount => _cardsDueCount;
-  bool get liveCardsDueBadgeDismissed => _liveCardsDueBadgeDismissed;
   int get unreadCount => _items.where((e) => !e.read).length;
   bool get isLoading => _isLoading;
 
-  /// Call when user opens the notification panel so the "cards due" badge (when count >= 10) is cleared.
-  void dismissCardsDueBadge() {
-    if (!_liveCardsDueBadgeDismissed) {
-      _liveCardsDueBadgeDismissed = true;
-      notifyListeners();
+  /// Unread count for the bell badge: excludes items already "seen" when user opened the panel.
+  int get unreadCountForBadge =>
+      _items.where((e) => !e.read && !_seenForBadgeIds.contains(e.id)).length;
+
+  /// Call when user opens the notification panel: badge goes to 0, but notifications stay unread until tapped.
+  void markCurrentAsSeenForBadge() {
+    bool changed = false;
+    for (final e in _items) {
+      if (_seenForBadgeIds.add(e.id)) changed = true;
     }
+    if (changed) notifyListeners();
   }
 
   /// Fetch notifications from API. Call when user is logged in (e.g. after login, when opening panel).
@@ -34,7 +39,6 @@ class UserNotificationStore extends ChangeNotifier {
       _items.clear();
       _items.addAll(result.items);
       _cardsDueCount = result.cardsDueCount;
-      if (_cardsDueCount < 10) _liveCardsDueBadgeDismissed = false;
     } catch (_) {
       // keep existing list on error
     } finally {
@@ -47,7 +51,7 @@ class UserNotificationStore extends ChangeNotifier {
   void clear() {
     _items.clear();
     _cardsDueCount = 0;
-    _liveCardsDueBadgeDismissed = false;
+    _seenForBadgeIds.clear();
     notifyListeners();
   }
 

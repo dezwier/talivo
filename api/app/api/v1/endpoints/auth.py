@@ -626,11 +626,20 @@ async def unlink_provider(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    """Unlink an auth provider. At least one method must remain."""
+    """Unlink an auth provider. At least one method must remain.
+    When user has firebase_uid, linked state is read from Firebase (same as GET linked-accounts)
+    so the UI and unlink stay in sync. We only update the app DB here; the client must call
+    Firebase Auth unlink for google/apple so Firebase state actually changes."""
     if provider not in ("password", "google", "apple", "firebase"):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid provider")
 
-    current_providers = _get_providers(session, current_user)
+    if current_user.firebase_uid:
+        current_providers = get_firebase_user_providers(current_user.firebase_uid)
+        if current_user.password is not None and "password" not in current_providers:
+            current_providers = list(current_providers) + ["password"]
+    else:
+        current_providers = _get_providers(session, current_user)
+
     if provider not in current_providers:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Provider not linked")
     if len(current_providers) <= 1:
@@ -657,12 +666,19 @@ async def unlink_provider(
                 UserAuthIdentity.provider == provider,
             )
         ).first()
-        if not identity:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Provider not linked")
-        session.delete(identity)
+        if identity:
+            session.delete(identity)
+        # For firebase_uid users, provider may exist only on Firebase (no DB row); don't 404.
 
     session.commit()
-    return {"message": f"{provider} unlinked", "providers": _get_providers(session, current_user)}
+
+    if current_user.firebase_uid:
+        providers_after = get_firebase_user_providers(current_user.firebase_uid)
+        if current_user.password is not None and "password" not in providers_after:
+            providers_after = list(providers_after) + ["password"]
+    else:
+        providers_after = _get_providers(session, current_user)
+    return {"message": f"{provider} unlinked", "providers": providers_after}
 
 
 @router.patch("/update-languages", response_model=AuthResponse)
