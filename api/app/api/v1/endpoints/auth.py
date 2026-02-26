@@ -604,6 +604,20 @@ async def link_google(
             )
         sub, email = get_google_sub_from_firebase_user(uid)
         if not sub:
+            # Firebase has Google but we could not read sub (e.g. SDK quirk); still clear unlinked so UI shows linked.
+            if "google" in get_firebase_user_providers(uid):
+                _remove_unlinked_firebase_provider(current_user, "google")
+                session.add(current_user)
+                session.commit()
+                if current_user.firebase_uid:
+                    providers_after = get_firebase_user_providers(current_user.firebase_uid)
+                    if current_user.password is not None and "password" not in providers_after:
+                        providers_after = list(providers_after) + ["password"]
+                    unlinked = _unlinked_firebase_providers_set(current_user)
+                    providers_after = [p for p in providers_after if p not in unlinked]
+                else:
+                    providers_after = _get_providers(session, current_user)
+                return {"message": "Google account linked", "providers": providers_after}
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Google is not linked on this Firebase user. Complete Google sign-in in the app first.",
@@ -646,7 +660,16 @@ async def link_google(
     _remove_unlinked_firebase_provider(current_user, "google")
     session.add(current_user)
     session.commit()
-    return {"message": "Google account linked", "providers": _get_providers(session, current_user)}
+    # Return same list as GET linked-accounts so UI shows linked immediately (Firebase list minus unlinked for firebase_uid).
+    if current_user.firebase_uid:
+        providers_after = get_firebase_user_providers(current_user.firebase_uid)
+        if current_user.password is not None and "password" not in providers_after:
+            providers_after = list(providers_after) + ["password"]
+        unlinked = _unlinked_firebase_providers_set(current_user)
+        providers_after = [p for p in providers_after if p not in unlinked]
+    else:
+        providers_after = _get_providers(session, current_user)
+    return {"message": "Google account linked", "providers": providers_after}
 
 
 @router.post("/link/apple")

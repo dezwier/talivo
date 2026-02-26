@@ -258,11 +258,12 @@ class AuthService {
   }
 
   /// Link Google to the current user. Uses Firebase token when possible (same as login; no Google audience config needed).
+  /// Always calls the API so backend can clear unlinked_firebase_providers and return the real providers list.
   static Future<Map<String, dynamic>> linkGoogle(String idToken, [String? accessToken]) async {
     try {
       await _ensureFirebaseInit();
       final user = FirebaseAuth.instance.currentUser;
-      final Map<String, dynamic> body;
+      Map<String, dynamic> body;
       if (user != null) {
         // Link credential to current Firebase user, then send Firebase token (avoids wrong-audience on API).
         try {
@@ -271,20 +272,21 @@ class AuthService {
             accessToken: accessToken ?? '',
           );
           await user.linkWithCredential(credential);
-          final firebaseToken = await user.getIdToken(true);
-          if (firebaseToken != null && firebaseToken.isNotEmpty) {
-            body = {'firebase_id_token': firebaseToken};
-          } else {
-            body = {'id_token': idToken};
-          }
         } on FirebaseAuthException catch (e) {
           if (e.code == 'credential-already-in-use') {
             return {'success': false, 'message': 'This Google account is already linked to another user.'};
           }
           if (e.code == 'provider-already-linked') {
-            return {'success': true, 'message': 'Google account linked', 'providers': <String>[]};
+            // Google is already linked on Firebase; still call API so backend clears unlinked and returns full providers list.
+          } else {
+            rethrow;
           }
-          rethrow;
+        }
+        final firebaseToken = await user.getIdToken(true);
+        if (firebaseToken != null && firebaseToken.isNotEmpty) {
+          body = {'firebase_id_token': firebaseToken};
+        } else {
+          body = {'id_token': idToken};
         }
       } else {
         body = {'id_token': idToken};
