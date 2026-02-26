@@ -1,5 +1,10 @@
 """
 UserNotification model - in-app notifications (e.g. topic followed, topic shared).
+
+All in-app notification types (except daily reminder, which is push-only) are stored
+when the event occurs. The UI always displays created_at as the notification time so
+notifications are consistent across web and mobile. When adding new types, create the
+row at event time and rely on created_at for display.
 No Relationship to User to avoid ambiguous FK (we have both user_id and actor_user_id).
 """
 from sqlmodel import SQLModel, Field

@@ -302,14 +302,41 @@ class AuthService {
     }
   }
 
+  /// Firebase provider IDs for unlinking (client-side only; API cannot unlink on Firebase).
+  static const Map<String, String> _firebaseProviderIds = {
+    'google': 'google.com',
+    'apple': 'apple.com',
+  };
+
   static Future<Map<String, dynamic>> unlinkProvider(String provider) async {
     try {
       final data = await ApiClient().delete('/auth/link/$provider') as Map<String, dynamic>?;
-      final list = data?['providers'] as List<dynamic>?;
+      var list = data?['providers'] as List<dynamic>?;
+      list ??= [];
+
+      // Actually unlink on Firebase so the provider is removed there too (API only updates app DB).
+      final firebaseProviderId = _firebaseProviderIds[provider];
+      if (firebaseProviderId != null) {
+        await _ensureFirebaseInit();
+        final user = FirebaseAuth.instance.currentUser;
+        if (user != null) {
+          try {
+            await user.unlink(firebaseProviderId);
+            // Refetch so returned list matches Firebase (provider now removed).
+            final linked = await getLinkedAccounts();
+            if (linked['success'] == true && linked['providers'] != null) {
+              list = List<dynamic>.from(linked['providers'] as List<String>);
+            }
+          } on FirebaseAuthException catch (_) {
+            // Continue with API result; Firebase unlink is best-effort (e.g. provider already removed).
+          }
+        }
+      }
+
       return {
         'success': true,
         'message': data?['message'] as String? ?? 'Provider unlinked',
-        'providers': list?.cast<String>() ?? <String>[],
+        'providers': (list ?? <dynamic>[]).cast<String>(),
       };
     } on ApiException catch (e) {
       return {'success': false, 'message': e.message};

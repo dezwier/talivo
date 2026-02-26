@@ -15,18 +15,7 @@ from app.services.lesson_generation_service import get_due_cards_count
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 
 
-@router.get("", response_model=UserNotificationsResponse)
-async def get_notifications(
-    current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
-):
-    """List current user's notifications. Includes live cards_due_count for in-app display."""
-    notifications = session.exec(
-        select(UserNotification)
-        .where(UserNotification.user_id == current_user.id)
-        .order_by(UserNotification.created_at.desc())  # type: ignore[attr-defined]
-    ).all()
-
+def _notifications_to_response(session: Session, notifications: list) -> list:
     result = []
     for n in notifications:
         topic = session.get(Topic, n.topic_id) if n.topic_id is not None else None
@@ -46,7 +35,42 @@ async def get_notifications(
                 created_at=n.created_at,
             )
         )
+    return result
+
+
+@router.get("", response_model=UserNotificationsResponse)
+async def get_notifications(
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """List current user's notifications. Includes live cards_due_count for in-app display.
+    All in-app types use created_at as the displayed time for consistency across platforms.
+    When cards_due_count >= 10 and no cards_due notification exists yet, creates one so the UI can show when it occurred."""
     cards_due_count = get_due_cards_count(session, current_user.id)
+    notifications = session.exec(
+        select(UserNotification)
+        .where(UserNotification.user_id == current_user.id)
+        .order_by(UserNotification.created_at.desc())  # type: ignore[attr-defined]
+    ).all()
+
+    has_cards_due = any(n.type == UserNotificationType.CARDS_DUE for n in notifications)
+    if cards_due_count >= 10 and not has_cards_due:
+        session.add(
+            UserNotification(
+                user_id=current_user.id,
+                type=UserNotificationType.CARDS_DUE,
+                topic_id=None,
+                actor_user_id=None,
+            )
+        )
+        session.commit()
+        notifications = session.exec(
+            select(UserNotification)
+            .where(UserNotification.user_id == current_user.id)
+            .order_by(UserNotification.created_at.desc())  # type: ignore[attr-defined]
+        ).all()
+
+    result = _notifications_to_response(session, notifications)
     return UserNotificationsResponse(notifications=result, cards_due_count=cards_due_count)
 
 
