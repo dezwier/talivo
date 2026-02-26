@@ -23,9 +23,8 @@
   <!-- Viewport meta tag for proper mobile rendering -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
 
-  <!-- Google Sign-In for web: replace with your OAuth 2.0 Web client ID from Google Cloud Console.
-       Create a "Web application" client and add Authorized JavaScript origins (e.g. http://localhost:PORT, https://your-domain.com). -->
-  <meta name="google-signin-client_id" content="555077282104-t5rm6ias4dh08f8pc540cedpbqn5i1jq.apps.googleusercontent.com">
+  <!-- Google Sign-In for web: use the Client ID of a "Web application" OAuth client from GCP (see app/web/README.md). Add Authorized JavaScript origins in that client: http://localhost:PORT and your production URL. -->
+  <meta name="google-signin-client_id" content="555077282104-qga0rh8gae7tfrviqdo04cdvp7puh96n.apps.googleusercontent.com">
 
   <!-- Performance optimization meta tags -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -94,6 +93,21 @@
     window.flutterConfiguration = {
       renderer: isMobileDevice() ? "html" : "auto"
     };
+  </script>
+  <!-- Firebase for web (compat SDK so Flutter Firebase Auth works). Config below = Firebase Console → Your apps → Web app. -->
+  <script src="https://www.gstatic.com/firebasejs/11.3.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.3.0/firebase-auth-compat.js"></script>
+  <script>
+    var firebaseConfig = {
+      apiKey: "AIzaSyCNDorn2y1t2CIP7ovlb7z4ul1Qsmy7WTc",
+      authDomain: "talivo-367f8.firebaseapp.com",
+      projectId: "talivo-367f8",
+      storageBucket: "talivo-367f8.firebasestorage.app",
+      messagingSenderId: "713082101815",
+      appId: "1:713082101815:web:44ede46b1c2d1e75505fb2",
+      measurementId: "G-MKP4K6YESD"
+    };
+    firebase.initializeApp(firebaseConfig);
   </script>
   <!-- This script adds the flutter initialization JS code -->
   <script src="flutter.js" defer></script>
