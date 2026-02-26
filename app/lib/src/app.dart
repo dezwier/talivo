@@ -199,11 +199,14 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       processingStore.addEditInProgress(item.conceptId);
       final notificationTitle = AppLocalizations.of(scaffoldContext)!.notificationCardUpdated;
       runPostEditRegenAndAudio(item).then((_) {
-        store.addCompleted(
-          HeavyTaskType.cardEdited,
-          title: notificationTitle,
-          payload: {'conceptId': item.conceptId, 'conceptTerm': item.conceptTerm ?? ''},
-        );
+        if (scaffoldContext.mounted) {
+          store.addCompleted(
+            HeavyTaskType.cardEdited,
+            title: notificationTitle,
+            payload: {'conceptId': item.conceptId, 'conceptTerm': item.conceptTerm ?? ''},
+          );
+          Provider.of<UserNotificationStore>(scaffoldContext, listen: false).refresh();
+        }
       }).whenComplete(() {
         processingStore.removeEditInProgress(item.conceptId);
       });

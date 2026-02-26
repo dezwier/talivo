@@ -124,10 +124,13 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       Navigator.of(context).pop(); // close drawer immediately
       processingStore.addEditInProgress(item.conceptId);
       runPostEditRegenAndAudio(item).then((_) {
-        store.addCompleted(
-          HeavyTaskType.cardEdited,
-          payload: {'conceptId': item.conceptId, 'conceptTerm': item.conceptTerm ?? ''},
-        );
+        if (mounted) {
+          store.addCompleted(
+            HeavyTaskType.cardEdited,
+            payload: {'conceptId': item.conceptId, 'conceptTerm': item.conceptTerm ?? ''},
+          );
+          Provider.of<UserNotificationStore>(context, listen: false).refresh();
+        }
       }).whenComplete(() {
         processingStore.removeEditInProgress(item.conceptId);
       });

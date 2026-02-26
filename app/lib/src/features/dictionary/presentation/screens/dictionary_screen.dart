@@ -16,6 +16,7 @@ import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/shared/providers/task_notification_store.dart';
+import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/shared/domain/task_notification.dart';
 import 'package:archipelago/src/features/shared/data/token_storage.dart';
@@ -423,6 +424,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     if (!_cardGenerationState.isCancelled) {
       final cardsProcessed = _cardGenerationState.conceptsProcessed;
       _addBatchCompleteNotification(cardsProcessed);
+      Provider.of<UserNotificationStore>(context, listen: false).refresh();
     }
     // Refresh dictionary to show new cards
     _controller.refresh();
