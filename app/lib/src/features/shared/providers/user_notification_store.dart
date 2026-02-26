@@ -9,11 +9,21 @@ class UserNotificationStore extends ChangeNotifier {
   final List<UserNotificationItem> _items = [];
   int _cardsDueCount = 0;
   bool _isLoading = false;
+  bool _liveCardsDueBadgeDismissed = false;
 
   List<UserNotificationItem> get items => List.unmodifiable(_items);
   int get cardsDueCount => _cardsDueCount;
+  bool get liveCardsDueBadgeDismissed => _liveCardsDueBadgeDismissed;
   int get unreadCount => _items.where((e) => !e.read).length;
   bool get isLoading => _isLoading;
+
+  /// Call when user opens the notification panel so the "cards due" badge (when count >= 10) is cleared.
+  void dismissCardsDueBadge() {
+    if (!_liveCardsDueBadgeDismissed) {
+      _liveCardsDueBadgeDismissed = true;
+      notifyListeners();
+    }
+  }
 
   /// Fetch notifications from API. Call when user is logged in (e.g. after login, when opening panel).
   Future<void> refresh() async {
@@ -24,6 +34,7 @@ class UserNotificationStore extends ChangeNotifier {
       _items.clear();
       _items.addAll(result.items);
       _cardsDueCount = result.cardsDueCount;
+      if (_cardsDueCount < 10) _liveCardsDueBadgeDismissed = false;
     } catch (_) {
       // keep existing list on error
     } finally {
@@ -36,6 +47,7 @@ class UserNotificationStore extends ChangeNotifier {
   void clear() {
     _items.clear();
     _cardsDueCount = 0;
+    _liveCardsDueBadgeDismissed = false;
     notifyListeners();
   }
 
