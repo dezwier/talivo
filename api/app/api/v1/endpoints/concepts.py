@@ -118,11 +118,6 @@ async def create_concept_only(
         )
         log_concept_creation_for_quota(session, current_user.id)
         session.commit()
-        try:
-            from app.services.push_service import send_card_ready_push
-            send_card_ready_push(session, concept.id, concept.term)
-        except Exception as e:
-            logger.warning("Card-ready notification after create failed: %s", e)
         concept_response = create_concept_response(concept, session, topic_ids=request.topic_ids or [])
         cards_created_today = created_today + 1
         cards_remaining_today = max(0, limit - cards_created_today)
@@ -226,11 +221,6 @@ async def update_concept(
             topic_ids=body.get('topic_ids'),
             photo_created_at=body['photo_created_at'] if 'photo_created_at' in body else NOT_GIVEN,
         )
-        try:
-            from app.services.push_service import send_card_ready_push
-            send_card_ready_push(session, concept.id, concept.term)
-        except Exception as e:
-            logger.warning("Card-ready notification after update failed: %s", e)
         return create_concept_response(concept, session, topic_ids=request.topic_ids)
     except ValueError as e:
         # Handle validation errors
