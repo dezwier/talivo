@@ -13,6 +13,7 @@ import 'package:archipelago/src/common_widgets/concept_drawer/concept_delete.dar
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_drawer.dart';
 import 'package:archipelago/src/features/shared/domain/task_notification.dart';
 import 'package:archipelago/src/features/shared/providers/task_notification_store.dart';
+import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
@@ -221,12 +222,15 @@ class _TopicDrawerState extends State<TopicDrawer> {
       processingStore.addEditInProgress(item.conceptId);
       final notificationTitle = AppLocalizations.of(context)!.notificationCardUpdated;
       runPostEditRegenAndAudio(item).then((_) {
-        store.addCompleted(
-          HeavyTaskType.cardEdited,
-          title: notificationTitle,
-          payload: {'conceptId': item.conceptId, 'conceptTerm': item.conceptTerm ?? ''},
-        );
-        if (mounted) _loadDictionaryItems();
+        if (mounted) {
+          store.addCompleted(
+            HeavyTaskType.cardEdited,
+            title: notificationTitle,
+            payload: {'conceptId': item.conceptId, 'conceptTerm': item.conceptTerm ?? ''},
+          );
+          Provider.of<UserNotificationStore>(context, listen: false).refresh();
+          _loadDictionaryItems();
+        }
       }).whenComplete(() {
         processingStore.removeEditInProgress(item.conceptId);
       });

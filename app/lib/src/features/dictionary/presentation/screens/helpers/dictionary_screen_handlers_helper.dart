@@ -14,6 +14,7 @@ import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/domain/task_notification.dart';
 import 'package:archipelago/src/features/shared/providers/task_notification_store.dart';
+import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 
 /// Helper class for event handlers in DictionaryScreen
@@ -98,12 +99,15 @@ class DictionaryScreenHandlersHelper {
       processingStore.addEditInProgress(item.conceptId);
       final notificationTitle = AppLocalizations.of(context)!.notificationCardUpdated;
       runPostEditRegenAndAudio(item).then((_) {
-        store.addCompleted(
-          HeavyTaskType.cardEdited,
-          title: notificationTitle,
-          payload: {'conceptId': item.conceptId, 'conceptTerm': item.conceptTerm ?? ''},
-        );
-        if (mounted()) controller.refresh();
+        if (mounted()) {
+          store.addCompleted(
+            HeavyTaskType.cardEdited,
+            title: notificationTitle,
+            payload: {'conceptId': item.conceptId, 'conceptTerm': item.conceptTerm ?? ''},
+          );
+          Provider.of<UserNotificationStore>(context, listen: false).refresh();
+          controller.refresh();
+        }
       }).whenComplete(() {
         processingStore.removeEditInProgress(item.conceptId);
       });

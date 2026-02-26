@@ -243,6 +243,14 @@ def _run_batch_lemma_generation_sync(
         except Exception as e:
             logger.error(f"Failed to generate lemma for language {target_language_code}: {str(e)}")
     logger.info(f"Batch lemma generation completed. Generated {len(generated_lemmas)}/{len(target_language_codes)} lemmas. Cost: ${total_cost_usd:.6f}")
+    # Write card_ready notification and send push when ready (same as queue path)
+    if concept_id is not None and generated_lemmas:
+        try:
+            from app.services.push_service import send_card_ready_push
+            with Session(engine) as session:
+                send_card_ready_push(session, concept_id, term)
+        except Exception as push_err:
+            logger.warning("Notification/push after batch lemma completion failed: %s", push_err)
     return GenerateLemmasBatchResponse(
         lemmas=generated_lemmas,
         total_token_usage={
