@@ -75,7 +75,7 @@ class NotificationIconButton extends StatelessWidget {
             ? 1
             : userStore.items.where((e) => e.isCardsDue && !e.read).length;
         final serverUnread = cardsDueUnread + userStore.items.where((e) => e.isCardReady && !e.read).length;
-        final unread = taskStore.unreadCount + serverUnread;
+        final unread = serverUnread;
         return IconButton(
           icon: Badge(
             isLabelVisible: unread > 0,
@@ -99,7 +99,6 @@ class NotificationIconButton extends StatelessWidget {
   ) async {
     await userStore.refresh();
     if (!context.mounted) return;
-    taskStore.markAllRead();
     for (final e in userStore.items.where((e) => !e.read)) {
       await userStore.markRead(e.id);
     }
@@ -222,8 +221,8 @@ class _NotificationListContent extends StatelessWidget {
   static const double _listMaxHeight = 320.0;
 
   static List<_MergedEntry> _merge(TaskNotificationStore taskStore, UserNotificationStore userStore) {
+    // Server-only merge so notifications and read state are the same on web and phone.
     final list = <_MergedEntry>[
-      ...taskStore.items.map((e) => _TaskEntry(e)),
       if (userStore.cardsDueCount >= 10)
         _LiveCardsDueEntry(userStore.cardsDueCount)
       else
