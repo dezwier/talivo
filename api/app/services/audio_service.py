@@ -190,7 +190,18 @@ def _get_tts_client():
                 creds_path,
             )
 
-    if not credentials and not creds_path:
+    # Fallback: use Firebase service account JSON (same project can have TTS enabled)
+    if not credentials:
+        firebase_json = os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON", "").strip()
+        if firebase_json:
+            try:
+                credentials_dict = json.loads(firebase_json)
+                credentials = service_account.Credentials.from_service_account_info(credentials_dict)
+                logger.info("Loaded TTS credentials from FIREBASE_SERVICE_ACCOUNT_JSON")
+            except (json.JSONDecodeError, Exception) as e:
+                logger.warning("FIREBASE_SERVICE_ACCOUNT_JSON invalid for TTS: %s", e)
+
+    if not credentials and not creds_path and not os.getenv("GOOGLE_APPLICATION_CREDENTIALS_JSON"):
         logger.warning("No TTS credentials; attempting Application Default Credentials.")
 
     try:
@@ -203,11 +214,14 @@ def _get_tts_client():
         if "credentials" in error_detail.lower() or "authentication" in error_detail.lower():
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Google Cloud Text-to-Speech authentication failed. Please set GOOGLE_APPLICATION_CREDENTIALS environment variable or configure Application Default Credentials."
+                detail=(
+                    "TTS needs Google credentials. If you use Firebase, enable Text-to-Speech once: "
+                    "https://console.cloud.google.com/apis/library/texttospeech.googleapis.com"
+                ),
             )
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to initialize TTS client: {error_detail}"
+            detail=f"Failed to initialize TTS client: {error_detail}",
         )
 
 
@@ -277,18 +291,29 @@ def generate_audio_with_google_tts(text: str, language_code: str) -> bytes:
     except Exception as e:
         error_detail = str(e)
         logger.error(f"Failed to generate audio with Google Cloud TTS: {error_detail}")
-        
-        # Provide helpful error messages
-        if "credentials" in error_detail.lower() or "authentication" in error_detail.lower():
+        err_lower = error_detail.lower()
+        # API not enabled (one-time fix): direct link to enable
+        if "403" in error_detail or "disabled" in err_lower or "has not been used" in err_lower:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Google Cloud Text-to-Speech authentication failed. Please set GOOGLE_APPLICATION_CREDENTIALS environment variable or configure Application Default Credentials."
+                detail=(
+                    "Text-to-Speech API is not enabled for this project. "
+                    "Enable it once (free tier available): "
+                    "https://console.cloud.google.com/apis/library/texttospeech.googleapis.com"
+                ),
             )
-        else:
+        if "credentials" in err_lower or "authentication" in err_lower:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Failed to generate audio: {error_detail}"
+                detail=(
+                    "TTS needs Google credentials. If you use Firebase, enable Text-to-Speech once: "
+                    "https://console.cloud.google.com/apis/library/texttospeech.googleapis.com"
+                ),
             )
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to generate audio: {error_detail}",
+        )
 
 
 def get_audio_file_path(lemma_id: int) -> Path:
