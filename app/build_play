@@ -15,9 +15,9 @@ if [ -z "$API_CLIENT_KEY" ]; then
   echo "Set API_CLIENT_KEY in app/.env" >&2
   exit 1
 fi
-# Default server client ID for Google Sign-In (must match iOS GIDClientID / Android in google-services.json). Override in .env if needed.
+# Web client ID for Google Sign-In (serverClientId). Override in .env if needed.
 if [ -z "$GOOGLE_WEB_CLIENT_ID" ]; then
-  GOOGLE_WEB_CLIENT_ID="713082101815-493semqd2kceup6bdamvkvrec9gl3lsc.apps.googleusercontent.com"
+  GOOGLE_WEB_CLIENT_ID="713082101815-m6ojt1oebbbn5mqiefm1b1umg7atio62.apps.googleusercontent.com"
 fi
 ./tool/prepare_api_key.sh
 # Optional: SENTRY_DSN in .env enables crash reporting in Play Store builds (Flutter project DSN).

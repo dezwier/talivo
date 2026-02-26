@@ -16,16 +16,16 @@ if [ -z "$API_CLIENT_KEY" ]; then
   echo "Set API_CLIENT_KEY in app/.env" >&2
   exit 1
 fi
-# Default server client ID for Google Sign-In (must match iOS GIDClientID / Android in google-services.json). Override in .env if needed.
+# Web client ID used as serverClientId for Google Sign-In (Android + iOS) so id_token is returned.
 if [ -z "$GOOGLE_WEB_CLIENT_ID" ]; then
-  GOOGLE_WEB_CLIENT_ID="713082101815-493semqd2kceup6bdamvkvrec9gl3lsc.apps.googleusercontent.com"
+  GOOGLE_WEB_CLIENT_ID="713082101815-m6ojt1oebbbn5mqiefm1b1umg7atio62.apps.googleusercontent.com"
 fi
 ./tool/prepare_api_key.sh
 # Version from pubspec.yaml (single source of truth)
 APP_VERSION=$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml | tr -d ' ')
 # Optional: SENTRY_DSN in .env enables crash reporting to Sentry (Flutter project DSN).
-EXTRA_DEFINES="--dart-define=APP_VERSION=$APP_VERSION"
+EXTRA_DEFINES="--dart-define=APP_VERSION=$APP_VERSION --dart-define=GOOGLE_WEB_CLIENT_ID=$GOOGLE_WEB_CLIENT_ID"
 if [ -n "$SENTRY_DSN" ]; then
   EXTRA_DEFINES="$EXTRA_DEFINES --dart-define=SENTRY_DSN=$SENTRY_DSN"
 fi
-exec flutter run --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID" $EXTRA_DEFINES "$@"
+exec flutter run $EXTRA_DEFINES "$@"

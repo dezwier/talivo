@@ -41,6 +41,9 @@ Without this, `verify_firebase_id_token()` and the migration script will fail wi
   4. **Package name:** `ai.learnfromdata.talivo` (must match your app).
   5. **SHA-1 certificate fingerprint:** use the same SHA-1 you added in Firebase (e.g. from Play Console → App integrity → App signing key certificate, or from your upload keystore: `keytool -list -v -keystore your.keystore`). Format: `AA:BB:CC:...` (colons).
   6. Create. Then in Firebase → Project settings → Your apps → Android app, you can re-download `google-services.json` so it includes this client (or Firebase may already have linked it if you added the SHA-1 there first).
+  - **Use SHA-1, not SHA-256:** For Google Sign-In, Firebase and the Android OAuth client in GCP use **SHA-1** certificate fingerprints. Add SHA-1 in Firebase (Play Console shows both SHA-1 and SHA-256 under App signing key; use the SHA-1). You can add SHA-256 as well, but do not remove the SHA-1.
+  - **Android emulator / debug:** If you run without `app/android/key.properties` (or with a different keystore), the app is signed with the **debug** keystore and its SHA-1 is different. Add the debug SHA-1 in Firebase (Project settings → Your apps → Android → Add fingerprint), create a second **Android** OAuth client in GCP with the same package and the **debug** SHA-1, then re-download `google-services.json`. Debug SHA-1: `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android`.
+  - **Android: "Google sign-in failed" or no token:** Some setups need the **Web** client ID as `GOOGLE_WEB_CLIENT_ID` (in `app/.env`) so the Android app gets an id_token. Try `GOOGLE_WEB_CLIENT_ID=713082101815-m6ojt1oebbbn5mqiefm1b1umg7atio62.apps.googleusercontent.com` (your Web client from GCP). If that fixes Android but breaks iOS, use the iOS client in `.env` when building for iOS and the Web client when building for Android, or keep one and accept the trade-off.
 
 ---
 
