@@ -24,14 +24,14 @@ import 'package:archipelago/src/constants/app_colors.dart';
 class ProfileScreen extends StatefulWidget {
   /// When false, initial stats load is deferred until the tab is first shown (reduces API calls on app start).
   final bool isCurrentTab;
-  final bool isDarkMode;
-  final Function(bool) onDarkModeChanged;
+  final ThemeMode themeMode;
+  final void Function(ThemeMode) onThemeModeChanged;
 
   const ProfileScreen({
     super.key,
     this.isCurrentTab = true,
-    required this.isDarkMode,
-    required this.onDarkModeChanged,
+    required this.themeMode,
+    required this.onThemeModeChanged,
   });
 
   @override
@@ -406,8 +406,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (context) => DraggableSheetWrapper(
         childBuilder: (scrollController) => AccountSettingsSheet(
           currentUser: currentUser,
-          isDarkMode: widget.isDarkMode,
-          onDarkModeChanged: widget.onDarkModeChanged,
+          themeMode: widget.themeMode,
+          onThemeModeChanged: widget.onThemeModeChanged,
           scrollController: scrollController,
           onLogout: _handleLogout,
         ),

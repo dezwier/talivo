@@ -25,8 +25,8 @@ enum AccountSettingsResult {
 
 class AccountSettingsSheet extends StatefulWidget {
   final User currentUser;
-  final bool isDarkMode;
-  final Function(bool) onDarkModeChanged;
+  final ThemeMode themeMode;
+  final void Function(ThemeMode) onThemeModeChanged;
 
   /// When provided (e.g. by [DraggableSheetWrapper]), dragging down when at top shrinks the sheet.
   final ScrollController? scrollController;
@@ -37,8 +37,8 @@ class AccountSettingsSheet extends StatefulWidget {
   const AccountSettingsSheet({
     super.key,
     required this.currentUser,
-    required this.isDarkMode,
-    required this.onDarkModeChanged,
+    required this.themeMode,
+    required this.onThemeModeChanged,
     this.scrollController,
     this.onLogout,
   });
@@ -67,8 +67,8 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
   String? _selectedLearningLanguage;
   /// Pending app UI language; applied only on save. Null means unchanged from provider.
   String? _selectedAppLanguageCode;
-  /// Pending dark mode; applied only on save. Null means use widget.isDarkMode.
-  bool? _pendingDarkMode;
+  /// Pending theme mode; applied only on save. Null means use widget.themeMode.
+  ThemeMode? _pendingThemeMode;
   bool _isUploadingImage = false;
   final ImagePicker _imagePicker = ImagePicker();
 
@@ -439,10 +439,10 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
   }
 
   Future<void> _saveSettings() async {
-    // Apply app settings (dark + languages) first; they don't require form validation
-    if (_pendingDarkMode != null) {
-      widget.onDarkModeChanged(_pendingDarkMode!);
-      setState(() => _pendingDarkMode = null);
+    // Apply app settings (appearance + languages) first; they don't require form validation
+    if (_pendingThemeMode != null) {
+      widget.onThemeModeChanged(_pendingThemeMode!);
+      setState(() => _pendingThemeMode = null);
     }
 
     if (!_formKey.currentState!.validate()) {
@@ -678,36 +678,76 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SizedBox(height: 16),
-          // --- App settings (first) ---
-          // Dark theme
-          Builder(
-            builder: (context) {
-              final effectiveDarkMode = _pendingDarkMode ?? widget.isDarkMode;
-              return Row(
-                children: [
-                  Text(
-                    AppLocalizations.of(context)!.settingsDarkTheme,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const Spacer(),
-                  Switch(
-                    value: effectiveDarkMode,
-                    onChanged: (value) => setState(() => _pendingDarkMode = value),
-                  ),
-                ],
-              );
-            },
-          ),
           const SizedBox(height: 24),
+          // --- App settings (first) ---
+          _buildAppearanceRow(context),
+          const SizedBox(height: 18),
           _buildLanguagesSection(context),
-          const SizedBox(height: 32),
+          const SizedBox(height: 24),
           // --- Profile settings (below app settings) ---
           ..._buildProfileTabContent(context),
           SizedBox(height: MediaQuery.of(context).padding.bottom + 24),
         ],
+      ),
+    );
+  }
+
+  Widget _buildAppearanceRow(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isLight = theme.brightness == Brightness.light;
+    final borderSide = BorderSide(
+      color: scheme.outline.withValues(alpha: isLight ? 0.3 : 0.5),
+    );
+    final outlineBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(8),
+      borderSide: borderSide,
+    );
+    final l10n = AppLocalizations.of(context)!;
+    final finePrintStyle = theme.textTheme.bodySmall?.copyWith(
+      color: scheme.onSurface.withValues(alpha: 0.7),
+    );
+    final effectiveMode = _pendingThemeMode ?? widget.themeMode;
+    return _buildLanguageRow(
+      context: context,
+      theme: theme,
+      outlineBorder: outlineBorder,
+      label: l10n.settingsAppearance,
+      description: l10n.settingsAppearanceDescription,
+      finePrintStyle: finePrintStyle,
+      dropdown: DropdownButtonFormField<ThemeMode>(
+        value: effectiveMode,
+        decoration: InputDecoration(
+          border: outlineBorder,
+          enabledBorder: outlineBorder,
+          focusedBorder: outlineBorder,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 8,
+            vertical: 6,
+          ),
+          isDense: true,
+        ),
+        isExpanded: true,
+        isDense: true,
+        items: [
+          DropdownMenuItem(
+            value: ThemeMode.light,
+            child: Text(l10n.settingsAppearanceLight, style: theme.textTheme.bodyMedium),
+          ),
+          DropdownMenuItem(
+            value: ThemeMode.dark,
+            child: Text(l10n.settingsAppearanceDark, style: theme.textTheme.bodyMedium),
+          ),
+          DropdownMenuItem(
+            value: ThemeMode.system,
+            child: Text(l10n.settingsAppearanceDevice, style: theme.textTheme.bodyMedium),
+          ),
+        ],
+        onChanged: (ThemeMode? value) {
+          if (value != null) {
+            setState(() => _pendingThemeMode = value);
+          }
+        },
       ),
     );
   }
@@ -724,264 +764,282 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
       borderSide: borderSide,
     );
     final l10n = AppLocalizations.of(context)!;
+    final finePrintStyle = theme.textTheme.bodySmall?.copyWith(
+      color: scheme.onSurface.withValues(alpha: 0.7),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l10n.settingsLanguagesHeader,
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
+        // App language: label + fine print left, dropdown right
+        _buildLanguageRow(
+          context: context,
+          theme: theme,
+          outlineBorder: outlineBorder,
+          label: l10n.settingsLanguageLabelApp,
+          description: l10n.settingsAppLanguageDescription,
+          finePrintStyle: finePrintStyle,
+          dropdown: Consumer<AppLocaleProvider>(
+            builder: (context, appLocale, _) {
+              final currentCode = _selectedAppLanguageCode ??
+                  appLocale.locale?.languageCode ??
+                  'en';
+              final appLanguages = [
+                Language(code: 'en', name: l10n.settingsAppLanguageEnglish),
+                Language(code: 'nl', name: l10n.settingsAppLanguageDutch),
+                Language(code: 'lt', name: l10n.settingsAppLanguageLithuanian),
+              ]..sort((a, b) => a.name.compareTo(b.name));
+              return DropdownButtonFormField<String>(
+                value: currentCode,
+                decoration: InputDecoration(
+                  border: outlineBorder,
+                  enabledBorder: outlineBorder,
+                  focusedBorder: outlineBorder,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
+                  isDense: true,
+                ),
+                isExpanded: true,
+                isDense: true,
+                items: appLanguages
+                    .map(
+                      (lang) => DropdownMenuItem<String>(
+                        value: lang.code,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            LanguageFlagWidget(
+                              languageCode: lang.code,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                lang.name,
+                                style: theme.textTheme.bodyMedium,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (code) {
+                  if (code != null) _onAppLanguageSelected(code);
+                },
+              );
+            },
           ),
         ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                l10n.settingsLanguageLabelApp,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurface.withValues(alpha: 0.7),
-                  fontWeight: FontWeight.w500,
+        const SizedBox(height: 16),
+        // Native language
+        _buildLanguageRow(
+          context: context,
+          theme: theme,
+          outlineBorder: outlineBorder,
+          label: l10n.settingsLanguageLabelNative,
+          description: l10n.settingsNativeLanguageDescription,
+          finePrintStyle: finePrintStyle,
+          dropdown: Consumer<LanguagesProvider>(
+            builder: (context, langProvider, _) {
+              final languages = List<Language>.from(langProvider.languages)
+                ..sort((a, b) =>
+                    getLanguageDisplayName(context, a)
+                        .compareTo(getLanguageDisplayName(context, b)));
+              final idx = _selectedNativeLanguage != null &&
+                      _selectedNativeLanguage!.isNotEmpty
+                  ? languages.indexWhere((l) => l.code == _selectedNativeLanguage)
+                  : -1;
+              final value = idx >= 0 ? languages[idx] : null;
+              return DropdownButtonFormField<Language?>(
+                value: value,
+                decoration: InputDecoration(
+                  border: outlineBorder,
+                  enabledBorder: outlineBorder,
+                  focusedBorder: outlineBorder,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
+                  isDense: true,
                 ),
-                textAlign: TextAlign.center,
-              ),
-            ),
-            Expanded(
-              child: Text(
-                l10n.settingsLanguageLabelNative,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurface.withValues(alpha: 0.7),
-                  fontWeight: FontWeight.w500,
+                isExpanded: true,
+                isDense: true,
+                hint: Text(
+                  '—',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurface.withValues(alpha: 0.5),
+                  ),
                 ),
-                textAlign: TextAlign.center,
-              ),
-            ),
-            Expanded(
-              child: Text(
-                l10n.settingsLanguageLabelLearning,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurface.withValues(alpha: 0.7),
-                  fontWeight: FontWeight.w500,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Row(
-          children: [
-            Expanded(
-              child: Consumer<AppLocaleProvider>(
-                builder: (context, appLocale, _) {
-                  final currentCode = _selectedAppLanguageCode ??
-                      appLocale.locale?.languageCode ??
-                      'en';
-                  final appLanguages = [
-                    Language(code: 'en', name: l10n.settingsAppLanguageEnglish),
-                    Language(code: 'nl', name: l10n.settingsAppLanguageDutch),
-                    Language(code: 'lt', name: l10n.settingsAppLanguageLithuanian),
-                  ]..sort((a, b) => a.name.compareTo(b.name));
-                  return DropdownButtonFormField<String>(
-                    value: currentCode,
-                    decoration: InputDecoration(
-                      border: outlineBorder,
-                      enabledBorder: outlineBorder,
-                      focusedBorder: outlineBorder,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 6,
+                items: [
+                  DropdownMenuItem<Language?>(
+                    value: null,
+                    child: Text(
+                      '—',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurface.withValues(alpha: 0.5),
                       ),
-                      isDense: true,
                     ),
-                    isExpanded: true,
-                    isDense: true,
-                    items: appLanguages
-                        .map(
-                          (lang) => DropdownMenuItem<String>(
-                            value: lang.code,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                LanguageFlagWidget(
-                                  languageCode: lang.code,
-                                  size: 20,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    lang.name,
-                                    style: theme.textTheme.bodySmall,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
+                  ),
+                  ...languages.map(
+                    (lang) => DropdownMenuItem<Language?>(
+                      value: lang,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          LanguageFlagWidget(
+                            languageCode: lang.code,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              getLanguageDisplayName(context, lang),
+                              style: theme.textTheme.bodyMedium,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                        )
-                        .toList(),
-                    onChanged: (code) {
-                      if (code != null) _onAppLanguageSelected(code);
-                    },
-                  );
-                },
-              ),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Consumer<LanguagesProvider>(
-                builder: (context, langProvider, _) {
-                  final languages = List<Language>.from(langProvider.languages)
-                    ..sort((a, b) =>
-                        getLanguageDisplayName(context, a)
-                            .compareTo(getLanguageDisplayName(context, b)));
-                  final idx = _selectedNativeLanguage != null &&
-                          _selectedNativeLanguage!.isNotEmpty
-                      ? languages.indexWhere((l) => l.code == _selectedNativeLanguage)
-                      : -1;
-                  final value = idx >= 0 ? languages[idx] : null;
-                  return DropdownButtonFormField<Language?>(
-                    value: value,
-                    decoration: InputDecoration(
-                      border: outlineBorder,
-                      enabledBorder: outlineBorder,
-                      focusedBorder: outlineBorder,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 6,
+                        ],
                       ),
-                      isDense: true,
                     ),
-                    isExpanded: true,
-                    isDense: true,
-                    hint: Text(
+                  ),
+                ],
+                onChanged: langProvider.isLoading
+                    ? null
+                    : (lang) {
+                        setState(() {
+                          _selectedNativeLanguage = lang?.code;
+                        });
+                      },
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 16),
+        // Learning language
+        _buildLanguageRow(
+          context: context,
+          theme: theme,
+          outlineBorder: outlineBorder,
+          label: l10n.settingsLanguageLabelLearning,
+          description: l10n.settingsLearningLanguageDescription,
+          finePrintStyle: finePrintStyle,
+          dropdown: Consumer<LanguagesProvider>(
+            builder: (context, langProvider, _) {
+              final languages = List<Language>.from(langProvider.languages)
+                ..sort((a, b) =>
+                    getLanguageDisplayName(context, a)
+                        .compareTo(getLanguageDisplayName(context, b)));
+              final idx = _selectedLearningLanguage != null &&
+                      _selectedLearningLanguage!.isNotEmpty
+                  ? languages.indexWhere((l) => l.code == _selectedLearningLanguage)
+                  : -1;
+              final value = idx >= 0 ? languages[idx] : null;
+              return DropdownButtonFormField<Language?>(
+                value: value,
+                decoration: InputDecoration(
+                  border: outlineBorder,
+                  enabledBorder: outlineBorder,
+                  focusedBorder: outlineBorder,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
+                  isDense: true,
+                ),
+                isExpanded: true,
+                isDense: true,
+                hint: Text(
+                  '—',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurface.withValues(alpha: 0.5),
+                  ),
+                ),
+                items: [
+                  DropdownMenuItem<Language?>(
+                    value: null,
+                    child: Text(
                       '—',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: scheme.onSurface.withValues(alpha: 0.5),
                       ),
                     ),
-                    items: [
-                      DropdownMenuItem<Language?>(
-                        value: null,
-                        child: Text(
-                          '—',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurface.withValues(alpha: 0.5),
+                  ),
+                  ...languages.map(
+                    (lang) => DropdownMenuItem<Language?>(
+                      value: lang,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          LanguageFlagWidget(
+                            languageCode: lang.code,
+                            size: 20,
                           ),
-                        ),
-                      ),
-                      ...languages.map(
-                        (lang) => DropdownMenuItem<Language?>(
-                          value: lang,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              LanguageFlagWidget(
-                                languageCode: lang.code,
-                                size: 20,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  getLanguageDisplayName(context, lang),
-                                  style: theme.textTheme.bodySmall,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              getLanguageDisplayName(context, lang),
+                              style: theme.textTheme.bodyMedium,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
-                        ),
-                      ),
-                    ],
-                    onChanged: langProvider.isLoading
-                        ? null
-                        : (lang) {
-                            setState(() {
-                              _selectedNativeLanguage = lang?.code;
-                            });
-                          },
-                  );
-                },
-              ),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Consumer<LanguagesProvider>(
-                builder: (context, langProvider, _) {
-                  final languages = List<Language>.from(langProvider.languages)
-                    ..sort((a, b) =>
-                        getLanguageDisplayName(context, a)
-                            .compareTo(getLanguageDisplayName(context, b)));
-                  final idx = _selectedLearningLanguage != null &&
-                          _selectedLearningLanguage!.isNotEmpty
-                      ? languages.indexWhere((l) => l.code == _selectedLearningLanguage)
-                      : -1;
-                  final value = idx >= 0 ? languages[idx] : null;
-                  return DropdownButtonFormField<Language?>(
-                    value: value,
-                    decoration: InputDecoration(
-                      border: outlineBorder,
-                      enabledBorder: outlineBorder,
-                      focusedBorder: outlineBorder,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 6,
-                      ),
-                      isDense: true,
-                    ),
-                    isExpanded: true,
-                    isDense: true,
-                    hint: Text(
-                      '—',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurface.withValues(alpha: 0.5),
+                        ],
                       ),
                     ),
-                    items: [
-                      DropdownMenuItem<Language?>(
-                        value: null,
-                        child: Text(
-                          '—',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurface.withValues(alpha: 0.5),
-                          ),
-                        ),
-                      ),
-                      ...languages.map(
-                        (lang) => DropdownMenuItem<Language?>(
-                          value: lang,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              LanguageFlagWidget(
-                                languageCode: lang.code,
-                                size: 20,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  getLanguageDisplayName(context, lang),
-                                  style: theme.textTheme.bodySmall,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                    onChanged: langProvider.isLoading
-                        ? null
-                        : (lang) {
-                            setState(() {
-                              _selectedLearningLanguage = lang?.code;
-                            });
-                          },
-                  );
-                },
+                  ),
+                ],
+                onChanged: langProvider.isLoading
+                    ? null
+                    : (lang) {
+                        setState(() {
+                          _selectedLearningLanguage = lang?.code;
+                        });
+                      },
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLanguageRow({
+    required BuildContext context,
+    required ThemeData theme,
+    required InputBorder outlineBorder,
+    required String label,
+    required String description,
+    required TextStyle? finePrintStyle,
+    required Widget dropdown,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 2),
+              Text(
+                description,
+                style: finePrintStyle,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        SizedBox(
+          width: 160,
+          child: dropdown,
         ),
       ],
     );
@@ -1418,29 +1476,48 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
   }
 
   List<Widget> _buildProfileTabContent(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
+    final finePrintStyle = theme.textTheme.bodySmall?.copyWith(
+      color: scheme.onSurface.withValues(alpha: 0.7),
+    );
     return [
-      // Profile section header (like Dark theme & Languages)
-      Text(
-        AppLocalizations.of(context)!.navProfile,
-        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-      const SizedBox(height: 16),
-      // Profile image with replace
-      Consumer<AuthProvider>(
-        builder: (context, authProvider, _) {
-          final user = authProvider.currentUser ?? widget.currentUser;
-          return Row(
-            children: [
-              GestureDetector(
+      // Profile row: label + fine print left, image picker right (same style as Appearance / Languages)
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l10n.navProfile,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  l10n.settingsProfileDescription,
+                  style: finePrintStyle,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Consumer<AuthProvider>(
+            builder: (context, authProvider, _) {
+              final user = authProvider.currentUser ?? widget.currentUser;
+              return GestureDetector(
                 onTap: _isUploadingImage ? null : _pickProfileImage,
                 child: Container(
                   width: 64,
                   height: 64,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Theme.of(context).colorScheme.primaryContainer,
+                    color: scheme.primaryContainer,
                   ),
                   child: _isUploadingImage
                       ? Padding(
@@ -1448,7 +1525,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
                             valueColor: AlwaysStoppedAnimation<Color>(
-                              Theme.of(context).colorScheme.primary,
+                              scheme.primary,
                             ),
                           ),
                         )
@@ -1465,22 +1542,22 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> {
                                 errorBuilder: (_, __, ___) => Icon(
                                   Icons.person,
                                   size: 64,
-                                  color: Theme.of(context).colorScheme.primary,
+                                  color: scheme.primary,
                                 ),
                               ),
                             )
                           : Icon(
                               Icons.person,
                               size: 64,
-                              color: Theme.of(context).colorScheme.primary,
+                              color: scheme.primary,
                             ),
                 ),
-              ),
-            ],
-          );
-        },
+              );
+            },
+          ),
+        ],
       ),
-      const SizedBox(height: 24),
+      const SizedBox(height: 18),
       // Username
       TextFormField(
         controller: _usernameController,

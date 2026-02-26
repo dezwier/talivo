@@ -463,7 +463,7 @@ class AppLocalizationsLt extends AppLocalizations {
   }
 
   @override
-  String get createCardCreatedInConnector => ' ir ';
+  String get createCardCreatedInConnector => 'ir ';
 
   @override
   String get createCardCreatedInPrefix => 'Ši kortelė bus sukurta ';
@@ -1236,6 +1236,22 @@ class AppLocalizationsLt extends AppLocalizations {
   String get settingsAppLanguageLithuanian => 'Lietuvių';
 
   @override
+  String get settingsAppearance => 'Išvaizda';
+
+  @override
+  String get settingsAppearanceDescription =>
+      'Šviesi, tamsi arba pagal įrenginio nustatymus.';
+
+  @override
+  String get settingsAppearanceLight => 'Šviesi';
+
+  @override
+  String get settingsAppearanceDark => 'Tamsi';
+
+  @override
+  String get settingsAppearanceDevice => 'Įrenginys';
+
+  @override
   String get settingsDarkTheme => 'Tamsi tema';
 
   @override
@@ -1257,7 +1273,23 @@ class AppLocalizationsLt extends AppLocalizations {
   String get settingsLanguageLabelLearning => 'Mokomoji kalba';
 
   @override
+  String get settingsAppLanguageDescription =>
+      'Programos kalba, meniu ir sąsaja.';
+
+  @override
+  String get settingsNativeLanguageDescription =>
+      'Kalbos naudojamos kortelių priekyje ir paaiškinimuose.';
+
+  @override
+  String get settingsLearningLanguageDescription =>
+      'Kalbos, kurią norite išmokti.';
+
+  @override
   String get settingsSavedSuccessfully => 'Nustatymai išsaugoti';
+
+  @override
+  String get settingsProfileDescription =>
+      'Palieskite, kad pakeistumėte profilio nuotrauką.';
 
   @override
   String get settingsTitle => 'Nustatymai';

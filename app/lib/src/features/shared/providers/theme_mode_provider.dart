@@ -1,17 +1,15 @@
 import 'package:flutter/material.dart';
 
-/// Provides app theme mode (light/dark) for use by the root [MaterialApp].
-/// Updated when the user toggles dark mode in profile settings.
+/// Provides app theme mode (light/dark/system) for use by the root [MaterialApp].
+/// Updated when the user changes appearance in profile settings.
 class ThemeModeProvider extends ChangeNotifier {
-  bool _isDarkMode = false;
+  ThemeMode _themeMode = ThemeMode.system;
 
-  bool get isDarkMode => _isDarkMode;
+  ThemeMode get themeMode => _themeMode;
 
-  ThemeMode get themeMode => _isDarkMode ? ThemeMode.dark : ThemeMode.light;
-
-  void setDarkMode(bool value) {
-    if (_isDarkMode == value) return;
-    _isDarkMode = value;
+  void setThemeMode(ThemeMode value) {
+    if (_themeMode == value) return;
+    _themeMode = value;
     notifyListeners();
   }
 }

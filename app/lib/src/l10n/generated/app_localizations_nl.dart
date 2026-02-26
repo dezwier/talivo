@@ -460,7 +460,7 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get createCardCreatedInConnector => ' en ';
+  String get createCardCreatedInConnector => 'en ';
 
   @override
   String get createCardCreatedInPrefix => 'Deze kaart wordt gemaakt in ';
@@ -1230,6 +1230,22 @@ class AppLocalizationsNl extends AppLocalizations {
   String get settingsAppLanguageLithuanian => 'Litouws';
 
   @override
+  String get settingsAppearance => 'Weergave';
+
+  @override
+  String get settingsAppearanceDescription =>
+      'Licht, donker of volg apparaatinstelling.';
+
+  @override
+  String get settingsAppearanceLight => 'Licht';
+
+  @override
+  String get settingsAppearanceDark => 'Donker';
+
+  @override
+  String get settingsAppearanceDevice => 'Apparaat';
+
+  @override
   String get settingsDarkTheme => 'Donker thema';
 
   @override
@@ -1251,7 +1267,22 @@ class AppLocalizationsNl extends AppLocalizations {
   String get settingsLanguageLabelLearning => 'Leertaal';
 
   @override
+  String get settingsAppLanguageDescription =>
+      'De taal van de app zelf, menu\'s en interface.';
+
+  @override
+  String get settingsNativeLanguageDescription =>
+      'De taal voor de voorkant van kaarten en voor uitleg.';
+
+  @override
+  String get settingsLearningLanguageDescription =>
+      'De taal die je wilt leren.';
+
+  @override
   String get settingsSavedSuccessfully => 'Instellingen opgeslagen';
+
+  @override
+  String get settingsProfileDescription => 'Tik om je profielfoto te wijzigen.';
 
   @override
   String get settingsTitle => 'Instellingen';

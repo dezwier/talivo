@@ -151,8 +151,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       ProfileScreen(
         key: const ValueKey('profile_screen'),
         isCurrentTab: currentIndex == 4,
-        isDarkMode: themeModeProvider.isDarkMode,
-        onDarkModeChanged: _toggleDarkMode,
+        themeMode: themeModeProvider.themeMode,
+        onThemeModeChanged: _setThemeMode,
       ),
     ];
   }
@@ -253,19 +253,32 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     );
   }
 
+  static const String _themeModeKey = 'theme_mode';
+
   Future<void> _loadThemePreference() async {
     final prefs = await SharedPreferences.getInstance();
-    final isDark = prefs.getBool('dark_mode') ?? false;
+    final stored = prefs.getString(_themeModeKey);
+    ThemeMode mode = ThemeMode.system;
+    if (stored == 'light') {
+      mode = ThemeMode.light;
+    } else if (stored == 'dark') {
+      mode = ThemeMode.dark;
+    }
     if (mounted) {
-      Provider.of<ThemeModeProvider>(context, listen: false).setDarkMode(isDark);
+      Provider.of<ThemeModeProvider>(context, listen: false).setThemeMode(mode);
     }
   }
 
-  Future<void> _toggleDarkMode(bool value) async {
+  Future<void> _setThemeMode(ThemeMode value) async {
     final themeModeProvider = Provider.of<ThemeModeProvider>(context, listen: false);
-    themeModeProvider.setDarkMode(value);
+    themeModeProvider.setThemeMode(value);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('dark_mode', value);
+    final key = value == ThemeMode.light
+        ? 'light'
+        : value == ThemeMode.dark
+            ? 'dark'
+            : 'system';
+    await prefs.setString(_themeModeKey, key);
   }
 
   @override
