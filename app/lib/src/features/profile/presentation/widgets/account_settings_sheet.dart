@@ -25,7 +25,6 @@ class AccountSettingsSheet extends StatefulWidget {
   final ThemeMode themeMode;
   final void Function(ThemeMode) onThemeModeChanged;
   final ScrollController? scrollController;
-  final VoidCallback? onLogout;
 
   const AccountSettingsSheet({
     super.key,
@@ -33,7 +32,6 @@ class AccountSettingsSheet extends StatefulWidget {
     required this.themeMode,
     required this.onThemeModeChanged,
     this.scrollController,
-    this.onLogout,
   });
 
   @override
@@ -683,7 +681,6 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
                         },
                         linkedAccountRows: _buildLinkedAccountsRows(context),
                         isLoadingLinked: _isLoadingLinked,
-                        onLogout: widget.onLogout,
                         onRequestDeleteAllData: _requestDeleteAllData,
                         onRequestDeleteAccount: _requestDeleteAccount,
                       ),
