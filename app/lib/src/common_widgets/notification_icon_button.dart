@@ -4,9 +4,11 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/task_notification.dart';
 import 'package:archipelago/src/features/shared/domain/user_notification.dart';
+import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/providers/task_notification_store.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/utils/language_display_name.dart';
 
 // Fixed color for top bar - match TopAppBar
 const Color _iconColor = Colors.white;
@@ -533,6 +535,8 @@ class _NotificationListContent extends StatelessWidget {
     AppLocalizations l10n,
   ) {
     final timeText = DateFormat.Hm().format(item.createdAt.toLocal());
+    final String titleText = _trophyNotificationTitle(item, l10n);
+    final String subtitleText = _trophyNotificationSubtitle(context, item, l10n);
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
       leading: Column(
@@ -556,7 +560,7 @@ class _NotificationListContent extends StatelessWidget {
         ],
       ),
       title: Text(
-        l10n.notificationTrophyEarned,
+        titleText,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
@@ -565,7 +569,9 @@ class _NotificationListContent extends StatelessWidget {
         ),
       ),
       subtitle: Text(
-        l10n.notificationTapToViewTrophy,
+        subtitleText,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: AppTypography.scaleFontSize(12),
           color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -573,6 +579,48 @@ class _NotificationListContent extends StatelessWidget {
       ),
       onTap: () => onTap(item),
     );
+  }
+
+  /// Title for trophy notification: "Learn trophy" or "Trophy earned" when no details.
+  static String _trophyNotificationTitle(UserNotificationItem item, AppLocalizations l10n) {
+    final cat = item.trophyCategory;
+    if (cat == null || cat.isEmpty) return l10n.notificationTrophyEarned;
+    switch (cat) {
+      case 'write':
+        return '${l10n.leaderboardLeaderboardCreated} trophy';
+      case 'learn':
+        return '${l10n.leaderboardLeaderboardLearning} trophy';
+      case 'graduate':
+        return '${l10n.leaderboardLeaderboardGraduated} trophy';
+      default:
+        return l10n.notificationTrophyEarned;
+    }
+  }
+
+  /// Subtitle: "Week · Spanish" or "Month · All languages", then "Tap to view trophy".
+  static String _trophyNotificationSubtitle(
+    BuildContext context,
+    UserNotificationItem item,
+    AppLocalizations l10n,
+  ) {
+    final period = item.trophyPeriodType;
+    final langCode = item.trophyLanguageCode;
+    final periodLabel = period == null || period.isEmpty
+        ? null
+        : switch (period) {
+            'week' => l10n.notificationTrophyPeriodWeek,
+            'month' => l10n.notificationTrophyPeriodMonth,
+            'year' => l10n.notificationTrophyPeriodYear,
+            _ => period,
+          };
+    final langLabel = (langCode == null || langCode.isEmpty)
+        ? l10n.notificationTrophyAllLanguages
+        : getLanguageDisplayName(context, Language(code: langCode, name: langCode));
+    final List<String> parts = [];
+    if (periodLabel != null) parts.add(periodLabel);
+    parts.add(langLabel);
+    final detail = parts.join(' · ');
+    return '$detail\n${l10n.notificationTapToViewTrophy}';
   }
 
   static IconData _iconForTaskType(HeavyTaskType type) {

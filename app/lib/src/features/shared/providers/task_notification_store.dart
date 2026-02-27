@@ -65,6 +65,8 @@ class TaskNotificationStore extends ChangeNotifier {
         return 'Lemma generation done';
       case HeavyTaskType.cardsDue:
         return 'A 10-card review is waiting for you!';
+      case HeavyTaskType.trophyAwarded:
+        return 'Trophy earned';
     }
   }
 

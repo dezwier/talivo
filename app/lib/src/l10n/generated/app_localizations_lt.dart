@@ -1142,7 +1142,19 @@ class AppLocalizationsLt extends AppLocalizations {
       'Palieskite, kad peržiūrėtumėte trofėją';
 
   @override
+  String get notificationTrophyAllLanguages => 'Visos kalbos';
+
+  @override
   String get notificationTrophyEarned => 'Trofėjas uždirbtas';
+
+  @override
+  String get notificationTrophyPeriodMonth => 'Mėnuo';
+
+  @override
+  String get notificationTrophyPeriodWeek => 'Savaitė';
+
+  @override
+  String get notificationTrophyPeriodYear => 'Metai';
 
   @override
   String profileAccountError(Object error) {

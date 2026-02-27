@@ -18,6 +18,10 @@ class UserNotificationResponse(BaseModel):
     concept_term: str = ""  # For card_ready, card_edit display
     batch_count: Optional[int] = None  # For batch_ready
     trophy_id: Optional[int] = None  # For trophy_awarded: link to trophy row
+    trophy_category: Optional[str] = None  # For trophy_awarded: write | learn | graduate
+    trophy_period_type: Optional[str] = None  # For trophy_awarded: week | month | year
+    trophy_language_code: Optional[str] = None  # For trophy_awarded: e.g. "es"; None = all languages
+    trophy_period_start: Optional[str] = None  # For trophy_awarded: ISO date string
     read: bool
     created_at: datetime
 
