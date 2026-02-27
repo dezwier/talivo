@@ -675,9 +675,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dictionaryExporting => 'Exporting…';
 
   @override
-  String dictionaryExportWeeklyLimitReached(Object date) {
-    return 'Weekly export limit reached. Resets on $date.';
-  }
+  String get dictionaryExportWeeklyLimitReached =>
+      'As a free user you can export once per week. Get premium for unlimited exports and custom card design.';
 
   @override
   String get dictionaryExportArrangeForA4 => 'Arrange for A4 printing';

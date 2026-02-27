@@ -674,9 +674,8 @@ class AppLocalizationsNl extends AppLocalizations {
   String get dictionaryExporting => 'Exporteren…';
 
   @override
-  String dictionaryExportWeeklyLimitReached(Object date) {
-    return 'Wekelijkse exportlimiet bereikt. Reset op $date.';
-  }
+  String get dictionaryExportWeeklyLimitReached =>
+      'Als gratis gebruiker kun je één keer per week exporteren. Word premium voor onbeperkt exporteren en aangepast kaartontwerp.';
 
   @override
   String get dictionaryExportArrangeForA4 => 'Rangschikken voor A4-afdruk';

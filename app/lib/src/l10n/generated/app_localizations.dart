@@ -1285,8 +1285,8 @@ abstract class AppLocalizations {
   /// No description provided for @dictionaryExportWeeklyLimitReached.
   ///
   /// In en, this message translates to:
-  /// **'Weekly export limit reached. Resets on {date}.'**
-  String dictionaryExportWeeklyLimitReached(Object date);
+  /// **'As a free user you can export once per week. Get premium for unlimited exports and custom card design.'**
+  String get dictionaryExportWeeklyLimitReached;
 
   /// No description provided for @dictionaryExportArrangeForA4.
   ///

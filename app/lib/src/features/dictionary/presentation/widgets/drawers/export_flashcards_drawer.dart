@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -40,20 +39,21 @@ class ExportFlashcardsDrawer extends StatefulWidget {
 
 class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
   bool _isExporting = false;
-  bool _arrangeForA4 = false;
-  bool _addTitleCard = true;
+  late bool _arrangeForA4;
+  late bool _addTitleCard;
   List<int>? _conceptIds;
   bool _loadingCount = true;
 
   bool _exportQuotaLoading = true;
   int? _exportRemainingThisWeek;
-  String? _exportResetsAt;
 
   static const int _minCardsForTitleCard = 6;
 
   @override
   void initState() {
     super.initState();
+    _arrangeForA4 = widget.isSubscriber;
+    _addTitleCard = widget.isSubscriber;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadConceptCount();
       if (!widget.isSubscriber) _loadExportQuota();
@@ -77,22 +77,18 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
       if (result['success'] == true) {
         final data = result['data'] as Map<String, dynamic>?;
         _exportRemainingThisWeek = data?['remaining_this_week'] as int?;
-        _exportResetsAt = data?['resets_at'] as String?;
       }
     });
   }
 
-  String _formatResetsAt(String isoDate) {
-    try {
-      final dt = DateTime.parse(isoDate);
-      return DateFormat.MMMd().format(dt);
-    } catch (_) {
-      return isoDate;
-    }
-  }
-
   bool get _canAddTitleCard =>
       !_loadingCount && _conceptIds != null && _conceptIds!.length >= _minCardsForTitleCard;
+
+  bool get _canExport =>
+      widget.nativeLanguageCode != null &&
+      widget.nativeLanguageCode!.isNotEmpty &&
+      widget.learningLanguageCode != null &&
+      widget.learningLanguageCode!.isNotEmpty;
 
   bool get _exportButtonEnabled {
     if (widget.isSubscriber) return true;
@@ -100,11 +96,18 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
     return _exportRemainingThisWeek != null && _exportRemainingThisWeek! > 0;
   }
 
-  bool get _showExportQuotaReached =>
-      !widget.isSubscriber &&
-      !_exportQuotaLoading &&
-      _exportRemainingThisWeek != null &&
-      _exportRemainingThisWeek! <= 0;
+  VoidCallback? get _exportButtonOnPressed {
+    if (_canExport && !_isExporting && !_loadingCount && _exportButtonEnabled) {
+      return _onExportPressed;
+    }
+    if (!widget.isSubscriber && widget.onOpenMembershipDrawer != null) {
+      return () => widget.onOpenMembershipDrawer?.call();
+    }
+    return null;
+  }
+
+  bool get _exportButtonLooksDisabled =>
+      !widget.isSubscriber && !_exportButtonEnabled;
 
   Future<void> _onExportPressed() async {
     final l10n = AppLocalizations.of(context);
@@ -386,7 +389,6 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 16),
                       // A4 print layout toggle
                       GestureDetector(
                         behavior: HitTestBehavior.opaque,
@@ -434,31 +436,28 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                         ),
                       ),
                       const SizedBox(height: 24),
-                      if (_showExportQuotaReached) ...[
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: Text(
-                            _exportResetsAt != null && _exportResetsAt!.isNotEmpty
-                                ? (l10n?.dictionaryExportWeeklyLimitReached(_formatResetsAt(_exportResetsAt!)) ?? 'Weekly export limit reached. Resets on ${_formatResetsAt(_exportResetsAt!)}.')
-                                : (l10n?.dictionaryExportWeeklyLimitReached('—') ?? 'Weekly export limit reached.'),
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: Theme.of(context).colorScheme.error,
-                            ),
-                          ),
-                        ),
-                      ],
                       SizedBox(
                         width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: (canExport && !_isExporting && !_loadingCount && _exportButtonEnabled) ? _onExportPressed : null,
-                          style: ElevatedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: _isExporting
-                              ? const SizedBox(
+                        child: Builder(
+                          builder: (context) {
+                            final theme = Theme.of(context);
+                            final colorScheme = theme.colorScheme;
+                            return ElevatedButton(
+                              onPressed: _exportButtonOnPressed,
+                              style: ElevatedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(vertical: 16),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                backgroundColor: _exportButtonLooksDisabled
+                                    ? colorScheme.surfaceContainerHighest
+                                    : null,
+                                foregroundColor: _exportButtonLooksDisabled
+                                    ? colorScheme.onSurface.withValues(alpha: 0.38)
+                                    : null,
+                              ),
+                              child: _isExporting
+                                  ? const SizedBox(
                                   height: 20,
                                   width: 20,
                                   child: CircularProgressIndicator(
@@ -466,22 +465,33 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                                     valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                                   ),
                                 )
-                              : Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    const Icon(Icons.file_download),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      l10n?.dictionaryExportButton ?? 'Export',
-                                      style: TextStyle(
-                                        fontSize: AppTypography.scaleFontSize(16),
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                  : Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        const Icon(Icons.file_download),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          l10n?.dictionaryExportButton ?? 'Export',
+                                          style: TextStyle(
+                                            fontSize: AppTypography.scaleFontSize(16),
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  ],
-                                ),
+                            );
+                          },
                         ),
                       ),
+                      if (!widget.isSubscriber) ...[
+                        const SizedBox(height: 34),
+                        Text(
+                          l10n?.dictionaryExportWeeklyLimitReached ?? 'As a free user you can export once per week. Get premium to get unlimited exports and custom card design.',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+                          ),
+                        ),
+                      ],
                       if (!widget.isSubscriber && widget.onOpenMembershipDrawer != null) ...[
                         const SizedBox(height: 12),
                         SizedBox(
