@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
-import 'package:archipelago/src/features/shared/domain/topic.dart';
-import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
+import 'package:archipelago/src/features/profile/domain/trophy.dart';
 import 'package:archipelago/src/features/profile/data/statistics_service.dart';
+import 'package:archipelago/src/features/profile/data/trophy_service.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/user_profile_content.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 
@@ -28,9 +28,9 @@ class UserProfileDrawer extends StatefulWidget {
 class _UserProfileDrawerState extends State<UserProfileDrawer> {
   SummaryStats? _summaryStats;
   bool _isLoadingStats = true;
-  bool _isLoadingTopics = true;
+  bool _isLoadingTrophies = true;
   String? _statsError;
-  List<Topic> _topics = [];
+  List<Trophy> _trophies = [];
 
   @override
   void initState() {
@@ -41,7 +41,7 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
   Future<void> _loadData() async {
     await Future.wait([
       _loadStatistics(),
-      _loadTopics(),
+      _loadTrophies(),
     ]);
   }
 
@@ -81,30 +81,24 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
     }
   }
 
-  Future<void> _loadTopics() async {
+  Future<void> _loadTrophies() async {
     setState(() {
-      _isLoadingTopics = true;
+      _isLoadingTrophies = true;
     });
 
     try {
-      // Load all topics and filter to public ones for this user
-      final allTopics = await TopicService.getTopics();
-      final publicTopics = allTopics
-          .where((topic) =>
-              topic.visibility == 'public' &&
-              topic.createdByUserId == widget.viewedUser.id)
-          .toList();
-
+      final list = await TrophyService.getTrophiesForUser(widget.viewedUser.id);
       if (mounted) {
         setState(() {
-          _topics = publicTopics;
-          _isLoadingTopics = false;
+          _trophies = list;
+          _isLoadingTrophies = false;
         });
       }
     } catch (e) {
       if (mounted) {
         setState(() {
-          _isLoadingTopics = false;
+          _trophies = [];
+          _isLoadingTrophies = false;
         });
       }
     }
@@ -157,9 +151,8 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
                   showLogoutButton: false,
                   isReadOnly: true,
                   horizontalMargin: 0,
-                  publicTopics: _topics,
-                  isLoadingTopics: _isLoadingTopics,
-                  onTopicUpdated: (_) => _loadTopics(),
+                  trophies: _trophies,
+                  isLoadingTrophies: _isLoadingTrophies,
                   usePublicEndpoint: true,
                   filterState: null,
                 ),
@@ -195,4 +188,3 @@ void showUserProfileDrawer({
     ),
   );
 }
-

@@ -1,0 +1,18 @@
+"""Trophy API schemas."""
+from pydantic import BaseModel
+from typing import List, Optional
+
+
+class TrophyResponse(BaseModel):
+    """A single trophy (leaderboard award)."""
+    id: int
+    category: str  # "write" | "learn" | "graduate"
+    period_type: str  # "week" | "month" | "year"
+    period_start: str  # ISO date string
+    language_code: Optional[str] = None  # None = all languages
+    rank: int  # 1, 2, or 3
+
+
+class TrophiesResponse(BaseModel):
+    """List of trophies for a user."""
+    trophies: List[TrophyResponse]

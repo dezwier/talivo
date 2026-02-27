@@ -17,6 +17,8 @@ class UserLemma(SQLModel, table=True):
     last_review_time: Optional[datetime] = None
     leitner_bin: int = Field(default=0)
     next_review_at: Optional[datetime] = None  # Calculated by SRS
+    # When the card first reached leitner_bin >= 10 (graduated). Used for period-based graduated leaderboard and trophies.
+    graduated_at: Optional[datetime] = Field(default=None)
     
     # Relationships
     user: "User" = Relationship(back_populates="user_lemmas")

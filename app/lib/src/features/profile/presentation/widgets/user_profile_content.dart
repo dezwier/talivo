@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
-import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
+import 'package:archipelago/src/features/profile/domain/trophy.dart';
 import 'package:archipelago/src/features/profile/presentation/controllers/profile_filter_state.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_header_card.dart';
-import 'package:archipelago/src/features/profile/presentation/widgets/topic_island_card.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/trophies_card.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/exercise_calendar_card.dart';
 
-/// Shared profile content: header card, public topic islands, and calendar.
+/// Shared profile content: header card, trophies, and calendar.
 /// Used by [UserProfileDrawer] (leaderboards) and profile screen (own profile).
 /// Only difference: profile screen has 3 buttons above this; drawer has none.
 class UserProfileContent extends StatelessWidget {
@@ -26,10 +26,9 @@ class UserProfileContent extends StatelessWidget {
   final bool isReadOnly;
   final double? horizontalMargin;
 
-  /// Public topic islands for this user (loaded by parent).
-  final List<Topic> publicTopics;
-  final bool isLoadingTopics;
-  final ValueChanged<Topic>? onTopicUpdated;
+  /// Trophies for this user (loaded by parent).
+  final List<Trophy> trophies;
+  final bool isLoadingTrophies;
 
   /// Calendar: when null, calendar fetches itself (e.g. drawer). When set (e.g. profile), avoids duplicate API call.
   final PracticeDaily? practiceDaily;
@@ -52,9 +51,8 @@ class UserProfileContent extends StatelessWidget {
     this.showLogoutButton = true,
     this.isReadOnly = false,
     this.horizontalMargin,
-    required this.publicTopics,
-    required this.isLoadingTopics,
-    this.onTopicUpdated,
+    this.trophies = const [],
+    this.isLoadingTrophies = false,
     this.practiceDaily,
     this.usePublicEndpoint = false,
     this.filterState,
@@ -78,24 +76,13 @@ class UserProfileContent extends StatelessWidget {
           isReadOnly: isReadOnly,
           horizontalMargin: horizontalMargin ?? 0,
         ),
-        if (isLoadingTopics || publicTopics.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          TopicIslandCard(
-            topics: publicTopics,
-            currentUser: currentUser,
-            isLoading: isLoadingTopics,
-            showCreateButton: false,
-            showOnlyPublicTopics: true,
-            isReadOnly: true,
-            horizontalMargin: horizontalMargin ?? 0,
-            hideAvatarAndVisibilityIcon: true,
-            onTopicUpdated: onTopicUpdated,
-            initialVisibleCount: 3,
-            compactListPadding: true,
-          ),
-          const SizedBox(height: 16),
-        ],
-        if (!isLoadingTopics && publicTopics.isEmpty) const SizedBox(height: 16),
+        const SizedBox(height: 16),
+        TrophiesCard(
+          trophies: trophies,
+          isLoading: isLoadingTrophies,
+          horizontalMargin: horizontalMargin ?? 0,
+        ),
+        const SizedBox(height: 16),
         ExerciseCalendarCard(
           key: ValueKey('calendar-${user.id}-${practiceDaily?.languageData.length ?? 0}'),
           userId: user.id,

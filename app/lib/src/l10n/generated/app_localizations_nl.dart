@@ -1190,6 +1190,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get profileExerciseCalendar => 'Oefenkalender';
 
   @override
+  String get profileTrophies => 'Trofeeën';
+
+  @override
+  String get profileTrophiesEmpty =>
+      'Nog geen trofeeën. Bereik de top van het klassement om ze te verdienen!';
+
+  @override
   String get profileFailedToLink => 'Koppelen mislukt';
 
   @override

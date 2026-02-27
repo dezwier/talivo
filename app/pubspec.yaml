@@ -48,6 +48,7 @@ flutter:
   generate: true
   assets:
     - assets/images/
+    - assets/images/trophies/
     - assets/languages/
     - assets/fonts/
     - assets/config/api_key.txt

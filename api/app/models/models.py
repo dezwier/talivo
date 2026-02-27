@@ -19,6 +19,7 @@ from app.models.exercise import Exercise
 from app.models.lesson import Lesson
 from app.models.user_topic import UserTopic
 from app.models.concept_topic import ConceptTopic
+from app.models.trophy import Trophy
 
 __all__ = [
     'CEFRLevel',
@@ -33,4 +34,5 @@ __all__ = [
     'Lesson',
     'UserTopic',
     'ConceptTopic',
+    'Trophy',
 ]

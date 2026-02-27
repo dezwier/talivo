@@ -509,6 +509,8 @@
   "profileEmailAndPassword": "E-mail en wachtwoord",
   "profileErrorCheckingUsername": "Fout bij controleren gebruikersnaam",
   "profileExerciseCalendar": "Oefenkalender",
+  "profileTrophies": "Trofeeën",
+  "profileTrophiesEmpty": "Nog geen trofeeën. Bereik de top van het klassement om ze te verdienen!",
   "profileFailedToLink": "Koppelen mislukt",
   "profileFailedToUpdateLanguages": "Talen bijwerken mislukt",
   "profileFailedToUpdateProfile": "Profiel bijwerken mislukt",

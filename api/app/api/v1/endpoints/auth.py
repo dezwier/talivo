@@ -26,7 +26,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 def _user_to_response(user: User) -> UserResponse:
-    """Build UserResponse from User (including push preferences)."""
+    """Build UserResponse from User (including push preferences and trophy counts)."""
     return UserResponse(
         id=user.id,
         username=user.username,
@@ -41,6 +41,9 @@ def _user_to_response(user: User) -> UserResponse:
         is_subscriber=user.is_subscriber,
         is_admin=user.is_admin,
         timezone=user.timezone,
+        trophy_write_count=getattr(user, "trophy_write_count", 0),
+        trophy_learn_count=getattr(user, "trophy_learn_count", 0),
+        trophy_graduate_count=getattr(user, "trophy_graduate_count", 0),
         push_card_creation_enabled=getattr(user, "push_card_creation_enabled", False),
         push_cards_due_enabled=getattr(user, "push_cards_due_enabled", False),
         push_daily_reminder_enabled=getattr(user, "push_daily_reminder_enabled", False),

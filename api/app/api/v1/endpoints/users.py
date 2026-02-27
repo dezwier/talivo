@@ -9,9 +9,11 @@ from sqlmodel import Session
 from typing import Optional
 
 from app.core.database import get_session
+from app.core.security import get_current_user
 from app.models.models import User
 from app.schemas.auth import UserResponse
 from app.schemas.leaderboard import LeaderboardEntry, LeaderboardResponse, TimeFrame, UsersResponse
+from app.schemas.trophy import TrophyResponse, TrophiesResponse
 from app.services.user_service import (
     get_all_users,
     get_all_users_sorted_by_username,
@@ -24,10 +26,55 @@ from app.services.user_service import (
     process_words_learned_data,
     get_graduated_leaderboard_data,
     get_time_frame_start,
+    get_trophies_for_user,
 )
 
 
 router = APIRouter(prefix="/users", tags=["users"])
+
+
+@router.get("/me/trophies", response_model=TrophiesResponse)
+async def get_my_trophies(
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Get trophies for the authenticated user."""
+    trophies = get_trophies_for_user(session, current_user.id)
+    return TrophiesResponse(
+        trophies=[
+            TrophyResponse(
+                id=t.id,
+                category=t.category,
+                period_type=t.period_type,
+                period_start=t.period_start.date().isoformat(),
+                language_code=t.language_code,
+                rank=t.rank,
+            )
+            for t in trophies
+        ]
+    )
+
+
+@router.get("/{user_id:int}/trophies", response_model=TrophiesResponse)
+async def get_user_trophies(
+    user_id: int,
+    session: Session = Depends(get_session),
+):
+    """Get trophies for a user (public, for profile drawer)."""
+    trophies = get_trophies_for_user(session, user_id)
+    return TrophiesResponse(
+        trophies=[
+            TrophyResponse(
+                id=t.id,
+                category=t.category,
+                period_type=t.period_type,
+                period_start=t.period_start.date().isoformat(),
+                language_code=t.language_code,
+                rank=t.rank,
+            )
+            for t in trophies
+        ]
+    )
 
 
 @router.get("", response_model=UsersResponse)
@@ -100,6 +147,9 @@ async def get_all_users_list(
             is_subscriber=user.is_subscriber,
             is_admin=user.is_admin,
             timezone=user.timezone,
+            trophy_write_count=getattr(user, "trophy_write_count", 0),
+            trophy_learn_count=getattr(user, "trophy_learn_count", 0),
+            trophy_graduate_count=getattr(user, "trophy_graduate_count", 0),
         )
         leaderboard_entries.append(
             LeaderboardEntry(
@@ -183,12 +233,15 @@ async def get_cards_made_leaderboard(
                 is_subscriber=user.is_subscriber,
                 is_admin=user.is_admin,
                 timezone=user.timezone,
+                trophy_write_count=getattr(user, "trophy_write_count", 0),
+                trophy_learn_count=getattr(user, "trophy_learn_count", 0),
+                trophy_graduate_count=getattr(user, "trophy_graduate_count", 0),
             )
             entries.append({
                 'user': user_response,
                 'count': count
             })
-    
+
     # Sort by count descending
     entries.sort(key=lambda x: x['count'], reverse=True)
     total = len(entries)
@@ -280,12 +333,15 @@ async def get_words_learned_leaderboard(
                 is_subscriber=user.is_subscriber,
                 is_admin=user.is_admin,
                 timezone=user.timezone,
+                trophy_write_count=getattr(user, "trophy_write_count", 0),
+                trophy_learn_count=getattr(user, "trophy_learn_count", 0),
+                trophy_graduate_count=getattr(user, "trophy_graduate_count", 0),
             )
             entries.append({
                 'user': user_response,
                 'count': count
             })
-    
+
     # Sort by count descending
     entries.sort(key=lambda x: x['count'], reverse=True)
     total = len(entries)
@@ -351,6 +407,9 @@ def _build_leaderboard_response(
                 is_subscriber=user.is_subscriber,
                 is_admin=user.is_admin,
                 timezone=user.timezone,
+                trophy_write_count=getattr(user, "trophy_write_count", 0),
+                trophy_learn_count=getattr(user, "trophy_learn_count", 0),
+                trophy_graduate_count=getattr(user, "trophy_graduate_count", 0),
             )
             entries.append({"user": user_response, "count": count})
     entries.sort(key=lambda x: x["count"], reverse=True)
