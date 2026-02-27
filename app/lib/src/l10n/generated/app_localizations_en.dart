@@ -675,6 +675,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dictionaryExporting => 'Exporting…';
 
   @override
+  String dictionaryExportWeeklyLimitReached(Object date) {
+    return 'Weekly export limit reached. Resets on $date.';
+  }
+
+  @override
   String get dictionaryExportArrangeForA4 => 'Arrange for A4 printing';
 
   @override
@@ -1140,6 +1145,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String profileCardsTodayQuota(Object remaining, Object limit) {
     return 'You can still create $remaining out of $limit cards today.';
+  }
+
+  @override
+  String profileExportQuotaResetsOn(Object date) {
+    return 'Resets on $date.';
+  }
+
+  @override
+  String get profileExportQuotaUnlimited => 'Unlimited exports.';
+
+  @override
+  String profileExportsPerWeekLimit(Object count) {
+    return 'Up to $count exports per week.';
+  }
+
+  @override
+  String profileExportsThisWeekQuota(Object remaining, Object limit) {
+    return 'You have $remaining of $limit exports left this week.';
   }
 
   @override

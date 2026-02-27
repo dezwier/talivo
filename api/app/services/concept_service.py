@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
-from app.models.models import Concept, ConceptCreationLog, Lemma, UserLemma, Topic
+from app.models.models import Concept, ConceptCreationLog, FlashcardExportLog, Lemma, UserLemma, Topic
 from app.models.user_topic import UserTopic
 from app.models.user_notification import UserNotification
 
@@ -243,6 +243,84 @@ def _user_today_utc_range(timezone_str: Optional[str]) -> tuple[datetime, dateti
     start_utc = now_utc.replace(hour=0, minute=0, second=0, microsecond=0)
     end_utc = start_utc + timedelta(days=1)
     return (start_utc.replace(tzinfo=None), end_utc.replace(tzinfo=None))
+
+
+def _user_this_week_utc_range(timezone_str: Optional[str]) -> tuple[datetime, datetime]:
+    """
+    Return (start_naive, end_naive) in UTC for the current ISO week (Monday 00:00 – next Monday 00:00)
+    in the user's timezone. Same timezone_str semantics as _user_today_utc_range.
+    """
+    now_utc = datetime.now(timezone.utc)
+    try:
+        if timezone_str and timezone_str.strip():
+            s = timezone_str.strip()
+            if s.startswith("offset:"):
+                try:
+                    offset_minutes = int(s.split(":", 1)[1])
+                    offset_minutes = max(-720, min(720, offset_minutes))
+                    user_now = now_utc + timedelta(minutes=offset_minutes)
+                    user_date = user_now.date()
+                    # Monday of ISO week: weekday() is 0=Monday in Python
+                    days_since_monday = user_date.weekday()
+                    monday = user_date - timedelta(days=days_since_monday)
+                    start_naive = datetime(
+                        monday.year, monday.month, monday.day
+                    ) - timedelta(minutes=offset_minutes)
+                    end_naive = start_naive + timedelta(days=7)
+                    return (start_naive, end_naive)
+                except (ValueError, IndexError):
+                    pass
+            else:
+                tz = ZoneInfo(s)
+                user_now = now_utc.astimezone(tz)
+                user_date = user_now.date()
+                days_since_monday = user_date.weekday()
+                monday = user_date - timedelta(days=days_since_monday)
+                start_local = datetime.combine(monday, time(0, 0, 0), tzinfo=tz)
+                end_local = start_local + timedelta(days=7)
+                start_utc = start_local.astimezone(timezone.utc)
+                end_utc = end_local.astimezone(timezone.utc)
+                return (start_utc.replace(tzinfo=None), end_utc.replace(tzinfo=None))
+    except Exception:
+        pass
+    # Fallback: UTC week (Monday 00:00)
+    start_utc = now_utc.replace(hour=0, minute=0, second=0, microsecond=0)
+    days_since_monday = start_utc.date().weekday()
+    start_utc = start_utc - timedelta(days=days_since_monday)
+    end_utc = start_utc + timedelta(days=7)
+    return (start_utc.replace(tzinfo=None), end_utc.replace(tzinfo=None))
+
+
+def get_weekly_export_count(
+    session: Session,
+    user_id: int,
+    timezone_str: Optional[str] = None,
+) -> int:
+    """
+    Count flashcard exports by user this week (ISO week in user's timezone).
+    """
+    start_naive, end_naive = _user_this_week_utc_range(timezone_str)
+    count = session.exec(
+        select(func.count(FlashcardExportLog.id)).where(
+            FlashcardExportLog.user_id == user_id,
+            FlashcardExportLog.created_at >= start_naive,
+            FlashcardExportLog.created_at < end_naive,
+        )
+    ).one()
+    return count or 0
+
+
+def get_weekly_export_limit(is_subscriber: bool) -> Optional[int]:
+    """Return max exports per week for the user. None means unlimited (subscribers)."""
+    if is_subscriber:
+        return None
+    return settings.weekly_export_limit_free
+
+
+def log_flashcard_export(session: Session, user_id: int) -> None:
+    """Log one flashcard export for weekly quota. Caller must commit."""
+    now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
+    session.add(FlashcardExportLog(user_id=user_id, created_at=now_utc))
 
 
 def get_daily_concept_creation_count(

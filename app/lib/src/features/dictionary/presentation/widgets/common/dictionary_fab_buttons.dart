@@ -51,7 +51,7 @@ class DictionaryFabButtons extends StatelessWidget {
           tooltip: 'Generate Lemmas',
         ),
     ];
-    // Export button (subscribers only; hidden when onExportPressed is null)
+    // Export button (shown to all; hidden when onExportPressed is null)
     if (onExportPressed != null) {
       if (children.isNotEmpty) children.add(const SizedBox(height: 4));
       children.add(
