@@ -998,6 +998,10 @@ class AppLocalizationsLt extends AppLocalizations {
   String get leaderboardUnknownError => 'Nežinoma klaida';
 
   @override
+  String get leaderboardPremiumTrophiesMessage =>
+      'Varžytis lyderių lentelėse ir užsidirbti taurių yra premium funkcija.';
+
+  @override
   String get learnDueForReview => 'Laika kartoti';
 
   @override
@@ -1132,6 +1136,13 @@ class AppLocalizationsLt extends AppLocalizations {
   @override
   String get notificationTapToGoToLearn =>
       'Palieskite, kad atidarytumėte Mokymąsi';
+
+  @override
+  String get notificationTapToViewTrophy =>
+      'Palieskite, kad peržiūrėtumėte trofėją';
+
+  @override
+  String get notificationTrophyEarned => 'Trofėjas uždirbtas';
 
   @override
   String profileAccountError(Object error) {

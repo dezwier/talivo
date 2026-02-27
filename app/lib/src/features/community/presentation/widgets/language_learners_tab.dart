@@ -11,12 +11,15 @@ import 'package:archipelago/src/features/community/presentation/widgets/user_pro
 import 'package:archipelago/src/features/community/presentation/widgets/community_filter_sheet.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 
 class LanguageLearnersTab extends StatefulWidget {
   /// When provided (e.g. by [DraggableSheetWrapper]), dragging down when at top shrinks the sheet.
   final ScrollController? scrollController;
+  /// When set, free users see a premium CTA below rankings; tapping the button calls this (e.g. close sheet and open membership drawer).
+  final VoidCallback? onOpenMembershipDrawer;
 
-  const LanguageLearnersTab({super.key, this.scrollController});
+  const LanguageLearnersTab({super.key, this.scrollController, this.onOpenMembershipDrawer});
 
   @override
   State<LanguageLearnersTab> createState() => _LanguageLearnersTabState();
@@ -703,6 +706,50 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
     );
   }
 
+  Widget _buildPremiumTrophiesCta() {
+    final isSubscriber = Provider.of<AuthProvider>(context, listen: false).currentUser?.isSubscriber ?? false;
+    if (isSubscriber || widget.onOpenMembershipDrawer == null) {
+      return const SizedBox.shrink();
+    }
+    final l10n = AppLocalizations.of(context)!;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.leaderboardPremiumTrophiesMessage,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: widget.onOpenMembershipDrawer,
+              icon: const Icon(Icons.workspace_premium, size: 20),
+              label: Text(
+                l10n.membershipBecomeMember,
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: AppTypography.scaleFontSize(16),
+                ),
+              ),
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 28),
+        ],
+      ),
+    );
+  }
+
   Widget _buildLanguageLearnersSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -802,6 +849,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
           if (_selectedRankingIndex == 1) _buildCardsLearnedSection(),
           if (_selectedRankingIndex == 2) _buildGraduatedSection(),
           if (_selectedRankingIndex == 3) _buildWordsLearnedSection(),
+          _buildPremiumTrophiesCta(),
           _buildLanguageLearnersSection(),
         ],
       ),

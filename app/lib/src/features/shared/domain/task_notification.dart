@@ -4,6 +4,7 @@ enum HeavyTaskType {
   cardEdited,
   generateLemmas,
   cardsDue,
+  trophyAwarded,
 }
 
 /// A single task-completion notification shown in the app bar.

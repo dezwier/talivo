@@ -53,6 +53,15 @@ class _ServerBatchReadyEntry extends _MergedEntry {
   bool get read => item.read;
 }
 
+class _ServerTrophyEntry extends _MergedEntry {
+  final UserNotificationItem item;
+  _ServerTrophyEntry(this.item);
+  @override
+  DateTime get createdAt => item.createdAt;
+  @override
+  bool get read => item.read;
+}
+
 /// Notification icon for the app bar with red badge count.
 /// Tap opens task notifications + server cards_due notifications; tap triggers [onTapItem].
 class NotificationIconButton extends StatelessWidget {
@@ -178,6 +187,17 @@ class NotificationIconButton extends StatelessWidget {
                           onTapItem(HeavyTaskType.generateLemmas, null);
                         });
                       },
+                      onTapTrophyServer: (item) async {
+                        if (_notificationTapScheduled) return;
+                        _notificationTapScheduled = true;
+                        await userStore.markRead(item.id);
+                        if (!context.mounted) return;
+                        remove();
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          _notificationTapScheduled = false;
+                          onTapItem(HeavyTaskType.trophyAwarded, {'trophyId': item.trophyId});
+                        });
+                      },
                       onMarkAllTaskRead: () => taskStore.markAllRead(),
                     )
                   ),
@@ -199,6 +219,7 @@ class _NotificationListContent extends StatelessWidget {
   final void Function(UserNotificationItem item) onTapCardsDueServer;
   final void Function(UserNotificationItem item) onTapCardReadyServer;
   final void Function(UserNotificationItem item) onTapBatchReadyServer;
+  final void Function(UserNotificationItem item) onTapTrophyServer;
   final VoidCallback onMarkAllTaskRead;
 
   const _NotificationListContent({
@@ -208,6 +229,7 @@ class _NotificationListContent extends StatelessWidget {
     required this.onTapCardsDueServer,
     required this.onTapCardReadyServer,
     required this.onTapBatchReadyServer,
+    required this.onTapTrophyServer,
     required this.onMarkAllTaskRead,
   });
 
@@ -220,6 +242,7 @@ class _NotificationListContent extends StatelessWidget {
       ...userStore.items.where((e) => e.isCardsDue).map((e) => _ServerCardsDueEntry(e)),
       ...userStore.items.where((e) => e.isCardRelated).map((e) => _ServerCardReadyEntry(e)),
       ...userStore.items.where((e) => e.isBatchReady).map((e) => _ServerBatchReadyEntry(e)),
+      ...userStore.items.where((e) => e.isTrophyAwarded).map((e) => _ServerTrophyEntry(e)),
     ];
     list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return list;
@@ -272,6 +295,12 @@ class _NotificationListContent extends StatelessWidget {
                         context,
                         e.item,
                         onTapBatchReadyServer,
+                        l10n,
+                      ),
+                  _ServerTrophyEntry e => _buildTrophyServerTile(
+                        context,
+                        e.item,
+                        onTapTrophyServer,
                         l10n,
                       ),
                 };
@@ -497,6 +526,55 @@ class _NotificationListContent extends StatelessWidget {
     );
   }
 
+  Widget _buildTrophyServerTile(
+    BuildContext context,
+    UserNotificationItem item,
+    void Function(UserNotificationItem) onTap,
+    AppLocalizations l10n,
+  ) {
+    final timeText = DateFormat.Hm().format(item.createdAt.toLocal());
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+      leading: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.emoji_events_outlined,
+            color: item.read
+                ? Theme.of(context).colorScheme.onSurfaceVariant
+                : Theme.of(context).colorScheme.primary,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            timeText,
+            style: TextStyle(
+              fontSize: AppTypography.scaleFontSize(11),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+      title: Text(
+        l10n.notificationTrophyEarned,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontWeight: item.read ? FontWeight.normal : FontWeight.w600,
+          fontSize: AppTypography.scaleFontSize(15),
+        ),
+      ),
+      subtitle: Text(
+        l10n.notificationTapToViewTrophy,
+        style: TextStyle(
+          fontSize: AppTypography.scaleFontSize(12),
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+      onTap: () => onTap(item),
+    );
+  }
+
   static IconData _iconForTaskType(HeavyTaskType type) {
     switch (type) {
       case HeavyTaskType.cardCreated:
@@ -506,6 +584,8 @@ class _NotificationListContent extends StatelessWidget {
         return Icons.auto_awesome;
       case HeavyTaskType.cardsDue:
         return Icons.school;
+      case HeavyTaskType.trophyAwarded:
+        return Icons.emoji_events_outlined;
     }
   }
 
@@ -520,6 +600,8 @@ class _NotificationListContent extends StatelessWidget {
         return l10n.notificationTapToGoToDictionary;
       case HeavyTaskType.cardsDue:
         return l10n.notificationTapToGoToLearn;
+      case HeavyTaskType.trophyAwarded:
+        return l10n.notificationTapToViewTrophy;
     }
   }
 }

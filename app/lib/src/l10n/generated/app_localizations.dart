@@ -1852,6 +1852,12 @@ abstract class AppLocalizations {
   /// **'Unknown error'**
   String get leaderboardUnknownError;
 
+  /// No description provided for @leaderboardPremiumTrophiesMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Competing in the leaderboards and earning trophies is a premium feature.'**
+  String get leaderboardPremiumTrophiesMessage;
+
   /// No description provided for @learnDueForReview.
   ///
   /// In en, this message translates to:
@@ -2085,6 +2091,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap to go to Learn'**
   String get notificationTapToGoToLearn;
+
+  /// No description provided for @notificationTapToViewTrophy.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to view trophy'**
+  String get notificationTapToViewTrophy;
+
+  /// No description provided for @notificationTrophyEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'Trophy earned'**
+  String get notificationTrophyEarned;
 
   /// No description provided for @profileAccountError.
   ///

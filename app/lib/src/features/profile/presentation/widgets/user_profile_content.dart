@@ -4,7 +4,6 @@ import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/profile/domain/trophy.dart';
 import 'package:archipelago/src/features/profile/presentation/controllers/profile_filter_state.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_header_card.dart';
-import 'package:archipelago/src/features/profile/presentation/widgets/trophies_card.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/exercise_calendar_card.dart';
 
 /// Shared profile content: header card, trophies, and calendar.
@@ -75,12 +74,8 @@ class UserProfileContent extends StatelessWidget {
           showLogoutButton: showLogoutButton,
           isReadOnly: isReadOnly,
           horizontalMargin: horizontalMargin ?? 0,
-        ),
-        const SizedBox(height: 16),
-        TrophiesCard(
           trophies: trophies,
-          isLoading: isLoadingTrophies,
-          horizontalMargin: horizontalMargin ?? 0,
+          isLoadingTrophies: isLoadingTrophies,
         ),
         const SizedBox(height: 16),
         ExerciseCalendarCard(

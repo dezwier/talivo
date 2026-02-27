@@ -993,6 +993,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get leaderboardUnknownError => 'Unknown error';
 
   @override
+  String get leaderboardPremiumTrophiesMessage =>
+      'Competing in the leaderboards and earning trophies is a premium feature.';
+
+  @override
   String get learnDueForReview => 'Due for review';
 
   @override
@@ -1122,6 +1126,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationTapToGoToLearn => 'Tap to go to Learn';
+
+  @override
+  String get notificationTapToViewTrophy => 'Tap to view trophy';
+
+  @override
+  String get notificationTrophyEarned => 'Trophy earned';
 
   @override
   String profileAccountError(Object error) {

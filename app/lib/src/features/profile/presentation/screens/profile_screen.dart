@@ -445,11 +445,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _onLeaderboardsPressed() {
-    final isSubscriber = Provider.of<AuthProvider>(context, listen: false).currentUser?.isSubscriber ?? false;
-    if (!isSubscriber) {
-      showMembershipComparisonDrawer(context);
-      return;
-    }
     _showLeaderboardsDrawer();
   }
 
@@ -500,7 +495,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const Divider(height: 1),
               Expanded(
-                child: LanguageLearnersTab(scrollController: scrollController),
+                child: LanguageLearnersTab(
+                  scrollController: scrollController,
+                  onOpenMembershipDrawer: () => showMembershipComparisonDrawer(context),
+                ),
               ),
             ],
           ),

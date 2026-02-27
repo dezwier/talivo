@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
+import 'package:archipelago/src/features/profile/domain/trophy.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/summary_statistics_widget.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/trophies_card.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/trophy_detail_drawer.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 
@@ -19,6 +22,8 @@ class ProfileHeaderCard extends StatelessWidget {
   final bool showSettingsButton;
   final bool showLogoutButton;
   final bool isReadOnly;
+  final List<Trophy> trophies;
+  final bool isLoadingTrophies;
 
   const ProfileHeaderCard({
     super.key,
@@ -35,6 +40,8 @@ class ProfileHeaderCard extends StatelessWidget {
     this.showSettingsButton = true,
     this.showLogoutButton = true,
     this.isReadOnly = false,
+    this.trophies = const [],
+    this.isLoadingTrophies = false,
   });
 
   /// Get the full image URL from a relative path
@@ -225,6 +232,26 @@ class ProfileHeaderCard extends StatelessWidget {
                 summaryStats: summaryStats,
                 learningLanguage: currentUser.langLearning,
               ),
+              const SizedBox(height: 6),
+            if (currentUser.isSubscriber) ...[
+              const SizedBox(height: 14),
+              const Divider(height: 1, thickness: 1),
+              const SizedBox(height: 12),
+              TrophiesContent(
+                trophies: trophies,
+                isLoading: isLoadingTrophies,
+                trophyOwner: currentUser,
+                onTrophyGroupTap: (context, group, owner) {
+                  showTrophyDetailDrawer(
+                    context,
+                    group: group,
+                    owner: owner,
+                    assetNameFor: (category, periodType) =>
+                        'assets/images/trophies/${category}_$periodType.png',
+                  );
+                },
+              ),
+            ],
           ],
         ),
       ),
