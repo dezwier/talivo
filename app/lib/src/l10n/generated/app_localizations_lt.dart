@@ -1138,6 +1138,9 @@ class AppLocalizationsLt extends AppLocalizations {
       'Palieskite, kad atidarytumėte Mokymąsi';
 
   @override
+  String get notificationTapToView => 'Palieskite, kad peržiūrėtumėte';
+
+  @override
   String get notificationTapToViewTrophy =>
       'Palieskite, kad peržiūrėtumėte trofėją';
 
@@ -1145,7 +1148,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get notificationTrophyAllLanguages => 'Visos kalbos';
 
   @override
-  String get notificationTrophyEarned => 'Trofėjas uždirbtas';
+  String get notificationTrophyEarned => 'Jūs užsidirbote trofėjų!';
 
   @override
   String get notificationTrophyPeriodMonth => 'Mėnuo';

@@ -1128,13 +1128,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationTapToGoToLearn => 'Tap to go to Learn';
 
   @override
+  String get notificationTapToView => 'Tap to view';
+
+  @override
   String get notificationTapToViewTrophy => 'Tap to view trophy';
 
   @override
   String get notificationTrophyAllLanguages => 'All languages';
 
   @override
-  String get notificationTrophyEarned => 'Trophy earned';
+  String get notificationTrophyEarned => 'You earned a trophy!';
 
   @override
   String get notificationTrophyPeriodMonth => 'Month';
