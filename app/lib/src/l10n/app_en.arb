@@ -61,11 +61,6 @@
       "error": { "type": "Object" }
     }
   },
-  "@dictionaryExportWeeklyLimitReached": {
-    "placeholders": {
-      "date": { "type": "Object" }
-    }
-  },
   "@dictionaryGenerateError": {
     "placeholders": {
       "error": { "type": "Object" }
@@ -364,7 +359,7 @@
   "dictionaryExportFrontLabel": "Front:",
   "dictionaryExportWhatWillBeExported": "What will be exported?",
   "dictionaryExporting": "Exporting…",
-  "dictionaryExportWeeklyLimitReached": "Weekly export limit reached. Resets on {date}.",
+  "dictionaryExportWeeklyLimitReached": "As a free user you can export once per week. Get premium for unlimited exports and custom card design.",
   "dictionaryExportArrangeForA4": "Arrange for A4 printing",
   "dictionaryExportArrangeForA4Description": "8 A7 cards per A4 sheet (4×2, landscape), backs on the reverse—aligned for double-sided printing.",
   "dictionaryExportAddTitleCard": "Add title card",

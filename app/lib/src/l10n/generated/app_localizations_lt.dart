@@ -678,9 +678,8 @@ class AppLocalizationsLt extends AppLocalizations {
   String get dictionaryExporting => 'Eksportuojama…';
 
   @override
-  String dictionaryExportWeeklyLimitReached(Object date) {
-    return 'Pasiekta savaitinė eksporto riba. Atnaujinama $date.';
-  }
+  String get dictionaryExportWeeklyLimitReached =>
+      'Kaip nemokamas vartotojas gali eksportuoti kartą per savaitę. Naudokite premium neribotam eksportavimui ir pritaikytiems kortelių dizainams.';
 
   @override
   String get dictionaryExportArrangeForA4 => 'Išdėstyti A4 spausdinimui';
