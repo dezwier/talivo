@@ -9,6 +9,7 @@ from app.models.models import User
 from app.models.user_notification import UserNotification, UserNotificationType
 from app.models.topic import Topic
 from app.models.concept import Concept
+from app.models.trophy import Trophy
 from app.schemas.notification import UserNotificationResponse, UserNotificationsResponse
 from app.services.lesson_generation_service import get_due_cards_count
 from app.services.push_service import send_card_ready_push, send_card_edit_push, send_batch_ready_push
@@ -22,6 +23,12 @@ def _notifications_to_response(session: Session, notifications: list) -> list:
         topic = session.get(Topic, n.topic_id) if n.topic_id is not None else None
         actor = session.get(User, n.actor_user_id) if n.actor_user_id is not None else None
         concept = session.get(Concept, n.concept_id) if getattr(n, "concept_id", None) is not None else None
+        trophy_id = getattr(n, "trophy_id", None)
+        trophy = session.get(Trophy, trophy_id) if trophy_id is not None else None
+        trophy_category = trophy.category if trophy else None
+        trophy_period_type = trophy.period_type if trophy else None
+        trophy_language_code = trophy.language_code if trophy else None
+        trophy_period_start = trophy.period_start.isoformat() if trophy and trophy.period_start else None
         result.append(
             UserNotificationResponse(
                 id=n.id,
@@ -33,7 +40,11 @@ def _notifications_to_response(session: Session, notifications: list) -> list:
                 concept_id=getattr(n, "concept_id", None),
                 concept_term=concept.term if concept else "",
                 batch_count=getattr(n, "batch_count", None),
-                trophy_id=getattr(n, "trophy_id", None),
+                trophy_id=trophy_id,
+                trophy_category=trophy_category,
+                trophy_period_type=trophy_period_type,
+                trophy_language_code=trophy_language_code,
+                trophy_period_start=trophy_period_start,
                 read=n.read,
                 created_at=n.created_at,
             )

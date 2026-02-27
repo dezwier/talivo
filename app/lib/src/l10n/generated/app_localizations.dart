@@ -2098,11 +2098,35 @@ abstract class AppLocalizations {
   /// **'Tap to view trophy'**
   String get notificationTapToViewTrophy;
 
+  /// No description provided for @notificationTrophyAllLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'All languages'**
+  String get notificationTrophyAllLanguages;
+
   /// No description provided for @notificationTrophyEarned.
   ///
   /// In en, this message translates to:
   /// **'Trophy earned'**
   String get notificationTrophyEarned;
+
+  /// No description provided for @notificationTrophyPeriodMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get notificationTrophyPeriodMonth;
+
+  /// No description provided for @notificationTrophyPeriodWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get notificationTrophyPeriodWeek;
+
+  /// No description provided for @notificationTrophyPeriodYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get notificationTrophyPeriodYear;
 
   /// No description provided for @profileAccountError.
   ///

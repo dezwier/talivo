@@ -10,6 +10,10 @@ class UserNotificationItem {
   final String conceptTerm;  // For card_ready, card_edit display
   final int? batchCount;  // For batch_ready
   final int? trophyId;  // For trophy_awarded
+  final String? trophyCategory;  // write | learn | graduate
+  final String? trophyPeriodType;  // week | month | year
+  final String? trophyLanguageCode;  // null = all languages
+  final String? trophyPeriodStart;  // ISO date
   final bool read;
   final DateTime createdAt;
 
@@ -24,6 +28,10 @@ class UserNotificationItem {
     this.conceptTerm = '',
     this.batchCount,
     this.trophyId,
+    this.trophyCategory,
+    this.trophyPeriodType,
+    this.trophyLanguageCode,
+    this.trophyPeriodStart,
     required this.read,
     required this.createdAt,
   });
@@ -48,6 +56,10 @@ class UserNotificationItem {
       conceptTerm: json['concept_term'] as String? ?? '',
       batchCount: json['batch_count'] as int?,
       trophyId: json['trophy_id'] as int?,
+      trophyCategory: json['trophy_category'] as String?,
+      trophyPeriodType: json['trophy_period_type'] as String?,
+      trophyLanguageCode: json['trophy_language_code'] as String?,
+      trophyPeriodStart: json['trophy_period_start'] as String?,
       read: json['read'] as bool? ?? false,
       createdAt: createdAt,
     );

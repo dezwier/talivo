@@ -1131,7 +1131,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationTapToViewTrophy => 'Tap to view trophy';
 
   @override
+  String get notificationTrophyAllLanguages => 'All languages';
+
+  @override
   String get notificationTrophyEarned => 'Trophy earned';
+
+  @override
+  String get notificationTrophyPeriodMonth => 'Month';
+
+  @override
+  String get notificationTrophyPeriodWeek => 'Week';
+
+  @override
+  String get notificationTrophyPeriodYear => 'Year';
 
   @override
   String profileAccountError(Object error) {

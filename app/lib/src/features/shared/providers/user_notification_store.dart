@@ -74,6 +74,10 @@ class UserNotificationStore extends ChangeNotifier {
         conceptTerm: prev.conceptTerm,
         batchCount: prev.batchCount,
         trophyId: prev.trophyId,
+        trophyCategory: prev.trophyCategory,
+        trophyPeriodType: prev.trophyPeriodType,
+        trophyLanguageCode: prev.trophyLanguageCode,
+        trophyPeriodStart: prev.trophyPeriodStart,
         read: true,
         createdAt: prev.createdAt,
       );
