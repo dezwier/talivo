@@ -2,7 +2,15 @@
 Flashcard schemas.
 """
 from pydantic import BaseModel, Field
-from typing import List
+from typing import List, Optional
+
+
+class ExportQuotaResponse(BaseModel):
+    """Weekly export quota. For subscribers, limit/remaining_this_week/resets_at are null (unlimited)."""
+    exported_this_week: int = Field(..., description="Exports performed this week")
+    limit: Optional[int] = Field(None, description="Max exports per week (null = unlimited)")
+    remaining_this_week: Optional[int] = Field(None, description="Remaining exports this week (null = unlimited)")
+    resets_at: Optional[str] = Field(None, description="ISO datetime when quota resets (null = unlimited)")
 
 
 class FlashcardExportRequest(BaseModel):

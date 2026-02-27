@@ -61,6 +61,11 @@
       "error": { "type": "Object" }
     }
   },
+  "@dictionaryExportWeeklyLimitReached": {
+    "placeholders": {
+      "date": { "type": "Object" }
+    }
+  },
   "@dictionaryGenerateError": {
     "placeholders": {
       "error": { "type": "Object" }
@@ -118,6 +123,17 @@
     "placeholders": {
       "remaining": { "type": "Object" },
       "limit": { "type": "Object" }
+    }
+  },
+  "@profileExportsThisWeekQuota": {
+    "placeholders": {
+      "remaining": { "type": "Object" },
+      "limit": { "type": "Object" }
+    }
+  },
+  "@profileExportQuotaResetsOn": {
+    "placeholders": {
+      "date": { "type": "Object" }
     }
   },
   "@profileUnlinkAccountMessage": {
@@ -343,6 +359,7 @@
   "dictionaryExportFrontLabel": "Voorkant:",
   "dictionaryExportWhatWillBeExported": "Wat wordt geëxporteerd?",
   "dictionaryExporting": "Exporteren…",
+  "dictionaryExportWeeklyLimitReached": "Wekelijkse exportlimiet bereikt. Reset op {date}.",
   "dictionaryExportArrangeForA4": "Rangschikken voor A4-afdruk",
   "dictionaryExportArrangeForA4Description": "8 A7-kaarten per A4-blad (4×2, liggend), achterkanten op de keerzijde—uitgelijnd voor dubbelzijdig printen.",
   "dictionaryExportAddTitleCard": "Titelkaart toevoegen",
@@ -486,6 +503,10 @@
   "profileCardsMade": "Kaarten gemaakt",
   "profileCardsPerDayLimit": "Maximaal {count} kaarten per dag.",
   "profileCardsTodayQuota": "Je kunt vandaag nog {remaining} van de {limit} kaarten maken.",
+  "profileExportQuotaResetsOn": "Reset op {date}.",
+  "profileExportQuotaUnlimited": "Onbeperkt exporteren.",
+  "profileExportsPerWeekLimit": "Maximaal {count} export(s) per week.",
+  "profileExportsThisWeekQuota": "Je hebt deze week nog {remaining} van de {limit} exports over.",
   "profileConfirmNewPassword": "Bevestig nieuw wachtwoord",
   "profileCurrentPassword": "Huidig wachtwoord",
   "profileCurrentPasswordRequired": "Huidig wachtwoord is verplicht om te wijzigen",

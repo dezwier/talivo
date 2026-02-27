@@ -97,6 +97,9 @@ class Settings(BaseSettings):
     daily_limit_free: int = 5
     daily_limit_subscriber: int = 100
 
+    # Weekly flashcard export limit for free users (exports per week). Subscribers have no limit. Override with WEEKLY_EXPORT_LIMIT_FREE.
+    weekly_export_limit_free: int = 1
+
     class Config:
         env_file = ".env"
         case_sensitive = False

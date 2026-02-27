@@ -29,6 +29,7 @@ import 'helpers/dictionary_screen_generate_lemma_helper.dart';
 import 'helpers/dictionary_screen_handlers_helper.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
+import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'dictionary_screen_body.dart';
 
 class DictionaryScreen extends StatefulWidget {
@@ -136,6 +137,10 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       context: context,
       mounted: () => mounted,
       setState: () => setState(() {}),
+      getIsSubscriber: () => authProvider.currentUser?.isSubscriber == true,
+      onOpenMembershipDrawer: () {
+        if (mounted) showMembershipComparisonDrawer(context);
+      },
     );
     
     _generateLemmaHelper = DictionaryScreenGenerateLemmaHelper(
@@ -700,10 +705,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
           onRefresh: _controller.refresh,
           onFilterPressed: () => showFilteringMenu(context),
           onGeneratePressed: () => openGenerateLemmasDrawer(context),
-          onExportPressed:
-              context.watch<AuthProvider>().currentUser?.isSubscriber == true
-                  ? () => showExportDrawer(context)
-                  : null,
+          onExportPressed: () => showExportDrawer(context),
           onStartTutorial: _startDictionaryTutorial,
           onNavigateToProfile: widget.onNavigateToProfile,
           itemBuilder: (item, isFirstCard) =>

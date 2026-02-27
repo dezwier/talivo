@@ -22,6 +22,7 @@ from app.models.models import (
     ConceptTopic,
     UserNotification,
     ConceptCreationLog,
+    FlashcardExportLog,
     UserAuthIdentity,
 )
 from app.schemas.leaderboard import (
@@ -188,6 +189,11 @@ def delete_user_account(session: Session, user_id: int) -> None:
     for log in logs:
         session.delete(log)
 
+    # 6b. FlashcardExportLog
+    export_logs = session.exec(select(FlashcardExportLog).where(FlashcardExportLog.user_id == user_id)).all()
+    for log in export_logs:
+        session.delete(log)
+
     # 7. Concepts owned by user: only delete if no other user has a UserLemma for its lemmas
     from app.services.concept_service import delete_concept_owned_resources_only
 
@@ -264,6 +270,11 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
     # 5. ConceptCreationLog
     logs = session.exec(select(ConceptCreationLog).where(ConceptCreationLog.user_id == user_id)).all()
     for log in logs:
+        session.delete(log)
+
+    # 5b. FlashcardExportLog
+    export_logs = session.exec(select(FlashcardExportLog).where(FlashcardExportLog.user_id == user_id)).all()
+    for log in export_logs:
         session.delete(log)
 
     # 6. Concepts owned by user (and their lemmas, images, concept_topic, user_lemmas on those lemmas)

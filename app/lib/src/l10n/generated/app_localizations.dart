@@ -1282,6 +1282,12 @@ abstract class AppLocalizations {
   /// **'Exporting…'**
   String get dictionaryExporting;
 
+  /// No description provided for @dictionaryExportWeeklyLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly export limit reached. Resets on {date}.'**
+  String dictionaryExportWeeklyLimitReached(Object date);
+
   /// No description provided for @dictionaryExportArrangeForA4.
   ///
   /// In en, this message translates to:
@@ -2115,6 +2121,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You can still create {remaining} out of {limit} cards today.'**
   String profileCardsTodayQuota(Object remaining, Object limit);
+
+  /// No description provided for @profileExportQuotaResetsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Resets on {date}.'**
+  String profileExportQuotaResetsOn(Object date);
+
+  /// No description provided for @profileExportQuotaUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited exports.'**
+  String get profileExportQuotaUnlimited;
+
+  /// No description provided for @profileExportsPerWeekLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {count} exports per week.'**
+  String profileExportsPerWeekLimit(Object count);
+
+  /// No description provided for @profileExportsThisWeekQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {remaining} of {limit} exports left this week.'**
+  String profileExportsThisWeekQuota(Object remaining, Object limit);
 
   /// No description provided for @profileConfirmNewPassword.
   ///

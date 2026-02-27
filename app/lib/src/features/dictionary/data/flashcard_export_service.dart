@@ -2,6 +2,7 @@ import 'dart:ui' show Rect;
 
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
+import 'package:archipelago/src/features/create/data/network_utils.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 
@@ -27,6 +28,32 @@ String _filenameFromDisposition(Map<String, String> headers) {
 }
 
 class FlashcardExportService {
+  /// Get weekly flashcard export quota.
+  /// Returns exported_this_week, limit (null = unlimited), remaining_this_week, resets_at (ISO string; null = unlimited).
+  static Future<Map<String, dynamic>> getExportQuota() async {
+    try {
+      final data = await ApiClient().get('/flashcard-export/quota') as Map<String, dynamic>;
+      final exportedThisWeek = data['exported_this_week'] as int? ?? data['exportedThisWeek'] as int? ?? 0;
+      final limit = data['limit'] as int?;
+      final remainingFromApi = data['remaining_this_week'] as int? ?? data['remainingThisWeek'] as int?;
+      final remainingThisWeek = remainingFromApi ?? (limit != null ? (limit - exportedThisWeek).clamp(0, 0x7FFFFFFF) : null);
+      final resetsAt = data['resets_at'] as String? ?? data['resetsAt'] as String?;
+      return {
+        'success': true,
+        'data': {
+          'exported_this_week': exportedThisWeek,
+          'limit': limit,
+          'remaining_this_week': remainingThisWeek,
+          'resets_at': resetsAt,
+        },
+      };
+    } on ApiException catch (e) {
+      return {'success': false, 'message': e.message};
+    } catch (e) {
+      return {'success': false, 'message': NetworkUtils.formatNetworkError(e)};
+    }
+  }
+
   /// Export flashcards. Returns PDF if server can generate it, otherwise HTML (same content).
   ///
   /// Returns a map with:

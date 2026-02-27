@@ -61,6 +61,11 @@
       "error": { "type": "Object" }
     }
   },
+  "@dictionaryExportWeeklyLimitReached": {
+    "placeholders": {
+      "date": { "type": "Object" }
+    }
+  },
   "@dictionaryGenerateError": {
     "placeholders": {
       "error": { "type": "Object" }
@@ -123,6 +128,17 @@
     "placeholders": {
       "remaining": { "type": "Object" },
       "limit": { "type": "Object" }
+    }
+  },
+  "@profileExportsThisWeekQuota": {
+    "placeholders": {
+      "remaining": { "type": "Object" },
+      "limit": { "type": "Object" }
+    }
+  },
+  "@profileExportQuotaResetsOn": {
+    "placeholders": {
+      "date": { "type": "Object" }
     }
   },
   "@profileUnlinkAccountMessage": {
@@ -348,6 +364,7 @@
   "dictionaryExportFrontLabel": "Front:",
   "dictionaryExportWhatWillBeExported": "What will be exported?",
   "dictionaryExporting": "Exporting…",
+  "dictionaryExportWeeklyLimitReached": "Weekly export limit reached. Resets on {date}.",
   "dictionaryExportArrangeForA4": "Arrange for A4 printing",
   "dictionaryExportArrangeForA4Description": "8 A7 cards per A4 sheet (4×2, landscape), backs on the reverse—aligned for double-sided printing.",
   "dictionaryExportAddTitleCard": "Add title card",
@@ -491,6 +508,10 @@
   "profileCardsMade": "Cards Made",
   "profileCardsPerDayLimit": "Up to {count} cards per day.",
   "profileCardsTodayQuota": "You can still create {remaining} out of {limit} cards today.",
+  "profileExportQuotaResetsOn": "Resets on {date}.",
+  "profileExportQuotaUnlimited": "Unlimited exports.",
+  "profileExportsPerWeekLimit": "Up to {count} exports per week.",
+  "profileExportsThisWeekQuota": "You have {remaining} of {limit} exports left this week.",
   "profileConfirmNewPassword": "Confirm New Password",
   "profileCurrentPassword": "Current Password",
   "profileCurrentPasswordRequired": "Current password is required to change password",

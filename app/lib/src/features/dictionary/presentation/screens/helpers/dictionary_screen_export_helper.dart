@@ -17,6 +17,8 @@ class DictionaryScreenExportHelper {
   final BuildContext context;
   final bool Function() mounted;
   final VoidCallback setState;
+  final bool Function() getIsSubscriber;
+  final VoidCallback? onOpenMembershipDrawer;
 
   DictionaryScreenExportHelper({
     required this.controller,
@@ -27,6 +29,8 @@ class DictionaryScreenExportHelper {
     required this.context,
     required this.mounted,
     required this.setState,
+    required this.getIsSubscriber,
+    this.onOpenMembershipDrawer,
   }) : _getAllLanguages = getAllLanguages;
 
   /// Returns a future that resolves to concept IDs matching current filters.
@@ -82,6 +86,8 @@ class DictionaryScreenExportHelper {
       fetchConceptIds: fetchConceptIdsForExport,
       nativeLanguageCode: firstLanguageCode,
       learningLanguageCode: secondLanguageCode,
+      isSubscriber: getIsSubscriber(),
+      onOpenMembershipDrawer: onOpenMembershipDrawer,
     );
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -18,12 +19,19 @@ class ExportFlashcardsDrawer extends StatefulWidget {
 
   final ScrollController? scrollController;
 
+  /// When false and [onOpenMembershipDrawer] is set, a "Become member" button is shown below Export.
+  final bool isSubscriber;
+  /// Called when user taps "Become member"; typically closes this drawer and opens membership drawer.
+  final VoidCallback? onOpenMembershipDrawer;
+
   const ExportFlashcardsDrawer({
     super.key,
     required this.fetchConceptIds,
     required this.nativeLanguageCode,
     required this.learningLanguageCode,
     this.scrollController,
+    this.isSubscriber = true,
+    this.onOpenMembershipDrawer,
   });
 
   @override
@@ -37,12 +45,19 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
   List<int>? _conceptIds;
   bool _loadingCount = true;
 
+  bool _exportQuotaLoading = true;
+  int? _exportRemainingThisWeek;
+  String? _exportResetsAt;
+
   static const int _minCardsForTitleCard = 6;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadConceptCount());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadConceptCount();
+      if (!widget.isSubscriber) _loadExportQuota();
+    });
   }
 
   Future<void> _loadConceptCount() async {
@@ -54,8 +69,42 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
     });
   }
 
+  Future<void> _loadExportQuota() async {
+    final result = await FlashcardExportService.getExportQuota();
+    if (!mounted) return;
+    setState(() {
+      _exportQuotaLoading = false;
+      if (result['success'] == true) {
+        final data = result['data'] as Map<String, dynamic>?;
+        _exportRemainingThisWeek = data?['remaining_this_week'] as int?;
+        _exportResetsAt = data?['resets_at'] as String?;
+      }
+    });
+  }
+
+  String _formatResetsAt(String isoDate) {
+    try {
+      final dt = DateTime.parse(isoDate);
+      return DateFormat.MMMd().format(dt);
+    } catch (_) {
+      return isoDate;
+    }
+  }
+
   bool get _canAddTitleCard =>
       !_loadingCount && _conceptIds != null && _conceptIds!.length >= _minCardsForTitleCard;
+
+  bool get _exportButtonEnabled {
+    if (widget.isSubscriber) return true;
+    if (_exportQuotaLoading) return true;
+    return _exportRemainingThisWeek != null && _exportRemainingThisWeek! > 0;
+  }
+
+  bool get _showExportQuotaReached =>
+      !widget.isSubscriber &&
+      !_exportQuotaLoading &&
+      _exportRemainingThisWeek != null &&
+      _exportRemainingThisWeek! <= 0;
 
   Future<void> _onExportPressed() async {
     final l10n = AppLocalizations.of(context);
@@ -283,98 +332,125 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                       ),
                       const SizedBox(height: 16),
                       // Add title card toggle
-                      Container(
-                        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.5),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    l10n?.dictionaryExportAddTitleCard ?? 'Add title card',
-                                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    l10n?.dictionaryExportAddTitleCardDescription ?? 'Include a first card with topic title.',
-                                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                        ),
-                                  ),
-                                  if (!_canAddTitleCard && !_loadingCount) ...[
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: (!widget.isSubscriber && widget.onOpenMembershipDrawer != null)
+                            ? () => widget.onOpenMembershipDrawer?.call()
+                            : null,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.5),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      l10n?.dictionaryExportAddTitleCard ?? 'Add title card',
+                                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                    ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      l10n?.dictionaryExportAddTitleCardNeedSix ?? 'Need at least 6 cards.',
+                                      l10n?.dictionaryExportAddTitleCardDescription ?? 'Include a first card with topic title.',
+                                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                          ),
+                                    ),
+                                    if (!_canAddTitleCard && !_loadingCount) ...[
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        l10n?.dictionaryExportAddTitleCardNeedSix ?? 'Need at least 6 cards.',
+                                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                            ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Switch(
+                                value: _addTitleCard,
+                                onChanged: widget.isSubscriber && _canAddTitleCard
+                                    ? (value) => setState(() => _addTitleCard = value == true)
+                                    : null,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      // A4 print layout toggle
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: (!widget.isSubscriber && widget.onOpenMembershipDrawer != null)
+                            ? () => widget.onOpenMembershipDrawer?.call()
+                            : null,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.5),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      l10n?.dictionaryExportArrangeForA4 ?? 'Arrange for A4',
+                                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      l10n?.dictionaryExportArrangeForA4Description ?? 'Optimize layout for A4 printing.',
                                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                             color: Theme.of(context).colorScheme.onSurfaceVariant,
                                           ),
                                     ),
                                   ],
-                                ],
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Switch(
-                              value: _addTitleCard,
-                              onChanged: _canAddTitleCard
-                                  ? (value) => setState(() => _addTitleCard = value == true)
-                                  : null,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      // A4 print layout toggle
-                      Container(
-                        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.5),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    l10n?.dictionaryExportArrangeForA4 ?? 'Arrange for A4',
-                                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    l10n?.dictionaryExportArrangeForA4Description ?? 'Optimize layout for A4 printing.',
-                                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                        ),
-                                  ),
-                                ],
+                              const SizedBox(width: 12),
+                              Switch(
+                                value: _arrangeForA4,
+                                onChanged: widget.isSubscriber
+                                    ? (value) => setState(() => _arrangeForA4 = value)
+                                    : null,
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Switch(
-                              value: _arrangeForA4,
-                              onChanged: (value) => setState(() => _arrangeForA4 = value),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                       const SizedBox(height: 24),
+                      if (_showExportQuotaReached) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Text(
+                            _exportResetsAt != null && _exportResetsAt!.isNotEmpty
+                                ? (l10n?.dictionaryExportWeeklyLimitReached(_formatResetsAt(_exportResetsAt!)) ?? 'Weekly export limit reached. Resets on ${_formatResetsAt(_exportResetsAt!)}.')
+                                : (l10n?.dictionaryExportWeeklyLimitReached('—') ?? 'Weekly export limit reached.'),
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                          ),
+                        ),
+                      ],
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
-                          onPressed: (canExport && !_isExporting && !_loadingCount) ? _onExportPressed : null,
+                          onPressed: (canExport && !_isExporting && !_loadingCount && _exportButtonEnabled) ? _onExportPressed : null,
                           style: ElevatedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 16),
                             shape: RoundedRectangleBorder(
@@ -406,6 +482,29 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                                 ),
                         ),
                       ),
+                      if (!widget.isSubscriber && widget.onOpenMembershipDrawer != null) ...[
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            onPressed: () => widget.onOpenMembershipDrawer?.call(),
+                            icon: const Icon(Icons.workspace_premium, size: 20),
+                            label: Text(
+                              l10n?.membershipBecomeMember ?? 'Become a member',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: AppTypography.scaleFontSize(16),
+                              ),
+                            ),
+                            style: FilledButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                       SizedBox(height: MediaQuery.of(context).padding.bottom + 16),
                     ],
                   ),
@@ -426,6 +525,8 @@ void showExportFlashcardsDrawer({
   required Future<List<int>> Function() fetchConceptIds,
   required String? nativeLanguageCode,
   required String? learningLanguageCode,
+  bool isSubscriber = true,
+  VoidCallback? onOpenMembershipDrawer,
 }) {
   showModalBottomSheet(
     context: context,
@@ -439,6 +540,8 @@ void showExportFlashcardsDrawer({
         nativeLanguageCode: nativeLanguageCode,
         learningLanguageCode: learningLanguageCode,
         scrollController: scrollController,
+        isSubscriber: isSubscriber,
+        onOpenMembershipDrawer: onOpenMembershipDrawer,
       ),
     ),
   );

@@ -678,6 +678,11 @@ class AppLocalizationsLt extends AppLocalizations {
   String get dictionaryExporting => 'Eksportuojama…';
 
   @override
+  String dictionaryExportWeeklyLimitReached(Object date) {
+    return 'Pasiekta savaitinė eksporto riba. Atnaujinama $date.';
+  }
+
+  @override
   String get dictionaryExportArrangeForA4 => 'Išdėstyti A4 spausdinimui';
 
   @override
@@ -1150,6 +1155,24 @@ class AppLocalizationsLt extends AppLocalizations {
   @override
   String profileCardsTodayQuota(Object remaining, Object limit) {
     return 'Šiandien dar galite sukurti $remaining iš $limit kortelių.';
+  }
+
+  @override
+  String profileExportQuotaResetsOn(Object date) {
+    return 'Atnaujinama $date.';
+  }
+
+  @override
+  String get profileExportQuotaUnlimited => 'Neribotas eksportavimas.';
+
+  @override
+  String profileExportsPerWeekLimit(Object count) {
+    return 'Iki $count eksportų per savaitę.';
+  }
+
+  @override
+  String profileExportsThisWeekQuota(Object remaining, Object limit) {
+    return 'Šią savaitę dar turite $remaining iš $limit eksportų.';
   }
 
   @override
