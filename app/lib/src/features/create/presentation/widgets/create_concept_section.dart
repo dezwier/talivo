@@ -18,6 +18,7 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/create_topic_dialog.dart';
+import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
 import 'create_concept_title_row.dart';
@@ -320,7 +321,17 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                         createButtonKey: _tutorialCreateButtonKey,
                         isWide: isWide,
                         onCreate: _handleCreateConcept,
-                        onAddTopicPressed: () => showCreateTopicDialog(context),
+                        onAddTopicPressed: () {
+                          final auth = Provider.of<AuthProvider>(context, listen: false);
+                          showCreateTopicDialog(
+                            context,
+                            isSubscriber: auth.currentUser?.isSubscriber ?? false,
+                            onOpenMembershipDrawer: () {
+                              Navigator.of(context).pop();
+                              showMembershipComparisonDrawer(context);
+                            },
+                          );
+                        },
                       ),
                       if (!isWide) ...[
                         const SizedBox(height: 16),

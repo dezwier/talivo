@@ -212,6 +212,28 @@ class TopicService {
     }
   }
 
+  /// Get topic islands quota (owned_count, limit, remaining). For subscribers limit/remaining are null.
+  static Future<Map<String, dynamic>> getTopicIslandsQuota() async {
+    try {
+      final data = await ApiClient().get('/topics/quota') as Map<String, dynamic>;
+      final ownedCount = data['owned_count'] as int? ?? data['ownedCount'] as int? ?? 0;
+      final limit = data['limit'] as int?;
+      final remaining = data['remaining'] as int?;
+      return {
+        'success': true,
+        'data': {
+          'owned_count': ownedCount,
+          'limit': limit,
+          'remaining': remaining,
+        },
+      };
+    } on ApiException catch (e) {
+      return {'success': false, 'message': e.message};
+    } catch (e) {
+      return {'success': false, 'message': 'Network error: ${e.toString()}'};
+    }
+  }
+
   /// Create a topic or get existing one if it already exists.
   /// Returns a map with 'success' boolean and either 'topic' or 'error' message.
   static Future<Map<String, dynamic>> createTopic(String name, {required int userId, String? description, String? icon, String? visibility}) async {

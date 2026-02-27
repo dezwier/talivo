@@ -8,17 +8,23 @@ import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 
 /// Drawer (bottom sheet) for creating a new topic. Controllers are owned by
 /// this State and disposed in [dispose], avoiding "used after disposed" errors.
 class CreateTopicDrawer extends StatefulWidget {
   final ScrollController? scrollController;
   final VoidCallback? onTopicCreated;
+  /// When false, quota is fetched and at-limit message + membership button shown when applicable.
+  final bool isSubscriber;
+  final VoidCallback? onOpenMembershipDrawer;
 
   const CreateTopicDrawer({
     super.key,
     this.scrollController,
     this.onTopicCreated,
+    this.isSubscriber = true,
+    this.onOpenMembershipDrawer,
   });
 
   @override
@@ -32,6 +38,37 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
   String? _visibility = 'private';
   bool _isCreating = false;
 
+  bool _quotaLoading = true;
+  int _ownedCount = 0;
+  int? _limit;
+  bool get _atLimit =>
+      !widget.isSubscriber &&
+      _limit != null &&
+      _ownedCount >= _limit!;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.isSubscriber) {
+      _loadQuota();
+    } else {
+      _quotaLoading = false;
+    }
+  }
+
+  Future<void> _loadQuota() async {
+    final result = await TopicService.getTopicIslandsQuota();
+    if (!mounted) return;
+    setState(() {
+      _quotaLoading = false;
+      if (result['success'] == true) {
+        final data = result['data'] as Map<String, dynamic>?;
+        _ownedCount = data?['owned_count'] as int? ?? 0;
+        _limit = data?['limit'] as int?;
+      }
+    });
+  }
+
   @override
   void dispose() {
     _titleController.dispose();
@@ -41,6 +78,13 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
   }
 
   Future<void> _submit() async {
+    if (_atLimit) {
+      AppSnackbar.showError(
+        context,
+        AppLocalizations.of(context)!.createTopicIslandsLimitReached,
+      );
+      return;
+    }
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
     final userId = authProvider.currentUser?.id;
@@ -260,7 +304,7 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                       ),
                       const SizedBox(width: 8),
                       ElevatedButton(
-                        onPressed: _isCreating ? null : _submit,
+                        onPressed: (_isCreating || _atLimit) ? null : _submit,
                         child: _isCreating
                             ? const SizedBox(
                                 height: 20,
@@ -275,6 +319,41 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                       ),
                     ],
                   ),
+                  if (!widget.isSubscriber && !_quotaLoading && _atLimit) ...[
+                    const SizedBox(height: 34),
+                    Text(
+                      AppLocalizations.of(context)!.createTopicIslandsLimitReached,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+                      ),
+                    ),
+                  ],
+                  if (!widget.isSubscriber &&
+                      !_quotaLoading &&
+                      _atLimit &&
+                      widget.onOpenMembershipDrawer != null) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: () => widget.onOpenMembershipDrawer?.call(),
+                        icon: const Icon(Icons.workspace_premium, size: 20),
+                        label: Text(
+                          AppLocalizations.of(context)!.membershipBecomeMember,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: AppTypography.scaleFontSize(16),
+                          ),
+                        ),
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -288,9 +367,12 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
 /// Shows the create-topic drawer as a modal bottom sheet (same pattern as
 /// [showTopicDrawer]). Optional [onTopicCreated] is called after a topic
 /// is created and the topics list has been refreshed.
+/// [isSubscriber] and [onOpenMembershipDrawer] control free-user limit message and membership CTA.
 void showCreateTopicDrawer(
   BuildContext context, {
   VoidCallback? onTopicCreated,
+  bool isSubscriber = true,
+  VoidCallback? onOpenMembershipDrawer,
 }) {
   final authProvider = Provider.of<AuthProvider>(context, listen: false);
   final userId = authProvider.currentUser?.id;
@@ -316,6 +398,8 @@ void showCreateTopicDrawer(
           childBuilder: (scrollController) => CreateTopicDrawer(
             scrollController: scrollController,
             onTopicCreated: onTopicCreated,
+            isSubscriber: isSubscriber,
+            onOpenMembershipDrawer: onOpenMembershipDrawer,
           ),
         ),
       );

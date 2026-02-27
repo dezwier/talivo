@@ -8,6 +8,7 @@ import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/create_topic_drawer.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer.dart';
+import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/common_widgets/topic_pagination_widget.dart';
 
 class TopicIslandCard extends StatefulWidget {
@@ -135,14 +136,22 @@ class _TopicIslandCardState extends State<TopicIslandCard> {
   }
 
   void _openCreateTopicDialog(BuildContext context) {
-    showCreateTopicDrawer(context, onTopicCreated: () async {
-      final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
-      await topicsProvider.refresh();
-      if (mounted) {
-        setState(() => _currentPage = 1);
-        _loadAllCardCounts();
-      }
-    });
+    showCreateTopicDrawer(
+      context,
+      onTopicCreated: () async {
+        final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
+        await topicsProvider.refresh();
+        if (mounted) {
+          setState(() => _currentPage = 1);
+          _loadAllCardCounts();
+        }
+      },
+      isSubscriber: widget.currentUser.isSubscriber,
+      onOpenMembershipDrawer: () {
+        Navigator.of(context).pop();
+        showMembershipComparisonDrawer(context);
+      },
+    );
   }
 
   void _openTopicDrawer(BuildContext context, Topic topic) {

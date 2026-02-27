@@ -1024,6 +1024,12 @@ abstract class AppLocalizations {
   /// **'Create Topic Island'**
   String get createCreateTopicIslandTitle;
 
+  /// No description provided for @createTopicIslandsLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'As a free user you reached the maximum of owning 5 topic islands. Get premium for unlimited topic islands.'**
+  String get createTopicIslandsLimitReached;
+
   /// No description provided for @createDescriptionHint.
   ///
   /// In en, this message translates to:
