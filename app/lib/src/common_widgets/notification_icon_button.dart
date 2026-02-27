@@ -535,7 +535,7 @@ class _NotificationListContent extends StatelessWidget {
     AppLocalizations l10n,
   ) {
     final timeText = DateFormat.Hm().format(item.createdAt.toLocal());
-    final String titleText = _trophyNotificationTitle(item, l10n);
+    final String titleText = _trophyNotificationTitle(l10n);
     final String subtitleText = _trophyNotificationSubtitle(context, item, l10n);
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
@@ -581,30 +581,27 @@ class _NotificationListContent extends StatelessWidget {
     );
   }
 
-  /// Title for trophy notification: "Learn trophy" or "Trophy earned" when no details.
-  static String _trophyNotificationTitle(UserNotificationItem item, AppLocalizations l10n) {
-    final cat = item.trophyCategory;
-    if (cat == null || cat.isEmpty) return l10n.notificationTrophyEarned;
-    switch (cat) {
-      case 'write':
-        return '${l10n.leaderboardLeaderboardCreated} trophy';
-      case 'learn':
-        return '${l10n.leaderboardLeaderboardLearning} trophy';
-      case 'graduate':
-        return '${l10n.leaderboardLeaderboardGraduated} trophy';
-      default:
-        return l10n.notificationTrophyEarned;
-    }
+  /// Title for trophy notification: "You earned a trophy!"
+  static String _trophyNotificationTitle(AppLocalizations l10n) {
+    return l10n.notificationTrophyEarned;
   }
 
-  /// Subtitle: "Week · Spanish" or "Month · All languages", then "Tap to view trophy".
+  /// Subtitle: "Category · period · language. Tap to view"
   static String _trophyNotificationSubtitle(
     BuildContext context,
     UserNotificationItem item,
     AppLocalizations l10n,
   ) {
+    final cat = item.trophyCategory;
+    final categoryLabel = cat == null || cat.isEmpty
+        ? null
+        : switch (cat) {
+            'write' => l10n.leaderboardLeaderboardCreated,
+            'learn' => l10n.leaderboardLeaderboardLearning,
+            'graduate' => l10n.leaderboardLeaderboardGraduated,
+            _ => cat,
+          };
     final period = item.trophyPeriodType;
-    final langCode = item.trophyLanguageCode;
     final periodLabel = period == null || period.isEmpty
         ? null
         : switch (period) {
@@ -613,14 +610,16 @@ class _NotificationListContent extends StatelessWidget {
             'year' => l10n.notificationTrophyPeriodYear,
             _ => period,
           };
+    final langCode = item.trophyLanguageCode;
     final langLabel = (langCode == null || langCode.isEmpty)
         ? l10n.notificationTrophyAllLanguages
         : getLanguageDisplayName(context, Language(code: langCode, name: langCode));
     final List<String> parts = [];
+    if (categoryLabel != null) parts.add(categoryLabel);
     if (periodLabel != null) parts.add(periodLabel);
     parts.add(langLabel);
     final detail = parts.join(' · ');
-    return '$detail\n${l10n.notificationTapToViewTrophy}';
+    return '$detail. ${l10n.notificationTapToView}';
   }
 
   static IconData _iconForTaskType(HeavyTaskType type) {

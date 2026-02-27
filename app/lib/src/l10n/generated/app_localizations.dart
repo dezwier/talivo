@@ -2092,6 +2092,12 @@ abstract class AppLocalizations {
   /// **'Tap to go to Learn'**
   String get notificationTapToGoToLearn;
 
+  /// No description provided for @notificationTapToView.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to view'**
+  String get notificationTapToView;
+
   /// No description provided for @notificationTapToViewTrophy.
   ///
   /// In en, this message translates to:
@@ -2107,7 +2113,7 @@ abstract class AppLocalizations {
   /// No description provided for @notificationTrophyEarned.
   ///
   /// In en, this message translates to:
-  /// **'Trophy earned'**
+  /// **'You earned a trophy!'**
   String get notificationTrophyEarned;
 
   /// No description provided for @notificationTrophyPeriodMonth.

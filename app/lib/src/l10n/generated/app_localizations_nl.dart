@@ -1129,13 +1129,16 @@ class AppLocalizationsNl extends AppLocalizations {
   String get notificationTapToGoToLearn => 'Tik om naar Leren te gaan';
 
   @override
+  String get notificationTapToView => 'Tik om te bekijken';
+
+  @override
   String get notificationTapToViewTrophy => 'Tik om trofee te bekijken';
 
   @override
   String get notificationTrophyAllLanguages => 'Alle talen';
 
   @override
-  String get notificationTrophyEarned => 'Trofee verdiend';
+  String get notificationTrophyEarned => 'Je hebt een trofee verdiend!';
 
   @override
   String get notificationTrophyPeriodMonth => 'Maand';
