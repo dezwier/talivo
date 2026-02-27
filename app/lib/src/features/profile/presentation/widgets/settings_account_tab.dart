@@ -12,7 +12,7 @@ String _formatResetsAt(String isoDate) {
   }
 }
 
-/// Account tab: subscription, quota, email/password, sign-in methods, logout, delete actions.
+/// Account tab: subscription, quota, email/password, sign-in methods, delete actions.
 class SettingsAccountTab extends StatelessWidget {
   const SettingsAccountTab({
     super.key,
@@ -34,7 +34,6 @@ class SettingsAccountTab extends StatelessWidget {
     required this.confirmPasswordValidator,
     required this.linkedAccountRows,
     required this.isLoadingLinked,
-    this.onLogout,
     required this.onRequestDeleteAllData,
     required this.onRequestDeleteAccount,
   });
@@ -57,7 +56,6 @@ class SettingsAccountTab extends StatelessWidget {
   final String? Function(String?) confirmPasswordValidator;
   final List<Widget> linkedAccountRows;
   final bool isLoadingLinked;
-  final VoidCallback? onLogout;
   final VoidCallback onRequestDeleteAllData;
   final VoidCallback onRequestDeleteAccount;
 
@@ -228,30 +226,6 @@ class SettingsAccountTab extends StatelessWidget {
             )
           else
             ...linkedAccountRows,
-          const SizedBox(height: 24),
-          Text(
-            l10n.profileLogout,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: onLogout == null
-                  ? null
-                  : () {
-                      Navigator.of(context).pop();
-                      onLogout!();
-                    },
-              icon: Icon(Icons.logout, size: 18, color: Theme.of(context).colorScheme.onSurface),
-              label: Text(l10n.profileLogout),
-              style: OutlinedButton.styleFrom(
-                alignment: Alignment.centerLeft,
-              ),
-            ),
-          ),
           const SizedBox(height: 32),
           Text(
             l10n.settingsDeleteAllDataSection,

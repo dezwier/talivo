@@ -392,7 +392,7 @@ void showCreateTopicDrawer(
       return Padding(
         padding: EdgeInsets.only(bottom: bottomInset),
         child: DraggableSheetWrapper(
-          initialChildSize: 0.6,
+          initialChildSize: 0.7,
           minChildSize: 0.25,
           maxChildSize: 0.9,
           childBuilder: (scrollController) => CreateTopicDrawer(
