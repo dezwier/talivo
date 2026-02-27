@@ -5,7 +5,7 @@ from fastapi import APIRouter
 from app.api.v1.endpoints import (
     auth, languages, dictionary, concepts, lemma, topics,
     lemma_generation, concept_image, lemma_audio, flashcard_export, lessons,
-    user_lemma_stats, users, notifications
+    user_lemma_stats, users, notifications, admin
 )
 
 api_router = APIRouter()
@@ -26,4 +26,5 @@ api_router.include_router(lessons.router)
 api_router.include_router(user_lemma_stats.router)
 api_router.include_router(users.router)
 api_router.include_router(notifications.router)
+api_router.include_router(admin.router)
 

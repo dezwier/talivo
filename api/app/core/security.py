@@ -162,3 +162,15 @@ async def get_current_user_optional(
     user = session.get(User, user_id)
     return user
 
+
+async def get_current_admin_user(
+    current_user: User = Depends(get_current_user),
+) -> User:
+    """Dependency that requires the current user to be an admin. Raises 403 if not."""
+    if not getattr(current_user, "is_admin", False):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin only",
+        )
+    return current_user
+

@@ -2,8 +2,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:archipelago/src/features/profile/data/statistics_service.dart';
-import 'package:archipelago/src/features/shared/domain/topic.dart';
+import 'package:archipelago/src/features/profile/data/trophy_service.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
+import 'package:archipelago/src/features/profile/domain/trophy.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
@@ -28,8 +29,8 @@ class ProfileController extends ChangeNotifier {
 
   // Filter state
   final ProfileFilterState _filterState = ProfileFilterState();
-  List<Topic> _topics = [];
-  bool _isLoadingTopics = false;
+  List<Trophy> _trophies = [];
+  bool _isLoadingTrophies = false;
 
   // Languages
   List<Language> _languages = [];
@@ -62,7 +63,8 @@ class ProfileController extends ChangeNotifier {
 
     // Load initial data
     _loadLanguages(_languagesProvider);
-    _loadTopics(_topicsProvider);
+    _syncFilterStateFromTopics();
+    _loadTrophies();
 
     // Stats load is deferred until the profile tab is first shown (screen calls startInitialLoadIfNeeded).
   }
@@ -90,8 +92,8 @@ class ProfileController extends ChangeNotifier {
   bool get isRefreshingStats => _isRefreshingStats;
   String? get statsError => _statsError;
   ProfileFilterState get filterState => _filterState;
-  List<Topic> get topics => _topics;
-  bool get isLoadingTopics => _isLoadingTopics;
+  List<Trophy> get trophies => _trophies;
+  bool get isLoadingTrophies => _isLoadingTrophies;
   List<Language> get languages => _languages;
   bool get isUploadingImage => _isUploadingImage;
 
@@ -108,7 +110,8 @@ class ProfileController extends ChangeNotifier {
         _filterState.resetFiltersToDefault(maxBins);
       }
       
-      _loadTopics(_topicsProvider);
+      _syncFilterStateFromTopics();
+      _loadTrophies();
       // Single scheduled load after topics are ready (coalesces with constructor/reopen)
       _scheduleLoadStatistics();
     } else {
@@ -145,7 +148,7 @@ class ProfileController extends ChangeNotifier {
   }
 
   void _onTopicsChanged() {
-    _loadTopics(_topicsProvider);
+    _syncFilterStateFromTopics();
     // Only schedule stats when Profile tab is current (avoids summary/leitner/exercises-daily when user refreshed Topics tab)
     if (_isCurrentTabNotifier != null && !_isCurrentTabNotifier!.value) return;
     if (_authProvider.currentUser != null) {
@@ -157,19 +160,28 @@ class ProfileController extends ChangeNotifier {
     _loadLanguages(_languagesProvider);
   }
 
-  void _loadTopics(TopicsProvider topicsProvider) {
+  void _syncFilterStateFromTopics() {
     final wasEmpty = _filterState.selectedTopicIds.isEmpty;
-
-    _isLoadingTopics = topicsProvider.isLoading;
-    _topics = topicsProvider.topics;
-    notifyListeners();
-
-    // Set all topics as selected by default if nothing is selected
-    if (_topics.isNotEmpty && wasEmpty) {
-      final topicIds = _topics.map((t) => t.id).toSet();
+    final providerTopics = _topicsProvider.topics;
+    if (providerTopics.isNotEmpty && wasEmpty) {
+      final topicIds = providerTopics.map((t) => t.id).toSet();
       _filterState.updateFilters(topicIds: topicIds);
-      // Stats load is already scheduled from constructor or _onAuthChanged
+      notifyListeners();
     }
+  }
+
+  Future<void> _loadTrophies() async {
+    final currentUser = _authProvider.currentUser;
+    if (currentUser == null) return;
+    _isLoadingTrophies = true;
+    notifyListeners();
+    try {
+      _trophies = await TrophyService.getMyTrophies();
+    } catch (_) {
+      _trophies = [];
+    }
+    _isLoadingTrophies = false;
+    notifyListeners();
   }
 
   void _loadLanguages(LanguagesProvider languagesProvider) {
@@ -188,10 +200,11 @@ class ProfileController extends ChangeNotifier {
       ..sort();
   }
 
-  /// Refresh only what the profile tab shows: summary stats and practice daily.
+  /// Refresh only what the profile tab shows: summary stats, trophies, and practice daily.
   /// User data (updateUserLanguages) and topics are not needed here; Leitner is shown on the learn page.
   Future<void> refreshProfile() async {
     await loadStatistics(isRefresh: true, loadLeitner: false);
+    await _loadTrophies();
   }
 
   Future<void> loadStatistics({bool isRefresh = false, bool loadLeitner = true}) async {

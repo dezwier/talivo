@@ -215,6 +215,10 @@ def update_srs_for_lesson(
     
     user_lemma.leitner_bin = new_bin
     
+    # When card first reaches graduated (bin >= 10), set graduated_at for period-based leaderboard/trophies
+    if new_bin >= 10 and getattr(user_lemma, "graduated_at", None) is None:
+        user_lemma.graduated_at = last_exercise_end_time
+    
     # Calculate next_review_at using Fibonacci intervals
     interval_hours = calculate_fibonacci_interval(new_bin, interval_start_hours)
     user_lemma.next_review_at = last_exercise_end_time + timedelta(hours=interval_hours)
@@ -417,6 +421,10 @@ def recompute_user_lemma_srs(
                     bin_change = f"{current_bin} -> {new_bin} (no change)"
                 
                 user_lemma.leitner_bin = new_bin
+                
+                # When card first reaches graduated (bin >= 10), set graduated_at for period-based leaderboard/trophies
+                if new_bin >= 10 and getattr(user_lemma, "graduated_at", None) is None:
+                    user_lemma.graduated_at = last_exercise_end_time
                 
                 # Calculate next_review_at using Fibonacci intervals
                 interval_hours = calculate_fibonacci_interval(new_bin, interval_start_hours)

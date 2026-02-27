@@ -610,7 +610,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     icon: Icons.person_rounded,
                   ),
                   const SizedBox(height: 16),
-                  // 3 buttons then shared profile content (header + public topic islands + calendar)
+                  // 3 buttons then shared profile content (header + trophies + calendar)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
                     child: Column(
@@ -634,14 +634,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             showLogoutButton: false,
                             isReadOnly: false,
                             horizontalMargin: 0,
-                            publicTopics: _controller.topics
-                                .where((t) =>
-                                    t.visibility == 'public' &&
-                                    t.createdByUserId == currentUser.id)
-                                .toList(),
-                            isLoadingTopics: _controller.isLoadingTopics,
-                            onTopicUpdated: (_) =>
-                                Provider.of<TopicsProvider>(context, listen: false).refresh(),
+                            trophies: _controller.trophies,
+                            isLoadingTrophies: _controller.isLoadingTrophies,
                             practiceDaily: _controller.practiceDaily,
                             usePublicEndpoint: false,
                             filterState: _controller.filterState,

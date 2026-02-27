@@ -509,6 +509,8 @@
   "profileEmailAndPassword": "El. paštas ir slaptažodis",
   "profileErrorCheckingUsername": "Klaida tikrinant vartotojo vardą",
   "profileExerciseCalendar": "Pratimų kalendorius",
+  "profileTrophies": "Taurės",
+  "profileTrophiesEmpty": "Dar nėra taurių. Būkite lyderių lentelėje, kad jas užsidirbtumėte!",
   "profileFailedToLink": "Nepavyko susieti",
   "profileFailedToUpdateLanguages": "Nepavyko atnaujinti kalbų",
   "profileFailedToUpdateProfile": "Nepavyko atnaujinti profilio",

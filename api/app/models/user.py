@@ -41,6 +41,11 @@ class User(SQLModel, table=True):
     # IANA timezone for daily limits (e.g. "Europe/Brussels"). None = UTC.
     timezone: Optional[str] = Field(default=None)
     
+    # Denormalized trophy counts (incremented when a trophy is awarded; never decremented).
+    trophy_write_count: int = Field(default=0)
+    trophy_learn_count: int = Field(default=0)
+    trophy_graduate_count: int = Field(default=0)
+    
     # Push notification preferences
     push_card_creation_enabled: bool = Field(default=False)
     push_cards_due_enabled: bool = Field(default=False)
@@ -52,6 +57,7 @@ class User(SQLModel, table=True):
     
     # Relationships
     user_lemmas: List["UserLemma"] = Relationship(back_populates="user")
+    trophies: List["Trophy"] = Relationship(back_populates="user")
     lessons: List["Lesson"] = Relationship(back_populates="user")
     user_topics: List["UserTopic"] = Relationship(back_populates="user")
     auth_identities: List["UserAuthIdentity"] = Relationship(back_populates="user")

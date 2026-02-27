@@ -2188,6 +2188,18 @@ abstract class AppLocalizations {
   /// **'Exercise Calendar'**
   String get profileExerciseCalendar;
 
+  /// No description provided for @profileTrophies.
+  ///
+  /// In en, this message translates to:
+  /// **'Trophies'**
+  String get profileTrophies;
+
+  /// No description provided for @profileTrophiesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No trophies yet. Top the leaderboards to earn some!'**
+  String get profileTrophiesEmpty;
+
   /// No description provided for @profileFailedToLink.
   ///
   /// In en, this message translates to:

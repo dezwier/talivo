@@ -1188,6 +1188,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileExerciseCalendar => 'Exercise Calendar';
 
   @override
+  String get profileTrophies => 'Trophies';
+
+  @override
+  String get profileTrophiesEmpty =>
+      'No trophies yet. Top the leaderboards to earn some!';
+
+  @override
   String get profileFailedToLink => 'Failed to link';
 
   @override

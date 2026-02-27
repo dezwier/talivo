@@ -21,18 +21,20 @@ class UserNotificationType:
     CARD_READY = "card_ready"
     CARD_EDIT = "card_edit"
     BATCH_READY = "batch_ready"
+    TROPHY_AWARDED = "trophy_awarded"
 
 
 class UserNotification(SQLModel, table=True):
-    """Stored notification for a user (topic followed/shared, cards_due, card_ready, card_edit, batch_ready)."""
+    """Stored notification for a user (topic followed/shared, cards_due, card_ready, card_edit, batch_ready, trophy_awarded)."""
     __tablename__ = "user_notification"
 
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="user.id")  # Recipient
-    type: str = Field(sa_column=Column(SAString, nullable=False))  # topic_followed | topic_shared | cards_due | card_ready | card_edit | batch_ready
-    topic_id: Optional[int] = Field(default=None, foreign_key="topic.id")  # None for cards_due, card_ready, card_edit, batch_ready
-    actor_user_id: Optional[int] = Field(default=None, foreign_key="user.id")  # None for cards_due, card_ready, card_edit, batch_ready
-    concept_id: Optional[int] = Field(default=None, foreign_key="concept.id")  # For card_ready, card_edit; None for batch_ready
+    type: str = Field(sa_column=Column(SAString, nullable=False))  # topic_followed | topic_shared | cards_due | card_ready | card_edit | batch_ready | trophy_awarded
+    topic_id: Optional[int] = Field(default=None, foreign_key="topic.id")  # None for cards_due, card_ready, card_edit, batch_ready, trophy_awarded
+    actor_user_id: Optional[int] = Field(default=None, foreign_key="user.id")  # None for cards_due, card_ready, card_edit, batch_ready, trophy_awarded
+    concept_id: Optional[int] = Field(default=None, foreign_key="concept.id")  # For card_ready, card_edit; None for batch_ready, trophy_awarded
     batch_count: Optional[int] = Field(default=None)  # For batch_ready: number of cards in the batch
+    trophy_id: Optional[int] = Field(default=None, foreign_key="trophy.id")  # For trophy_awarded: the awarded trophy
     read: bool = Field(default=False)
     created_at: datetime = Field(default_factory=datetime.utcnow)

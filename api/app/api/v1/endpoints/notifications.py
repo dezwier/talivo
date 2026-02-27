@@ -33,6 +33,7 @@ def _notifications_to_response(session: Session, notifications: list) -> list:
                 concept_id=getattr(n, "concept_id", None),
                 concept_term=concept.term if concept else "",
                 batch_count=getattr(n, "batch_count", None),
+                trophy_id=getattr(n, "trophy_id", None),
                 read=n.read,
                 created_at=n.created_at,
             )

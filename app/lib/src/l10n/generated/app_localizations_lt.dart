@@ -1198,6 +1198,13 @@ class AppLocalizationsLt extends AppLocalizations {
   String get profileExerciseCalendar => 'Pratimų kalendorius';
 
   @override
+  String get profileTrophies => 'Taurės';
+
+  @override
+  String get profileTrophiesEmpty =>
+      'Dar nėra taurių. Būkite lyderių lentelėje, kad jas užsidirbtumėte!';
+
+  @override
   String get profileFailedToLink => 'Nepavyko susieti';
 
   @override

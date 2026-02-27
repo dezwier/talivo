@@ -514,6 +514,8 @@
   "profileEmailAndPassword": "E-mail and password",
   "profileErrorCheckingUsername": "Error checking username",
   "profileExerciseCalendar": "Exercise Calendar",
+  "profileTrophies": "Trophies",
+  "profileTrophiesEmpty": "No trophies yet. Top the leaderboards to earn some!",
   "profileFailedToLink": "Failed to link",
   "profileFailedToUpdateLanguages": "Failed to update languages",
   "profileFailedToUpdateProfile": "Failed to update profile",

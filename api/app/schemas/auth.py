@@ -33,6 +33,9 @@ class UserResponse(BaseModel):
     is_subscriber: bool = False
     is_admin: bool = False
     timezone: Optional[str] = None  # IANA e.g. "Europe/Brussels"; for daily quota "today"
+    trophy_write_count: int = 0
+    trophy_learn_count: int = 0
+    trophy_graduate_count: int = 0
     # Push notification preferences
     push_card_creation_enabled: bool = False
     push_cards_due_enabled: bool = False
