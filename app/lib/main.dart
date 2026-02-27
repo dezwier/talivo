@@ -21,6 +21,7 @@ import 'src/features/shared/providers/user_notification_store.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   // Use Android Photo Picker (no READ_MEDIA_IMAGES) for gallery picks on Android.
   final ImagePickerPlatform imagePickerImplementation =
       ImagePickerPlatform.instance;
