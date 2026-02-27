@@ -1,7 +1,7 @@
-/// Server-backed user notification (topic_followed, topic_shared, cards_due, card_ready, card_edit, batch_ready).
+/// Server-backed user notification (topic_followed, topic_shared, cards_due, card_ready, card_edit, batch_ready, trophy_awarded).
 class UserNotificationItem {
   final int id;
-  final String type; // 'topic_followed' | 'topic_shared' | 'cards_due' | 'card_ready' | 'card_edit' | 'batch_ready'
+  final String type; // 'topic_followed' | 'topic_shared' | 'cards_due' | 'card_ready' | 'card_edit' | 'batch_ready' | 'trophy_awarded'
   final int? topicId;
   final String topicName;
   final int? actorUserId;
@@ -9,6 +9,7 @@ class UserNotificationItem {
   final int? conceptId;  // For card_ready, card_edit
   final String conceptTerm;  // For card_ready, card_edit display
   final int? batchCount;  // For batch_ready
+  final int? trophyId;  // For trophy_awarded
   final bool read;
   final DateTime createdAt;
 
@@ -22,6 +23,7 @@ class UserNotificationItem {
     this.conceptId,
     this.conceptTerm = '',
     this.batchCount,
+    this.trophyId,
     required this.read,
     required this.createdAt,
   });
@@ -31,6 +33,7 @@ class UserNotificationItem {
   bool get isCardEdit => type == 'card_edit';
   bool get isCardRelated => isCardReady || isCardEdit;
   bool get isBatchReady => type == 'batch_ready';
+  bool get isTrophyAwarded => type == 'trophy_awarded';
 
   factory UserNotificationItem.fromJson(Map<String, dynamic> json) {
     final createdAt = _parseUtcThenLocal(json['created_at'] as String);
@@ -44,6 +47,7 @@ class UserNotificationItem {
       conceptId: json['concept_id'] as int?,
       conceptTerm: json['concept_term'] as String? ?? '',
       batchCount: json['batch_count'] as int?,
+      trophyId: json['trophy_id'] as int?,
       read: json['read'] as bool? ?? false,
       createdAt: createdAt,
     );

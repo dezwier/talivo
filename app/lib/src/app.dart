@@ -23,6 +23,9 @@ import 'features/shared/domain/task_notification.dart';
 import 'features/shared/domain/topic.dart';
 import 'features/shared/data/topic_service.dart';
 import 'features/profile/presentation/widgets/topic_drawer.dart';
+import 'features/profile/presentation/widgets/trophy_detail_drawer.dart';
+import 'features/profile/domain/trophy.dart';
+import 'features/profile/data/trophy_service.dart';
 import 'common_widgets/top_app_bar.dart';
 import 'common_widgets/info_drawer.dart';
 import 'common_widgets/notification_icon_button.dart';
@@ -257,10 +260,56 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       });
       return;
     }
+    if (type == HeavyTaskType.trophyAwarded) {
+      final trophyId = payload?['trophyId'] as int?;
+      if (trophyId != null && scaffoldContext.mounted) {
+        _openTrophyDrawerForNotification(scaffoldContext, trophyId);
+      }
+      return;
+    }
     // Switch to Dictionary for generateLemmas
     setState(() {
       _currentIndex = 1;
     });
+  }
+
+  /// Fetches current user's trophies, finds the group containing [trophyId], and opens the trophy detail drawer.
+  Future<void> _openTrophyDrawerForNotification(BuildContext context, int trophyId) async {
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    final user = auth.currentUser;
+    if (user == null || !context.mounted) return;
+    try {
+      final trophies = await TrophyService.getMyTrophies();
+      if (!context.mounted) return;
+      final group = _findTrophyGroupContaining(trophies, trophyId);
+      if (group != null && group.isNotEmpty && context.mounted) {
+        showTrophyDetailDrawer(
+          context,
+          group: group,
+          owner: user,
+          assetNameFor: (category, periodType) =>
+              'assets/images/trophies/${category}_$periodType.png',
+        );
+      }
+    } catch (_) {
+      if (context.mounted) {
+        AppSnackbar.showError(context, 'Could not load trophy');
+      }
+    }
+  }
+
+  /// Same grouping key as TrophiesContent: languageCode_category_periodType. Returns the group that contains trophy [id].
+  static List<Trophy>? _findTrophyGroupContaining(List<Trophy> trophies, int id) {
+    final map = <String, List<Trophy>>{};
+    for (final t in trophies) {
+      final lang = t.languageCode ?? '';
+      final key = '${lang}_${t.category}_${t.periodType}';
+      map.putIfAbsent(key, () => []).add(t);
+    }
+    for (final group in map.values) {
+      if (group.any((t) => t.id == id)) return group;
+    }
+    return null;
   }
 
   static const String _themeModeKey = 'theme_mode';

@@ -72,6 +72,8 @@ class UserNotificationStore extends ChangeNotifier {
         actorUsername: prev.actorUsername,
         conceptId: prev.conceptId,
         conceptTerm: prev.conceptTerm,
+        batchCount: prev.batchCount,
+        trophyId: prev.trophyId,
         read: true,
         createdAt: prev.createdAt,
       );

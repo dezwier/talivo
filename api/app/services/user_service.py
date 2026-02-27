@@ -571,9 +571,11 @@ def get_cards_made_leaderboard_data(
                 func.count(func.distinct(Concept.id)).label('count')
             )
             .join(lemma_alias, Concept.id == lemma_alias.concept_id)  # type: ignore[attr-defined]
+            .join(User, Concept.user_id == User.id)
             .where(
                 Concept.user_id.isnot(None),  # type: ignore[attr-defined]
-                lemma_alias.language_code.in_(language_filter)  # type: ignore[attr-defined]
+                lemma_alias.language_code.in_(language_filter),  # type: ignore[attr-defined]
+                User.is_subscriber == True,
             )
             .group_by(Concept.user_id)
         )
@@ -583,7 +585,11 @@ def get_cards_made_leaderboard_data(
                 Concept.user_id,
                 func.count(Concept.id).label('count')
             )
-            .where(Concept.user_id.isnot(None))  # type: ignore[attr-defined]
+            .join(User, Concept.user_id == User.id)
+            .where(
+                Concept.user_id.isnot(None),  # type: ignore[attr-defined]
+                User.is_subscriber == True,
+            )
             .group_by(Concept.user_id)
         )
     
@@ -620,7 +626,7 @@ def get_words_learned_leaderboard_data(
     lemma_alias = aliased(Lemma)
     user_lemma_alias = aliased(UserLemma)
     
-    # Only count words from graduated phrases (leitner_bin >= 10)
+    # Only count words from graduated phrases (leitner_bin >= 10); exclude free users from leaderboard
     words_query = (
         select(
             user_lemma_alias.user_id,
@@ -629,10 +635,12 @@ def get_words_learned_leaderboard_data(
         )
         .select_from(user_lemma_alias)
         .join(lemma_alias, user_lemma_alias.lemma_id == lemma_alias.id)  # type: ignore[attr-defined]
+        .join(User, user_lemma_alias.user_id == User.id)
         .where(
             lemma_alias.term.isnot(None),
             lemma_alias.term != "",
-            user_lemma_alias.leitner_bin >= 10
+            user_lemma_alias.leitner_bin >= 10,
+            User.is_subscriber == True,
         )
     )
     
@@ -712,6 +720,7 @@ def get_cards_learned_leaderboard_data(
         )
         .select_from(Exercise)
         .join(user_lemma_alias, Exercise.user_lemma_id == user_lemma_alias.id)  # type: ignore[attr-defined]
+        .join(User, user_lemma_alias.user_id == User.id)
     )
 
     if language_filter:
@@ -719,10 +728,11 @@ def get_cards_learned_leaderboard_data(
             lemma_alias.language_code.in_(language_filter)  # type: ignore[attr-defined]
         )
 
-    # Learning = bins 1-9 only (exclude graduated)
+    # Learning = bins 1-9 only (exclude graduated); exclude free users from leaderboard
     query = query.where(
         user_lemma_alias.leitner_bin >= 1,
         user_lemma_alias.leitner_bin < 10,
+        User.is_subscriber == True,
     )
 
     if time_frame_start is not None:
@@ -765,10 +775,12 @@ def get_graduated_in_period_leaderboard_data(
         )
         .select_from(user_lemma_alias)
         .join(lemma_alias, user_lemma_alias.lemma_id == lemma_alias.id)  # type: ignore[attr-defined]
+        .join(User, user_lemma_alias.user_id == User.id)
         .where(
             user_lemma_alias.graduated_at.isnot(None),
             user_lemma_alias.graduated_at >= period_start,
             user_lemma_alias.graduated_at < period_end,
+            User.is_subscriber == True,
         )
     )
 
@@ -852,7 +864,9 @@ def award_trophies_for_period(
     period_start: datetime,
 ) -> int:
     """
-    Award trophies for the given period: top 3 per category for "all languages" and top 3 per learning language.
+    Award trophies for the given period: top 3 per category per learning language only.
+    Only premium (is_subscriber) users are considered; free users cannot earn trophies.
+    No "all languages" trophies; every trophy has a language_code. Leaderboards stay as-is.
     Idempotent: upsert only; never delete or revoke. Returns number of trophy rows written (insert or update).
     """
     period_end = get_period_end(period_type, period_start)
@@ -872,56 +886,16 @@ def award_trophies_for_period(
     users = {u.id: u for u in session.exec(select(User).where(User.id.in_(user_ids))).all()}
     written = 0
     for category, data in categories:
-        # Only consider users with count > 0 in this category; sort by count desc
-        rows = [(uid, count) for uid, count in data if uid in users and count > 0]
+        # Only consider premium (subscriber) users with count > 0; free users cannot earn trophies
+        rows = [(uid, count) for uid, count in data if uid in users and count > 0 and users[uid].is_subscriber]
         rows.sort(key=lambda x: x[1], reverse=True)
 
-        # 1) All languages: global top 3
-        for rank, (user_id, _) in enumerate(rows[:3], start=1):
-            user = users[user_id]
-            existing = session.exec(
-                select(Trophy).where(
-                    Trophy.user_id == user_id,
-                    Trophy.category == category,
-                    Trophy.period_type == period_type,
-                    Trophy.period_start == period_start,
-                    Trophy.language_code.is_(None),
-                )
-            ).first()
-            if existing:
-                existing.rank = rank
-                session.add(existing)
-            else:
-                trophy = Trophy(
-                    user_id=user_id,
-                    category=category,
-                    period_type=period_type,
-                    period_start=period_start,
-                    rank=rank,
-                    language_code=None,
-                )
-                session.add(trophy)
-                session.flush()  # so trophy.id is set
-                session.add(
-                    UserNotification(
-                        user_id=user_id,
-                        type=UserNotificationType.TROPHY_AWARDED,
-                        trophy_id=trophy.id,
-                    )
-                )
-                if category == "write":
-                    user.trophy_write_count += 1
-                elif category == "learn":
-                    user.trophy_learn_count += 1
-                else:
-                    user.trophy_graduate_count += 1
-                session.add(user)
-            written += 1
-
-        # 2) Per learning language: group by lang_learning, top 3 each (rows already filtered to count > 0)
+        # Per learning language only: group by lang_learning, top 3 each (skip users with no lang_learning)
         by_lang: Dict[str, List[Tuple[int, int]]] = defaultdict(list)
         for uid, count in rows:
-            by_lang[users[uid].lang_learning].append((uid, count))
+            lang = users[uid].lang_learning
+            if lang:
+                by_lang[lang].append((uid, count))
         for lang_code, lang_rows in by_lang.items():
             lang_rows.sort(key=lambda x: x[1], reverse=True)
             top3 = lang_rows[:3]
