@@ -9,6 +9,7 @@ import 'package:archipelago/src/features/topics/presentation/controllers/topics_
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_section_card.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/empty_section_placeholder.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/create_topic_dialog.dart';
+import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
 
@@ -224,7 +225,17 @@ class _TopicsTabContentState extends State<TopicsTabContent>
         key: _tutorialAddButtonKey,
         child: IconButton(
           icon: const Icon(Icons.add, size: 22),
-          onPressed: () => showCreateTopicDialog(context),
+          onPressed: () {
+            final auth = Provider.of<AuthProvider>(context, listen: false);
+            showCreateTopicDialog(
+              context,
+              isSubscriber: auth.currentUser?.isSubscriber ?? false,
+              onOpenMembershipDrawer: () {
+                Navigator.of(context).pop();
+                showMembershipComparisonDrawer(context);
+              },
+            );
+          },
           tooltip: 'Create topic',
           style: IconButton.styleFrom(
             visualDensity: VisualDensity.compact,

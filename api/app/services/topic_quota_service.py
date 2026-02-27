@@ -1,0 +1,26 @@
+"""Topic islands quota for free users. Subscribers have unlimited."""
+from typing import Optional
+
+from sqlmodel import Session, select
+from sqlalchemy import func
+
+from app.core.config import settings
+from app.models.user_topic import UserTopic
+
+
+def get_owned_topic_count(session: Session, user_id: int) -> int:
+    """Count topics the user owns (UserTopic with user_id and owner=True)."""
+    result = session.exec(
+        select(func.count()).select_from(UserTopic).where(
+            UserTopic.user_id == user_id,
+            UserTopic.owner == True,  # noqa: E712
+        )
+    ).one()
+    return result or 0
+
+
+def get_topic_islands_limit(is_subscriber: bool) -> Optional[int]:
+    """Return max topic islands for the user. None means unlimited (subscribers)."""
+    if is_subscriber:
+        return None
+    return settings.topic_islands_limit_free

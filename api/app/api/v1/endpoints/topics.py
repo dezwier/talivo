@@ -17,12 +17,17 @@ from app.models.user_topic import UserTopic
 from app.schemas.auth import UserResponse as AuthUserResponse
 from app.schemas.topic import (
     TopicResponse,
+    TopicQuotaResponse,
     CreateTopicRequest,
     UpdateTopicRequest,
     TopicsResponse,
     ShareTopicRequest,
     SharedWithResponse,
     SharedWithUserResponse,
+)
+from app.services.topic_quota_service import (
+    get_owned_topic_count,
+    get_topic_islands_limit,
 )
 
 router = APIRouter(prefix="/topics", tags=["topics"])
@@ -653,6 +658,22 @@ async def get_shared_topics(
     return TopicsResponse(topics=topic_responses)
 
 
+@router.get("/quota", response_model=TopicQuotaResponse)
+async def get_topic_quota(
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """
+    Get topic islands quota. Subscribers get unlimited (limit/remaining null).
+    """
+    owned = get_owned_topic_count(session, current_user.id)
+    limit = get_topic_islands_limit(current_user.is_subscriber)
+    if limit is None:
+        return TopicQuotaResponse(owned_count=owned, limit=None, remaining=None)
+    remaining = max(0, limit - owned)
+    return TopicQuotaResponse(owned_count=owned, limit=limit, remaining=remaining)
+
+
 @router.post("", response_model=TopicResponse, status_code=status.HTTP_201_CREATED)
 async def create_topic(
     request: CreateTopicRequest,
@@ -697,6 +718,16 @@ async def create_topic(
 
     if existing_topic:
         return build_topic_response(existing_topic, session, current_user)
+
+    # Free users: enforce topic islands limit
+    if not current_user.is_subscriber:
+        owned_count = get_owned_topic_count(session, current_user.id)
+        limit = get_topic_islands_limit(False)
+        if limit is not None and owned_count >= limit:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Maximum number of topic islands reached ({limit}). Get premium for unlimited.",
+            )
 
     # Non-admins cannot create public topics; force private
     visibility = request.visibility or TopicVisibility.PRIVATE

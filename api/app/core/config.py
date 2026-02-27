@@ -100,6 +100,9 @@ class Settings(BaseSettings):
     # Weekly flashcard export limit for free users (exports per week). Subscribers have no limit. Override with WEEKLY_EXPORT_LIMIT_FREE.
     weekly_export_limit_free: int = 1
 
+    # Topic islands limit for free users (owned topics). Subscribers have no limit. Override with TOPIC_ISLANDS_LIMIT_FREE.
+    topic_islands_limit_free: int = 5
+
     class Config:
         env_file = ".env"
         case_sensitive = False

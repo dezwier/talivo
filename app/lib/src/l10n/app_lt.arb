@@ -311,6 +311,7 @@
   "createConceptDeletedSuccessfully": "Konceptas sėkmingai ištrintas",
   "createCreateButton": "Sukurti",
   "createCreateTopicIslandTitle": "Sukurti temų salą",
+  "createTopicIslandsLimitReached": "Kaip nemokamas vartotojas pasiekėte maksimalų 5 temų salų skaičių. Gauti premium – neribotas temų salų skaičius.",
   "createDescriptionHint": "Pasirinktinas sąvokos aprašymas",
   "createDescriptionLabel": "Aprašymas",
   "createEditConceptCaptionHint": "Įveskite sąvokos frazę",

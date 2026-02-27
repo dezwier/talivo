@@ -1,11 +1,18 @@
 """
 Topic schemas.
 """
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List, Optional
 from datetime import datetime
 from app.models.enums import TopicVisibility
 from app.schemas.auth import UserResponse
+
+
+class TopicQuotaResponse(BaseModel):
+    """Topic islands quota. For subscribers, limit/remaining are null (unlimited)."""
+    owned_count: int = Field(..., description="Number of topics the user owns")
+    limit: Optional[int] = Field(None, description="Max topic islands (null = unlimited)")
+    remaining: Optional[int] = Field(None, description="Remaining slots (null = unlimited)")
 
 
 class TopicResponse(BaseModel):
