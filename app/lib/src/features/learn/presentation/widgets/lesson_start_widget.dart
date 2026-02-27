@@ -670,7 +670,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
   }) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    
+
     final child = icon != null
         ? Icon(
             icon,
@@ -687,7 +687,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                   : colorScheme.onSurface,
             ),
           );
-    
+
     return GestureDetector(
       onTap: onTap,
       child: Container(

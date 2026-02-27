@@ -14,6 +14,7 @@ import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
+import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 
 class LearnScreen extends StatefulWidget {
   /// When false, initial data load is deferred until the tab is first shown (reduces API calls on app start).
@@ -587,6 +588,7 @@ class _LearnScreenState extends State<LearnScreen> {
     }
     final authProvider = Provider.of<AuthProvider>(context);
     final isLoggedOut = !authProvider.isLoggedIn;
+    final isSubscriber = authProvider.currentUser?.isSubscriber ?? false;
 
     return Scaffold(
       body: ListenableBuilder(
@@ -706,7 +708,11 @@ class _LearnScreenState extends State<LearnScreen> {
                     cardsToLearn: _controller.cardsToLearn,
                     cardMode: _controller.cardMode,
                     onCardsToLearnChanged: _controller.setCardsToLearn,
-                    onFilterPressed: isLoggedOut ? null : _showFilterSheet,
+                    onFilterPressed: isLoggedOut
+                        ? null
+                        : (isSubscriber
+                            ? _showFilterSheet
+                            : () => showMembershipComparisonDrawer(context)),
                     onSettingsChanged: isLoggedOut ? null : (cardsToLearn, cardMode) async {
                       await _controller.refresh(
                         cardsToLearn: cardsToLearn,
