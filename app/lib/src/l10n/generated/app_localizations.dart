@@ -1828,11 +1828,11 @@ abstract class AppLocalizations {
   /// **'Rankings'**
   String get leaderboardRankingsTitle;
 
-  /// No description provided for @leaderboardTimeFrameAllTime.
+  /// No description provided for @leaderboardTimeFrameThisYear.
   ///
   /// In en, this message translates to:
-  /// **'All Time'**
-  String get leaderboardTimeFrameAllTime;
+  /// **'This Year'**
+  String get leaderboardTimeFrameThisYear;
 
   /// No description provided for @leaderboardTimeFrameThisMonth.
   ///

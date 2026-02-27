@@ -24,7 +24,7 @@ class LanguageLearnersTab extends StatefulWidget {
 
 class _LanguageLearnersTabState extends State<LanguageLearnersTab> with AutomaticKeepAliveClientMixin {
   // Shared filters
-  TimeFrame _timeFrame = TimeFrame.allTime;
+  TimeFrame _timeFrame = TimeFrame.year;
   List<String> _selectedLanguages = []; // Empty means all languages
 
   // Leaderboard sections: initial 3, then "show more" loads 5 at a time

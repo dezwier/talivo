@@ -981,7 +981,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get leaderboardRankingsTitle => 'Rankings';
 
   @override
-  String get leaderboardTimeFrameAllTime => 'All Time';
+  String get leaderboardTimeFrameThisYear => 'This Year';
 
   @override
   String get leaderboardTimeFrameThisMonth => 'This Month';

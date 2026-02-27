@@ -11,7 +11,7 @@ class TimeFrame(str, Enum):
     """Time frame for leaderboard filtering."""
     WEEK = "week"
     MONTH = "month"
-    ALL_TIME = "all_time"
+    YEAR = "year"
 
 
 class LeaderboardEntry(BaseModel):

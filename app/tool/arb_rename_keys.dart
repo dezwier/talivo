@@ -427,7 +427,7 @@ Map<String, String> _buildMapping() {
     'filterTooltip': 'leaderboardFilterTooltip',
     'timeFrameThisWeek': 'leaderboardTimeFrameThisWeek',
     'timeFrameThisMonth': 'leaderboardTimeFrameThisMonth',
-    'timeFrameAllTime': 'leaderboardTimeFrameAllTime',
+    'timeFrameAllTime': 'leaderboardTimeFrameThisYear',
     // notification
     'noNotificationsYet': 'notificationNoNotificationsYet',
     'tapToOpenTopic': 'notificationTapToOpenTopic',
