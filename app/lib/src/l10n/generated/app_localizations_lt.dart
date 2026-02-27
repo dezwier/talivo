@@ -986,7 +986,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get leaderboardRankingsTitle => 'Reitingai';
 
   @override
-  String get leaderboardTimeFrameAllTime => 'Visas laikas';
+  String get leaderboardTimeFrameThisYear => 'Šie metai';
 
   @override
   String get leaderboardTimeFrameThisMonth => 'Šis mėnuo';

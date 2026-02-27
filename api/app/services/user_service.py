@@ -41,13 +41,11 @@ def get_time_frame_start(time_frame: TimeFrame) -> Optional[datetime]:
         time_frame: TimeFrame enum value
         
     Returns:
-        Start datetime for the time frame, or None for ALL_TIME
+        Start datetime for the time frame (week, month, or year).
     """
     now = datetime.now(timezone.utc)
     
-    if time_frame == TimeFrame.ALL_TIME:
-        return None
-    elif time_frame == TimeFrame.WEEK:
+    if time_frame == TimeFrame.WEEK:
         # Get Monday 00:00:00 of current week
         days_since_monday = now.weekday()  # Monday is 0
         monday = now.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=days_since_monday)
@@ -55,6 +53,10 @@ def get_time_frame_start(time_frame: TimeFrame) -> Optional[datetime]:
     elif time_frame == TimeFrame.MONTH:
         # Get 1st day of current month 00:00:00
         first_day = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        return first_day
+    elif time_frame == TimeFrame.YEAR:
+        # Get 1st day of current year 00:00:00
+        first_day = now.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
         return first_day
     else:
         return None
@@ -581,7 +583,7 @@ def get_cards_made_leaderboard_data(
             .group_by(Concept.user_id)
         )
     
-    # Apply time frame filter if not all_time
+    # Apply time frame filter when a start date is set (week/month/year)
     if time_frame_start is not None:
         query = query.where(Concept.created_at >= time_frame_start)  # type: ignore[attr-defined]
     
@@ -632,7 +634,7 @@ def get_words_learned_leaderboard_data(
     if language_filter:
         words_query = words_query.where(lemma_alias.language_code.in_(language_filter))  # type: ignore[attr-defined]
     
-    # Apply time frame filter if not all_time
+    # Apply time frame filter when a start date is set (week/month/year)
     if time_frame_start is not None:
         words_query = words_query.where(user_lemma_alias.created_time >= time_frame_start)  # type: ignore[attr-defined]
     

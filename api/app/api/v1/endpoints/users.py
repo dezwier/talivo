@@ -120,7 +120,7 @@ async def get_all_users_list(
 
 @router.get("/leaderboard/cards-made", response_model=LeaderboardResponse)
 async def get_cards_made_leaderboard(
-    time_frame: TimeFrame = Query(TimeFrame.ALL_TIME, description="Time frame filter"),
+    time_frame: TimeFrame = Query(TimeFrame.YEAR, description="Time frame filter"),
     language_codes: Optional[str] = Query(None, description="Comma-separated language codes to filter by"),
     page: int = Query(1, ge=1, description="Page number (1-based)"),
     page_size: int = Query(5, ge=1, le=100, description="Items per page"),
@@ -217,7 +217,7 @@ async def get_cards_made_leaderboard(
 
 @router.get("/leaderboard/words-learned", response_model=LeaderboardResponse)
 async def get_words_learned_leaderboard(
-    time_frame: TimeFrame = Query(TimeFrame.ALL_TIME, description="Time frame filter"),
+    time_frame: TimeFrame = Query(TimeFrame.YEAR, description="Time frame filter"),
     language_codes: Optional[str] = Query(None, description="Comma-separated language codes to filter by"),
     page: int = Query(1, ge=1, description="Page number (1-based)"),
     page_size: int = Query(5, ge=1, le=100, description="Items per page"),
@@ -380,7 +380,7 @@ def _build_leaderboard_response(
 
 @router.get("/leaderboard/cards-learned", response_model=LeaderboardResponse)
 async def get_cards_learned_leaderboard(
-    time_frame: TimeFrame = Query(TimeFrame.ALL_TIME, description="Time frame filter"),
+    time_frame: TimeFrame = Query(TimeFrame.YEAR, description="Time frame filter"),
     language_codes: Optional[str] = Query(None, description="Comma-separated language codes to filter by"),
     page: int = Query(1, ge=1, description="Page number (1-based)"),
     page_size: int = Query(5, ge=1, le=100, description="Items per page"),
@@ -403,7 +403,7 @@ async def get_cards_learned_leaderboard(
 
 @router.get("/leaderboard/graduated", response_model=LeaderboardResponse)
 async def get_graduated_leaderboard(
-    time_frame: TimeFrame = Query(TimeFrame.ALL_TIME, description="Time frame filter"),
+    time_frame: TimeFrame = Query(TimeFrame.YEAR, description="Time frame filter"),
     language_codes: Optional[str] = Query(None, description="Comma-separated language codes to filter by"),
     page: int = Query(1, ge=1, description="Page number (1-based)"),
     page_size: int = Query(5, ge=1, le=100, description="Items per page"),

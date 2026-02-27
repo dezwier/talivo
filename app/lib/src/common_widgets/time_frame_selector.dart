@@ -5,7 +5,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 enum TimeFrame {
   week,
   month,
-  allTime,
+  year,
 }
 
 extension TimeFrameExtension on TimeFrame {
@@ -15,8 +15,8 @@ extension TimeFrameExtension on TimeFrame {
         return 'This Week';
       case TimeFrame.month:
         return 'This Month';
-      case TimeFrame.allTime:
-        return 'All Time';
+      case TimeFrame.year:
+        return 'This Year';
     }
   }
 
@@ -26,8 +26,8 @@ extension TimeFrameExtension on TimeFrame {
         return 'week';
       case TimeFrame.month:
         return 'month';
-      case TimeFrame.allTime:
-        return 'all_time';
+      case TimeFrame.year:
+        return 'year';
     }
   }
 
@@ -37,10 +37,12 @@ extension TimeFrameExtension on TimeFrame {
         return TimeFrame.week;
       case 'month':
         return TimeFrame.month;
+      case 'year':
+        return TimeFrame.year;
       case 'all_time':
-        return TimeFrame.allTime;
+        return TimeFrame.year; // backward compatibility
       default:
-        return TimeFrame.allTime;
+        return TimeFrame.year;
     }
   }
 }
@@ -64,8 +66,8 @@ class TimeFrameSelector extends StatelessWidget {
         return l10n.leaderboardTimeFrameThisWeek;
       case TimeFrame.month:
         return l10n.leaderboardTimeFrameThisMonth;
-      case TimeFrame.allTime:
-        return l10n.leaderboardTimeFrameAllTime;
+      case TimeFrame.year:
+        return l10n.leaderboardTimeFrameThisYear;
     }
   }
 
@@ -132,17 +134,17 @@ class TimeFrameSelector extends StatelessWidget {
           ),
         ),
         PopupMenuItem<TimeFrame>(
-          value: TimeFrame.allTime,
+          value: TimeFrame.year,
           child: Row(
             children: [
               Icon(
-                selectedTimeFrame == TimeFrame.allTime
+                selectedTimeFrame == TimeFrame.year
                     ? Icons.radio_button_checked
                     : Icons.radio_button_unchecked,
                 size: 18,
               ),
               const SizedBox(width: 8),
-              Text(_displayName(context, TimeFrame.allTime)),
+              Text(_displayName(context, TimeFrame.year)),
             ],
           ),
         ),
