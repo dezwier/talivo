@@ -61,6 +61,8 @@ def verify_firebase_id_token(id_token: str) -> dict[str, Any]:
     except auth.ExpiredIdTokenError as e:
         raise ValueError("Firebase token has expired") from e
     except auth.InvalidIdTokenError as e:
+        # Log the real reason (e.g. wrong project/audience, malformed token)
+        logger.warning("Firebase InvalidIdTokenError: %s", e)
         raise ValueError("Invalid Firebase token") from e
     except Exception as e:
         logger.warning("Firebase token verification failed: %s", e)
