@@ -200,7 +200,10 @@ class NotificationIconButton extends StatelessWidget {
                           onTapItem(HeavyTaskType.trophyAwarded, {'trophyId': item.trophyId});
                         });
                       },
-                      onMarkAllTaskRead: () => taskStore.markAllRead(),
+                      onMarkAllTaskRead: () {
+                        taskStore.markAllRead();
+                        userStore.markAllRead();
+                      },
                     )
                   ),
                 ),
@@ -254,10 +257,36 @@ class _NotificationListContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final merged = _merge(taskStore, userStore);
     final l10n = AppLocalizations.of(context)!;
+    final hasUnread = merged.any((e) => !e.read);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         const SizedBox(height: 12),
+        if (merged.isNotEmpty && hasUnread)
+          Padding(
+            padding: const EdgeInsets.only(left: 16, right: 8, bottom: 4),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: onMarkAllTaskRead,
+                  style: TextButton.styleFrom(
+                    minimumSize: Size.zero,
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant.withOpacity(0.8),
+                  ),
+                  child: Text(
+                    l10n.notificationMarkAllAsRead,
+                    style: TextStyle(
+                      fontSize: AppTypography.scaleFontSize(12),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         if (merged.isEmpty)
           Padding(
             padding: const EdgeInsets.all(24),
@@ -272,10 +301,17 @@ class _NotificationListContent extends StatelessWidget {
         else
           ConstrainedBox(
             constraints: const BoxConstraints(maxHeight: _listMaxHeight),
-            child: ListView.builder(
+            child: ListView.separated(
               shrinkWrap: true,
               padding: EdgeInsets.zero,
               itemCount: merged.length,
+              separatorBuilder: (context, index) => Divider(
+                height: 1,
+                thickness: 1,
+                color: Theme.of(context).colorScheme.outline.withOpacity(0.15),
+                indent: 56,
+                endIndent: 16,
+              ),
               itemBuilder: (context, index) {
                 final entry = merged[index];
                 return switch (entry) {

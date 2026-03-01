@@ -2056,6 +2056,12 @@ abstract class AppLocalizations {
   /// **'New languages generated'**
   String get notificationNewLanguagesGenerated;
 
+  /// No description provided for @notificationMarkAllAsRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all as read'**
+  String get notificationMarkAllAsRead;
+
   /// No description provided for @notificationNoNotificationsYet.
   ///
   /// In en, this message translates to:

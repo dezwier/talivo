@@ -492,6 +492,7 @@
   "notificationBatchCardsUpdated": "{count} cards updated",
   "notificationBatchOneCardUpdated": "1 card updated",
   "notificationNewLanguagesGenerated": "New languages generated",
+  "notificationMarkAllAsRead": "Mark all as read",
   "notificationNoNotificationsYet": "No notifications yet",
   "notificationSharedTopic": "{username} shared \"{topicName}\" with you",
   "notificationTapToGoToDictionary": "Tap to go to Dictionary",

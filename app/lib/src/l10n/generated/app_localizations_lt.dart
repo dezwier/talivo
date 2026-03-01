@@ -1115,6 +1115,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get notificationNewLanguagesGenerated => 'Sugeneruotos naujos kalbos';
 
   @override
+  String get notificationMarkAllAsRead => 'Pažymėti viską kaip perskaitytą';
+
+  @override
   String get notificationNoNotificationsYet => 'Dar nėra pranešimų';
 
   @override

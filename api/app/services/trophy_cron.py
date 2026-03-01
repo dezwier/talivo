@@ -1,11 +1,20 @@
 """
 Trophy cron: award leaderboard trophies at end of each week/month/year.
-Run from system cron or scheduler, e.g.:
+
+This script is NOT run by FastAPI. It must be run by a scheduler (e.g. system cron
+or Railway cron). If nothing runs it, no weekly/monthly/yearly trophies are awarded.
+
+Run from system cron or Railway cron:
+  Daily 00:05 UTC (recommended):  python -m app.services.trophy_cron
+    → Awards week if today is Monday, month if 1st, year if Jan 1.
+
+Or run specific period:
   Monday 00:05 UTC:  python -m app.services.trophy_cron --week
   1st 00:05 UTC:     python -m app.services.trophy_cron --month
   Jan 1 00:05 UTC:   python -m app.services.trophy_cron --year
-Or run all that match current time:  python -m app.services.trophy_cron
+
 Backfill from a date:  python -m app.services.trophy_cron --since 2025-01-01
+Single period backfill: python -m app.services.trophy_cron --period-start 2025-02-01 --month
 """
 import os
 
