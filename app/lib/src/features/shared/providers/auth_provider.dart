@@ -303,6 +303,7 @@ class AuthProvider extends ChangeNotifier {
     bool? pushCardCreationEnabled,
     bool? pushCardsDueEnabled,
     bool? pushDailyReminderEnabled,
+    bool? pushTrophyEnabled,
     int? dailyReminderMinutes,
   }) async {
     if (_currentUser == null) {
@@ -313,6 +314,7 @@ class AuthProvider extends ChangeNotifier {
         pushCardCreationEnabled: pushCardCreationEnabled,
         pushCardsDueEnabled: pushCardsDueEnabled,
         pushDailyReminderEnabled: pushDailyReminderEnabled,
+        pushTrophyEnabled: pushTrophyEnabled,
         dailyReminderMinutes: dailyReminderMinutes,
       );
       if (result['success'] == true && result['user'] != null) {

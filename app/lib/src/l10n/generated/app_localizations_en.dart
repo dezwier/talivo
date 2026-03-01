@@ -1404,6 +1404,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsNotificationsDailyReminderTime => 'Daily reminder time';
 
   @override
+  String get settingsNotificationsTrophies => 'Trophies and awards';
+
+  @override
+  String get settingsNotificationsTrophiesMessage =>
+      'When you earn a weekly, monthly or yearly trophy';
+
+  @override
   String topicsAccessRemovedFor(Object name) {
     return 'Access removed for $name';
   }

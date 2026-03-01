@@ -5,10 +5,8 @@ import 'package:archipelago/src/features/create/presentation/controllers/create_
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
-import 'package:archipelago/src/features/shared/providers/task_notification_store.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
-import 'package:archipelago/src/features/shared/domain/task_notification.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_drawer.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_delete.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
@@ -120,16 +118,11 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       if (mounted) {
         AppSnackbar.showSuccessShort(context, AppLocalizations.of(context)!.createNotifiedWhenCardUpdated);
       }
-      final store = Provider.of<TaskNotificationStore>(context, listen: false);
       final processingStore = Provider.of<CardProcessingStore>(context, listen: false);
       Navigator.of(context).pop(); // close drawer immediately
       processingStore.addEditInProgress(item.conceptId);
       runPostEditRegenAndAudio(item).then((_) {
         if (mounted) {
-          store.addCompleted(
-            HeavyTaskType.cardEdited,
-            payload: {'conceptId': item.conceptId, 'conceptTerm': item.conceptTerm ?? ''},
-          );
           Provider.of<UserNotificationStore>(context, listen: false).refresh();
         }
       }).whenComplete(() {
@@ -224,11 +217,6 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       _controller.onLemmaGenerationComplete = (int conceptId, Map<String, bool>? languageVisibility, List<String>? languagesToShow) {
         processingStore.removeEditInProgress(conceptId);
         if (mounted) {
-          Provider.of<TaskNotificationStore>(context, listen: false).addCompleted(
-            HeavyTaskType.cardCreated,
-            title: AppLocalizations.of(context)!.notificationCardReady,
-            payload: {'conceptId': conceptId, 'conceptTerm': conceptTerm},
-          );
           // Refresh server notifications so the new card_ready appears and bell badge updates (cross-platform).
           Provider.of<UserNotificationStore>(context, listen: false).refresh();
         }

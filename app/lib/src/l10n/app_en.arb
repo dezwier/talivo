@@ -582,6 +582,8 @@
   "settingsNotificationsDailyReminder": "Daily reminder",
   "settingsNotificationsDailyReminderMessage": "Get your daily dose of language learning!",
   "settingsNotificationsDailyReminderTime": "Daily reminder time",
+  "settingsNotificationsTrophies": "Trophies and awards",
+  "settingsNotificationsTrophiesMessage": "When you earn a weekly, monthly or yearly trophy",
   "topicsAccessRemovedFor": "Access removed for {name}",
   "topicsAddPhrasesToTopicHint": "Add phrases to this topic to see them here",
   "topicsCouldNotLoadTopic": "Could not load topic",

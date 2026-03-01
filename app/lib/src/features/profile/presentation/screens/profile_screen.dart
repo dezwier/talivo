@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
-import 'package:archipelago/src/features/shared/providers/task_notification_store.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
@@ -122,9 +121,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           if (!mounted) return;
           final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
           Provider.of<UserNotificationStore>(context, listen: false).refresh();
-          if (user != null) {
-            Provider.of<TaskNotificationStore>(context, listen: false).setUserId(user.id);
-          }
         });
       });
     } else {
@@ -160,9 +156,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             if (!mounted) return;
             final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
             Provider.of<UserNotificationStore>(context, listen: false).refresh();
-            if (user != null) {
-              Provider.of<TaskNotificationStore>(context, listen: false).setUserId(user.id);
-            }
           });
         });
       } else {
@@ -296,9 +289,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             if (!mounted) return;
             final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
             Provider.of<UserNotificationStore>(context, listen: false).refresh();
-            if (user != null) {
-              Provider.of<TaskNotificationStore>(context, listen: false).setUserId(user.id);
-            }
           });
         });
       } else {
@@ -440,7 +430,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await authProvider.logout();
     if (mounted) {
       Provider.of<UserNotificationStore>(context, listen: false).clear();
-      Provider.of<TaskNotificationStore>(context, listen: false).setUserId(null);
     }
   }
 

@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
-import 'package:archipelago/src/features/shared/providers/task_notification_store.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 
 class SettingsDrawer extends StatefulWidget {
@@ -35,7 +34,6 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
     if (mounted) {
       try {
         Provider.of<UserNotificationStore>(context, listen: false).clear();
-        Provider.of<TaskNotificationStore>(context, listen: false).setUserId(null);
       } catch (_) {}
     }
     // Close drawer first to avoid context issues
@@ -258,6 +256,32 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                                             ),
                                           ),
                                         ],
+                                      ],
+                                    ),
+                                  ),
+                                  // Part 4: Trophies and awards
+                                  InkWell(
+                                    onTap: () async {
+                                      await auth.updatePushPreferences(
+                                        pushTrophyEnabled: !user.pushTrophyEnabled,
+                                      );
+                                    },
+                                    child: Row(
+                                      children: [
+                                        Checkbox(
+                                          value: user.pushTrophyEnabled,
+                                          onChanged: (value) async {
+                                            if (value != null) await auth.updatePushPreferences(pushTrophyEnabled: value);
+                                          },
+                                        ),
+                                        Flexible(
+                                          child: Text(
+                                            l10n.settingsNotificationsTrophies,
+                                            style: smallLabelStyle,
+                                            overflow: TextOverflow.ellipsis,
+                                            textAlign: TextAlign.left,
+                                          ),
+                                        ),
                                       ],
                                     ),
                                   ),

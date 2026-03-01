@@ -11,8 +11,6 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_delete.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_drawer.dart';
-import 'package:archipelago/src/features/shared/domain/task_notification.dart';
-import 'package:archipelago/src/features/shared/providers/task_notification_store.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/constants/api_config.dart';
@@ -216,18 +214,11 @@ class _TopicDrawerState extends State<TopicDrawer> {
       if (mounted) {
         AppSnackbar.showSuccessShort(context, 'You\'ll be notified when the card is updated.');
       }
-      final store = Provider.of<TaskNotificationStore>(context, listen: false);
       final processingStore = Provider.of<CardProcessingStore>(context, listen: false);
       Navigator.of(context).pop(); // close drawer immediately
       processingStore.addEditInProgress(item.conceptId);
-      final notificationTitle = AppLocalizations.of(context)!.notificationCardUpdated;
       runPostEditRegenAndAudio(item).then((_) {
         if (mounted) {
-          store.addCompleted(
-            HeavyTaskType.cardEdited,
-            title: notificationTitle,
-            payload: {'conceptId': item.conceptId, 'conceptTerm': item.conceptTerm ?? ''},
-          );
           Provider.of<UserNotificationStore>(context, listen: false).refresh();
           _loadDictionaryItems();
         }

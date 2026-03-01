@@ -27,6 +27,7 @@ from app.models.models import (
     Trophy,
 )
 from app.models.user_notification import UserNotificationType
+from app.services.push_service import send_trophy_awarded_push
 from app.schemas.leaderboard import (
     UserLanguageStat,
     UserWithStatsResponse,
@@ -938,6 +939,7 @@ def award_trophies_for_period(
                     else:
                         user.trophy_graduate_count += 1
                     session.add(user)
+                    send_trophy_awarded_push(session, user_id, trophy.id, category, period_type)
                 written += 1
     session.commit()
     return written

@@ -1410,6 +1410,13 @@ class AppLocalizationsNl extends AppLocalizations {
       'Tijd dagelijkse herinnering';
 
   @override
+  String get settingsNotificationsTrophies => 'Trofeeën en onderscheidingen';
+
+  @override
+  String get settingsNotificationsTrophiesMessage =>
+      'Wanneer je een wekelijkse, maandelijkse of jaarlijkse trofee verdient';
+
+  @override
   String topicsAccessRemovedFor(Object name) {
     return 'Toegang verwijderd voor $name';
   }

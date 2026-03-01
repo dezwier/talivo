@@ -480,6 +480,31 @@ class SettingsAppTab extends StatelessWidget {
                     ],
                   ),
                 ),
+                InkWell(
+                  onTap: () async {
+                    await auth.updatePushPreferences(
+                      pushTrophyEnabled: !user.pushTrophyEnabled,
+                    );
+                  },
+                  child: Row(
+                    children: [
+                      Checkbox(
+                        value: user.pushTrophyEnabled,
+                        onChanged: (value) async {
+                          if (value != null) await auth.updatePushPreferences(pushTrophyEnabled: value);
+                        },
+                      ),
+                      Flexible(
+                        child: Text(
+                          l10n.settingsNotificationsTrophies,
+                          style: smallLabelStyle,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.left,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ],
