@@ -55,6 +55,14 @@ class UserNotificationStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Mark all unread notifications as read (API + local update). Skips synthetic ids (e.g. id <= 0).
+  Future<void> markAllRead() async {
+    final unreadIds = _items.where((e) => !e.read && e.id > 0).map((e) => e.id).toList();
+    for (final id in unreadIds) {
+      await markRead(id);
+    }
+  }
+
   /// Mark a notification as read (API + local update). No-op for synthetic ids (e.g. live cards_due).
   Future<void> markRead(int id) async {
     if (id <= 0) return;

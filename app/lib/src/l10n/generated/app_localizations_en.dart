@@ -1108,6 +1108,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationNewLanguagesGenerated => 'New languages generated';
 
   @override
+  String get notificationMarkAllAsRead => 'Mark all as read';
+
+  @override
   String get notificationNoNotificationsYet => 'No notifications yet';
 
   @override

@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/profile/domain/trophy.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
-import 'package:archipelago/src/features/shared/domain/language.dart';
-import 'package:archipelago/src/utils/language_display_name.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Inner content for trophies: title + loading/empty/wrap of chips.
@@ -47,6 +46,19 @@ class TrophiesContent extends StatelessWidget {
   static String _assetName(String category, String periodType) =>
       'assets/images/trophies/${category}_$periodType.png';
 
+  /// Height needed for the scroll area based on largest trophy present.
+  static double _heightForTrophies(List<Trophy> trophies) {
+    if (trophies.isEmpty) return 0;
+    const sizeWeek = 60.0, sizeMonth = 75.0, sizeYear = 100.0;
+    double maxSize = 0;
+    for (final group in _groupTrophies(trophies)) {
+      final p = group.first.periodType;
+      final s = p == 'year' ? sizeYear : (p == 'month' ? sizeMonth : sizeWeek);
+      if (s > maxSize) maxSize = s;
+    }
+    return maxSize + 4 + 20; // image + spacing + label row
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -70,19 +82,54 @@ class TrophiesContent extends StatelessWidget {
             ),
           )
         else
-          Wrap(
-            spacing: 2,
-            runSpacing: 6,
-            children: _groupTrophies(trophies).map((group) {
-              return _TrophyGroupChip(
-                group: group,
-                assetNameFor: _assetName,
-                owner: trophyOwner,
-                onTap: trophyOwner != null && onTrophyGroupTap != null
-                    ? () => onTrophyGroupTap!(context, group, trophyOwner!)
-                    : null,
-              );
-            }).toList(),
+          SizedBox(
+            height: _heightForTrophies(trophies),
+            width: double.infinity,
+            child: Stack(
+              children: [
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  clipBehavior: Clip.hardEdge,
+                  padding: const EdgeInsets.only(right: 24),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: _groupTrophies(trophies).map((group) {
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 0.0),
+                        child: _TrophyGroupChip(
+                          group: group,
+                          assetNameFor: _assetName,
+                          owner: trophyOwner,
+                          onTap: trophyOwner != null && onTrophyGroupTap != null
+                              ? () => onTrophyGroupTap!(context, group, trophyOwner!)
+                              : null,
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  bottom: 0,
+                  width: 16,
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                          colors: [
+                            Theme.of(context).colorScheme.surface.withValues(alpha: 0),
+                            Theme.of(context).colorScheme.surface,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
       ],
     );
@@ -147,8 +194,8 @@ class _TrophyGroupChip extends StatelessWidget {
   });
 
   static const double _sizeWeek = 60;
-  static const double _sizeMonth = 80;
-  static const double _sizeYear = 110;
+  static const double _sizeMonth = 75;
+  static const double _sizeYear = 100;
 
   static double _sizeForPeriod(String periodType) {
     switch (periodType) {
@@ -167,11 +214,26 @@ class _TrophyGroupChip extends StatelessWidget {
     final first = group.first;
     final size = _sizeForPeriod(first.periodType);
     final langCode = first.languageCode;
-    final langLabel = langCode != null && langCode.isNotEmpty
-        ? getLanguageDisplayName(context, Language(code: langCode, name: langCode))
-        : 'All';
     final count = group.length;
-    final overlayText = count >= 2 ? '$langLabel · $count' : langLabel;
+    final labelStyle = Theme.of(context).textTheme.labelSmall?.copyWith(
+      fontWeight: FontWeight.w400,
+      color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+      fontSize: (size * 0.14).clamp(10.0, 12.0),
+    );
+    final label = Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (count >= 2) ...[
+          Text('$count', style: labelStyle),
+          const SizedBox(width: 4),
+        ],
+        if (langCode != null && langCode.isNotEmpty)
+          LanguageFlagWidget(languageCode: langCode, size: 14)
+        else
+          Icon(Icons.public, size: 14, color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.6)),
+      ],
+    );
     final content = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -188,17 +250,8 @@ class _TrophyGroupChip extends StatelessWidget {
             errorBuilder: (_, __, ___) => Icon(Icons.emoji_events_outlined, size: size, color: Theme.of(context).colorScheme.primary),
           ),
         ),
-        Text(
-          overlayText,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            fontWeight: FontWeight.w400,
-            color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
-            fontSize: (size * 0.14).clamp(10.0, 12.0),
-          ),
-        ),
+        const SizedBox(height: 4),
+        label,
       ],
     );
     return ConstrainedBox(

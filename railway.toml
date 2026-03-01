@@ -7,3 +7,11 @@ root = "api"
 name = "web"
 root = "app"
 
+# Trophy cron: awards weekly/monthly/yearly leaderboard trophies. Uses same api root/Dockerfile.
+# In Railway dashboard for this service:
+# 1. Settings → Start Command:  python -m app.services.trophy_cron
+# 2. Settings → Cron Schedule:  5 0 * * *   (daily 00:05 UTC; run_all awards week on Mon, month on 1st, year on Jan 1)
+[[services]]
+name = "trophy-cron"
+root = "api"
+

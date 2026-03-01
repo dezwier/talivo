@@ -487,6 +487,7 @@
   "notificationBatchCardsUpdated": "{count} kortelės atnaujintos",
   "notificationBatchOneCardUpdated": "1 kortelė atnaujinta",
   "notificationNewLanguagesGenerated": "Sugeneruotos naujos kalbos",
+  "notificationMarkAllAsRead": "Pažymėti viską kaip perskaitytą",
   "notificationNoNotificationsYet": "Dar nėra pranešimų",
   "notificationSharedTopic": "{username} pasidalino \"{topicName}\" su jumis",
   "notificationTapToGoToDictionary": "Palieskite, kad atidarytumėte Žodyną",

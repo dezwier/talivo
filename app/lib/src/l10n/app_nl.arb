@@ -487,6 +487,7 @@
   "notificationBatchCardsUpdated": "{count} kaarten bijgewerkt",
   "notificationBatchOneCardUpdated": "1 kaart bijgewerkt",
   "notificationNewLanguagesGenerated": "Nieuwe talen gegenereerd",
+  "notificationMarkAllAsRead": "Alles als gelezen markeren",
   "notificationNoNotificationsYet": "Nog geen meldingen",
   "notificationSharedTopic": "{username} heeft \"{topicName}\" met je gedeeld",
   "notificationTapToGoToDictionary": "Tik om naar Woordenboek te gaan",
