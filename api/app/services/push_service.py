@@ -295,3 +295,31 @@ def send_daily_reminder_push(session: Session, user_id: int) -> None:
     )
     if invalid:
         remove_tokens(session, invalid)
+
+
+def send_trophy_awarded_push(
+    session: Session,
+    user_id: int,
+    trophy_id: int,
+    category: str,
+    period_type: str,
+) -> None:
+    """Send push when user earns a trophy (if they have push_trophy_enabled)."""
+    from app.models.user import User
+    user = session.get(User, user_id)
+    if not user or not getattr(user, "push_trophy_enabled", False):
+        return
+    tokens = get_device_tokens(session, user_id)
+    if not tokens:
+        return
+    category_label = category.capitalize() if category else "Trophy"
+    period_label = period_type.capitalize() if period_type else ""
+    body = f"You earned a trophy! ({category_label}, {period_label})" if period_label else f"You earned a trophy! ({category_label})"
+    invalid = send_push_to_tokens(
+        tokens,
+        title="Talivo",
+        body=body,
+        data={"type": "trophy_awarded", "trophy_id": str(trophy_id)},
+    )
+    if invalid:
+        remove_tokens(session, invalid)

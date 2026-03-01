@@ -577,6 +577,8 @@
   "settingsNotificationsDailyReminder": "Dagelijkse herinnering",
   "settingsNotificationsDailyReminderMessage": "Je dagelijkse portie taal leren!",
   "settingsNotificationsDailyReminderTime": "Tijd dagelijkse herinnering",
+  "settingsNotificationsTrophies": "Trofeeën en onderscheidingen",
+  "settingsNotificationsTrophiesMessage": "Wanneer je een wekelijkse, maandelijkse of jaarlijkse trofee verdient",
   "topicsAccessRemovedFor": "Toegang verwijderd voor {name}",
   "topicsAddPhrasesToTopicHint": "Voeg zinnen toe aan dit topic eiland om ze hier te zien",
   "topicsCouldNotLoadTopic": "Topic kon niet worden geladen",

@@ -577,6 +577,8 @@
   "settingsNotificationsDailyReminder": "Kasdienė priminimas",
   "settingsNotificationsDailyReminderMessage": "Kasdienė dozė kalbos mokymosi!",
   "settingsNotificationsDailyReminderTime": "Kasdienės priminimo laikas",
+  "settingsNotificationsTrophies": "Trofėjai ir apdovanojimai",
+  "settingsNotificationsTrophiesMessage": "Kai užsidirbate savaitinį, mėnesinį ar metinį trofėjų",
   "topicsAccessRemovedFor": "Prieiga pašalinta: {name}",
   "topicsAddPhrasesToTopicHint": "Pridėkite frazių prie šios temos, kad jas čia matytumėte",
   "topicsCouldNotLoadTopic": "Nepavyko įkelti temos",

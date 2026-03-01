@@ -47,6 +47,7 @@ def _user_to_response(user: User) -> UserResponse:
         push_card_creation_enabled=getattr(user, "push_card_creation_enabled", False),
         push_cards_due_enabled=getattr(user, "push_cards_due_enabled", False),
         push_daily_reminder_enabled=getattr(user, "push_daily_reminder_enabled", False),
+        push_trophy_enabled=getattr(user, "push_trophy_enabled", False),
         daily_reminder_minutes=getattr(user, "daily_reminder_minutes", 480),
     )
 
@@ -1081,6 +1082,7 @@ async def get_push_preferences(
         push_card_creation_enabled=current_user.push_card_creation_enabled,
         push_cards_due_enabled=current_user.push_cards_due_enabled,
         push_daily_reminder_enabled=current_user.push_daily_reminder_enabled,
+        push_trophy_enabled=current_user.push_trophy_enabled,
         daily_reminder_minutes=current_user.daily_reminder_minutes,
     )
 
@@ -1099,6 +1101,8 @@ async def update_push_preferences(
         user.push_cards_due_enabled = update_data.push_cards_due_enabled
     if update_data.push_daily_reminder_enabled is not None:
         user.push_daily_reminder_enabled = update_data.push_daily_reminder_enabled
+    if update_data.push_trophy_enabled is not None:
+        user.push_trophy_enabled = update_data.push_trophy_enabled
     if update_data.daily_reminder_minutes is not None:
         user.daily_reminder_minutes = update_data.daily_reminder_minutes
     session.add(user)

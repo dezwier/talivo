@@ -16,7 +16,6 @@ import 'features/topics/presentation/screens/topics_screen.dart';
 import 'features/profile/presentation/screens/profile_screen.dart';
 import 'features/shared/providers/auth_provider.dart';
 import 'features/shared/providers/topics_provider.dart';
-import 'features/shared/providers/task_notification_store.dart';
 import 'features/shared/providers/user_notification_store.dart';
 import 'features/shared/providers/card_processing_store.dart';
 import 'features/shared/domain/task_notification.dart';
@@ -197,17 +196,10 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         AppSnackbar.showSuccessShort(scaffoldContext, 'You\'ll be notified when the card is updated.');
         Navigator.of(scaffoldContext).pop(); // close drawer only after save when phrase changed
       }
-      final store = Provider.of<TaskNotificationStore>(scaffoldContext, listen: false);
       final processingStore = Provider.of<CardProcessingStore>(scaffoldContext, listen: false);
       processingStore.addEditInProgress(item.conceptId);
-      final notificationTitle = AppLocalizations.of(scaffoldContext)!.notificationCardUpdated;
       runPostEditRegenAndAudio(item).then((_) {
         if (scaffoldContext.mounted) {
-          store.addCompleted(
-            HeavyTaskType.cardEdited,
-            title: notificationTitle,
-            payload: {'conceptId': item.conceptId, 'conceptTerm': item.conceptTerm ?? ''},
-          );
           Provider.of<UserNotificationStore>(scaffoldContext, listen: false).refresh();
         }
       }).whenComplete(() {
@@ -351,9 +343,6 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
               setState(() => _currentIndex = auth.isLoggedIn ? 2 : 4);
             }
           });
-        }
-        if (!auth.isInitializing) {
-          Provider.of<TaskNotificationStore>(context, listen: false).setUserId(auth.currentUser?.id);
         }
         // Once auth is ready and user is logged in (cold start / restart), refresh notifications so bell shows unread count (Android & iOS).
         if (!auth.isInitializing && auth.isLoggedIn && !_didRefreshNotificationsOnColdStart) {

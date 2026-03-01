@@ -15,7 +15,6 @@ import 'src/app.dart';
 import 'src/features/shared/providers/auth_provider.dart';
 import 'src/features/shared/providers/topics_provider.dart';
 import 'src/features/shared/providers/languages_provider.dart';
-import 'src/features/shared/providers/task_notification_store.dart';
 import 'src/features/shared/providers/card_processing_store.dart';
 import 'src/features/shared/providers/user_notification_store.dart';
 
@@ -57,7 +56,6 @@ void main() async {
         },
       ),
       ChangeNotifierProvider(create: (_) => LanguagesProvider()),
-      ChangeNotifierProvider(create: (_) => TaskNotificationStore()),
       ChangeNotifierProvider(create: (_) => CardProcessingStore()),
       ChangeNotifierProvider(create: (_) => UserNotificationStore()),
     ],

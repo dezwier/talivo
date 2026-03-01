@@ -1419,6 +1419,13 @@ class AppLocalizationsLt extends AppLocalizations {
       'Kasdienės priminimo laikas';
 
   @override
+  String get settingsNotificationsTrophies => 'Trofėjai ir apdovanojimai';
+
+  @override
+  String get settingsNotificationsTrophiesMessage =>
+      'Kai užsidirbate savaitinį, mėnesinį ar metinį trofėjų';
+
+  @override
   String topicsAccessRemovedFor(Object name) {
     return 'Prieiga pašalinta: $name';
   }

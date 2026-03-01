@@ -15,11 +15,9 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
-import 'package:archipelago/src/features/shared/providers/task_notification_store.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/shared/data/notifications_service.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
-import 'package:archipelago/src/features/shared/domain/task_notification.dart';
 import 'package:archipelago/src/features/shared/data/token_storage.dart';
 import 'package:archipelago/src/features/create/data/card_generation_background_service.dart';
 import 'package:archipelago/src/features/create/data/concept_service.dart';
@@ -447,19 +445,8 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   }
 
   void _addBatchCompleteNotification(int cardsProcessed) {
-    final store = Provider.of<TaskNotificationStore>(context, listen: false);
-    final l10n = AppLocalizations.of(context)!;
-    ConceptService.getDailyQuota().then((quota) {
-      if (!mounted) return;
-      final data = quota['data'] as Map<String, dynamic>?;
-      final remaining = data?['remaining_today'] as int?;
-      final title = remaining != null
-          ? l10n.dictionaryLemmaGeneratedWithRemaining(cardsProcessed.toString(), remaining.toString())
-          : l10n.notificationLemmaDone;
-      store.addCompleted(HeavyTaskType.generateLemmas, title: title);
-    }).catchError((_) {
-      if (mounted) store.addCompleted(HeavyTaskType.generateLemmas, title: l10n.notificationLemmaDone);
-    });
+    // Server creates batch_ready notification; refresh so bell shows it.
+    Provider.of<UserNotificationStore>(context, listen: false).refresh();
   }
   
   // Open generate lemmas drawer

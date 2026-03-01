@@ -4,7 +4,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 
-/// Notification preferences: 3 toggles (card creation, cards due, daily reminder) + time picker.
+/// Notification preferences: 4 toggles (card creation, cards due, daily reminder, trophies) + time picker.
 /// Shown from Settings drawer and from Account settings.
 class NotificationSettingsScreen extends StatelessWidget {
   const NotificationSettingsScreen({super.key});
@@ -98,6 +98,20 @@ class NotificationSettingsScreen extends StatelessWidget {
                   },
                 ),
               ],
+              SwitchListTile(
+                title: Text(
+                  l10n.settingsNotificationsTrophies,
+                  style: TextStyle(fontSize: AppTypography.scaleFontSize(16)),
+                ),
+                subtitle: Text(
+                  l10n.settingsNotificationsTrophiesMessage,
+                  style: TextStyle(fontSize: AppTypography.scaleFontSize(13)),
+                ),
+                value: user.pushTrophyEnabled,
+                onChanged: (value) async {
+                  await auth.updatePushPreferences(pushTrophyEnabled: value);
+                },
+              ),
             ],
           );
         },

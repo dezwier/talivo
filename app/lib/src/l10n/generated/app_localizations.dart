@@ -2596,6 +2596,18 @@ abstract class AppLocalizations {
   /// **'Daily reminder time'**
   String get settingsNotificationsDailyReminderTime;
 
+  /// No description provided for @settingsNotificationsTrophies.
+  ///
+  /// In en, this message translates to:
+  /// **'Trophies and awards'**
+  String get settingsNotificationsTrophies;
+
+  /// No description provided for @settingsNotificationsTrophiesMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'When you earn a weekly, monthly or yearly trophy'**
+  String get settingsNotificationsTrophiesMessage;
+
   /// No description provided for @topicsAccessRemovedFor.
   ///
   /// In en, this message translates to:
