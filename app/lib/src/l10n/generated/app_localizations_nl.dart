@@ -1716,7 +1716,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get membershipAiImageCaption => 'AI-afbeelding & bijschrift';
 
   @override
-  String get membershipExportPrint => 'Exporteren & PDF printen';
+  String get membershipExportPrint => 'Exporteren en A7-kaarten printen';
 
   @override
   String get membershipExportPrintFree => '1 per week';
@@ -1725,7 +1725,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get membershipExportPrintMember => 'Onbeperkt';
 
   @override
-  String get membershipCustomizePrinting => 'PDF-lay-out aanpassen';
+  String get membershipCustomizePrinting => 'Aangepast kaartontwerp';
 
   @override
   String get membershipLessons => 'Onbeperkt aantal lessen';
@@ -1752,7 +1752,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get membershipStatisticsMember => 'Uitgebreid';
 
   @override
-  String get membershipTrophies => 'Ranglijsttrofeeën';
+  String get membershipTrophies => 'Wedijver met de community';
 
   @override
   String get membershipBecomeMember => 'Word lid';
@@ -1764,7 +1764,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get membershipSectionPhysical => 'Fysieke kaarten';
 
   @override
-  String get membershipSectionLearning => 'Leren';
+  String get membershipSectionLessonsReviews => 'Lessen & herhalingen';
+
+  @override
+  String get membershipSectionTracking => 'Voortgang';
 
   @override
   String get membershipSectionTopics => 'Topic eilanden';

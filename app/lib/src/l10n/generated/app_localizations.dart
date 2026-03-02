@@ -3151,7 +3151,7 @@ abstract class AppLocalizations {
   /// No description provided for @membershipExportPrint.
   ///
   /// In en, this message translates to:
-  /// **'Export & print PDF'**
+  /// **'Export and print A7 cards'**
   String get membershipExportPrint;
 
   /// No description provided for @membershipExportPrintFree.
@@ -3169,7 +3169,7 @@ abstract class AppLocalizations {
   /// No description provided for @membershipCustomizePrinting.
   ///
   /// In en, this message translates to:
-  /// **'Customize PDF layout'**
+  /// **'Custom card design'**
   String get membershipCustomizePrinting;
 
   /// No description provided for @membershipLessons.
@@ -3223,7 +3223,7 @@ abstract class AppLocalizations {
   /// No description provided for @membershipTrophies.
   ///
   /// In en, this message translates to:
-  /// **'Leaderboard Trophies'**
+  /// **'Compete with community'**
   String get membershipTrophies;
 
   /// No description provided for @membershipBecomeMember.
@@ -3235,20 +3235,26 @@ abstract class AppLocalizations {
   /// No description provided for @membershipSectionCards.
   ///
   /// In en, this message translates to:
-  /// **'Cards creation'**
+  /// **'Card creation'**
   String get membershipSectionCards;
 
   /// No description provided for @membershipSectionPhysical.
   ///
   /// In en, this message translates to:
-  /// **'Physical cards'**
+  /// **'Physical Cards'**
   String get membershipSectionPhysical;
 
-  /// No description provided for @membershipSectionLearning.
+  /// No description provided for @membershipSectionLessonsReviews.
   ///
   /// In en, this message translates to:
-  /// **'Learning'**
-  String get membershipSectionLearning;
+  /// **'Lessons & Reviews'**
+  String get membershipSectionLessonsReviews;
+
+  /// No description provided for @membershipSectionTracking.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracking'**
+  String get membershipSectionTracking;
 
   /// No description provided for @membershipSectionTopics.
   ///

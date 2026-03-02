@@ -1,0 +1,11 @@
+# Config for the trophy-cron Railway service (awards weekly/monthly/yearly leaderboard trophies).
+# In Railway dashboard: trophy-cron service → Settings → Config file path → api/railway.trophy-cron.toml
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+startCommand = "python -m app.services.trophy_cron"
+cronSchedule = "5 0 * * *"
+restartPolicyType = "NEVER"

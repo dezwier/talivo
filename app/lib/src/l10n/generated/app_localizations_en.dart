@@ -1705,7 +1705,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get membershipAiImageCaption => 'AI image & caption';
 
   @override
-  String get membershipExportPrint => 'Export & print PDF';
+  String get membershipExportPrint => 'Export and print A7 cards';
 
   @override
   String get membershipExportPrintFree => '1 per week';
@@ -1714,7 +1714,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get membershipExportPrintMember => 'Unlimited';
 
   @override
-  String get membershipCustomizePrinting => 'Customize PDF layout';
+  String get membershipCustomizePrinting => 'Custom card design';
 
   @override
   String get membershipLessons => 'Unlimited lessons';
@@ -1741,19 +1741,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get membershipStatisticsMember => 'Expanded';
 
   @override
-  String get membershipTrophies => 'Leaderboard Trophies';
+  String get membershipTrophies => 'Compete with community';
 
   @override
   String get membershipBecomeMember => 'Become a member';
 
   @override
-  String get membershipSectionCards => 'Cards creation';
+  String get membershipSectionCards => 'Card creation';
 
   @override
-  String get membershipSectionPhysical => 'Physical cards';
+  String get membershipSectionPhysical => 'Physical Cards';
 
   @override
-  String get membershipSectionLearning => 'Learning';
+  String get membershipSectionLessonsReviews => 'Lessons & Reviews';
+
+  @override
+  String get membershipSectionTracking => 'Tracking';
 
   @override
   String get membershipSectionTopics => 'Topic islands';

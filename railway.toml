@@ -16,9 +16,10 @@ name = "notification-cron"
 root = "api"
 
 # Trophy cron: awards weekly/monthly/yearly leaderboard trophies. Uses same api root/Dockerfile.
-# In Railway dashboard for this service:
-# 1. Settings → Start Command:  python -m app.services.trophy_cron
-# 2. Settings → Cron Schedule:  5 0 * * *   (daily 00:05 UTC; run_all awards week on Mon, month on 1st, year on Jan 1)
+# In Railway dashboard for this service set:
+#   Settings → Config file path → api/railway.trophy-cron.toml
+# That file defines startCommand and cronSchedule (daily 00:05 UTC). Without it, no trophies are awarded.
+# Backfill missed week: python -m app.services.trophy_cron --period-start YYYY-MM-DD --week  (Monday of the missed week)
 [[services]]
 name = "trophy-cron"
 root = "api"

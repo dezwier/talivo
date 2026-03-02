@@ -1721,7 +1721,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get membershipAiImageCaption => 'AI paveikslas ir antraštė';
 
   @override
-  String get membershipExportPrint => 'Eksportas ir PDF spausdinimas';
+  String get membershipExportPrint => 'Eksportuoti ir spausdinti A7 korteles';
 
   @override
   String get membershipExportPrintFree => '1 per savaitę';
@@ -1730,7 +1730,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get membershipExportPrintMember => 'Neribota';
 
   @override
-  String get membershipCustomizePrinting => 'Pritaikyti PDF išdėstymą';
+  String get membershipCustomizePrinting => 'Pritaikytas kortelės dizainas';
 
   @override
   String get membershipLessons => 'Neribota pamokų';
@@ -1757,7 +1757,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get membershipStatisticsMember => 'Išplėstinė';
 
   @override
-  String get membershipTrophies => 'Lyderių lentelės taurės';
+  String get membershipTrophies => 'Varžykitės su bendruomene';
 
   @override
   String get membershipBecomeMember => 'Tapti nariu';
@@ -1769,7 +1769,10 @@ class AppLocalizationsLt extends AppLocalizations {
   String get membershipSectionPhysical => 'Fizinės kortelės';
 
   @override
-  String get membershipSectionLearning => 'Mokymasis';
+  String get membershipSectionLessonsReviews => 'Pamokos ir kartojimai';
+
+  @override
+  String get membershipSectionTracking => 'Sekimas';
 
   @override
   String get membershipSectionTopics => 'Temų salos';
