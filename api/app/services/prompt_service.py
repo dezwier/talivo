@@ -39,15 +39,17 @@ def generate_lemma_system_instruction(
     term: str,
     description: Optional[str] = None,
     attribution: Optional[str] = None,
+    topic_description: Optional[str] = None,
 ) -> str:
     """
     Generate the system instruction for lemma generation.
-    Translate the phrase only; description/attribution are context for disambiguation.
+    Translate the phrase only; description/attribution/topic_description are context for disambiguation.
 
     Args:
         term: The phrase to translate
         description: Optional context (e.g. concept description)
         attribution: Optional context (e.g. photo credit, citation source)
+        topic_description: Optional topic context (e.g. topic island description)
 
     Returns:
         The system instruction string
@@ -62,6 +64,8 @@ def generate_lemma_system_instruction(
         context += f"\nContext (use only to disambiguate meaning; do not translate): {' '.join(parts)}"
     else:
         context += "\nInfer one clear meaning for the phrase."
+    if topic_description and topic_description.strip():
+        context += f"\nTopic context (use only to disambiguate or align style): {topic_description.strip()}"
 
     return f"""You are a language learning assistant. For the given phrase, you will be asked for a target language. Return only:
 1. **Translation** – the phrase in the target language (literal but natural).

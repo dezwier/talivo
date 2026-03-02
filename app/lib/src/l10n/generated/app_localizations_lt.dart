@@ -506,6 +506,17 @@ class AppLocalizationsLt extends AppLocalizations {
   }
 
   @override
+  String get createCardsButton => 'Sukurti kortelę(-es)';
+
+  @override
+  String createCardsCreated(Object count) {
+    return '$count kortelė(-ių) sukurta. ';
+  }
+
+  @override
+  String get createAddAnotherCard => 'Pridėti kitą kortelę';
+
+  @override
   String get createChangesSaved => 'Pakeitimai išsaugoti.';
 
   @override

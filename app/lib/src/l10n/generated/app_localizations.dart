@@ -982,6 +982,24 @@ abstract class AppLocalizations {
   /// **'You can create {count} more cards today.'**
   String createCardsRemainingToday(Object count);
 
+  /// No description provided for @createCardsButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Card(s)'**
+  String get createCardsButton;
+
+  /// No description provided for @createCardsCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} card(s) created. '**
+  String createCardsCreated(Object count);
+
+  /// No description provided for @createAddAnotherCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another card'**
+  String get createAddAnotherCard;
+
   /// No description provided for @createChangesSaved.
   ///
   /// In en, this message translates to:

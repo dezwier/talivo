@@ -14,11 +14,36 @@ import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 
+/// Per-slot data held by the controller (image + exif). Term/description/attribution come from UI at create time.
+class CardSlotData {
+  SelectedImageData? image;
+  ExifPhotoMetadata? cachedExifMetadata;
+  CardSlotData({this.image, this.cachedExifMetadata});
+}
+
+/// Input for one card when creating multiple (built by UI from text controllers + slot images).
+class CardCreateInput {
+  final String term;
+  final String? description;
+  final String? attribution;
+  final SelectedImageData? image;
+  final DateTime? photoCreatedAt;
+  const CardCreateInput({
+    required this.term,
+    this.description,
+    this.attribution,
+    this.image,
+    this.photoCreatedAt,
+  });
+}
+
 /// Result of concept creation operation
 class CreateConceptResult {
   final bool success;
   final String? message;
   final int? conceptId;
+  /// All concept IDs from a batch create (conceptId is the first when present).
+  final List<int>? conceptIds;
   final Map<String, bool>? languageVisibility;
   final List<String>? languagesToShow;
   final String? warningMessage; // For non-critical errors (e.g., image upload failed)
@@ -31,6 +56,7 @@ class CreateConceptResult {
     required this.success,
     this.message,
     this.conceptId,
+    this.conceptIds,
     this.languageVisibility,
     this.languagesToShow,
     this.warningMessage,
@@ -44,7 +70,7 @@ class CreateConceptController extends ChangeNotifier {
   final TopicsProvider _topicsProvider;
   final LanguagesProvider _languagesProvider;
   
-  // Form state
+  // Form state (legacy single-slot for backward compat)
   String _term = '';
   String _description = '';
   String _attribution = '';
@@ -53,6 +79,9 @@ class CreateConceptController extends ChangeNotifier {
   SelectedImageData? _selectedImage;
   /// EXIF read when image was selected (used at create time so we don't lose metadata if file is re-encoded)
   ExifPhotoMetadata? _cachedExifMetadata;
+
+  /// Multi-card slots: each slot holds image + cached exif. Term/description/attribution come from UI at create time.
+  final List<CardSlotData> _slots = [CardSlotData()];
 
   // Loading states
   bool _isCreatingConcept = false;
@@ -119,6 +148,42 @@ class CreateConceptController extends ChangeNotifier {
   List<String> get selectedLanguages => _selectedLanguages;
   SelectedImageData? get selectedImage => _selectedImage;
   bool get isCreatingConcept => _isCreatingConcept;
+
+  /// Number of card slots (always >= 1).
+  int get slotCount => _slots.length;
+  /// Slot at [index] (image + exif). Valid for index in 0..slotCount-1.
+  CardSlotData slotAt(int index) => _slots[index];
+  /// Add a new slot and notify.
+  void addSlot() {
+    _slots.add(CardSlotData());
+    notifyListeners();
+  }
+  /// Remove slot at [index]. Keeps at least one slot.
+  void removeSlot(int index) {
+    if (_slots.length <= 1) return;
+    _slots.removeAt(index);
+    notifyListeners();
+  }
+  /// Set image for slot [index]. Optionally reads EXIF in background.
+  void setSlotImage(int index, SelectedImageData? image) {
+    if (index < 0 || index >= _slots.length) return;
+    _slots[index].image = image;
+    _slots[index].cachedExifMetadata = null;
+    if (image != null) {
+      final slot = _slots[index];
+      readExifPhotoMetadataFromBytes(image.bytes).then((meta) {
+        if (slot.image == image && meta.photoCreatedAt != null) {
+          slot.cachedExifMetadata = meta;
+          notifyListeners();
+        }
+      });
+    }
+    notifyListeners();
+  }
+  SelectedImageData? getSlotImage(int index) {
+    if (index < 0 || index >= _slots.length) return null;
+    return _slots[index].image;
+  }
   bool get isLemmaGenerationInProgress => _isLemmaGenerationInProgress;
   bool get isLoadingTopics => _topicsProvider.isLoading;
   bool get isLoadingLanguages => _languagesProvider.isLoading;
@@ -493,6 +558,126 @@ class CreateConceptController extends ChangeNotifier {
     _cachedExifMetadata = null;
     // Keep selected topics and languages (languages always follow user profile)
     notifyListeners();
+  }
+
+  /// Reset to a single empty slot (call after successful batch create).
+  void clearAllSlots() {
+    _slots.clear();
+    _slots.add(CardSlotData());
+    notifyListeners();
+  }
+
+  /// Create multiple concepts from [inputs]. Topic selection applies to all.
+  /// Returns result with first conceptId and full conceptIds list; on quota error stops and returns partial success.
+  Future<CreateConceptResult> createConcepts(List<CardCreateInput> inputs) async {
+    final userId = _authProvider.currentUser?.id;
+    if (userId == null) {
+      return CreateConceptResult(
+        success: false,
+        message: 'You must be logged in to create concepts',
+      );
+    }
+    final validInputs = inputs.where((e) => e.term.trim().isNotEmpty).toList();
+    if (validInputs.isEmpty) {
+      return CreateConceptResult(
+        success: false,
+        message: 'Please enter a caption for at least one card',
+      );
+    }
+
+    _isCreatingConcept = true;
+    notifyListeners();
+
+    final topicIds = _selectedTopics.map((t) => t.id).toList();
+    final conceptIds = <int>[];
+    String? failureMessage;
+    int? cardsCreatedToday;
+    int? cardsRemainingToday;
+
+    for (final input in validInputs) {
+      final term = input.term.trim();
+      final description = input.description?.trim();
+      final attribution = input.attribution?.trim();
+      final createResult = await FlashcardService.createConceptOnly(
+        term: term,
+        description: description != null && description.isNotEmpty ? description : null,
+        attribution: attribution != null && attribution.isNotEmpty ? attribution : null,
+        topicIds: topicIds.isNotEmpty ? topicIds : null,
+        userId: userId,
+        photoCreatedAt: input.photoCreatedAt,
+      );
+
+      if (createResult['success'] != true) {
+        failureMessage = createResult['message'] as String? ?? 'Failed to create concept';
+        break;
+      }
+
+      final data = createResult['data'] as Map<String, dynamic>?;
+      final conceptData = data?['concept'] as Map<String, dynamic>? ?? data;
+      final conceptId = conceptData?['id'] as int?;
+      if (conceptId != null) {
+        conceptIds.add(conceptId);
+        cardsCreatedToday = data?['cards_created_today'] as int?;
+        cardsRemainingToday = data?['cards_remaining_today'] as int?;
+      }
+
+      if (input.image != null && conceptId != null) {
+        FlashcardService.uploadConceptImage(
+          conceptId: conceptId,
+          bytes: input.image!.bytes,
+          filename: input.image!.filename,
+        ).catchError((_) => <String, dynamic>{});
+      }
+    }
+
+    _isCreatingConcept = false;
+    notifyListeners();
+
+    if (conceptIds.isEmpty) {
+      return CreateConceptResult(
+        success: false,
+        message: failureMessage ?? 'No concepts were created',
+      );
+    }
+
+    if (_selectedLanguages.isNotEmpty) {
+      final lemmaResult = await FlashcardService.generateCardsForConcepts(
+        conceptIds: conceptIds,
+        languages: _selectedLanguages,
+      );
+      final jobIds = lemmaResult['data']?['job_ids'] as List<dynamic>?;
+      if (jobIds != null && jobIds.isNotEmpty) {
+        _pollForLemmaCompletion(
+          jobIds.cast<String>(),
+          conceptId: conceptIds.first,
+        );
+      } else if (lemmaResult['success'] == true) {
+        _notifyLemmaGenerationComplete(conceptIds.first);
+      }
+    } else {
+      _notifyLemmaGenerationComplete(conceptIds.first);
+    }
+
+    final languageVisibility = <String, bool>{};
+    final languagesToShow = <String>[];
+    for (final langCode in _selectedLanguages) {
+      languageVisibility[langCode] = true;
+      languagesToShow.add(langCode);
+    }
+    if (_selectedLanguages.isEmpty) {
+      languageVisibility['en'] = true;
+      languagesToShow.add('en');
+    }
+
+    return CreateConceptResult(
+      success: true,
+      conceptId: conceptIds.first,
+      conceptIds: conceptIds,
+      languageVisibility: languageVisibility.isNotEmpty ? languageVisibility : null,
+      languagesToShow: languagesToShow.isNotEmpty ? languagesToShow : null,
+      cardsCreatedToday: cardsCreatedToday,
+      cardsRemainingToday: cardsRemainingToday,
+    );
   }
 
   /// Initialize the controller - sync from providers. Do not trigger provider

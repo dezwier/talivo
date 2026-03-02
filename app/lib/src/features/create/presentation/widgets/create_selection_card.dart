@@ -1,0 +1,382 @@
+import 'package:flutter/material.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import 'package:archipelago/src/features/create/presentation/controllers/create_concept_controller.dart';
+import 'image_selector_widget.dart';
+
+/// Selection card for multi-card create: image picker, caption, advanced options only.
+/// No topic chips, no create button.
+class CreateSelectionCard extends StatelessWidget {
+  final int slotIndex;
+  final CreateConceptController controller;
+  final TextEditingController termController;
+  final TextEditingController descriptionController;
+  final TextEditingController attributionController;
+  final FocusNode termFocusNode;
+  final GlobalKey? imageKey;
+  final GlobalKey? captionKey;
+  /// When true, caption is optional (used in multi-card flow where at least one card must have caption).
+  final bool skipCaptionValidation;
+  /// When true, show a remove (-) button for this card.
+  final bool canRemove;
+  /// Called when the user taps the remove button (only when [canRemove] is true).
+  final VoidCallback? onRemove;
+
+  static const int _maxCaption = 200;
+  static const double _imageSize = 180;
+  static const int _maxDescription = 500;
+  static const int _maxAttribution = 200;
+
+  const CreateSelectionCard({
+    super.key,
+    required this.slotIndex,
+    required this.controller,
+    required this.termController,
+    required this.descriptionController,
+    required this.attributionController,
+    required this.termFocusNode,
+    this.imageKey,
+    this.captionKey,
+    this.skipCaptionValidation = false,
+    this.canRemove = false,
+    this.onRemove,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final decoration = BoxDecoration(
+      color: Theme.of(context).colorScheme.surface,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(
+        color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+        width: 1.0,
+        style: BorderStyle.solid,
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.05),
+          blurRadius: 4,
+          offset: const Offset(0, 2),
+        ),
+      ],
+    );
+
+    return Container(
+      decoration: decoration,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                RepaintBoundary(
+                  key: imageKey,
+                  child: SizedBox(
+                    width: _imageSize,
+                    height: _imageSize,
+                    child: controller.isLoggedIn
+                        ? ImageSelectorWidget(
+                            initialImage: controller.getSlotImage(slotIndex),
+                            onImageChanged: (image) =>
+                                controller.setSlotImage(slotIndex, image),
+                          )
+                        : _buildLoggedOutImagePreview(context),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                RepaintBoundary(
+                  key: captionKey,
+                  child: _buildCaptionField(context),
+                ),
+                const SizedBox(height: 8),
+                _buildAdvancedOptions(context),
+              ],
+            ),
+          ),
+          if (canRemove && onRemove != null)
+            Positioned(
+              top: 8,
+              right: 8,
+              child: Material(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                shape: const CircleBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: onRemove,
+                  child: Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: Icon(
+                      Icons.remove,
+                      size: 20,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  static const String _loggedOutImageAsset = 'assets/images/cards.png';
+
+  Widget _buildLoggedOutImagePreview(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      height: double.infinity,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: Theme.of(context)
+              .colorScheme
+              .outline
+              .withValues(alpha: 0.15),
+          width: 1,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Image.asset(
+        _loggedOutImageAsset,
+        fit: BoxFit.cover,
+      ),
+    );
+  }
+
+  Widget _buildCaptionField(BuildContext context) {
+    if (!controller.isLoggedIn) {
+      return InputDecorator(
+        decoration: InputDecoration(
+          labelText: AppLocalizations.of(context)!.createCaptionLabel,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: BorderSide(
+              color: Theme.of(context).brightness == Brightness.light
+                  ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+                  : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+            ),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: BorderSide(
+              color: Theme.of(context).brightness == Brightness.light
+                  ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+                  : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+            ),
+          ),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        ),
+        child: Text(
+          AppLocalizations.of(context)!.createLoggedOutCaptionPlaceholder,
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withValues(alpha: 0.6),
+              ),
+        ),
+      );
+    }
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: termController,
+      builder: (context, value, _) {
+        final len = value.text.length;
+        return TextFormField(
+          controller: termController,
+          focusNode: termFocusNode,
+          autofocus: false,
+          enabled: true,
+          textCapitalization: TextCapitalization.sentences,
+          maxLength: _maxCaption,
+          onTap: () {
+            termFocusNode.canRequestFocus = true;
+            termFocusNode.requestFocus();
+          },
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context)!.createCaptionLabel,
+            hintText: AppLocalizations.of(context)!.createCaptionHint,
+            counterText: len >= _maxCaption ? '$len / $_maxCaption' : '',
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(
+                color: Theme.of(context).brightness == Brightness.light
+                    ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+                    : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+              ),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(
+                color: Theme.of(context).brightness == Brightness.light
+                    ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+                    : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+              ),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(
+                color: Theme.of(context).colorScheme.primary,
+                width: 2,
+              ),
+            ),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          ),
+          minLines: 1,
+          maxLines: 8,
+          validator: skipCaptionValidation
+              ? null
+              : (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return AppLocalizations.of(context)!.createCaptionRequired;
+                  }
+                  return null;
+                },
+        );
+      },
+    );
+  }
+
+  Widget _buildAdvancedOptions(BuildContext context) {
+    return Theme(
+      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      child: ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        childrenPadding: const EdgeInsets.only(top: 0, bottom: 4),
+        title: Text(
+          AppLocalizations.of(context)!.createAdvancedLabel,
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withValues(alpha: 0.6),
+              ),
+        ),
+        children: [
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: descriptionController,
+            builder: (context, value, _) {
+              final len = value.text.length;
+              return TextFormField(
+                controller: descriptionController,
+                enabled: controller.isLoggedIn,
+                textCapitalization: TextCapitalization.sentences,
+                maxLength: _maxDescription,
+                decoration: InputDecoration(
+                  labelText:
+                      AppLocalizations.of(context)!.createDescriptionLabel,
+                  hintText: AppLocalizations.of(context)!.createDescriptionHint,
+                  counterText: len >= _maxDescription
+                      ? '$len / $_maxDescription'
+                      : '',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide(
+                      color: Theme.of(context).brightness == Brightness.light
+                          ? Theme.of(context)
+                              .colorScheme
+                              .outline
+                              .withValues(alpha: 0.3)
+                          : Theme.of(context)
+                              .colorScheme
+                              .outline
+                              .withValues(alpha: 0.5),
+                    ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide(
+                      color: Theme.of(context).brightness == Brightness.light
+                          ? Theme.of(context)
+                              .colorScheme
+                              .outline
+                              .withValues(alpha: 0.3)
+                          : Theme.of(context)
+                              .colorScheme
+                              .outline
+                              .withValues(alpha: 0.5),
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide(
+                      color: Theme.of(context).colorScheme.primary,
+                      width: 2,
+                    ),
+                  ),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                ),
+                minLines: 1,
+                maxLines: 3,
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: attributionController,
+            builder: (context, value, _) {
+              final len = value.text.length;
+              return TextFormField(
+                controller: attributionController,
+                enabled: controller.isLoggedIn,
+                textCapitalization: TextCapitalization.sentences,
+                maxLength: _maxAttribution,
+                decoration: InputDecoration(
+                  labelText:
+                      AppLocalizations.of(context)!.createAttributionLabel,
+                  hintText: AppLocalizations.of(context)!.createAttributionHint,
+                  counterText: len >= _maxAttribution
+                      ? '$len / $_maxAttribution'
+                      : '',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide(
+                      color: Theme.of(context).brightness == Brightness.light
+                          ? Theme.of(context)
+                              .colorScheme
+                              .outline
+                              .withValues(alpha: 0.3)
+                          : Theme.of(context)
+                              .colorScheme
+                              .outline
+                              .withValues(alpha: 0.5),
+                    ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide(
+                      color: Theme.of(context).brightness == Brightness.light
+                          ? Theme.of(context)
+                              .colorScheme
+                              .outline
+                              .withValues(alpha: 0.3)
+                          : Theme.of(context)
+                              .colorScheme
+                              .outline
+                              .withValues(alpha: 0.5),
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide(
+                      color: Theme.of(context).colorScheme.primary,
+                      width: 2,
+                    ),
+                  ),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                ),
+                minLines: 1,
+                maxLines: 2,
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
