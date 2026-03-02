@@ -3,10 +3,10 @@ import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 
-/// Full-screen membership comparison (drawer-style header + content).
+/// Full-screen premium comparison (drawer-style header + content).
 /// Opened from Profile when user taps "Join".
-class MembershipComparisonScreen extends StatelessWidget {
-  const MembershipComparisonScreen({super.key});
+class PremiumComparisonScreen extends StatelessWidget {
+  const PremiumComparisonScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +42,7 @@ class MembershipComparisonScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Text(
-                    l10n.membershipTitle,
+                    l10n.premiumTitle,
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: AppTypography.scaleFontSize(22),
@@ -58,7 +58,7 @@ class MembershipComparisonScreen extends StatelessWidget {
               ),
             ),
           Expanded(
-            child: const MembershipComparisonContent(),
+            child: const PremiumComparisonContent(),
           ),
         ],
       ),

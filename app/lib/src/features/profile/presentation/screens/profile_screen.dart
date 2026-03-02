@@ -486,7 +486,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Expanded(
                 child: LanguageLearnersTab(
                   scrollController: scrollController,
-                  onOpenMembershipDrawer: () => showMembershipComparisonDrawer(context),
+                  onOpenPremiumDrawer: () => showPremiumComparisonDrawer(context),
                 ),
               ),
             ],

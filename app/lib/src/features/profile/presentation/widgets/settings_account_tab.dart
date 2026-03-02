@@ -36,7 +36,12 @@ class SettingsAccountTab extends StatelessWidget {
     required this.isLoadingLinked,
     required this.onRequestDeleteAllData,
     required this.onRequestDeleteAccount,
+    this.onOpenPremiumDrawer,
   });
+
+  /// When set, tapping the Premium chip opens the premium comparison drawer.
+  /// Call with [showCta: false] when user is already premium (drawer without CTA button).
+  final void Function({bool showCta})? onOpenPremiumDrawer;
 
   final User currentUser;
   final ScrollController? scrollController;
@@ -80,19 +85,25 @@ class SettingsAccountTab extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              Expanded(
-                child: _SubscriptionChip(
-                  label: l10n.profileFree,
-                  isSelected: isFree,
-                  icon: Icons.person_outline,
+              if (isFree) ...[
+                Expanded(
+                  child: _SubscriptionChip(
+                    label: l10n.profileFree,
+                    isSelected: true,
+                    icon: Icons.person_outline,
+                    onTap: null,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
+                const SizedBox(width: 12),
+              ],
               Expanded(
                 child: _SubscriptionChip(
-                  label: l10n.profileSubscribed,
-                  isSelected: !isFree,
+                  label: l10n.profilePremium,
+                  isSelected: isFree ? false : true,
                   icon: Icons.workspace_premium,
+                  onTap: onOpenPremiumDrawer != null
+                      ? () => onOpenPremiumDrawer!(showCta: isFree)
+                      : null,
                 ),
               ),
             ],
@@ -282,27 +293,35 @@ class _SubscriptionChip extends StatelessWidget {
     required this.label,
     required this.isSelected,
     required this.icon,
+    this.onTap,
   });
 
   final String label;
   final bool isSelected;
   final IconData icon;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
+    final onPrimary = Theme.of(context).colorScheme.onPrimary;
     final surface = Theme.of(context).colorScheme.surface;
     final outline = Theme.of(context).colorScheme.outline;
 
-    return Container(
+    // For free users, the Premium chip is tappable: use same style as membership drawer button (black on light theme).
+    final isFilledStyle = !isSelected && onTap != null;
+
+    final child = Container(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
       decoration: BoxDecoration(
-        color: isSelected ? primary.withValues(alpha: 0.12) : surface,
+        color: isFilledStyle ? primary : (isSelected ? primary.withValues(alpha: 0.12) : surface),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isSelected ? primary : outline.withValues(alpha: 0.3),
-          width: isSelected ? 1.5 : 1,
-        ),
+        border: isFilledStyle
+            ? null
+            : Border.all(
+                color: isSelected ? primary : outline.withValues(alpha: 0.3),
+                width: isSelected ? 1.5 : 1,
+              ),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -310,18 +329,30 @@ class _SubscriptionChip extends StatelessWidget {
           Icon(
             icon,
             size: 20,
-            color: isSelected ? primary : outline,
+            color: isFilledStyle ? onPrimary : (isSelected ? primary : outline),
           ),
           const SizedBox(width: 8),
           Text(
             label,
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-              color: isSelected ? primary : outline,
+              fontWeight: isSelected || isFilledStyle ? FontWeight.w600 : FontWeight.w500,
+              color: isFilledStyle ? onPrimary : (isSelected ? primary : outline),
             ),
           ),
         ],
       ),
     );
+
+    if (onTap != null) {
+      return Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: child,
+        ),
+      );
+    }
+    return child;
   }
 }

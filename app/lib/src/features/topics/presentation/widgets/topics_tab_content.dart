@@ -230,9 +230,9 @@ class _TopicsTabContentState extends State<TopicsTabContent>
             showCreateTopicDialog(
               context,
               isSubscriber: auth.currentUser?.isSubscriber ?? false,
-              onOpenMembershipDrawer: () {
+              onOpenPremiumDrawer: () {
                 Navigator.of(context).pop();
-                showMembershipComparisonDrawer(context);
+                showPremiumComparisonDrawer(context);
               },
             );
           },

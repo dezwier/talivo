@@ -15,16 +15,16 @@ import 'package:archipelago/src/constants/app_typography.dart';
 class CreateTopicDrawer extends StatefulWidget {
   final ScrollController? scrollController;
   final VoidCallback? onTopicCreated;
-  /// When false, quota is fetched and at-limit message + membership button shown when applicable.
+  /// When false, quota is fetched and at-limit message + premium button shown when applicable.
   final bool isSubscriber;
-  final VoidCallback? onOpenMembershipDrawer;
+  final VoidCallback? onOpenPremiumDrawer;
 
   const CreateTopicDrawer({
     super.key,
     this.scrollController,
     this.onTopicCreated,
     this.isSubscriber = true,
-    this.onOpenMembershipDrawer,
+    this.onOpenPremiumDrawer,
   });
 
   @override
@@ -331,15 +331,15 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                   if (!widget.isSubscriber &&
                       !_quotaLoading &&
                       _atLimit &&
-                      widget.onOpenMembershipDrawer != null) ...[
+                      widget.onOpenPremiumDrawer != null) ...[
                     const SizedBox(height: 12),
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton.icon(
-                        onPressed: () => widget.onOpenMembershipDrawer?.call(),
+                        onPressed: () => widget.onOpenPremiumDrawer?.call(),
                         icon: const Icon(Icons.workspace_premium, size: 20),
                         label: Text(
-                          AppLocalizations.of(context)!.membershipBecomeMember,
+                          AppLocalizations.of(context)!.premiumCta,
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
                             fontSize: AppTypography.scaleFontSize(16),
@@ -367,12 +367,12 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
 /// Shows the create-topic drawer as a modal bottom sheet (same pattern as
 /// [showTopicDrawer]). Optional [onTopicCreated] is called after a topic
 /// is created and the topics list has been refreshed.
-/// [isSubscriber] and [onOpenMembershipDrawer] control free-user limit message and membership CTA.
+/// [isSubscriber] and [onOpenPremiumDrawer] control free-user limit message and premium CTA.
 void showCreateTopicDrawer(
   BuildContext context, {
   VoidCallback? onTopicCreated,
   bool isSubscriber = true,
-  VoidCallback? onOpenMembershipDrawer,
+  VoidCallback? onOpenPremiumDrawer,
 }) {
   final authProvider = Provider.of<AuthProvider>(context, listen: false);
   final userId = authProvider.currentUser?.id;
@@ -399,7 +399,7 @@ void showCreateTopicDrawer(
             scrollController: scrollController,
             onTopicCreated: onTopicCreated,
             isSubscriber: isSubscriber,
-            onOpenMembershipDrawer: onOpenMembershipDrawer,
+            onOpenPremiumDrawer: onOpenPremiumDrawer,
           ),
         ),
       );

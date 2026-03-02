@@ -136,8 +136,8 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       mounted: () => mounted,
       setState: () => setState(() {}),
       getIsSubscriber: () => authProvider.currentUser?.isSubscriber == true,
-      onOpenMembershipDrawer: () {
-        if (mounted) showMembershipComparisonDrawer(context);
+      onOpenPremiumDrawer: () {
+        if (mounted) showPremiumComparisonDrawer(context);
       },
     );
     
