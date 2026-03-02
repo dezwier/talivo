@@ -7,11 +7,16 @@ import 'package:archipelago/src/features/create/domain/selected_image_data.dart'
 class ImageSelectorWidget extends StatefulWidget {
   final SelectedImageData? initialImage;
   final ValueChanged<SelectedImageData?>? onImageChanged;
+  /// When true, tap opens multi-image picker; use [onImagesChanged] for list of 2+.
+  final bool allowMultiple;
+  final ValueChanged<List<SelectedImageData>>? onImagesChanged;
 
   const ImageSelectorWidget({
     super.key,
     this.initialImage,
     this.onImageChanged,
+    this.allowMultiple = false,
+    this.onImagesChanged,
   });
 
   @override
@@ -69,6 +74,36 @@ class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
     } catch (e) {
       if (mounted) {
         AppSnackbar.showError(context, 'Failed to pick image: ${e.toString()}');
+      }
+    }
+  }
+
+  Future<void> _pickMultipleImagesFromGallery() async {
+    try {
+      final List<XFile> files = await _imagePicker.pickMultiImage(
+        imageQuality: 100,
+        limit: 10,
+      );
+      if (files.isEmpty || !mounted) return;
+      final List<SelectedImageData> list = [];
+      for (final x in files) {
+        final bytes = await x.readAsBytes();
+        final filename = x.name.isEmpty ? 'image.jpg' : x.name;
+        list.add(SelectedImageData(bytes: bytes, filename: filename));
+      }
+      if (!mounted || list.isEmpty) return;
+      setState(() {
+        _selectedImage = list[0];
+        _syncFromSelectedImage();
+      });
+      if (list.length == 1) {
+        widget.onImageChanged?.call(list[0]);
+      } else {
+        widget.onImagesChanged?.call(list);
+      }
+    } catch (e) {
+      if (mounted) {
+        AppSnackbar.showError(context, 'Failed to pick images: ${e.toString()}');
       }
     }
   }
@@ -158,7 +193,9 @@ class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
               : Material(
                   color: Colors.transparent,
                   child: InkWell(
-                    onTap: _pickImageFromGallery,
+                    onTap: widget.allowMultiple
+                        ? _pickMultipleImagesFromGallery
+                        : _pickImageFromGallery,
                     borderRadius: BorderRadius.circular(8),
                     child: Container(
                       width: double.infinity,

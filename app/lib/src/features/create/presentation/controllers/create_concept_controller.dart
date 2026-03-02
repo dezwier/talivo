@@ -184,6 +184,24 @@ class CreateConceptController extends ChangeNotifier {
     if (index < 0 || index >= _slots.length) return null;
     return _slots[index].image;
   }
+  /// Insert slots after [index]: current slot gets images[0], then (images.length - 1) new slots with the rest. EXIF read for new slots in background.
+  void insertSlotsAfter(int index, List<SelectedImageData> images) {
+    if (images.isEmpty || index < 0 || index >= _slots.length) return;
+    setSlotImage(index, images[0]);
+    for (var i = 1; i < images.length; i++) {
+      final insertAt = index + i;
+      final image = images[i];
+      _slots.insert(insertAt, CardSlotData(image: image));
+      final slot = _slots[insertAt];
+      readExifPhotoMetadataFromBytes(image.bytes).then((meta) {
+        if (slot.image == image && meta.photoCreatedAt != null) {
+          slot.cachedExifMetadata = meta;
+          notifyListeners();
+        }
+      });
+    }
+    notifyListeners();
+  }
   bool get isLemmaGenerationInProgress => _isLemmaGenerationInProgress;
   bool get isLoadingTopics => _topicsProvider.isLoading;
   bool get isLoadingLanguages => _languagesProvider.isLoading;
