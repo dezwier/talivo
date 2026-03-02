@@ -15,6 +15,10 @@ Or run specific period:
 
 Backfill from a date:  python -m app.services.trophy_cron --since 2025-01-01
 Single period backfill: python -m app.services.trophy_cron --period-start 2025-02-01 --month
+
+If the cron didn't run (e.g. no trophies for a new week): award the missed week with
+  python -m app.services.trophy_cron --period-start YYYY-MM-DD --week
+where YYYY-MM-DD is the Monday that started that week (e.g. 2025-02-24 for the week ending 2025-03-02).
 """
 import os
 

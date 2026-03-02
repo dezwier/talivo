@@ -134,10 +134,72 @@ class _MembershipComparisonContentState extends State<MembershipComparisonConten
     );
   }
 
-  Widget _buildComparisonTable(BuildContext context, AppLocalizations l10n) {
+  Widget _buildSectionHeaderRow(BuildContext context, AppLocalizations l10n, String sectionTitle, {bool isFirstSection = false}) {
     final theme = Theme.of(context);
     final onSurface = theme.colorScheme.onSurface;
     final primary = theme.colorScheme.primary;
+    return Padding(
+      padding: EdgeInsets.only(top: isFirstSection ? 0 : 16),
+      child: Row(
+        children: [
+          Expanded(
+            flex: 2,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  sectionTitle,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: primary,
+                    fontWeight: FontWeight.w600,
+                    fontSize: AppTypography.scaleFontSize(16),
+                    letterSpacing: 0.2,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 8),
+              child: Center(
+                child: Text(
+                  l10n.membershipFree,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: onSurface,
+                    fontSize: AppTypography.scaleFontSize(14),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 8),
+              child: Center(
+                child: Text(
+                  l10n.membershipMember,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: primary,
+                    fontSize: AppTypography.scaleFontSize(14),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildComparisonTable(BuildContext context, AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    final onSurface = theme.colorScheme.onSurface;
     final tableBackground = Theme.of(context).brightness == Brightness.dark
         ? AppColors.darkBackground
         : AppColors.lightBackground;
@@ -174,80 +236,67 @@ class _MembershipComparisonContentState extends State<MembershipComparisonConten
       );
     }
 
-    final rows = <Widget>[
-      // Header row (no white background; uses table background)
-      Row(
-        children: [
-          Expanded(flex: 2, child: const SizedBox.shrink()),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-              child: Center(
-                child: Text(
-                  l10n.membershipFree,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: onSurface,
-                    fontSize: AppTypography.scaleFontSize(14),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-              child: Center(
-                child: Text(
-                  l10n.membershipMember,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: primary,
-                    fontSize: AppTypography.scaleFontSize(14),
-                  ),
-                ),
-              ),
-            ),
-          ),
+    // Sections: (sectionTitle, list of (label, explanation, freeCell, memberCell))
+    final sections = [
+      (
+        l10n.membershipSectionCards,
+        [
+          (l10n.membershipTranslateLanguages, l10n.membershipInfoTranslateLanguages, checkCell(true), checkCell(true)),
+          (l10n.membershipCreationLimit, l10n.membershipInfoCreationLimit, cell(l10n.membershipCreationLimitFree), memberCell(l10n.membershipCreationLimitMember)),
+          (l10n.membershipAiImageCaption, l10n.membershipInfoAiImageCaption, checkCell(false), checkCell(true)),
+          (l10n.membershipTopicIslands, l10n.membershipInfoTopicIslands, cell(l10n.membershipTopicIslandsFree), memberCell(l10n.membershipTopicIslandsMember)),
+        ],
+      ),
+      (
+        l10n.membershipSectionPhysical,
+        [
+          (l10n.membershipExportPrint, l10n.membershipInfoExportPrint, cell(l10n.membershipExportPrintFree), memberCell(l10n.membershipExportPrintMember)),
+          (l10n.membershipCustomizePrinting, l10n.membershipInfoCustomizePrinting, checkCell(false), checkCell(true)),
+        ],
+      ),
+      (
+        l10n.membershipSectionLessonsReviews,
+        [
+          (l10n.membershipLessons, l10n.membershipInfoLessons, checkCell(true), checkCell(true)),
+          (l10n.membershipCustomizedLessons, l10n.membershipInfoCustomizedLessons, checkCell(false), checkCell(true)),
+        ],
+      ),
+      (
+        l10n.membershipSectionTracking,
+        [
+          (l10n.membershipRowStatistics, l10n.membershipInfoStatistics, cell(l10n.membershipStatistics), memberCell(l10n.membershipStatisticsMember)),
+          (l10n.membershipTrophies, l10n.membershipInfoTrophies, checkCell(false), checkCell(true)),
         ],
       ),
     ];
 
-    final rowConfigs = [
-      (l10n.membershipTranslateLanguages, l10n.membershipInfoTranslateLanguages, checkCell(true), checkCell(true)),
-      (l10n.membershipUnlimitedCards, l10n.membershipInfoUnlimitedCards, checkCell(true), checkCell(true)),
-      (l10n.membershipLessons, l10n.membershipInfoLessons, checkCell(true), checkCell(true)),
-      (l10n.membershipCreationLimit, l10n.membershipInfoCreationLimit, cell(l10n.membershipCreationLimitFree), memberCell(l10n.membershipCreationLimitMember)),
-      (l10n.membershipTopicIslands, l10n.membershipInfoTopicIslands, cell(l10n.membershipTopicIslandsFree), memberCell(l10n.membershipTopicIslandsMember)),
-      (l10n.membershipExportPrint, l10n.membershipInfoExportPrint, cell(l10n.membershipExportPrintFree), memberCell(l10n.membershipExportPrintMember)),
-      (l10n.membershipRowStatistics, l10n.membershipInfoStatistics, cell(l10n.membershipStatistics), memberCell(l10n.membershipStatisticsMember)),
-      (l10n.membershipAiImageCaption, l10n.membershipInfoAiImageCaption, checkCell(false), checkCell(true)),
-      (l10n.membershipCustomizePrinting, l10n.membershipInfoCustomizePrinting, checkCell(false), checkCell(true)),
-      (l10n.membershipCustomizedLessons, l10n.membershipInfoCustomizedLessons, checkCell(false), checkCell(true)),
-    ];
+    final rows = <Widget>[];
 
-    for (var i = 0; i < rowConfigs.length; i++) {
-      final (label, explanation, freeCell, memberCell) = rowConfigs[i];
-      rows.add(_tableRowWithInfo(context, i, label, explanation, freeCell, memberCell));
-      rows.add(
-        AnimatedSize(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeInOut,
-          child: _expandedInfoRowIndex == i
-              ? TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: 1),
-                  duration: const Duration(milliseconds: 200),
-                  builder: (context, value, child) => Opacity(
-                    opacity: value,
-                    child: child,
-                  ),
-                  child: _buildInfoExpansion(context, explanation),
-                )
-              : const SizedBox.shrink(),
-        ),
-      );
+    var globalRowIndex = 0;
+    for (var s = 0; s < sections.length; s++) {
+      final (sectionTitle, sectionRows) = sections[s];
+      rows.add(_buildSectionHeaderRow(context, l10n, sectionTitle, isFirstSection: s == 0));
+      for (final (label, explanation, freeCell, memberCell) in sectionRows) {
+        final i = globalRowIndex++;
+        rows.add(_tableRowWithInfo(context, i, label, explanation, freeCell, memberCell));
+        rows.add(
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeInOut,
+            child: _expandedInfoRowIndex == i
+                ? TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: 1),
+                    duration: const Duration(milliseconds: 200),
+                    builder: (context, value, child) => Opacity(
+                      opacity: value,
+                      child: child,
+                    ),
+                    child: _buildInfoExpansion(context, explanation),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        );
+      }
     }
 
     return Container(
@@ -265,9 +314,10 @@ class _MembershipComparisonContentState extends State<MembershipComparisonConten
   Widget _tableRowWithInfo(BuildContext context, int rowIndex, String label, String explanation, Widget freeCell, Widget memberCell) {
     final theme = Theme.of(context);
     final isExpanded = _expandedInfoRowIndex == rowIndex;
-    final labelStyle = theme.textTheme.titleMedium?.copyWith(
+    final labelStyle = theme.textTheme.bodyMedium?.copyWith(
       color: isExpanded ? theme.colorScheme.primary : theme.colorScheme.onSurface,
       fontSize: AppTypography.scaleFontSize(14),
+      fontWeight: FontWeight.w300,
     );
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 2),
@@ -294,7 +344,7 @@ class _MembershipComparisonContentState extends State<MembershipComparisonConten
               Expanded(
                 flex: 2,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+                  padding: const EdgeInsets.fromLTRB(12, 6, 4, 4),
                   child: Text(label, style: labelStyle),
                 ),
               ),
