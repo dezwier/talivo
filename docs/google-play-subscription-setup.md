@@ -21,7 +21,7 @@ So: **don’t worry about uploading an APK until** you’ve set up subscription 
 2. **Your backend** – Already has a `subscription` table; we’ll add an endpoint so the app can send the purchase token and you verify it with Google and save the subscription.
 3. **Your Flutter app** – Add the Play Billing library, let the user buy a subscription, then send the purchase token to your backend.
 
-When a user buys on the device, Google gives you a **purchase token**. Your app sends that (with the user’s auth) to your backend; the backend calls Google’s API to verify the token and then stores the subscription. After that, your existing logic (derived from the `subscription` table) already gives them premium.
+When a user buys on the device, Google gives you a **purchase token**. Your app sends that (with the user’s auth) to your backend; the backend **verifies the token with the Google Play Developer API** (server-side), then stores the subscription with **real expiry and status** from Google. After that, your existing logic (derived from the `subscription` table) already gives them premium. No “placeholder” expiry is used—expiry comes from Google.
 
 ---
 
@@ -92,42 +92,50 @@ Your backend will verify purchase tokens with the **Google Play Developer API**.
    - Link the Cloud project if needed, then find the service account and **Grant access**.
    - Under **Permissions**, give it at least **View financial data** and **View app information** (needed to verify subscriptions). Save.
 
-Now your backend can use this JSON key to call Google’s API and verify purchase tokens.
+**Backend environment variables (required for server-side verification):**
+
+- **`GOOGLE_PLAY_CREDENTIALS_JSON`** – The full contents of the service account JSON key file, as a single string. (Alternatively, the path to the JSON file on the server; the backend will read it.)
+- **`GOOGLE_PLAY_PACKAGE_NAME`** – Your Android app’s package name (e.g. `ai.learnfromdata.talivo`). Must match the app that sells the subscription.
+
+**Where does the JSON come from?**  
+When you create the service account (step 4 above), Google Cloud lets you **Create key** → **JSON** → **Create**. That downloads a file like `your-project-12345-abcdef.json`. The **contents** of that file (the whole JSON object) is what you put in `GOOGLE_PLAY_CREDENTIALS_JSON`.
+
+**Where do I set these variables?**
+
+- **Railway:** Open your project → select the **API** service (the one that runs the FastAPI app) → **Variables** (or **Settings** → **Variables**). Add a variable named `GOOGLE_PLAY_CREDENTIALS_JSON` and paste the **entire** JSON file content as the value (one long line is fine). For the key, use a **Raw** variable or a **Secret** so the JSON isn’t shown in logs. Add `GOOGLE_PLAY_PACKAGE_NAME` = `ai.learnfromdata.talivo` (or your app’s package name).
+- **Local dev:** In the `api` folder, create or edit `.env` and add:
+  - `GOOGLE_PLAY_CREDENTIALS_JSON={"type":"service_account",...}` (paste the full JSON on one line, or use a path like `/path/to/your-key.json`),
+  - `GOOGLE_PLAY_PACKAGE_NAME=ai.learnfromdata.talivo`.
+
+Without these, **POST /auth/subscription** for `store=google_play` will return 400 with a message that verification is not configured. The backend does **not** accept unverified tokens or use a placeholder expiry.
 
 ---
 
-## Step 6: Add an endpoint on your backend to register a subscription
+## Step 6: Backend endpoint to register a subscription (implemented)
 
-The app will send: “User X bought subscription; here is the purchase token and product ID.”
+The app sends: “User X bought subscription; here is the purchase token and product ID.”
 
-The backend should:
+**Endpoint:** **POST /api/v1/auth/subscription** (authenticated with your app JWT).
 
-1. Verify the token with the Google Play Developer API (using the service account).
-2. Insert or update a row in your `subscription` table (`store='google_play'`, `store_subscription_id` = purchase token, `product_id` = your internal id, e.g. `premium`, `status` and `expires_at_utc` from Google’s response).
-3. Return success (and optionally the updated user so the app can refresh `is_subscriber`).
+**Body:** `{ "store": "google_play", "purchase_token": "...", "product_id": "premium" }`  
+(`product_id` is your internal id, e.g. `premium`; the app can send the Play product ID like `premium_monthly` and the backend accepts it.)
 
-So you need something like:
+The backend:
 
-- **POST /auth/me/subscription** or **POST /me/subscription**  
-  Body: `{ "store": "google_play", "purchase_token": "...", "product_id": "premium_monthly" }`  
-  (or similar; product_id can be your internal `premium`.)
+1. **Verifies the token** with the Google Play Developer API (`purchases.subscriptionsv2.get`) using the service account.
+2. Reads **real expiry** and **subscription state** (active, in_grace_period, canceled, expired) from Google’s response.
+3. Inserts or updates a row in the `subscription` table with that expiry and status.
+4. Returns 200 and the updated user (so the app can refresh `is_subscriber`).
 
-Implementation steps:
-
-- In the API, add a route (e.g. under `auth` or `users`) that:
-  - Requires the user to be authenticated (same as your other “me” endpoints).
-  - Reads `store`, `purchase_token`, and optionally `product_id` from the body.
-  - Calls a small **Google Play verification** helper that uses the service account to call the Play API (e.g. `purchases.subscriptions.get` or `v2` equivalent) and returns subscription state and expiry.
-  - Maps Google’s product ID to your internal `product_id` (e.g. `premium`).
-  - Upserts into `subscription` (by `user_id` and `store`), then returns 200 (and optionally the updated user).
-
-You do **not** need to change your existing premium logic: it already reads from the `subscription` table.
+If verification fails (invalid/expired token, wrong package, or API error), the backend returns **400** with a clear message and does **not** create or update a subscription. Premium logic already reads from the `subscription` table; no further changes needed.
 
 ---
 
-## Step 7: Add in-app billing to the Flutter app
+## Step 7: Add in-app billing to the Flutter app (implemented)
 
-1. In `pubspec.yaml`, add a dependency for Play Billing, e.g. **`in_app_purchase`** (official Flutter plugin) or **`purchases_flutter`** (RevenueCat). For a first implementation, **`in_app_purchase`** is enough.
+The app uses **`in_app_purchase`** and the membership "Become a member" button starts the purchase flow. The subscription product ID is set in `app/lib/src/features/membership/data/subscription_purchase_service.dart` as **`kPremiumSubscriptionProductId`** (default: `premium_monthly`). If your product in Play Console has a different ID, change that constant.
+
+1. ~~In `pubspec.yaml`, add a dependency~~ Done: `in_app_purchase` is already added.
 2. In the app:
    - **Initialize** the in-app purchase plugin (e.g. when the app starts, after login if needed).
    - **Load products** – request product details for your subscription product ID(s) (e.g. `premium_monthly`).
@@ -162,8 +170,8 @@ So the order is:
 - [ ] License testers added  
 - [ ] Google Play Android Developer API enabled, service account created and JSON key stored  
 - [ ] Service account granted access in Play Console (API access)  
-- [ ] Backend: endpoint to accept purchase token and verify with Google, then upsert `subscription`  
-- [ ] Flutter: add billing dependency, purchase flow, send token to backend, refresh user  
+- [ ] Backend: set `GOOGLE_PLAY_CREDENTIALS_JSON` and `GOOGLE_PLAY_PACKAGE_NAME`; POST /auth/subscription verifies with Google and stores real expiry  
+- [ ] Flutter: billing + purchase flow + send token to backend + refresh user (implemented)  
 - [ ] Test with license tester account  
 - [ ] When ready: upload build to Internal testing, then to Production (or testing track) when you’re ready to release  
 

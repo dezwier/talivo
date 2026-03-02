@@ -78,6 +78,13 @@ class Settings(BaseSettings):
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 24 * 7  # 7 days
 
+    # Google Play server-side subscription verification (service account)
+    # Package name of the Android app (e.g. ai.learnfromdata.talivo). Set GOOGLE_PLAY_PACKAGE_NAME.
+    google_play_package_name: str = ""
+    # Service account JSON (full JSON string) or path to JSON file. Set GOOGLE_PLAY_CREDENTIALS_JSON.
+    # When set, POST /auth/subscription for store=google_play verifies the token with Play API and stores real expiry.
+    google_play_credentials_json: str = ""
+
     # OAuth (Google & Apple)
     # Google: comma-separated client IDs (iOS + Android) e.g. "ios-id.apps.googleusercontent.com,android-id.apps.googleusercontent.com"
     google_oauth_client_ids: str = ""
@@ -138,6 +145,10 @@ class Settings(BaseSettings):
             kwargs["secret_key"] = os.getenv("SECRET_KEY", os.urandom(32).hex())
         if not kwargs.get("google_oauth_client_ids"):
             kwargs["google_oauth_client_ids"] = os.getenv("GOOGLE_OAUTH_CLIENT_IDS", "") or os.getenv("GOOGLE_OAUTH_CLIENT_ID", "")
+        if not kwargs.get("google_play_package_name"):
+            kwargs["google_play_package_name"] = (os.getenv("GOOGLE_PLAY_PACKAGE_NAME", "") or "").strip()
+        if not kwargs.get("google_play_credentials_json"):
+            kwargs["google_play_credentials_json"] = (os.getenv("GOOGLE_PLAY_CREDENTIALS_JSON", "") or "").strip()
         if not kwargs.get("apple_client_id"):
             kwargs["apple_client_id"] = os.getenv("APPLE_CLIENT_ID", "")
         if not kwargs.get("api_client_secret"):

@@ -587,6 +587,33 @@ class AuthService {
     }
   }
 
+  /// Register a store subscription (e.g. after Google Play purchase). Returns updated user on success.
+  static Future<Map<String, dynamic>> registerSubscription({
+    required String store,
+    required String purchaseToken,
+    String productId = 'premium',
+  }) async {
+    try {
+      final data = await ApiClient().post(
+        '/auth/subscription',
+        body: {
+          'store': store,
+          'purchase_token': purchaseToken,
+          'product_id': productId,
+        },
+      ) as Map<String, dynamic>;
+      return {
+        'success': true,
+        'user': User.fromJson(data['user'] as Map<String, dynamic>),
+        'message': data['message'] as String? ?? 'Subscription registered',
+      };
+    } on ApiException catch (e) {
+      return {'success': false, 'message': e.message};
+    } catch (e) {
+      return {'success': false, 'message': 'Network error: ${e.toString()}'};
+    }
+  }
+
   static Future<Map<String, dynamic>> checkUsernameAvailability(String username) async {
     try {
       final data = await ApiClient().get(
