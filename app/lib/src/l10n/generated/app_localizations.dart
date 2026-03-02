@@ -985,7 +985,7 @@ abstract class AppLocalizations {
   /// No description provided for @createCardsButton.
   ///
   /// In en, this message translates to:
-  /// **'Create Card(s)'**
+  /// **'Create Cards'**
   String get createCardsButton;
 
   /// No description provided for @createCardsCreated.

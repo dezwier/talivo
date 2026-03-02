@@ -503,7 +503,7 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get createCardsButton => 'Kaart(en) maken';
+  String get createCardsButton => 'Kaarten maken';
 
   @override
   String createCardsCreated(Object count) {

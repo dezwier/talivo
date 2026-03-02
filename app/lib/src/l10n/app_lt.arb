@@ -304,7 +304,7 @@
   "createCardCreatedInSuffix": " Atnaujinkite kalbas skiltyje Profilis > Nustatymai.",
   "createCardTitle": "Sukurti kortelę",
   "createCardsRemainingToday": "Šiandien galite sukurti dar {count} kortelių.",
-  "createCardsButton": "Sukurti kortelę(-es)",
+  "createCardsButton": "Sukurti korteles",
   "createCardsCreated": "{count} kortelė(-ių) sukurta. ",
   "createAddAnotherCard": "Pridėti kitą kortelę",
   "createChangesSaved": "Pakeitimai išsaugoti.",

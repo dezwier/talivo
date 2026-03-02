@@ -412,8 +412,11 @@ class CreateConceptFormCard extends StatelessWidget {
     return Theme(
       data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
       child: ExpansionTile(
+        dense: true,
+        minTileHeight: 0,
+        controlAffinity: ListTileControlAffinity.leading,
         tilePadding: EdgeInsets.zero,
-        childrenPadding: const EdgeInsets.only(top: 0, bottom: 4),
+        childrenPadding: EdgeInsets.zero,
         title: Text(
           AppLocalizations.of(context)!.createAdvancedLabel,
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
@@ -424,6 +427,7 @@ class CreateConceptFormCard extends StatelessWidget {
               ),
         ),
         children: [
+          const SizedBox(height: 4),
           ValueListenableBuilder<TextEditingValue>(
             valueListenable: descriptionController,
             builder: (context, value, _) {

@@ -309,7 +309,7 @@
   "createCardCreatedInSuffix": " Update your languages in Profile > Settings.",
   "createCardTitle": "Create a card",
   "createCardsRemainingToday": "You can create {count} more cards today.",
-  "createCardsButton": "Create Card(s)",
+  "createCardsButton": "Create Cards",
   "createCardsCreated": "{count} card(s) created. ",
   "createAddAnotherCard": "Add another card",
   "createChangesSaved": "Changes saved.",
