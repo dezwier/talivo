@@ -23,8 +23,6 @@ class CreateSelectionCard extends StatelessWidget {
 
   static const int _maxCaption = 200;
   static const double _imageSize = 180;
-  static const int _maxDescription = 500;
-  static const int _maxAttribution = 200;
 
   const CreateSelectionCard({
     super.key,
@@ -241,28 +239,78 @@ class CreateSelectionCard extends StatelessWidget {
   }
 
   Widget _buildAdvancedOptions(BuildContext context) {
+    return _AdvancedOptionsExpansionTile(
+      descriptionController: descriptionController,
+      attributionController: attributionController,
+      controller: controller,
+    );
+  }
+}
+
+class _AdvancedOptionsExpansionTile extends StatefulWidget {
+  const _AdvancedOptionsExpansionTile({
+    required this.descriptionController,
+    required this.attributionController,
+    required this.controller,
+  });
+
+  final TextEditingController descriptionController;
+  final TextEditingController attributionController;
+  final CreateConceptController controller;
+
+  @override
+  State<_AdvancedOptionsExpansionTile> createState() =>
+      _AdvancedOptionsExpansionTileState();
+}
+
+class _AdvancedOptionsExpansionTileState extends State<_AdvancedOptionsExpansionTile> {
+  bool _expanded = false;
+
+  static const int _maxDescription = 500;
+  static const int _maxAttribution = 200;
+
+  @override
+  Widget build(BuildContext context) {
+    final labelStyle = Theme.of(context).textTheme.labelMedium?.copyWith(
+          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+        );
     return Theme(
       data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
       child: ExpansionTile(
+        dense: true,
+        minTileHeight: 0,
         tilePadding: EdgeInsets.zero,
-        childrenPadding: const EdgeInsets.only(top: 0, bottom: 4),
-        title: Text(
-          AppLocalizations.of(context)!.createAdvancedLabel,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: Theme.of(context)
-                    .colorScheme
-                    .onSurface
-                    .withValues(alpha: 0.6),
+        childrenPadding: EdgeInsets.zero,
+        showTrailingIcon: false,
+        onExpansionChanged: (v) => setState(() => _expanded = v),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              AppLocalizations.of(context)!.createAdvancedLabel,
+              style: labelStyle,
+            ),
+            const SizedBox(width: 4),
+            AnimatedRotation(
+              duration: const Duration(milliseconds: 200),
+              turns: _expanded ? 0.5 : 0,
+              child: Icon(
+                Icons.expand_more,
+                size: 20,
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
               ),
+            ),
+          ],
         ),
         children: [
+          const SizedBox(height: 4),
           ValueListenableBuilder<TextEditingValue>(
-            valueListenable: descriptionController,
+            valueListenable: widget.descriptionController,
             builder: (context, value, _) {
               final len = value.text.length;
               return TextFormField(
-                controller: descriptionController,
-                enabled: controller.isLoggedIn,
+                controller: widget.descriptionController,
+                enabled: widget.controller.isLoggedIn,
                 textCapitalization: TextCapitalization.sentences,
                 maxLength: _maxDescription,
                 decoration: InputDecoration(
@@ -315,14 +363,14 @@ class CreateSelectionCard extends StatelessWidget {
               );
             },
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           ValueListenableBuilder<TextEditingValue>(
-            valueListenable: attributionController,
+            valueListenable: widget.attributionController,
             builder: (context, value, _) {
               final len = value.text.length;
               return TextFormField(
-                controller: attributionController,
-                enabled: controller.isLoggedIn,
+                controller: widget.attributionController,
+                enabled: widget.controller.isLoggedIn,
                 textCapitalization: TextCapitalization.sentences,
                 maxLength: _maxAttribution,
                 decoration: InputDecoration(

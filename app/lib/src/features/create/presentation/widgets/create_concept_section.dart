@@ -80,6 +80,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     _slotControllers.add(_SlotControllers());
     _slotControllers[0].termFocusNode.canRequestFocus = false;
     _slotControllers[0].termFocusNode.addListener(_onFirstSlotFocusChanged);
+    _slotControllers[0].term.addListener(_onSlotContentChanged);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _controller.initialize();
@@ -99,6 +100,10 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     }
   }
 
+  void _onSlotContentChanged() {
+    if (mounted) setState(() {});
+  }
+
   void _onControllerChanged() {
     if (!mounted) return;
     final n = _controller.slotCount;
@@ -108,6 +113,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         sc.termFocusNode.canRequestFocus = false;
         sc.termFocusNode.addListener(_onFirstSlotFocusChanged);
       }
+      sc.term.addListener(_onSlotContentChanged);
       _slotControllers.add(sc);
     }
     while (_slotControllers.length > n) {
@@ -384,37 +390,37 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                                     SizedBox(
                                       width: cardWidth,
                                       child: CreateSelectionCard(
-                                    slotIndex: i,
-                                    controller: _controller,
-                                    termController: _slotControllers[i].term,
-                                    descriptionController:
-                                        _slotControllers[i].description,
-                                    attributionController:
-                                        _slotControllers[i].attribution,
-                                    termFocusNode:
-                                        _slotControllers[i].termFocusNode,
-                                    imageKey: i == 0 ? _tutorialImageKey : null,
-                                    captionKey:
-                                        i == 0 ? _tutorialCaptionKey : null,
-                                    skipCaptionValidation: true,
-                                    canRemove: _controller.slotCount > 1,
-                                    onRemove: () {
-                                      setState(() {
-                                        _slotControllers.removeAt(i).dispose();
-                                        _controller.removeSlot(i);
-                                      });
-                                    },
+                                        slotIndex: i,
+                                        controller: _controller,
+                                        termController: _slotControllers[i].term,
+                                        descriptionController:
+                                            _slotControllers[i].description,
+                                        attributionController:
+                                            _slotControllers[i].attribution,
+                                        termFocusNode:
+                                            _slotControllers[i].termFocusNode,
+                                        imageKey: i == 0 ? _tutorialImageKey : null,
+                                        captionKey:
+                                            i == 0 ? _tutorialCaptionKey : null,
+                                        skipCaptionValidation: true,
+                                        canRemove: _controller.slotCount > 1,
+                                        onRemove: () {
+                                          setState(() {
+                                            _slotControllers.removeAt(i).dispose();
+                                            _controller.removeSlot(i);
+                                          });
+                                        },
+                                      ),
+                                    ),
+                                  ],
+                                  const SizedBox(width: _gapBetweenCards),
+                                  SizedBox(
+                                    width: _plusCardWidth,
+                                    child: _buildPlusCard(context),
                                   ),
-                                ),
-                              ],
-                              const SizedBox(width: _gapBetweenCards),
-                              SizedBox(
-                                width: _plusCardWidth,
-                                child: _buildPlusCard(context),
+                                ],
                               ),
-                            ],
-                          ),
-                        ),
+                            ),
                         );
                         },
                       ),
@@ -524,19 +530,26 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
 
   Widget _buildCreateCardsButton(BuildContext context) {
     const buttonHeight = 48.0;
-    final slotCountWithCaption = _slotControllers
-        .where((sc) => sc.term.text.trim().isNotEmpty)
-        .length;
-    final label = slotCountWithCaption > 1
+    final n = _controller.slotCount;
+    bool allSlotsHaveImageAndCaption = n > 0;
+    for (var i = 0; i < n && i < _slotControllers.length; i++) {
+      if (_slotControllers[i].term.text.trim().isEmpty ||
+          _controller.getSlotImage(i) == null) {
+        allSlotsHaveImageAndCaption = false;
+        break;
+      }
+    }
+    final label = n > 1
         ? AppLocalizations.of(context)!.createCardsButton
         : AppLocalizations.of(context)!.createCardButton;
+    final enabled = _controller.isLoggedIn &&
+        !_controller.isCreatingConcept &&
+        allSlotsHaveImageAndCaption;
     return SizedBox(
       width: double.infinity,
       height: buttonHeight,
       child: ElevatedButton(
-        onPressed: (_controller.isCreatingConcept || !_controller.isLoggedIn)
-            ? null
-            : _handleCreateCards,
+        onPressed: enabled ? _handleCreateCards : null,
         style: ElevatedButton.styleFrom(
           minimumSize: const Size(0, buttonHeight),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 0),
