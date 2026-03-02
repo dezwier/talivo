@@ -1270,7 +1270,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileSignInMethods => 'Sign-in methods';
 
   @override
-  String get profileSubscribed => 'Subscribed';
+  String get profilePremium => 'Premium';
 
   @override
   String get profileSubscriptionStatus => 'Subscription Status';
@@ -1678,133 +1678,133 @@ class AppLocalizationsEn extends AppLocalizations {
   String get privacyPolicy => 'Privacy policy';
 
   @override
-  String get membershipTitle => 'Membership';
+  String get premiumTitle => 'Premium';
 
   @override
-  String get membershipFree => 'Free';
+  String get premiumFree => 'Free';
 
   @override
-  String get membershipMember => 'Member';
+  String get premiumMember => 'Premium';
 
   @override
-  String get membershipTranslateLanguages => '25+ languages';
+  String get premiumTranslateLanguages => '25+ languages';
 
   @override
-  String get membershipUnlimitedCards => 'Unlimited ownership';
+  String get premiumUnlimitedCards => 'Unlimited ownership';
 
   @override
-  String get membershipCreationLimit => 'Card creation per day';
+  String get premiumCreationLimit => 'Card creation per day';
 
   @override
-  String get membershipCreationLimitFree => '5 per day';
+  String get premiumCreationLimitFree => '5 per day';
 
   @override
-  String get membershipCreationLimitMember => '100 per day';
+  String get premiumCreationLimitMember => '100 per day';
 
   @override
-  String get membershipAiImageCaption => 'AI image & caption';
+  String get premiumAiImageCaption => 'AI image & caption';
 
   @override
-  String get membershipExportPrint => 'Export and print A7 cards';
+  String get premiumExportPrint => 'Export and print A7 cards';
 
   @override
-  String get membershipExportPrintFree => '1 per week';
+  String get premiumExportPrintFree => '1 per week';
 
   @override
-  String get membershipExportPrintMember => 'Unlimited';
+  String get premiumExportPrintMember => 'Unlimited';
 
   @override
-  String get membershipCustomizePrinting => 'Custom card design';
+  String get premiumCustomizePrinting => 'Custom card design';
 
   @override
-  String get membershipLessons => 'Unlimited lessons';
+  String get premiumLessons => 'Unlimited lessons';
 
   @override
-  String get membershipCustomizedLessons => 'Customized lessons';
+  String get premiumCustomizedLessons => 'Customized lessons';
 
   @override
-  String get membershipTopicIslands => 'Topic islands';
+  String get premiumTopicIslands => 'Topic islands';
 
   @override
-  String get membershipTopicIslandsFree => 'Up to 5';
+  String get premiumTopicIslandsFree => 'Up to 5';
 
   @override
-  String get membershipTopicIslandsMember => 'Unlimited';
+  String get premiumTopicIslandsMember => 'Unlimited';
 
   @override
-  String get membershipRowStatistics => 'Statistics & Trophies';
+  String get premiumRowStatistics => 'Statistics & Trophies';
 
   @override
-  String get membershipStatistics => 'Basic';
+  String get premiumStatistics => 'Basic';
 
   @override
-  String get membershipStatisticsMember => 'Expanded';
+  String get premiumStatisticsMember => 'Expanded';
 
   @override
-  String get membershipTrophies => 'Compete with community';
+  String get premiumTrophies => 'Compete with community';
 
   @override
-  String get membershipBecomeMember => 'Become a member';
+  String get premiumCta => 'Get Premium';
 
   @override
-  String get membershipSectionCards => 'Card creation';
+  String get premiumSectionCards => 'Card creation';
 
   @override
-  String get membershipSectionPhysical => 'Physical Cards';
+  String get premiumSectionPhysical => 'Physical Cards';
 
   @override
-  String get membershipSectionLessonsReviews => 'Lessons & Reviews';
+  String get premiumSectionLessonsReviews => 'Lessons & Reviews';
 
   @override
-  String get membershipSectionTracking => 'Tracking';
+  String get premiumSectionTracking => 'Tracking';
 
   @override
-  String get membershipSectionTopics => 'Topic islands';
+  String get premiumSectionTopics => 'Topic islands';
 
   @override
-  String get membershipSectionProfile => 'Profile';
+  String get premiumSectionProfile => 'Profile';
 
   @override
-  String get membershipInfoTranslateLanguages =>
+  String get premiumInfoTranslateLanguages =>
       'We have currently 26 languages available to create cards in, many spoken languages but also Latin and Elvish!';
 
   @override
-  String get membershipInfoUnlimitedCards =>
+  String get premiumInfoUnlimitedCards =>
       'There is no limit in how many cards you can have.';
 
   @override
-  String get membershipInfoLessons =>
+  String get premiumInfoLessons =>
       'Take as many lessons as you want to practise your cards.';
 
   @override
-  String get membershipInfoCreationLimit =>
-      'For or subscribers, there is practically no limit in how many cards you can create per day.';
+  String get premiumInfoCreationLimit =>
+      'For Premium users, there is practically no limit in how many cards you can create per day.';
 
   @override
-  String get membershipInfoExportPrint =>
+  String get premiumInfoExportPrint =>
       'Export and print physical flashcards! With options to design cards the way you want them.';
 
   @override
-  String get membershipInfoTopicIslands =>
+  String get premiumInfoTopicIslands =>
       'Topic islands bundle related cards together and let you become fluent in particular topics.';
 
   @override
-  String get membershipInfoStatistics =>
+  String get premiumInfoStatistics =>
       'Dive in useful learning statistics, such as the number of words mastered, giving an estimate of CEFR level. Earch trophies and compete with the community.';
 
   @override
-  String get membershipInfoAiImageCaption =>
+  String get premiumInfoAiImageCaption =>
       'Generate images based on a given caption with AI or vice versa to speed up the creation process.';
 
   @override
-  String get membershipInfoCustomizePrinting =>
+  String get premiumInfoCustomizePrinting =>
       'Customize the way you want cards to be exported to PDF, such as the format (on A4 or A7) or the title card.';
 
   @override
-  String get membershipInfoCustomizedLessons =>
+  String get premiumInfoCustomizedLessons =>
       'Tailor your lessons to focus on certain topic islands, or cards with a given review status.';
 
   @override
-  String get membershipInfoTrophies =>
+  String get premiumInfoTrophies =>
       'Earn trophies and compete with the community.';
 }

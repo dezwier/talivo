@@ -18,10 +18,10 @@ class ExportFlashcardsDrawer extends StatefulWidget {
 
   final ScrollController? scrollController;
 
-  /// When false and [onOpenMembershipDrawer] is set, a "Become member" button is shown below Export.
+  /// When false and [onOpenPremiumDrawer] is set, a "Get Premium" button is shown below Export.
   final bool isSubscriber;
-  /// Called when user taps "Become member"; typically closes this drawer and opens membership drawer.
-  final VoidCallback? onOpenMembershipDrawer;
+  /// Called when user taps "Get Premium"; typically closes this drawer and opens premium drawer.
+  final VoidCallback? onOpenPremiumDrawer;
 
   const ExportFlashcardsDrawer({
     super.key,
@@ -30,7 +30,7 @@ class ExportFlashcardsDrawer extends StatefulWidget {
     required this.learningLanguageCode,
     this.scrollController,
     this.isSubscriber = true,
-    this.onOpenMembershipDrawer,
+    this.onOpenPremiumDrawer,
   });
 
   @override
@@ -100,8 +100,8 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
     if (_canExport && !_isExporting && !_loadingCount && _exportButtonEnabled) {
       return _onExportPressed;
     }
-    if (!widget.isSubscriber && widget.onOpenMembershipDrawer != null) {
-      return () => widget.onOpenMembershipDrawer?.call();
+    if (!widget.isSubscriber && widget.onOpenPremiumDrawer != null) {
+      return () => widget.onOpenPremiumDrawer?.call();
     }
     return null;
   }
@@ -337,8 +337,8 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                       // Add title card toggle
                       GestureDetector(
                         behavior: HitTestBehavior.opaque,
-                        onTap: (!widget.isSubscriber && widget.onOpenMembershipDrawer != null)
-                            ? () => widget.onOpenMembershipDrawer?.call()
+                        onTap: (!widget.isSubscriber && widget.onOpenPremiumDrawer != null)
+                            ? () => widget.onOpenPremiumDrawer?.call()
                             : null,
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
@@ -392,8 +392,8 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                       // A4 print layout toggle
                       GestureDetector(
                         behavior: HitTestBehavior.opaque,
-                        onTap: (!widget.isSubscriber && widget.onOpenMembershipDrawer != null)
-                            ? () => widget.onOpenMembershipDrawer?.call()
+                        onTap: (!widget.isSubscriber && widget.onOpenPremiumDrawer != null)
+                            ? () => widget.onOpenPremiumDrawer?.call()
                             : null,
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
@@ -492,15 +492,15 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                           ),
                         ),
                       ],
-                      if (!widget.isSubscriber && widget.onOpenMembershipDrawer != null) ...[
+                      if (!widget.isSubscriber && widget.onOpenPremiumDrawer != null) ...[
                         const SizedBox(height: 12),
                         SizedBox(
                           width: double.infinity,
                           child: FilledButton.icon(
-                            onPressed: () => widget.onOpenMembershipDrawer?.call(),
+                            onPressed: () => widget.onOpenPremiumDrawer?.call(),
                             icon: const Icon(Icons.workspace_premium, size: 20),
                             label: Text(
-                              l10n?.membershipBecomeMember ?? 'Become a member',
+                              l10n?.premiumCta ?? 'Get Premium',
                               style: TextStyle(
                                 fontWeight: FontWeight.w600,
                                 fontSize: AppTypography.scaleFontSize(16),
@@ -536,7 +536,7 @@ void showExportFlashcardsDrawer({
   required String? nativeLanguageCode,
   required String? learningLanguageCode,
   bool isSubscriber = true,
-  VoidCallback? onOpenMembershipDrawer,
+  VoidCallback? onOpenPremiumDrawer,
 }) {
   showModalBottomSheet(
     context: context,
@@ -551,7 +551,7 @@ void showExportFlashcardsDrawer({
         learningLanguageCode: learningLanguageCode,
         scrollController: scrollController,
         isSubscriber: isSubscriber,
-        onOpenMembershipDrawer: onOpenMembershipDrawer,
+        onOpenPremiumDrawer: onOpenPremiumDrawer,
       ),
     ),
   );

@@ -134,7 +134,7 @@ Map<String, String> _buildMapping() {
     'accountTab': 'profileAccountTab',
     'subscriptionStatus': 'profileSubscriptionStatus',
     'free': 'profileFree',
-    'subscribed': 'profileSubscribed',
+    'subscribed': 'profilePremium',
     'cardsTodayQuota': 'profileCardsTodayQuota',
     '@cardsTodayQuota': '@profileCardsTodayQuota',
     'cardsPerDayLimit': 'profileCardsPerDayLimit',

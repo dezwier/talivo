@@ -3,17 +3,17 @@ import 'package:archipelago/src/features/topics/presentation/widgets/create_topi
 
 /// Opens the create-topic drawer (bottom sheet). Use [onTopicCreated] to run
 /// logic after a topic is created (e.g. refresh local state).
-/// [isSubscriber] and [onOpenMembershipDrawer] control free-user limit message and membership CTA.
+/// [isSubscriber] and [onOpenPremiumDrawer] control free-user limit message and premium CTA.
 void showCreateTopicDialog(
   BuildContext context, {
   VoidCallback? onTopicCreated,
   bool isSubscriber = true,
-  VoidCallback? onOpenMembershipDrawer,
+  VoidCallback? onOpenPremiumDrawer,
 }) {
   showCreateTopicDrawer(
     context,
     onTopicCreated: onTopicCreated,
     isSubscriber: isSubscriber,
-    onOpenMembershipDrawer: onOpenMembershipDrawer,
+    onOpenPremiumDrawer: onOpenPremiumDrawer,
   );
 }

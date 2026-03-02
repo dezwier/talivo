@@ -1281,7 +1281,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get profileSignInMethods => 'Prisijungimo būdai';
 
   @override
-  String get profileSubscribed => 'Prenumeruojate';
+  String get profilePremium => 'Premium';
 
   @override
   String get profileSubscriptionStatus => 'Prenumeratos būsena';
@@ -1694,132 +1694,132 @@ class AppLocalizationsLt extends AppLocalizations {
   String get privacyPolicy => 'Privatumo politika';
 
   @override
-  String get membershipTitle => 'Narystė';
+  String get premiumTitle => 'Premium';
 
   @override
-  String get membershipFree => 'Nemokama';
+  String get premiumFree => 'Nemokama';
 
   @override
-  String get membershipMember => 'Narys';
+  String get premiumMember => 'Premium';
 
   @override
-  String get membershipTranslateLanguages => '25+ kalbos';
+  String get premiumTranslateLanguages => '25+ kalbos';
 
   @override
-  String get membershipUnlimitedCards => 'Neribota kortelių';
+  String get premiumUnlimitedCards => 'Neribota kortelių';
 
   @override
-  String get membershipCreationLimit => 'Kortelių kūrimas per dieną';
+  String get premiumCreationLimit => 'Kortelių kūrimas per dieną';
 
   @override
-  String get membershipCreationLimitFree => '5 per dieną';
+  String get premiumCreationLimitFree => '5 per dieną';
 
   @override
-  String get membershipCreationLimitMember => '100 per dieną';
+  String get premiumCreationLimitMember => '100 per dieną';
 
   @override
-  String get membershipAiImageCaption => 'AI paveikslas ir antraštė';
+  String get premiumAiImageCaption => 'AI paveikslas ir antraštė';
 
   @override
-  String get membershipExportPrint => 'Eksportuoti ir spausdinti A7 korteles';
+  String get premiumExportPrint => 'Eksportuoti ir spausdinti A7 korteles';
 
   @override
-  String get membershipExportPrintFree => '1 per savaitę';
+  String get premiumExportPrintFree => '1 per savaitę';
 
   @override
-  String get membershipExportPrintMember => 'Neribota';
+  String get premiumExportPrintMember => 'Neribota';
 
   @override
-  String get membershipCustomizePrinting => 'Pritaikytas kortelės dizainas';
+  String get premiumCustomizePrinting => 'Pritaikytas kortelės dizainas';
 
   @override
-  String get membershipLessons => 'Neribota pamokų';
+  String get premiumLessons => 'Neribota pamokų';
 
   @override
-  String get membershipCustomizedLessons => 'Pritaikytos pamokos';
+  String get premiumCustomizedLessons => 'Pritaikytos pamokos';
 
   @override
-  String get membershipTopicIslands => 'Temų salos';
+  String get premiumTopicIslands => 'Temų salos';
 
   @override
-  String get membershipTopicIslandsFree => 'Iki 5';
+  String get premiumTopicIslandsFree => 'Iki 5';
 
   @override
-  String get membershipTopicIslandsMember => 'Neribota';
+  String get premiumTopicIslandsMember => 'Neribota';
 
   @override
-  String get membershipRowStatistics => 'Statistika';
+  String get premiumRowStatistics => 'Statistika';
 
   @override
-  String get membershipStatistics => 'Pagrindinė';
+  String get premiumStatistics => 'Pagrindinė';
 
   @override
-  String get membershipStatisticsMember => 'Išplėstinė';
+  String get premiumStatisticsMember => 'Išplėstinė';
 
   @override
-  String get membershipTrophies => 'Varžykitės su bendruomene';
+  String get premiumTrophies => 'Varžykitės su bendruomene';
 
   @override
-  String get membershipBecomeMember => 'Tapti nariu';
+  String get premiumCta => 'Gauti Premium';
 
   @override
-  String get membershipSectionCards => 'Kortelių kūrimas';
+  String get premiumSectionCards => 'Kortelių kūrimas';
 
   @override
-  String get membershipSectionPhysical => 'Fizinės kortelės';
+  String get premiumSectionPhysical => 'Fizinės kortelės';
 
   @override
-  String get membershipSectionLessonsReviews => 'Pamokos ir kartojimai';
+  String get premiumSectionLessonsReviews => 'Pamokos ir kartojimai';
 
   @override
-  String get membershipSectionTracking => 'Sekimas';
+  String get premiumSectionTracking => 'Sekimas';
 
   @override
-  String get membershipSectionTopics => 'Temų salos';
+  String get premiumSectionTopics => 'Temų salos';
 
   @override
-  String get membershipSectionProfile => 'Profilis';
+  String get premiumSectionProfile => 'Profilis';
 
   @override
-  String get membershipInfoTranslateLanguages =>
+  String get premiumInfoTranslateLanguages =>
       'Šiuo metu galime kurti korteles 26 kalbomis – daug kalbų, taip pat lotynų ir elfų!';
 
   @override
-  String get membershipInfoUnlimitedCards => 'Kortelių skaičiaus limito nėra.';
+  String get premiumInfoUnlimitedCards => 'Kortelių skaičiaus limito nėra.';
 
   @override
-  String get membershipInfoLessons =>
+  String get premiumInfoLessons =>
       'Dalykite kiek norite pamokų praktikuoti korteles.';
 
   @override
-  String get membershipInfoCreationLimit =>
-      'Prenumeratoriams praktiškai nėra dienos limito kortelių kūrimui.';
+  String get premiumInfoCreationLimit =>
+      'Premium naudotojams praktiškai nėra dienos limito kortelių kūrimui.';
 
   @override
-  String get membershipInfoExportPrint =>
+  String get premiumInfoExportPrint =>
       'Eksportuokite ir spausdinkite fizines korteles! Su galimybe juos suprojektuoti savo nuožiūra.';
 
   @override
-  String get membershipInfoTopicIslands =>
+  String get premiumInfoTopicIslands =>
       'Temų salos grupuoja susijusias korteles ir leidžia laisvai kalbėti tam tikromis temomis.';
 
   @override
-  String get membershipInfoStatistics =>
+  String get premiumInfoStatistics =>
       'Naršykite naudingą mokymosi statistiką: įvaldytų žodžių skaičius, CEFR lygio įvertinimas.';
 
   @override
-  String get membershipInfoAiImageCaption =>
+  String get premiumInfoAiImageCaption =>
       'Generuokite paveikslėlius pagal antraštę arba antraštę pagal paveikslėlį, kad pagreitintumėte kūrimą.';
 
   @override
-  String get membershipInfoCustomizePrinting =>
+  String get premiumInfoCustomizePrinting =>
       'Pritaikykite, kaip kortelės eksportuojamos į PDF: formatas (A4 ar A7) arba antraščių kortelė.';
 
   @override
-  String get membershipInfoCustomizedLessons =>
+  String get premiumInfoCustomizedLessons =>
       'Pritaikykite pamokas tam tikroms temų saloms arba kortelėms su tam tikra kartojimo būsena.';
 
   @override
-  String get membershipInfoTrophies =>
+  String get premiumInfoTrophies =>
       'Užsidirbkite taurių ir varžykitės su bendruomene.';
 }

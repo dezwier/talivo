@@ -16,10 +16,10 @@ import 'package:archipelago/src/constants/app_typography.dart';
 class LanguageLearnersTab extends StatefulWidget {
   /// When provided (e.g. by [DraggableSheetWrapper]), dragging down when at top shrinks the sheet.
   final ScrollController? scrollController;
-  /// When set, free users see a premium CTA below rankings; tapping the button calls this (e.g. close sheet and open membership drawer).
-  final VoidCallback? onOpenMembershipDrawer;
+  /// When set, free users see a premium CTA below rankings; tapping the button calls this (e.g. close sheet and open premium drawer).
+  final VoidCallback? onOpenPremiumDrawer;
 
-  const LanguageLearnersTab({super.key, this.scrollController, this.onOpenMembershipDrawer});
+  const LanguageLearnersTab({super.key, this.scrollController, this.onOpenPremiumDrawer});
 
   @override
   State<LanguageLearnersTab> createState() => _LanguageLearnersTabState();
@@ -708,7 +708,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
 
   Widget _buildPremiumTrophiesCta() {
     final isSubscriber = Provider.of<AuthProvider>(context, listen: false).currentUser?.isSubscriber ?? false;
-    if (isSubscriber || widget.onOpenMembershipDrawer == null) {
+    if (isSubscriber || widget.onOpenPremiumDrawer == null) {
       return const SizedBox.shrink();
     }
     final l10n = AppLocalizations.of(context)!;
@@ -727,10 +727,10 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
-              onPressed: widget.onOpenMembershipDrawer,
+              onPressed: widget.onOpenPremiumDrawer,
               icon: const Icon(Icons.workspace_premium, size: 20),
               label: Text(
-                l10n.membershipBecomeMember,
+                l10n.premiumCta,
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
                   fontSize: AppTypography.scaleFontSize(16),

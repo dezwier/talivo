@@ -16,6 +16,7 @@ import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'account_settings_result.dart';
 export 'account_settings_result.dart';
 import 'account_settings_delete_dialogs.dart';
+import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'settings_app_tab.dart';
 import 'settings_profile_tab.dart';
 import 'settings_account_tab.dart';
@@ -683,6 +684,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
                         isLoadingLinked: _isLoadingLinked,
                         onRequestDeleteAllData: _requestDeleteAllData,
                         onRequestDeleteAccount: _requestDeleteAccount,
+                        onOpenPremiumDrawer: ({bool showCta = true}) => showPremiumComparisonDrawer(context, showCta: showCta),
                       ),
                     ],
                   ),

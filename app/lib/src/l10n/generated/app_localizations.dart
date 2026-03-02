@@ -2344,11 +2344,11 @@ abstract class AppLocalizations {
   /// **'Sign-in methods'**
   String get profileSignInMethods;
 
-  /// No description provided for @profileSubscribed.
+  /// No description provided for @profilePremium.
   ///
   /// In en, this message translates to:
-  /// **'Subscribed'**
-  String get profileSubscribed;
+  /// **'Premium'**
+  String get profilePremium;
 
   /// No description provided for @profileSubscriptionStatus.
   ///
@@ -3094,245 +3094,245 @@ abstract class AppLocalizations {
   /// **'Privacy policy'**
   String get privacyPolicy;
 
-  /// No description provided for @membershipTitle.
+  /// No description provided for @premiumTitle.
   ///
   /// In en, this message translates to:
-  /// **'Membership'**
-  String get membershipTitle;
+  /// **'Premium'**
+  String get premiumTitle;
 
-  /// No description provided for @membershipFree.
+  /// No description provided for @premiumFree.
   ///
   /// In en, this message translates to:
   /// **'Free'**
-  String get membershipFree;
+  String get premiumFree;
 
-  /// No description provided for @membershipMember.
+  /// No description provided for @premiumMember.
   ///
   /// In en, this message translates to:
-  /// **'Member'**
-  String get membershipMember;
+  /// **'Premium'**
+  String get premiumMember;
 
-  /// No description provided for @membershipTranslateLanguages.
+  /// No description provided for @premiumTranslateLanguages.
   ///
   /// In en, this message translates to:
   /// **'25+ languages'**
-  String get membershipTranslateLanguages;
+  String get premiumTranslateLanguages;
 
-  /// No description provided for @membershipUnlimitedCards.
+  /// No description provided for @premiumUnlimitedCards.
   ///
   /// In en, this message translates to:
   /// **'Unlimited ownership'**
-  String get membershipUnlimitedCards;
+  String get premiumUnlimitedCards;
 
-  /// No description provided for @membershipCreationLimit.
+  /// No description provided for @premiumCreationLimit.
   ///
   /// In en, this message translates to:
   /// **'Card creation per day'**
-  String get membershipCreationLimit;
+  String get premiumCreationLimit;
 
-  /// No description provided for @membershipCreationLimitFree.
+  /// No description provided for @premiumCreationLimitFree.
   ///
   /// In en, this message translates to:
   /// **'5 per day'**
-  String get membershipCreationLimitFree;
+  String get premiumCreationLimitFree;
 
-  /// No description provided for @membershipCreationLimitMember.
+  /// No description provided for @premiumCreationLimitMember.
   ///
   /// In en, this message translates to:
   /// **'100 per day'**
-  String get membershipCreationLimitMember;
+  String get premiumCreationLimitMember;
 
-  /// No description provided for @membershipAiImageCaption.
+  /// No description provided for @premiumAiImageCaption.
   ///
   /// In en, this message translates to:
   /// **'AI image & caption'**
-  String get membershipAiImageCaption;
+  String get premiumAiImageCaption;
 
-  /// No description provided for @membershipExportPrint.
+  /// No description provided for @premiumExportPrint.
   ///
   /// In en, this message translates to:
   /// **'Export and print A7 cards'**
-  String get membershipExportPrint;
+  String get premiumExportPrint;
 
-  /// No description provided for @membershipExportPrintFree.
+  /// No description provided for @premiumExportPrintFree.
   ///
   /// In en, this message translates to:
   /// **'1 per week'**
-  String get membershipExportPrintFree;
+  String get premiumExportPrintFree;
 
-  /// No description provided for @membershipExportPrintMember.
+  /// No description provided for @premiumExportPrintMember.
   ///
   /// In en, this message translates to:
   /// **'Unlimited'**
-  String get membershipExportPrintMember;
+  String get premiumExportPrintMember;
 
-  /// No description provided for @membershipCustomizePrinting.
+  /// No description provided for @premiumCustomizePrinting.
   ///
   /// In en, this message translates to:
   /// **'Custom card design'**
-  String get membershipCustomizePrinting;
+  String get premiumCustomizePrinting;
 
-  /// No description provided for @membershipLessons.
+  /// No description provided for @premiumLessons.
   ///
   /// In en, this message translates to:
   /// **'Unlimited lessons'**
-  String get membershipLessons;
+  String get premiumLessons;
 
-  /// No description provided for @membershipCustomizedLessons.
+  /// No description provided for @premiumCustomizedLessons.
   ///
   /// In en, this message translates to:
   /// **'Customized lessons'**
-  String get membershipCustomizedLessons;
+  String get premiumCustomizedLessons;
 
-  /// No description provided for @membershipTopicIslands.
+  /// No description provided for @premiumTopicIslands.
   ///
   /// In en, this message translates to:
   /// **'Topic islands'**
-  String get membershipTopicIslands;
+  String get premiumTopicIslands;
 
-  /// No description provided for @membershipTopicIslandsFree.
+  /// No description provided for @premiumTopicIslandsFree.
   ///
   /// In en, this message translates to:
   /// **'Up to 5'**
-  String get membershipTopicIslandsFree;
+  String get premiumTopicIslandsFree;
 
-  /// No description provided for @membershipTopicIslandsMember.
+  /// No description provided for @premiumTopicIslandsMember.
   ///
   /// In en, this message translates to:
   /// **'Unlimited'**
-  String get membershipTopicIslandsMember;
+  String get premiumTopicIslandsMember;
 
-  /// No description provided for @membershipRowStatistics.
+  /// No description provided for @premiumRowStatistics.
   ///
   /// In en, this message translates to:
   /// **'Statistics & Trophies'**
-  String get membershipRowStatistics;
+  String get premiumRowStatistics;
 
-  /// No description provided for @membershipStatistics.
+  /// No description provided for @premiumStatistics.
   ///
   /// In en, this message translates to:
   /// **'Basic'**
-  String get membershipStatistics;
+  String get premiumStatistics;
 
-  /// No description provided for @membershipStatisticsMember.
+  /// No description provided for @premiumStatisticsMember.
   ///
   /// In en, this message translates to:
   /// **'Expanded'**
-  String get membershipStatisticsMember;
+  String get premiumStatisticsMember;
 
-  /// No description provided for @membershipTrophies.
+  /// No description provided for @premiumTrophies.
   ///
   /// In en, this message translates to:
   /// **'Compete with community'**
-  String get membershipTrophies;
+  String get premiumTrophies;
 
-  /// No description provided for @membershipBecomeMember.
+  /// No description provided for @premiumCta.
   ///
   /// In en, this message translates to:
-  /// **'Become a member'**
-  String get membershipBecomeMember;
+  /// **'Get Premium'**
+  String get premiumCta;
 
-  /// No description provided for @membershipSectionCards.
+  /// No description provided for @premiumSectionCards.
   ///
   /// In en, this message translates to:
   /// **'Card creation'**
-  String get membershipSectionCards;
+  String get premiumSectionCards;
 
-  /// No description provided for @membershipSectionPhysical.
+  /// No description provided for @premiumSectionPhysical.
   ///
   /// In en, this message translates to:
   /// **'Physical Cards'**
-  String get membershipSectionPhysical;
+  String get premiumSectionPhysical;
 
-  /// No description provided for @membershipSectionLessonsReviews.
+  /// No description provided for @premiumSectionLessonsReviews.
   ///
   /// In en, this message translates to:
   /// **'Lessons & Reviews'**
-  String get membershipSectionLessonsReviews;
+  String get premiumSectionLessonsReviews;
 
-  /// No description provided for @membershipSectionTracking.
+  /// No description provided for @premiumSectionTracking.
   ///
   /// In en, this message translates to:
   /// **'Tracking'**
-  String get membershipSectionTracking;
+  String get premiumSectionTracking;
 
-  /// No description provided for @membershipSectionTopics.
+  /// No description provided for @premiumSectionTopics.
   ///
   /// In en, this message translates to:
   /// **'Topic islands'**
-  String get membershipSectionTopics;
+  String get premiumSectionTopics;
 
-  /// No description provided for @membershipSectionProfile.
+  /// No description provided for @premiumSectionProfile.
   ///
   /// In en, this message translates to:
   /// **'Profile'**
-  String get membershipSectionProfile;
+  String get premiumSectionProfile;
 
-  /// No description provided for @membershipInfoTranslateLanguages.
+  /// No description provided for @premiumInfoTranslateLanguages.
   ///
   /// In en, this message translates to:
   /// **'We have currently 26 languages available to create cards in, many spoken languages but also Latin and Elvish!'**
-  String get membershipInfoTranslateLanguages;
+  String get premiumInfoTranslateLanguages;
 
-  /// No description provided for @membershipInfoUnlimitedCards.
+  /// No description provided for @premiumInfoUnlimitedCards.
   ///
   /// In en, this message translates to:
   /// **'There is no limit in how many cards you can have.'**
-  String get membershipInfoUnlimitedCards;
+  String get premiumInfoUnlimitedCards;
 
-  /// No description provided for @membershipInfoLessons.
+  /// No description provided for @premiumInfoLessons.
   ///
   /// In en, this message translates to:
   /// **'Take as many lessons as you want to practise your cards.'**
-  String get membershipInfoLessons;
+  String get premiumInfoLessons;
 
-  /// No description provided for @membershipInfoCreationLimit.
+  /// No description provided for @premiumInfoCreationLimit.
   ///
   /// In en, this message translates to:
-  /// **'For or subscribers, there is practically no limit in how many cards you can create per day.'**
-  String get membershipInfoCreationLimit;
+  /// **'For Premium users, there is practically no limit in how many cards you can create per day.'**
+  String get premiumInfoCreationLimit;
 
-  /// No description provided for @membershipInfoExportPrint.
+  /// No description provided for @premiumInfoExportPrint.
   ///
   /// In en, this message translates to:
   /// **'Export and print physical flashcards! With options to design cards the way you want them.'**
-  String get membershipInfoExportPrint;
+  String get premiumInfoExportPrint;
 
-  /// No description provided for @membershipInfoTopicIslands.
+  /// No description provided for @premiumInfoTopicIslands.
   ///
   /// In en, this message translates to:
   /// **'Topic islands bundle related cards together and let you become fluent in particular topics.'**
-  String get membershipInfoTopicIslands;
+  String get premiumInfoTopicIslands;
 
-  /// No description provided for @membershipInfoStatistics.
+  /// No description provided for @premiumInfoStatistics.
   ///
   /// In en, this message translates to:
   /// **'Dive in useful learning statistics, such as the number of words mastered, giving an estimate of CEFR level. Earch trophies and compete with the community.'**
-  String get membershipInfoStatistics;
+  String get premiumInfoStatistics;
 
-  /// No description provided for @membershipInfoAiImageCaption.
+  /// No description provided for @premiumInfoAiImageCaption.
   ///
   /// In en, this message translates to:
   /// **'Generate images based on a given caption with AI or vice versa to speed up the creation process.'**
-  String get membershipInfoAiImageCaption;
+  String get premiumInfoAiImageCaption;
 
-  /// No description provided for @membershipInfoCustomizePrinting.
+  /// No description provided for @premiumInfoCustomizePrinting.
   ///
   /// In en, this message translates to:
   /// **'Customize the way you want cards to be exported to PDF, such as the format (on A4 or A7) or the title card.'**
-  String get membershipInfoCustomizePrinting;
+  String get premiumInfoCustomizePrinting;
 
-  /// No description provided for @membershipInfoCustomizedLessons.
+  /// No description provided for @premiumInfoCustomizedLessons.
   ///
   /// In en, this message translates to:
   /// **'Tailor your lessons to focus on certain topic islands, or cards with a given review status.'**
-  String get membershipInfoCustomizedLessons;
+  String get premiumInfoCustomizedLessons;
 
-  /// No description provided for @membershipInfoTrophies.
+  /// No description provided for @premiumInfoTrophies.
   ///
   /// In en, this message translates to:
   /// **'Earn trophies and compete with the community.'**
-  String get membershipInfoTrophies;
+  String get premiumInfoTrophies;
 }
 
 class _AppLocalizationsDelegate

@@ -712,7 +712,7 @@ class _LearnScreenState extends State<LearnScreen> {
                         ? null
                         : (isSubscriber
                             ? _showFilterSheet
-                            : () => showMembershipComparisonDrawer(context)),
+                            : () => showPremiumComparisonDrawer(context)),
                     onSettingsChanged: isLoggedOut ? null : (cardsToLearn, cardMode) async {
                       await _controller.refresh(
                         cardsToLearn: cardsToLearn,

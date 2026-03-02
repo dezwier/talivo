@@ -314,9 +314,9 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                           showCreateTopicDialog(
                             context,
                             isSubscriber: auth.currentUser?.isSubscriber ?? false,
-                            onOpenMembershipDrawer: () {
+                            onOpenPremiumDrawer: () {
                               Navigator.of(context).pop();
-                              showMembershipComparisonDrawer(context);
+                              showPremiumComparisonDrawer(context);
                             },
                           );
                         },

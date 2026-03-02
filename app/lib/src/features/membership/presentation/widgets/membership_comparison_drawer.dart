@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
@@ -11,12 +12,14 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 const Color _checkGreen = Color.fromARGB(255, 77, 125, 80); // dark green
 const Color _crossRedPastel = Color.fromARGB(255, 230, 104, 104); // pastel red
 
-/// Bottom drawer for membership comparison: handle, title, close, then content.
+/// Bottom drawer for premium comparison: handle, title, close, then content.
 /// Shown from Profile when user taps "Join".
-class MembershipComparisonDrawer extends StatelessWidget {
+/// When [showCta] is false (e.g. user is already premium), the "Get Premium" button is hidden.
+class PremiumComparisonDrawer extends StatelessWidget {
   final ScrollController? scrollController;
+  final bool showCta;
 
-  const MembershipComparisonDrawer({super.key, this.scrollController});
+  const PremiumComparisonDrawer({super.key, this.scrollController, this.showCta = true});
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +56,7 @@ class MembershipComparisonDrawer extends StatelessWidget {
                 child: Row(
                   children: [
                     Text(
-                      l10n.membershipTitle,
+                      l10n.premiumTitle,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -73,7 +76,7 @@ class MembershipComparisonDrawer extends StatelessWidget {
                 child: SingleChildScrollView(
                   controller: scrollController,
                   padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                  child: const MembershipComparisonContent(),
+                  child: PremiumComparisonContent(showCta: showCta),
                 ),
               ),
             ],
@@ -84,25 +87,67 @@ class MembershipComparisonDrawer extends StatelessWidget {
   }
 }
 
-/// Reusable content for the membership comparison: table with per-row info, CTA.
-class MembershipComparisonContent extends StatefulWidget {
-  const MembershipComparisonContent({super.key});
+/// Reusable content for the premium comparison: table with per-row info, optional CTA.
+class PremiumComparisonContent extends StatefulWidget {
+  final bool showCta;
+
+  const PremiumComparisonContent({super.key, this.showCta = true});
 
   @override
-  State<MembershipComparisonContent> createState() => _MembershipComparisonContentState();
+  State<PremiumComparisonContent> createState() => _PremiumComparisonContentState();
 }
 
-class _MembershipComparisonContentState extends State<MembershipComparisonContent> {
+class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
   int? _expandedInfoRowIndex;
   bool _isPurchasing = false;
+  /// Banner message shown at top of drawer (never snackbar).
+  String? _bannerMessage;
+  bool _bannerIsError = true;
+  Timer? _purchaseTimeoutTimer;
 
-  Future<void> _onBecomeMemberPressed() async {
+  @override
+  void dispose() {
+    _purchaseTimeoutTimer?.cancel();
+    super.dispose();
+  }
+
+  void _showBanner(String text, {bool isError = true}) {
+    if (!mounted) return;
+    setState(() {
+      _bannerMessage = text;
+      _bannerIsError = isError;
+    });
+  }
+
+  Future<void> _onGetPremiumPressed() async {
     if (_isPurchasing) return;
     final auth = Provider.of<AuthProvider>(context, listen: false);
-    if (auth.currentUser == null) return;
+    if (auth.currentUser == null) {
+      _showBanner('Please sign in to subscribe.', isError: false);
+      return;
+    }
 
-    setState(() => _isPurchasing = true);
+    final available = await SubscriptionPurchaseService.isAvailable();
+    if (!available) {
+      _showBanner(
+        'Subscriptions are only available on Android when the app is installed from the Play Store.',
+        isError: false,
+      );
+      return;
+    }
+
+    setState(() {
+      _isPurchasing = true;
+      _bannerMessage = null;
+    });
+    _purchaseTimeoutTimer?.cancel();
+    _purchaseTimeoutTimer = Timer(const Duration(seconds: 90), () {
+      if (!mounted) return;
+      setState(() => _isPurchasing = false);
+      _showBanner('Purchase timed out or cancelled. You can try again.', isError: false);
+    });
     String? message;
+    bool isSuccess = false;
     try {
       final token = await SubscriptionPurchaseService.purchase();
       final result = await auth.registerSubscriptionFromPurchase(
@@ -111,19 +156,21 @@ class _MembershipComparisonContentState extends State<MembershipComparisonConten
         productId: 'premium',
       );
       if (result['success'] == true) {
-        message = 'You are now a member!';
+        message = 'You now have Premium!';
+        isSuccess = true;
         if (mounted) Navigator.of(context).pop();
       } else {
         message = result['message'] as String? ?? 'Something went wrong';
       }
     } catch (e) {
-      message = e.toString().replaceFirst('Exception: ', '');
+      message = e.toString().replaceFirst('Exception: ', '').trim();
+      if (message.isEmpty) message = 'Something went wrong. Try again.';
     } finally {
+      _purchaseTimeoutTimer?.cancel();
+      _purchaseTimeoutTimer = null;
       if (mounted) setState(() => _isPurchasing = false);
-      if (mounted && message != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message)),
-        );
+      if (mounted && message != null && !isSuccess) {
+        _showBanner(message, isError: true);
       }
     }
   }
@@ -141,35 +188,95 @@ class _MembershipComparisonContentState extends State<MembershipComparisonConten
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 16),
+          if (_bannerMessage != null) ...[
+            _buildBanner(context),
+            const SizedBox(height: 12),
+          ],
           _buildComparisonTable(context, l10n),
-          const SizedBox(height: 24),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: _isPurchasing ? null : _onBecomeMemberPressed,
-              icon: _isPurchasing
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.workspace_premium, size: 20),
-              label: Text(
-                _isPurchasing ? 'Please wait…' : '${l10n.membershipBecomeMember} – €6.99',
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: AppTypography.scaleFontSize(16),
+          if (widget.showCta) ...[
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _isPurchasing ? null : _onGetPremiumPressed,
+                icon: _isPurchasing
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.workspace_premium, size: 20),
+                label: Text(
+                  _isPurchasing ? 'Please wait…' : '${l10n.premiumCta} – €6.99',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: AppTypography.scaleFontSize(16),
+                  ),
                 ),
-              ),
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
               ),
             ),
+            const SizedBox(height: 24),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBanner(BuildContext context) {
+    final msg = _bannerMessage!;
+    final theme = Theme.of(context);
+    final isError = _bannerIsError;
+    final backgroundColor = isError
+        ? theme.colorScheme.errorContainer
+        : theme.colorScheme.surfaceContainerHighest;
+    final foregroundColor = isError
+        ? theme.colorScheme.onErrorContainer
+        : theme.colorScheme.onSurface;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.12),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
           ),
-          const SizedBox(height: 24),
+        ],
+      ),
+      child: Row(
+        children: [
+          Icon(
+            isError ? Icons.info_outline_rounded : Icons.workspace_premium_rounded,
+            size: 20,
+            color: foregroundColor,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              msg,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: foregroundColor,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          IconButton(
+            icon: Icon(Icons.close, size: 20, color: foregroundColor),
+            onPressed: () => setState(() => _bannerMessage = null),
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            style: IconButton.styleFrom(
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+          ),
         ],
       ),
     );
@@ -206,7 +313,7 @@ class _MembershipComparisonContentState extends State<MembershipComparisonConten
               padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 8),
               child: Center(
                 child: Text(
-                  l10n.membershipFree,
+                  l10n.premiumFree,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
@@ -222,7 +329,7 @@ class _MembershipComparisonContentState extends State<MembershipComparisonConten
               padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 8),
               child: Center(
                 child: Text(
-                  l10n.membershipMember,
+                  l10n.premiumMember,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
@@ -262,7 +369,7 @@ class _MembershipComparisonContentState extends State<MembershipComparisonConten
       );
     }
 
-    Widget memberCell(String text) => cell(text, bold: true);
+    Widget premiumCell(String text) => cell(text, bold: true);
 
     Widget checkCell(bool value) {
       return Padding(
@@ -277,36 +384,36 @@ class _MembershipComparisonContentState extends State<MembershipComparisonConten
       );
     }
 
-    // Sections: (sectionTitle, list of (label, explanation, freeCell, memberCell))
+    // Sections: (sectionTitle, list of (label, explanation, freeCell, premiumCell))
     final sections = [
       (
-        l10n.membershipSectionCards,
+        l10n.premiumSectionCards,
         [
-          (l10n.membershipTranslateLanguages, l10n.membershipInfoTranslateLanguages, checkCell(true), checkCell(true)),
-          (l10n.membershipCreationLimit, l10n.membershipInfoCreationLimit, cell(l10n.membershipCreationLimitFree), memberCell(l10n.membershipCreationLimitMember)),
-          (l10n.membershipAiImageCaption, l10n.membershipInfoAiImageCaption, checkCell(false), checkCell(true)),
-          (l10n.membershipTopicIslands, l10n.membershipInfoTopicIslands, cell(l10n.membershipTopicIslandsFree), memberCell(l10n.membershipTopicIslandsMember)),
+          (l10n.premiumTranslateLanguages, l10n.premiumInfoTranslateLanguages, checkCell(true), checkCell(true)),
+          (l10n.premiumCreationLimit, l10n.premiumInfoCreationLimit, cell(l10n.premiumCreationLimitFree), premiumCell(l10n.premiumCreationLimitMember)),
+          (l10n.premiumAiImageCaption, l10n.premiumInfoAiImageCaption, checkCell(false), checkCell(true)),
+          (l10n.premiumTopicIslands, l10n.premiumInfoTopicIslands, cell(l10n.premiumTopicIslandsFree), premiumCell(l10n.premiumTopicIslandsMember)),
         ],
       ),
       (
-        l10n.membershipSectionPhysical,
+        l10n.premiumSectionPhysical,
         [
-          (l10n.membershipExportPrint, l10n.membershipInfoExportPrint, cell(l10n.membershipExportPrintFree), memberCell(l10n.membershipExportPrintMember)),
-          (l10n.membershipCustomizePrinting, l10n.membershipInfoCustomizePrinting, checkCell(false), checkCell(true)),
+          (l10n.premiumExportPrint, l10n.premiumInfoExportPrint, cell(l10n.premiumExportPrintFree), premiumCell(l10n.premiumExportPrintMember)),
+          (l10n.premiumCustomizePrinting, l10n.premiumInfoCustomizePrinting, checkCell(false), checkCell(true)),
         ],
       ),
       (
-        l10n.membershipSectionLessonsReviews,
+        l10n.premiumSectionLessonsReviews,
         [
-          (l10n.membershipLessons, l10n.membershipInfoLessons, checkCell(true), checkCell(true)),
-          (l10n.membershipCustomizedLessons, l10n.membershipInfoCustomizedLessons, checkCell(false), checkCell(true)),
+          (l10n.premiumLessons, l10n.premiumInfoLessons, checkCell(true), checkCell(true)),
+          (l10n.premiumCustomizedLessons, l10n.premiumInfoCustomizedLessons, checkCell(false), checkCell(true)),
         ],
       ),
       (
-        l10n.membershipSectionTracking,
+        l10n.premiumSectionTracking,
         [
-          (l10n.membershipRowStatistics, l10n.membershipInfoStatistics, cell(l10n.membershipStatistics), memberCell(l10n.membershipStatisticsMember)),
-          (l10n.membershipTrophies, l10n.membershipInfoTrophies, checkCell(false), checkCell(true)),
+          (l10n.premiumRowStatistics, l10n.premiumInfoStatistics, cell(l10n.premiumStatistics), premiumCell(l10n.premiumStatisticsMember)),
+          (l10n.premiumTrophies, l10n.premiumInfoTrophies, checkCell(false), checkCell(true)),
         ],
       ),
     ];
@@ -317,9 +424,9 @@ class _MembershipComparisonContentState extends State<MembershipComparisonConten
     for (var s = 0; s < sections.length; s++) {
       final (sectionTitle, sectionRows) = sections[s];
       rows.add(_buildSectionHeaderRow(context, l10n, sectionTitle, isFirstSection: s == 0));
-      for (final (label, explanation, freeCell, memberCell) in sectionRows) {
+      for (final (label, explanation, freeCell, premiumCell) in sectionRows) {
         final i = globalRowIndex++;
-        rows.add(_tableRowWithInfo(context, i, label, explanation, freeCell, memberCell));
+        rows.add(_tableRowWithInfo(context, i, label, explanation, freeCell, premiumCell));
         rows.add(
           AnimatedSize(
             duration: const Duration(milliseconds: 200),
@@ -352,7 +459,7 @@ class _MembershipComparisonContentState extends State<MembershipComparisonConten
     );
   }
 
-  Widget _tableRowWithInfo(BuildContext context, int rowIndex, String label, String explanation, Widget freeCell, Widget memberCell) {
+  Widget _tableRowWithInfo(BuildContext context, int rowIndex, String label, String explanation, Widget freeCell, Widget premiumCell) {
     final theme = Theme.of(context);
     final isExpanded = _expandedInfoRowIndex == rowIndex;
     final labelStyle = theme.textTheme.bodyMedium?.copyWith(
@@ -390,7 +497,7 @@ class _MembershipComparisonContentState extends State<MembershipComparisonConten
                 ),
               ),
               Expanded(child: freeCell),
-              Expanded(child: memberCell),
+              Expanded(child: premiumCell),
             ],
           ),
         ),
@@ -414,8 +521,9 @@ class _MembershipComparisonContentState extends State<MembershipComparisonConten
 
 }
 
-/// Shows the membership comparison as a bottom drawer (draggable sheet).
-void showMembershipComparisonDrawer(BuildContext context) {
+/// Shows the premium comparison as a bottom drawer (draggable sheet).
+/// When [showCta] is false, the "Get Premium" button is hidden (e.g. for premium users viewing info).
+void showPremiumComparisonDrawer(BuildContext context, {bool showCta = true}) {
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -423,8 +531,9 @@ void showMembershipComparisonDrawer(BuildContext context) {
     isDismissible: true,
     enableDrag: true,
     builder: (context) => DraggableSheetWrapper(
-      childBuilder: (scrollController) => MembershipComparisonDrawer(
+      childBuilder: (scrollController) => PremiumComparisonDrawer(
         scrollController: scrollController,
+        showCta: showCta,
       ),
     ),
   );
