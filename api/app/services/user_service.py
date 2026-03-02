@@ -33,6 +33,7 @@ from app.schemas.leaderboard import (
     UserWithStatsResponse,
     TimeFrame,
 )
+from app.services.subscription_service import get_subscriber_user_ids, active_subscriber_subquery
 
 logger = logging.getLogger(__name__)
 
@@ -438,6 +439,7 @@ def get_user_stats_data(session: Session) -> Tuple[List, List]:
 
 
 def process_user_stats(
+    session: Session,
     users: List[User],
     stats_results: List,
     words_results: List
@@ -446,6 +448,7 @@ def process_user_stats(
     Process user statistics and build UserWithStatsResponse objects.
     
     Args:
+        session: Database session (for subscription lookup)
         users: List of User objects
         stats_results: List of (user_id, language_code, lemma_count) tuples
         words_results: List of (user_id, language_code, term) tuples
@@ -454,6 +457,8 @@ def process_user_stats(
         List of UserWithStatsResponse objects
     """
     from app.schemas.auth import UserResponse
+
+    subscriber_ids = get_subscriber_user_ids(session, [u.id for u in users])
     
     # Process words: split terms and count distinct words per user and language
     words_by_user_language: dict[tuple[int, str], set] = defaultdict(set)
@@ -522,7 +527,7 @@ def process_user_stats(
             image_url=user.image_url,
             leitner_interval_start=user.leitner_interval_start,
             daily_goal=user.daily_goal,
-            is_subscriber=user.is_subscriber,
+            is_subscriber=user.id in subscriber_ids,
             is_admin=user.is_admin,
             timezone=user.timezone,
         )
@@ -576,7 +581,7 @@ def get_cards_made_leaderboard_data(
             .where(
                 Concept.user_id.isnot(None),  # type: ignore[attr-defined]
                 lemma_alias.language_code.in_(language_filter),  # type: ignore[attr-defined]
-                User.is_subscriber == True,
+                User.id.in_(active_subscriber_subquery()),
             )
             .group_by(Concept.user_id)
         )
@@ -589,7 +594,7 @@ def get_cards_made_leaderboard_data(
             .join(User, Concept.user_id == User.id)
             .where(
                 Concept.user_id.isnot(None),  # type: ignore[attr-defined]
-                User.is_subscriber == True,
+                User.id.in_(active_subscriber_subquery()),
             )
             .group_by(Concept.user_id)
         )
@@ -641,7 +646,7 @@ def get_words_learned_leaderboard_data(
             lemma_alias.term.isnot(None),
             lemma_alias.term != "",
             user_lemma_alias.leitner_bin >= 10,
-            User.is_subscriber == True,
+            User.id.in_(active_subscriber_subquery()),
         )
     )
     
@@ -733,7 +738,7 @@ def get_cards_learned_leaderboard_data(
     query = query.where(
         user_lemma_alias.leitner_bin >= 1,
         user_lemma_alias.leitner_bin < 10,
-        User.is_subscriber == True,
+        User.id.in_(active_subscriber_subquery()),
     )
 
     if time_frame_start is not None:
@@ -781,7 +786,7 @@ def get_graduated_in_period_leaderboard_data(
             user_lemma_alias.graduated_at.isnot(None),
             user_lemma_alias.graduated_at >= period_start,
             user_lemma_alias.graduated_at < period_end,
-            User.is_subscriber == True,
+            User.id.in_(active_subscriber_subquery()),
         )
     )
 
@@ -885,10 +890,11 @@ def award_trophies_for_period(
     if not user_ids:
         return 0
     users = {u.id: u for u in session.exec(select(User).where(User.id.in_(user_ids))).all()}
+    subscriber_ids = get_subscriber_user_ids(session, user_ids)
     written = 0
     for category, data in categories:
         # Only consider premium (subscriber) users with count > 0; free users cannot earn trophies
-        rows = [(uid, count) for uid, count in data if uid in users and count > 0 and users[uid].is_subscriber]
+        rows = [(uid, count) for uid, count in data if uid in users and count > 0 and uid in subscriber_ids]
         rows.sort(key=lambda x: x[1], reverse=True)
 
         # Per learning language only: group by lang_learning, top 3 each (skip users with no lang_learning)

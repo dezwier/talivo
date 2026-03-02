@@ -21,6 +21,7 @@ from app.models.flashcard_export_log import FlashcardExportLog
 from app.models.user_notification import UserNotification
 from app.models.user_device_token import UserDeviceToken
 from app.models.trophy import Trophy
+from app.models.subscription import Subscription
 
 # For backward compatibility: allow importing from models.models
 # This maintains existing imports like "from app.models.models import Concept"
@@ -47,6 +48,7 @@ _models_module.FlashcardExportLog = FlashcardExportLog
 _models_module.UserNotification = UserNotification
 _models_module.UserDeviceToken = UserDeviceToken
 _models_module.Trophy = Trophy
+_models_module.Subscription = Subscription
 
 # Add to sys.modules so imports work
 sys.modules['app.models.models'] = _models_module
@@ -70,5 +72,6 @@ __all__ = [
     'UserNotification',
     'UserDeviceToken',
     'Trophy',
+    'Subscription',
 ]
 
