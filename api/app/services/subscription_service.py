@@ -3,7 +3,7 @@ Subscription service - derive premium status from subscription table at read tim
 """
 from sqlmodel import Session, select
 from typing import Iterable, Optional
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 from app.models.subscription import Subscription
 
@@ -99,6 +99,53 @@ def grant_legacy_subscription(
         store_subscription_id=f"legacy-{user_id}",
         product_id="premium",
         status="active",
+        expires_at_utc=expiry,
+        started_at_utc=now,
+        revoked_at_utc=None,
+    )
+    session.add(sub)
+    session.flush()
+    session.refresh(sub)
+    return sub
+
+
+def upsert_google_play_subscription(
+    session: Session,
+    user_id: int,
+    purchase_token: str,
+    product_id: str = "premium",
+    expires_at_utc: Optional[datetime] = None,
+    status: str = "active",
+) -> Subscription:
+    """
+    Create or update a Google Play subscription row for the user.
+    Caller must commit. When called from POST /auth/subscription, expires_at_utc and status
+    come from Google Play API verification. If expires_at_utc is None (e.g. tests), uses now + 31 days.
+    """
+    now = datetime.now(timezone.utc)
+    expiry = expires_at_utc if expires_at_utc is not None else now + timedelta(days=31)
+    existing = session.exec(
+        select(Subscription).where(
+            Subscription.user_id == user_id,
+            Subscription.store == "google_play",
+        )
+    ).first()
+    if existing:
+        existing.store_subscription_id = purchase_token
+        existing.product_id = product_id
+        existing.status = status
+        existing.expires_at_utc = expiry
+        existing.revoked_at_utc = None
+        existing.updated_at = now
+        session.add(existing)
+        session.refresh(existing)
+        return existing
+    sub = Subscription(
+        user_id=user_id,
+        store="google_play",
+        store_subscription_id=purchase_token,
+        product_id=product_id,
+        status=status,
         expires_at_utc=expiry,
         started_at_utc=now,
         revoked_at_utc=None,

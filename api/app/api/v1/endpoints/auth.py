@@ -11,6 +11,7 @@ from app.schemas.auth import (
     FirebaseLoginRequest, GoogleLoginRequest, LinkGoogleRequest, AppleLoginRequest,
     UpdateUserLanguagesRequest, UpdateLeitnerConfigRequest, UpdateDailyGoalRequest, UpdateProfileRequest,
     UpdatePushPreferencesRequest, RegisterDeviceTokenRequest, PushPreferencesResponse,
+    RegisterSubscriptionRequest,
 )
 from app.services.user_service import delete_user_data, delete_user_account, delete_all_user_data_keep_account
 from app.services.image_service import process_user_profile_image, save_user_image, delete_user_image_file
@@ -21,7 +22,11 @@ from app.services.firebase_auth import (
     get_firebase_user_providers,
     get_google_sub_from_firebase_user,
 )
-from app.services.subscription_service import is_user_subscriber
+from app.services.subscription_service import is_user_subscriber, upsert_google_play_subscription
+from app.services.google_play_verification import (
+    GooglePlayVerificationError,
+    verify_google_play_subscription,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -1113,6 +1118,48 @@ async def update_push_preferences(
         user=_user_to_response(session, user),
         access_token="",
         message="Push preferences updated",
+    )
+
+
+@router.post("/subscription", response_model=AuthResponse)
+async def register_subscription(
+    body: RegisterSubscriptionRequest,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Register a store subscription (e.g. after Google Play purchase). Verifies with the store (Google Play API), then updates subscription table and returns updated user."""
+    if body.store == "google_play":
+        try:
+            info = verify_google_play_subscription(
+                purchase_token=body.purchase_token,
+                package_name=None,  # use settings
+            )
+        except GooglePlayVerificationError as e:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=str(e),
+            ) from e
+        # Use product_id from our request (app sends e.g. premium); optionally could use info.product_id from Google
+        product_id = (body.product_id or "").strip() or (info.product_id or "premium")
+        upsert_google_play_subscription(
+            session,
+            user_id=current_user.id,
+            purchase_token=body.purchase_token,
+            product_id=product_id,
+            expires_at_utc=info.expires_at_utc,
+            status=info.status,
+        )
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unsupported store: {body.store}",
+        )
+    session.commit()
+    session.refresh(current_user)
+    return AuthResponse(
+        user=_user_to_response(session, current_user),
+        access_token="",
+        message="Subscription registered",
     )
 
 

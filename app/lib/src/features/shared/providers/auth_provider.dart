@@ -668,5 +668,32 @@ class AuthProvider extends ChangeNotifier {
     }
     return AuthService.unlinkProvider(provider);
   }
+
+  /// Register subscription from store purchase (e.g. after Google Play buy). Updates current user on success.
+  Future<Map<String, dynamic>> registerSubscriptionFromPurchase({
+    required String store,
+    required String purchaseToken,
+    String productId = 'premium',
+  }) async {
+    if (_currentUser == null) {
+      return {'success': false, 'message': 'No user logged in'};
+    }
+    try {
+      final result = await AuthService.registerSubscription(
+        store: store,
+        purchaseToken: purchaseToken,
+        productId: productId,
+      );
+      if (result['success'] == true && result['user'] != null) {
+        final user = result['user'] as User;
+        _currentUser = user;
+        await _saveUser(user);
+        notifyListeners();
+      }
+      return result;
+    } catch (e) {
+      return {'success': false, 'message': 'Error: ${e.toString()}'};
+    }
+  }
 }
 

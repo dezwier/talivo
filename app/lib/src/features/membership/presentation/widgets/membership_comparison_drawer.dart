@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/features/membership/data/subscription_purchase_service.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 // Check (V) and cross (X) colors for the comparison table
@@ -91,6 +94,39 @@ class MembershipComparisonContent extends StatefulWidget {
 
 class _MembershipComparisonContentState extends State<MembershipComparisonContent> {
   int? _expandedInfoRowIndex;
+  bool _isPurchasing = false;
+
+  Future<void> _onBecomeMemberPressed() async {
+    if (_isPurchasing) return;
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    if (auth.currentUser == null) return;
+
+    setState(() => _isPurchasing = true);
+    String? message;
+    try {
+      final token = await SubscriptionPurchaseService.purchase();
+      final result = await auth.registerSubscriptionFromPurchase(
+        store: 'google_play',
+        purchaseToken: token,
+        productId: 'premium',
+      );
+      if (result['success'] == true) {
+        message = 'You are now a member!';
+        if (mounted) Navigator.of(context).pop();
+      } else {
+        message = result['message'] as String? ?? 'Something went wrong';
+      }
+    } catch (e) {
+      message = e.toString().replaceFirst('Exception: ', '');
+    } finally {
+      if (mounted) setState(() => _isPurchasing = false);
+      if (mounted && message != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(message)),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -107,14 +143,19 @@ class _MembershipComparisonContentState extends State<MembershipComparisonConten
           const SizedBox(height: 16),
           _buildComparisonTable(context, l10n),
           const SizedBox(height: 24),
-          // CTA button (no-op for now)
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
-              onPressed: () {},
-              icon: const Icon(Icons.workspace_premium, size: 20),
+              onPressed: _isPurchasing ? null : _onBecomeMemberPressed,
+              icon: _isPurchasing
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.workspace_premium, size: 20),
               label: Text(
-                '${l10n.membershipBecomeMember} – €6.99',
+                _isPurchasing ? 'Please wait…' : '${l10n.membershipBecomeMember} – €6.99',
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
                   fontSize: AppTypography.scaleFontSize(16),
