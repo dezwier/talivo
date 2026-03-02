@@ -26,6 +26,9 @@ from app.services.lemma_service import (
 
 logger = logging.getLogger(__name__)
 
+# Hard timeout for the blocking Gemini call (run in thread). Slightly above request timeout (60s).
+LEMMA_GENERATION_TIMEOUT_SECONDS = 90
+
 
 class JobStatus(str, Enum):
     PENDING = "pending"
@@ -67,7 +70,21 @@ async def run_lemma_generation(
             topic_description=topic_description,
         )
         user_prompt = generate_lemma_user_prompt(target_language=target_language_code)
-        llm_data, token_usage = call_gemini_api(prompt=user_prompt, system_instruction=system_instruction)
+
+        loop = asyncio.get_event_loop()
+        try:
+            llm_data, token_usage = await asyncio.wait_for(
+                loop.run_in_executor(
+                    None,
+                    lambda: call_gemini_api(prompt=user_prompt, system_instruction=system_instruction),
+                ),
+                timeout=LEMMA_GENERATION_TIMEOUT_SECONDS,
+            )
+        except asyncio.TimeoutError:
+            raise Exception(
+                f"Lemma generation timed out: Gemini did not respond within {LEMMA_GENERATION_TIMEOUT_SECONDS} seconds"
+            ) from None
+
         validate_llm_lemma_data(llm_data, target_language_code)
         lemma = None
         if concept_id is not None:

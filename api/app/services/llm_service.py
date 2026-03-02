@@ -45,28 +45,33 @@ def calculate_gemini_cost(prompt_tokens: int, output_tokens: int, model_name: Op
     return input_cost + output_cost
 
 
+GEMINI_REQUEST_TIMEOUT_SECONDS = 60
+MAX_JSON_PARSE_ATTEMPTS = 3
+
+
 def call_gemini_api(prompt: str, system_instruction: Optional[str] = None) -> tuple[dict, dict]:
     """
     Call Gemini API to generate concept and lemma data.
-    
+    On JSON parse failure, retries the full request up to MAX_JSON_PARSE_ATTEMPTS times.
+
     Args:
         prompt: The prompt to send to the LLM
         system_instruction: Optional system instruction to provide context (sent once, reused for multiple calls)
-        
+
     Returns:
         Tuple of (parsed JSON response from the LLM, token usage dict with keys:
                   'prompt_tokens', 'output_tokens', 'total_tokens', 'cost_usd', 'model_name')
-        
+
     Raises:
-        Exception: If API call fails or response is invalid
+        Exception: If API call fails or response is invalid (including after retries)
     """
     api_key = settings.google_gemini_api_key
     if not api_key:
         raise Exception("Google Gemini API key not configured")
-    
+
     model_name = settings.gemini_model
     base_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
-    
+
     payload = {
         "contents": [{
             "parts": [{
@@ -80,81 +85,92 @@ def call_gemini_api(prompt: str, system_instruction: Optional[str] = None) -> tu
             "maxOutputTokens": 4096,
         }
     }
-    
-    # Add system instruction if provided
+
     if system_instruction:
         payload["systemInstruction"] = {
             "parts": [{
                 "text": system_instruction
             }]
         }
-    
-    try:
-        response = requests.post(
-            f"{base_url}?key={api_key}",
-            json=payload,
-            headers={"Content-Type": "application/json"},
-            timeout=60
-        )
-        response.raise_for_status()
-        data = response.json()
-        
-        # Extract token usage from usageMetadata
-        usage_metadata = data.get('usageMetadata', {})
-        prompt_tokens = usage_metadata.get('promptTokenCount', 0)
-        output_tokens = usage_metadata.get('candidatesTokenCount', 0)
-        total_tokens = usage_metadata.get('totalTokenCount', prompt_tokens + output_tokens)
-        
-        # Calculate cost
-        cost_usd = calculate_gemini_cost(prompt_tokens, output_tokens, model_name)
-        
-        token_usage = {
-            'prompt_tokens': prompt_tokens,
-            'output_tokens': output_tokens,
-            'total_tokens': total_tokens,
-            'cost_usd': cost_usd,
-            'model_name': model_name
-        }
-        
-        # Extract generated text
-        if 'candidates' in data and len(data['candidates']) > 0:
+
+    last_json_error: Optional[Exception] = None
+    extracted_text: Optional[str] = None
+    for attempt in range(1, MAX_JSON_PARSE_ATTEMPTS + 1):
+        try:
+            extracted_text = None
+            response = requests.post(
+                f"{base_url}?key={api_key}",
+                json=payload,
+                headers={"Content-Type": "application/json"},
+                timeout=GEMINI_REQUEST_TIMEOUT_SECONDS,
+            )
+            response.raise_for_status()
+            data = response.json()
+
+            usage_metadata = data.get('usageMetadata', {})
+            prompt_tokens = usage_metadata.get('promptTokenCount', 0)
+            output_tokens = usage_metadata.get('candidatesTokenCount', 0)
+            total_tokens = usage_metadata.get('totalTokenCount', prompt_tokens + output_tokens)
+            cost_usd = calculate_gemini_cost(prompt_tokens, output_tokens, model_name)
+            token_usage = {
+                'prompt_tokens': prompt_tokens,
+                'output_tokens': output_tokens,
+                'total_tokens': total_tokens,
+                'cost_usd': cost_usd,
+                'model_name': model_name,
+            }
+
+            if 'candidates' not in data or len(data['candidates']) == 0:
+                raise Exception("LLM response missing candidates")
+
             candidate = data['candidates'][0]
-            if 'content' in candidate and 'parts' in candidate['content']:
-                text = candidate['content']['parts'][0].get('text', '').strip()
-                if not text:
-                    raise Exception("LLM returned empty response")
-                
-                # Try to extract JSON from the response
-                # The LLM might return markdown code blocks or plain JSON
-                text = text.strip()
-                if text.startswith('```'):
-                    # Remove markdown code blocks
-                    lines = text.split('\n')
-                    text = '\n'.join(lines[1:-1]) if lines[0].startswith('```') else text
-                    if text.endswith('```'):
-                        text = text[:-3]
-                
-                # Parse JSON
-                try:
-                    llm_data = json.loads(text)
-                    return llm_data, token_usage
-                except json.JSONDecodeError as e:
-                    logger.error(f"Failed to parse LLM JSON response: {e}")
-                    logger.error(f"Response text: {text[:500]}")
-                    raise Exception(f"LLM returned invalid JSON: {str(e)}")
-            else:
+            if 'content' not in candidate or 'parts' not in candidate['content']:
                 raise Exception("LLM response missing content or parts")
-        else:
-            raise Exception("LLM response missing candidates")
-            
-    except requests.exceptions.RequestException as e:
-        error_msg = f"Gemini API request failed: {str(e)}"
-        if hasattr(e, 'response') and e.response is not None:
-            try:
-                error_data = e.response.json()
-                error_msg += f" - {error_data}"
-            except:
-                error_msg += f" - Status: {e.response.status_code}"
-        logger.error(error_msg)
-        raise Exception(error_msg)
+
+            extracted_text = candidate['content']['parts'][0].get('text', '').strip()
+            if not extracted_text:
+                raise Exception("LLM returned empty response")
+
+            extracted_text = extracted_text.strip()
+            if extracted_text.startswith('```'):
+                lines = extracted_text.split('\n')
+                extracted_text = '\n'.join(lines[1:-1]) if lines[0].startswith('```') else extracted_text
+                if extracted_text.endswith('```'):
+                    extracted_text = extracted_text[:-3]
+
+            llm_data = json.loads(extracted_text)
+            return llm_data, token_usage
+
+        except requests.exceptions.Timeout:
+            logger.error("Gemini did not respond within %s seconds", GEMINI_REQUEST_TIMEOUT_SECONDS)
+            raise Exception(
+                f"Gemini did not respond within {GEMINI_REQUEST_TIMEOUT_SECONDS} seconds"
+            ) from None
+        except json.JSONDecodeError as e:
+            last_json_error = e
+            logger.error(
+                "Failed to parse LLM JSON response (attempt %d/%d): %s",
+                attempt, MAX_JSON_PARSE_ATTEMPTS, e,
+            )
+            snippet = (extracted_text or "(not available)")[:500]
+            logger.error("Response text (first 500 chars): %s", snippet)
+            if attempt >= 2:
+                logger.warning(
+                    "Retrying Gemini call after JSON parse failure (attempt %d of %d)",
+                    attempt, MAX_JSON_PARSE_ATTEMPTS,
+                )
+            if attempt == MAX_JSON_PARSE_ATTEMPTS:
+                raise Exception("LLM returned invalid JSON after 3 attempts") from last_json_error
+        except requests.exceptions.RequestException as e:
+            error_msg = f"Gemini API request failed: {str(e)}"
+            if hasattr(e, 'response') and e.response is not None:
+                try:
+                    error_data = e.response.json()
+                    error_msg += f" - {error_data}"
+                except Exception:
+                    error_msg += f" - Status: {e.response.status_code}"
+            logger.error(error_msg)
+            raise Exception(error_msg) from e
+
+    raise Exception("LLM returned invalid JSON after 3 attempts") from last_json_error
 

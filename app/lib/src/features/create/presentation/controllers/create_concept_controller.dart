@@ -413,6 +413,7 @@ class CreateConceptController extends ChangeNotifier {
 
         int completed = 0;
         int failed = 0;
+        int notFound = 0;
 
         for (final job in jobs) {
           final jobMap = job as Map<String, dynamic>;
@@ -422,10 +423,13 @@ class CreateConceptController extends ChangeNotifier {
             completed++;
           } else if (status == 'failed') {
             failed++;
+          } else if (status == 'not_found') {
+            notFound++;
           }
         }
 
-        if (completed + failed == jobIds.length) {
+        // Treat not_found as terminal so we stop polling when jobs are missing/expired
+        if (completed + failed + notFound == jobIds.length) {
           _isLemmaGenerationInProgress = false;
           notifyListeners();
           _notifyLemmaGenerationComplete(conceptId);
