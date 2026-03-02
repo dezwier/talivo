@@ -28,6 +28,7 @@ from app.services.user_service import (
     get_time_frame_start,
     get_trophies_for_user,
 )
+from app.services.subscription_service import get_subscriber_user_ids
 
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -97,7 +98,7 @@ async def get_users(
     stats_results, words_results = get_user_stats_data(session)
     
     # Process stats and build responses
-    users_with_stats = process_user_stats(users, stats_results, words_results)
+    users_with_stats = process_user_stats(session, users, stats_results, words_results)
     
     return UsersResponse(users=users_with_stats)
 
@@ -129,7 +130,8 @@ async def get_all_users_list(
         end_idx = start_idx + page_size
     total_pages = (total + page_size - 1) // page_size if total > 0 else 0
     paginated_users = all_users[start_idx:end_idx]
-    
+    subscriber_ids = get_subscriber_user_ids(session, [u.id for u in paginated_users])
+
     # Create leaderboard entries (using rank as index)
     leaderboard_entries = []
     for idx, user in enumerate(paginated_users, start=start_idx + 1):
@@ -144,7 +146,7 @@ async def get_all_users_list(
             image_url=user.image_url,
             leitner_interval_start=user.leitner_interval_start,
             daily_goal=user.daily_goal,
-            is_subscriber=user.is_subscriber,
+            is_subscriber=user.id in subscriber_ids,
             is_admin=user.is_admin,
             timezone=user.timezone,
             trophy_write_count=getattr(user, "trophy_write_count", 0),
@@ -213,7 +215,8 @@ async def get_cards_made_leaderboard(
     
     # Get user objects
     users = get_users_by_ids(session, user_ids)
-    
+    subscriber_ids = get_subscriber_user_ids(session, user_ids)
+
     # Create leaderboard entries
     entries = []
     for user in users:
@@ -230,7 +233,7 @@ async def get_cards_made_leaderboard(
                 image_url=user.image_url,
                 leitner_interval_start=user.leitner_interval_start,
                 daily_goal=user.daily_goal,
-                is_subscriber=user.is_subscriber,
+                is_subscriber=user.id in subscriber_ids,
                 is_admin=user.is_admin,
                 timezone=user.timezone,
                 trophy_write_count=getattr(user, "trophy_write_count", 0),
@@ -313,7 +316,8 @@ async def get_words_learned_leaderboard(
     
     # Get user objects
     users = get_users_by_ids(session, user_ids)
-    
+    subscriber_ids = get_subscriber_user_ids(session, user_ids)
+
     # Create leaderboard entries
     entries = []
     for user in users:
@@ -330,7 +334,7 @@ async def get_words_learned_leaderboard(
                 image_url=user.image_url,
                 leitner_interval_start=user.leitner_interval_start,
                 daily_goal=user.daily_goal,
-                is_subscriber=user.is_subscriber,
+                is_subscriber=user.id in subscriber_ids,
                 is_admin=user.is_admin,
                 timezone=user.timezone,
                 trophy_write_count=getattr(user, "trophy_write_count", 0),
@@ -389,6 +393,7 @@ def _build_leaderboard_response(
             total_pages=0,
         )
     users = get_users_by_ids(session, user_ids)
+    subscriber_ids = get_subscriber_user_ids(session, user_ids)
     entries = []
     for user in users:
         count = user_counts.get(user.id, 0)
@@ -404,7 +409,7 @@ def _build_leaderboard_response(
                 image_url=user.image_url,
                 leitner_interval_start=user.leitner_interval_start,
                 daily_goal=user.daily_goal,
-                is_subscriber=user.is_subscriber,
+                is_subscriber=user.id in subscriber_ids,
                 is_admin=user.is_admin,
                 timezone=user.timezone,
                 trophy_write_count=getattr(user, "trophy_write_count", 0),

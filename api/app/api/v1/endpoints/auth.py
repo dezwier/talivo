@@ -21,11 +21,12 @@ from app.services.firebase_auth import (
     get_firebase_user_providers,
     get_google_sub_from_firebase_user,
 )
+from app.services.subscription_service import is_user_subscriber
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-def _user_to_response(user: User) -> UserResponse:
+def _user_to_response(session: Session, user: User) -> UserResponse:
     """Build UserResponse from User (including push preferences and trophy counts)."""
     return UserResponse(
         id=user.id,
@@ -38,7 +39,7 @@ def _user_to_response(user: User) -> UserResponse:
         image_url=user.image_url,
         leitner_interval_start=user.leitner_interval_start,
         daily_goal=user.daily_goal,
-        is_subscriber=user.is_subscriber,
+        is_subscriber=is_user_subscriber(session, user.id),
         is_admin=user.is_admin,
         timezone=user.timezone,
         trophy_write_count=getattr(user, "trophy_write_count", 0),
@@ -52,10 +53,10 @@ def _user_to_response(user: User) -> UserResponse:
     )
 
 
-def _auth_response_for_user(user: User, access_token: str, message: str) -> AuthResponse:
+def _auth_response_for_user(session: Session, user: User, access_token: str, message: str) -> AuthResponse:
     """Build AuthResponse from User."""
     return AuthResponse(
-        user=_user_to_response(user),
+        user=_user_to_response(session, user),
         access_token=access_token,
         message=message
     )
@@ -93,7 +94,7 @@ async def login_firebase(
         _ensure_firebase_provider_synced(session, user, uid, sign_in_provider)
         session.commit()
         access_token = create_access_token(data={"sub": str(user.id)})
-        return _auth_response_for_user(user, access_token, "Login successful")
+        return _auth_response_for_user(session, user, access_token, "Login successful")
 
     # New user: create User and identity
     default_lang = "en"
@@ -143,7 +144,7 @@ async def login_firebase(
     _ensure_firebase_provider_synced(session, new_user, uid, claims.get("sign_in_provider"))
     session.commit()
     access_token = create_access_token(data={"sub": str(new_user.id)})
-    return _auth_response_for_user(new_user, access_token, "Login successful")
+    return _auth_response_for_user(session, new_user, access_token, "Login successful")
 
 
 @router.post("/login", response_model=AuthResponse)
@@ -223,7 +224,7 @@ async def login(
     access_token = create_access_token(data={"sub": str(user.id)})
     
     return AuthResponse(
-        user=_user_to_response(user),
+        user=_user_to_response(session, user),
         access_token=access_token,
         message="Login successful"
     )
@@ -299,7 +300,7 @@ async def register(
     ))
     session.commit()
 
-    return _auth_response_for_user(new_user, access_token, "Registration successful")
+    return _auth_response_for_user(session, new_user, access_token, "Registration successful")
 
 
 @router.post("/google", response_model=AuthResponse)
@@ -329,7 +330,7 @@ async def login_google(
         user = session.get(User, identity.user_id)
         if user:
             access_token = create_access_token(data={"sub": str(user.id)})
-            return _auth_response_for_user(user, access_token, "Login successful")
+            return _auth_response_for_user(session, user, access_token, "Login successful")
 
     # This Google account isn't linked to sign-in (e.g. user unlinked it). Ask them to use password or pick another Google account.
     if email:
@@ -401,7 +402,7 @@ async def login_google(
     ))
     session.commit()
     access_token = create_access_token(data={"sub": str(new_user.id)})
-    return _auth_response_for_user(new_user, access_token, "Login successful")
+    return _auth_response_for_user(session, new_user, access_token, "Login successful")
 
 
 @router.post("/apple", response_model=AuthResponse)
@@ -432,7 +433,7 @@ async def login_apple(
         user = session.get(User, identity.user_id)
         if user:
             access_token = create_access_token(data={"sub": str(user.id)})
-            return _auth_response_for_user(user, access_token, "Login successful")
+            return _auth_response_for_user(session, user, access_token, "Login successful")
 
     # This Apple account isn't linked to sign-in (e.g. user unlinked it). Ask them to use password or use a different Apple ID.
     if email:
@@ -504,7 +505,7 @@ async def login_apple(
     ))
     session.commit()
     access_token = create_access_token(data={"sub": str(new_user.id)})
-    return _auth_response_for_user(new_user, access_token, "Login successful")
+    return _auth_response_for_user(session, new_user, access_token, "Login successful")
 
 
 def _ensure_firebase_provider_synced(
@@ -818,7 +819,7 @@ async def update_user_languages(
     session.refresh(user)
     
     return AuthResponse(
-        user=_user_to_response(user),
+        user=_user_to_response(session, user),
         access_token="",  # Token not changed on update
         message="Languages updated successfully"
     )
@@ -847,7 +848,7 @@ async def update_leitner_config(
     session.refresh(user)
     
     return AuthResponse(
-        user=_user_to_response(user),
+        user=_user_to_response(session, user),
         access_token="",  # Token not changed on update
         message="Leitner configuration updated successfully"
     )
@@ -901,7 +902,7 @@ async def upload_profile_image(
         session.refresh(user)
         
         return AuthResponse(
-            user=_user_to_response(user),
+            user=_user_to_response(session, user),
             access_token="",  # Token not changed on update
             message="Profile image uploaded successfully"
         )
@@ -939,7 +940,7 @@ async def update_daily_goal(
     session.refresh(user)
     
     return AuthResponse(
-        user=_user_to_response(user),
+        user=_user_to_response(session, user),
         access_token="",  # Token not changed on update
         message="Daily goal updated successfully"
     )
@@ -1065,7 +1066,7 @@ async def update_profile(
     session.refresh(user)
     
     return AuthResponse(
-        user=_user_to_response(user),
+        user=_user_to_response(session, user),
         access_token="",  # Token not changed on update
         message="Profile updated successfully"
     )
@@ -1109,7 +1110,7 @@ async def update_push_preferences(
     session.commit()
     session.refresh(user)
     return AuthResponse(
-        user=_user_to_response(user),
+        user=_user_to_response(session, user),
         access_token="",
         message="Push preferences updated",
     )

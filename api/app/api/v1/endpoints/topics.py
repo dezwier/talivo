@@ -15,6 +15,7 @@ from app.models.models import Topic, User
 from app.models.concept_topic import ConceptTopic
 from app.models.user_topic import UserTopic
 from app.schemas.auth import UserResponse as AuthUserResponse
+from app.services.subscription_service import is_user_subscriber, get_subscriber_user_ids
 from app.schemas.topic import (
     TopicResponse,
     TopicQuotaResponse,
@@ -124,6 +125,7 @@ def _precompute_topic_list_data(
     creators_map = {}
     if creator_ids:
         users = session.exec(select(User).where(User.id.in_(creator_ids))).all()
+        subscriber_ids = get_subscriber_user_ids(session, creator_ids)
         for u in users:
             creators_map[u.id] = AuthUserResponse(
                 id=u.id,
@@ -136,7 +138,7 @@ def _precompute_topic_list_data(
                 image_url=u.image_url,
                 leitner_interval_start=u.leitner_interval_start,
                 daily_goal=u.daily_goal,
-                is_subscriber=u.is_subscriber,
+                is_subscriber=u.id in subscriber_ids,
                 is_admin=u.is_admin,
                 timezone=u.timezone,
             )
@@ -235,7 +237,7 @@ def build_topic_response(
                 image_url=creator.image_url,
                 leitner_interval_start=creator.leitner_interval_start,
                 daily_goal=creator.daily_goal,
-                is_subscriber=creator.is_subscriber,
+                is_subscriber=is_user_subscriber(session, creator.id),
                 is_admin=creator.is_admin,
                 timezone=creator.timezone,
             )
@@ -667,7 +669,7 @@ async def get_topic_quota(
     Get topic islands quota. Subscribers get unlimited (limit/remaining null).
     """
     owned = get_owned_topic_count(session, current_user.id)
-    limit = get_topic_islands_limit(current_user.is_subscriber)
+    limit = get_topic_islands_limit(is_user_subscriber(session, current_user.id))
     if limit is None:
         return TopicQuotaResponse(owned_count=owned, limit=None, remaining=None)
     remaining = max(0, limit - owned)
@@ -720,7 +722,7 @@ async def create_topic(
         return build_topic_response(existing_topic, session, current_user)
 
     # Free users: enforce topic islands limit
-    if not current_user.is_subscriber:
+    if not is_user_subscriber(session, current_user.id):
         owned_count = get_owned_topic_count(session, current_user.id)
         limit = get_topic_islands_limit(False)
         if limit is not None and owned_count >= limit:

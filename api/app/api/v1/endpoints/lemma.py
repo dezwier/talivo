@@ -34,6 +34,7 @@ from app.services.lemma_service import (
     validate_language_codes,
     find_concept_by_term,
 )
+from app.services.subscription_service import is_user_subscriber
 from app.services.concept_service import (
     get_daily_concept_creation_count,
     get_daily_concept_limit,
@@ -402,7 +403,7 @@ async def _generate_lemmas_for_concepts_list(
     created_today = get_daily_concept_creation_count(
         session, current_user.id, timezone_str=current_user.timezone
     )
-    limit = get_daily_concept_limit(current_user.is_subscriber)
+    limit = get_daily_concept_limit(is_user_subscriber(session, current_user.id))
     if created_today + len(concepts_that_need_quota) > limit:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

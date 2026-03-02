@@ -2,8 +2,11 @@
 User model.
 """
 from sqlmodel import SQLModel, Field, Relationship
-from typing import Optional, List
+from typing import Optional, List, TYPE_CHECKING
 from datetime import datetime
+
+if TYPE_CHECKING:
+    from app.models.subscription import Subscription
 import hashlib
 
 
@@ -31,9 +34,6 @@ class User(SQLModel, table=True):
     
     # Daily goal
     daily_goal: int = Field(default=10)  # Daily training goal in minutes
-    
-    # Subscription (premium features, e.g. export)
-    is_subscriber: bool = Field(default=False)
     
     # Admin: can publish topics publicly and share topics with other users
     is_admin: bool = Field(default=False)
@@ -63,6 +63,7 @@ class User(SQLModel, table=True):
     user_topics: List["UserTopic"] = Relationship(back_populates="user")
     auth_identities: List["UserAuthIdentity"] = Relationship(back_populates="user")
     device_tokens: List["UserDeviceToken"] = Relationship(back_populates="user")
+    subscriptions: List["Subscription"] = Relationship(back_populates="user")
     
     @staticmethod
     def hash_password(password: str) -> str:

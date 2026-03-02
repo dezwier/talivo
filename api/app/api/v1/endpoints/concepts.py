@@ -22,6 +22,7 @@ from app.services.filter_service import (
     build_base_filtered_query,
 )
 from app.core.config import settings
+from app.services.subscription_service import is_user_subscriber
 from app.services.concept_service import (
     delete_concept_and_associated_resources,
     create_concept_with_topics,
@@ -77,7 +78,7 @@ async def get_daily_quota(
     created_today = get_daily_concept_creation_count(
         session, current_user.id, timezone_str=current_user.timezone
     )
-    limit = get_daily_concept_limit(current_user.is_subscriber)
+    limit = get_daily_concept_limit(is_user_subscriber(session, current_user.id))
     return DailyQuotaResponse(
         created_today=created_today,
         limit=limit,
@@ -100,7 +101,7 @@ async def create_concept_only(
     created_today = get_daily_concept_creation_count(
         session, current_user.id, timezone_str=current_user.timezone
     )
-    limit = get_daily_concept_limit(current_user.is_subscriber)
+    limit = get_daily_concept_limit(is_user_subscriber(session, current_user.id))
     if created_today >= limit:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

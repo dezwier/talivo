@@ -11,6 +11,7 @@ from sqlalchemy import func
 from app.core.config import settings
 from app.core.database import get_session, engine
 from app.models.models import Concept, Lemma, User
+from app.services.subscription_service import is_user_subscriber
 from app.services.concept_service import (
     get_daily_concept_creation_count,
     get_daily_concept_limit,
@@ -94,7 +95,7 @@ async def generate_lemma(
             created_today = get_daily_concept_creation_count(
                 session, current_user.id, timezone_str=current_user.timezone
             )
-            limit = get_daily_concept_limit(current_user.is_subscriber)
+            limit = get_daily_concept_limit(is_user_subscriber(session, current_user.id))
             if created_today >= limit:
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
@@ -298,7 +299,7 @@ async def generate_lemmas_batch(
             created_today = get_daily_concept_creation_count(
                 session, current_user.id, timezone_str=current_user.timezone
             )
-            limit = get_daily_concept_limit(current_user.is_subscriber)
+            limit = get_daily_concept_limit(is_user_subscriber(session, current_user.id))
             if created_today >= limit:
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
