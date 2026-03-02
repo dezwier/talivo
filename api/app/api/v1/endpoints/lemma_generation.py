@@ -11,6 +11,8 @@ from sqlalchemy import func
 from app.core.config import settings
 from app.core.database import get_session, engine
 from app.models.models import Concept, Lemma, User
+from app.models.concept_topic import ConceptTopic
+from app.models.topic import Topic
 from app.services.subscription_service import is_user_subscriber
 from app.services.concept_service import (
     get_daily_concept_creation_count,
@@ -187,8 +189,22 @@ def _run_batch_lemma_generation_sync(
             logger.exception("Failed to log concept creation for quota: %s", e)
             raise
 
+    topic_description = None
+    if concept_id is not None:
+        with Session(engine) as session:
+            concept_topic = session.exec(
+                select(ConceptTopic).where(ConceptTopic.concept_id == concept_id).limit(1)
+            ).first()
+            if concept_topic:
+                topic = session.get(Topic, concept_topic.topic_id)
+                if topic and topic.description and topic.description.strip():
+                    topic_description = topic.description.strip()
+
     system_instruction = generate_lemma_system_instruction(
-        term=term, description=description, attribution=attribution
+        term=term,
+        description=description,
+        attribution=attribution,
+        topic_description=topic_description,
     )
     generated_lemmas = []
     total_prompt_tokens = 0

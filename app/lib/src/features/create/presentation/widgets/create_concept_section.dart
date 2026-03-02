@@ -20,7 +20,27 @@ import 'package:archipelago/src/features/membership/presentation/widgets/members
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
 import 'create_concept_title_row.dart';
-import 'create_concept_form_card.dart';
+import 'create_selection_card.dart';
+import 'create_topic_chips_row.dart';
+
+/// Holds text controllers and focus node for one slot.
+class _SlotControllers {
+  final TextEditingController term;
+  final TextEditingController description;
+  final TextEditingController attribution;
+  final FocusNode termFocusNode;
+  _SlotControllers()
+      : term = TextEditingController(),
+        description = TextEditingController(),
+        attribution = TextEditingController(),
+        termFocusNode = FocusNode();
+  void dispose() {
+    term.dispose();
+    description.dispose();
+    attribution.dispose();
+    termFocusNode.dispose();
+  }
+}
 
 class CreateConceptSection extends StatefulWidget {
   final void Function()? onNavigateToProfile;
@@ -40,13 +60,12 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   final _tutorialCaptionKey = GlobalKey();
   final _tutorialTopicsKey = GlobalKey();
   final _tutorialCreateButtonKey = GlobalKey();
-  final _termController = TextEditingController();
+  final _scrollController = ScrollController();
   OverlayEntry? _tutorialOverlayEntry;
   int _tutorialStep = 0;
-  final _descriptionController = TextEditingController();
-  final _attributionController = TextEditingController();
-  final _termFocusNode = FocusNode();
 
+  /// One set of controllers per slot; length must match controller.slotCount.
+  final List<_SlotControllers> _slotControllers = [];
   late final CreateConceptController _controller;
   AuthProvider? _authProvider;
 
@@ -57,50 +76,42 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
     final languagesProvider = Provider.of<LanguagesProvider>(context, listen: false);
     _controller = CreateConceptController(_authProvider!, topicsProvider, languagesProvider);
-    
-    // Defer initialization to avoid calling notifyListeners() during build
+
+    _slotControllers.add(_SlotControllers());
+    _slotControllers[0].termFocusNode.canRequestFocus = false;
+    _slotControllers[0].termFocusNode.addListener(_onFirstSlotFocusChanged);
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _controller.initialize();
     });
-    
-    // Listen to auth provider changes to refresh topics
-    _authProvider!.addListener(_onAuthChanged);
-    
-    // Prevent fields from requesting focus automatically
-    _termFocusNode.canRequestFocus = false;
-    
-    // Reset canRequestFocus when focus is lost
-    _termFocusNode.addListener(() {
-      if (!_termFocusNode.hasFocus) {
-        Future.delayed(const Duration(milliseconds: 100), () {
-          if (mounted && !_termFocusNode.hasFocus) {
-            _termFocusNode.canRequestFocus = false;
-          }
-        });
-      }
-    });
-    
-    // Sync text controllers with controller state
-    _termController.addListener(() {
-      _controller.setTerm(_termController.text);
-    });
-    _descriptionController.addListener(() {
-      _controller.setDescription(_descriptionController.text);
-    });
-    _attributionController.addListener(() {
-      _controller.setAttribution(_attributionController.text);
-    });
 
+    _authProvider!.addListener(_onAuthChanged);
     _controller.addListener(_onControllerChanged);
+  }
+
+  void _onFirstSlotFocusChanged() {
+    if (!_slotControllers[0].termFocusNode.hasFocus) {
+      Future.delayed(const Duration(milliseconds: 100), () {
+        if (mounted && !_slotControllers[0].termFocusNode.hasFocus) {
+          _slotControllers[0].termFocusNode.canRequestFocus = false;
+        }
+      });
+    }
   }
 
   void _onControllerChanged() {
     if (!mounted) return;
-    if (_descriptionController.text != _controller.description) {
-      _descriptionController.text = _controller.description;
+    final n = _controller.slotCount;
+    while (_slotControllers.length < n) {
+      final sc = _SlotControllers();
+      if (_slotControllers.isEmpty) {
+        sc.termFocusNode.canRequestFocus = false;
+        sc.termFocusNode.addListener(_onFirstSlotFocusChanged);
+      }
+      _slotControllers.add(sc);
     }
-    if (_attributionController.text != _controller.attribution) {
-      _attributionController.text = _controller.attribution;
+    while (_slotControllers.length > n) {
+      _slotControllers.removeLast().dispose();
     }
     setState(() {});
   }
@@ -201,81 +212,135 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     _removeTutorialOverlay();
     _controller.removeListener(_onControllerChanged);
     _authProvider?.removeListener(_onAuthChanged);
-    _termController.dispose();
-    _descriptionController.dispose();
-    _attributionController.dispose();
-    _termFocusNode.dispose();
+    if (_slotControllers.isNotEmpty) {
+      _slotControllers[0].termFocusNode.removeListener(_onFirstSlotFocusChanged);
+    }
+    for (final sc in _slotControllers) {
+      sc.dispose();
+    }
+    _slotControllers.clear();
+    _scrollController.dispose();
     _controller.dispose();
     super.dispose();
   }
 
-  Future<void> _handleCreateConcept() async {
-    if (_formKey.currentState!.validate()) {
-      final conceptTerm = _termController.text.trim();
-      final processingStore = Provider.of<CardProcessingStore>(context, listen: false);
-      // When lemma generation completes, remove from processing and add notification
-      _controller.onLemmaGenerationComplete = (int conceptId, Map<String, bool>? languageVisibility, List<String>? languagesToShow) {
-        processingStore.removeEditInProgress(conceptId);
-        if (mounted) {
-          // Refresh server notifications so the new card_ready appears and bell badge updates (cross-platform).
-          Provider.of<UserNotificationStore>(context, listen: false).refresh();
-        }
-      };
-
-      final result = await _controller.createConcept();
-
-      if (!result.success) {
-        _controller.onLemmaGenerationComplete = null;
-        if (mounted) {
-          AppSnackbar.showError(context, result.message ?? AppLocalizations.of(context)!.createFailedToCreateConcept);
-        }
-        return;
-      }
-
-      // One green SnackBar: merge "you'll be notified" + "X cards left today"
-      if (mounted) {
-        final l10n = AppLocalizations.of(context)!;
-        final willNotify = _controller.selectedLanguages.isNotEmpty;
-        final notifyText = willNotify
-            ? l10n.createNotifyWhenCardReady
-            : l10n.createCardAvailableInDictionarySoon;
-        final remaining = result.cardsRemainingToday;
-        final message = remaining != null
-            ? '$notifyText ${l10n.createCardsRemainingToday(remaining.toString())}'
-            : notifyText;
-        AppSnackbar.showSuccess(context, message);
-      }
-
-      // Show warning message if any (e.g., image upload failed)
-      if (result.warningMessage != null && mounted) {
-        AppSnackbar.showWarning(context, result.warningMessage!);
-      }
-      
-      // If no languages selected, open drawer immediately
-      if (result.conceptId != null) {
-        processingStore.addEditInProgress(result.conceptId!);
-      }
-      if (result.conceptId != null && _controller.selectedLanguages.isEmpty) {
-        if (mounted) {
-          showConceptDrawer(
-            context,
-            conceptId: result.conceptId!,
-            languageVisibility: result.languageVisibility,
-            languagesToShow: result.languagesToShow,
-            onEdit: (item, onEditDoneWithoutRegen) => _handleDrawerEdit(item, onEditDoneWithoutRegen),
-            onDelete: _handleDrawerDelete,
-          );
-        }
-      }
-      // If languages are selected, drawer will open via callback when lemmas are done
-      
-      // Clear form after successful creation
-      _termController.clear();
-      _controller.clearForm();
-    }
+  void _onPlusTapped() {
+    if (!_controller.isLoggedIn) return;
+    _controller.addSlot();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      _scrollController.animateTo(
+        _scrollController.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    });
   }
 
-  static const double _wideBreakpoint = 1024;
+  Future<void> _handleCreateCards() async {
+    final inputs = <CardCreateInput>[];
+    for (var i = 0; i < _slotControllers.length && i < _controller.slotCount; i++) {
+      final term = _slotControllers[i].term.text.trim();
+      if (term.isEmpty) continue;
+      final slot = _controller.slotAt(i);
+      DateTime? photoCreatedAt;
+      if (slot.cachedExifMetadata?.photoCreatedAt != null) {
+        photoCreatedAt = slot.cachedExifMetadata!.photoCreatedAt;
+      }
+      inputs.add(CardCreateInput(
+        term: term,
+        description: _slotControllers[i].description.text.trim().isEmpty
+            ? null
+            : _slotControllers[i].description.text.trim(),
+        attribution: _slotControllers[i].attribution.text.trim().isEmpty
+            ? null
+            : _slotControllers[i].attribution.text.trim(),
+        image: slot.image,
+        photoCreatedAt: photoCreatedAt,
+      ));
+    }
+    if (inputs.isEmpty) {
+      if (mounted) {
+        AppSnackbar.showError(
+            context, AppLocalizations.of(context)!.createCaptionRequired);
+      }
+      return;
+    }
+
+    final processingStore = Provider.of<CardProcessingStore>(context, listen: false);
+    _controller.onLemmaGenerationComplete = (
+      int conceptId,
+      Map<String, bool>? languageVisibility,
+      List<String>? languagesToShow,
+    ) {
+      processingStore.removeEditInProgress(conceptId);
+      if (mounted) {
+        Provider.of<UserNotificationStore>(context, listen: false).refresh();
+      }
+    };
+
+    final result = await _controller.createConcepts(inputs);
+
+    if (!result.success) {
+      _controller.onLemmaGenerationComplete = null;
+      if (mounted) {
+        AppSnackbar.showError(
+            context, result.message ?? AppLocalizations.of(context)!.createFailedToCreateConcept);
+      }
+      return;
+    }
+
+    if (mounted) {
+      final l10n = AppLocalizations.of(context)!;
+      final count = result.conceptIds?.length ?? 1;
+      final willNotify = _controller.selectedLanguages.isNotEmpty;
+      final notifyText = willNotify
+          ? l10n.createNotifyWhenCardReady
+          : l10n.createCardAvailableInDictionarySoon;
+      final remaining = result.cardsRemainingToday;
+      final message = remaining != null
+          ? '$notifyText ${l10n.createCardsRemainingToday(remaining.toString())}'
+          : notifyText;
+      AppSnackbar.showSuccess(
+          context,
+          count > 1
+              ? '${l10n.createCardsCreated(count.toString())} $message'
+              : message);
+    }
+
+    if (result.warningMessage != null && mounted) {
+      AppSnackbar.showWarning(context, result.warningMessage!);
+    }
+
+    if (result.conceptId != null) {
+      processingStore.addEditInProgress(result.conceptId!);
+    }
+    if (result.conceptId != null && _controller.selectedLanguages.isEmpty) {
+      if (mounted) {
+        showConceptDrawer(
+          context,
+          conceptId: result.conceptId!,
+          languageVisibility: result.languageVisibility,
+          languagesToShow: result.languagesToShow,
+          onEdit: (item, onEditDoneWithoutRegen) =>
+              _handleDrawerEdit(item, onEditDoneWithoutRegen),
+          onDelete: _handleDrawerDelete,
+        );
+      }
+    }
+
+    _controller.clearAllSlots();
+    for (final sc in _slotControllers) {
+      sc.term.clear();
+      sc.description.clear();
+      sc.attribution.clear();
+    }
+    if (mounted) setState(() {});
+  }
+
+  static const double _selectionCardWidth = 320;
+  static const double _plusCardWidth = 48;
+  static const double _gapBetweenCards = 8;
 
   @override
   Widget build(BuildContext context) {
@@ -284,7 +349,6 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       builder: (context, child) {
         return LayoutBuilder(
           builder: (context, constraints) {
-            final isWide = constraints.maxWidth >= _wideBreakpoint;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -297,43 +361,80 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      CreateConceptFormCard(
-                        controller: _controller,
-                        termController: _termController,
-                        descriptionController: _descriptionController,
-                        attributionController: _attributionController,
-                        termFocusNode: _termFocusNode,
-                        imageKey: _tutorialImageKey,
-                        topicsKey: _tutorialTopicsKey,
-                        captionKey: _tutorialCaptionKey,
-                        createButtonKey: _tutorialCreateButtonKey,
-                        isWide: isWide,
-                        onCreate: _handleCreateConcept,
-                        onAddTopicPressed: () {
-                          final auth = Provider.of<AuthProvider>(context, listen: false);
-                          showCreateTopicDialog(
-                            context,
-                            isSubscriber: auth.currentUser?.isSubscriber ?? false,
-                            onOpenPremiumDrawer: () {
-                              Navigator.of(context).pop();
-                              showPremiumComparisonDrawer(context);
-                            },
-                          );
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final availableWidth = constraints.maxWidth;
+                          final singleCardWidth = availableWidth -
+                              _plusCardWidth -
+                              _gapBetweenCards;
+                          // Use same width for all cards so first and rest match; cap at singleCardWidth so one card + plus fits.
+                          final cardWidth = singleCardWidth.clamp(0.0, _selectionCardWidth);
+                          return SingleChildScrollView(
+                            controller: _scrollController,
+                            scrollDirection: Axis.horizontal,
+                            child: IntrinsicHeight(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  for (var i = 0;
+                                      i < _controller.slotCount &&
+                                          i < _slotControllers.length;
+                                      i++) ...[
+                                    if (i > 0) const SizedBox(width: _gapBetweenCards),
+                                    SizedBox(
+                                      width: cardWidth,
+                                      child: CreateSelectionCard(
+                                    slotIndex: i,
+                                    controller: _controller,
+                                    termController: _slotControllers[i].term,
+                                    descriptionController:
+                                        _slotControllers[i].description,
+                                    attributionController:
+                                        _slotControllers[i].attribution,
+                                    termFocusNode:
+                                        _slotControllers[i].termFocusNode,
+                                    imageKey: i == 0 ? _tutorialImageKey : null,
+                                    captionKey:
+                                        i == 0 ? _tutorialCaptionKey : null,
+                                    skipCaptionValidation: true,
+                                    canRemove: _controller.slotCount > 1,
+                                    onRemove: () {
+                                      setState(() {
+                                        _slotControllers.removeAt(i).dispose();
+                                        _controller.removeSlot(i);
+                                      });
+                                    },
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(width: _gapBetweenCards),
+                              SizedBox(
+                                width: _plusCardWidth,
+                                child: _buildPlusCard(context),
+                              ),
+                            ],
+                          ),
+                        ),
+                        );
                         },
                       ),
-                      if (!isWide) ...[
-                        const SizedBox(height: 16),
-                        RepaintBoundary(
-                          key: _tutorialCreateButtonKey,
-                          child: _buildNarrowCreateButton(context),
-                        ),
-                        _buildLanguagesMessageBelowCard(context),
-                      ],
+                      const SizedBox(height: 16),
+                      RepaintBoundary(
+                        key: _tutorialTopicsKey,
+                        child: _buildTopicsCard(context),
+                      ),
+                      const SizedBox(height: 16),
+                      RepaintBoundary(
+                        key: _tutorialCreateButtonKey,
+                        child: _buildCreateCardsButton(context),
+                      ),
+                      _buildLanguagesMessageBelowCard(context),
                       if (!_controller.isLoggedIn) ...[
                         const SizedBox(height: 16),
                         Center(
                           child: LoginPromptBanner(
-                            message: AppLocalizations.of(context)!.createLoggedOutCaption,
+                            message: AppLocalizations.of(context)!
+                                .createLoggedOutCaption,
                             onTap: widget.onNavigateToProfile,
                           ),
                         ),
@@ -349,15 +450,93 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     );
   }
 
-  Widget _buildNarrowCreateButton(BuildContext context) {
+  Widget _buildPlusCard(BuildContext context) {
+    final decoration = BoxDecoration(
+      color: Theme.of(context).colorScheme.surface,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(
+        color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+        width: 1.0,
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.05),
+          blurRadius: 4,
+          offset: const Offset(0, 2),
+        ),
+      ],
+    );
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: _onPlusTapped,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          decoration: decoration,
+          alignment: Alignment.center,
+          child: Icon(
+            Icons.add,
+            size: 32,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTopicsCard(BuildContext context) {
+    final decoration = BoxDecoration(
+      color: Theme.of(context).colorScheme.surface,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(
+        color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+        width: 1.0,
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.05),
+          blurRadius: 4,
+          offset: const Offset(0, 2),
+        ),
+      ],
+    );
+    return Container(
+      width: double.infinity,
+      decoration: decoration,
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
+      child: CreateTopicChipsRow(
+        controller: _controller,
+        onAddTopicPressed: () {
+          final auth =
+              Provider.of<AuthProvider>(context, listen: false);
+          showCreateTopicDialog(
+            context,
+            isSubscriber: auth.currentUser?.isSubscriber ?? false,
+            onOpenPremiumDrawer: () {
+              Navigator.of(context).pop();
+              showPremiumComparisonDrawer(context);
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildCreateCardsButton(BuildContext context) {
     const buttonHeight = 48.0;
+    final slotCountWithCaption = _slotControllers
+        .where((sc) => sc.term.text.trim().isNotEmpty)
+        .length;
+    final label = slotCountWithCaption > 1
+        ? AppLocalizations.of(context)!.createCardsButton
+        : AppLocalizations.of(context)!.createCardButton;
     return SizedBox(
       width: double.infinity,
       height: buttonHeight,
       child: ElevatedButton(
         onPressed: (_controller.isCreatingConcept || !_controller.isLoggedIn)
             ? null
-            : _handleCreateConcept,
+            : _handleCreateCards,
         style: ElevatedButton.styleFrom(
           minimumSize: const Size(0, buttonHeight),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 0),
@@ -376,7 +555,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                 ),
               )
             : Text(
-                AppLocalizations.of(context)!.createCardButton,
+                label,
                 style: TextStyle(
                   fontSize: AppTypography.scaleFontSize(16),
                   fontWeight: FontWeight.w600,

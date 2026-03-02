@@ -504,6 +504,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get createCardsButton => 'Create Card(s)';
+
+  @override
+  String createCardsCreated(Object count) {
+    return '$count card(s) created. ';
+  }
+
+  @override
+  String get createAddAnotherCard => 'Add another card';
+
+  @override
   String get createChangesSaved => 'Changes saved.';
 
   @override

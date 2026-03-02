@@ -503,6 +503,17 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get createCardsButton => 'Kaart(en) maken';
+
+  @override
+  String createCardsCreated(Object count) {
+    return '$count kaart(en) gemaakt. ';
+  }
+
+  @override
+  String get createAddAnotherCard => 'Nog een kaart toevoegen';
+
+  @override
   String get createChangesSaved => 'Wijzigingen opgeslagen.';
 
   @override

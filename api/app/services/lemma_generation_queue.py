@@ -8,8 +8,10 @@ from datetime import datetime, timedelta
 from typing import Dict, Optional, Any
 from enum import Enum
 import logging
-from sqlmodel import Session
+from sqlmodel import Session, select
 from app.core.database import engine
+from app.models.concept_topic import ConceptTopic
+from app.models.topic import Topic
 
 from app.services.llm_service import call_gemini_api
 from app.services.prompt_service import (
@@ -44,12 +46,25 @@ async def run_lemma_generation(
     Returns (result_dict, error_str); if error_str is not None, generation failed.
     """
     target_language_code = target_language.lower()
+    topic_description = None
+    if concept_id is not None:
+        with Session(engine) as session:
+            concept_topic = session.exec(
+                select(ConceptTopic).where(ConceptTopic.concept_id == concept_id).limit(1)
+            ).first()
+            if concept_topic:
+                topic = session.get(Topic, concept_topic.topic_id)
+                if topic and topic.description and topic.description.strip():
+                    topic_description = topic.description.strip()
     try:
         with Session(engine) as session:
             validate_language_codes(session, [target_language_code])
         # Always call LLM and overwrite; same behaviour for missing or existing lemma (replace_existing=True below)
         system_instruction = generate_lemma_system_instruction(
-            term=term, description=description, attribution=attribution
+            term=term,
+            description=description,
+            attribution=attribution,
+            topic_description=topic_description,
         )
         user_prompt = generate_lemma_user_prompt(target_language=target_language_code)
         llm_data, token_usage = call_gemini_api(prompt=user_prompt, system_instruction=system_instruction)
