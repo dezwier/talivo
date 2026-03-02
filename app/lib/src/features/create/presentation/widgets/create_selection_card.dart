@@ -20,6 +20,8 @@ class CreateSelectionCard extends StatelessWidget {
   final bool canRemove;
   /// Called when the user taps the remove button (only when [canRemove] is true).
   final VoidCallback? onRemove;
+  /// Called after multiple images were selected and slots were inserted (e.g. to scroll carousel).
+  final VoidCallback? onSlotsInserted;
 
   static const int _maxCaption = 200;
   static const double _imageSize = 180;
@@ -37,6 +39,7 @@ class CreateSelectionCard extends StatelessWidget {
     this.skipCaptionValidation = false,
     this.canRemove = false,
     this.onRemove,
+    this.onSlotsInserted,
   });
 
   @override
@@ -79,6 +82,16 @@ class CreateSelectionCard extends StatelessWidget {
                             initialImage: controller.getSlotImage(slotIndex),
                             onImageChanged: (image) =>
                                 controller.setSlotImage(slotIndex, image),
+                            allowMultiple: true,
+                            onImagesChanged: (list) {
+                              if (list.isEmpty) return;
+                              if (list.length == 1) {
+                                controller.setSlotImage(slotIndex, list[0]);
+                              } else {
+                                controller.insertSlotsAfter(slotIndex, list);
+                                onSlotsInserted?.call();
+                              }
+                            },
                           )
                         : _buildLoggedOutImagePreview(context),
                   ),
@@ -423,6 +436,7 @@ class _AdvancedOptionsExpansionTileState extends State<_AdvancedOptionsExpansion
               );
             },
           ),
+          const SizedBox(height: 16),
         ],
       ),
     );
