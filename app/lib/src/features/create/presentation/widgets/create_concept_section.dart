@@ -670,7 +670,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     final contextPrompt =
         'Respond with only one short caption, nothing else. '
         'Write in $languageName ($langCode). '
-        'The caption must be one sentence, 8 to 12 words, that describes what is in the image.'
+        'The caption must be one full sentence, 8 to 12 words, that describes what is in the image.'
         '$topicContext';
 
     try {
