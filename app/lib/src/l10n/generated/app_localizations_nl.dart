@@ -486,6 +486,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get createCardCreatedInPrefix => 'Deze kaart wordt gemaakt in ';
 
   @override
+  String get createCardsCreatedInPrefix => 'Deze kaarten worden gemaakt in ';
+
+  @override
   String createCardCreatedInSingle(Object language) {
     return 'Deze kaart wordt gemaakt in $language.\nWijzig je talen in Profiel > Instellingen.';
   }
@@ -504,6 +507,28 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get createCardsButton => 'Kaarten maken';
+
+  @override
+  String get createDrawerTitle => 'Maken';
+
+  @override
+  String createDrawerCardsForTopics(Object count) {
+    return '$count kaart(en) voor onderwerpe(n)';
+  }
+
+  @override
+  String createDrawerNoTopics(Object count) {
+    return '$count kaart(en) (geen onderwerp gekozen)';
+  }
+
+  @override
+  String get createDrawerIncompleteSlot =>
+      '1 kaart heeft een afbeelding en/of onderschrift nodig.';
+
+  @override
+  String createDrawerIncompleteSlots(Object count) {
+    return '$count kaarten hebben een afbeelding en/of onderschrift nodig.';
+  }
 
   @override
   String get createGenerateCaptions => 'Onderschriften genereren';

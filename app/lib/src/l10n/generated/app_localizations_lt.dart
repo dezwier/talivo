@@ -489,6 +489,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get createCardCreatedInPrefix => 'Ši kortelė bus sukurta ';
 
   @override
+  String get createCardsCreatedInPrefix => 'Šios kortelės bus sukurtos ';
+
+  @override
   String createCardCreatedInSingle(Object language) {
     return 'Ši kortelė bus sukurta $language.\nAtnaujinkite kalbas skiltyje Profilis > Nustatymai.';
   }
@@ -507,6 +510,28 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get createCardsButton => 'Sukurti korteles';
+
+  @override
+  String get createDrawerTitle => 'Sukurti';
+
+  @override
+  String createDrawerCardsForTopics(Object count) {
+    return '$count kortelė(-ių) temai (-oms)';
+  }
+
+  @override
+  String createDrawerNoTopics(Object count) {
+    return '$count kortelė(-ių) (tema nepasirinkta)';
+  }
+
+  @override
+  String get createDrawerIncompleteSlot =>
+      '1 kortelei reikia nuotraukos ir/arba antraštės.';
+
+  @override
+  String createDrawerIncompleteSlots(Object count) {
+    return '$count kortelėms reikia nuotraukos ir/arba antraštės.';
+  }
 
   @override
   String get createGenerateCaptions => 'Generuoti antraštes';
