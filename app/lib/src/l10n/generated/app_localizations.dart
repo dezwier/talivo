@@ -994,6 +994,12 @@ abstract class AppLocalizations {
   /// **'Generate captions'**
   String get createGenerateCaptions;
 
+  /// No description provided for @createGenerateButtonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate'**
+  String get createGenerateButtonLabel;
+
   /// No description provided for @createGenerateCaptionsNoImages.
   ///
   /// In en, this message translates to:

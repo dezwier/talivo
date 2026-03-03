@@ -512,6 +512,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get createGenerateCaptions => 'Generuoti antraštes';
 
   @override
+  String get createGenerateButtonLabel => 'Generuoti';
+
+  @override
   String get createGenerateCaptionsNoImages =>
       'Nėra paveikslėlių be antraštės generuoti.';
 

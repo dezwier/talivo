@@ -190,7 +190,7 @@ def call_gemini_image_caption(
         mime_type: MIME type of the image (e.g. image/jpeg, image/png, image/webp).
 
     Returns:
-        Generated caption string (stripped).
+        Generated caption string (stripped). Never truncated; must be one full sentence of 8-12 words.
 
     Raises:
         Exception: If API key missing, request fails, or response has no text.
@@ -204,6 +204,14 @@ def call_gemini_image_caption(
 
     image_b64 = base64.standard_b64encode(image_bytes).decode("ascii")
 
+    # Enforce one complete natural sentence of 8-12 words; no truncation.
+    server_instruction = (
+        " Important: Your reply must be exactly one complete natural sentence "
+        "of 8 to 12 words. Do not truncate, abbreviate, or stop mid-sentence. "
+        "Output only that single sentence, nothing else."
+    )
+    full_prompt = (context_prompt.strip() + server_instruction).strip()
+
     payload = {
         "contents": [
             {
@@ -214,7 +222,7 @@ def call_gemini_image_caption(
                             "data": image_b64,
                         }
                     },
-                    {"text": context_prompt},
+                    {"text": full_prompt},
                 ]
             }
         ],
@@ -222,7 +230,7 @@ def call_gemini_image_caption(
             "temperature": settings.gemini_temperature,
             "topK": 40,
             "topP": 0.95,
-            "maxOutputTokens": 256,
+            "maxOutputTokens": 512,
         },
     }
 

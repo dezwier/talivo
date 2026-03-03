@@ -306,6 +306,7 @@
   "createCardsRemainingToday": "Šiandien galite sukurti dar {count} kortelių.",
   "createCardsButton": "Sukurti korteles",
   "createGenerateCaptions": "Generuoti antraštes",
+  "createGenerateButtonLabel": "Generuoti",
   "createGenerateCaptionsNoImages": "Nėra paveikslėlių be antraštės generuoti.",
   "createCardsCreated": "{count} kortelė(-ių) sukurta. ",
   "createAddAnotherCard": "Pridėti kitą kortelę",

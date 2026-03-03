@@ -558,35 +558,41 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       width: double.infinity,
       decoration: decoration,
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: CreateTopicChipsRow(
-              controller: _controller,
-              onAddTopicPressed: () {
-                final auth =
-                    Provider.of<AuthProvider>(context, listen: false);
-                showCreateTopicDialog(
-                  context,
-                  isSubscriber: auth.currentUser?.isSubscriber ?? false,
-                  onOpenPremiumDrawer: () {
-                    Navigator.of(context).pop();
-                    showPremiumComparisonDrawer(context);
-                  },
-                );
-              },
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: CreateTopicChipsRow(
+                controller: _controller,
+                onAddTopicPressed: () {
+                  final auth =
+                      Provider.of<AuthProvider>(context, listen: false);
+                  showCreateTopicDialog(
+                    context,
+                    isSubscriber: auth.currentUser?.isSubscriber ?? false,
+                    onOpenPremiumDrawer: () {
+                      Navigator.of(context).pop();
+                      showPremiumComparisonDrawer(context);
+                    },
+                  );
+                },
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          _buildGenerateCaptionsButton(context),
-        ],
+            Container(
+              width: 1,
+              height: double.infinity,
+              margin: const EdgeInsets.symmetric(horizontal: 12),
+              color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.45),
+            ),
+            _buildGenerateCaptionsButton(context),
+          ],
+        ),
       ),
     );
   }
 
   static const double _generateButtonSize = 44;
-  static const int _maxCaptionLength = 200;
 
   Widget _buildGenerateCaptionsButton(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -595,38 +601,51 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         _controller.slotCount > 0;
     return Tooltip(
       message: l10n.createGenerateCaptions,
-      child: SizedBox(
-        width: _generateButtonSize,
-        height: _generateButtonSize,
-        child: OutlinedButton(
-        onPressed: isEnabled ? _handleGenerateCaptions : null,
-        style: OutlinedButton.styleFrom(
-          padding: EdgeInsets.zero,
-          minimumSize: const Size(_generateButtonSize, _generateButtonSize),
-          side: BorderSide(
-            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
-            width: 1,
-          ),
-          backgroundColor: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-          ),
-        ),
-        child: _isGeneratingCaptions
-            ? SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Theme.of(context).colorScheme.primary,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: _generateButtonSize,
+            height: _generateButtonSize,
+            child: OutlinedButton(
+              onPressed: isEnabled ? _handleGenerateCaptions : null,
+              style: OutlinedButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(_generateButtonSize, _generateButtonSize),
+                side: BorderSide(
+                  color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
+                  width: 1,
                 ),
-              )
-            : Icon(
-                Icons.auto_awesome,
-                size: AppTypography.scaleFontSize(22),
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+                backgroundColor: Colors.transparent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
-        ),
+              child: _isGeneratingCaptions
+                  ? SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    )
+                  : Icon(
+                      Icons.auto_awesome,
+                      size: AppTypography.scaleFontSize(22),
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+                    ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.createGenerateButtonLabel,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -668,9 +687,10 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         ? ''
         : ' Topic context: ${topicParts.join('; ')}.';
     final contextPrompt =
-        'Respond with only one short caption, nothing else. '
+        'Generate exactly one caption: a single complete natural sentence of 8 to 12 words that describes the image. '
+        'Use exactly 8–12 words; the sentence must be complete and natural, not truncated. '
         'Write in $languageName ($langCode). '
-        'The caption must be one full sentence, 8 to 12 words, that describes what is in the image.'
+        'Output only the caption sentence—no quotes, no prefix, no extra text.'
         '$topicContext';
 
     try {
@@ -684,10 +704,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
             filename: image.filename,
           );
           if (!mounted) return;
-          var text = caption.trim();
-          if (text.length > _maxCaptionLength) {
-            text = text.substring(0, _maxCaptionLength);
-          }
+          final text = caption.trim();
           _slotControllers[i].term.text = text;
           _slotControllers[i].term.selection = TextSelection(
             baseOffset: text.length,
