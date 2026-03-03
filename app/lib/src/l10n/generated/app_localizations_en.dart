@@ -487,6 +487,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createCardCreatedInPrefix => 'This card will be created in ';
 
   @override
+  String get createCardsCreatedInPrefix => 'These cards will be created in ';
+
+  @override
   String createCardCreatedInSingle(Object language) {
     return 'This card will be created in $language. Update your languages in Profile > Settings.';
   }
@@ -505,6 +508,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get createCardsButton => 'Create Cards';
+
+  @override
+  String get createDrawerTitle => 'Create';
+
+  @override
+  String createDrawerCardsForTopics(Object count) {
+    return '$count card(s) for topic(s)';
+  }
+
+  @override
+  String createDrawerNoTopics(Object count) {
+    return '$count card(s) (no topic selected)';
+  }
+
+  @override
+  String get createDrawerIncompleteSlot =>
+      '1 card needs an image and/or caption.';
+
+  @override
+  String createDrawerIncompleteSlots(Object count) {
+    return '$count cards need an image and/or caption.';
+  }
 
   @override
   String get createGenerateCaptions => 'Generate captions';

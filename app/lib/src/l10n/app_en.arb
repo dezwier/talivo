@@ -35,6 +35,21 @@
       "count": { "type": "Object" }
     }
   },
+  "@createDrawerCardsForTopics": {
+    "placeholders": {
+      "count": { "type": "Object" }
+    }
+  },
+  "@createDrawerNoTopics": {
+    "placeholders": {
+      "count": { "type": "Object" }
+    }
+  },
+  "@createDrawerIncompleteSlots": {
+    "placeholders": {
+      "count": { "type": "Object" }
+    }
+  },
   "@createEditQuotaInfoNoLimit": {
     "placeholders": {
       "remaining": { "type": "Object" }
@@ -305,11 +320,17 @@
   "createCardCreatedInMultiple": "This card will be created in {languages}. Update your languages in Profile > Settings.",
   "createCardCreatedInConnector": "and ",
   "createCardCreatedInPrefix": "This card will be created in ",
+  "createCardsCreatedInPrefix": "These cards will be created in ",
   "createCardCreatedInSingle": "This card will be created in {language}. Update your languages in Profile > Settings.",
   "createCardCreatedInSuffix": " Update your languages in Profile > Settings.",
   "createCardTitle": "Create one or multiple cards",
   "createCardsRemainingToday": "You can create {count} more cards today.",
   "createCardsButton": "Create Cards",
+  "createDrawerTitle": "Create",
+  "createDrawerCardsForTopics": "{count} card(s) for topic(s)",
+  "createDrawerNoTopics": "{count} card(s) (no topic selected)",
+  "createDrawerIncompleteSlot": "1 card needs an image and/or caption.",
+  "createDrawerIncompleteSlots": "{count} cards need an image and/or caption.",
   "createGenerateCaptions": "Generate captions",
   "createGenerateButtonLabel": "Generate",
   "createGenerateCaptionsNoImages": "No images without caption to generate.",

@@ -958,6 +958,12 @@ abstract class AppLocalizations {
   /// **'This card will be created in '**
   String get createCardCreatedInPrefix;
 
+  /// No description provided for @createCardsCreatedInPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'These cards will be created in '**
+  String get createCardsCreatedInPrefix;
+
   /// No description provided for @createCardCreatedInSingle.
   ///
   /// In en, this message translates to:
@@ -987,6 +993,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create Cards'**
   String get createCardsButton;
+
+  /// No description provided for @createDrawerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get createDrawerTitle;
+
+  /// No description provided for @createDrawerCardsForTopics.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} card(s) for topic(s)'**
+  String createDrawerCardsForTopics(Object count);
+
+  /// No description provided for @createDrawerNoTopics.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} card(s) (no topic selected)'**
+  String createDrawerNoTopics(Object count);
+
+  /// No description provided for @createDrawerIncompleteSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'1 card needs an image and/or caption.'**
+  String get createDrawerIncompleteSlot;
+
+  /// No description provided for @createDrawerIncompleteSlots.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} cards need an image and/or caption.'**
+  String createDrawerIncompleteSlots(Object count);
 
   /// No description provided for @createGenerateCaptions.
   ///

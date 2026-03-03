@@ -3,7 +3,6 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/create/presentation/controllers/create_concept_controller.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
-import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'image_selector_widget.dart';
 
 /// Form card for create concept: image selector, topic chips, caption, advanced options,
@@ -106,9 +105,6 @@ class CreateConceptFormCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     _buildAdvancedOptions(context),
-                    const SizedBox(height: 16),
-                    _buildCreateButton(context, compact: true),
-                    _buildLanguagesMessage(context),
                   ],
                 ),
               ),
@@ -552,107 +548,4 @@ class CreateConceptFormCard extends StatelessWidget {
     );
   }
 
-  Widget _buildCreateButton(BuildContext context, {bool compact = false}) {
-    const buttonHeight = 48.0;
-    return RepaintBoundary(
-      key: createButtonKey,
-      child: SizedBox(
-        width: compact ? null : double.infinity,
-        height: buttonHeight,
-        child: ElevatedButton(
-          onPressed: (controller.isCreatingConcept || !controller.isLoggedIn)
-              ? null
-              : onCreate,
-          style: ElevatedButton.styleFrom(
-            minimumSize: const Size(0, buttonHeight),
-            padding: EdgeInsets.symmetric(
-              horizontal: compact ? 16 : 24,
-              vertical: 0,
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
-          child: controller.isCreatingConcept
-              ? SizedBox(
-                  height: compact ? 16 : 20,
-                  width: compact ? 16 : 20,
-                  child: const CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor:
-                        AlwaysStoppedAnimation<Color>(Colors.white),
-                  ),
-                )
-              : Text(
-                  compact
-                      ? AppLocalizations.of(context)!.createConceptButton
-                      : AppLocalizations.of(context)!.createCardButton,
-                  style: TextStyle(
-                    fontSize: AppTypography.scaleFontSize(compact ? 14 : 16),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLanguagesMessage(BuildContext context) {
-    final user = controller.currentUser;
-    if (user == null || controller.selectedLanguages.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    final l10n = AppLocalizations.of(context)!;
-    final style = Theme.of(context).textTheme.bodySmall?.copyWith(
-      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-    );
-    final prefix = l10n.createCardCreatedInPrefix;
-    final suffix = l10n.createCardCreatedInSuffix;
-    final codes = controller.selectedLanguages;
-    final children = <Widget>[
-      Text(prefix, style: style),
-    ];
-    for (var i = 0; i < codes.length; i++) {
-      final code = codes.elementAt(i);
-      final name = _languageDisplayName(code);
-      final isLast = i == codes.length - 1;
-      children.add(LanguageFlagWidget(languageCode: code, size: 14));
-      children.add(const SizedBox(width: 4));
-      children.add(Text(isLast ? '$name.' : name, style: style));
-      if (!isLast) {
-        children.add(Text(' ${l10n.createCardCreatedInConnector} ', style: style));
-      }
-    }
-    children.add(Text(suffix, style: style));
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            Icons.info_outline,
-            size: 16,
-            color: Theme.of(context)
-                .colorScheme
-                .onSurface
-                .withValues(alpha: 0.5),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: children,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _languageDisplayName(String code) {
-    for (final lang in controller.languages) {
-      if (lang.code == code) return lang.name;
-    }
-    return code;
-  }
 }

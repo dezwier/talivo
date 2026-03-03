@@ -14,7 +14,6 @@ import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
-import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/create_topic_dialog.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
@@ -24,6 +23,7 @@ import 'package:archipelago/src/features/create/data/image_service.dart';
 import 'create_concept_title_row.dart';
 import 'create_selection_card.dart';
 import 'create_topic_chips_row.dart';
+import 'drawers/create_drawer.dart';
 
 /// Holds text controllers and focus node for one slot.
 class _SlotControllers {
@@ -73,6 +73,10 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   late final CreateConceptController _controller;
   AuthProvider? _authProvider;
 
+  /// State for the create drawer: incomplete slot count and whether create is allowed.
+  final ValueNotifier<CreateDrawerState> _createDrawerState =
+      ValueNotifier(const CreateDrawerState(incompleteCount: 0, canCreate: false));
+
   @override
   void initState() {
     super.initState();
@@ -88,6 +92,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _controller.initialize();
+      _updateCreateDrawerState();
     });
 
     _authProvider!.addListener(_onAuthChanged);
@@ -105,7 +110,29 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   }
 
   void _onSlotContentChanged() {
-    if (mounted) setState(() {});
+    if (mounted) {
+      setState(() {});
+      _updateCreateDrawerState();
+    }
+  }
+
+  void _updateCreateDrawerState() {
+    int incomplete = 0;
+    final n = _controller.slotCount;
+    for (var i = 0; i < n && i < _slotControllers.length; i++) {
+      if (_slotControllers[i].term.text.trim().isEmpty ||
+          _controller.getSlotImage(i) == null) {
+        incomplete++;
+      }
+    }
+    final canCreate = _controller.isLoggedIn &&
+        !_controller.isCreatingConcept &&
+        n > 0 &&
+        incomplete == 0;
+    _createDrawerState.value = CreateDrawerState(
+      incompleteCount: incomplete,
+      canCreate: canCreate,
+    );
   }
 
   void _onControllerChanged() {
@@ -124,6 +151,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       _slotControllers.removeLast().dispose();
     }
     setState(() {});
+    _updateCreateDrawerState();
   }
 
   void _onAuthChanged() {
@@ -219,6 +247,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
 
   @override
   void dispose() {
+    _createDrawerState.dispose();
     _removeTutorialOverlay();
     _controller.removeListener(_onControllerChanged);
     _authProvider?.removeListener(_onAuthChanged);
@@ -475,9 +504,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                       const SizedBox(height: 16),
                       RepaintBoundary(
                         key: _tutorialCreateButtonKey,
-                        child: _buildCreateCardsButton(context),
+                        child: _buildOpenCreateDrawerButton(context),
                       ),
-                      _buildLanguagesMessageBelowCard(context),
                       if (!_controller.isLoggedIn) ...[
                         const SizedBox(height: 16),
                         Center(
@@ -818,28 +846,18 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     }
   }
 
-  Widget _buildCreateCardsButton(BuildContext context) {
+  Widget _buildOpenCreateDrawerButton(BuildContext context) {
     const buttonHeight = 48.0;
     final n = _controller.slotCount;
-    bool allSlotsHaveImageAndCaption = n > 0;
-    for (var i = 0; i < n && i < _slotControllers.length; i++) {
-      if (_slotControllers[i].term.text.trim().isEmpty ||
-          _controller.getSlotImage(i) == null) {
-        allSlotsHaveImageAndCaption = false;
-        break;
-      }
-    }
     final label = n > 1
         ? AppLocalizations.of(context)!.createCardsButton
         : AppLocalizations.of(context)!.createCardButton;
-    final enabled = _controller.isLoggedIn &&
-        !_controller.isCreatingConcept &&
-        allSlotsHaveImageAndCaption;
+    final enabled = !_controller.isCreatingConcept;
     return SizedBox(
       width: double.infinity,
       height: buttonHeight,
       child: ElevatedButton(
-        onPressed: enabled ? _handleCreateCards : null,
+        onPressed: enabled ? () => _openCreateDrawer(context) : null,
         style: ElevatedButton.styleFrom(
           minimumSize: const Size(0, buttonHeight),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 0),
@@ -868,61 +886,17 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     );
   }
 
-  Widget _buildLanguagesMessageBelowCard(BuildContext context) {
-    final user = _controller.currentUser;
-    if (user == null || _controller.selectedLanguages.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    final l10n = AppLocalizations.of(context)!;
-    final style = Theme.of(context).textTheme.bodySmall?.copyWith(
-      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-    );
-    final prefix = l10n.createCardCreatedInPrefix;
-    final suffix = l10n.createCardCreatedInSuffix;
-    final codes = _controller.selectedLanguages;
-    final children = <Widget>[
-      Text(prefix, style: style),
-    ];
-    for (var i = 0; i < codes.length; i++) {
-      final code = codes.elementAt(i);
-      String name = code;
-      for (final lang in _controller.languages) {
-        if (lang.code == code) {
-          name = lang.name;
-          break;
-        }
-      }
-      final isLast = i == codes.length - 1;
-      children.add(LanguageFlagWidget(languageCode: code, size: 14));
-      children.add(const SizedBox(width: 4));
-      children.add(Text(isLast ? '$name.' : name, style: style));
-      if (!isLast) {
-        children.add(Text(' ${l10n.createCardCreatedInConnector} ', style: style));
-      }
-    }
-    children.add(Text(suffix, style: style));
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            Icons.info_outline,
-            size: 16,
-            color: Theme.of(context)
-                .colorScheme
-                .onSurface
-                .withValues(alpha: 0.5),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: children,
-            ),
-          ),
-        ],
-      ),
+  void _openCreateDrawer(BuildContext context) {
+    final navigator = Navigator.of(context);
+    showCreateDrawer(
+      context,
+      controller: _controller,
+      drawerState: _createDrawerState,
+      onCreate: () async {
+        await _handleCreateCards();
+        if (mounted) navigator.pop();
+      },
+      onClose: () => navigator.pop(),
     );
   }
 }
