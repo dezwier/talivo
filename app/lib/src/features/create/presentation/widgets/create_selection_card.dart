@@ -26,8 +26,8 @@ class CreateSelectionCard extends StatelessWidget {
   final VoidCallback? onAtImageLimitTap;
   /// Called when the user taps the generate-caption icon in the caption field (slot index passed).
   final void Function(int slotIndex)? onGenerateCaptionTap;
-  /// When true, show loading in place of the generate icon and disable tap.
-  final bool isGeneratingCaptions;
+  /// When true, show loading spinner for this card's caption (only this slot is being generated).
+  final bool isGeneratingCaptionForThisSlot;
 
   static const int _maxCaption = 400;
   static const double _imageSize = 180;
@@ -48,7 +48,7 @@ class CreateSelectionCard extends StatelessWidget {
     this.onSlotsInserted,
     this.onAtImageLimitTap,
     this.onGenerateCaptionTap,
-    this.isGeneratingCaptions = false,
+    this.isGeneratingCaptionForThisSlot = false,
   });
 
   @override
@@ -246,12 +246,15 @@ class CreateSelectionCard extends StatelessWidget {
       );
     }
     final l10n = AppLocalizations.of(context)!;
-    final showGenerateIcon = onGenerateCaptionTap != null &&
-        controller.getSlotImage(slotIndex) != null;
     return ValueListenableBuilder<TextEditingValue>(
       valueListenable: termController,
       builder: (context, value, _) {
         final len = value.text.length;
+        final hasCaption = value.text.trim().isNotEmpty;
+        final showGenerateButton = onGenerateCaptionTap != null &&
+            controller.getSlotImage(slotIndex) != null &&
+            !hasCaption;
+        final showSuffix = showGenerateButton || isGeneratingCaptionForThisSlot;
         return TextFormField(
           controller: termController,
           focusNode: termFocusNode,
@@ -267,16 +270,19 @@ class CreateSelectionCard extends StatelessWidget {
             labelText: AppLocalizations.of(context)!.createCaptionLabel,
             hintText: AppLocalizations.of(context)!.createCaptionHint,
             counterText: len >= _maxCaption ? '$len / $_maxCaption' : '',
-            suffixIcon: showGenerateIcon
-                ? isGeneratingCaptions
-                    ? Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Theme.of(context).colorScheme.primary,
+            suffixIcon: showSuffix
+                ? isGeneratingCaptionForThisSlot
+                    ? SizedBox(
+                        width: 28,
+                        height: 28,
+                        child: Center(
+                          child: SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
                           ),
                         ),
                       )

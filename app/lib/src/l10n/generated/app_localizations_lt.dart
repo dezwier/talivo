@@ -456,7 +456,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get createAttributionLabel => 'Autorystė';
 
   @override
-  String get createCaptionHint => 'Įveskite frazę bet kuria kalba';
+  String get createCaptionHint => 'Įveskite bet kuria kalba';
 
   @override
   String get createCaptionLabel => 'Antraštė';

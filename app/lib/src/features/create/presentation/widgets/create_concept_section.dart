@@ -65,7 +65,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   final _scrollController = ScrollController();
   OverlayEntry? _tutorialOverlayEntry;
   int _tutorialStep = 0;
-  bool _isGeneratingCaptions = false;
+  /// Slot indices currently being generated; empty when none.
+  final Set<int> _generatingCaptionSlotIndices = {};
 
   /// One set of controllers per slot; length must match controller.slotCount.
   final List<_SlotControllers> _slotControllers = [];
@@ -450,7 +451,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                                           }
                                         },
                                         onGenerateCaptionTap: _showGenerateCaptionChoice,
-                                        isGeneratingCaptions: _isGeneratingCaptions,
+                                        isGeneratingCaptionForThisSlot:
+                                            _generatingCaptionSlotIndices.contains(i),
                                       ),
                                     ),
                                   ],
@@ -579,7 +581,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   }
 
   Future<void> _showGenerateCaptionChoice(int tappedSlotIndex) async {
-    if (!_controller.isLoggedIn || _isGeneratingCaptions) return;
+    if (!_controller.isLoggedIn || _generatingCaptionSlotIndices.isNotEmpty) return;
     if (_controller.getSlotImage(tappedSlotIndex) == null) {
       AppSnackbar.showError(
         context,
@@ -602,30 +604,108 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       return;
     }
     final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
     final choice = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.createGenerateCaptionDialogTitle),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ListTile(
-              title: Text(l10n.createGenerateCaptionThisImageOnly),
-              onTap: () => Navigator.of(context).pop('this'),
-            ),
-            ListTile(
-              title: Text(l10n.createGenerateCaptionAllWithoutCaption),
-              onTap: () => Navigator.of(context).pop('all'),
-            ),
-          ],
+      barrierColor: Colors.black54,
+      builder: (context) => Dialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.commonCancelButton),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.createGenerateCaptionDialogTitle,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Material(
+                color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                  onTap: () => Navigator.of(context).pop('this'),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.image_outlined,
+                          size: 24,
+                          color: theme.colorScheme.primary,
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Text(
+                            l10n.createGenerateCaptionThisImageOnly,
+                            style: theme.textTheme.bodyLarge,
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right,
+                          size: 22,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Material(
+                color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                  onTap: () => Navigator.of(context).pop('all'),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.collections_outlined,
+                          size: 24,
+                          color: theme.colorScheme.primary,
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Text(
+                            l10n.createGenerateCaptionAllWithoutCaption,
+                            style: theme.textTheme.bodyLarge,
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right,
+                          size: 22,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Center(
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(
+                    l10n.commonCancelButton,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
     if (!mounted || choice == null) return;
@@ -637,7 +717,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   }
 
   Future<void> _handleGenerateCaptions({int? onlyForSlotIndex}) async {
-    if (_isGeneratingCaptions || !_controller.isLoggedIn) return;
+    if (_generatingCaptionSlotIndices.isNotEmpty || !_controller.isLoggedIn) return;
     final indices = <int>[];
     if (onlyForSlotIndex != null) {
       if (onlyForSlotIndex >= _controller.slotCount ||
@@ -662,7 +742,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       }
     }
 
-    setState(() => _isGeneratingCaptions = true);
+    setState(() => _generatingCaptionSlotIndices.addAll(indices));
 
     final langCode = _controller.currentUser?.langNative ?? 'en';
     String languageName = langCode;
@@ -733,7 +813,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       }
     } finally {
       if (mounted) {
-        setState(() => _isGeneratingCaptions = false);
+        setState(() => _generatingCaptionSlotIndices.clear());
       }
     }
   }
