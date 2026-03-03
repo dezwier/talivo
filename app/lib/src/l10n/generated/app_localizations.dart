@@ -1006,6 +1006,30 @@ abstract class AppLocalizations {
   /// **'No images without caption to generate.'**
   String get createGenerateCaptionsNoImages;
 
+  /// No description provided for @createGenerateCaptionDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate caption'**
+  String get createGenerateCaptionDialogTitle;
+
+  /// No description provided for @createGenerateCaptionThisImageOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only this image'**
+  String get createGenerateCaptionThisImageOnly;
+
+  /// No description provided for @createGenerateCaptionAllWithoutCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'All images without caption'**
+  String get createGenerateCaptionAllWithoutCaption;
+
+  /// No description provided for @createGenerateCaptionAddImageFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an image first.'**
+  String get createGenerateCaptionAddImageFirst;
+
   /// No description provided for @createCardsCreated.
   ///
   /// In en, this message translates to:

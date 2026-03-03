@@ -519,6 +519,20 @@ class AppLocalizationsLt extends AppLocalizations {
       'Nėra paveikslėlių be antraštės generuoti.';
 
   @override
+  String get createGenerateCaptionDialogTitle => 'Generuoti antraštę';
+
+  @override
+  String get createGenerateCaptionThisImageOnly => 'Tik šis paveikslėlis';
+
+  @override
+  String get createGenerateCaptionAllWithoutCaption =>
+      'Visi paveikslėliai be antraštės';
+
+  @override
+  String get createGenerateCaptionAddImageFirst =>
+      'Pirmiausia pridėkite paveikslėlį.';
+
+  @override
   String createCardsCreated(Object count) {
     return '$count kortelė(-ių) sukurta. ';
   }

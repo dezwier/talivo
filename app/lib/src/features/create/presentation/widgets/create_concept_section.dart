@@ -449,6 +449,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                                             );
                                           }
                                         },
+                                        onGenerateCaptionTap: _showGenerateCaptionChoice,
+                                        isGeneratingCaptions: _isGeneratingCaptions,
                                       ),
                                     ),
                                   ],
@@ -558,113 +560,106 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       width: double.infinity,
       decoration: decoration,
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: CreateTopicChipsRow(
-                controller: _controller,
-                onAddTopicPressed: () {
-                  final auth =
-                      Provider.of<AuthProvider>(context, listen: false);
-                  showCreateTopicDialog(
-                    context,
-                    isSubscriber: auth.currentUser?.isSubscriber ?? false,
-                    onOpenPremiumDrawer: () {
-                      Navigator.of(context).pop();
-                      showPremiumComparisonDrawer(context);
-                    },
-                  );
-                },
-              ),
-            ),
-            Container(
-              width: 1,
-              height: double.infinity,
-              margin: const EdgeInsets.symmetric(horizontal: 12),
-              color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.45),
-            ),
-            _buildGenerateCaptionsButton(context),
-          ],
-        ),
+      child: CreateTopicChipsRow(
+        controller: _controller,
+        onAddTopicPressed: () {
+          final auth =
+              Provider.of<AuthProvider>(context, listen: false);
+          showCreateTopicDialog(
+            context,
+            isSubscriber: auth.currentUser?.isSubscriber ?? false,
+            onOpenPremiumDrawer: () {
+              Navigator.of(context).pop();
+              showPremiumComparisonDrawer(context);
+            },
+          );
+        },
       ),
     );
   }
 
-  static const double _generateButtonSize = 44;
-
-  Widget _buildGenerateCaptionsButton(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final isEnabled = _controller.isLoggedIn &&
-        !_isGeneratingCaptions &&
-        _controller.slotCount > 0;
-    return Tooltip(
-      message: l10n.createGenerateCaptions,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          SizedBox(
-            width: _generateButtonSize,
-            height: _generateButtonSize,
-            child: OutlinedButton(
-              onPressed: isEnabled ? _handleGenerateCaptions : null,
-              style: OutlinedButton.styleFrom(
-                padding: EdgeInsets.zero,
-                minimumSize: const Size(_generateButtonSize, _generateButtonSize),
-                side: BorderSide(
-                  color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
-                  width: 1,
-                ),
-                backgroundColor: Colors.transparent,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              child: _isGeneratingCaptions
-                  ? SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                    )
-                  : Icon(
-                      Icons.auto_awesome,
-                      size: AppTypography.scaleFontSize(22),
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
-                    ),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            l10n.createGenerateButtonLabel,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _handleGenerateCaptions() async {
-    if (_isGeneratingCaptions || !_controller.isLoggedIn) return;
-    final indices = <int>[];
+  Future<void> _showGenerateCaptionChoice(int tappedSlotIndex) async {
+    if (!_controller.isLoggedIn || _isGeneratingCaptions) return;
+    if (_controller.getSlotImage(tappedSlotIndex) == null) {
+      AppSnackbar.showError(
+        context,
+        AppLocalizations.of(context)!.createGenerateCaptionAddImageFirst,
+      );
+      return;
+    }
+    // Count slots with image and no caption; if only one, skip the choice dialog.
+    final indicesWithoutCaption = <int>[];
     for (var i = 0;
         i < _controller.slotCount && i < _slotControllers.length;
         i++) {
       if (_controller.getSlotImage(i) != null &&
           _slotControllers[i].term.text.trim().isEmpty) {
-        indices.add(i);
+        indicesWithoutCaption.add(i);
       }
     }
-    final l10n = AppLocalizations.of(context)!;
-    if (indices.isEmpty) {
-      AppSnackbar.showError(context, l10n.createGenerateCaptionsNoImages);
+    if (indicesWithoutCaption.length == 1) {
+      await _handleGenerateCaptions(onlyForSlotIndex: indicesWithoutCaption[0]);
       return;
+    }
+    final l10n = AppLocalizations.of(context)!;
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.createGenerateCaptionDialogTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ListTile(
+              title: Text(l10n.createGenerateCaptionThisImageOnly),
+              onTap: () => Navigator.of(context).pop('this'),
+            ),
+            ListTile(
+              title: Text(l10n.createGenerateCaptionAllWithoutCaption),
+              onTap: () => Navigator.of(context).pop('all'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.commonCancelButton),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || choice == null) return;
+    if (choice == 'this') {
+      await _handleGenerateCaptions(onlyForSlotIndex: tappedSlotIndex);
+    } else if (choice == 'all') {
+      await _handleGenerateCaptions();
+    }
+  }
+
+  Future<void> _handleGenerateCaptions({int? onlyForSlotIndex}) async {
+    if (_isGeneratingCaptions || !_controller.isLoggedIn) return;
+    final indices = <int>[];
+    if (onlyForSlotIndex != null) {
+      if (onlyForSlotIndex >= _controller.slotCount ||
+          onlyForSlotIndex >= _slotControllers.length ||
+          _controller.getSlotImage(onlyForSlotIndex) == null) {
+        return;
+      }
+      indices.add(onlyForSlotIndex);
+    } else {
+      for (var i = 0;
+          i < _controller.slotCount && i < _slotControllers.length;
+          i++) {
+        if (_controller.getSlotImage(i) != null &&
+            _slotControllers[i].term.text.trim().isEmpty) {
+          indices.add(i);
+        }
+      }
+      final l10n = AppLocalizations.of(context)!;
+      if (indices.isEmpty) {
+        AppSnackbar.showError(context, l10n.createGenerateCaptionsNoImages);
+        return;
+      }
     }
 
     setState(() => _isGeneratingCaptions = true);
@@ -687,30 +682,46 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         ? ''
         : ' Topic context: ${topicParts.join('; ')}.';
     final contextPrompt =
-        'Generate exactly one caption: a single complete natural sentence of 8 to 12 words that describes the image. '
-        'Use exactly 8–12 words; the sentence must be complete and natural, not truncated. '
+        'Generate exactly one caption: a single full, natural sentence of 8 to 12 words that describes the image. '
+        'The sentence must have at least a subject and a verb and be grammatically complete. '
         'Write in $languageName ($langCode). '
-        'Output only the caption sentence—no quotes, no prefix, no extra text.'
+        'Output ONLY this one sentence—no quotes, no prefix, no suffix, no numbering, no extra text.'
         '$topicContext';
 
-    final imageList = <({List<int> bytes, String filename})>[];
-    for (final i in indices) {
-      final image = _controller.getSlotImage(i)!;
-      imageList.add((bytes: image.bytes, filename: image.filename));
-    }
     try {
-      final captions = await ImageService.generateCaptions(
-        contextPrompt: contextPrompt,
-        images: imageList,
-      );
-      if (!mounted) return;
-      for (var j = 0; j < captions.length && j < indices.length; j++) {
-        final text = captions[j].trim();
-        _slotControllers[indices[j]].term.text = text;
-        _slotControllers[indices[j]].term.selection = TextSelection(
+      if (indices.length == 1) {
+        final image = _controller.getSlotImage(indices[0])!;
+        final caption = await ImageService.generateCaption(
+          contextPrompt: contextPrompt,
+          bytes: image.bytes,
+          filename: image.filename,
+        );
+        if (!mounted) return;
+        final text = caption.trim();
+        _slotControllers[indices[0]].term.text = text;
+        _slotControllers[indices[0]].term.selection = TextSelection(
           baseOffset: text.length,
           extentOffset: text.length,
         );
+      } else {
+        final imageList = <({List<int> bytes, String filename})>[];
+        for (final i in indices) {
+          final image = _controller.getSlotImage(i)!;
+          imageList.add((bytes: image.bytes, filename: image.filename));
+        }
+        final captions = await ImageService.generateCaptions(
+          contextPrompt: contextPrompt,
+          images: imageList,
+        );
+        if (!mounted) return;
+        for (var j = 0; j < captions.length && j < indices.length; j++) {
+          final text = captions[j].trim();
+          _slotControllers[indices[j]].term.text = text;
+          _slotControllers[indices[j]].term.selection = TextSelection(
+            baseOffset: text.length,
+            extentOffset: text.length,
+          );
+        }
       }
     } on NetworkException catch (e) {
       if (mounted) {

@@ -516,6 +516,20 @@ class AppLocalizationsNl extends AppLocalizations {
       'Geen afbeeldingen zonder onderschrift om te genereren.';
 
   @override
+  String get createGenerateCaptionDialogTitle => 'Onderschrift genereren';
+
+  @override
+  String get createGenerateCaptionThisImageOnly => 'Alleen deze afbeelding';
+
+  @override
+  String get createGenerateCaptionAllWithoutCaption =>
+      'Alle afbeeldingen zonder onderschrift';
+
+  @override
+  String get createGenerateCaptionAddImageFirst =>
+      'Voeg eerst een afbeelding toe.';
+
+  @override
   String createCardsCreated(Object count) {
     return '$count kaart(en) gemaakt. ';
   }

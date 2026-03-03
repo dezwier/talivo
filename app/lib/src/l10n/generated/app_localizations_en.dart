@@ -517,6 +517,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'No images without caption to generate.';
 
   @override
+  String get createGenerateCaptionDialogTitle => 'Generate caption';
+
+  @override
+  String get createGenerateCaptionThisImageOnly => 'Only this image';
+
+  @override
+  String get createGenerateCaptionAllWithoutCaption =>
+      'All images without caption';
+
+  @override
+  String get createGenerateCaptionAddImageFirst => 'Add an image first.';
+
+  @override
   String createCardsCreated(Object count) {
     return '$count card(s) created. ';
   }
