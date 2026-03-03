@@ -470,22 +470,32 @@ class ApiClient {
       // Add files
       if (files != null) {
         for (final entry in files.entries) {
-          if (entry.value is File) {
-            // Handle File object
-            final file = entry.value as File;
+          final value = entry.value;
+          if (value is File) {
             request.files.add(
-              await http.MultipartFile.fromPath(entry.key, file.path),
+              await http.MultipartFile.fromPath(entry.key, value.path),
             );
-          } else if (entry.value is ({List<int> bytes, String filename})) {
-            // Handle bytes + filename tuple
-            final fileData = entry.value as ({List<int> bytes, String filename});
+          } else if (value is ({List<int> bytes, String filename})) {
             request.files.add(
               http.MultipartFile.fromBytes(
                 entry.key,
-                fileData.bytes,
-                filename: fileData.filename,
+                value.bytes,
+                filename: value.filename,
               ),
             );
+          } else if (value is List) {
+            // Multiple files under the same field name (e.g. for batch uploads)
+            for (final item in value) {
+              if (item is ({List<int> bytes, String filename})) {
+                request.files.add(
+                  http.MultipartFile.fromBytes(
+                    entry.key,
+                    item.bytes,
+                    filename: item.filename,
+                  ),
+                );
+              }
+            }
           }
         }
       }

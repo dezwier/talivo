@@ -3,6 +3,7 @@ Endpoint for generating images for concepts.
 """
 import asyncio
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
+from typing import List
 from fastapi.responses import FileResponse
 from sqlmodel import Session
 from typing import Optional, Any
@@ -328,6 +329,9 @@ async def generate_image_preview(
 # Max image size for caption generation (10 MB)
 GENERATE_CAPTION_MAX_BYTES = 10 * 1024 * 1024
 
+# Max number of images in batch caption request (align with max selection cards)
+GENERATE_CAPTIONS_MAX_FILES = 20
+
 # Allowed MIME types for caption generation
 CAPTION_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
@@ -388,6 +392,70 @@ async def generate_caption_from_image(
             detail=str(e),
         ) from e
     return {"caption": caption}
+
+
+@router.post("/generate-captions")
+async def generate_captions_from_images(
+    files: List[UploadFile] = File(..., alias="files"),
+    context_prompt: str = Form(...),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Generate captions for multiple images using Gemini (parallel).
+
+    Multipart: context_prompt (form field) and multiple files with name "files".
+    Returns JSON: { "captions": ["caption1", "caption2", ...] } in same order as files.
+    """
+    if len(files) == 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="At least one image file is required",
+        )
+    if len(files) > GENERATE_CAPTIONS_MAX_FILES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Too many files (max {GENERATE_CAPTIONS_MAX_FILES})",
+        )
+    contents = []
+    for f in files:
+        content = await f.read()
+        if len(content) > GENERATE_CAPTION_MAX_BYTES:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Image too large (max {GENERATE_CAPTION_MAX_BYTES // (1024*1024)} MB)",
+            )
+        contents.append(content)
+    resized_list = []
+    try:
+        for content in contents:
+            resized = resize_image_for_caption(content)
+            resized_list.append(resized)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception("Image resize for caption failed")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid image: {str(e)}",
+        ) from e
+    try:
+        tasks = [
+            asyncio.to_thread(
+                call_gemini_image_caption,
+                context_prompt,
+                resized,
+                "image/jpeg",
+            )
+            for resized in resized_list
+        ]
+        captions = await asyncio.gather(*tasks)
+    except Exception as e:
+        logger.exception("Caption generation failed")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e),
+        ) from e
+    return {"captions": list(captions)}
 
 
 @router.delete("/{concept_id}")

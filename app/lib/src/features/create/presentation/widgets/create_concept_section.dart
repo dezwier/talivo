@@ -693,34 +693,32 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         'Output only the caption sentence—no quotes, no prefix, no extra text.'
         '$topicContext';
 
+    final imageList = <({List<int> bytes, String filename})>[];
+    for (final i in indices) {
+      final image = _controller.getSlotImage(i)!;
+      imageList.add((bytes: image.bytes, filename: image.filename));
+    }
     try {
-      for (final i in indices) {
-        if (!mounted) return;
-        final image = _controller.getSlotImage(i)!;
-        try {
-          final caption = await ImageService.generateCaption(
-            contextPrompt: contextPrompt,
-            bytes: image.bytes,
-            filename: image.filename,
-          );
-          if (!mounted) return;
-          final text = caption.trim();
-          _slotControllers[i].term.text = text;
-          _slotControllers[i].term.selection = TextSelection(
-            baseOffset: text.length,
-            extentOffset: text.length,
-          );
-        } on NetworkException catch (e) {
-          if (mounted) {
-            AppSnackbar.showError(context, e.message);
-          }
-          break;
-        } on ApiException catch (e) {
-          if (mounted) {
-            AppSnackbar.showError(context, e.message);
-          }
-          break;
-        }
+      final captions = await ImageService.generateCaptions(
+        contextPrompt: contextPrompt,
+        images: imageList,
+      );
+      if (!mounted) return;
+      for (var j = 0; j < captions.length && j < indices.length; j++) {
+        final text = captions[j].trim();
+        _slotControllers[indices[j]].term.text = text;
+        _slotControllers[indices[j]].term.selection = TextSelection(
+          baseOffset: text.length,
+          extentOffset: text.length,
+        );
+      }
+    } on NetworkException catch (e) {
+      if (mounted) {
+        AppSnackbar.showError(context, e.message);
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
+        AppSnackbar.showError(context, e.message);
       }
     } finally {
       if (mounted) {
