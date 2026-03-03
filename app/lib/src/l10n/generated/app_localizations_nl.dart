@@ -495,7 +495,7 @@ class AppLocalizationsNl extends AppLocalizations {
       ' Wijzig je talen in Profiel > Instellingen.';
 
   @override
-  String get createCardTitle => 'Maak een kaart';
+  String get createCardTitle => 'Maak één of meerdere kaarten';
 
   @override
   String createCardsRemainingToday(Object count) {
@@ -512,6 +512,14 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get createAddAnotherCard => 'Nog een kaart toevoegen';
+
+  @override
+  String get createMaxCardsPerBatchHint =>
+      'Je kunt maximaal 20 kaarten tegelijk maken.';
+
+  @override
+  String get createImageLimitReachedFree =>
+      'Kaartlimiet bereikt. Word Premium om meer te maken.';
 
   @override
   String get createChangesSaved => 'Wijzigingen opgeslagen.';

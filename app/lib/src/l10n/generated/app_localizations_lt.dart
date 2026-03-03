@@ -498,7 +498,7 @@ class AppLocalizationsLt extends AppLocalizations {
       ' Atnaujinkite kalbas skiltyje Profilis > Nustatymai.';
 
   @override
-  String get createCardTitle => 'Sukurti kortelę';
+  String get createCardTitle => 'Kurti vieną ar kelias korteles';
 
   @override
   String createCardsRemainingToday(Object count) {
@@ -515,6 +515,14 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get createAddAnotherCard => 'Pridėti kitą kortelę';
+
+  @override
+  String get createMaxCardsPerBatchHint =>
+      'Vienu metu galite sukurti ne daugiau kaip 20 kortelių.';
+
+  @override
+  String get createImageLimitReachedFree =>
+      'Kortelių limitas pasiektas. Naudokitės Premium, kad kurtumėte daugiau.';
 
   @override
   String get createChangesSaved => 'Pakeitimai išsaugoti.';

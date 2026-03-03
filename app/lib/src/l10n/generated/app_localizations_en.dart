@@ -496,7 +496,7 @@ class AppLocalizationsEn extends AppLocalizations {
       ' Update your languages in Profile > Settings.';
 
   @override
-  String get createCardTitle => 'Create a card';
+  String get createCardTitle => 'Create one or multiple cards';
 
   @override
   String createCardsRemainingToday(Object count) {
@@ -513,6 +513,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get createAddAnotherCard => 'Add another card';
+
+  @override
+  String get createMaxCardsPerBatchHint =>
+      'You can only create 20 cards at a time.';
+
+  @override
+  String get createImageLimitReachedFree =>
+      'Card limit reached. Get Premium to create more.';
 
   @override
   String get createChangesSaved => 'Changes saved.';

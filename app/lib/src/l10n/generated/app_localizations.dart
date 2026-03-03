@@ -973,7 +973,7 @@ abstract class AppLocalizations {
   /// No description provided for @createCardTitle.
   ///
   /// In en, this message translates to:
-  /// **'Create a card'**
+  /// **'Create one or multiple cards'**
   String get createCardTitle;
 
   /// No description provided for @createCardsRemainingToday.
@@ -999,6 +999,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add another card'**
   String get createAddAnotherCard;
+
+  /// No description provided for @createMaxCardsPerBatchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can only create 20 cards at a time.'**
+  String get createMaxCardsPerBatchHint;
+
+  /// No description provided for @createImageLimitReachedFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Card limit reached. Get Premium to create more.'**
+  String get createImageLimitReachedFree;
 
   /// No description provided for @createChangesSaved.
   ///
