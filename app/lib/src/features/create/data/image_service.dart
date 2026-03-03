@@ -146,5 +146,35 @@ class ImageService {
       };
     }
   }
+
+  /// Generate a caption for an image using the backend Gemini endpoint.
+  ///
+  /// [contextPrompt]: Instruction and context (language, topic descriptions, 8-12 word rule).
+  /// [bytes]: Image bytes.
+  /// [filename]: Original filename (used for multipart upload).
+  /// Returns the generated caption string.
+  /// Throws [ApiException] or [NetworkException] on failure.
+  static Future<String> generateCaption({
+    required String contextPrompt,
+    required List<int> bytes,
+    required String filename,
+  }) async {
+    final result = await ApiClient().postMultipart(
+      '/concept-image/generate-caption',
+      fields: {'context_prompt': contextPrompt},
+      files: {'file': (bytes: bytes, filename: filename)},
+    );
+    if (result == null) {
+      throw ApiException('Caption generation returned no data');
+    }
+    if (result is! Map<String, dynamic>) {
+      throw ApiException('Invalid response from caption generation');
+    }
+    final caption = result['caption'] as String?;
+    if (caption == null || caption.trim().isEmpty) {
+      throw ApiException('Caption generation returned empty caption');
+    }
+    return caption.trim();
+  }
 }
 

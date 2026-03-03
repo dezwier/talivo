@@ -310,6 +310,8 @@
   "createCardTitle": "Create one or multiple cards",
   "createCardsRemainingToday": "You can create {count} more cards today.",
   "createCardsButton": "Create Cards",
+  "createGenerateCaptions": "Generate captions",
+  "createGenerateCaptionsNoImages": "No images without caption to generate.",
   "createCardsCreated": "{count} card(s) created. ",
   "createAddAnotherCard": "Add another card",
   "createMaxCardsPerBatchHint": "You can only create 20 cards at a time.",
