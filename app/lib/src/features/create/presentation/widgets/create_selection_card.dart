@@ -24,6 +24,10 @@ class CreateSelectionCard extends StatelessWidget {
   final VoidCallback? onSlotsInserted;
   /// Called when user taps to add images but already at slot limit (e.g. open membership drawer for free users).
   final VoidCallback? onAtImageLimitTap;
+  /// Called when the user taps the generate-caption icon in the caption field (slot index passed).
+  final void Function(int slotIndex)? onGenerateCaptionTap;
+  /// When true, show loading in place of the generate icon and disable tap.
+  final bool isGeneratingCaptions;
 
   static const int _maxCaption = 400;
   static const double _imageSize = 180;
@@ -43,6 +47,8 @@ class CreateSelectionCard extends StatelessWidget {
     this.onRemove,
     this.onSlotsInserted,
     this.onAtImageLimitTap,
+    this.onGenerateCaptionTap,
+    this.isGeneratingCaptions = false,
   });
 
   @override
@@ -239,6 +245,9 @@ class CreateSelectionCard extends StatelessWidget {
         ),
       );
     }
+    final l10n = AppLocalizations.of(context)!;
+    final showGenerateIcon = onGenerateCaptionTap != null &&
+        controller.getSlotImage(slotIndex) != null;
     return ValueListenableBuilder<TextEditingValue>(
       valueListenable: termController,
       builder: (context, value, _) {
@@ -258,6 +267,47 @@ class CreateSelectionCard extends StatelessWidget {
             labelText: AppLocalizations.of(context)!.createCaptionLabel,
             hintText: AppLocalizations.of(context)!.createCaptionHint,
             counterText: len >= _maxCaption ? '$len / $_maxCaption' : '',
+            suffixIcon: showGenerateIcon
+                ? isGeneratingCaptions
+                    ? Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                        ),
+                      )
+                    : Tooltip(
+                        message: l10n.createGenerateCaptions,
+                        child: Semantics(
+                          label: l10n.createGenerateCaptions,
+                          button: true,
+                          child: IconButton(
+                            icon: Icon(
+                              Icons.auto_awesome,
+                              size: 18,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: 0.8),
+                            ),
+                            onPressed: () =>
+                                onGenerateCaptionTap?.call(slotIndex),
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(
+                              minWidth: 28,
+                              minHeight: 28,
+                            ),
+                            style: IconButton.styleFrom(
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                          ),
+                        ),
+                      )
+                : null,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
               borderSide: BorderSide(

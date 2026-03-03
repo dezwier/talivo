@@ -208,7 +208,7 @@ def call_gemini_image_caption(
     server_instruction = (
         " Important: Your reply must be exactly one complete natural sentence "
         "of 8 to 12 words. Do not truncate, abbreviate, or stop mid-sentence. "
-        "Output only that single sentence, nothing else."
+        "Output can only be that single sentence, nothing else."
     )
     full_prompt = (context_prompt.strip() + server_instruction).strip()
 
