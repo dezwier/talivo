@@ -176,5 +176,49 @@ class ImageService {
     }
     return caption.trim();
   }
+
+  /// Generate captions for multiple images in one request (batch, parallel on server).
+  ///
+  /// [contextPrompt]: Same instruction/context for all images.
+  /// [images]: List of (bytes, filename) for each image.
+  /// Returns list of captions in same order as [images].
+  /// Throws [ApiException] or [NetworkException] on failure.
+  static Future<List<String>> generateCaptions({
+    required String contextPrompt,
+    required List<({List<int> bytes, String filename})> images,
+  }) async {
+    if (images.isEmpty) {
+      return [];
+    }
+    final result = await ApiClient().postMultipart(
+      '/concept-image/generate-captions',
+      fields: {'context_prompt': contextPrompt},
+      files: {'files': images},
+    );
+    if (result == null) {
+      throw ApiException('Caption generation returned no data');
+    }
+    if (result is! Map<String, dynamic>) {
+      throw ApiException('Invalid response from caption generation');
+    }
+    final captionsList = result['captions'];
+    if (captionsList is! List) {
+      throw ApiException('Caption generation returned invalid captions list');
+    }
+    if (captionsList.length != images.length) {
+      throw ApiException(
+        'Caption count (${captionsList.length}) does not match image count (${images.length})',
+      );
+    }
+    final out = <String>[];
+    for (var i = 0; i < captionsList.length; i++) {
+      final c = captionsList[i];
+      if (c is! String) {
+        throw ApiException('Caption at index $i is not a string');
+      }
+      out.add(c.trim());
+    }
+    return out;
+  }
 }
 
