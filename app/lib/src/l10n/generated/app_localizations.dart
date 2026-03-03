@@ -988,6 +988,18 @@ abstract class AppLocalizations {
   /// **'Create Cards'**
   String get createCardsButton;
 
+  /// No description provided for @createGenerateCaptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate captions'**
+  String get createGenerateCaptions;
+
+  /// No description provided for @createGenerateCaptionsNoImages.
+  ///
+  /// In en, this message translates to:
+  /// **'No images without caption to generate.'**
+  String get createGenerateCaptionsNoImages;
+
   /// No description provided for @createCardsCreated.
   ///
   /// In en, this message translates to:

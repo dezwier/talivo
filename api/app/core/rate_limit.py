@@ -158,6 +158,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             "/api/v1/lemma/generate": (300, 60),  # 300 per minute (lemma generation)
             "/api/v1/lemma/generate-batch": (300, 60),  # 300 per minute (batch workflow, dictionary generate)
             "/api/v1/concept-image/generate": (200, 60),  # 200 requests per minute (increased for image generation)
+            "/api/v1/concept-image/generate-caption": (60, 60),  # 60 per minute (caption from image)
             "/api/v1/concept-image/upload": (200, 60),  # 200 requests per minute (increased for image uploads)
             "/api/v1/lemma/audio/generate": (30, 60),  # 30 requests per minute
             "/api/v1/flashcards/export": (30, 60),  # 10 requests per minute

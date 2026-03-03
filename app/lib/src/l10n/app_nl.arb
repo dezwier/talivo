@@ -305,6 +305,8 @@
   "createCardTitle": "Maak één of meerdere kaarten",
   "createCardsRemainingToday": "Je kunt vandaag nog {count} kaarten maken.",
   "createCardsButton": "Kaarten maken",
+  "createGenerateCaptions": "Onderschriften genereren",
+  "createGenerateCaptionsNoImages": "Geen afbeeldingen zonder onderschrift om te genereren.",
   "createCardsCreated": "{count} kaart(en) gemaakt. ",
   "createAddAnotherCard": "Nog een kaart toevoegen",
   "createMaxCardsPerBatchHint": "Je kunt maximaal 20 kaarten tegelijk maken.",

@@ -1,6 +1,7 @@
 """
 LLM service for API calls.
 """
+import base64
 import requests
 import json
 import logging
@@ -173,4 +174,77 @@ def call_gemini_api(prompt: str, system_instruction: Optional[str] = None) -> tu
             raise Exception(error_msg) from e
 
     raise Exception("LLM returned invalid JSON after 3 attempts") from last_json_error
+
+
+def call_gemini_image_caption(
+    context_prompt: str,
+    image_bytes: bytes,
+    mime_type: str = "image/jpeg",
+) -> str:
+    """
+    Call Gemini API with one image and a text context prompt; return generated caption text.
+
+    Args:
+        context_prompt: Instruction and context (e.g. language, topic descriptions, 8-12 word rule).
+        image_bytes: Raw image bytes.
+        mime_type: MIME type of the image (e.g. image/jpeg, image/png, image/webp).
+
+    Returns:
+        Generated caption string (stripped).
+
+    Raises:
+        Exception: If API key missing, request fails, or response has no text.
+    """
+    api_key = settings.google_gemini_api_key
+    if not api_key:
+        raise Exception("Google Gemini API key not configured")
+
+    model_name = settings.gemini_model
+    base_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+
+    image_b64 = base64.standard_b64encode(image_bytes).decode("ascii")
+
+    payload = {
+        "contents": [
+            {
+                "parts": [
+                    {
+                        "inlineData": {
+                            "mimeType": mime_type,
+                            "data": image_b64,
+                        }
+                    },
+                    {"text": context_prompt},
+                ]
+            }
+        ],
+        "generationConfig": {
+            "temperature": settings.gemini_temperature,
+            "topK": 40,
+            "topP": 0.95,
+            "maxOutputTokens": 256,
+        },
+    }
+
+    response = requests.post(
+        f"{base_url}?key={api_key}",
+        json=payload,
+        headers={"Content-Type": "application/json"},
+        timeout=GEMINI_REQUEST_TIMEOUT_SECONDS,
+    )
+    response.raise_for_status()
+    data = response.json()
+
+    if "candidates" not in data or len(data["candidates"]) == 0:
+        raise Exception("LLM response missing candidates")
+
+    candidate = data["candidates"][0]
+    if "content" not in candidate or "parts" not in candidate["content"]:
+        raise Exception("LLM response missing content or parts")
+
+    text = candidate["content"]["parts"][0].get("text", "").strip()
+    if not text:
+        raise Exception("LLM returned empty caption")
+
+    return text
 

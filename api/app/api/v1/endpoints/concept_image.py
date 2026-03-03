@@ -12,7 +12,10 @@ from datetime import datetime, timezone
 from app.core.database import get_session
 from app.core.config import settings
 from app.core.dependencies import get_redis
+from app.core.security import get_current_user
+from app.models.models import User
 from app.schemas.concept import GenerateImageRequest, GenerateImagePreviewRequest
+from app.services.llm_service import call_gemini_image_caption
 from app.services.image_service import (
     generate_concept_image_logic,
     process_uploaded_image,
@@ -319,6 +322,63 @@ async def generate_image_preview(
         media_type="image/jpeg",
         headers={"Content-Disposition": "inline; filename=generated-image.jpg"}
     )
+
+
+# Max image size for caption generation (10 MB)
+GENERATE_CAPTION_MAX_BYTES = 10 * 1024 * 1024
+
+# Allowed MIME types for caption generation
+CAPTION_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
+
+
+def _mime_type_from_filename(filename: str) -> str:
+    """Infer MIME type from filename extension. Defaults to image/jpeg."""
+    if not filename:
+        return "image/jpeg"
+    lower = filename.lower()
+    if lower.endswith(".png"):
+        return "image/png"
+    if lower.endswith(".webp"):
+        return "image/webp"
+    return "image/jpeg"
+
+
+@router.post("/generate-caption")
+async def generate_caption_from_image(
+    file: UploadFile = File(...),
+    context_prompt: str = Form(...),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Generate a short caption for an image using Gemini.
+
+    Accepts a multipart request: context_prompt (form field) and file (image).
+    The context prompt should describe the task (e.g. language, 8-12 words, topic context).
+    Returns JSON: { "caption": "<generated text>" }.
+    """
+    content = await file.read()
+    if len(content) > GENERATE_CAPTION_MAX_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Image too large (max {GENERATE_CAPTION_MAX_BYTES // (1024*1024)} MB)",
+        )
+    mime = file.content_type or _mime_type_from_filename(file.filename or "")
+    if mime not in CAPTION_MIME_TYPES:
+        mime = _mime_type_from_filename(file.filename or "")
+    try:
+        caption = await asyncio.to_thread(
+            call_gemini_image_caption,
+            context_prompt,
+            content,
+            mime,
+        )
+    except Exception as e:
+        logger.exception("Caption generation failed")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e),
+        ) from e
+    return {"caption": caption}
 
 
 @router.delete("/{concept_id}")

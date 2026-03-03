@@ -507,6 +507,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createCardsButton => 'Create Cards';
 
   @override
+  String get createGenerateCaptions => 'Generate captions';
+
+  @override
+  String get createGenerateCaptionsNoImages =>
+      'No images without caption to generate.';
+
+  @override
   String createCardsCreated(Object count) {
     return '$count card(s) created. ';
   }

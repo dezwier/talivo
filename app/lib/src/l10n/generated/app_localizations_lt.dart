@@ -509,6 +509,13 @@ class AppLocalizationsLt extends AppLocalizations {
   String get createCardsButton => 'Sukurti korteles';
 
   @override
+  String get createGenerateCaptions => 'Generuoti antraštes';
+
+  @override
+  String get createGenerateCaptionsNoImages =>
+      'Nėra paveikslėlių be antraštės generuoti.';
+
+  @override
   String createCardsCreated(Object count) {
     return '$count kortelė(-ių) sukurta. ';
   }

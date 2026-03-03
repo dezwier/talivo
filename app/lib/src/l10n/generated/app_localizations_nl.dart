@@ -506,6 +506,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get createCardsButton => 'Kaarten maken';
 
   @override
+  String get createGenerateCaptions => 'Onderschriften genereren';
+
+  @override
+  String get createGenerateCaptionsNoImages =>
+      'Geen afbeeldingen zonder onderschrift om te genereren.';
+
+  @override
   String createCardsCreated(Object count) {
     return '$count kaart(en) gemaakt. ';
   }

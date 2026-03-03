@@ -19,6 +19,8 @@ import 'package:archipelago/src/features/topics/presentation/widgets/create_topi
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart';
+import 'package:archipelago/src/features/create/data/image_service.dart';
 import 'create_concept_title_row.dart';
 import 'create_selection_card.dart';
 import 'create_topic_chips_row.dart';
@@ -63,6 +65,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   final _scrollController = ScrollController();
   OverlayEntry? _tutorialOverlayEntry;
   int _tutorialStep = 0;
+  bool _isGeneratingCaptions = false;
 
   /// One set of controllers per slot; length must match controller.slotCount.
   final List<_SlotControllers> _slotControllers = [];
@@ -555,22 +558,158 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       width: double.infinity,
       decoration: decoration,
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
-      child: CreateTopicChipsRow(
-        controller: _controller,
-        onAddTopicPressed: () {
-          final auth =
-              Provider.of<AuthProvider>(context, listen: false);
-          showCreateTopicDialog(
-            context,
-            isSubscriber: auth.currentUser?.isSubscriber ?? false,
-            onOpenPremiumDrawer: () {
-              Navigator.of(context).pop();
-              showPremiumComparisonDrawer(context);
-            },
-          );
-        },
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: CreateTopicChipsRow(
+              controller: _controller,
+              onAddTopicPressed: () {
+                final auth =
+                    Provider.of<AuthProvider>(context, listen: false);
+                showCreateTopicDialog(
+                  context,
+                  isSubscriber: auth.currentUser?.isSubscriber ?? false,
+                  onOpenPremiumDrawer: () {
+                    Navigator.of(context).pop();
+                    showPremiumComparisonDrawer(context);
+                  },
+                );
+              },
+            ),
+          ),
+          const SizedBox(width: 8),
+          _buildGenerateCaptionsButton(context),
+        ],
       ),
     );
+  }
+
+  static const double _generateButtonSize = 44;
+  static const int _maxCaptionLength = 200;
+
+  Widget _buildGenerateCaptionsButton(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final isEnabled = _controller.isLoggedIn &&
+        !_isGeneratingCaptions &&
+        _controller.slotCount > 0;
+    return Tooltip(
+      message: l10n.createGenerateCaptions,
+      child: SizedBox(
+        width: _generateButtonSize,
+        height: _generateButtonSize,
+        child: OutlinedButton(
+        onPressed: isEnabled ? _handleGenerateCaptions : null,
+        style: OutlinedButton.styleFrom(
+          padding: EdgeInsets.zero,
+          minimumSize: const Size(_generateButtonSize, _generateButtonSize),
+          side: BorderSide(
+            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
+            width: 1,
+          ),
+          backgroundColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+        ),
+        child: _isGeneratingCaptions
+            ? SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              )
+            : Icon(
+                Icons.auto_awesome,
+                size: AppTypography.scaleFontSize(22),
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+              ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _handleGenerateCaptions() async {
+    if (_isGeneratingCaptions || !_controller.isLoggedIn) return;
+    final indices = <int>[];
+    for (var i = 0;
+        i < _controller.slotCount && i < _slotControllers.length;
+        i++) {
+      if (_controller.getSlotImage(i) != null &&
+          _slotControllers[i].term.text.trim().isEmpty) {
+        indices.add(i);
+      }
+    }
+    final l10n = AppLocalizations.of(context)!;
+    if (indices.isEmpty) {
+      AppSnackbar.showError(context, l10n.createGenerateCaptionsNoImages);
+      return;
+    }
+
+    setState(() => _isGeneratingCaptions = true);
+
+    final langCode = _controller.currentUser?.langNative ?? 'en';
+    String languageName = langCode;
+    for (final lang in _controller.languages) {
+      if (lang.code == langCode) {
+        languageName = lang.name;
+        break;
+      }
+    }
+    final topicParts = <String>[];
+    for (final t in _controller.selectedTopics) {
+      topicParts.add(t.description?.trim().isNotEmpty == true
+          ? t.description!
+          : t.name);
+    }
+    final topicContext = topicParts.isEmpty
+        ? ''
+        : ' Topic context: ${topicParts.join('; ')}.';
+    final contextPrompt =
+        'Respond with only one short caption, nothing else. '
+        'Write in $languageName ($langCode). '
+        'The caption must be one sentence, 8 to 12 words, that describes what is in the image.'
+        '$topicContext';
+
+    try {
+      for (final i in indices) {
+        if (!mounted) return;
+        final image = _controller.getSlotImage(i)!;
+        try {
+          final caption = await ImageService.generateCaption(
+            contextPrompt: contextPrompt,
+            bytes: image.bytes,
+            filename: image.filename,
+          );
+          if (!mounted) return;
+          var text = caption.trim();
+          if (text.length > _maxCaptionLength) {
+            text = text.substring(0, _maxCaptionLength);
+          }
+          _slotControllers[i].term.text = text;
+          _slotControllers[i].term.selection = TextSelection(
+            baseOffset: text.length,
+            extentOffset: text.length,
+          );
+        } on NetworkException catch (e) {
+          if (mounted) {
+            AppSnackbar.showError(context, e.message);
+          }
+          break;
+        } on ApiException catch (e) {
+          if (mounted) {
+            AppSnackbar.showError(context, e.message);
+          }
+          break;
+        }
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isGeneratingCaptions = false);
+      }
+    }
   }
 
   Widget _buildCreateCardsButton(BuildContext context) {
