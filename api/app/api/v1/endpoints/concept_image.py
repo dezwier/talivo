@@ -19,6 +19,7 @@ from app.services.llm_service import call_gemini_image_caption
 from app.services.image_service import (
     generate_concept_image_logic,
     process_uploaded_image,
+    resize_image_for_caption,
     save_concept_image,
     get_concept_image_path,
     build_image_prompt,
@@ -362,15 +363,23 @@ async def generate_caption_from_image(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Image too large (max {GENERATE_CAPTION_MAX_BYTES // (1024*1024)} MB)",
         )
-    mime = file.content_type or _mime_type_from_filename(file.filename or "")
-    if mime not in CAPTION_MIME_TYPES:
-        mime = _mime_type_from_filename(file.filename or "")
+    try:
+        # Resize in memory only (200x200) for faster Gemini; not saved
+        resized = resize_image_for_caption(content)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception("Image resize for caption failed")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid image: {str(e)}",
+        ) from e
     try:
         caption = await asyncio.to_thread(
             call_gemini_image_caption,
             context_prompt,
-            content,
-            mime,
+            resized,
+            "image/jpeg",
         )
     except Exception as e:
         logger.exception("Caption generation failed")

@@ -72,7 +72,7 @@ def build_image_prompt(term: str, description: Optional[str] = None, topic_descr
     Returns:
         The formatted prompt string
     """
-    prompt = "Create a realistic square 300px image in the context of a language learning app. It should convey the meaning of this term as good as possible.\n\n"
+    prompt = "Create a realistic square 400px image in the context of a language learning app. It should convey the meaning of this term as good as possible.\n\n"
     prompt += f"Term or phrase: {term}\n"
     
     if description:
@@ -97,8 +97,8 @@ def generate_image_with_gemini(prompt: str) -> bytes:
         prompt: The image generation prompt
         
     Returns:
-        Image bytes (300x300 JPEG)
-        
+        Image bytes (CONCEPT_IMAGE_SIZE x CONCEPT_IMAGE_SIZE JPEG)
+
     Raises:
         HTTPException: If image generation fails
     """
@@ -125,7 +125,7 @@ def generate_image_with_gemini(prompt: str) -> bytes:
         "prompt": prompt,
         "n": 1,
         "response_format": "b64_json",  # Get base64 encoded image
-        "size": "1024x1024"  # Minimum supported size, will be resized to 300x300
+        "size": "1024x1024"  # Minimum supported size, will be resized to CONCEPT_IMAGE_SIZE
     }
     
     try:
@@ -207,9 +207,9 @@ def generate_image_with_gemini(prompt: str) -> bytes:
         image_b64 = data["data"][0]["b64_json"]
         image_bytes = base64.b64decode(image_b64)
         
-        # Crop to square and resize to 300x300
+        # Crop to square and resize for saved concept image
         img = PILImage.open(io.BytesIO(image_bytes))
-        img = crop_to_square_and_resize(img, target_size=300)
+        img = crop_to_square_and_resize(img, target_size=CONCEPT_IMAGE_SIZE)
         
         # Convert to JPEG bytes
         output = io.BytesIO()
@@ -272,16 +272,45 @@ def extract_exif_photo_date(file_content: bytes) -> Optional[datetime]:
         return None
 
 
+# Size for images sent to Gemini caption API only (in-memory, not saved)
+CAPTION_IMAGE_SIZE = 200
+
+# Size for concept/card images when saved (upload or generated)
+CONCEPT_IMAGE_SIZE = 400
+
+
+def resize_image_for_caption(image_bytes: bytes) -> bytes:
+    """
+    Resize image to CAPTION_IMAGE_SIZE x CAPTION_IMAGE_SIZE JPEG in memory only.
+    Used on-the-fly for caption generation (smaller payload to Gemini). Not saved.
+    """
+    try:
+        img = PILImage.open(io.BytesIO(image_bytes))
+        img = ImageOps.exif_transpose(img)
+        if img.mode != "RGB":
+            img = img.convert("RGB")
+        img = crop_to_square_and_resize(img, target_size=CAPTION_IMAGE_SIZE)
+        output = io.BytesIO()
+        img.save(output, format="JPEG", quality=80)
+        return output.getvalue()
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid image file: {str(e)}",
+        ) from e
+
+
 def process_uploaded_image(file_content: bytes) -> bytes:
     """
     Process an uploaded image file: validate, apply EXIF correction, and resize.
-    
+    Result is saved as the concept image (CONCEPT_IMAGE_SIZE x CONCEPT_IMAGE_SIZE).
+
     Args:
         file_content: Raw image file bytes
-        
+
     Returns:
-        Processed image bytes (300x300 JPEG)
-        
+        Processed image bytes (CONCEPT_IMAGE_SIZE x CONCEPT_IMAGE_SIZE JPEG)
+
     Raises:
         HTTPException: If image processing fails
     """
@@ -298,8 +327,8 @@ def process_uploaded_image(file_content: bytes) -> bytes:
             detail=f"Invalid image file: {str(e)}"
         )
     
-    # Crop to square and resize to 300x300
-    img = crop_to_square_and_resize(img, target_size=300)
+    # Crop to square and resize for saved concept image
+    img = crop_to_square_and_resize(img, target_size=CONCEPT_IMAGE_SIZE)
     
     # Convert to JPEG bytes
     output = io.BytesIO()
