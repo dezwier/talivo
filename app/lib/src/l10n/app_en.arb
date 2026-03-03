@@ -295,7 +295,7 @@
   "createAdvancedLabel": "Advanced",
   "createAttributionHint": "e.g. photo credit",
   "createAttributionLabel": "Attribution",
-  "createCaptionHint": "Enter a phrase in any language",
+  "createCaptionHint": "Enter in any language",
   "createCaptionLabel": "Caption",
   "createCaptionRequired": "Please enter a caption",
   "createLoggedOutCaption": "Login to create your cards",

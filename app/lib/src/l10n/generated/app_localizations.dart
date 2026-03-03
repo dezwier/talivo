@@ -901,7 +901,7 @@ abstract class AppLocalizations {
   /// No description provided for @createCaptionHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter a phrase in any language'**
+  /// **'Enter in any language'**
   String get createCaptionHint;
 
   /// No description provided for @createCaptionLabel.

@@ -453,7 +453,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get createAttributionLabel => 'Bronvermelding';
 
   @override
-  String get createCaptionHint => 'Voer een zin in, in elke taal';
+  String get createCaptionHint => 'Voer in, in elke taal';
 
   @override
   String get createCaptionLabel => 'Onderschrift';
