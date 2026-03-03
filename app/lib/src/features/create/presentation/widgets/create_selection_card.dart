@@ -25,7 +25,7 @@ class CreateSelectionCard extends StatelessWidget {
   /// Called when user taps to add images but already at slot limit (e.g. open membership drawer for free users).
   final VoidCallback? onAtImageLimitTap;
 
-  static const int _maxCaption = 200;
+  static const int _maxCaption = 400;
   static const double _imageSize = 180;
 
   const CreateSelectionCard({

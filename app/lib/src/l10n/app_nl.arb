@@ -306,6 +306,7 @@
   "createCardsRemainingToday": "Je kunt vandaag nog {count} kaarten maken.",
   "createCardsButton": "Kaarten maken",
   "createGenerateCaptions": "Onderschriften genereren",
+  "createGenerateButtonLabel": "Genereren",
   "createGenerateCaptionsNoImages": "Geen afbeeldingen zonder onderschrift om te genereren.",
   "createCardsCreated": "{count} kaart(en) gemaakt. ",
   "createAddAnotherCard": "Nog een kaart toevoegen",

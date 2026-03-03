@@ -509,6 +509,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get createGenerateCaptions => 'Onderschriften genereren';
 
   @override
+  String get createGenerateButtonLabel => 'Genereren';
+
+  @override
   String get createGenerateCaptionsNoImages =>
       'Geen afbeeldingen zonder onderschrift om te genereren.';
 

@@ -26,7 +26,7 @@ class CreateConceptFormCard extends StatelessWidget {
   static const double _topicButtonGap = 8;
   static const int _topicButtonsPerRow = 4;
   static const double _widePlaceholderSize = 450;
-  static const int _maxCaption = 200;
+  static const int _maxCaption = 400;
   static const int _maxDescription = 500;
   static const int _maxAttribution = 200;
 

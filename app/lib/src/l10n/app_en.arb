@@ -311,6 +311,7 @@
   "createCardsRemainingToday": "You can create {count} more cards today.",
   "createCardsButton": "Create Cards",
   "createGenerateCaptions": "Generate captions",
+  "createGenerateButtonLabel": "Generate",
   "createGenerateCaptionsNoImages": "No images without caption to generate.",
   "createCardsCreated": "{count} card(s) created. ",
   "createAddAnotherCard": "Add another card",

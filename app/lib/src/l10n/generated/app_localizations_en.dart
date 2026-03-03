@@ -510,6 +510,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createGenerateCaptions => 'Generate captions';
 
   @override
+  String get createGenerateButtonLabel => 'Generate';
+
+  @override
   String get createGenerateCaptionsNoImages =>
       'No images without caption to generate.';
 
