@@ -70,7 +70,8 @@ class CreateSelectionCard extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
+            padding: const EdgeInsets.symmetric(
+                horizontal: 16.0, vertical: 16.0),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -82,23 +83,24 @@ class CreateSelectionCard extends StatelessWidget {
                     height: _imageSize,
                     child: controller.isLoggedIn
                         ? ImageSelectorWidget(
-                            initialImage: controller.getSlotImage(slotIndex),
+                            initialImage:
+                                controller.getSlotImage(slotIndex),
                             onImageChanged: (image) =>
                                 controller.setSlotImage(slotIndex, image),
                             allowMultiple: true,
                             onImagesChanged: (list) {
                               if (list.isEmpty) return;
-                              final emptyIndices = controller.emptySlotIndices;
+                              final emptyIndices =
+                                  controller.emptySlotIndices;
                               final emptyCount = emptyIndices.length;
-                              final canAddSlots = controller.maxSlotsForCreate -
-                                  controller.slotCount;
-                              final maxTotal =
-                                  emptyCount + canAddSlots;
+                              final canAddSlots =
+                                  controller.maxSlotsForCreate -
+                                      controller.slotCount;
+                              final maxTotal = emptyCount + canAddSlots;
                               final capped = list.length > maxTotal
                                   ? list.take(maxTotal).toList()
                                   : list;
                               if (capped.isEmpty) return;
-                              // Fill empty slots first (in order), then append any overflow as new slots.
                               final toFill = capped.length < emptyCount
                                   ? capped.length
                                   : emptyCount;
@@ -107,13 +109,14 @@ class CreateSelectionCard extends StatelessWidget {
                                     emptyIndices[i], capped[i]);
                               }
                               if (capped.length > emptyCount) {
-                                final overflow = capped.sublist(emptyCount);
+                                final overflow =
+                                    capped.sublist(emptyCount);
                                 controller.appendSlots(overflow);
                                 onSlotsInserted?.call();
                               }
                             },
-                            maxAdditionalImages: (controller.emptySlotIndices
-                                    .length +
+                            maxAdditionalImages: (controller
+                                    .emptySlotIndices.length +
                                 (controller.maxSlotsForCreate -
                                     controller.slotCount))
                                 .clamp(0, 20),
@@ -138,16 +141,35 @@ class CreateSelectionCard extends StatelessWidget {
               right: 8,
               child: Material(
                 color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                shape: const CircleBorder(),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: onRemove,
                   child: Padding(
-                    padding: const EdgeInsets.all(6),
-                    child: Icon(
-                      Icons.remove,
-                      size: 20,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 6,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '#${slotIndex + 1}',
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w400,
+                              ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.remove,
+                          size: 20,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ],
                     ),
                   ),
                 ),
