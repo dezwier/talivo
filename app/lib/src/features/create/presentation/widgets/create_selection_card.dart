@@ -22,6 +22,8 @@ class CreateSelectionCard extends StatelessWidget {
   final VoidCallback? onRemove;
   /// Called after multiple images were selected and slots were inserted (e.g. to scroll carousel).
   final VoidCallback? onSlotsInserted;
+  /// Called when user taps to add images but already at slot limit (e.g. open membership drawer for free users).
+  final VoidCallback? onAtImageLimitTap;
 
   static const int _maxCaption = 200;
   static const double _imageSize = 180;
@@ -40,6 +42,7 @@ class CreateSelectionCard extends StatelessWidget {
     this.canRemove = false,
     this.onRemove,
     this.onSlotsInserted,
+    this.onAtImageLimitTap,
   });
 
   @override
@@ -85,13 +88,36 @@ class CreateSelectionCard extends StatelessWidget {
                             allowMultiple: true,
                             onImagesChanged: (list) {
                               if (list.isEmpty) return;
-                              if (list.length == 1) {
-                                controller.setSlotImage(slotIndex, list[0]);
-                              } else {
-                                controller.insertSlotsAfter(slotIndex, list);
+                              final emptyIndices = controller.emptySlotIndices;
+                              final emptyCount = emptyIndices.length;
+                              final canAddSlots = controller.maxSlotsForCreate -
+                                  controller.slotCount;
+                              final maxTotal =
+                                  emptyCount + canAddSlots;
+                              final capped = list.length > maxTotal
+                                  ? list.take(maxTotal).toList()
+                                  : list;
+                              if (capped.isEmpty) return;
+                              // Fill empty slots first (in order), then append any overflow as new slots.
+                              final toFill = capped.length < emptyCount
+                                  ? capped.length
+                                  : emptyCount;
+                              for (var i = 0; i < toFill; i++) {
+                                controller.setSlotImage(
+                                    emptyIndices[i], capped[i]);
+                              }
+                              if (capped.length > emptyCount) {
+                                final overflow = capped.sublist(emptyCount);
+                                controller.appendSlots(overflow);
                                 onSlotsInserted?.call();
                               }
                             },
+                            maxAdditionalImages: (controller.emptySlotIndices
+                                    .length +
+                                (controller.maxSlotsForCreate -
+                                    controller.slotCount))
+                                .clamp(0, 20),
+                            onAtLimitTap: onAtImageLimitTap,
                           )
                         : _buildLoggedOutImagePreview(context),
                   ),

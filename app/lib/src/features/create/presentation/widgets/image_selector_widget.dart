@@ -10,6 +10,10 @@ class ImageSelectorWidget extends StatefulWidget {
   /// When true, tap opens multi-image picker; use [onImagesChanged] for list of 2+.
   final bool allowMultiple;
   final ValueChanged<List<SelectedImageData>>? onImagesChanged;
+  /// Max number of images that can be added from this picker (e.g. remaining quota). When 0, tap calls [onAtLimitTap].
+  final int? maxAdditionalImages;
+  /// Called when user taps to add images but [maxAdditionalImages] is 0.
+  final VoidCallback? onAtLimitTap;
 
   const ImageSelectorWidget({
     super.key,
@@ -17,6 +21,8 @@ class ImageSelectorWidget extends StatefulWidget {
     this.onImageChanged,
     this.allowMultiple = false,
     this.onImagesChanged,
+    this.maxAdditionalImages,
+    this.onAtLimitTap,
   });
 
   @override
@@ -79,10 +85,24 @@ class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
   }
 
   Future<void> _pickMultipleImagesFromGallery() async {
+    final maxAdditional = widget.maxAdditionalImages;
+    if (maxAdditional != null && maxAdditional <= 0) {
+      widget.onAtLimitTap?.call();
+      return;
+    }
+    // When only one slot can be filled, use single-image picker (pickMultiImage requires limit >= 2).
+    if (maxAdditional == 1) {
+      await _pickImageFromGallery();
+      return;
+    }
     try {
+      final rawLimit = maxAdditional != null
+          ? (maxAdditional < 20 ? maxAdditional : 20)
+          : 20;
+      final pickLimit = rawLimit < 2 ? 2 : rawLimit;
       final List<XFile> files = await _imagePicker.pickMultiImage(
         imageQuality: 100,
-        limit: 10,
+        limit: pickLimit,
       );
       if (files.isEmpty || !mounted) return;
       final List<SelectedImageData> list = [];
@@ -92,14 +112,18 @@ class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
         list.add(SelectedImageData(bytes: bytes, filename: filename));
       }
       if (!mounted || list.isEmpty) return;
+      List<SelectedImageData> trimmed = list;
+      if (maxAdditional != null && list.length > maxAdditional) {
+        trimmed = list.take(maxAdditional).toList();
+      }
       setState(() {
-        _selectedImage = list[0];
+        _selectedImage = trimmed[0];
         _syncFromSelectedImage();
       });
-      if (list.length == 1) {
-        widget.onImageChanged?.call(list[0]);
+      if (trimmed.length == 1) {
+        widget.onImageChanged?.call(trimmed[0]);
       } else {
-        widget.onImagesChanged?.call(list);
+        widget.onImagesChanged?.call(trimmed);
       }
     } catch (e) {
       if (mounted) {
@@ -195,7 +219,7 @@ class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
                   child: InkWell(
                     onTap: widget.allowMultiple
                         ? _pickMultipleImagesFromGallery
-                        : _pickImageFromGallery,
+                        : _pickImageFromGallery, // single-image path ignores maxAdditionalImages
                     borderRadius: BorderRadius.circular(8),
                     child: Container(
                       width: double.infinity,

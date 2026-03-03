@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
+import 'package:archipelago/src/features/create/data/concept_service.dart';
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
 import 'package:archipelago/src/features/create/domain/selected_image_data.dart';
 import 'package:archipelago/src/utils/exif_utils.dart';
@@ -88,6 +90,9 @@ class CreateConceptController extends ChangeNotifier {
   /// True while lemma generation jobs are in progress (polling).
   bool _isLemmaGenerationInProgress = false;
 
+  /// Remaining concept creations allowed today (from daily quota API). Null until loaded.
+  int? _cardsRemainingToday;
+
   // Callback for when lemma generation completes
   Function(int conceptId, Map<String, bool>? languageVisibility, List<String>? languagesToShow)? onLemmaGenerationComplete;
 
@@ -149,6 +154,18 @@ class CreateConceptController extends ChangeNotifier {
   SelectedImageData? get selectedImage => _selectedImage;
   bool get isCreatingConcept => _isCreatingConcept;
 
+  /// Remaining concept creations allowed today. Null until quota is loaded.
+  int? get cardsRemainingToday => _cardsRemainingToday;
+
+  /// Max card slots in create screen: min(tierCap, remaining daily quota). Free: 5 max, premium: 20 max.
+  int get maxSlotsForCreate {
+    if (!_authProvider.isLoggedIn) return 1;
+    final user = _authProvider.currentUser!;
+    final remaining = _cardsRemainingToday ?? (user.isSubscriber ? 100 : 5);
+    final tierCap = user.isSubscriber ? 20 : 5;
+    return min(tierCap, remaining).clamp(1, tierCap);
+  }
+
   /// Number of card slots (always >= 1).
   int get slotCount => _slots.length;
   /// Slot at [index] (image + exif). Valid for index in 0..slotCount-1.
@@ -201,6 +218,34 @@ class CreateConceptController extends ChangeNotifier {
       });
     }
     notifyListeners();
+  }
+
+  /// Append new slots at the end with the given images. EXIF read for each in background. Never exceeds [maxSlotsForCreate].
+  void appendSlots(List<SelectedImageData> images) {
+    if (images.isEmpty) return;
+    final maxNew = maxSlotsForCreate - _slots.length;
+    if (maxNew <= 0) return;
+    final toAdd = images.length > maxNew ? images.sublist(0, maxNew) : images;
+    for (final image in toAdd) {
+      final slot = CardSlotData(image: image);
+      _slots.add(slot);
+      readExifPhotoMetadataFromBytes(image.bytes).then((meta) {
+        if (slot.image == image && meta.photoCreatedAt != null) {
+          slot.cachedExifMetadata = meta;
+          notifyListeners();
+        }
+      });
+    }
+    notifyListeners();
+  }
+
+  /// Indices of slots that have no image (empty), in order.
+  List<int> get emptySlotIndices {
+    final list = <int>[];
+    for (var i = 0; i < _slots.length; i++) {
+      if (_slots[i].image == null) list.add(i);
+    }
+    return list;
   }
   bool get isLemmaGenerationInProgress => _isLemmaGenerationInProgress;
   bool get isLoadingTopics => _topicsProvider.isLoading;
@@ -691,6 +736,12 @@ class CreateConceptController extends ChangeNotifier {
       languagesToShow.add('en');
     }
 
+    if (cardsRemainingToday != null) {
+      final user = _authProvider.currentUser;
+      final tierCap = user?.isSubscriber == true ? 100 : 5;
+      _cardsRemainingToday = min(cardsRemainingToday, tierCap);
+    }
+
     return CreateConceptResult(
       success: true,
       conceptId: conceptIds.first,
@@ -712,6 +763,18 @@ class CreateConceptController extends ChangeNotifier {
     }
     _updateTopics();
     _updateLanguages();
+    if (_authProvider.isLoggedIn) {
+      final result = await ConceptService.getDailyQuota();
+      if (result['success'] == true) {
+        final data = result['data'] as Map<String, dynamic>?;
+        final remaining = data?['remaining_today'] as int?;
+        if (remaining != null) {
+          final user = _authProvider.currentUser!;
+          final tierCap = user.isSubscriber ? 100 : 5;
+          _cardsRemainingToday = min(remaining, tierCap);
+        }
+      }
+    }
     notifyListeners();
   }
 }

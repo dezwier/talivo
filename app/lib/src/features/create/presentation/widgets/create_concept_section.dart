@@ -232,6 +232,18 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
 
   void _onPlusTapped() {
     if (!_controller.isLoggedIn) return;
+    if (_controller.slotCount >= _controller.maxSlotsForCreate) {
+      final isSubscriber = _authProvider?.currentUser?.isSubscriber ?? false;
+      if (!isSubscriber) {
+        showPremiumComparisonDrawer(context);
+      } else {
+        AppSnackbar.showSuccess(
+          context,
+          AppLocalizations.of(context)!.createMaxCardsPerBatchHint,
+        );
+      }
+      return;
+    }
     _controller.addSlot();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scrollController.hasClients) return;
@@ -420,6 +432,20 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                                             );
                                           });
                                         },
+                                        onAtImageLimitTap: () {
+                                          final isSubscriber =
+                                              _authProvider?.currentUser?.isSubscriber ??
+                                                  false;
+                                          if (!isSubscriber) {
+                                            showPremiumComparisonDrawer(context);
+                                          } else {
+                                            AppSnackbar.showSuccess(
+                                              context,
+                                              AppLocalizations.of(context)!
+                                                  .createMaxCardsPerBatchHint,
+                                            );
+                                          }
+                                        },
                                       ),
                                     ),
                                   ],
@@ -482,7 +508,9 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         ),
       ],
     );
-    return Material(
+    final atLimit = _controller.slotCount >= _controller.maxSlotsForCreate;
+    final l10n = AppLocalizations.of(context)!;
+    final child = Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: _onPlusTapped,
@@ -498,6 +526,13 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         ),
       ),
     );
+    if (atLimit) {
+      return Tooltip(
+        message: l10n.createMaxCardsPerBatchHint,
+        child: child,
+      );
+    }
+    return child;
   }
 
   Widget _buildTopicsCard(BuildContext context) {
