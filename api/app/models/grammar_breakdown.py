@@ -7,7 +7,6 @@ from typing import Optional, TYPE_CHECKING
 
 if TYPE_CHECKING:
     from app.models.lemma import Lemma
-    from app.models.language import Language
 
 
 class GrammarBreakdown(SQLModel, table=True):
@@ -21,6 +20,6 @@ class GrammarBreakdown(SQLModel, table=True):
     # JSON array: [{"word_group": "...", "explanation": "..."}, ...]
     explanation: str
 
-    # Relationships
+    # Relationship to lemma only; explanation_language_code is just the FK (no Relationship to Language
+    # to avoid ORM metadata issues when multiple tables reference languages).
     lemma: "Lemma" = Relationship(back_populates="grammar_breakdowns")
-    explanation_language: "Language" = Relationship()
