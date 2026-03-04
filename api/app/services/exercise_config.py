@@ -55,15 +55,12 @@ NEW_CARDS_EXERCISE_CONFIG: List[Dict[str, Any]] = [
     },
     
     # 4. Random other match exercise: one per concept
-    # Randomly selects from 5 types: match_audio_image, match_image_info, 
-    # match_image_audio, match_description_phrase, match_phrase_description
+    # Randomly selects from 3 types: match_audio_image, match_image_info, match_image_audio
     {
         'types': [
             ExerciseType.MATCH_AUDIO_IMAGE.value,
             ExerciseType.MATCH_IMAGE_INFO.value,
             ExerciseType.MATCH_IMAGE_AUDIO.value,
-            ExerciseType.MATCH_DESCRIPTION_PHRASE.value,
-            ExerciseType.MATCH_PHRASE_DESCRIPTION.value,
         ],
         'per_concept': True,
         'parameters': None
