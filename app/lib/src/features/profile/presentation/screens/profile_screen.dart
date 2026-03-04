@@ -586,54 +586,56 @@ class _ProfileScreenState extends State<ProfileScreen> {
         return Scaffold(
           body: RefreshIndicator(
             onRefresh: _controller.refreshProfile,
-            child: SingleChildScrollView(
+            child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ScreenHeader(
-                    title: AppLocalizations.of(context)!.navProfile,
-                    description: AppLocalizations.of(context)!.profileScreenDescription,
-                    icon: Icons.person_rounded,
-                  ),
-                  const SizedBox(height: 16),
-                  // 3 buttons then shared profile content (header + trophies + calendar)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _buildProfileActionRow(context),
-                        const SizedBox(height: 12),
-                        RepaintBoundary(
-                          child: UserProfileContent(
-                            user: currentUser,
-                            currentUser: currentUser,
-                            summaryStats: _controller.summaryStats,
-                            statsError: _controller.statsError,
-                            isRefreshingStats: _controller.isRefreshingStats,
-                            isUploadingImage: false,
-                            onImageTap: () {}, // Replace image only in Settings → Profile tab
-                            onRetryStats: () => _controller.loadStatistics(),
-                            onSettingsTap: _showAccountSettings,
-                            onLogoutTap: _handleLogout,
-                            showSettingsButton: false,
-                            showLogoutButton: false,
-                            isReadOnly: false,
-                            horizontalMargin: 0,
-                            trophies: _controller.trophies,
-                            isLoadingTrophies: _controller.isLoadingTrophies,
-                            practiceDaily: _controller.practiceDaily,
-                            usePublicEndpoint: false,
-                            filterState: _controller.filterState,
-                          ),
-                        ),
-                      ],
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ScreenHeader(
+                      title: AppLocalizations.of(context)!.navProfile,
+                      description: AppLocalizations.of(context)!.profileScreenDescription,
+                      icon: Icons.person_rounded,
                     ),
-                  ),
-                  const SizedBox(height: 16), // Bottom margin
-                ],
-              ),
+                    const SizedBox(height: 16),
+                    // 3 buttons then shared profile content (header + trophies + calendar)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _buildProfileActionRow(context),
+                          const SizedBox(height: 12),
+                          RepaintBoundary(
+                            child: UserProfileContent(
+                              user: currentUser,
+                              currentUser: currentUser,
+                              summaryStats: _controller.summaryStats,
+                              statsError: _controller.statsError,
+                              isRefreshingStats: _controller.isRefreshingStats,
+                              isUploadingImage: false,
+                              onImageTap: () {}, // Replace image only in Settings → Profile tab
+                              onRetryStats: () => _controller.loadStatistics(),
+                              onSettingsTap: _showAccountSettings,
+                              onLogoutTap: _handleLogout,
+                              showSettingsButton: false,
+                              showLogoutButton: false,
+                              isReadOnly: false,
+                              horizontalMargin: 0,
+                              trophies: _controller.trophies,
+                              isLoadingTrophies: _controller.isLoadingTrophies,
+                              practiceDaily: _controller.practiceDaily,
+                              usePublicEndpoint: false,
+                              filterState: _controller.filterState,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16), // Bottom margin
+                  ],
+                ),
+              ],
             ),
           ),
         );
