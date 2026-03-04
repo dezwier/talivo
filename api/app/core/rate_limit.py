@@ -185,6 +185,11 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         # Skip rate limiting for health checks, readiness, and docs
         if request.url.path in ["/health", "/ready", "/docs", "/redoc", "/openapi.json"]:
             return await call_next(request)
+        # Skip rate limiting for lightweight grammar-breakdown reads (no Gemini, no quota consumed)
+        if request.url.path == "/api/v1/grammar-breakdown/daily-quota":
+            return await call_next(request)
+        if request.url.path.startswith("/api/v1/grammar-breakdown/") and request.url.path.endswith("/exists"):
+            return await call_next(request)
         
         # Get rate limit key
         key = get_rate_limit_key(request)

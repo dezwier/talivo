@@ -191,7 +191,31 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                 ),
                 textAlign: TextAlign.center,
               ),
-              
+              // Inline grammatical breakdown (bullets only, with fade) — between phrase and IPA
+              if (_grammarItems != null) ...[
+                const SizedBox(height: 6),
+                GestureDetector(
+                  onTap: () {},
+                  behavior: HitTestBehavior.opaque,
+                  child: AnimatedBuilder(
+                    animation: _grammarAnimation,
+                    builder: (context, child) {
+                      return ClipRect(
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          heightFactor: _grammarAnimation.value,
+                          child: FadeTransition(
+                            opacity: _grammarAnimation,
+                            child: child,
+                          ),
+                        ),
+                      );
+                    },
+                    child: _buildGrammarBullets(context),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               // IPA (IPA symbols only; never Tengwar)
               if (learningIpa != null && learningIpa.isNotEmpty) ...[
                 const SizedBox(height: 8),
@@ -327,30 +351,6 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                 ),
               ],
             ],
-            // Inline grammatical breakdown (bullets only, with fade)
-            if (_grammarItems != null) ...[
-              const SizedBox(height: 12),
-              GestureDetector(
-                onTap: () {},
-                behavior: HitTestBehavior.opaque,
-                child: AnimatedBuilder(
-                animation: _grammarAnimation,
-                builder: (context, child) {
-                  return ClipRect(
-                    child: Align(
-                      alignment: Alignment.topCenter,
-                      heightFactor: _grammarAnimation.value,
-                      child: FadeTransition(
-                        opacity: _grammarAnimation,
-                        child: child,
-                      ),
-                    ),
-                  );
-                },
-                child: _buildGrammarBullets(context),
-              ),
-              ),
-            ],
           ],
         ),
       ),
@@ -361,7 +361,7 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
     final theme = Theme.of(context);
     final items = _grammarItems!;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8.0),
+      padding: const EdgeInsets.only(left: 24, right: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -372,7 +372,7 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding: const EdgeInsets.only(top: 5, right: 10),
+                  padding: const EdgeInsets.only(right: 10),
                   child: Text(
                     '•',
                     style: theme.textTheme.bodyMedium?.copyWith(
