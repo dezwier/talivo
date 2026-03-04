@@ -1960,6 +1960,12 @@ abstract class AppLocalizations {
   /// **'This Week'**
   String get leaderboardTimeFrameThisWeek;
 
+  /// No description provided for @leaderboardNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get leaderboardNext;
+
   /// No description provided for @leaderboardNextWeek.
   ///
   /// In en, this message translates to:
@@ -1977,6 +1983,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Next year'**
   String get leaderboardNextYear;
+
+  /// No description provided for @leaderboardPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get leaderboardPrevious;
 
   /// No description provided for @leaderboardPreviousWeek.
   ///
