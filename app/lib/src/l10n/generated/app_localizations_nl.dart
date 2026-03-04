@@ -1849,6 +1849,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get premiumCustomizedLessons => 'Aangepaste lessen';
 
   @override
+  String get premiumGrammaticalBreakdowns => 'Grammaticale ontledingen';
+
+  @override
   String get premiumTopicIslands => 'Topic eilanden';
 
   @override
@@ -1929,6 +1932,10 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get premiumInfoCustomizedLessons =>
       'Richt je lessen op bepaalde topic eilanden of kaarten met een bepaalde herhalingsstatus.';
+
+  @override
+  String get premiumInfoGrammaticalBreakdowns =>
+      'Bekijk woord-voor-woord grammaticale ontleding van zinnen in je moedertaal.';
 
   @override
   String get premiumInfoTrophies =>

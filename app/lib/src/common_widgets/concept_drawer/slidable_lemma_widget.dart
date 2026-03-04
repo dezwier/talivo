@@ -11,6 +11,7 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_button.dart';
+import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:provider/provider.dart';
 
 Widget _tapAction(
@@ -296,6 +297,10 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
         context,
         l10n.grammarBreakdownSignInRequired,
       );
+      return;
+    }
+    if (!user.isSubscriber) {
+      showPremiumComparisonDrawer(context);
       return;
     }
     setState(() => _isLoadingGrammar = true);

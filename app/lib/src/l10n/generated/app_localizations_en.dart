@@ -1837,6 +1837,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get premiumCustomizedLessons => 'Customized lessons';
 
   @override
+  String get premiumGrammaticalBreakdowns => 'Grammatical Breakdowns';
+
+  @override
   String get premiumTopicIslands => 'Topic islands';
 
   @override
@@ -1917,6 +1920,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get premiumInfoCustomizedLessons =>
       'Tailor your lessons to focus on certain topic islands, or cards with a given review status.';
+
+  @override
+  String get premiumInfoGrammaticalBreakdowns =>
+      'See word-by-word grammatical breakdown of phrases in your native language.';
 
   @override
   String get premiumInfoTrophies =>

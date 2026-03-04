@@ -12,6 +12,7 @@ from app.core.security import get_current_user
 from app.models.models import Lemma, User
 from app.schemas.grammar_breakdown import GrammarBreakdownResponse, GrammarBreakdownItem
 from app.services.grammar_breakdown_service import get_or_create_breakdown
+from app.services.subscription_service import is_user_subscriber
 
 logger = logging.getLogger(__name__)
 
@@ -34,7 +35,14 @@ async def get_grammar_breakdown(
     Get grammatical breakdown for a lemma: word groups (in lemma language) and one-sentence
     grammatical explanations in the user's (or specified) language.
     If not cached, generates via Gemini and stores the result.
+    Premium only.
     """
+    if not is_user_subscriber(session, current_user.id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Grammatical breakdown is a Premium feature",
+        )
+
     lang = (explanation_language or current_user.lang_native or "").strip().lower()
     if not lang:
         raise HTTPException(

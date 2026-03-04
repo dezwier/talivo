@@ -407,6 +407,7 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
         [
           (l10n.premiumLessons, l10n.premiumInfoLessons, checkCell(true), checkCell(true)),
           (l10n.premiumCustomizedLessons, l10n.premiumInfoCustomizedLessons, checkCell(false), checkCell(true)),
+          (l10n.premiumGrammaticalBreakdowns, l10n.premiumInfoGrammaticalBreakdowns, checkCell(false), checkCell(true)),
         ],
       ),
       (

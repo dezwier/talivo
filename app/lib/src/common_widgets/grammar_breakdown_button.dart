@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
+import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
@@ -104,6 +105,10 @@ class _GrammarBreakdownButtonState extends State<GrammarBreakdownButton> {
         context,
         l10n?.grammarBreakdownSignInRequired ?? 'Sign in to see grammatical breakdown',
       );
+      return;
+    }
+    if (!user.isSubscriber) {
+      showPremiumComparisonDrawer(context);
       return;
     }
 

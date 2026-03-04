@@ -3382,6 +3382,12 @@ abstract class AppLocalizations {
   /// **'Customized lessons'**
   String get premiumCustomizedLessons;
 
+  /// No description provided for @premiumGrammaticalBreakdowns.
+  ///
+  /// In en, this message translates to:
+  /// **'Grammatical Breakdowns'**
+  String get premiumGrammaticalBreakdowns;
+
   /// No description provided for @premiumTopicIslands.
   ///
   /// In en, this message translates to:
@@ -3525,6 +3531,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tailor your lessons to focus on certain topic islands, or cards with a given review status.'**
   String get premiumInfoCustomizedLessons;
+
+  /// No description provided for @premiumInfoGrammaticalBreakdowns.
+  ///
+  /// In en, this message translates to:
+  /// **'See word-by-word grammatical breakdown of phrases in your native language.'**
+  String get premiumInfoGrammaticalBreakdowns;
 
   /// No description provided for @premiumInfoTrophies.
   ///

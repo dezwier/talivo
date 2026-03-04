@@ -708,6 +708,7 @@
   "premiumCustomizePrinting": "Pritaikytas kortelės dizainas",
   "premiumLessons": "Neribota pamokų",
   "premiumCustomizedLessons": "Pritaikytos pamokos",
+  "premiumGrammaticalBreakdowns": "Gramatinės analizės",
   "premiumTopicIslands": "Temų salos",
   "premiumTopicIslandsFree": "Iki 5",
   "premiumTopicIslandsMember": "Neribota",
@@ -732,5 +733,6 @@
   "premiumInfoAiImageCaption": "Generuokite paveikslėlius pagal antraštę arba antraštę pagal paveikslėlį, kad pagreitintumėte kūrimą.",
   "premiumInfoCustomizePrinting": "Pritaikykite, kaip kortelės eksportuojamos į PDF: formatas (A4 ar A7) arba antraščių kortelė.",
   "premiumInfoCustomizedLessons": "Pritaikykite pamokas tam tikroms temų saloms arba kortelėms su tam tikra kartojimo būsena.",
+  "premiumInfoGrammaticalBreakdowns": "Peržiūrėkite žodyno gramatinę frazių analizę gimtąja kalba.",
   "premiumInfoTrophies": "Užsidirbkite taurių ir varžykitės su bendruomene."
 }
