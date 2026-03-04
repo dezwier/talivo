@@ -112,7 +112,52 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
   bool _isRegeneratingAi = false;
   bool _isRegeneratingSound = false;
   bool _isLoadingGrammar = false;
+  /// null = not checked yet, true = can call grammar API, false = quota reached (no cache)
+  bool? _grammarQuotaAvailable;
   final GlobalKey<LanguageLemmaWidgetState> _lemmaKey = GlobalKey<LanguageLemmaWidgetState>();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.enableSlidable && widget.showAudio && widget.card.id != 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _checkGrammarQuota());
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant SlidableLemmaWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.card.id != oldWidget.card.id && widget.card.id != 0) {
+      _grammarQuotaAvailable = null;
+      if (widget.enableSlidable && widget.showAudio) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _checkGrammarQuota());
+      }
+    }
+  }
+
+  Future<void> _checkGrammarQuota() async {
+    if (!mounted) return;
+    final user = context.read<AuthProvider>().currentUser;
+    if (user == null) {
+      if (mounted) setState(() => _grammarQuotaAvailable = false);
+      return;
+    }
+    final quotaResult = await GrammarBreakdownService.getDailyQuota();
+    if (!mounted) return;
+    if (quotaResult['success'] == true && quotaResult['data'] != null) {
+      final data = quotaResult['data'] as Map<String, dynamic>;
+      final remaining = data['remaining_today'] as int? ?? data['remainingToday'] as int? ?? 1;
+      if (remaining > 0) {
+        setState(() => _grammarQuotaAvailable = true);
+        return;
+      }
+    }
+    final cachedExists = await GrammarBreakdownService.getCachedExists(
+      lemmaId: widget.card.id,
+      explanationLanguageCode: user.langNative,
+    );
+    if (mounted) setState(() => _grammarQuotaAvailable = cachedExists);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -127,9 +172,11 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
     );
     // Min height only when slidable (learning language); native has no slider so no min height
     if (widget.enableSlidable && widget.showAudio) {
-      const kMinLemmaRowHeight = 54.0;
+      const kMinLemmaRowHeight = 72.0;
+      const kMinLemmaRowHeightPlaceholder = 44.0;
+      final minH = widget.card.id == 0 ? kMinLemmaRowHeightPlaceholder : kMinLemmaRowHeight;
       content = ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: kMinLemmaRowHeight),
+        constraints: BoxConstraints(minHeight: minH),
         child: content,
       );
     }
@@ -157,7 +204,15 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
             padding: EdgeInsets.zero,
             child: LayoutBuilder(
               builder: (context, constraints) {
-                const kActionContentHeight = 54.0;
+                final isPlaceholder = widget.card.id == 0;
+                const kActionContentHeightFull = 72.0;
+                const kActionContentHeightPlaceholder = 44.0;
+                final kActionContentHeight = isPlaceholder
+                    ? kActionContentHeightPlaceholder
+                    : kActionContentHeightFull;
+                final canGrammar = widget.card.id != 0 &&
+                    (_grammarQuotaAvailable != false) &&
+                    !_isLoadingGrammar;
                 return Container(
                   width: constraints.maxWidth,
                   height: constraints.maxHeight,
@@ -167,40 +222,54 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
                     height: kActionContentHeight,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
-                      child: Row(
+                      child: Column(
                         mainAxisSize: MainAxisSize.min,
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          _tapAction(
-                            context,
-                            icon: Icons.edit,
-                            label: l10n.commonEditButton,
-                            onPressed: _openEditLemmaDrawer,
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              _tapAction(
+                                context,
+                                icon: Icons.edit,
+                                label: l10n.commonEditButton,
+                                onPressed: _openEditLemmaDrawer,
+                              ),
+                              const SizedBox(width: 8),
+                              _tapAction(
+                                context,
+                                icon: Icons.auto_fix_high,
+                                label: l10n.lemmaActionRegenerateLabel,
+                                onPressed: canRegenerateAi ? _onRegenerateAi : null,
+                                isBusy: _isRegeneratingAi,
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 4),
-                          _tapAction(
-                            context,
-                            icon: Icons.auto_fix_high,
-                            label: l10n.lemmaActionRegenerateLabel,
-                            onPressed: canRegenerateAi ? _onRegenerateAi : null,
-                            isBusy: _isRegeneratingAi,
-                          ),
-                          const SizedBox(width: 4),
-                          _tapAction(
-                            context,
-                            icon: Icons.volume_up,
-                            label: l10n.lemmaActionSoundLabel,
-                            onPressed: widget.card.id != 0 ? _onRegenerateSound : null,
-                            isBusy: _isRegeneratingSound,
-                          ),
-                          const SizedBox(width: 4),
-                          _tapAction(
-                            context,
-                            icon: Icons.menu_book_outlined,
-                            label: l10n.lemmaActionGrammarLabel,
-                            onPressed: widget.card.id != 0 ? _onGrammarBreakdown : null,
-                            isBusy: _isLoadingGrammar,
-                          ),
+                          if (!isPlaceholder) ...[
+                            const SizedBox(height: 6),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                _tapAction(
+                                  context,
+                                  icon: Icons.volume_up,
+                                  label: l10n.lemmaActionSoundLabel,
+                                  onPressed: _onRegenerateSound,
+                                  isBusy: _isRegeneratingSound,
+                                ),
+                                const SizedBox(width: 8),
+                                _tapAction(
+                                  context,
+icon: Icons.analytics_outlined,
+                                    label: l10n.lemmaActionGrammarLabel,
+                                  onPressed: canGrammar ? _onGrammarBreakdown : null,
+                                  isBusy: _isLoadingGrammar,
+                                ),
+                              ],
+                            ),
+                          ],
                         ],
                       ),
                     ),
