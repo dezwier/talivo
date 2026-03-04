@@ -84,6 +84,9 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   
   // Track previous user ID to detect login
   int? _previousUserId;
+  // Track previous user languages to detect when native/learning are changed in settings
+  String? _previousLangNative;
+  String? _previousLangLearning;
   
   // Track if we need to reset visibility on login (in case languages load after login)
   bool _needsResetOnLogin = false;
@@ -176,8 +179,10 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       setState: () => setState(() {}),
     );
     
-    // Initialize previous user ID
+    // Initialize previous user ID and languages (for detecting login and language changes)
     _previousUserId = authProvider.currentUser?.id;
+    _previousLangNative = authProvider.currentUser?.langNative;
+    _previousLangLearning = authProvider.currentUser?.langLearning;
 
     // Refetch generate count when filters change so FAB visibility stays in sync (own cards + current filters).
     _controller.addListener(_onControllerChangedForGenerateCount);
@@ -335,7 +340,28 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       }
     }
 
+    // If same user changed native/learning language in settings, update dictionary visibility and refresh
+    final sameUser = currentUserId != null && currentUserId == _previousUserId;
+    final languagesChanged = sameUser &&
+        (currentUser?.langNative != _previousLangNative ||
+            currentUser?.langLearning != _previousLangLearning);
+    if (isNowLoggedIn && languagesChanged && _allLanguages.isNotEmpty) {
+      final sourceCode = currentUser?.langNative;
+      final targetCode = currentUser?.langLearning;
+      _languageVisibilityManager.initializeForLoggedInUser(
+        _allLanguages,
+        sourceCode,
+        targetCode,
+        forceReset: true,
+      );
+      final visibleCodes = _languageVisibilityManager.getVisibleLanguageCodes();
+      _controller.setVisibleLanguageCodes(visibleCodes);
+      _controller.setLanguageCodes(visibleCodes);
+    }
+
     _previousUserId = currentUserId;
+    _previousLangNative = currentUser?.langNative;
+    _previousLangLearning = currentUser?.langLearning;
     _dataHelper.loadTopics();
     _controller.refresh();
     if (mounted) {

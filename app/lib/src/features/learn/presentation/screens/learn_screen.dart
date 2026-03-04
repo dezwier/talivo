@@ -45,6 +45,11 @@ class _LearnScreenState extends State<LearnScreen> {
   List<Language> _languages = [];
   bool _hasPerformedInitialLoad = false;
 
+  // Track previous user/languages to detect when learning language is changed in settings
+  int? _previousUserId;
+  String? _previousLangNative;
+  String? _previousLangLearning;
+
   @override
   void initState() {
     super.initState();
@@ -57,6 +62,11 @@ class _LearnScreenState extends State<LearnScreen> {
     topicsProvider.addListener(_onTopicsChanged);
     languagesProvider.addListener(_onLanguagesChanged);
     authProvider.addListener(_onAuthChanged);
+
+    final user = authProvider.currentUser;
+    _previousUserId = user?.id;
+    _previousLangNative = user?.langNative;
+    _previousLangLearning = user?.langLearning;
 
     // Defer _loadTopics, _loadLanguages, _initializeController until tab is first shown (see build()).
     if (authProvider.isInitializing) {
@@ -95,11 +105,28 @@ class _LearnScreenState extends State<LearnScreen> {
 
   void _onAuthChanged() async {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final currentUser = authProvider.currentUser;
+    final currentUserId = currentUser?.id;
+
     if (authProvider.isLoggedIn) {
       await _controller.refreshUser();
       // Only init when we have no lesson data yet (avoids 2nd/3rd init when auth notifies again on restart)
       if (_controller.concepts.isEmpty && _controller.totalConceptsCount == 0) {
         _initializeController();
+      }
+
+      // When same user changes native/learning language in settings, full refresh so Leitner + counters update.
+      // Run even when Learn tab is not visible (user changed language from Profile); data will be ready when they open Learn.
+      final sameUser = currentUserId != null && currentUserId == _previousUserId;
+      final languagesChanged = sameUser &&
+          (currentUser?.langNative != _previousLangNative ||
+              currentUser?.langLearning != _previousLangLearning);
+      if (sameUser && languagesChanged && mounted) {
+        setState(() {
+          _leitnerDistribution = null;
+          _isLoadingLeitner = true;
+        });
+        await _handleRefresh();
       }
     } else {
       // User logged out - clear Leitner distribution and allow re-init on next login
@@ -111,6 +138,10 @@ class _LearnScreenState extends State<LearnScreen> {
         });
       }
     }
+
+    _previousUserId = currentUserId;
+    _previousLangNative = currentUser?.langNative;
+    _previousLangLearning = currentUser?.langLearning;
   }
 
   void _initializeController() {
