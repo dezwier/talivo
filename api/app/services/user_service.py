@@ -33,7 +33,7 @@ from app.schemas.leaderboard import (
     UserWithStatsResponse,
     TimeFrame,
 )
-from app.services.subscription_service import get_subscriber_user_ids, active_subscriber_subquery
+from app.services.subscription_service import get_subscriber_user_ids
 
 logger = logging.getLogger(__name__)
 
@@ -581,7 +581,6 @@ def get_cards_made_leaderboard_data(
             .where(
                 Concept.user_id.isnot(None),  # type: ignore[attr-defined]
                 lemma_alias.language_code.in_(language_filter),  # type: ignore[attr-defined]
-                User.id.in_(active_subscriber_subquery()),
             )
             .group_by(Concept.user_id)
         )
@@ -594,7 +593,6 @@ def get_cards_made_leaderboard_data(
             .join(User, Concept.user_id == User.id)
             .where(
                 Concept.user_id.isnot(None),  # type: ignore[attr-defined]
-                User.id.in_(active_subscriber_subquery()),
             )
             .group_by(Concept.user_id)
         )
@@ -632,7 +630,7 @@ def get_words_learned_leaderboard_data(
     lemma_alias = aliased(Lemma)
     user_lemma_alias = aliased(UserLemma)
     
-    # Only count words from graduated phrases (leitner_bin >= 10); exclude free users from leaderboard
+    # Only count words from graduated phrases (leitner_bin >= 10)
     words_query = (
         select(
             user_lemma_alias.user_id,
@@ -646,7 +644,6 @@ def get_words_learned_leaderboard_data(
             lemma_alias.term.isnot(None),
             lemma_alias.term != "",
             user_lemma_alias.leitner_bin >= 10,
-            User.id.in_(active_subscriber_subquery()),
         )
     )
     
@@ -734,11 +731,10 @@ def get_cards_learned_leaderboard_data(
             lemma_alias.language_code.in_(language_filter)  # type: ignore[attr-defined]
         )
 
-    # Learning = bins 1-9 only (exclude graduated); exclude free users from leaderboard
+    # Learning = bins 1-9 only (exclude graduated)
     query = query.where(
         user_lemma_alias.leitner_bin >= 1,
         user_lemma_alias.leitner_bin < 10,
-        User.id.in_(active_subscriber_subquery()),
     )
 
     if time_frame_start is not None:
@@ -786,7 +782,6 @@ def get_graduated_in_period_leaderboard_data(
             user_lemma_alias.graduated_at.isnot(None),
             user_lemma_alias.graduated_at >= period_start,
             user_lemma_alias.graduated_at < period_end,
-            User.id.in_(active_subscriber_subquery()),
         )
     )
 
@@ -871,8 +866,8 @@ def award_trophies_for_period(
 ) -> int:
     """
     Award trophies for the given period: top 3 per category per learning language only.
-    Only premium (is_subscriber) users are considered; free users cannot earn trophies.
-    No "all languages" trophies; every trophy has a language_code. Leaderboards stay as-is.
+    All users (free and premium) can appear on leaderboards and earn trophies.
+    No "all languages" trophies; every trophy has a language_code.
     Idempotent: upsert only; never delete or revoke. Returns number of trophy rows written (insert or update).
     """
     period_end = get_period_end(period_type, period_start)
@@ -890,11 +885,10 @@ def award_trophies_for_period(
     if not user_ids:
         return 0
     users = {u.id: u for u in session.exec(select(User).where(User.id.in_(user_ids))).all()}
-    subscriber_ids = get_subscriber_user_ids(session, user_ids)
     written = 0
     for category, data in categories:
-        # Only consider premium (subscriber) users with count > 0; free users cannot earn trophies
-        rows = [(uid, count) for uid, count in data if uid in users and count > 0 and uid in subscriber_ids]
+        # All users with count > 0 can earn trophies (top 3 per language)
+        rows = [(uid, count) for uid, count in data if uid in users and count > 0]
         rows.sort(key=lambda x: x[1], reverse=True)
 
         # Per learning language only: group by lang_learning, top 3 each (skip users with no lang_learning)
