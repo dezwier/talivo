@@ -257,6 +257,26 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget> with SingleTic
                         ),
                       ),
                     ),
+              // Inline grammatical breakdown (bullets only, with fade) — between phrase and IPA
+              if (_grammarItems != null) ...[
+                const SizedBox(height: 8),
+                AnimatedBuilder(
+                  animation: _grammarAnimation,
+                  builder: (context, child) {
+                    return ClipRect(
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        heightFactor: _grammarAnimation.value,
+                        child: FadeTransition(
+                          opacity: _grammarAnimation,
+                          child: child,
+                        ),
+                      ),
+                    );
+                  },
+                  child: _buildGrammarBullets(context),
+                ),
+              ],
               // IPA (IPA symbols only)
               if (!widget.isEditing &&
                   widget.showExtraInfo &&
@@ -293,26 +313,6 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget> with SingleTic
                   ),
                 ),
               ],
-              // Inline grammatical breakdown (bullets only, with fade)
-              if (_grammarItems != null) ...[
-                const SizedBox(height: 12),
-                AnimatedBuilder(
-                  animation: _grammarAnimation,
-                  builder: (context, child) {
-                    return ClipRect(
-                      child: Align(
-                        alignment: Alignment.topCenter,
-                        heightFactor: _grammarAnimation.value,
-                        child: FadeTransition(
-                          opacity: _grammarAnimation,
-                          child: child,
-                        ),
-                      ),
-                    );
-                  },
-                  child: _buildGrammarBullets(context),
-                ),
-              ],
             ],
           ),
         ),
@@ -324,7 +324,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget> with SingleTic
     final theme = Theme.of(context);
     final items = _grammarItems!;
     return Padding(
-      padding: const EdgeInsets.only(top: 4, left: 0, right: 12),
+      padding: const EdgeInsets.only(top: 4, left: 20, right: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -335,7 +335,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget> with SingleTic
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding: const EdgeInsets.only(top: 5, right: 10),
+                  padding: const EdgeInsets.only(right: 10),
                   child: Text(
                     '•',
                     style: theme.textTheme.bodyMedium?.copyWith(
