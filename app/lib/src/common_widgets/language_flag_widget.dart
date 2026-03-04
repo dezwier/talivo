@@ -20,7 +20,7 @@ class LanguageFlagWidget extends StatelessWidget {
   const LanguageFlagWidget({
     super.key,
     required this.languageCode,
-    this.size = 20,
+    this.size = 16,
   });
 
   @override

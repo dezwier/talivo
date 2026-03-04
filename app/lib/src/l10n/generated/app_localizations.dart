@@ -1882,6 +1882,12 @@ abstract class AppLocalizations {
   /// **'Error loading leaderboards'**
   String get leaderboardErrorLoadingLeaderboards;
 
+  /// No description provided for @leaderboardFilterAllLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'All languages'**
+  String get leaderboardFilterAllLanguages;
+
   /// No description provided for @leaderboardFilterTooltip.
   ///
   /// In en, this message translates to:
@@ -1963,7 +1969,7 @@ abstract class AppLocalizations {
   /// No description provided for @leaderboardPremiumTrophiesMessage.
   ///
   /// In en, this message translates to:
-  /// **'Competing in the leaderboards and earning trophies is a premium feature.'**
+  /// **'Anyone can compete in the leaderboards. Premium users have their trophies shown on the profile page.'**
   String get leaderboardPremiumTrophiesMessage;
 
   /// No description provided for @learnDueForReview.

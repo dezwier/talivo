@@ -1021,6 +1021,9 @@ class AppLocalizationsNl extends AppLocalizations {
       'Fout bij laden ranglijsten';
 
   @override
+  String get leaderboardFilterAllLanguages => 'Alle talen';
+
+  @override
   String get leaderboardFilterTooltip => 'Filter';
 
   @override
@@ -1062,7 +1065,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get leaderboardPremiumTrophiesMessage =>
-      'Meedoen aan de ranglijsten en trofeeën verdienen is een premiumfunctie.';
+      'Iedereen kan meedoen aan de ranglijsten. Premiumgebruikers zien hun trofeeën op de profielpagina.';
 
   @override
   String get learnDueForReview => 'Te herhalen';

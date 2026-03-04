@@ -1020,6 +1020,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Error loading leaderboards';
 
   @override
+  String get leaderboardFilterAllLanguages => 'All languages';
+
+  @override
   String get leaderboardFilterTooltip => 'Filter';
 
   @override
@@ -1061,7 +1064,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get leaderboardPremiumTrophiesMessage =>
-      'Competing in the leaderboards and earning trophies is a premium feature.';
+      'Anyone can compete in the leaderboards. Premium users have their trophies shown on the profile page.';
 
   @override
   String get learnDueForReview => 'Due for review';
