@@ -7,10 +7,8 @@ root = "api"
 name = "web"
 root = "app"
 
-# Notification cron: cards_due (in-app + optional push) and daily_reminder (push-only). Same api root/Dockerfile.
-# In Railway dashboard for this service:
-# 1. Settings → Start Command:  python -m app.services.notification_cron
-# 2. Settings → Cron Schedule:  */30 * * * *  (every 30 min) or 0 * * * * (hourly) so daily reminder can fire near user's time
+# Notification cron: cards_due (9→10 in-app + push) and daily_reminder (push-only). Same api root/Dockerfile.
+# In Railway dashboard: notification-cron service → Settings → Config file path → api/railway.notification-cron.toml
 [[services]]
 name = "notification-cron"
 root = "api"
