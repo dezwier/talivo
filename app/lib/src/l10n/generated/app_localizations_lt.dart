@@ -1026,6 +1026,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get leaderboardErrorLoadingLeaderboards => 'Klaida įkeliant reitingus';
 
   @override
+  String get leaderboardFilterAllLanguages => 'Visos kalbos';
+
+  @override
   String get leaderboardFilterTooltip => 'Filtras';
 
   @override
@@ -1067,7 +1070,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get leaderboardPremiumTrophiesMessage =>
-      'Varžytis lyderių lentelėse ir užsidirbti taurių yra premium funkcija.';
+      'Visi gali varžytis lyderių lentelėse. Premium vartotojų trofėjos rodomos profilio puslapyje.';
 
   @override
   String get learnDueForReview => 'Laika kartoti';

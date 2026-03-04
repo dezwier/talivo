@@ -8,8 +8,9 @@ import 'package:archipelago/src/common_widgets/section_card.dart';
 import 'package:archipelago/src/common_widgets/time_frame_selector.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/user_leaderboard_item.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/user_profile_drawer.dart';
-import 'package:archipelago/src/features/community/presentation/widgets/community_filter_sheet.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
+import 'package:archipelago/src/features/shared/domain/language.dart';
+import 'package:archipelago/src/utils/language_display_name.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 
@@ -27,7 +28,7 @@ class LanguageLearnersTab extends StatefulWidget {
 
 class _LanguageLearnersTabState extends State<LanguageLearnersTab> with AutomaticKeepAliveClientMixin {
   // Shared filters
-  TimeFrame _timeFrame = TimeFrame.year;
+  TimeFrame _timeFrame = TimeFrame.week;
   List<String> _selectedLanguages = []; // Empty means all languages
 
   // Leaderboard sections: initial 3, then "show more" loads 5 at a time
@@ -563,14 +564,22 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
   }
 
   Widget _buildFiltersSection() {
+    final l10n = AppLocalizations.of(context)!;
     final languagesProvider = Provider.of<LanguagesProvider>(context);
     final languages = languagesProvider.languages;
     final allLanguageCodes = languages.map((l) => l.code).toSet();
-    final allSelected = _selectedLanguages.isEmpty || 
+    final allSelected = _selectedLanguages.isEmpty ||
         (_selectedLanguages.length == allLanguageCodes.length &&
-         allLanguageCodes.every((code) => _selectedLanguages.contains(code)));
+            allLanguageCodes.every((code) => _selectedLanguages.contains(code)));
     final singleLanguageSelected = _selectedLanguages.length == 1;
     final selectedLanguageCode = singleLanguageSelected ? _selectedLanguages.first : null;
+    // Use empty string for "All languages" so PopupMenuButton invokes onSelected (null is often not called)
+    const String kAllLanguagesValue = '';
+    final dropdownValue = allSelected ? kAllLanguagesValue : selectedLanguageCode;
+
+    final sortedLanguages = List<Language>.from(languages)
+      ..sort((a, b) =>
+          getLanguageDisplayName(context, a).compareTo(getLanguageDisplayName(context, b)));
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(0.0, 0.0, 0.0, 0.0),
@@ -581,42 +590,119 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
             onTimeFrameChanged: _onTimeFrameChanged,
           ),
           const SizedBox(width: 8),
-          // Filter button with language indicator
-          IconButton(
-            onPressed: () {
-              showCommunityFilterSheet(
-                context: context,
-                languages: languages,
-                selectedLanguages: _selectedLanguages.isEmpty 
-                    ? List<String>.from(allLanguageCodes)  // Pass all if empty (default)
-                    : _selectedLanguages,
-                isLoadingLanguages: languagesProvider.isLoading,
-                onLanguagesChanged: _onLanguageSelectionChanged,
-              );
-            },
-            icon: Icon(
-              Icons.filter_list,
-              color: !allSelected
-                  ? Theme.of(context).colorScheme.primary
-                  : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-            ),
-            tooltip: AppLocalizations.of(context)!.leaderboardFilterTooltip,
+          // Language filter: collapsed = icon/flag only + dropdown arrow; expanded menu = full width (flag + name)
+          SizedBox(
+            width: 60,
+            child: languagesProvider.isLoading
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
+                    child: SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
+                : PopupMenuButton<String>(
+                    tooltip: l10n.leaderboardFilterTooltip,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 220),
+                    offset: const Offset(0, 40),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          (dropdownValue == kAllLanguagesValue || dropdownValue == null)
+                              ? Icon(
+                                  Icons.public,
+                                  size: 18,
+                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                                )
+                              : ClipRRect(
+                                  borderRadius: BorderRadius.circular(4),
+                                  child: SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: FittedBox(
+                                      fit: BoxFit.contain,
+                                      child: LanguageFlagWidget(
+                                        languageCode: dropdownValue,
+                                        size: 40,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                          const SizedBox(width: 2),
+                          Icon(
+                            Icons.arrow_drop_down,
+                            size: 16,
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                          ),
+                        ],
+                      ),
+                    ),
+                    itemBuilder: (BuildContext context) => [
+                      PopupMenuItem<String>(
+                        value: kAllLanguagesValue,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.public,
+                              size: 20,
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                l10n.leaderboardFilterAllLanguages,
+                                style: Theme.of(context).textTheme.bodyMedium,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      ...sortedLanguages.map(
+                        (lang) => PopupMenuItem<String>(
+                          value: lang.code,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              LanguageFlagWidget(
+                                languageCode: lang.code,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  getLanguageDisplayName(context, lang),
+                                  style: Theme.of(context).textTheme.bodyMedium,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                    onSelected: (String code) {
+                      if (code == kAllLanguagesValue) {
+                        _onLanguageSelectionChanged([]);
+                      } else {
+                        _onLanguageSelectionChanged([code]);
+                      }
+                    },
+                  ),
           ),
-          // Show world emoji (all languages) or single language flag
-          if (allSelected)
-            Text(
-              '🌍',
-              style: Theme.of(context).textTheme.bodyLarge,
-            )
-          else if (singleLanguageSelected && selectedLanguageCode != null)
-            LanguageFlagWidget(
-              languageCode: selectedLanguageCode,
-              size: 24,
-            ),
-          const SizedBox(width: 30),
+          const Spacer(),
           _buildRankingButton(0, Icons.edit_outlined, AppLocalizations.of(context)!.leaderboardLeaderboardCreated),
           const SizedBox(width: 2),
-          _buildRankingButton(1, Icons.fitness_center, AppLocalizations.of(context)!.leaderboardLeaderboardLearning),
+          _buildRankingButton(1, Icons.menu_book, AppLocalizations.of(context)!.leaderboardLeaderboardLearning),
           const SizedBox(width: 2),
           _buildRankingButton(2, Icons.school, AppLocalizations.of(context)!.leaderboardLeaderboardGraduated),
           const SizedBox(width: 2),
@@ -669,7 +755,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
   Widget _buildCardsLearnedSection() {
     return SectionCard<LeaderboardEntry>(
       title: AppLocalizations.of(context)!.leaderboardLeaderboardLearning,
-      titleIcon: Icons.fitness_center,
+      titleIcon: Icons.menu_book,
       items: _cardsLearnedEntries,
       isLoading: _isLoadingCardsLearned,
       initialVisibleCount: _initialPageSize,
@@ -844,6 +930,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         children: [
           _buildSectionTitle(AppLocalizations.of(context)!.leaderboardRankingsTitle, Icons.leaderboard_outlined),
           _buildFiltersSection(),
+          const SizedBox(height: 5),
           // Show only the selected ranking
           if (_selectedRankingIndex == 0) _buildCardsMadeSection(),
           if (_selectedRankingIndex == 1) _buildCardsLearnedSection(),
