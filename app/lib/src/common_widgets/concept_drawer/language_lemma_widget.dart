@@ -304,9 +304,19 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget> with SingleTic
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const SizedBox(height: 8),
-                          FadeTransition(
-                            opacity: _grammarAnimation,
-                            child: _buildGrammarBullets(context),
+                          AnimatedBuilder(
+                            animation: _grammarAnimation,
+                            builder: (context, child) => ClipRect(
+                              child: Align(
+                                alignment: Alignment.topCenter,
+                                heightFactor: _grammarAnimation.value,
+                                child: child,
+                              ),
+                            ),
+                            child: FadeTransition(
+                              opacity: _grammarAnimation,
+                              child: _buildGrammarBullets(context),
+                            ),
                           ),
                           const SizedBox(height: 4),
                         ],

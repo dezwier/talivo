@@ -1515,7 +1515,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get settingsNotificationsCardsDueMessage =>
-      'Er wachten 10 kaarten op herhaling!';
+      'Er wachten kaarten op herhaling!';
 
   @override
   String get settingsNotificationsDailyReminder => 'Dagelijkse herinnering';

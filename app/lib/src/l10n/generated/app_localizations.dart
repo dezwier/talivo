@@ -2779,7 +2779,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsNotificationsCardsDueMessage.
   ///
   /// In en, this message translates to:
-  /// **'A 10-card review is waiting for you!'**
+  /// **'A review is waiting for you!'**
   String get settingsNotificationsCardsDueMessage;
 
   /// No description provided for @settingsNotificationsDailyReminder.

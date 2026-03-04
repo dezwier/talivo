@@ -1,11 +1,11 @@
 """
-Notification cron logic: cards-due (10+) and daily reminder.
-Run periodically (e.g. every 15–30 min for cards due, every hour for daily reminder).
-Can be invoked from a system cron or scheduler that runs:
+Notification cron logic: cards-due (9→10 transition) and daily reminder.
+Run periodically (e.g. every 15–30 min). When a user's due count crosses from 9 to 10+,
+creates in-app notification and optionally sends push. Each 9→10 crossing gets one notification.
   python -m app.services.notification_cron
 """
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from sqlmodel import Session, select
@@ -18,43 +18,51 @@ from app.services.push_service import send_cards_due_push, send_daily_reminder_p
 
 logger = logging.getLogger(__name__)
 
-# Only send one "cards due" notification per user per this many hours
-CARDS_DUE_COOLDOWN_HOURS = 24
-
 
 def run_cards_due_notifications(session: Session) -> int:
     """
-    For each user with due_cards_count >= 10 and cooldown passed: create in-app notification.
-    Send push only if push_cards_due_enabled. Returns number of users notified.
+    For each user with a learning language: detect 9→10 due-cards transition.
+    When last_known_due_cards_count was 9 and current count >= 10: create in-app notification,
+    send push if push_cards_due_enabled, and set last_known_due_cards_count = current.
+    Returns number of users notified.
     """
-    now = datetime.utcnow()
-    cutoff = now - timedelta(hours=CARDS_DUE_COOLDOWN_HOURS)
-    users = session.exec(
-        select(User).where(
-            (User.last_due_notification_sent_at.is_(None)) | (User.last_due_notification_sent_at < cutoff),
-        )
-    ).all()
+    users = session.exec(select(User)).all()
     notified = 0
     for user in users:
         try:
-            count = get_due_cards_count(session, user.id)
-            if count < 10:
+            current = get_due_cards_count(session, user.id)
+            last = getattr(user, "last_known_due_cards_count", None)
+
+            if last is None:
+                user.last_known_due_cards_count = current
+                session.add(user)
+                session.commit()
                 continue
-            if getattr(user, "push_cards_due_enabled", False):
-                send_cards_due_push(session, user.id)
-            session.add(
-                UserNotification(
-                    user_id=user.id,
-                    type=UserNotificationType.CARDS_DUE,
-                    topic_id=None,
-                    actor_user_id=None,
+
+            if last is not None and last <= 9 and current >= 10:
+                session.add(
+                    UserNotification(
+                        user_id=user.id,
+                        type=UserNotificationType.CARDS_DUE,
+                        topic_id=None,
+                        actor_user_id=None,
+                    )
                 )
-            )
-            user.last_due_notification_sent_at = now
-            session.add(user)
-            session.commit()
-            notified += 1
-            logger.info("Sent cards-due notification to user_id=%s (count=%s)", user.id, count)
+                if getattr(user, "push_cards_due_enabled", False):
+                    send_cards_due_push(session, user.id)
+                user.last_known_due_cards_count = current
+                session.add(user)
+                session.commit()
+                notified += 1
+                logger.info(
+                    "Sent cards-due notification (9→10) to user_id=%s (count=%s)",
+                    user.id,
+                    current,
+                )
+            else:
+                user.last_known_due_cards_count = current
+                session.add(user)
+                session.commit()
         except Exception as e:
             logger.warning("Cards-due notification failed for user_id=%s: %s", user.id, e)
             session.rollback()

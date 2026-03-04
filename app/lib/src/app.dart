@@ -1,7 +1,10 @@
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:archipelago/src/core/api/api_client.dart';
+import 'package:archipelago/src/features/shared/services/push_notification_service_firebase.dart';
 import 'package:archipelago/src/features/shared/providers/app_locale_provider.dart';
 import 'package:archipelago/src/features/shared/providers/theme_mode_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -154,6 +157,28 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     super.initState();
     _loadThemePreference();
     _registerSessionExpiredHandler();
+    _setupPushNotificationOpenHandling();
+  }
+
+  /// When user opens app from a push (cold start or background), navigate to the right tab.
+  void _setupPushNotificationOpenHandling() {
+    if (kIsWeb) return;
+    try {
+      PushNotificationService.init().then((_) {
+        FirebaseMessaging.instance.getInitialMessage().then((RemoteMessage? msg) {
+          if (msg?.data['type'] == 'cards_due' && mounted) {
+            setState(() => _currentIndex = 2);
+          }
+        });
+      });
+      FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage msg) {
+        if (msg.data['type'] == 'cards_due' && mounted) {
+          setState(() => _currentIndex = 2);
+        }
+      });
+    } catch (_) {
+      // Firebase not configured
+    }
   }
 
   void _registerSessionExpiredHandler() {

@@ -55,7 +55,9 @@ class User(SQLModel, table=True):
     daily_reminder_minutes: int = Field(default=480)
     # When we last sent a "cards due" push/in-app (to avoid spamming; one per ~24h).
     last_due_notification_sent_at: Optional[datetime] = Field(default=None)
-    
+    # Last due-cards count we observed (for 9→10 transition detection in notification cron).
+    last_known_due_cards_count: Optional[int] = Field(default=None)
+
     # Relationships
     user_lemmas: List["UserLemma"] = Relationship(back_populates="user")
     trophies: List["Trophy"] = Relationship(back_populates="user")

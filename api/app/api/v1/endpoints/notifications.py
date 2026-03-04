@@ -77,6 +77,10 @@ async def get_notifications(
                 actor_user_id=None,
             )
         )
+        user = session.get(User, current_user.id)
+        if user is not None:
+            user.last_known_due_cards_count = cards_due_count
+            session.add(user)
         session.commit()
         notifications = session.exec(
             select(UserNotification)

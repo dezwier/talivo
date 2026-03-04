@@ -259,7 +259,7 @@ def send_batch_ready_push(session: Session, user_id: int, count: int) -> None:
         remove_tokens(session, invalid)
 
 
-def send_cards_due_push(session: Session, user_id: int, message: str = "A 10-card review is waiting for you!") -> None:
+def send_cards_due_push(session: Session, user_id: int, message: str = "A review is waiting for you!") -> None:
     """Send push to user for cards due (if they have the preference and tokens)."""
     from app.models.user import User
     user = session.get(User, user_id)

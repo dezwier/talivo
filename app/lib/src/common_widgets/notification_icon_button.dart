@@ -289,7 +289,6 @@ class _NotificationListContent extends StatelessWidget {
                   _ServerCardsDueEntry e => _buildCardsDueServerTile(
                         context,
                         e.item,
-                        userStore.cardsDueCount >= 10 ? userStore.cardsDueCount : 10,
                         l10n.settingsNotificationsCardsDueMessage,
                         onTapCardsDueServer,
                       ),
@@ -323,12 +322,10 @@ class _NotificationListContent extends StatelessWidget {
   Widget _buildCardsDueServerTile(
     BuildContext context,
     UserNotificationItem item,
-    int count,
-    String messageTemplate,
+    String titleText,
     void Function(UserNotificationItem) onTap,
   ) {
     final l10n = AppLocalizations.of(context)!;
-    final titleText = messageTemplate.replaceAll('10', '$count');
     final timeText = DateFormat.Hm().format(item.createdAt.toLocal());
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
