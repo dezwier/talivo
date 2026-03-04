@@ -1960,6 +1960,42 @@ abstract class AppLocalizations {
   /// **'This Week'**
   String get leaderboardTimeFrameThisWeek;
 
+  /// No description provided for @leaderboardNextWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Next week'**
+  String get leaderboardNextWeek;
+
+  /// No description provided for @leaderboardNextMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get leaderboardNextMonth;
+
+  /// No description provided for @leaderboardNextYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Next year'**
+  String get leaderboardNextYear;
+
+  /// No description provided for @leaderboardPreviousWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous week'**
+  String get leaderboardPreviousWeek;
+
+  /// No description provided for @leaderboardPreviousMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get leaderboardPreviousMonth;
+
+  /// No description provided for @leaderboardPreviousYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous year'**
+  String get leaderboardPreviousYear;
+
   /// No description provided for @leaderboardUnknownError.
   ///
   /// In en, this message translates to:

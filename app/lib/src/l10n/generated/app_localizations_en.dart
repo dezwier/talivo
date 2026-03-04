@@ -1060,6 +1060,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get leaderboardTimeFrameThisWeek => 'This Week';
 
   @override
+  String get leaderboardNextWeek => 'Next week';
+
+  @override
+  String get leaderboardNextMonth => 'Next month';
+
+  @override
+  String get leaderboardNextYear => 'Next year';
+
+  @override
+  String get leaderboardPreviousWeek => 'Previous week';
+
+  @override
+  String get leaderboardPreviousMonth => 'Previous month';
+
+  @override
+  String get leaderboardPreviousYear => 'Previous year';
+
+  @override
   String get leaderboardUnknownError => 'Unknown error';
 
   @override

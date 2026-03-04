@@ -66,6 +66,65 @@ def get_time_frame_start(time_frame: TimeFrame) -> Optional[datetime]:
         return None
 
 
+def get_time_frame_range(
+    time_frame: TimeFrame, period_offset: int
+) -> Tuple[Optional[datetime], Optional[datetime]]:
+    """Get (start, end) datetime range for a time frame and period offset.
+    
+    Args:
+        time_frame: TimeFrame enum value (week, month, year).
+        period_offset: 0 = current period (end=now), -1 = previous, -2 = two ago, etc.
+        
+    Returns:
+        (start, end) in UTC. end is exclusive. For offset 0, end is now (open period).
+        (None, None) for invalid offset (e.g. positive).
+    """
+    if period_offset > 0:
+        return (None, None)
+    now = datetime.now(timezone.utc)
+    if time_frame == TimeFrame.WEEK:
+        days_since_monday = now.weekday()
+        this_monday = now.replace(
+            hour=0, minute=0, second=0, microsecond=0
+        ) - timedelta(days=days_since_monday)
+        if period_offset == 0:
+            return (this_monday, now)
+        start = this_monday + timedelta(days=period_offset * 7)
+        end = this_monday + timedelta(days=(period_offset + 1) * 7)
+        return (start, end)
+    if time_frame == TimeFrame.MONTH:
+        first_this_month = now.replace(
+            day=1, hour=0, minute=0, second=0, microsecond=0
+        )
+        if period_offset == 0:
+            return (first_this_month, now)
+        year, month = now.year, now.month
+        for _ in range(abs(period_offset)):
+            month -= 1
+            if month < 1:
+                month += 12
+                year -= 1
+        start = datetime(year, month, 1, 0, 0, 0, 0, tzinfo=timezone.utc)
+        end_month = month + 1
+        end_year = year
+        if end_month > 12:
+            end_month = 1
+            end_year += 1
+        end = datetime(end_year, end_month, 1, 0, 0, 0, 0, tzinfo=timezone.utc)
+        return (start, end)
+    if time_frame == TimeFrame.YEAR:
+        first_this_year = now.replace(
+            month=1, day=1, hour=0, minute=0, second=0, microsecond=0
+        )
+        if period_offset == 0:
+            return (first_this_year, now)
+        year = now.year + period_offset
+        start = datetime(year, 1, 1, 0, 0, 0, 0, tzinfo=timezone.utc)
+        end = datetime(year + 1, 1, 1, 0, 0, 0, 0, tzinfo=timezone.utc)
+        return (start, end)
+    return (None, None)
+
+
 def delete_user_data(
     session: Session,
     user_id: int
@@ -613,7 +672,8 @@ def get_cards_made_leaderboard_data(
 def get_words_learned_leaderboard_data(
     session: Session,
     time_frame_start: Optional[datetime],
-    language_filter: Optional[List[str]]
+    language_filter: Optional[List[str]],
+    time_frame_end: Optional[datetime] = None,
 ) -> List[Tuple[int, str, str]]:
     """
     Get leaderboard data for words learned.
@@ -622,6 +682,7 @@ def get_words_learned_leaderboard_data(
         session: Database session
         time_frame_start: Optional start datetime for time frame filter
         language_filter: Optional list of language codes to filter by
+        time_frame_end: Optional end datetime (exclusive); if None, no upper bound (running period)
     
     Returns:
         List of (user_id, language_code, term) tuples
@@ -654,6 +715,8 @@ def get_words_learned_leaderboard_data(
     # Apply time frame filter when a start date is set (week/month/year)
     if time_frame_start is not None:
         words_query = words_query.where(user_lemma_alias.created_time >= time_frame_start)  # type: ignore[attr-defined]
+    if time_frame_end is not None:
+        words_query = words_query.where(user_lemma_alias.created_time < time_frame_end)  # type: ignore[attr-defined]
     
     words_results = session.exec(words_query).all()
     
