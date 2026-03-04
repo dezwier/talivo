@@ -34,6 +34,9 @@ class SectionCard<T> extends StatefulWidget {
   final ValueChanged<int>? onPageChanged; // Callback when page changes (for server-side)
   final int itemsPerPage; // Items per page for pagination display (default 5)
 
+  /// Bottom margin of the card. When null, uses 12.0. Use a smaller value (e.g. 2) when content sits directly below (e.g. period nav).
+  final double? bottomMargin;
+
   const SectionCard({
     super.key,
     required this.title,
@@ -52,6 +55,7 @@ class SectionCard<T> extends StatefulWidget {
     this.totalItems,
     this.onPageChanged,
     this.itemsPerPage = 5,
+    this.bottomMargin,
   });
 
   @override
@@ -152,9 +156,10 @@ class _SectionCardState<T> extends State<SectionCard<T>> {
 
   @override
   Widget build(BuildContext context) {
+    final cardBottomMargin = widget.bottomMargin ?? 12.0;
     if (widget.isLoading) {
       return Card(
-        margin: const EdgeInsets.only(bottom: 12.0),
+        margin: EdgeInsets.only(bottom: cardBottomMargin),
         child: Padding(
           padding: const EdgeInsets.all(32.0),
           child: Center(
@@ -205,7 +210,7 @@ class _SectionCardState<T> extends State<SectionCard<T>> {
     }
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 12.0),
+      margin: EdgeInsets.only(bottom: cardBottomMargin),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

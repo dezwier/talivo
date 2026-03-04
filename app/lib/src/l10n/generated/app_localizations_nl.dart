@@ -1061,6 +1061,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get leaderboardTimeFrameThisWeek => 'Deze week';
 
   @override
+  String get leaderboardNext => 'Volgende';
+
+  @override
   String get leaderboardNextWeek => 'Volgende week';
 
   @override
@@ -1068,6 +1071,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get leaderboardNextYear => 'Volgend jaar';
+
+  @override
+  String get leaderboardPrevious => 'Vorige';
 
   @override
   String get leaderboardPreviousWeek => 'Vorige week';

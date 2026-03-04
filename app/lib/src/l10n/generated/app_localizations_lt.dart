@@ -1066,6 +1066,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get leaderboardTimeFrameThisWeek => 'Ši savaitė';
 
   @override
+  String get leaderboardNext => 'Kitas';
+
+  @override
   String get leaderboardNextWeek => 'Kita savaitė';
 
   @override
@@ -1073,6 +1076,9 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get leaderboardNextYear => 'Kiti metai';
+
+  @override
+  String get leaderboardPrevious => 'Praėjusi';
 
   @override
   String get leaderboardPreviousWeek => 'Praėjusi savaitė';

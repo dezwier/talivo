@@ -728,8 +728,13 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
     );
   }
 
+  /// Minimum height for ranking card so it doesn't jump when showing 0–2 users (height of 3 user rows).
+  static const double _rankingCardMinHeight = 225;
+
   Widget _buildCardsMadeSection() {
-    return SectionCard<LeaderboardEntry>(
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: _rankingCardMinHeight),
+      child: SectionCard<LeaderboardEntry>(
       title: AppLocalizations.of(context)!.leaderboardLeaderboardCreated,
       titleIcon: Icons.edit_outlined,
       items: _cardsMadeEntries,
@@ -738,6 +743,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
       total: _cardsMadeTotal,
       onLoadMore: _loadMoreCardsMade,
       isLoadingMore: _isLoadingMoreCardsMade,
+      bottomMargin: 2,
       itemBuilder: (context, entry, index) {
         return UserLeaderboardItem(
           entry: entry,
@@ -745,11 +751,14 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
           onTap: () => _openUserProfile(entry),
         );
       },
+    ),
     );
   }
 
   Widget _buildWordsLearnedSection() {
-    return SectionCard<LeaderboardEntry>(
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: _rankingCardMinHeight),
+      child: SectionCard<LeaderboardEntry>(
       title: AppLocalizations.of(context)!.leaderboardLeaderboardWords,
       titleIcon: Icons.abc,
       items: _wordsLearnedEntries,
@@ -758,6 +767,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
       total: _wordsLearnedTotal,
       onLoadMore: _loadMoreWordsLearned,
       isLoadingMore: _isLoadingMoreWordsLearned,
+      bottomMargin: 2,
       itemBuilder: (context, entry, index) {
         return UserLeaderboardItem(
           entry: entry,
@@ -765,11 +775,14 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
           onTap: () => _openUserProfile(entry),
         );
       },
+    ),
     );
   }
 
   Widget _buildCardsLearnedSection() {
-    return SectionCard<LeaderboardEntry>(
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: _rankingCardMinHeight),
+      child: SectionCard<LeaderboardEntry>(
       title: AppLocalizations.of(context)!.leaderboardLeaderboardLearning,
       titleIcon: Icons.menu_book,
       items: _cardsLearnedEntries,
@@ -778,6 +791,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
       total: _cardsLearnedTotal,
       onLoadMore: _loadMoreCardsLearned,
       isLoadingMore: _isLoadingMoreCardsLearned,
+      bottomMargin: 2,
       itemBuilder: (context, entry, index) {
         return UserLeaderboardItem(
           entry: entry,
@@ -785,11 +799,14 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
           onTap: () => _openUserProfile(entry),
         );
       },
+    ),
     );
   }
 
   Widget _buildGraduatedSection() {
-    return SectionCard<LeaderboardEntry>(
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: _rankingCardMinHeight),
+      child: SectionCard<LeaderboardEntry>(
       title: AppLocalizations.of(context)!.leaderboardLeaderboardGraduated,
       titleIcon: Icons.school,
       items: _graduatedEntries,
@@ -798,6 +815,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
       total: _graduatedTotal,
       onLoadMore: _loadMoreGraduated,
       isLoadingMore: _isLoadingMoreGraduated,
+      bottomMargin: 2,
       itemBuilder: (context, entry, index) {
         return UserLeaderboardItem(
           entry: entry,
@@ -805,6 +823,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
           onTap: () => _openUserProfile(entry),
         );
       },
+    ),
     );
   }
 
@@ -861,11 +880,9 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
     switch (_timeFrame) {
       case TimeFrame.week:
         final fmt = DateFormat('dd/MM', localeString);
-        if (end != null) {
-          return '${fmt.format(start)}–${fmt.format(end.subtract(const Duration(days: 1)))}';
-        }
-        final now = DateTime.now().toUtc();
-        return '${fmt.format(start)}–${fmt.format(now)}';
+        // Always show full week Monday–Sunday (for current week end is "now", but we want 08/03 not today)
+        final sunday = start.add(const Duration(days: 6));
+        return '${fmt.format(start)}–${fmt.format(sunday)}';
       case TimeFrame.month:
         return DateFormat('MMMM', localeString).format(start);
       case TimeFrame.year:
@@ -881,70 +898,88 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
 
   Widget _buildPeriodNavRow() {
     final l10n = AppLocalizations.of(context)!;
-    final previousLabel = switch (_timeFrame) {
-      TimeFrame.week => l10n.leaderboardPreviousWeek,
-      TimeFrame.month => l10n.leaderboardPreviousMonth,
-      TimeFrame.year => l10n.leaderboardPreviousYear,
-    };
-    final nextLabel = switch (_timeFrame) {
-      TimeFrame.week => l10n.leaderboardNextWeek,
-      TimeFrame.month => l10n.leaderboardNextMonth,
-      TimeFrame.year => l10n.leaderboardNextYear,
-    };
     final mutedStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
       color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
     );
+    final mutedColor = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7);
+    const iconSize = 14.0;
     final canGoEarlier = !_cannotGoEarlier;
     return Padding(
-      padding: const EdgeInsets.only(top: 8.0, bottom: 4.0),
+      padding: const EdgeInsets.only(top: 2.0, bottom: 2.0),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          TextButton(
-            onPressed: canGoEarlier
-                ? () {
-                    setState(() {
-                      _periodOffset -= 1;
-                    });
-                    _loadCardsMade();
-                    _loadWordsLearned();
-                    _loadCardsLearned();
-                    _loadGraduated();
-                  }
-                : null,
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            child: Text(previousLabel, style: mutedStyle),
-          ),
-          Text(
-            _periodLabel(),
-            style: mutedStyle,
-          ),
-          if (_periodOffset < 0)
-            TextButton(
-              onPressed: () {
-                setState(() {
-                  _periodOffset += 1;
-                });
-                _loadCardsMade();
-                _loadWordsLearned();
-                _loadCardsLearned();
-                _loadGraduated();
-              },
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: canGoEarlier
+                    ? () {
+                        setState(() {
+                          _periodOffset -= 1;
+                        });
+                        _loadCardsMade();
+                        _loadWordsLearned();
+                        _loadCardsLearned();
+                        _loadGraduated();
+                      }
+                    : null,
+                style: TextButton.styleFrom(
+                  foregroundColor: mutedColor,
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.chevron_left, size: iconSize, color: mutedColor),
+                    const SizedBox(width: 2),
+                    Text(l10n.leaderboardPrevious, style: mutedStyle),
+                  ],
+                ),
               ),
-              child: Text(nextLabel, style: mutedStyle),
-            )
-          else
-            const SizedBox.shrink(),
+            ),
+          ),
+          Expanded(
+            child: Center(
+              child: Text(
+                _periodLabel(),
+                style: mutedStyle,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: _periodOffset < 0
+                  ? TextButton(
+                      onPressed: () {
+                        setState(() {
+                          _periodOffset += 1;
+                        });
+                        _loadCardsMade();
+                        _loadWordsLearned();
+                        _loadCardsLearned();
+                        _loadGraduated();
+                      },
+                      style: TextButton.styleFrom(
+                        foregroundColor: mutedColor,
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(l10n.leaderboardNext, style: mutedStyle),
+                          const SizedBox(width: 2),
+                          Icon(Icons.chevron_right, size: iconSize, color: mutedColor),
+                        ],
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+          ),
         ],
       ),
     );
@@ -1096,6 +1131,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
           if (_selectedRankingIndex == 2) _buildGraduatedSection(),
           if (_selectedRankingIndex == 3) _buildWordsLearnedSection(),
           _buildPeriodNavRow(),
+          const SizedBox(height: 10),
           _buildPremiumTrophiesCta(),
           _buildLanguageLearnersSection(),
         ],
