@@ -54,10 +54,11 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
 
   void _onGrammarToggle(GrammarBreakdownResult? result) {
     if (result == null) {
-      setState(() => _grammarExpanded = false);
-      _grammarAnimation.reverse().then((_) {
-        if (mounted) setState(() => _grammarItems = null);
+      setState(() {
+        _grammarExpanded = false;
+        _grammarItems = null;
       });
+      _grammarAnimation.reverse();
     } else {
       setState(() {
         _grammarItems = result.breakdown;
@@ -98,8 +99,6 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
     final learningLemmaId = widget.learningLemma['id'] as int?;
 
     final nativeTerm = widget.nativeLemma?['translation'] as String?;
-    final nativeDescription = widget.nativeLemma?['description'] as String?;
-    final nativeIpa = widget.nativeLemma?['ipa'] as String?;
     final nativeLanguageCode = widget.nativeLemma != null
         ? (widget.nativeLemma!['language_code'] as String? ?? '').toLowerCase()
         : null;
@@ -159,19 +158,6 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                           ),
                         ),
                       ),
-                    if (learningLemmaId != null)
-                      WidgetSpan(
-                        alignment: PlaceholderAlignment.middle,
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: 4.0),
-                          child: GrammarBreakdownButton(
-                            lemmaId: learningLemmaId,
-                            iconSize: 18.0,
-                            isExpanded: _grammarExpanded,
-                            onToggleExpand: _onGrammarToggle,
-                          ),
-                        ),
-                      ),
                     if (canToggle)
                       WidgetSpan(
                         alignment: PlaceholderAlignment.middle,
@@ -191,31 +177,6 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                 ),
                 textAlign: TextAlign.center,
               ),
-              // Inline grammatical breakdown (bullets only, with fade) — between phrase and IPA
-              if (_grammarItems != null) ...[
-                const SizedBox(height: 6),
-                GestureDetector(
-                  onTap: () {},
-                  behavior: HitTestBehavior.opaque,
-                  child: AnimatedBuilder(
-                    animation: _grammarAnimation,
-                    builder: (context, child) {
-                      return ClipRect(
-                        child: Align(
-                          alignment: Alignment.topCenter,
-                          heightFactor: _grammarAnimation.value,
-                          child: FadeTransition(
-                            opacity: _grammarAnimation,
-                            child: child,
-                          ),
-                        ),
-                      );
-                    },
-                    child: _buildGrammarBullets(context),
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
               // IPA (IPA symbols only; never Tengwar)
               if (learningIpa != null && learningIpa.isNotEmpty) ...[
                 const SizedBox(height: 8),
@@ -229,22 +190,62 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                 ),
               ],
               
-              // Learning Description: Elvish = Tengwar only; else Latin
-              if (widget.showDescription && learningDescription != null && learningDescription.isNotEmpty) ...[
+              // Learning Description: Elvish = Tengwar only; else Latin; grammar button inline at end
+              if (widget.showDescription && (learningDescription != null && learningDescription.isNotEmpty || learningLemmaId != null)) ...[
                 const SizedBox(height: 12),
-                Text(
-                  learningLanguageCode == 'ev'
-                      ? transcribeToTengwar(learningDescription)
-                      : learningDescription,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                    fontFamily: learningLanguageCode == 'ev'
-                        ? 'TengwarAnnatar'
-                        : null,
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      if (learningDescription != null && learningDescription.isNotEmpty)
+                        TextSpan(
+                          text: learningLanguageCode == 'ev'
+                              ? transcribeToTengwar(learningDescription)
+                              : learningDescription,
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                            fontFamily: learningLanguageCode == 'ev'
+                                ? 'TengwarAnnatar'
+                                : null,
+                          ),
+                        ),
+                      if (learningLemmaId != null)
+                        WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 4.0),
+                            child: GrammarBreakdownButton(
+                              lemmaId: learningLemmaId,
+                              iconSize: 18.0,
+                              isExpanded: _grammarExpanded,
+                              onToggleExpand: _onGrammarToggle,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
+                  textAlign: TextAlign.center,
                 ),
               ],
+              // Grammar breakdown unfolds below description (height + fade)
+              AnimatedSize(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOut,
+                alignment: Alignment.topCenter,
+                child: _grammarItems == null
+                    ? const SizedBox.shrink()
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: 6),
+                          FadeTransition(
+                            opacity: _grammarAnimation,
+                            child: _buildGrammarBullets(context),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                      ),
+              ),
             ] else ...[
               // Native Term: Elvish = Tengwar only; else Latin
               if (nativeLanguageCode != null)
@@ -321,35 +322,7 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                   ),
                   textAlign: TextAlign.center,
                 ),
-              // Native IPA (IPA symbols only)
-              if (nativeIpa != null && nativeIpa.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(
-                  '/$nativeIpa/',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
-                    fontStyle: FontStyle.italic,
-                  ),
-                ),
-              ],
-              
-              // Native Description: Elvish = Tengwar only; else Latin
-              if (widget.showDescription && nativeDescription != null && nativeDescription.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Text(
-                  nativeLanguageCode == 'ev'
-                      ? transcribeToTengwar(nativeDescription)
-                      : nativeDescription,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                    fontFamily: nativeLanguageCode == 'ev'
-                        ? 'TengwarAnnatar'
-                        : null,
-                  ),
-                ),
-              ],
+              // Native: no IPA, description, or audio — term only
             ],
           ],
         ),

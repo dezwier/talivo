@@ -378,14 +378,16 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
     required DictionaryCard card,
     required String languageCode,
   }) {
+    final isNative = languageCode.toLowerCase() == (widget.sourceLanguageCode?.toLowerCase() ?? '');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SlidableLemmaWidget(
           card: card,
           languageCode: languageCode,
-          showDescription: widget.showDescription,
-          showExtraInfo: widget.showExtraInfo,
+          showDescription: widget.showDescription && !isNative,
+          showExtraInfo: widget.showExtraInfo && !isNative,
+          showAudio: !isNative,
           enableSlidable: false,
         ),
         // Notes
