@@ -1,11 +1,16 @@
 """
 Lemma model.
 """
-from __future__ import annotations
-
 from sqlmodel import SQLModel, Field, Relationship
 from typing import Optional, List
 from datetime import datetime
+
+# Import related models so SQLAlchemy can resolve relationship targets when configuring the mapper.
+# Order avoids circular imports (concept/language do not import lemma at runtime).
+from app.models.concept import Concept
+from app.models.language import Language
+from app.models.user_lemma import UserLemma
+from app.models.grammar_breakdown import GrammarBreakdown
 
 
 class Lemma(SQLModel, table=True):
@@ -27,10 +32,10 @@ class Lemma(SQLModel, table=True):
     notes: Optional[str] = None  # Additional notes for the lemma
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: Optional[datetime] = None
-    
-    # Relationships
-    concept: "Concept" = Relationship(back_populates="lemmas")
-    language: "Language" = Relationship(back_populates="lemmas")
-    user_lemmas: List["UserLemma"] = Relationship(back_populates="lemma")
-    grammar_breakdowns: List["GrammarBreakdown"] = Relationship(back_populates="lemma")
+
+    # Relationships (use concrete classes so mapper can resolve names)
+    concept: Concept = Relationship(back_populates="lemmas")
+    language: Language = Relationship(back_populates="lemmas")
+    user_lemmas: List[UserLemma] = Relationship(back_populates="lemma")
+    grammar_breakdowns: List[GrammarBreakdown] = Relationship(back_populates="lemma")
 
