@@ -124,7 +124,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         });
       });
     } else {
-      _showError(result['message'] as String);
+      _showError(result['message'] as String? ?? 'Something went wrong.');
     }
   }
 
@@ -369,7 +369,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (result['success'] == true) {
       _showSuccess(result['message'] as String);
     } else {
-      _showError(result['message'] as String);
+      _showError(result['message'] as String? ?? 'Registration failed.');
     }
   }
 
