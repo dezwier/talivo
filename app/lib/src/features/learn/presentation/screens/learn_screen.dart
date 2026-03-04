@@ -12,6 +12,7 @@ import 'package:archipelago/src/features/profile/data/statistics_service.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/splash_hold_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
@@ -44,6 +45,7 @@ class _LearnScreenState extends State<LearnScreen> {
   bool _isInitializingController = false;
   List<Language> _languages = [];
   bool _hasPerformedInitialLoad = false;
+  bool _hasSignalledSplashReady = false;
 
   // Track previous user/languages to detect when learning language is changed in settings
   int? _previousUserId;
@@ -101,6 +103,15 @@ class _LearnScreenState extends State<LearnScreen> {
       authProvider.removeListener(_onAuthInitialized);
       _initializeController();
     }
+  }
+
+  /// Call when initial load (controller + Leitner) is done so splash can dismiss. Only signals once per cold start.
+  void _maybeSignalInitialPageReady() {
+    if (_hasSignalledSplashReady || !mounted) return;
+    if (!widget.isCurrentTab || _controller.currentUser == null) return;
+    if (_isInitializingController || _isLoadingLeitner) return;
+    _hasSignalledSplashReady = true;
+    Provider.of<SplashHoldProvider>(context, listen: false).setInitialPageReady(true);
   }
 
   void _onAuthChanged() async {
@@ -164,6 +175,7 @@ class _LearnScreenState extends State<LearnScreen> {
         setState(() {
           _isInitializingController = false;
         });
+        _maybeSignalInitialPageReady();
       }
     });
   }
@@ -312,6 +324,7 @@ class _LearnScreenState extends State<LearnScreen> {
           _leitnerDistribution = null;
           _isLoadingLeitner = false;
         });
+        _maybeSignalInitialPageReady();
       }
       return;
     }
@@ -350,6 +363,7 @@ class _LearnScreenState extends State<LearnScreen> {
             _leitnerDistribution = null;
             _isLoadingLeitner = false;
           });
+          _maybeSignalInitialPageReady();
           return;
         }
         if (result['success'] == true) {
@@ -387,11 +401,13 @@ class _LearnScreenState extends State<LearnScreen> {
             _leitnerDistribution = completeLeitnerDistribution;
             _isLoadingLeitner = false;
           });
+          _maybeSignalInitialPageReady();
         } else {
           setState(() {
             if (oldDistribution == null) _leitnerDistribution = null;
             _isLoadingLeitner = false;
           });
+          _maybeSignalInitialPageReady();
         }
       } else {
         _leitnerLoadCompletedWhileUnmounted = true;
@@ -431,11 +447,13 @@ class _LearnScreenState extends State<LearnScreen> {
             _leitnerDistribution = null;
             _isLoadingLeitner = false;
           });
+          _maybeSignalInitialPageReady();
         } else {
           setState(() {
             if (oldDistribution == null) _leitnerDistribution = null;
             _isLoadingLeitner = false;
           });
+          _maybeSignalInitialPageReady();
         }
       } else {
         _leitnerLoadCompletedWhileUnmounted = true;
@@ -588,6 +606,7 @@ class _LearnScreenState extends State<LearnScreen> {
             if (pending != null) _leitnerDistribution = pending;
             _isLoadingLeitner = false;
           });
+          _maybeSignalInitialPageReady();
         }
       });
     }

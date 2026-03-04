@@ -18,6 +18,7 @@ import 'features/dictionary/data/dictionary_service.dart';
 import 'features/topics/presentation/screens/topics_screen.dart';
 import 'features/profile/presentation/screens/profile_screen.dart';
 import 'features/shared/providers/auth_provider.dart';
+import 'features/shared/providers/splash_hold_provider.dart';
 import 'features/shared/providers/topics_provider.dart';
 import 'features/shared/providers/user_notification_store.dart';
 import 'features/shared/providers/card_processing_store.dart';
@@ -34,6 +35,7 @@ import 'common_widgets/notification_icon_button.dart';
 import 'common_widgets/concept_drawer/concept_drawer.dart';
 import 'common_widgets/concept_drawer/concept_delete.dart';
 import 'common_widgets/app_snackbar.dart';
+import 'common_widgets/app_splash_screen.dart';
 import 'constants/app_colors.dart';
 import 'constants/app_typography.dart';
 
@@ -149,6 +151,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   int _currentIndex = 0;
   bool _initialTabScheduled = false;
   bool _didRefreshNotificationsOnColdStart = false;
+  bool _didSetSplashReadyForLoggedOut = false;
+  int? _previousUserIdForLogout;
   final GlobalKey<ScaffoldState> _wideScreenScaffoldKey = GlobalKey<ScaffoldState>();
   final GlobalKey<ScaffoldState> _smallScreenScaffoldKey = GlobalKey<ScaffoldState>();
 
@@ -359,8 +363,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<AuthProvider>(
-      builder: (context, auth, _) {
+    return Consumer2<AuthProvider, SplashHoldProvider>(
+      builder: (context, auth, splashHold, _) {
         if (!auth.isInitializing && !_initialTabScheduled) {
           _initialTabScheduled = true;
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -368,6 +372,23 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
               setState(() => _currentIndex = auth.isLoggedIn ? 2 : 4);
             }
           });
+        }
+        // When logged out, dismiss splash as soon as auth is ready.
+        if (!auth.isInitializing && !auth.isLoggedIn && !_didSetSplashReadyForLoggedOut) {
+          _didSetSplashReadyForLoggedOut = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              Provider.of<SplashHoldProvider>(context, listen: false).setInitialPageReady(true);
+            }
+          });
+        }
+        // On any logout, reset splash so next cold start (or login) shows splash until ready.
+        final currentUserId = auth.currentUser?.id;
+        if (_previousUserIdForLogout != null && currentUserId == null) {
+          _previousUserIdForLogout = null;
+          Provider.of<SplashHoldProvider>(context, listen: false).reset();
+        } else if (currentUserId != null) {
+          _previousUserIdForLogout = currentUserId;
         }
         // Once auth is ready and user is logged in (cold start / restart), refresh notifications so bell shows unread count (Android & iOS).
         if (!auth.isInitializing && auth.isLoggedIn && !_didRefreshNotificationsOnColdStart) {
@@ -422,77 +443,84 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           ],
         );
 
-        return PopScope(
+        final content = PopScope(
           canPop: false,
           child: Builder(
-          builder: (context) {
-            final mediaQuery = MediaQuery.of(context);
-            final screenWidth = mediaQuery.size.width;
-            const breakpoint = 1024.0;
-            final isWideScreen = screenWidth >= breakpoint;
+            builder: (context) {
+              final mediaQuery = MediaQuery.of(context);
+              final screenWidth = mediaQuery.size.width;
+              const breakpoint = 1024.0;
+              final isWideScreen = screenWidth >= breakpoint;
 
-            if (isWideScreen) {
-              const maxWidth = 1400.0;
-              return Scaffold(
-                key: _wideScreenScaffoldKey,
-                appBar: TopAppBar(
-                  title: currentTitle,
-                  currentIndex: _currentIndex,
-                  onNavigationChanged: (int index) {
-                    setState(() => _currentIndex = index);
-                  },
-                  showNavigation: true,
-                  onLogoPressed: () {
-                    _wideScreenScaffoldKey.currentState?.openDrawer();
-                  },
-                  actions: [
-                    NotificationIconButton(
-                      onTapItem: (type, payload) => _onNotificationTap(type, payload, context),
-                    ),
-                  ],
-                ),
-                drawer: const InfoDrawer(),
-                body: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final availableWidth = constraints.maxWidth;
-                    final contentWidth = availableWidth < maxWidth ? availableWidth : maxWidth;
-                    return Center(
-                      child: SizedBox(
-                        width: contentWidth,
-                        child: IndexedStack(
-                          index: _currentIndex,
-                          children: _buildScreens(context, _goToProfileTab, _currentIndex),
-                        ),
+              if (isWideScreen) {
+                const maxWidth = 1400.0;
+                return Scaffold(
+                  key: _wideScreenScaffoldKey,
+                  appBar: TopAppBar(
+                    title: currentTitle,
+                    currentIndex: _currentIndex,
+                    onNavigationChanged: (int index) {
+                      setState(() => _currentIndex = index);
+                    },
+                    showNavigation: true,
+                    onLogoPressed: () {
+                      _wideScreenScaffoldKey.currentState?.openDrawer();
+                    },
+                    actions: [
+                      NotificationIconButton(
+                        onTapItem: (type, payload) => _onNotificationTap(type, payload, context),
                       ),
-                    );
-                  },
-                ),
-              );
-            } else {
-              return Scaffold(
-                key: _smallScreenScaffoldKey,
-                appBar: TopAppBar(
-                  title: currentTitle,
-                  showNavigation: false,
-                  onLogoPressed: () {
-                    _smallScreenScaffoldKey.currentState?.openDrawer();
-                  },
-                  actions: [
-                    NotificationIconButton(
-                      onTapItem: (type, payload) => _onNotificationTap(type, payload, context),
-                    ),
-                  ],
-                ),
-                drawer: const InfoDrawer(),
-                body: IndexedStack(
-                  index: _currentIndex,
-                  children: _buildScreens(context, _goToProfileTab, _currentIndex),
-                ),
-                bottomNavigationBar: bottomNav,
-              );
-            }
-          },
-        ),
+                    ],
+                  ),
+                  drawer: const InfoDrawer(),
+                  body: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final availableWidth = constraints.maxWidth;
+                      final contentWidth = availableWidth < maxWidth ? availableWidth : maxWidth;
+                      return Center(
+                        child: SizedBox(
+                          width: contentWidth,
+                          child: IndexedStack(
+                            index: _currentIndex,
+                            children: _buildScreens(context, _goToProfileTab, _currentIndex),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                );
+              } else {
+                return Scaffold(
+                  key: _smallScreenScaffoldKey,
+                  appBar: TopAppBar(
+                    title: currentTitle,
+                    showNavigation: false,
+                    onLogoPressed: () {
+                      _smallScreenScaffoldKey.currentState?.openDrawer();
+                    },
+                    actions: [
+                      NotificationIconButton(
+                        onTapItem: (type, payload) => _onNotificationTap(type, payload, context),
+                      ),
+                    ],
+                  ),
+                  drawer: const InfoDrawer(),
+                  body: IndexedStack(
+                    index: _currentIndex,
+                    children: _buildScreens(context, _goToProfileTab, _currentIndex),
+                  ),
+                  bottomNavigationBar: bottomNav,
+                );
+              }
+            },
+          ),
+        );
+        return Stack(
+          children: [
+            content,
+            if (!splashHold.isInitialPageReady)
+              const Positioned.fill(child: AppSplashScreen()),
+          ],
         );
       },
     );
