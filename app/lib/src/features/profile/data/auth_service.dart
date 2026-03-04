@@ -1,4 +1,4 @@
-import 'dart:io';
+// No dart:io: avoid web load issues; we only check error strings (e.g. 'SocketException').
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart' hide User;
 import 'package:archipelago/src/core/api/api_client.dart';
@@ -40,7 +40,7 @@ class AuthService {
     return {
       'success': true,
       'user': User.fromJson(data['user'] as Map<String, dynamic>),
-      'message': data['message'] as String,
+      'message': data['message'] as String? ?? 'Signed in.',
       'access_token': accessToken,
     };
   }

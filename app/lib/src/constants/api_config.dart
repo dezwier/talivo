@@ -51,7 +51,8 @@ class ApiConfig {
   /// 3. API_CLIENT_KEY env var (desktop/simulator only)
   static String get apiClientKey {
     if (_apiKeyFromDefine.isNotEmpty) return _apiKeyFromDefine;
-    if (_apiKeyFromAsset != null && _apiKeyFromAsset!.isNotEmpty) return _apiKeyFromAsset!;
+    final fromAsset = _apiKeyFromAsset;
+    if (fromAsset != null && fromAsset.isNotEmpty) return fromAsset;
     if (kDebugMode) {
       final fromEnv = api_key_env.apiClientKeyFromEnvironment();
       if (fromEnv.isNotEmpty) return fromEnv;
