@@ -25,7 +25,7 @@ from app.services.user_service import (
     get_words_learned_leaderboard_data,
     process_words_learned_data,
     get_graduated_leaderboard_data,
-    get_time_frame_start,
+    get_time_frame_range,
     get_trophies_for_user,
 )
 from app.services.subscription_service import get_subscriber_user_ids
@@ -173,6 +173,7 @@ async def get_all_users_list(
 @router.get("/leaderboard/cards-made", response_model=LeaderboardResponse)
 async def get_cards_made_leaderboard(
     time_frame: TimeFrame = Query(TimeFrame.YEAR, description="Time frame filter"),
+    period_offset: int = Query(0, description="0=current period, -1=previous, -2=two ago, etc."),
     language_codes: Optional[str] = Query(None, description="Comma-separated language codes to filter by"),
     page: int = Query(1, ge=1, description="Page number (1-based)"),
     page_size: int = Query(5, ge=1, le=100, description="Items per page"),
@@ -186,18 +187,19 @@ async def get_cards_made_leaderboard(
     Returns users sorted by number of concepts created within the specified time frame.
     If language_codes is provided, only counts concepts that have at least one lemma in those languages.
     """
-    # Get time frame start date
-    time_frame_start = get_time_frame_start(time_frame)
+    time_frame_start, time_frame_end = get_time_frame_range(time_frame, period_offset)
+    if time_frame_start is None:
+        return LeaderboardResponse(entries=[], total=0, page=page, page_size=page_size, total_pages=0)
     
-    # Parse language codes if provided
     language_filter = None
     if language_codes:
         lang_list = [lang.strip() for lang in language_codes.split(',') if lang.strip()]
         if lang_list:
             language_filter = lang_list
     
-    # Get leaderboard data
-    results = get_cards_made_leaderboard_data(session, time_frame_start, language_filter)
+    results = get_cards_made_leaderboard_data(
+        session, time_frame_start, language_filter, time_frame_end=time_frame_end
+    )
     
     # Create a map of user_id -> count
     user_counts = {user_id: count for user_id, count in results}
@@ -274,6 +276,7 @@ async def get_cards_made_leaderboard(
 @router.get("/leaderboard/words-learned", response_model=LeaderboardResponse)
 async def get_words_learned_leaderboard(
     time_frame: TimeFrame = Query(TimeFrame.YEAR, description="Time frame filter"),
+    period_offset: int = Query(0, description="0=current period, -1=previous, -2=two ago, etc."),
     language_codes: Optional[str] = Query(None, description="Comma-separated language codes to filter by"),
     page: int = Query(1, ge=1, description="Page number (1-based)"),
     page_size: int = Query(5, ge=1, le=100, description="Items per page"),
@@ -287,18 +290,19 @@ async def get_words_learned_leaderboard(
     Returns users sorted by number of unique words (split from lemma terms) learned within the specified time frame.
     If language_codes is provided, only counts words from lemmas in those languages.
     """
-    # Get time frame start date
-    time_frame_start = get_time_frame_start(time_frame)
+    time_frame_start, time_frame_end = get_time_frame_range(time_frame, period_offset)
+    if time_frame_start is None:
+        return LeaderboardResponse(entries=[], total=0, page=page, page_size=page_size, total_pages=0)
     
-    # Parse language codes if provided
     language_filter = None
     if language_codes:
         lang_list = [lang.strip() for lang in language_codes.split(',') if lang.strip()]
         if lang_list:
             language_filter = lang_list
     
-    # Get words learned data
-    words_data = get_words_learned_leaderboard_data(session, time_frame_start, language_filter)
+    words_data = get_words_learned_leaderboard_data(
+        session, time_frame_start, language_filter, time_frame_end=time_frame_end
+    )
     
     # Process words and count unique words per user
     user_counts = process_words_learned_data(words_data)
@@ -445,6 +449,7 @@ def _build_leaderboard_response(
 @router.get("/leaderboard/cards-learned", response_model=LeaderboardResponse)
 async def get_cards_learned_leaderboard(
     time_frame: TimeFrame = Query(TimeFrame.YEAR, description="Time frame filter"),
+    period_offset: int = Query(0, description="0=current period, -1=previous, -2=two ago, etc."),
     language_codes: Optional[str] = Query(None, description="Comma-separated language codes to filter by"),
     page: int = Query(1, ge=1, description="Page number (1-based)"),
     page_size: int = Query(5, ge=1, le=100, description="Items per page"),
@@ -455,19 +460,24 @@ async def get_cards_learned_leaderboard(
     """
     Get leaderboard of users sorted by number of cards learned (exercises completed), all languages summed.
     """
-    time_frame_start = get_time_frame_start(time_frame)
+    time_frame_start, time_frame_end = get_time_frame_range(time_frame, period_offset)
+    if time_frame_start is None:
+        return LeaderboardResponse(entries=[], total=0, page=page, page_size=page_size, total_pages=0)
     language_filter = None
     if language_codes:
         lang_list = [lang.strip() for lang in language_codes.split(",") if lang.strip()]
         if lang_list:
             language_filter = lang_list
-    results = get_cards_learned_leaderboard_data(session, time_frame_start, language_filter)
+    results = get_cards_learned_leaderboard_data(
+        session, time_frame_start, language_filter, time_frame_end=time_frame_end
+    )
     return _build_leaderboard_response(session, results, page, page_size, offset, limit)
 
 
 @router.get("/leaderboard/graduated", response_model=LeaderboardResponse)
 async def get_graduated_leaderboard(
     time_frame: TimeFrame = Query(TimeFrame.YEAR, description="Time frame filter"),
+    period_offset: int = Query(0, description="0=current period, -1=previous, -2=two ago, etc."),
     language_codes: Optional[str] = Query(None, description="Comma-separated language codes to filter by"),
     page: int = Query(1, ge=1, description="Page number (1-based)"),
     page_size: int = Query(5, ge=1, le=100, description="Items per page"),
@@ -478,12 +488,16 @@ async def get_graduated_leaderboard(
     """
     Get leaderboard of users sorted by number of cards graduated (leitner_bin >= 10).
     """
-    time_frame_start = get_time_frame_start(time_frame)
+    time_frame_start, time_frame_end = get_time_frame_range(time_frame, period_offset)
+    if time_frame_start is None:
+        return LeaderboardResponse(entries=[], total=0, page=page, page_size=page_size, total_pages=0)
     language_filter = None
     if language_codes:
         lang_list = [lang.strip() for lang in language_codes.split(",") if lang.strip()]
         if lang_list:
             language_filter = lang_list
-    results = get_graduated_leaderboard_data(session, time_frame_start, language_filter)
+    results = get_graduated_leaderboard_data(
+        session, time_frame_start, language_filter, time_frame_end=time_frame_end
+    )
     return _build_leaderboard_response(session, results, page, page_size, offset, limit)
 

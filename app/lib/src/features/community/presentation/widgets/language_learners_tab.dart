@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/data/user_service.dart';
@@ -72,6 +73,12 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
   /// Which of the 4 rankings is shown: 0=Created, 1=Learning, 2=Graduated, 3=Words
   int _selectedRankingIndex = 0;
 
+  /// Period offset: 0 = current week/month/year, -1 = previous, -2 = two ago, etc.
+  int _periodOffset = 0;
+
+  /// Earliest period start (inclusive). No "Previous" when that would go before this.
+  static final DateTime _earliestPeriodStart = DateTime.utc(2025, 1, 1);
+
   @override
   void initState() {
     super.initState();
@@ -100,6 +107,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         _timeFrame,
         1,
         languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
+        periodOffset: _periodOffset,
         offset: 0,
         limit: _initialPageSize,
       );
@@ -138,6 +146,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         _timeFrame,
         1,
         languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
+        periodOffset: _periodOffset,
         offset: _cardsMadeEntries.length,
         limit: _loadMorePageSize,
       );
@@ -179,6 +188,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         _timeFrame,
         1,
         languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
+        periodOffset: _periodOffset,
         offset: 0,
         limit: _initialPageSize,
       );
@@ -217,6 +227,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         _timeFrame,
         1,
         languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
+        periodOffset: _periodOffset,
         offset: _wordsLearnedEntries.length,
         limit: _loadMorePageSize,
       );
@@ -243,6 +254,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
   void _onTimeFrameChanged(TimeFrame timeFrame) {
     setState(() {
       _timeFrame = timeFrame;
+      _periodOffset = 0;
     });
     _loadCardsMade();
     _loadWordsLearned();
@@ -277,6 +289,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         _timeFrame,
         1,
         languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
+        periodOffset: _periodOffset,
         offset: 0,
         limit: _initialPageSize,
       );
@@ -315,6 +328,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         _timeFrame,
         1,
         languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
+        periodOffset: _periodOffset,
         offset: _cardsLearnedEntries.length,
         limit: _loadMorePageSize,
       );
@@ -355,6 +369,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         _timeFrame,
         1,
         languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
+        periodOffset: _periodOffset,
         offset: 0,
         limit: _initialPageSize,
       );
@@ -393,6 +408,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         _timeFrame,
         1,
         languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
+        periodOffset: _periodOffset,
         offset: _graduatedEntries.length,
         limit: _loadMorePageSize,
       );
@@ -792,6 +808,148 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
     );
   }
 
+  /// Returns period start (and end for closed periods) in UTC for display.
+  /// Matches backend get_time_frame_range logic (Monday-based week).
+  (DateTime start, DateTime? end) _periodRangeForOffset(int periodOffset) {
+    final now = DateTime.now().toUtc();
+    if (periodOffset > 0) return (now, null);
+    switch (_timeFrame) {
+      case TimeFrame.week:
+        final daysSinceMonday = now.weekday - 1; // Dart: Monday=1
+        final thisMonday = DateTime.utc(
+          now.year,
+          now.month,
+          now.day,
+        ).subtract(Duration(days: daysSinceMonday));
+        if (periodOffset == 0) return (thisMonday, now);
+        final start = thisMonday.add(Duration(days: periodOffset * 7));
+        final end = thisMonday.add(Duration(days: (periodOffset + 1) * 7));
+        return (start, end);
+      case TimeFrame.month:
+        final firstThisMonth = DateTime.utc(now.year, now.month, 1);
+        if (periodOffset == 0) return (firstThisMonth, now);
+        int year = now.year, month = now.month;
+        for (var i = 0; i < periodOffset.abs(); i++) {
+          month--;
+          if (month < 1) {
+            month += 12;
+            year--;
+          }
+        }
+        final start = DateTime.utc(year, month, 1);
+        var endMonth = month + 1, endYear = year;
+        if (endMonth > 12) {
+          endMonth = 1;
+          endYear++;
+        }
+        return (start, DateTime.utc(endYear, endMonth, 1));
+      case TimeFrame.year:
+        final firstThisYear = DateTime.utc(now.year, 1, 1);
+        if (periodOffset == 0) return (firstThisYear, now);
+        final y = now.year + periodOffset;
+        return (DateTime.utc(y, 1, 1), DateTime.utc(y + 1, 1, 1));
+    }
+  }
+
+  /// Period label for center: "16/02–22/02" (week), "January" (month), "2026" (year).
+  String _periodLabel() {
+    final (start, end) = _periodRangeForOffset(_periodOffset);
+    final locale = Localizations.localeOf(context);
+    final localeString = locale.countryCode != null && locale.countryCode!.isNotEmpty
+        ? '${locale.languageCode}_${locale.countryCode}'
+        : locale.languageCode;
+    switch (_timeFrame) {
+      case TimeFrame.week:
+        final fmt = DateFormat('dd/MM', localeString);
+        if (end != null) {
+          return '${fmt.format(start)}–${fmt.format(end.subtract(const Duration(days: 1)))}';
+        }
+        final now = DateTime.now().toUtc();
+        return '${fmt.format(start)}–${fmt.format(now)}';
+      case TimeFrame.month:
+        return DateFormat('MMMM', localeString).format(start);
+      case TimeFrame.year:
+        return DateFormat('y').format(start);
+    }
+  }
+
+  /// True if one more "Previous" would go before _earliestPeriodStart.
+  bool get _cannotGoEarlier {
+    final (start, _) = _periodRangeForOffset(_periodOffset - 1);
+    return start.isBefore(_earliestPeriodStart);
+  }
+
+  Widget _buildPeriodNavRow() {
+    final l10n = AppLocalizations.of(context)!;
+    final previousLabel = switch (_timeFrame) {
+      TimeFrame.week => l10n.leaderboardPreviousWeek,
+      TimeFrame.month => l10n.leaderboardPreviousMonth,
+      TimeFrame.year => l10n.leaderboardPreviousYear,
+    };
+    final nextLabel = switch (_timeFrame) {
+      TimeFrame.week => l10n.leaderboardNextWeek,
+      TimeFrame.month => l10n.leaderboardNextMonth,
+      TimeFrame.year => l10n.leaderboardNextYear,
+    };
+    final mutedStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
+      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+    );
+    final canGoEarlier = !_cannotGoEarlier;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8.0, bottom: 4.0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          TextButton(
+            onPressed: canGoEarlier
+                ? () {
+                    setState(() {
+                      _periodOffset -= 1;
+                    });
+                    _loadCardsMade();
+                    _loadWordsLearned();
+                    _loadCardsLearned();
+                    _loadGraduated();
+                  }
+                : null,
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(previousLabel, style: mutedStyle),
+          ),
+          Text(
+            _periodLabel(),
+            style: mutedStyle,
+          ),
+          if (_periodOffset < 0)
+            TextButton(
+              onPressed: () {
+                setState(() {
+                  _periodOffset += 1;
+                });
+                _loadCardsMade();
+                _loadWordsLearned();
+                _loadCardsLearned();
+                _loadGraduated();
+              },
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(nextLabel, style: mutedStyle),
+            )
+          else
+            const SizedBox.shrink(),
+        ],
+      ),
+    );
+  }
+
   Widget _buildPremiumTrophiesCta() {
     final isSubscriber = Provider.of<AuthProvider>(context, listen: false).currentUser?.isSubscriber ?? false;
     if (isSubscriber || widget.onOpenPremiumDrawer == null) {
@@ -928,7 +1086,8 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         controller: widget.scrollController,
         padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 16.0),
         children: [
-          _buildSectionTitle(AppLocalizations.of(context)!.leaderboardRankingsTitle, Icons.leaderboard_outlined),
+          //_buildSectionTitle(AppLocalizations.of(context)!.leaderboardRankingsTitle, Icons.leaderboard_outlined),
+          const SizedBox(height: 15),
           _buildFiltersSection(),
           const SizedBox(height: 5),
           // Show only the selected ranking
@@ -936,6 +1095,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
           if (_selectedRankingIndex == 1) _buildCardsLearnedSection(),
           if (_selectedRankingIndex == 2) _buildGraduatedSection(),
           if (_selectedRankingIndex == 3) _buildWordsLearnedSection(),
+          _buildPeriodNavRow(),
           _buildPremiumTrophiesCta(),
           _buildLanguageLearnersSection(),
         ],

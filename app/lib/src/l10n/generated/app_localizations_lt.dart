@@ -1066,6 +1066,24 @@ class AppLocalizationsLt extends AppLocalizations {
   String get leaderboardTimeFrameThisWeek => 'Ši savaitė';
 
   @override
+  String get leaderboardNextWeek => 'Kita savaitė';
+
+  @override
+  String get leaderboardNextMonth => 'Kitas mėnuo';
+
+  @override
+  String get leaderboardNextYear => 'Kiti metai';
+
+  @override
+  String get leaderboardPreviousWeek => 'Praėjusi savaitė';
+
+  @override
+  String get leaderboardPreviousMonth => 'Praėjęs mėnuo';
+
+  @override
+  String get leaderboardPreviousYear => 'Praėję metai';
+
+  @override
   String get leaderboardUnknownError => 'Nežinoma klaida';
 
   @override

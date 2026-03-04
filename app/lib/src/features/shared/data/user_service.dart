@@ -138,17 +138,20 @@ class UserService {
 
   /// Get leaderboard for cards made.
   /// When [offset] and [limit] are provided, use them for show-more pagination.
+  /// [periodOffset]: 0 = current period, -1 = previous, -2 = two ago, etc.
   static Future<Map<String, dynamic>> getCardsMadeLeaderboard(
     TimeFrame timeFrame,
     int page, {
     List<String>? languageCodes,
     int pageSize = 10,
+    int periodOffset = 0,
     int? offset,
     int? limit,
   }) async {
     try {
       final queryParams = <String, String>{
         'time_frame': timeFrame.apiValue,
+        'period_offset': periodOffset.toString(),
         'page': page.toString(),
         'page_size': pageSize.toString(),
       };
@@ -192,17 +195,20 @@ class UserService {
 
   /// Get leaderboard for words learned.
   /// When [offset] and [limit] are provided, use them for show-more pagination.
+  /// [periodOffset]: 0 = current period, -1 = previous, -2 = two ago, etc.
   static Future<Map<String, dynamic>> getWordsLearnedLeaderboard(
     TimeFrame timeFrame,
     int page, {
     List<String>? languageCodes,
     int pageSize = 10,
+    int periodOffset = 0,
     int? offset,
     int? limit,
   }) async {
     try {
       final queryParams = <String, String>{
         'time_frame': timeFrame.apiValue,
+        'period_offset': periodOffset.toString(),
         'page': page.toString(),
         'page_size': pageSize.toString(),
       };
@@ -246,17 +252,20 @@ class UserService {
 
   /// Get leaderboard for cards learned.
   /// When [offset] and [limit] are provided, use them for show-more pagination.
+  /// [periodOffset]: 0 = current period, -1 = previous, -2 = two ago, etc.
   static Future<Map<String, dynamic>> getCardsLearnedLeaderboard(
     TimeFrame timeFrame,
     int page, {
     List<String>? languageCodes,
     int pageSize = 10,
+    int periodOffset = 0,
     int? offset,
     int? limit,
   }) async {
     try {
       final queryParams = <String, String>{
         'time_frame': timeFrame.apiValue,
+        'period_offset': periodOffset.toString(),
         'page': page.toString(),
         'page_size': pageSize.toString(),
       };
@@ -300,17 +309,20 @@ class UserService {
 
   /// Get leaderboard for graduated (cards with leitner_bin >= 10).
   /// When [offset] and [limit] are provided, use them for show-more pagination.
+  /// [periodOffset]: 0 = current period, -1 = previous, -2 = two ago, etc.
   static Future<Map<String, dynamic>> getGraduatedLeaderboard(
     TimeFrame timeFrame,
     int page, {
     List<String>? languageCodes,
     int pageSize = 10,
+    int periodOffset = 0,
     int? offset,
     int? limit,
   }) async {
     try {
       final queryParams = <String, String>{
         'time_frame': timeFrame.apiValue,
+        'period_offset': periodOffset.toString(),
         'page': page.toString(),
         'page_size': pageSize.toString(),
       };
