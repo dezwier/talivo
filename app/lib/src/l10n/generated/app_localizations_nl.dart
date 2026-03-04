@@ -672,15 +672,15 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get createTutorialCaption =>
-      'Voer een onderschrift in, in elke taal. Dit wordt vertaald om een kaart te maken.';
+      'Voer een onderschrift in of genereer er een, in elke taal. Dit wordt vertaald om een kaart te maken.';
 
   @override
   String get createTutorialImage =>
-      'Tik op de afbeeldingsvoorvertoning om een afbeelding uit je galerij te kiezen.';
+      'Tik op de afbeeldingsvoorvertoning om tot 20 afbeeldingen uit je galerij te kiezen.';
 
   @override
   String get createTutorialIntro =>
-      'Maak een kaart\n\nHier maak je nieuwe flitskaarten. Voeg een afbeelding toe, schrijf een onderschrift in een willekeurige taal en wijs optioneel topic eilanden toe.\n\nJe kaart wordt gegenereerd met vertalingen, IPA-symbolen, beschrijvingen en audio.';
+      'Maak een kaart\n\nHier maak je nieuwe kaarten. Voeg een willekeurig aantal afbeeldingen toe, schrijf of genereer onderschriften in elke taal en wijs optioneel topic eilanden toe.\n\nJe kaart wordt gegenereerd met vertalingen, IPA-symbolen, beschrijvingen en audio. Als ze klaar zijn, verschijnen ze in je woordenboek.';
 
   @override
   String get createTutorialTopics =>
@@ -1052,13 +1052,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get leaderboardRankingsTitle => 'Ranglijsten';
 
   @override
-  String get leaderboardTimeFrameThisYear => 'Dit jaar';
+  String get leaderboardTimeFrameThisYear => 'Jaar';
 
   @override
-  String get leaderboardTimeFrameThisMonth => 'Deze maand';
+  String get leaderboardTimeFrameThisMonth => 'Maand';
 
   @override
-  String get leaderboardTimeFrameThisWeek => 'Deze week';
+  String get leaderboardTimeFrameThisWeek => 'Week';
 
   @override
   String get leaderboardNext => 'Volgende';

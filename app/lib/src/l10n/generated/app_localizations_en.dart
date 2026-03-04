@@ -672,11 +672,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get createTutorialCaption =>
-      'Enter a caption in any language. This will be translated to make a card.';
+      'Enter or generate a caption in any language. This will be translated to make a card.';
 
   @override
   String get createTutorialImage =>
-      'Tap the image preview to select an image from your gallery.';
+      'Tap the image preview to select up to 20 images from your gallery.';
 
   @override
   String get createTutorialIntro =>
@@ -1051,13 +1051,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get leaderboardRankingsTitle => 'Rankings';
 
   @override
-  String get leaderboardTimeFrameThisYear => 'This Year';
+  String get leaderboardTimeFrameThisYear => 'Year';
 
   @override
-  String get leaderboardTimeFrameThisMonth => 'This Month';
+  String get leaderboardTimeFrameThisMonth => 'Month';
 
   @override
-  String get leaderboardTimeFrameThisWeek => 'This Week';
+  String get leaderboardTimeFrameThisWeek => 'Week';
 
   @override
   String get leaderboardNext => 'Next';

@@ -12,11 +12,11 @@ extension TimeFrameExtension on TimeFrame {
   String get displayName {
     switch (this) {
       case TimeFrame.week:
-        return 'This Week';
+        return 'Week';
       case TimeFrame.month:
-        return 'This Month';
+        return 'Month';
       case TimeFrame.year:
-        return 'This Year';
+        return 'Year';
     }
   }
 
