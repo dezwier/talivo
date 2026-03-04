@@ -95,6 +95,8 @@ class ConceptDrawer extends StatefulWidget {
   final List<String>? languagesToShow;
   /// Learning (target) language code; used for header audio and info target card.
   final String? targetLanguageCode;
+  /// Native (source) language code; IPA, description, and audio are hidden for this language only.
+  final String? sourceLanguageCode;
   /// Called when user taps edit; receives the loaded item and an optional callback to reload
   /// the drawer when edit completed without phrase change (no lemma regen).
   final void Function(PairedDictionaryItem?, void Function()? onEditDoneWithoutRegen)? onEdit;
@@ -113,6 +115,7 @@ class ConceptDrawer extends StatefulWidget {
     this.languageVisibility,
     this.languagesToShow,
     this.targetLanguageCode,
+    this.sourceLanguageCode,
     this.onEdit,
     this.onDelete,
     this.onItemUpdated,
@@ -943,7 +946,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                         ),
                           // Content - show progressively as data loads
                           if (_shouldShowContent()) ...[
-                            const SizedBox(height: 24),
+                            const SizedBox(height: 12),
                             if (_isLoadingLemmas && _item == null)
                               Padding(
                                 padding: const EdgeInsets.symmetric(vertical: 16.0),
@@ -1051,14 +1054,17 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
     required DictionaryCard card,
     required String languageCode,
   }) {
+    final isNative = widget.sourceLanguageCode != null &&
+        languageCode.toLowerCase() == widget.sourceLanguageCode!.toLowerCase();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SlidableLemmaWidget(
           card: card,
           languageCode: languageCode,
-          showDescription: true,
-          showExtraInfo: true,
+          showDescription: !isNative,
+          showExtraInfo: !isNative,
+          showAudio: !isNative,
           onAudioUrlUpdated: (_) => _loadConcept(),
           enableSlidable: true,
           isOwner: _item != null && _userId != null && _item!.userId == _userId,
@@ -1217,6 +1223,7 @@ void showConceptDrawer(
   Map<String, bool>? languageVisibility,
   List<String>? languagesToShow,
   String? targetLanguageCode,
+  String? sourceLanguageCode,
   void Function(PairedDictionaryItem?, void Function()? onEditDoneWithoutRegen)? onEdit,
   void Function(PairedDictionaryItem?)? onDelete,
   VoidCallback? onItemUpdated,
@@ -1235,6 +1242,7 @@ void showConceptDrawer(
         languageVisibility: languageVisibility,
         languagesToShow: languagesToShow,
         targetLanguageCode: targetLanguageCode,
+        sourceLanguageCode: sourceLanguageCode,
         onEdit: onEdit,
         onDelete: onDelete,
         onItemUpdated: onItemUpdated,

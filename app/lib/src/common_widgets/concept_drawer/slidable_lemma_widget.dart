@@ -75,6 +75,8 @@ class SlidableLemmaWidget extends StatefulWidget {
   final String languageCode;
   final bool showDescription;
   final bool showExtraInfo;
+  /// When false (e.g. native language), audio/grammar buttons are hidden in the lemma row.
+  final bool showAudio;
   final void Function(String audioUrl)? onAudioUrlUpdated;
   /// When true, lemma can be swiped to reveal edit/regenerate actions (concept drawer only).
   final bool enableSlidable;
@@ -91,6 +93,7 @@ class SlidableLemmaWidget extends StatefulWidget {
     required this.languageCode,
     this.showDescription = true,
     this.showExtraInfo = true,
+    this.showAudio = true,
     this.onAudioUrlUpdated,
     this.enableSlidable = false,
     this.isOwner = false,
@@ -119,16 +122,19 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
       languageCode: widget.languageCode,
       showDescription: widget.showDescription,
       showExtraInfo: widget.showExtraInfo,
+      showAudio: widget.showAudio,
       onAudioUrlUpdated: widget.onAudioUrlUpdated,
     );
-    // Ensure every lemma row has min height so action pane fits fixed-size buttons
-    const kMinLemmaRowHeight = 54.0;
-    content = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: kMinLemmaRowHeight),
-      child: content,
-    );
+    // Min height only when slidable (learning language); native has no slider so no min height
+    if (widget.enableSlidable && widget.showAudio) {
+      const kMinLemmaRowHeight = 54.0;
+      content = ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: kMinLemmaRowHeight),
+        child: content,
+      );
+    }
 
-    if (!widget.enableSlidable || !widget.isOwner) {
+    if (!widget.enableSlidable || !widget.isOwner || !widget.showAudio) {
       return content;
     }
 

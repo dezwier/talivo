@@ -15,6 +15,8 @@ class LanguageLemmaWidget extends StatefulWidget {
   final String languageCode;
   final bool showDescription;
   final bool showExtraInfo;
+  /// When false (e.g. native language in overview/drawer), audio and grammar buttons are hidden.
+  final bool showAudio;
   final TextEditingController? translationController;
   final bool isEditing;
   final VoidCallback? onTranslationChanged;
@@ -26,6 +28,7 @@ class LanguageLemmaWidget extends StatefulWidget {
     required this.languageCode,
     this.showDescription = true,
     this.showExtraInfo = true,
+    this.showAudio = true,
     this.translationController,
     this.isEditing = false,
     this.onTranslationChanged,
@@ -68,10 +71,11 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget> with SingleTic
 
   void _onGrammarToggle(GrammarBreakdownResult? result) {
     if (result == null) {
-      setState(() => _grammarExpanded = false);
-      _grammarAnimation.reverse().then((_) {
-        if (mounted) setState(() => _grammarItems = null);
+      setState(() {
+        _grammarExpanded = false;
+        _grammarItems = null;
       });
+      _grammarAnimation.reverse();
     } else {
       expandGrammarWith(result.breakdown);
     }
@@ -120,27 +124,11 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget> with SingleTic
   }
 
   TextStyle _getTitleTextStyle(BuildContext context) {
-    // Count how many sections are hidden
-    int hiddenCount = 0;
-    if (!widget.showExtraInfo) hiddenCount++;
-    if (!widget.showDescription) hiddenCount++;
-
-    // Determine text style based on hidden count
-    TextStyle? baseStyle;
-    if (hiddenCount == 0) {
-      // Both visible - use titleLarge but make it a tiny bit smaller
-      final titleLarge = Theme.of(context).textTheme.titleLarge;
-      baseStyle = titleLarge?.copyWith(
-        fontSize: AppTypography.scaleFontSize((titleLarge.fontSize ?? 22) * 0.85), // Make it ~8% smaller, then apply global scale
-      );
-    } else if (hiddenCount == 1) {
-      // One hidden - use titleMedium (bit smaller)
-      baseStyle = Theme.of(context).textTheme.titleMedium;
-    } else {
-      // Both hidden - use titleSmall (more smaller)
-      baseStyle = Theme.of(context).textTheme.titleSmall;
-    }
-
+    // Phrase always uses same size (titleLarge scaled) regardless of IPA/description visibility
+    final titleLarge = Theme.of(context).textTheme.titleLarge;
+    final baseStyle = titleLarge?.copyWith(
+      fontSize: AppTypography.scaleFontSize((titleLarge.fontSize ?? 22) * 0.85),
+    );
     return baseStyle?.copyWith(
       fontWeight: FontWeight.w700,
       color: Theme.of(context).colorScheme.onSurface,
@@ -225,8 +213,8 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget> with SingleTic
                                     : null,
                               ),
                             ),
-                            // Audio and grammar breakdown buttons when lemma exists (dummy card has card.id == 0)
-                            if (widget.card.id != 0) ...[
+                            // Audio only after phrase (grammar button moved to end of description)
+                            if (widget.card.id != 0 && widget.showAudio) ...[
                               const TextSpan(text: ' '),
                               WidgetSpan(
                                 alignment: PlaceholderAlignment.middle,
@@ -242,41 +230,11 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget> with SingleTic
                                   alwaysShowVolumeIcon: true,
                                 ),
                               ),
-                              const TextSpan(text: ' '),
-                              WidgetSpan(
-                                alignment: PlaceholderAlignment.middle,
-                                child: GrammarBreakdownButton(
-                                  lemmaId: widget.card.id,
-                                  iconSize: 16.0,
-                                  isExpanded: _grammarExpanded,
-                                  onToggleExpand: _onGrammarToggle,
-                                ),
-                              ),
                             ],
                           ],
                         ),
                       ),
                     ),
-              // Inline grammatical breakdown (bullets only, with fade) — between phrase and IPA
-              if (_grammarItems != null) ...[
-                const SizedBox(height: 8),
-                AnimatedBuilder(
-                  animation: _grammarAnimation,
-                  builder: (context, child) {
-                    return ClipRect(
-                      child: Align(
-                        alignment: Alignment.topCenter,
-                        heightFactor: _grammarAnimation.value,
-                        child: FadeTransition(
-                          opacity: _grammarAnimation,
-                          child: child,
-                        ),
-                      ),
-                    );
-                  },
-                  child: _buildGrammarBullets(context),
-                ),
-              ],
               // IPA (IPA symbols only)
               if (!widget.isEditing &&
                   widget.showExtraInfo &&
@@ -294,25 +252,66 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget> with SingleTic
                   overflow: TextOverflow.visible,
                 ),
               ],
-              // Description: Elvish = Tengwar only; else Latin
-              if (widget.card.description != null && 
-                  widget.card.description!.isNotEmpty && 
-                  widget.showDescription && 
-                  !widget.isEditing) ...[
+              // Description with grammar breakdown button inline at end; unfold below
+              if ((widget.card.description != null && widget.card.description!.isNotEmpty && widget.showDescription) ||
+                  (widget.card.id != 0 && widget.showAudio)) ...[
                 const SizedBox(height: 6),
-                Text(
-                  widget.languageCode.toLowerCase() == 'ev'
-                      ? transcribeToTengwar(widget.card.description!)
-                      : HtmlEntityDecoder.decode(widget.card.description!),
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
-                    height: 1.4,
-                    fontFamily: widget.languageCode.toLowerCase() == 'ev'
-                        ? 'TengwarAnnatar'
-                        : null,
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      if (widget.card.description != null &&
+                          widget.card.description!.isNotEmpty &&
+                          widget.showDescription &&
+                          !widget.isEditing)
+                        TextSpan(
+                          text: widget.languageCode.toLowerCase() == 'ev'
+                              ? transcribeToTengwar(widget.card.description!)
+                              : HtmlEntityDecoder.decode(widget.card.description!),
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+                            height: 1.4,
+                            fontFamily: widget.languageCode.toLowerCase() == 'ev'
+                                ? 'TengwarAnnatar'
+                                : null,
+                          ),
+                        ),
+                      if (widget.card.id != 0 && widget.showAudio)
+                        WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 4.0),
+                            child: GrammarBreakdownButton(
+                              lemmaId: widget.card.id,
+                              iconSize: 16.0,
+                              isExpanded: _grammarExpanded,
+                              onToggleExpand: _onGrammarToggle,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ],
+              // Grammar breakdown unfolds below description
+              AnimatedSize(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOut,
+                alignment: Alignment.topCenter,
+                child: _grammarItems == null
+                    ? const SizedBox.shrink()
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(height: 8),
+                          FadeTransition(
+                            opacity: _grammarAnimation,
+                            child: _buildGrammarBullets(context),
+                          ),
+                          const SizedBox(height: 4),
+                        ],
+                      ),
+              ),
             ],
           ),
         ),
