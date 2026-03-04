@@ -43,13 +43,6 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
   bool _isLoadingMoreCardsMade = false;
   String? _cardsMadeError;
 
-  // Words Learned section state
-  List<LeaderboardEntry> _wordsLearnedEntries = [];
-  int _wordsLearnedTotal = 0;
-  bool _isLoadingWordsLearned = true;
-  bool _isLoadingMoreWordsLearned = false;
-  String? _wordsLearnedError;
-
   // Cards Learned section state
   List<LeaderboardEntry> _cardsLearnedEntries = [];
   int _cardsLearnedTotal = 0;
@@ -70,20 +63,46 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
   bool _isLoadingLanguageLearners = true;
   bool _isLoadingMoreLanguageLearners = false;
 
-  /// Which of the 4 rankings is shown: 0=Created, 1=Learning, 2=Graduated, 3=Words
+  /// Which of the 3 rankings is shown: 0=Created, 1=Learning, 2=Graduated
   int _selectedRankingIndex = 0;
 
   /// Period offset: 0 = current week/month/year, -1 = previous, -2 = two ago, etc.
   int _periodOffset = 0;
 
-  /// Earliest period start (inclusive). No "Previous" when that would go before this.
-  static final DateTime _earliestPeriodStart = DateTime.utc(2025, 1, 1);
+  /// Earliest period: 1 December 2025. No "Previous" when that would go before this.
+  static bool _isBeforeEarliest(DateTime start) =>
+      start.year < 2025 || (start.year == 2025 && start.month < 12);
+
+  /// Minimum (most negative) period offset that still has period start >= 1 Dec 2025.
+  int get _minPeriodOffset {
+    final now = DateTime.now().toUtc();
+    switch (_timeFrame) {
+      case TimeFrame.week:
+        final daysSinceMonday = now.weekday - 1;
+        final thisMonday = DateTime.utc(now.year, now.month, now.day)
+            .subtract(Duration(days: daysSinceMonday));
+        final daysToEarliest =
+            DateTime.utc(2025, 12, 1).difference(thisMonday).inDays;
+        return (daysToEarliest / 7).ceil();
+      case TimeFrame.month:
+        final monthsFromNow =
+            (now.year - 2025) * 12 + (now.month - 12);
+        return monthsFromNow <= 0 ? 0 : -monthsFromNow;
+      case TimeFrame.year:
+        return 2025 - now.year;
+    }
+  }
+
+  /// Period offset clamped so we never request/display before 1 Dec 2025.
+  int get _effectivePeriodOffset {
+    final min = _minPeriodOffset;
+    return _periodOffset < min ? min : _periodOffset;
+  }
 
   @override
   void initState() {
     super.initState();
     _loadCardsMade(showLoading: true);
-    _loadWordsLearned(showLoading: true);
     _loadCardsLearned(showLoading: true);
     _loadGraduated(showLoading: true);
     _loadLanguageLearners(showLoading: true);
@@ -107,7 +126,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         _timeFrame,
         1,
         languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
-        periodOffset: _periodOffset,
+        periodOffset: _effectivePeriodOffset,
         offset: 0,
         limit: _initialPageSize,
       );
@@ -146,7 +165,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         _timeFrame,
         1,
         languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
-        periodOffset: _periodOffset,
+        periodOffset: _effectivePeriodOffset,
         offset: _cardsMadeEntries.length,
         limit: _loadMorePageSize,
       );
@@ -170,94 +189,12 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
     }
   }
 
-  Future<void> _loadWordsLearned({bool showLoading = false}) async {
-    if (showLoading) {
-      setState(() {
-        _isLoadingWordsLearned = true;
-        _wordsLearnedError = null;
-      });
-    } else {
-      // Don't show loading spinner on refresh, keep old content
-      setState(() {
-        _wordsLearnedError = null;
-      });
-    }
-
-    try {
-      final result = await UserService.getWordsLearnedLeaderboard(
-        _timeFrame,
-        1,
-        languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
-        periodOffset: _periodOffset,
-        offset: 0,
-        limit: _initialPageSize,
-      );
-
-      if (mounted) {
-        if (result['success'] == true) {
-          setState(() {
-            _wordsLearnedEntries = result['entries'] as List<LeaderboardEntry>;
-            _wordsLearnedTotal = result['total'] as int? ?? _wordsLearnedEntries.length;
-            _isLoadingWordsLearned = false;
-          });
-        } else {
-          setState(() {
-            _wordsLearnedError = result['message'] as String? ?? AppLocalizations.of(context)!.leaderboardLeaderboardLoadFailed;
-            _isLoadingWordsLearned = false;
-          });
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _wordsLearnedError = 'Error loading words learned: ${e.toString()}';
-          _isLoadingWordsLearned = false;
-        });
-      }
-    }
-  }
-
-  Future<void> _loadMoreWordsLearned() async {
-    if (_isLoadingMoreWordsLearned || _wordsLearnedEntries.length >= _wordsLearnedTotal) return;
-    setState(() {
-      _isLoadingMoreWordsLearned = true;
-    });
-    try {
-      final result = await UserService.getWordsLearnedLeaderboard(
-        _timeFrame,
-        1,
-        languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
-        periodOffset: _periodOffset,
-        offset: _wordsLearnedEntries.length,
-        limit: _loadMorePageSize,
-      );
-      if (mounted && result['success'] == true) {
-        final newEntries = result['entries'] as List<LeaderboardEntry>;
-        setState(() {
-          _wordsLearnedEntries = [..._wordsLearnedEntries, ...newEntries];
-          _isLoadingMoreWordsLearned = false;
-        });
-      } else if (mounted) {
-        setState(() {
-          _isLoadingMoreWordsLearned = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isLoadingMoreWordsLearned = false;
-        });
-      }
-    }
-  }
-
   void _onTimeFrameChanged(TimeFrame timeFrame) {
     setState(() {
       _timeFrame = timeFrame;
       _periodOffset = 0;
     });
     _loadCardsMade();
-    _loadWordsLearned();
     _loadCardsLearned();
     _loadGraduated();
   }
@@ -267,7 +204,6 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
       _selectedLanguages = selectedLanguages;
     });
     _loadCardsMade();
-    _loadWordsLearned();
     _loadCardsLearned();
     _loadGraduated();
   }
@@ -289,7 +225,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         _timeFrame,
         1,
         languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
-        periodOffset: _periodOffset,
+        periodOffset: _effectivePeriodOffset,
         offset: 0,
         limit: _initialPageSize,
       );
@@ -328,7 +264,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         _timeFrame,
         1,
         languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
-        periodOffset: _periodOffset,
+        periodOffset: _effectivePeriodOffset,
         offset: _cardsLearnedEntries.length,
         limit: _loadMorePageSize,
       );
@@ -369,7 +305,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         _timeFrame,
         1,
         languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
-        periodOffset: _periodOffset,
+        periodOffset: _effectivePeriodOffset,
         offset: 0,
         limit: _initialPageSize,
       );
@@ -408,7 +344,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         _timeFrame,
         1,
         languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
-        periodOffset: _periodOffset,
+        periodOffset: _effectivePeriodOffset,
         offset: _graduatedEntries.length,
         limit: _loadMorePageSize,
       );
@@ -721,8 +657,6 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
           _buildRankingButton(1, Icons.menu_book, AppLocalizations.of(context)!.leaderboardLeaderboardLearning),
           const SizedBox(width: 2),
           _buildRankingButton(2, Icons.school, AppLocalizations.of(context)!.leaderboardLeaderboardGraduated),
-          const SizedBox(width: 2),
-          _buildRankingButton(3, Icons.abc, AppLocalizations.of(context)!.leaderboardLeaderboardWords),
         ],
       ),
     );
@@ -748,30 +682,6 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
         return UserLeaderboardItem(
           entry: entry,
           countLabel: AppLocalizations.of(context)!.leaderboardCountLabelCards,
-          onTap: () => _openUserProfile(entry),
-        );
-      },
-    ),
-    );
-  }
-
-  Widget _buildWordsLearnedSection() {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: _rankingCardMinHeight),
-      child: SectionCard<LeaderboardEntry>(
-      title: AppLocalizations.of(context)!.leaderboardLeaderboardWords,
-      titleIcon: Icons.abc,
-      items: _wordsLearnedEntries,
-      isLoading: _isLoadingWordsLearned,
-      initialVisibleCount: _initialPageSize,
-      total: _wordsLearnedTotal,
-      onLoadMore: _loadMoreWordsLearned,
-      isLoadingMore: _isLoadingMoreWordsLearned,
-      bottomMargin: 2,
-      itemBuilder: (context, entry, index) {
-        return UserLeaderboardItem(
-          entry: entry,
-          countLabel: AppLocalizations.of(context)!.leaderboardCountLabelWords,
           onTap: () => _openUserProfile(entry),
         );
       },
@@ -872,7 +782,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
 
   /// Period label for center: "16/02–22/02" (week), "January" (month), "2026" (year).
   String _periodLabel() {
-    final (start, end) = _periodRangeForOffset(_periodOffset);
+    final (start, end) = _periodRangeForOffset(_effectivePeriodOffset);
     final locale = Localizations.localeOf(context);
     final localeString = locale.countryCode != null && locale.countryCode!.isNotEmpty
         ? '${locale.languageCode}_${locale.countryCode}'
@@ -890,13 +800,25 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
     }
   }
 
-  /// True if one more "Previous" would go before _earliestPeriodStart.
+  /// True if "Previous" should be disabled. Week/month: before 1 Dec 2025. Year: before year 2025.
   bool get _cannotGoEarlier {
-    final (start, _) = _periodRangeForOffset(_periodOffset - 1);
-    return start.isBefore(_earliestPeriodStart);
+    final (currentStart, _) = _periodRangeForOffset(_periodOffset);
+    final (previousStart, _) = _periodRangeForOffset(_periodOffset - 1);
+    switch (_timeFrame) {
+      case TimeFrame.year:
+        return currentStart.year < 2025 || previousStart.year < 2025;
+      case TimeFrame.week:
+      case TimeFrame.month:
+        return _isBeforeEarliest(currentStart) || _isBeforeEarliest(previousStart);
+    }
   }
 
   Widget _buildPeriodNavRow() {
+    if (_periodOffset < _minPeriodOffset) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _periodOffset = _minPeriodOffset);
+      });
+    }
     final l10n = AppLocalizations.of(context)!;
     final mutedStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
       color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
@@ -918,13 +840,14 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
                           _periodOffset -= 1;
                         });
                         _loadCardsMade();
-                        _loadWordsLearned();
                         _loadCardsLearned();
                         _loadGraduated();
                       }
                     : null,
                 style: TextButton.styleFrom(
-                  foregroundColor: mutedColor,
+                  foregroundColor: canGoEarlier
+                      ? mutedColor
+                      : mutedColor.withValues(alpha: 0.35),
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -932,9 +855,25 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.chevron_left, size: iconSize, color: mutedColor),
+                    Icon(
+                      Icons.chevron_left,
+                      size: iconSize,
+                      color: canGoEarlier
+                          ? mutedColor
+                          : mutedColor.withValues(alpha: 0.35),
+                    ),
                     const SizedBox(width: 2),
-                    Text(l10n.leaderboardPrevious, style: mutedStyle),
+                    Text(
+                      l10n.leaderboardPrevious,
+                      style: canGoEarlier
+                          ? mutedStyle
+                          : mutedStyle?.copyWith(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: 0.35),
+                            ),
+                    ),
                   ],
                 ),
               ),
@@ -951,33 +890,50 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
           Expanded(
             child: Align(
               alignment: Alignment.centerRight,
-              child: _periodOffset < 0
-                  ? TextButton(
-                      onPressed: () {
+              child: TextButton(
+                onPressed: _periodOffset < 0
+                    ? () {
                         setState(() {
                           _periodOffset += 1;
                         });
                         _loadCardsMade();
-                        _loadWordsLearned();
                         _loadCardsLearned();
                         _loadGraduated();
-                      },
-                      style: TextButton.styleFrom(
-                        foregroundColor: mutedColor,
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(l10n.leaderboardNext, style: mutedStyle),
-                          const SizedBox(width: 2),
-                          Icon(Icons.chevron_right, size: iconSize, color: mutedColor),
-                        ],
-                      ),
-                    )
-                  : const SizedBox.shrink(),
+                      }
+                    : null,
+                style: TextButton.styleFrom(
+                  foregroundColor: _periodOffset < 0
+                      ? mutedColor
+                      : mutedColor.withValues(alpha: 0.35),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      l10n.leaderboardNext,
+                      style: _periodOffset < 0
+                          ? mutedStyle
+                          : mutedStyle?.copyWith(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: 0.35),
+                            ),
+                    ),
+                    const SizedBox(width: 2),
+                    Icon(
+                      Icons.chevron_right,
+                      size: iconSize,
+                      color: _periodOffset < 0
+                          ? mutedColor
+                          : mutedColor.withValues(alpha: 0.35),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ],
@@ -1061,9 +1017,8 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
   Widget build(BuildContext context) {
     super.build(context); // Required for AutomaticKeepAliveClientMixin
 
-    // Handle errors (show retry if all four leaderboards failed)
+    // Handle errors (show retry if all three leaderboards failed)
     final hasError = _cardsMadeError != null &&
-        _wordsLearnedError != null &&
         _cardsLearnedError != null &&
         _graduatedError != null;
     if (hasError) {
@@ -1082,7 +1037,6 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
               const SizedBox(height: 8),
               Text(
                 _cardsMadeError ??
-                    _wordsLearnedError ??
                     _cardsLearnedError ??
                     _graduatedError ??
                     AppLocalizations.of(context)!.leaderboardUnknownError,
@@ -1095,7 +1049,6 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
               TextButton(
                 onPressed: () {
                   _loadCardsMade(showLoading: true);
-                  _loadWordsLearned(showLoading: true);
                   _loadCardsLearned(showLoading: true);
                   _loadGraduated(showLoading: true);
                 },
@@ -1111,7 +1064,6 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
       onRefresh: () async {
         await Future.wait([
           _loadCardsMade(),
-          _loadWordsLearned(),
           _loadCardsLearned(),
           _loadGraduated(),
           _loadLanguageLearners(),
@@ -1129,7 +1081,6 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
           if (_selectedRankingIndex == 0) _buildCardsMadeSection(),
           if (_selectedRankingIndex == 1) _buildCardsLearnedSection(),
           if (_selectedRankingIndex == 2) _buildGraduatedSection(),
-          if (_selectedRankingIndex == 3) _buildWordsLearnedSection(),
           _buildPeriodNavRow(),
           const SizedBox(height: 10),
           _buildPremiumTrophiesCta(),

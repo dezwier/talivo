@@ -676,15 +676,15 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get createTutorialCaption =>
-      'Įveskite antraštę bet kuria kalba. Ji bus išversta ir bus sukurta kortelė.';
+      'Įveskite arba sugeneruokite antraštę bet kuria kalba. Ji bus išversta ir bus sukurta kortelė.';
 
   @override
   String get createTutorialImage =>
-      'Palieskite paveikslėlio peržiūrą, kad pasirinktumėte paveikslėlį iš galerijos.';
+      'Palieskite paveikslėlio peržiūrą, kad pasirinktumėte iki 20 paveikslėlių iš galerijos.';
 
   @override
   String get createTutorialIntro =>
-      'Sukurti kortelę\n\nČia kuriate naujas korteles. Pridėkite paveikslėlį, parašykite antraštę bet kuria kalba ir pasirinktinai priskirkite temų salas.\n\nKortelė bus sukurta su vertimais, IPA simboliais, aprašymais ir garsu.';
+      'Sukurti kortelę\n\nČia kuriate naujas korteles. Pridėkite bet kokį skaičių paveikslėlių, parašykite arba sugeneruokite antraštes bet kuria kalba ir pasirinktinai priskirkite temų salas.\n\nKortelė bus sukurta su vertimais, IPA simboliais, aprašymais ir garsu. Kai bus paruošta, jos bus rodomos jūsų žodyne.';
 
   @override
   String get createTutorialTopics =>
@@ -1057,13 +1057,13 @@ class AppLocalizationsLt extends AppLocalizations {
   String get leaderboardRankingsTitle => 'Reitingai';
 
   @override
-  String get leaderboardTimeFrameThisYear => 'Šie metai';
+  String get leaderboardTimeFrameThisYear => 'Metai';
 
   @override
-  String get leaderboardTimeFrameThisMonth => 'Šis mėnuo';
+  String get leaderboardTimeFrameThisMonth => 'Mėnuo';
 
   @override
-  String get leaderboardTimeFrameThisWeek => 'Ši savaitė';
+  String get leaderboardTimeFrameThisWeek => 'Savaitė';
 
   @override
   String get leaderboardNext => 'Kitas';

@@ -1267,13 +1267,13 @@ abstract class AppLocalizations {
   /// No description provided for @createTutorialCaption.
   ///
   /// In en, this message translates to:
-  /// **'Enter a caption in any language. This will be translated to make a card.'**
+  /// **'Enter or generate a caption in any language. This will be translated to make a card.'**
   String get createTutorialCaption;
 
   /// No description provided for @createTutorialImage.
   ///
   /// In en, this message translates to:
-  /// **'Tap the image preview to select an image from your gallery.'**
+  /// **'Tap the image preview to select up to 20 images from your gallery.'**
   String get createTutorialImage;
 
   /// No description provided for @createTutorialIntro.
@@ -1945,19 +1945,19 @@ abstract class AppLocalizations {
   /// No description provided for @leaderboardTimeFrameThisYear.
   ///
   /// In en, this message translates to:
-  /// **'This Year'**
+  /// **'Year'**
   String get leaderboardTimeFrameThisYear;
 
   /// No description provided for @leaderboardTimeFrameThisMonth.
   ///
   /// In en, this message translates to:
-  /// **'This Month'**
+  /// **'Month'**
   String get leaderboardTimeFrameThisMonth;
 
   /// No description provided for @leaderboardTimeFrameThisWeek.
   ///
   /// In en, this message translates to:
-  /// **'This Week'**
+  /// **'Week'**
   String get leaderboardTimeFrameThisWeek;
 
   /// No description provided for @leaderboardNext.
