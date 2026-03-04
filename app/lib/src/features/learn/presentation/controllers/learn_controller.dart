@@ -21,7 +21,7 @@ class LearnController extends ChangeNotifier implements FilterState {
   final LearnLessonController _lessonController;
   
   int? _previousUserId;
-  
+
   LearnController(this._authProvider) 
     : _stateController = LearnStateController(),
       _filterController = LearnFilterController(_authProvider),
@@ -37,17 +37,17 @@ class LearnController extends ChangeNotifier implements FilterState {
     _authProvider.addListener(_onAuthChanged);
     _updateUserDependentState();
   }
-  
+
   void _onAuthChanged() {
     final previousUserId = _previousUserId;
     final currentUserId = _authProvider.currentUser?.id;
-    
+
     _updateUserDependentState();
-    
+
     if (previousUserId == null && currentUserId != null) {
       resetFiltersToDefault();
     }
-    
+
     _previousUserId = currentUserId;
     notifyListeners();
   }
