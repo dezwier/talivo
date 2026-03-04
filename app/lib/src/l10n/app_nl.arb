@@ -708,6 +708,7 @@
   "premiumCustomizePrinting": "Aangepast kaartontwerp",
   "premiumLessons": "Onbeperkt aantal lessen",
   "premiumCustomizedLessons": "Aangepaste lessen",
+  "premiumGrammaticalBreakdowns": "Grammaticale ontledingen",
   "premiumTopicIslands": "Topic eilanden",
   "premiumTopicIslandsFree": "Tot 5",
   "premiumTopicIslandsMember": "Onbeperkt",
@@ -732,5 +733,6 @@
   "premiumInfoAiImageCaption": "Genereer afbeeldingen op basis van een bijschrift of een bijschrift op basis van een afbeelding om het aanmaken te versnellen.",
   "premiumInfoCustomizePrinting": "Pas aan hoe kaarten naar PDF worden geëxporteerd: formaat (A4 of A7) of titelkaart.",
   "premiumInfoCustomizedLessons": "Richt je lessen op bepaalde topic eilanden of kaarten met een bepaalde herhalingsstatus.",
+  "premiumInfoGrammaticalBreakdowns": "Bekijk woord-voor-woord grammaticale ontleding van zinnen in je moedertaal.",
   "premiumInfoTrophies": "Verdien trofeeën en wedijver met de community."
 }

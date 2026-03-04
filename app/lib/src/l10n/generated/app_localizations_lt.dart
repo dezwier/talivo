@@ -1853,6 +1853,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get premiumCustomizedLessons => 'Pritaikytos pamokos';
 
   @override
+  String get premiumGrammaticalBreakdowns => 'Gramatinės analizės';
+
+  @override
   String get premiumTopicIslands => 'Temų salos';
 
   @override
@@ -1932,6 +1935,10 @@ class AppLocalizationsLt extends AppLocalizations {
   @override
   String get premiumInfoCustomizedLessons =>
       'Pritaikykite pamokas tam tikroms temų saloms arba kortelėms su tam tikra kartojimo būsena.';
+
+  @override
+  String get premiumInfoGrammaticalBreakdowns =>
+      'Peržiūrėkite žodyno gramatinę frazių analizę gimtąja kalba.';
 
   @override
   String get premiumInfoTrophies =>

@@ -728,6 +728,7 @@
   "premiumCustomizePrinting": "Custom card design",
   "premiumLessons": "Unlimited lessons",
   "premiumCustomizedLessons": "Customized lessons",
+  "premiumGrammaticalBreakdowns": "Grammatical Breakdowns",
   "premiumTopicIslands": "Topic islands",
   "premiumTopicIslandsFree": "Up to 5",
   "premiumTopicIslandsMember": "Unlimited",
@@ -752,5 +753,6 @@
   "premiumInfoAiImageCaption": "Generate images based on a given caption with AI or vice versa to speed up the creation process.",
   "premiumInfoCustomizePrinting": "Customize the way you want cards to be exported to PDF, such as the format (on A4 or A7) or the title card.",
   "premiumInfoCustomizedLessons": "Tailor your lessons to focus on certain topic islands, or cards with a given review status.",
+  "premiumInfoGrammaticalBreakdowns": "See word-by-word grammatical breakdown of phrases in your native language.",
   "premiumInfoTrophies": "Earn trophies and compete with the community."
 }
