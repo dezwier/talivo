@@ -6,8 +6,12 @@ import 'package:archipelago/src/common_widgets/concept_drawer/edit_lemma_drawer.
 import 'package:archipelago/src/features/create/data/lemma_service.dart';
 import 'package:archipelago/src/features/create/data/concept_service.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
+import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/common_widgets/grammar_breakdown_button.dart';
+import 'package:provider/provider.dart';
 
 Widget _tapAction(
   BuildContext context, {
@@ -103,6 +107,7 @@ class SlidableLemmaWidget extends StatefulWidget {
 class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
   bool _isRegeneratingAi = false;
   bool _isRegeneratingSound = false;
+  bool _isLoadingGrammar = false;
 
   @override
   Widget build(BuildContext context) {
@@ -179,6 +184,14 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
                             label: l10n.lemmaActionSoundLabel,
                             onPressed: widget.card.id != 0 ? _onRegenerateSound : null,
                             isBusy: _isRegeneratingSound,
+                          ),
+                          const SizedBox(width: 4),
+                          _tapAction(
+                            context,
+                            icon: Icons.menu_book_outlined,
+                            label: l10n.lemmaActionGrammarLabel,
+                            onPressed: widget.card.id != 0 ? _onGrammarBreakdown : null,
+                            isBusy: _isLoadingGrammar,
                           ),
                         ],
                       ),
@@ -272,6 +285,36 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
       AppSnackbar.showSuccess(context, l10n.lemmaRegenerateSoundSuccess);
     } finally {
       if (mounted) setState(() => _isRegeneratingSound = false);
+    }
+  }
+
+  Future<void> _onGrammarBreakdown() async {
+    final user = context.read<AuthProvider>().currentUser;
+    if (user == null) {
+      final l10n = AppLocalizations.of(context)!;
+      AppSnackbar.showWarning(
+        context,
+        l10n.grammarBreakdownSignInRequired,
+      );
+      return;
+    }
+    setState(() => _isLoadingGrammar = true);
+    try {
+      final items = await GrammarBreakdownService.getBreakdown(
+        lemmaId: widget.card.id,
+        explanationLanguageCode: user.langNative,
+      );
+      if (!mounted) return;
+      GrammarBreakdownButton.showBreakdownDialog(context, items);
+    } catch (e) {
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context)!;
+      AppSnackbar.showError(
+        context,
+        l10n.grammarBreakdownLoadError,
+      );
+    } finally {
+      if (mounted) setState(() => _isLoadingGrammar = false);
     }
   }
 }

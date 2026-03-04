@@ -1,0 +1,106 @@
+"""
+Service for grammatical breakdown of lemmas (word groups + one-sentence explanations).
+Uses Gemini to generate and caches results in grammar_breakdown table.
+"""
+import json
+import logging
+from sqlmodel import Session, select
+
+from app.models.models import Lemma, GrammarBreakdown, Language
+from app.services.prompt_service import generate_grammar_breakdown_prompt, LANGUAGE_CODE_TO_NAME
+from app.services.llm_service import call_gemini_api
+
+logger = logging.getLogger(__name__)
+
+
+def get_or_create_breakdown(
+    session: Session,
+    lemma_id: int,
+    explanation_language_code: str,
+) -> list[dict[str, str]]:
+    """
+    Get grammatical breakdown for a lemma in the given explanation language.
+    If not cached, generates via Gemini and stores the result.
+
+    Args:
+        session: DB session (caller must commit if new row is created).
+        lemma_id: Lemma ID.
+        explanation_language_code: Language code for explanations (e.g. user's native). Must exist in languages.
+
+    Returns:
+        List of {"word_group": str, "explanation": str}.
+
+    Raises:
+        ValueError: Lemma not found, language not found, or LLM returned invalid data.
+        Exception: Gemini API or key errors.
+    """
+    explanation_language_code = explanation_language_code.lower().strip()
+    if not explanation_language_code:
+        raise ValueError("explanation_language_code is required")
+
+    # 1. Look up existing
+    stmt = select(GrammarBreakdown).where(
+        GrammarBreakdown.lemma_id == lemma_id,
+        GrammarBreakdown.explanation_language_code == explanation_language_code,
+    )
+    existing = session.exec(stmt).first()
+    if existing:
+        try:
+            data = json.loads(existing.explanation)
+        except json.JSONDecodeError as e:
+            logger.warning("Invalid JSON in grammar_breakdown id=%s: %s", existing.id, e)
+            raise ValueError("Stored breakdown data is invalid") from e
+        if isinstance(data, list) and all(
+            isinstance(item, dict) and "word_group" in item and "explanation" in item
+            for item in data
+        ):
+            return [{"word_group": item["word_group"], "explanation": item["explanation"]} for item in data]
+        raise ValueError("Stored breakdown format is invalid")
+
+    # 2. Load lemma and validate explanation language
+    lemma = session.get(Lemma, lemma_id)
+    if not lemma:
+        raise ValueError(f"Lemma with ID {lemma_id} not found")
+    if not lemma.term or not lemma.term.strip():
+        raise ValueError("Lemma has no term to break down")
+
+    lang = session.get(Language, explanation_language_code)
+    if not lang:
+        raise ValueError(f"Explanation language '{explanation_language_code}' is not supported")
+
+    if lemma.language_code.lower() not in LANGUAGE_CODE_TO_NAME:
+        raise ValueError(f"Lemma language '{lemma.language_code}' is not supported for breakdown")
+
+    # 3. Call Gemini
+    prompt = generate_grammar_breakdown_prompt(
+        phrase=lemma.term.strip(),
+        phrase_language_code=lemma.language_code,
+        explanation_language_code=explanation_language_code,
+    )
+    data, _ = call_gemini_api(prompt=prompt)
+
+    if not isinstance(data, list):
+        raise ValueError("LLM did not return a list")
+
+    items: list[dict[str, str]] = []
+    for item in data:
+        if not isinstance(item, dict):
+            continue
+        wg = item.get("word_group")
+        expl = item.get("explanation")
+        if isinstance(wg, str) and isinstance(expl, str):
+            items.append({"word_group": wg.strip(), "explanation": expl.strip()})
+
+    if not items:
+        raise ValueError("LLM returned no valid word_group/explanation pairs")
+
+    # 4. Store and return
+    explanation_json = json.dumps(items, ensure_ascii=False)
+    row = GrammarBreakdown(
+        lemma_id=lemma_id,
+        explanation_language_code=explanation_language_code,
+        explanation=explanation_json,
+    )
+    session.add(row)
+    session.flush()
+    return items

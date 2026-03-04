@@ -413,6 +413,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lemmaActionSoundLabel => 'Sound';
 
   @override
+  String get lemmaActionGrammarLabel => 'Grammar';
+
+  @override
+  String get grammarBreakdownTitle => 'Grammatical breakdown';
+
+  @override
+  String get grammarBreakdownTooltip => 'Grammatical breakdown';
+
+  @override
+  String get grammarBreakdownSignInRequired =>
+      'Sign in to see grammatical breakdown';
+
+  @override
+  String get grammarBreakdownLoadError =>
+      'Could not load grammatical breakdown';
+
+  @override
+  String get commonClose => 'Close';
+
+  @override
   String get lemmaEditPhraseLabel => 'Phrase';
 
   @override

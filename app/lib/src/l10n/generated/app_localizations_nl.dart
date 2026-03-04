@@ -412,6 +412,26 @@ class AppLocalizationsNl extends AppLocalizations {
   String get lemmaActionSoundLabel => 'Geluid';
 
   @override
+  String get lemmaActionGrammarLabel => 'Grammatica';
+
+  @override
+  String get grammarBreakdownTitle => 'Grammaticale ontleding';
+
+  @override
+  String get grammarBreakdownTooltip => 'Grammaticale ontleding';
+
+  @override
+  String get grammarBreakdownSignInRequired =>
+      'Log in om de grammaticale ontleding te zien';
+
+  @override
+  String get grammarBreakdownLoadError =>
+      'Grammaticale ontleding kon niet worden geladen';
+
+  @override
+  String get commonClose => 'Sluiten';
+
+  @override
   String get lemmaEditPhraseLabel => 'Zin';
 
   @override

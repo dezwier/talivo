@@ -415,6 +415,25 @@ class AppLocalizationsLt extends AppLocalizations {
   String get lemmaActionSoundLabel => 'Garsas';
 
   @override
+  String get lemmaActionGrammarLabel => 'Gramatika';
+
+  @override
+  String get grammarBreakdownTitle => 'Gramatinė analizė';
+
+  @override
+  String get grammarBreakdownTooltip => 'Gramatinė analizė';
+
+  @override
+  String get grammarBreakdownSignInRequired =>
+      'Prisijunkite, kad pamatytumėte gramatinę analizę';
+
+  @override
+  String get grammarBreakdownLoadError => 'Nepavyko įkelti gramatinės analizės';
+
+  @override
+  String get commonClose => 'Uždaryti';
+
+  @override
   String get lemmaEditPhraseLabel => 'Frazė';
 
   @override

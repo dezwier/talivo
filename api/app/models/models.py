@@ -12,6 +12,7 @@ from app.models.topic import Topic
 from app.models.concept import Concept
 from app.models.language import Language
 from app.models.lemma import Lemma
+from app.models.grammar_breakdown import GrammarBreakdown
 from app.models.user import User
 from app.models.user_auth_identity import UserAuthIdentity
 from app.models.user_lemma import UserLemma
@@ -27,6 +28,7 @@ __all__ = [
     'Concept',
     'Language',
     'Lemma',
+    'GrammarBreakdown',
     'User',
     'UserAuthIdentity',
     'UserLemma',

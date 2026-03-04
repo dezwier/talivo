@@ -103,3 +103,40 @@ def generate_lemma_user_prompt(target_language: str) -> str:
   "ipa": "{ipa_instruction}",
   "description": "in {name}, one or two full sentences (about 25 words max) for language learners: point out an interesting grammatical feature of the translated phrase (e.g. case, aspect, word order, particle) or give a short grammatical explanation of the translated phrase"
 }}"""
+
+
+def generate_grammar_breakdown_prompt(
+    phrase: str,
+    phrase_language_code: str,
+    explanation_language_code: str,
+) -> str:
+    """
+    Generate the prompt for grammatical breakdown of a phrase.
+    Asks for sensible word groups (in phrase language) and one-sentence grammatical
+    explanation per group in the explanation language. Returns strict JSON array.
+
+    Args:
+        phrase: The lemma phrase to break down (in its original language).
+        phrase_language_code: Language code of the phrase (e.g. 'ev', 'en').
+        explanation_language_code: Language code for the explanations (e.g. user's native).
+
+    Returns:
+        The full user prompt string for the LLM.
+    """
+    phrase_code = phrase_language_code.lower()
+    expl_code = explanation_language_code.lower()
+    phrase_lang_name = LANGUAGE_CODE_TO_NAME.get(phrase_code, phrase_code.upper())
+    expl_lang_name = LANGUAGE_CODE_TO_NAME.get(expl_code, expl_code.upper())
+
+    return f"""You are a language learning assistant. Break down the following phrase grammatically.
+
+Phrase (in {phrase_lang_name}): "{phrase}"
+
+Tasks:
+1. Split the phrase into sensible word groups (each group can be one word or a small phrase that belongs together grammatically). Keep each word group in {phrase_lang_name}.
+2. For each word group, write exactly one short sentence in {expl_lang_name} that explains the grammar of that group in simple terms (e.g. case, tense, particle, word order, agreement). Be concise.
+
+Return ONLY a valid JSON array. No markdown, no code fences, no other text. Each element must have exactly two keys: "word_group" (string, the chunk in {phrase_lang_name}) and "explanation" (string, one sentence in {expl_lang_name}).
+
+Example format:
+[{{"word_group": "...", "explanation": "..."}}, {{"word_group": "...", "explanation": "..."}}]"""
