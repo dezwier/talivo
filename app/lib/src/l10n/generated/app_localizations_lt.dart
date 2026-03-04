@@ -431,6 +431,10 @@ class AppLocalizationsLt extends AppLocalizations {
   String get grammarBreakdownLoadError => 'Nepavyko įkelti gramatinės analizės';
 
   @override
+  String get grammarBreakdownDailyLimitReached =>
+      'Dienos limitas pasiektas. Atnaujinama vidurnaktį (jūsų laiko juosta).';
+
+  @override
   String get commonClose => 'Uždaryti';
 
   @override

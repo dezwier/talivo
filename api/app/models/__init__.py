@@ -19,6 +19,7 @@ from app.models.user_topic import UserTopic
 from app.models.concept_topic import ConceptTopic
 from app.models.concept_creation_log import ConceptCreationLog
 from app.models.flashcard_export_log import FlashcardExportLog
+from app.models.grammar_breakdown_usage_log import GrammarBreakdownUsageLog
 from app.models.user_notification import UserNotification
 from app.models.user_device_token import UserDeviceToken
 from app.models.trophy import Trophy
@@ -47,6 +48,7 @@ _models_module.UserTopic = UserTopic
 _models_module.ConceptTopic = ConceptTopic
 _models_module.ConceptCreationLog = ConceptCreationLog
 _models_module.FlashcardExportLog = FlashcardExportLog
+_models_module.GrammarBreakdownUsageLog = GrammarBreakdownUsageLog
 _models_module.UserNotification = UserNotification
 _models_module.UserDeviceToken = UserDeviceToken
 _models_module.Trophy = Trophy
@@ -72,6 +74,7 @@ __all__ = [
     'ConceptTopic',
     'ConceptCreationLog',
     'FlashcardExportLog',
+    'GrammarBreakdownUsageLog',
     'UserNotification',
     'UserDeviceToken',
     'Trophy',

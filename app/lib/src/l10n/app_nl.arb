@@ -283,6 +283,7 @@
   "grammarBreakdownTooltip": "Grammaticale ontleding",
   "grammarBreakdownSignInRequired": "Log in om de grammaticale ontleding te zien",
   "grammarBreakdownLoadError": "Grammaticale ontleding kon niet worden geladen",
+  "grammarBreakdownDailyLimitReached": "Daglimiet bereikt. Wordt om middernacht (jouw tijdzone) gereset.",
   "commonClose": "Sluiten",
   "lemmaEditPhraseLabel": "Zin",
   "lemmaEditIpaLabel": "IPA",

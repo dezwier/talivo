@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
-from app.models.models import Concept, ConceptCreationLog, FlashcardExportLog, Lemma, UserLemma, Topic
+from app.models.models import Concept, ConceptCreationLog, FlashcardExportLog, GrammarBreakdownUsageLog, Lemma, UserLemma, Topic
 from app.models.user_topic import UserTopic
 from app.models.user_notification import UserNotification
 
@@ -342,6 +342,40 @@ def get_daily_concept_creation_count(
         )
     ).one()
     return count or 0
+
+
+def get_daily_grammar_breakdown_limit(is_subscriber: bool) -> int:
+    """Return max grammar breakdowns a user can request per day."""
+    return (
+        settings.grammar_breakdown_limit_subscriber
+        if is_subscriber
+        else settings.grammar_breakdown_limit_free
+    )
+
+
+def get_daily_grammar_breakdown_count(
+    session: Session,
+    user_id: int,
+    timezone_str: Optional[str] = None,
+) -> int:
+    """
+    Count grammar breakdown requests by user today in the user's timezone.
+    """
+    start_naive, end_naive = _user_today_utc_range(timezone_str)
+    count = session.exec(
+        select(func.count(GrammarBreakdownUsageLog.id)).where(
+            GrammarBreakdownUsageLog.user_id == user_id,
+            GrammarBreakdownUsageLog.created_at >= start_naive,
+            GrammarBreakdownUsageLog.created_at < end_naive,
+        )
+    ).one()
+    return count or 0
+
+
+def log_grammar_breakdown_for_quota(session: Session, user_id: int) -> None:
+    """Log one grammar breakdown request for daily quota. Caller must commit."""
+    now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
+    session.add(GrammarBreakdownUsageLog(user_id=user_id, created_at=now_utc))
 
 
 def validate_user_owns_topics(session: Session, topic_ids: List[int], user_id: int) -> None:

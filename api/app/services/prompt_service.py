@@ -134,7 +134,7 @@ Phrase (in {phrase_lang_name}): "{phrase}"
 
 Tasks:
 1. Split the phrase into sensible word groups (each group can be one word or a small phrase that belongs together grammatically). Keep each word group in {phrase_lang_name}.
-2. For each word group, write exactly one short sentence in {expl_lang_name} that explains the grammar of that group in simple terms (e.g. case, tense, particle, word order, agreement). Be concise.
+2. For each word group, write exactly one short sentence in {expl_lang_name} that explains the grammar and meaningof that group in simple terms (e.g. case, tense, particle, word order, agreement). Be concise.
 
 Return ONLY a valid JSON array. No markdown, no code fences, no other text. Each element must have exactly two keys: "word_group" (string, the chunk in {phrase_lang_name}) and "explanation" (string, one sentence in {expl_lang_name}).
 

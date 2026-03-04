@@ -430,6 +430,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not load grammatical breakdown';
 
   @override
+  String get grammarBreakdownDailyLimitReached =>
+      'Daily limit reached. Resets at midnight in your timezone.';
+
+  @override
   String get commonClose => 'Close';
 
   @override
