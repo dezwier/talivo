@@ -7,17 +7,10 @@ root = "api"
 name = "web"
 root = "app"
 
-# Notification cron: cards_due (9→10 in-app + push) and daily_reminder (push-only). Same api root/Dockerfile.
-# In Railway dashboard: notification-cron service → Settings → Config file path → api/railway.notification-cron.toml
-[[services]]
-name = "notification-cron"
-root = "api"
-
-# Trophy cron: awards weekly/monthly/yearly leaderboard trophies. Uses same api root/Dockerfile.
-# In Railway dashboard for this service set:
-#   Settings → Config file path → api/railway.trophy-cron.toml
-# That file defines startCommand and cronSchedule (daily 00:05 UTC). Without it, no trophies are awarded.
-# Backfill missed week: python -m app.services.trophy_cron --period-start YYYY-MM-DD --week  (Monday of the missed week)
+# Combined cron: notifications (9→10 cards-due + daily reminder) and trophies (weekly/monthly/yearly).
+# Use one Railway cron service. Settings → Config file path → api/railway.trophy-cron.toml
+# That file runs both scripts every 30 min. Trophy cron only awards on Mon/1st/Jan 1 (no-op otherwise).
+# Backfill missed week: railway run python -m app.services.trophy_cron --period-start YYYY-MM-DD --week
 [[services]]
 name = "trophy-cron"
 root = "api"
