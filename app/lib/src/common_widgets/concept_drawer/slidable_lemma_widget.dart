@@ -402,6 +402,8 @@ icon: Icons.analytics_outlined,
       final result = await GrammarBreakdownService.getBreakdown(
         lemmaId: widget.card.id,
         explanationLanguageCode: user.langNative,
+        userId: user.id,
+        forceRefresh: true,
       );
       if (!mounted) return;
       _lemmaKey.currentState?.expandGrammarWith(result.breakdown);

@@ -300,6 +300,7 @@ class _GrammarBreakdownButtonState extends State<GrammarBreakdownButton> {
       final result = await GrammarBreakdownService.getBreakdown(
         lemmaId: widget.lemmaId,
         explanationLanguageCode: widget.explanationLanguageCode ?? user.langNative,
+        userId: user.id,
       );
       if (!mounted) return;
       setState(() => _isLoading = false);

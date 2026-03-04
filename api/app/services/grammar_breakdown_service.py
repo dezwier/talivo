@@ -13,6 +13,28 @@ from app.services.llm_service import call_gemini_api
 logger = logging.getLogger(__name__)
 
 
+def delete_breakdown(
+    session: Session,
+    lemma_id: int,
+    explanation_language_code: str,
+) -> None:
+    """
+    Delete cached breakdown for lemma + language if it exists.
+    Caller must commit. Used when refresh=true to force regeneration.
+    """
+    explanation_language_code = explanation_language_code.lower().strip()
+    if not explanation_language_code:
+        return
+    stmt = select(GrammarBreakdown).where(
+        GrammarBreakdown.lemma_id == lemma_id,
+        GrammarBreakdown.explanation_language_code == explanation_language_code,
+    )
+    existing = session.exec(stmt).first()
+    if existing:
+        session.delete(existing)
+        session.flush()
+
+
 def get_existing_breakdown(
     session: Session,
     lemma_id: int,

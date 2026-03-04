@@ -1,6 +1,12 @@
+import 'dart:convert';
+
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/create/data/network_utils.dart';
+import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
+
+/// Long TTL for grammar breakdown cache (data rarely goes stale).
+const Duration _grammarBreakdownCacheTtl = Duration(days: 30);
 
 /// One bullet: word group (in lemma language) + one-sentence explanation (in user language).
 class GrammarBreakdownItem {
@@ -18,6 +24,11 @@ class GrammarBreakdownItem {
       explanation: (json['explanation'] as String? ?? '').trim(),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'word_group': wordGroup,
+        'explanation': explanation,
+      };
 }
 
 /// Result of a grammar breakdown request (breakdown list + optional native translation).
@@ -31,51 +42,138 @@ class GrammarBreakdownResult {
   final List<GrammarBreakdownItem> breakdown;
   final String? nativeTranslation;
   final String? phraseLanguageCode;
+
+  factory GrammarBreakdownResult.fromJson(Map<String, dynamic> json) {
+    final breakdown = json['breakdown'] as List<dynamic>?;
+    final items = breakdown != null
+        ? breakdown
+            .map((e) => GrammarBreakdownItem.fromJson(e as Map<String, dynamic>))
+            .toList()
+        : <GrammarBreakdownItem>[];
+    final nativeTranslation = json['native_translation'] as String?;
+    final phraseLanguageCode = json['phrase_language_code'] as String?;
+    return GrammarBreakdownResult(
+      breakdown: items,
+      nativeTranslation: nativeTranslation?.trim().isEmpty == true
+          ? null
+          : nativeTranslation?.trim(),
+      phraseLanguageCode: phraseLanguageCode?.trim().isEmpty == true
+          ? null
+          : phraseLanguageCode?.trim(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'breakdown': breakdown.map((e) => e.toJson()).toList(),
+        if (nativeTranslation != null) 'native_translation': nativeTranslation,
+        if (phraseLanguageCode != null) 'phrase_language_code': phraseLanguageCode,
+      };
 }
 
 /// Service for fetching grammatical breakdown of lemmas (word groups + explanations).
 class GrammarBreakdownService {
+  static String _cacheKey(int lemmaId, String? explanationLanguageCode) {
+    final lang = (explanationLanguageCode ?? '').trim().toLowerCase();
+    return 'gb_${lemmaId}_${lang.isEmpty ? "default" : lang}';
+  }
+
+  static Future<GrammarBreakdownResult> _getFromApi(
+    int lemmaId,
+    String? explanationLanguageCode, {
+    bool onlyFromDb = false,
+    bool refresh = false,
+  }) async {
+    final queryParams = <String, String>{};
+    if (explanationLanguageCode != null &&
+        explanationLanguageCode.trim().isNotEmpty) {
+      queryParams['explanation_language'] =
+          explanationLanguageCode.trim().toLowerCase();
+    }
+    if (onlyFromDb) queryParams['only_from_db'] = 'true';
+    if (refresh) queryParams['refresh'] = 'true';
+    final path = '/grammar-breakdown/$lemmaId';
+    final data = await ApiClient().get(
+      path,
+      queryParameters: queryParams.isNotEmpty ? queryParams : null,
+    ) as Map<String, dynamic>?;
+    if (data == null) return const GrammarBreakdownResult(breakdown: []);
+    return GrammarBreakdownResult.fromJson(data);
+  }
+
   /// Fetches grammatical breakdown for [lemmaId].
   /// Uses [explanationLanguageCode] (e.g. user's native); if null, backend uses user's profile language.
+  /// When [userId] is set and [forceRefresh] is false: tries client cache, then DB-only API, then generate API; fills cache on success.
+  /// When [forceRefresh] is true (e.g. slidable): skips cache and DB-only; calls API with refresh to fill DB and cache.
   ///
   /// Returns [GrammarBreakdownResult] or throws [ApiException].
   static Future<GrammarBreakdownResult> getBreakdown({
     required int lemmaId,
     String? explanationLanguageCode,
+    int? userId,
+    bool forceRefresh = false,
   }) async {
     try {
-      final queryParams = <String, String>{};
-      if (explanationLanguageCode != null &&
-          explanationLanguageCode.trim().isNotEmpty) {
-        queryParams['explanation_language'] =
-            explanationLanguageCode.trim().toLowerCase();
+      if (userId != null && !forceRefresh) {
+        // 1. Try client cache
+        final cacheName = _cacheKey(lemmaId, explanationLanguageCode);
+        final cached = await ApiResponseCache.instance.get(
+          cacheName,
+          userId,
+          ttl: _grammarBreakdownCacheTtl,
+        );
+        if (cached != null) {
+          try {
+            final map = jsonDecode(cached) as Map<String, dynamic>?;
+            if (map != null) {
+              return GrammarBreakdownResult.fromJson(map);
+            }
+          } catch (_) {
+            // Fall through to API
+          }
+        }
+
+        // 2. Try DB-only (no quota)
+        try {
+          final result = await _getFromApi(
+            lemmaId,
+            explanationLanguageCode,
+            onlyFromDb: true,
+          );
+          await ApiResponseCache.instance.set(
+            cacheName,
+            userId,
+            result.toJson(),
+          );
+          return result;
+        } on ApiException catch (e) {
+          if (e.statusCode != 404) rethrow;
+          // Not in DB: fall through to generate
+        }
+
+        // 3. Generate (quota applies)
+        final result = await _getFromApi(lemmaId, explanationLanguageCode);
+        await ApiResponseCache.instance.set(
+          cacheName,
+          userId,
+          result.toJson(),
+        );
+        return result;
       }
-      final path = '/grammar-breakdown/$lemmaId';
-      final data = await ApiClient().get(
-        path,
-        queryParameters: queryParams.isNotEmpty ? queryParams : null,
-      ) as Map<String, dynamic>?;
-      if (data == null) {
-        return const GrammarBreakdownResult(breakdown: []);
-      }
-      final breakdown = data['breakdown'] as List<dynamic>?;
-      if (breakdown == null) {
-        return const GrammarBreakdownResult(breakdown: []);
-      }
-      final items = breakdown
-          .map((e) => GrammarBreakdownItem.fromJson(e as Map<String, dynamic>))
-          .toList();
-      final nativeTranslation = data['native_translation'] as String?;
-      final phraseLanguageCode = data['phrase_language_code'] as String?;
-      return GrammarBreakdownResult(
-        breakdown: items,
-        nativeTranslation: nativeTranslation?.trim().isEmpty == true
-            ? null
-            : nativeTranslation?.trim(),
-        phraseLanguageCode: phraseLanguageCode?.trim().isEmpty == true
-            ? null
-            : phraseLanguageCode?.trim(),
+
+      // forceRefresh (e.g. slidable): call API with refresh, fill cache on success
+      final result = await _getFromApi(
+        lemmaId,
+        explanationLanguageCode,
+        refresh: forceRefresh,
       );
+      if (userId != null) {
+        await ApiResponseCache.instance.set(
+          _cacheKey(lemmaId, explanationLanguageCode),
+          userId,
+          result.toJson(),
+        );
+      }
+      return result;
     } on ApiException {
       rethrow;
     } catch (e) {

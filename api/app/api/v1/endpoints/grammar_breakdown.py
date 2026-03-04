@@ -20,7 +20,11 @@ from app.services.concept_service import (
     get_daily_grammar_breakdown_count,
     log_grammar_breakdown_for_quota,
 )
-from app.services.grammar_breakdown_service import get_existing_breakdown, get_or_create_breakdown
+from app.services.grammar_breakdown_service import (
+    delete_breakdown,
+    get_existing_breakdown,
+    get_or_create_breakdown,
+)
 from app.services.subscription_service import is_user_subscriber
 
 logger = logging.getLogger(__name__)
@@ -81,12 +85,20 @@ async def get_grammar_breakdown(
         min_length=1,
         max_length=2,
     ),
+    only_from_db: bool = Query(
+        False,
+        description="If true, return from DB only (200 if cached, 404 if not); no quota. If false, generate when not cached.",
+    ),
+    refresh: bool = Query(
+        False,
+        description="If true, delete existing cached breakdown and regenerate (consumes quota). Used by slidable to fill/overwrite DB and cache.",
+    ),
 ):
     """
     Get grammatical breakdown for a lemma: word groups (in lemma language) and one-sentence
     grammatical explanations in the user's (or specified) language.
-    If cached, returns it without counting toward quota. If not cached, generates via Gemini;
-    daily quota applies (free 1/day, subscriber 10/day).
+    If only_from_db=true: return from DB if present (200, no quota), else 404.
+    If only_from_db=false: if cached return without quota; if not cached, generate via Gemini; daily quota applies.
     """
     lang = (explanation_language or current_user.lang_native or "").strip().lower()
     if not lang:
@@ -102,8 +114,15 @@ async def get_grammar_breakdown(
             detail=f"Lemma with ID {lemma_id} not found",
         )
 
+    # Optionally force refresh: delete existing so we regenerate and fill DB/cache
+    if refresh:
+        delete_breakdown(session, lemma_id, lang)
+        session.commit()
+        existing = None
+    else:
+        existing = get_existing_breakdown(session, lemma_id, lang)
+
     # Return cached breakdown without quota check or log
-    existing = get_existing_breakdown(session, lemma_id, lang)
     if existing is not None:
         phrase_language_code = lemma.language_code
         native_translation = None
@@ -120,6 +139,12 @@ async def get_grammar_breakdown(
             breakdown=[GrammarBreakdownItem(word_group=i["word_group"], explanation=i["explanation"]) for i in existing],
             phrase_language_code=phrase_language_code,
             native_translation=native_translation,
+        )
+
+    if only_from_db:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Grammar breakdown not found in cache",
         )
 
     # No cache: enforce quota before generating
