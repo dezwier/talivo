@@ -790,7 +790,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         ? ''
         : ' Topic context: ${topicParts.join('; ')}.';
     final contextPrompt =
-        'Generate exactly one caption: a single full, natural sentence of 8 to 12 words that describes the image. '
+        'Generate exactly one caption: a single full, natural sentence of 8 to 12 words. '
+        'The caption can describe the image, be funny or witty, be something a person in the picture might say, or describe what is happening in the scene. '
         'The sentence must have at least a subject and a verb and be grammatically complete. '
         'Write in $languageName ($langCode). '
         'Output ONLY this one sentence—no quotes, no prefix, no suffix, no numbering, no extra text.'
