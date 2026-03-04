@@ -856,6 +856,12 @@ abstract class AppLocalizations {
   /// **'Could not load grammatical breakdown'**
   String get grammarBreakdownLoadError;
 
+  /// No description provided for @grammarBreakdownDailyLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily limit reached. Resets at midnight in your timezone.'**
+  String get grammarBreakdownDailyLimitReached;
+
   /// No description provided for @commonClose.
   ///
   /// In en, this message translates to:

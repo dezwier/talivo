@@ -283,6 +283,7 @@
   "grammarBreakdownTooltip": "Gramatinė analizė",
   "grammarBreakdownSignInRequired": "Prisijunkite, kad pamatytumėte gramatinę analizę",
   "grammarBreakdownLoadError": "Nepavyko įkelti gramatinės analizės",
+  "grammarBreakdownDailyLimitReached": "Dienos limitas pasiektas. Atnaujinama vidurnaktį (jūsų laiko juosta).",
   "commonClose": "Uždaryti",
   "lemmaEditPhraseLabel": "Frazė",
   "lemmaEditIpaLabel": "IPA",

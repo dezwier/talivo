@@ -303,6 +303,7 @@
   "grammarBreakdownTooltip": "Grammatical breakdown",
   "grammarBreakdownSignInRequired": "Sign in to see grammatical breakdown",
   "grammarBreakdownLoadError": "Could not load grammatical breakdown",
+  "grammarBreakdownDailyLimitReached": "Daily limit reached. Resets at midnight in your timezone.",
   "commonClose": "Close",
   "lemmaEditPhraseLabel": "Phrase",
   "lemmaEditIpaLabel": "IPA",

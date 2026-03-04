@@ -429,6 +429,10 @@ class AppLocalizationsNl extends AppLocalizations {
       'Grammaticale ontleding kon niet worden geladen';
 
   @override
+  String get grammarBreakdownDailyLimitReached =>
+      'Daglimiet bereikt. Wordt om middernacht (jouw tijdzone) gereset.';
+
+  @override
   String get commonClose => 'Sluiten';
 
   @override

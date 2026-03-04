@@ -110,6 +110,10 @@ class Settings(BaseSettings):
     # Topic islands limit for free users (owned topics). Subscribers have no limit. Override with TOPIC_ISLANDS_LIMIT_FREE.
     topic_islands_limit_free: int = 5
 
+    # Daily grammar breakdown limits (breakdowns per day). Override with GRAMMAR_BREAKDOWN_LIMIT_FREE, GRAMMAR_BREAKDOWN_LIMIT_SUBSCRIBER.
+    grammar_breakdown_limit_free: int = 1
+    grammar_breakdown_limit_subscriber: int = 10
+
     class Config:
         env_file = ".env"
         case_sensitive = False

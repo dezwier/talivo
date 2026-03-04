@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
+import 'package:archipelago/src/constants/app_colors.dart';
 
-/// Button that fetches and shows grammatical breakdown for a lemma in a popover.
+/// Button that fetches and shows grammatical breakdown for a lemma in a bottom drawer.
 /// Shown only when user is logged in. Place next to the lemma audio button.
 class GrammarBreakdownButton extends StatefulWidget {
   final int lemmaId;
@@ -21,70 +25,30 @@ class GrammarBreakdownButton extends StatefulWidget {
     this.iconSize = 18.0,
   });
 
-  /// Show the grammatical breakdown dialog. Used by [GrammarBreakdownButton] and by slidable grammar action.
-  static void showBreakdownDialog(BuildContext context, List<GrammarBreakdownItem> items) {
-    final theme = Theme.of(context);
-    showDialog<void>(
+  /// Show the grammatical breakdown in a bottom drawer. Used by [GrammarBreakdownButton] and by slidable grammar action.
+  /// [nativeLanguageCode] is used for the language flag when [result.nativeTranslation] is shown (e.g. user's native lang).
+  static void showBreakdownDrawer(
+    BuildContext context,
+    GrammarBreakdownResult result, {
+    String? nativeLanguageCode,
+  }) {
+    final items = result.breakdown;
+    final fullSentence = items.map((e) => e.wordGroup).join(' ');
+    showModalBottomSheet<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(
-          AppLocalizations.of(context)?.grammarBreakdownTitle ?? 'Grammatical breakdown',
-          style: theme.textTheme.titleMedium,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      isDismissible: true,
+      enableDrag: true,
+      builder: (ctx) => DraggableSheetWrapper(
+        childBuilder: (scrollController) => _GrammarBreakdownDrawer(
+          items: items,
+          fullSentence: fullSentence,
+          nativeTranslation: result.nativeTranslation,
+          phraseLanguageCode: result.phraseLanguageCode,
+          nativeLanguageCode: result.nativeTranslation != null ? (nativeLanguageCode ?? result.phraseLanguageCode) : null,
+          scrollController: scrollController,
         ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: items.map((item) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6, right: 8),
-                      child: Text(
-                        '•',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.wordGroup,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: theme.colorScheme.onSurface,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            item.explanation,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
-                              height: 1.35,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(AppLocalizations.of(context)?.commonClose ?? 'Close'),
-          ),
-        ],
       ),
     );
   }
@@ -93,22 +57,211 @@ class GrammarBreakdownButton extends StatefulWidget {
   State<GrammarBreakdownButton> createState() => _GrammarBreakdownButtonState();
 }
 
+/// Bottom drawer for grammatical breakdown (same style as topic drawer).
+class _GrammarBreakdownDrawer extends StatelessWidget {
+  final List<GrammarBreakdownItem> items;
+  final String fullSentence;
+  final String? nativeTranslation;
+  final String? phraseLanguageCode;
+  final String? nativeLanguageCode;
+  final ScrollController scrollController;
+
+  const _GrammarBreakdownDrawer({
+    required this.items,
+    required this.fullSentence,
+    this.nativeTranslation,
+    this.phraseLanguageCode,
+    this.nativeLanguageCode,
+    required this.scrollController,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final height = constraints.maxHeight;
+        return Container(
+          height: height,
+          decoration: BoxDecoration(
+            color: theme.brightness == Brightness.dark
+                ? AppColors.darkBackground
+                : AppColors.lightBackground,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                margin: const EdgeInsets.only(top: 12),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 0.0),
+                child: Text(
+                  AppLocalizations.of(context)?.grammarBreakdownTitle ?? 'Grammatical Breakdown',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Divider(height: 1),
+              Flexible(
+                child: ListView(
+                  controller: scrollController,
+                  padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 24.0),
+                  children: [
+                    if (nativeTranslation != null && nativeTranslation!.isNotEmpty) ...[
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          if (nativeLanguageCode != null && nativeLanguageCode!.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8.0),
+                              child: LanguageFlagWidget(
+                                languageCode: nativeLanguageCode!,
+                                size: 20,
+                              ),
+                            ),
+                          Expanded(
+                            child: Text(
+                              nativeTranslation!,
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                fontWeight: FontWeight.w500,
+                                color: theme.colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        if (phraseLanguageCode != null && phraseLanguageCode!.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8.0),
+                            child: LanguageFlagWidget(
+                              languageCode: phraseLanguageCode!,
+                              size: 20,
+                            ),
+                          ),
+                        Expanded(
+                          child: Text(
+                            fullSentence,
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              fontWeight: FontWeight.w500,
+                              color: theme.colorScheme.onSurface,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: items.map((item) {
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 6, right: 10),
+                                  child: Text(
+                                    '•',
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: theme.colorScheme.primary,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        item.wordGroup,
+                                        style: theme.textTheme.bodyMedium?.copyWith(
+                                          fontWeight: FontWeight.w600,
+                                          color: theme.colorScheme.onSurface,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        item.explanation,
+                                        style: theme.textTheme.bodySmall?.copyWith(
+                                          color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
+                                          height: 1.35,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _GrammarBreakdownButtonState extends State<GrammarBreakdownButton> {
   bool _isLoading = false;
+  /// Remaining grammar breakdowns today. Null until loaded or on error.
+  int? _remainingToday;
+  bool _quotaLoadRequested = false;
+
+  Future<void> _loadQuota() async {
+    final result = await GrammarBreakdownService.getDailyQuota();
+    if (!mounted) return;
+    if (result['success'] == true && result['data'] != null) {
+      final data = result['data'] as Map<String, dynamic>;
+      setState(() {
+        _remainingToday = data['remaining_today'] as int? ?? data['remainingToday'] as int?;
+      });
+    }
+  }
 
   Future<void> _onTap() async {
     final auth = context.read<AuthProvider>();
     final user = auth.currentUser;
+    final l10n = AppLocalizations.of(context);
     if (user == null) {
-      final l10n = AppLocalizations.of(context);
       AppSnackbar.showWarning(
         context,
         l10n?.grammarBreakdownSignInRequired ?? 'Sign in to see grammatical breakdown',
       );
       return;
     }
-    if (!user.isSubscriber) {
-      showPremiumComparisonDrawer(context);
+    // Quota exhausted: premium -> info message, free -> membership drawer
+    if (_remainingToday != null && _remainingToday! == 0) {
+      if (user.isSubscriber) {
+        AppSnackbar.showWarning(
+          context,
+          l10n?.grammarBreakdownDailyLimitReached ?? 'Daily limit reached. Resets at midnight in your timezone.',
+        );
+      } else {
+        showPremiumComparisonDrawer(context);
+      }
       return;
     }
 
@@ -116,17 +269,36 @@ class _GrammarBreakdownButtonState extends State<GrammarBreakdownButton> {
     setState(() => _isLoading = true);
 
     try {
-      final items = await GrammarBreakdownService.getBreakdown(
+      final result = await GrammarBreakdownService.getBreakdown(
         lemmaId: widget.lemmaId,
         explanationLanguageCode: widget.explanationLanguageCode ?? user.langNative,
       );
       if (!mounted) return;
       setState(() => _isLoading = false);
-      _showBreakdownDialog(items);
+      _showBreakdownDrawer(result, nativeLanguageCode: user.langNative);
+      await _loadQuota();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      if (e.statusCode == 403 && (e.message.contains('Daily limit') || e.message.contains('limit reached'))) {
+        if (user.isSubscriber) {
+          AppSnackbar.showWarning(
+            context,
+            l10n?.grammarBreakdownDailyLimitReached ?? 'Daily limit reached. Resets at midnight in your timezone.',
+          );
+        } else {
+          showPremiumComparisonDrawer(context);
+        }
+        await _loadQuota();
+      } else {
+        AppSnackbar.showError(
+          context,
+          l10n?.grammarBreakdownLoadError ?? 'Could not load grammatical breakdown',
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLoading = false);
-      final l10n = AppLocalizations.of(context);
       AppSnackbar.showError(
         context,
         l10n?.grammarBreakdownLoadError ?? 'Could not load grammatical breakdown',
@@ -134,8 +306,8 @@ class _GrammarBreakdownButtonState extends State<GrammarBreakdownButton> {
     }
   }
 
-  void _showBreakdownDialog(List<GrammarBreakdownItem> items) {
-    GrammarBreakdownButton.showBreakdownDialog(context, items);
+  void _showBreakdownDrawer(GrammarBreakdownResult result, {String? nativeLanguageCode}) {
+    GrammarBreakdownButton.showBreakdownDrawer(context, result, nativeLanguageCode: nativeLanguageCode);
   }
 
   @override
@@ -146,8 +318,14 @@ class _GrammarBreakdownButtonState extends State<GrammarBreakdownButton> {
       return const SizedBox.shrink();
     }
 
+    if (!_quotaLoadRequested) {
+      _quotaLoadRequested = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadQuota());
+    }
+
     final theme = Theme.of(context);
-    final disabled = _isLoading;
+    final quotaExhausted = _remainingToday != null && _remainingToday! == 0;
+    final showDisabledLook = _isLoading || quotaExhausted;
 
     return Tooltip(
       message: AppLocalizations.of(context)?.grammarBreakdownTooltip ?? 'Grammatical breakdown',
@@ -172,7 +350,7 @@ class _GrammarBreakdownButtonState extends State<GrammarBreakdownButton> {
                 : Icon(
                     Icons.menu_book_outlined,
                     size: widget.iconSize,
-                    color: disabled
+                    color: showDisabledLook
                         ? theme.colorScheme.onSurface.withValues(alpha: 0.4)
                         : theme.colorScheme.onSurface.withValues(alpha: 0.7),
                   ),

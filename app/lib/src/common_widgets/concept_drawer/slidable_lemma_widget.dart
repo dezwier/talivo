@@ -6,6 +6,7 @@ import 'package:archipelago/src/common_widgets/concept_drawer/edit_lemma_drawer.
 import 'package:archipelago/src/features/create/data/lemma_service.dart';
 import 'package:archipelago/src/features/create/data/concept_service.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -291,33 +292,52 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
 
   Future<void> _onGrammarBreakdown() async {
     final user = context.read<AuthProvider>().currentUser;
+    final l10n = AppLocalizations.of(context)!;
     if (user == null) {
-      final l10n = AppLocalizations.of(context)!;
       AppSnackbar.showWarning(
         context,
         l10n.grammarBreakdownSignInRequired,
       );
       return;
     }
-    if (!user.isSubscriber) {
-      showPremiumComparisonDrawer(context);
-      return;
+    final quotaResult = await GrammarBreakdownService.getDailyQuota();
+    if (quotaResult['success'] == true && quotaResult['data'] != null) {
+      final data = quotaResult['data'] as Map<String, dynamic>;
+      final remaining = data['remaining_today'] as int? ?? data['remainingToday'] as int? ?? 1;
+      if (remaining == 0) {
+        if (user.isSubscriber) {
+          AppSnackbar.showWarning(
+            context,
+            l10n.grammarBreakdownDailyLimitReached,
+          );
+        } else {
+          showPremiumComparisonDrawer(context);
+        }
+        return;
+      }
     }
     setState(() => _isLoadingGrammar = true);
     try {
-      final items = await GrammarBreakdownService.getBreakdown(
+      final result = await GrammarBreakdownService.getBreakdown(
         lemmaId: widget.card.id,
         explanationLanguageCode: user.langNative,
       );
       if (!mounted) return;
-      GrammarBreakdownButton.showBreakdownDialog(context, items);
+      GrammarBreakdownButton.showBreakdownDrawer(context, result, nativeLanguageCode: user.langNative);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (e.statusCode == 403 && (e.message.contains('Daily limit') || e.message.contains('limit reached'))) {
+        if (user.isSubscriber) {
+          AppSnackbar.showWarning(context, l10n.grammarBreakdownDailyLimitReached);
+        } else {
+          showPremiumComparisonDrawer(context);
+        }
+      } else {
+        AppSnackbar.showError(context, l10n.grammarBreakdownLoadError);
+      }
     } catch (e) {
       if (!mounted) return;
-      final l10n = AppLocalizations.of(context)!;
-      AppSnackbar.showError(
-        context,
-        l10n.grammarBreakdownLoadError,
-      );
+      AppSnackbar.showError(context, l10n.grammarBreakdownLoadError);
     } finally {
       if (mounted) setState(() => _isLoadingGrammar = false);
     }
