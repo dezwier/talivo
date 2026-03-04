@@ -1,0 +1,11 @@
+# Config for the notification-cron Railway service (cards-due 9→10 + daily reminder).
+# In Railway dashboard: notification-cron service → Settings → Config file path → api/railway.notification-cron.toml
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+startCommand = "python -m app.services.notification_cron"
+cronSchedule = "*/30 * * * *"
+restartPolicyType = "NEVER"
