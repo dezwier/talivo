@@ -1523,7 +1523,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get settingsNotificationsCardsDueMessage =>
-      'Jums laukia 10 kortelių peržiūrai!';
+      'Jums laukia kortelių peržiūrai!';
 
   @override
   String get settingsNotificationsDailyReminder => 'Kasdienė priminimas';

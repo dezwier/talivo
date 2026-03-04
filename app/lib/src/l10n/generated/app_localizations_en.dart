@@ -1509,7 +1509,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsNotificationsCardsDueMessage =>
-      'A 10-card review is waiting for you!';
+      'A review is waiting for you!';
 
   @override
   String get settingsNotificationsDailyReminder => 'Daily reminder';

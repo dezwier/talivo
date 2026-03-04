@@ -627,7 +627,7 @@
   "settingsNotificationsTitle": "Push notifications",
   "settingsNotificationsCardCreation": "Card creation",
   "settingsNotificationsCardsDue": "Cards due for review",
-  "settingsNotificationsCardsDueMessage": "A 10-card review is waiting for you!",
+  "settingsNotificationsCardsDueMessage": "A review is waiting for you!",
   "settingsNotificationsDailyReminder": "Daily reminder",
   "settingsNotificationsDailyReminderMessage": "Get your daily dose of language learning!",
   "settingsNotificationsDailyReminderTime": "Daily reminder time",

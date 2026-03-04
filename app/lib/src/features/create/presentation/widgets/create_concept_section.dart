@@ -586,24 +586,39 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         ),
       ],
     );
+    final theme = Theme.of(context);
     return Container(
       width: double.infinity,
       decoration: decoration,
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
-      child: CreateTopicChipsRow(
-        controller: _controller,
-        onAddTopicPressed: () {
-          final auth =
-              Provider.of<AuthProvider>(context, listen: false);
-          showCreateTopicDialog(
-            context,
-            isSubscriber: auth.currentUser?.isSubscriber ?? false,
-            onOpenPremiumDrawer: () {
-              Navigator.of(context).pop();
-              showPremiumComparisonDrawer(context);
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Topic Islands',
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 12),
+          CreateTopicChipsRow(
+            controller: _controller,
+            onAddTopicPressed: () {
+              final auth =
+                  Provider.of<AuthProvider>(context, listen: false);
+              showCreateTopicDialog(
+                context,
+                isSubscriber: auth.currentUser?.isSubscriber ?? false,
+                onOpenPremiumDrawer: () {
+                  Navigator.of(context).pop();
+                  showPremiumComparisonDrawer(context);
+                },
+              );
             },
-          );
-        },
+          ),
+        ],
       ),
     );
   }

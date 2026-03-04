@@ -238,9 +238,19 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           const SizedBox(height: 6),
-                          FadeTransition(
-                            opacity: _grammarAnimation,
-                            child: _buildGrammarBullets(context),
+                          AnimatedBuilder(
+                            animation: _grammarAnimation,
+                            builder: (context, child) => ClipRect(
+                              child: Align(
+                                alignment: Alignment.topCenter,
+                                heightFactor: _grammarAnimation.value,
+                                child: child,
+                              ),
+                            ),
+                            child: FadeTransition(
+                              opacity: _grammarAnimation,
+                              child: _buildGrammarBullets(context),
+                            ),
                           ),
                           const SizedBox(height: 12),
                         ],
