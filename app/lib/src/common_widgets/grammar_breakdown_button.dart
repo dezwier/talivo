@@ -12,17 +12,23 @@ import 'package:archipelago/src/constants/app_colors.dart';
 
 /// Button that fetches and shows grammatical breakdown for a lemma in a bottom drawer.
 /// Shown only when user is logged in. Place next to the lemma audio button.
+/// When [onToggleExpand] is provided, tapping expands/collapses inline instead of opening the drawer.
 class GrammarBreakdownButton extends StatefulWidget {
   final int lemmaId;
   /// If null, uses current user's native language from API.
   final String? explanationLanguageCode;
   final double iconSize;
+  /// When set, inline mode: [isExpanded] reflects current state; tap calls with result (expand) or null (collapse).
+  final bool isExpanded;
+  final void Function(GrammarBreakdownResult?)? onToggleExpand;
 
   const GrammarBreakdownButton({
     super.key,
     required this.lemmaId,
     this.explanationLanguageCode,
     this.iconSize = 18.0,
+    this.isExpanded = false,
+    this.onToggleExpand,
   });
 
   /// Show the grammatical breakdown in a bottom drawer. Used by [GrammarBreakdownButton] and by slidable grammar action.
@@ -228,16 +234,29 @@ class _GrammarBreakdownButtonState extends State<GrammarBreakdownButton> {
   bool _isLoading = false;
   /// Remaining grammar breakdowns today. Null until loaded or on error.
   int? _remainingToday;
+  /// True if a cached breakdown exists for this lemma+language (so button stays enabled when quota exhausted).
+  bool? _cachedForThisLemma;
   bool _quotaLoadRequested = false;
 
-  Future<void> _loadQuota() async {
-    final result = await GrammarBreakdownService.getDailyQuota();
+  Future<void> _loadQuotaAndExists(String? explanationLanguageCode) async {
+    final results = await Future.wait([
+      GrammarBreakdownService.getDailyQuota(),
+      GrammarBreakdownService.getCachedExists(
+        lemmaId: widget.lemmaId,
+        explanationLanguageCode: explanationLanguageCode,
+      ),
+    ]);
     if (!mounted) return;
-    if (result['success'] == true && result['data'] != null) {
-      final data = result['data'] as Map<String, dynamic>;
+    final quotaResult = results[0] as Map<String, dynamic>;
+    final cachedExists = results[1] as bool;
+    if (quotaResult['success'] == true && quotaResult['data'] != null) {
+      final data = quotaResult['data'] as Map<String, dynamic>;
       setState(() {
         _remainingToday = data['remaining_today'] as int? ?? data['remainingToday'] as int?;
+        _cachedForThisLemma = cachedExists;
       });
+    } else {
+      setState(() => _cachedForThisLemma = cachedExists);
     }
   }
 
@@ -252,8 +271,17 @@ class _GrammarBreakdownButtonState extends State<GrammarBreakdownButton> {
       );
       return;
     }
-    // Quota exhausted: premium -> info message, free -> membership drawer
-    if (_remainingToday != null && _remainingToday! == 0) {
+
+    final inlineMode = widget.onToggleExpand != null;
+    if (inlineMode && widget.isExpanded) {
+      widget.onToggleExpand!(null);
+      return;
+    }
+
+    // Quota exhausted and no cached breakdown: premium -> info message, free -> membership drawer
+    final quotaExhausted = _remainingToday != null && _remainingToday! == 0;
+    final hasCached = _cachedForThisLemma == true;
+    if (quotaExhausted && !hasCached) {
       if (user.isSubscriber) {
         AppSnackbar.showWarning(
           context,
@@ -275,8 +303,13 @@ class _GrammarBreakdownButtonState extends State<GrammarBreakdownButton> {
       );
       if (!mounted) return;
       setState(() => _isLoading = false);
-      _showBreakdownDrawer(result, nativeLanguageCode: user.langNative);
-      await _loadQuota();
+      if (inlineMode) {
+        widget.onToggleExpand!(result);
+        await _loadQuotaAndExists(user.langNative);
+      } else {
+        _showBreakdownDrawer(result, nativeLanguageCode: user.langNative);
+        await _loadQuotaAndExists(user.langNative);
+      }
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _isLoading = false);
@@ -289,7 +322,7 @@ class _GrammarBreakdownButtonState extends State<GrammarBreakdownButton> {
         } else {
           showPremiumComparisonDrawer(context);
         }
-        await _loadQuota();
+        await _loadQuotaAndExists(user.langNative);
       } else {
         AppSnackbar.showError(
           context,
@@ -320,12 +353,16 @@ class _GrammarBreakdownButtonState extends State<GrammarBreakdownButton> {
 
     if (!_quotaLoadRequested) {
       _quotaLoadRequested = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _loadQuota());
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _loadQuotaAndExists(widget.explanationLanguageCode ?? user.langNative),
+      );
     }
 
     final theme = Theme.of(context);
     final quotaExhausted = _remainingToday != null && _remainingToday! == 0;
-    final showDisabledLook = _isLoading || quotaExhausted;
+    final hasCached = _cachedForThisLemma == true;
+    // Only disable when quota exhausted AND no cached breakdown for this lemma+language
+    final showDisabledLook = _isLoading || (quotaExhausted && !hasCached);
 
     return Tooltip(
       message: AppLocalizations.of(context)?.grammarBreakdownTooltip ?? 'Grammatical breakdown',
@@ -348,7 +385,7 @@ class _GrammarBreakdownButtonState extends State<GrammarBreakdownButton> {
                     ),
                   )
                 : Icon(
-                    Icons.menu_book_outlined,
+                    widget.isExpanded ? Icons.expand_less : Icons.menu_book_outlined,
                     size: widget.iconSize,
                     color: showDisabledLook
                         ? theme.colorScheme.onSurface.withValues(alpha: 0.4)

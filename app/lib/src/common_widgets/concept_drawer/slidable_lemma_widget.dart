@@ -11,7 +11,6 @@ import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_servi
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
-import 'package:archipelago/src/common_widgets/grammar_breakdown_button.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:provider/provider.dart';
 
@@ -110,11 +109,12 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
   bool _isRegeneratingAi = false;
   bool _isRegeneratingSound = false;
   bool _isLoadingGrammar = false;
+  final GlobalKey<LanguageLemmaWidgetState> _lemmaKey = GlobalKey<LanguageLemmaWidgetState>();
 
   @override
   Widget build(BuildContext context) {
     Widget content = LanguageLemmaWidget(
-      key: ValueKey('lemma_${widget.card.id}'),
+      key: _lemmaKey,
       card: widget.card,
       languageCode: widget.languageCode,
       showDescription: widget.showDescription,
@@ -305,15 +305,21 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
       final data = quotaResult['data'] as Map<String, dynamic>;
       final remaining = data['remaining_today'] as int? ?? data['remainingToday'] as int? ?? 1;
       if (remaining == 0) {
-        if (user.isSubscriber) {
-          AppSnackbar.showWarning(
-            context,
-            l10n.grammarBreakdownDailyLimitReached,
-          );
-        } else {
-          showPremiumComparisonDrawer(context);
+        final cachedExists = await GrammarBreakdownService.getCachedExists(
+          lemmaId: widget.card.id,
+          explanationLanguageCode: user.langNative,
+        );
+        if (!cachedExists) {
+          if (user.isSubscriber) {
+            AppSnackbar.showWarning(
+              context,
+              l10n.grammarBreakdownDailyLimitReached,
+            );
+          } else {
+            showPremiumComparisonDrawer(context);
+          }
+          return;
         }
-        return;
       }
     }
     setState(() => _isLoadingGrammar = true);
@@ -323,7 +329,7 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
         explanationLanguageCode: user.langNative,
       );
       if (!mounted) return;
-      GrammarBreakdownButton.showBreakdownDrawer(context, result, nativeLanguageCode: user.langNative);
+      _lemmaKey.currentState?.expandGrammarWith(result.breakdown);
     } on ApiException catch (e) {
       if (!mounted) return;
       if (e.statusCode == 403 && (e.message.contains('Daily limit') || e.message.contains('limit reached'))) {

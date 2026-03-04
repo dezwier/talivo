@@ -20,7 +20,7 @@ from app.services.concept_service import (
     get_daily_grammar_breakdown_count,
     log_grammar_breakdown_for_quota,
 )
-from app.services.grammar_breakdown_service import get_or_create_breakdown
+from app.services.grammar_breakdown_service import get_existing_breakdown, get_or_create_breakdown
 from app.services.subscription_service import is_user_subscriber
 
 logger = logging.getLogger(__name__)
@@ -50,6 +50,26 @@ async def get_grammar_breakdown_daily_quota(
     )
 
 
+@router.get("/{lemma_id}/exists")
+async def get_grammar_breakdown_exists(
+    lemma_id: int,
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+    explanation_language: Optional[str] = Query(
+        None,
+        description="Language code for explanations",
+        min_length=1,
+        max_length=2,
+    ),
+):
+    """Return whether a cached breakdown exists for this lemma + language (no quota consumed)."""
+    lang = (explanation_language or current_user.lang_native or "").strip().lower()
+    if not lang:
+        return {"exists": False}
+    existing = get_existing_breakdown(session, lemma_id, lang)
+    return {"exists": existing is not None}
+
+
 @router.get("/{lemma_id}", response_model=GrammarBreakdownResponse)
 async def get_grammar_breakdown(
     lemma_id: int,
@@ -65,10 +85,44 @@ async def get_grammar_breakdown(
     """
     Get grammatical breakdown for a lemma: word groups (in lemma language) and one-sentence
     grammatical explanations in the user's (or specified) language.
-    If not cached, generates via Gemini and stores the result.
-    Daily quota applies: free 1/day, subscriber 10/day.
+    If cached, returns it without counting toward quota. If not cached, generates via Gemini;
+    daily quota applies (free 1/day, subscriber 10/day).
     """
-    # Check daily quota before processing
+    lang = (explanation_language or current_user.lang_native or "").strip().lower()
+    if not lang:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Explanation language is required (set in profile or pass explanation_language)",
+        )
+
+    lemma = session.get(Lemma, lemma_id)
+    if not lemma:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Lemma with ID {lemma_id} not found",
+        )
+
+    # Return cached breakdown without quota check or log
+    existing = get_existing_breakdown(session, lemma_id, lang)
+    if existing is not None:
+        phrase_language_code = lemma.language_code
+        native_translation = None
+        if lemma.language_code.lower() != lang:
+            native_lemma = session.exec(
+                select(Lemma).where(
+                    Lemma.concept_id == lemma.concept_id,
+                    Lemma.language_code == lang,
+                )
+            ).first()
+            if native_lemma and native_lemma.term:
+                native_translation = native_lemma.term.strip()
+        return GrammarBreakdownResponse(
+            breakdown=[GrammarBreakdownItem(word_group=i["word_group"], explanation=i["explanation"]) for i in existing],
+            phrase_language_code=phrase_language_code,
+            native_translation=native_translation,
+        )
+
+    # No cache: enforce quota before generating
     limit = get_daily_grammar_breakdown_limit(is_user_subscriber(session, current_user.id))
     used_today = get_daily_grammar_breakdown_count(
         session, current_user.id, timezone_str=current_user.timezone
@@ -77,21 +131,6 @@ async def get_grammar_breakdown(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=f"Daily limit reached ({limit} per day). Resets at midnight in your timezone.",
-        )
-
-    lang = (explanation_language or current_user.lang_native or "").strip().lower()
-    if not lang:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Explanation language is required (set in profile or pass explanation_language)",
-        )
-
-    # Minimal check: lemma exists (no concept-level access check; lemmas are not private)
-    lemma = session.get(Lemma, lemma_id)
-    if not lemma:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Lemma with ID {lemma_id} not found",
         )
 
     try:

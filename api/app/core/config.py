@@ -112,7 +112,7 @@ class Settings(BaseSettings):
 
     # Daily grammar breakdown limits (breakdowns per day). Override with GRAMMAR_BREAKDOWN_LIMIT_FREE, GRAMMAR_BREAKDOWN_LIMIT_SUBSCRIBER.
     grammar_breakdown_limit_free: int = 1
-    grammar_breakdown_limit_subscriber: int = 10
+    grammar_breakdown_limit_subscriber: int = 20
 
     class Config:
         env_file = ".env"

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_button.dart';
+import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 
@@ -28,14 +29,42 @@ class ConceptContentCardWidget extends StatefulWidget {
   State<ConceptContentCardWidget> createState() => _ConceptContentCardWidgetState();
 }
 
-class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> {
+class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> with SingleTickerProviderStateMixin {
   bool _showingLearningLanguage = true;
   bool _hasAutoPlayed = false;
+  bool _grammarExpanded = false;
+  List<GrammarBreakdownItem>? _grammarItems;
+  late final AnimationController _grammarAnimation;
 
   @override
   void initState() {
     super.initState();
     _showingLearningLanguage = !widget.showNativeByDefault;
+    _grammarAnimation = AnimationController(
+      duration: const Duration(milliseconds: 220),
+      vsync: this,
+    );
+  }
+
+  @override
+  void dispose() {
+    _grammarAnimation.dispose();
+    super.dispose();
+  }
+
+  void _onGrammarToggle(GrammarBreakdownResult? result) {
+    if (result == null) {
+      setState(() => _grammarExpanded = false);
+      _grammarAnimation.reverse().then((_) {
+        if (mounted) setState(() => _grammarItems = null);
+      });
+    } else {
+      setState(() {
+        _grammarItems = result.breakdown;
+        _grammarExpanded = true;
+      });
+      _grammarAnimation.forward();
+    }
   }
 
   @override
@@ -138,6 +167,8 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> {
                           child: GrammarBreakdownButton(
                             lemmaId: learningLemmaId,
                             iconSize: 18.0,
+                            isExpanded: _grammarExpanded,
+                            onToggleExpand: _onGrammarToggle,
                           ),
                         ),
                       ),
@@ -296,8 +327,86 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> {
                 ),
               ],
             ],
+            // Inline grammatical breakdown (bullets only, with fade)
+            if (_grammarItems != null) ...[
+              const SizedBox(height: 12),
+              GestureDetector(
+                onTap: () {},
+                behavior: HitTestBehavior.opaque,
+                child: AnimatedBuilder(
+                animation: _grammarAnimation,
+                builder: (context, child) {
+                  return ClipRect(
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      heightFactor: _grammarAnimation.value,
+                      child: FadeTransition(
+                        opacity: _grammarAnimation,
+                        child: child,
+                      ),
+                    ),
+                  );
+                },
+                child: _buildGrammarBullets(context),
+              ),
+              ),
+            ],
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildGrammarBullets(BuildContext context) {
+    final theme = Theme.of(context);
+    final items = _grammarItems!;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: items.map((item) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 5, right: 10),
+                  child: Text(
+                    '•',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.wordGroup,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: theme.colorScheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        item.explanation,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        }).toList(),
       ),
     );
   }

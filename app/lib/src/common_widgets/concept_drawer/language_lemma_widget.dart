@@ -4,6 +4,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
+import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_button.dart';
@@ -32,11 +33,49 @@ class LanguageLemmaWidget extends StatefulWidget {
   });
 
   @override
-  State<LanguageLemmaWidget> createState() => _LanguageLemmaWidgetState();
+  State<LanguageLemmaWidget> createState() => LanguageLemmaWidgetState();
 }
 
-class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
+/// State exposed so parents (e.g. [SlidableLemmaWidget]) can call [expandGrammarWith] when opening from a slide action.
+class LanguageLemmaWidgetState extends State<LanguageLemmaWidget> with SingleTickerProviderStateMixin {
   Offset? _longPressGlobalPosition;
+  bool _grammarExpanded = false;
+  List<GrammarBreakdownItem>? _grammarItems;
+  late final AnimationController _grammarAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _grammarAnimation = AnimationController(
+      duration: const Duration(milliseconds: 220),
+      vsync: this,
+    );
+  }
+
+  @override
+  void dispose() {
+    _grammarAnimation.dispose();
+    super.dispose();
+  }
+
+  void expandGrammarWith(List<GrammarBreakdownItem> items) {
+    setState(() {
+      _grammarItems = items;
+      _grammarExpanded = true;
+    });
+    _grammarAnimation.forward();
+  }
+
+  void _onGrammarToggle(GrammarBreakdownResult? result) {
+    if (result == null) {
+      setState(() => _grammarExpanded = false);
+      _grammarAnimation.reverse().then((_) {
+        if (mounted) setState(() => _grammarItems = null);
+      });
+    } else {
+      expandGrammarWith(result.breakdown);
+    }
+  }
 
   void _showCopiedBadgeAt(BuildContext context, Offset globalPosition) {
     final overlay = Overlay.of(context);
@@ -209,6 +248,8 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
                                 child: GrammarBreakdownButton(
                                   lemmaId: widget.card.id,
                                   iconSize: 16.0,
+                                  isExpanded: _grammarExpanded,
+                                  onToggleExpand: _onGrammarToggle,
                                 ),
                               ),
                             ],
@@ -252,10 +293,84 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
                   ),
                 ),
               ],
+              // Inline grammatical breakdown (bullets only, with fade)
+              if (_grammarItems != null) ...[
+                const SizedBox(height: 12),
+                AnimatedBuilder(
+                  animation: _grammarAnimation,
+                  builder: (context, child) {
+                    return ClipRect(
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        heightFactor: _grammarAnimation.value,
+                        child: FadeTransition(
+                          opacity: _grammarAnimation,
+                          child: child,
+                        ),
+                      ),
+                    );
+                  },
+                  child: _buildGrammarBullets(context),
+                ),
+              ],
             ],
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildGrammarBullets(BuildContext context) {
+    final theme = Theme.of(context);
+    final items = _grammarItems!;
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, left: 0, right: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: items.map((item) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 5, right: 10),
+                  child: Text(
+                    '•',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.wordGroup,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: theme.colorScheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        item.explanation,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        }).toList(),
+      ),
     );
   }
 }
