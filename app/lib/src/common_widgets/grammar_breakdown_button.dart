@@ -385,7 +385,7 @@ class _GrammarBreakdownButtonState extends State<GrammarBreakdownButton> {
                     ),
                   )
                 : Icon(
-                    widget.isExpanded ? Icons.expand_less : Icons.menu_book_outlined,
+                    widget.isExpanded ? Icons.expand_less : Icons.analytics_outlined,
                     size: widget.iconSize,
                     color: showDisabledLook
                         ? theme.colorScheme.onSurface.withValues(alpha: 0.4)
