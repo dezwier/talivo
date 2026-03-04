@@ -680,7 +680,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get createTutorialIntro =>
-      'Create a card\n\nThis is where you create new flashcards. Add an image, write a caption in any language, and optionally assign topic islands.\n\nYour card will be generated with translations, IPA symbols, descriptions, and audio.';
+      'Create a card\n\nThis is where you create new cards. Add any number of images, write or generate captions in any language, and optionally assign topic islands.\n\nYour card will be generated with translations, IPA symbols, descriptions, and audio. Once ready, they will show in your dictionary.';
 
   @override
   String get createTutorialTopics =>
