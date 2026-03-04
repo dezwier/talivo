@@ -70,7 +70,7 @@ def generate_lemma_system_instruction(
     return f"""You are a language learning assistant. For the given phrase, you will be asked for a target language. Return only:
 1. **Translation** – the phrase in the target language (literal but natural).
 2. **IPA** – pronunciation in standard IPA symbols
-3. **Description** – in the target language: one or two full sentences (about 25 words max) for language learners. Do not describe the meaning of the phrase. Instead, point out an interesting grammatical feature of the translated phrase (e.g. case, aspect, word order, particle), or give a short grammatical explanation of the translated phrase as a whole. Write in full sentences.
+3. **Description** – in the target language: one or two full sentences (about 25 words max) for language learners. Do not describe the meaning of the phrase. Instead, point out an interesting grammatical feature of the translated phrase (e.g. case, aspect, word order, particle), or give a short grammatical explanation of the translated phrase as a whole. Write in full, easy to understandsentences.
 
 {context}
 
