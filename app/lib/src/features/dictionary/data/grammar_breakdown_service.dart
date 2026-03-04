@@ -83,6 +83,32 @@ class GrammarBreakdownService {
     }
   }
 
+  /// Returns whether a cached breakdown exists for this lemma + language (no quota consumed).
+  /// Use to decide if the button should stay enabled when quota is exhausted.
+  static Future<bool> getCachedExists({
+    required int lemmaId,
+    String? explanationLanguageCode,
+  }) async {
+    try {
+      final queryParams = <String, String>{};
+      if (explanationLanguageCode != null &&
+          explanationLanguageCode.trim().isNotEmpty) {
+        queryParams['explanation_language'] =
+            explanationLanguageCode.trim().toLowerCase();
+      }
+      final path = '/grammar-breakdown/$lemmaId/exists';
+      final data = await ApiClient().get(
+        path,
+        queryParameters: queryParams.isNotEmpty ? queryParams : null,
+      ) as Map<String, dynamic>?;
+      return data?['exists'] as bool? ?? false;
+    } on ApiException {
+      return false;
+    } catch (e) {
+      return false;
+    }
+  }
+
   /// Get daily grammar breakdown quota (same shape as ConceptService.getDailyQuota).
   /// Returns success, data: used_today, limit, remaining_today, is_subscriber (optional).
   static Future<Map<String, dynamic>> getDailyQuota() async {

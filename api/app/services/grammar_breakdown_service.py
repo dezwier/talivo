@@ -13,6 +13,40 @@ from app.services.llm_service import call_gemini_api
 logger = logging.getLogger(__name__)
 
 
+def get_existing_breakdown(
+    session: Session,
+    lemma_id: int,
+    explanation_language_code: str,
+) -> list[dict[str, str]] | None:
+    """
+    Return cached breakdown for lemma + language if it exists, else None.
+    Does not create or count toward quota.
+    """
+    explanation_language_code = explanation_language_code.lower().strip()
+    if not explanation_language_code:
+        return None
+    stmt = select(GrammarBreakdown).where(
+        GrammarBreakdown.lemma_id == lemma_id,
+        GrammarBreakdown.explanation_language_code == explanation_language_code,
+    )
+    existing = session.exec(stmt).first()
+    if not existing:
+        return None
+    try:
+        data = json.loads(existing.explanation)
+    except json.JSONDecodeError:
+        return None
+    if not (
+        isinstance(data, list)
+        and all(
+            isinstance(item, dict) and "word_group" in item and "explanation" in item
+            for item in data
+        )
+    ):
+        return None
+    return [{"word_group": item["word_group"], "explanation": item["explanation"]} for item in data]
+
+
 def get_or_create_breakdown(
     session: Session,
     lemma_id: int,
