@@ -826,6 +826,42 @@ abstract class AppLocalizations {
   /// **'Sound'**
   String get lemmaActionSoundLabel;
 
+  /// No description provided for @lemmaActionGrammarLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Grammar'**
+  String get lemmaActionGrammarLabel;
+
+  /// No description provided for @grammarBreakdownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Grammatical breakdown'**
+  String get grammarBreakdownTitle;
+
+  /// No description provided for @grammarBreakdownTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Grammatical breakdown'**
+  String get grammarBreakdownTooltip;
+
+  /// No description provided for @grammarBreakdownSignInRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to see grammatical breakdown'**
+  String get grammarBreakdownSignInRequired;
+
+  /// No description provided for @grammarBreakdownLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load grammatical breakdown'**
+  String get grammarBreakdownLoadError;
+
+  /// No description provided for @commonClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get commonClose;
+
   /// No description provided for @lemmaEditPhraseLabel.
   ///
   /// In en, this message translates to:

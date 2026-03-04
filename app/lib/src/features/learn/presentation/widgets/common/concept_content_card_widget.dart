@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
+import 'package:archipelago/src/common_widgets/grammar_breakdown_button.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 
@@ -126,6 +127,17 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> {
                             languageCode: learningLanguageCode,
                             iconSize: 18.0,
                             autoPlay: shouldAutoPlay,
+                          ),
+                        ),
+                      ),
+                    if (learningLemmaId != null)
+                      WidgetSpan(
+                        alignment: PlaceholderAlignment.middle,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 4.0),
+                          child: GrammarBreakdownButton(
+                            lemmaId: learningLemmaId,
+                            iconSize: 18.0,
                           ),
                         ),
                       ),

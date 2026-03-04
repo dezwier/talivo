@@ -6,6 +6,7 @@ import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
+import 'package:archipelago/src/common_widgets/grammar_breakdown_button.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 
 class LanguageLemmaWidget extends StatefulWidget {
@@ -185,7 +186,7 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
                                     : null,
                               ),
                             ),
-                            // Audio button only when logged in (dummy card has card.id == 0)
+                            // Audio and grammar breakdown buttons when lemma exists (dummy card has card.id == 0)
                             if (widget.card.id != 0) ...[
                               const TextSpan(text: ' '),
                               WidgetSpan(
@@ -200,6 +201,14 @@ class _LanguageLemmaWidgetState extends State<LanguageLemmaWidget> {
                                   iconSize: 16.0,
                                   showLoadingIndicator: true,
                                   alwaysShowVolumeIcon: true,
+                                ),
+                              ),
+                              const TextSpan(text: ' '),
+                              WidgetSpan(
+                                alignment: PlaceholderAlignment.middle,
+                                child: GrammarBreakdownButton(
+                                  lemmaId: widget.card.id,
+                                  iconSize: 16.0,
                                 ),
                               ),
                             ],

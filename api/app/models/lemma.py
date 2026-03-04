@@ -1,6 +1,8 @@
 """
 Lemma model.
 """
+from __future__ import annotations
+
 from sqlmodel import SQLModel, Field, Relationship
 from typing import Optional, List
 from datetime import datetime
@@ -30,4 +32,5 @@ class Lemma(SQLModel, table=True):
     concept: "Concept" = Relationship(back_populates="lemmas")
     language: "Language" = Relationship(back_populates="lemmas")
     user_lemmas: List["UserLemma"] = Relationship(back_populates="lemma")
+    grammar_breakdowns: List["GrammarBreakdown"] = Relationship(back_populates="lemma")
 
