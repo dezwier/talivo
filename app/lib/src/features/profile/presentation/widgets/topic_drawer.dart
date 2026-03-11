@@ -277,6 +277,10 @@ class _TopicDrawerState extends State<TopicDrawer> {
   }
 
   void _handleShareTap() {
+    if (!widget.currentUser.isAdmin) {
+      AppSnackbar.showError(context, 'Only admins can share topics');
+      return;
+    }
     showTopicShareDrawer(
       context: context,
       topic: _currentTopic!,
