@@ -108,7 +108,7 @@ LEARNED_CARDS_EXERCISE_CONFIG: List[Dict[str, Any]] = [
 
 
 # Concept drawer single-card exercise flow
-# Order: discovery -> scaffold -> close 66% -> close 33%
+# Order: discovery -> scaffold -> close 33% -> close 66%
 DRAWER_SINGLE_EXERCISE_CONFIG: List[Dict[str, Any]] = [
     {
         'types': [ExerciseType.DISCOVERY.value],
@@ -124,14 +124,14 @@ DRAWER_SINGLE_EXERCISE_CONFIG: List[Dict[str, Any]] = [
         'types': [ExerciseType.CLOSE_EXERCISE.value],
         'per_concept': True,
         'parameters': {
-            'blankPercentage': 0.66
+            'blankPercentage': 0.33
         }
     },
     {
         'types': [ExerciseType.CLOSE_EXERCISE.value],
         'per_concept': True,
         'parameters': {
-            'blankPercentage': 0.33
+            'blankPercentage': 0.66
         }
     },
 ]
