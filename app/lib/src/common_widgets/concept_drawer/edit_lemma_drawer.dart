@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
+import 'package:archipelago/src/features/create/data/lemma_service.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
@@ -31,6 +32,8 @@ class _EditLemmaDrawerState extends State<EditLemmaDrawer> {
   late final TextEditingController _ipaController;
   late final TextEditingController _descriptionController;
   bool _isSaving = false;
+  bool _isGeneratingIpa = false;
+  bool _isGeneratingDescription = false;
 
   @override
   void initState() {
@@ -100,6 +103,94 @@ class _EditLemmaDrawerState extends State<EditLemmaDrawer> {
     }
   }
 
+  String get _currentPhrase => _phraseController.text.trim();
+
+  Future<void> _generateIpa() async {
+    if (_currentPhrase.isEmpty) {
+      AppSnackbar.showWarning(
+        context,
+        AppLocalizations.of(context)!.commonPleaseEnterTitle,
+      );
+      return;
+    }
+    setState(() => _isGeneratingIpa = true);
+    try {
+      final result = await LemmaService.generateIpaFromPhrase(
+        phrase: _currentPhrase,
+        targetLanguage: widget.card.languageCode,
+      );
+      if (!mounted) return;
+      if (result['success'] == true) {
+        final data = result['data'] as Map<String, dynamic>?;
+        final ipa = data?['ipa'] as String?;
+        if (ipa != null && ipa.trim().isNotEmpty) {
+          _ipaController.text = ipa.trim();
+          AppSnackbar.showSuccess(
+            context,
+            AppLocalizations.of(context)!.lemmaGenerateIpaSuccess,
+          );
+        }
+      } else {
+        AppSnackbar.showError(
+          context,
+          result['message']?.toString() ??
+              AppLocalizations.of(context)!.lemmaGenerateIpaErrorUnknown,
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      AppSnackbar.showError(
+        context,
+        AppLocalizations.of(context)!.lemmaRegenerateError(e.toString()),
+      );
+    } finally {
+      if (mounted) setState(() => _isGeneratingIpa = false);
+    }
+  }
+
+  Future<void> _generateDescription() async {
+    if (_currentPhrase.isEmpty) {
+      AppSnackbar.showWarning(
+        context,
+        AppLocalizations.of(context)!.commonPleaseEnterTitle,
+      );
+      return;
+    }
+    setState(() => _isGeneratingDescription = true);
+    try {
+      final result = await LemmaService.generateDescriptionFromPhrase(
+        phrase: _currentPhrase,
+        targetLanguage: widget.card.languageCode,
+      );
+      if (!mounted) return;
+      if (result['success'] == true) {
+        final data = result['data'] as Map<String, dynamic>?;
+        final description = data?['description'] as String?;
+        if (description != null && description.trim().isNotEmpty) {
+          _descriptionController.text = description.trim();
+          AppSnackbar.showSuccess(
+            context,
+            AppLocalizations.of(context)!.lemmaGenerateDescriptionSuccess,
+          );
+        }
+      } else {
+        AppSnackbar.showError(
+          context,
+          result['message']?.toString() ??
+              AppLocalizations.of(context)!.lemmaGenerateDescriptionErrorUnknown,
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      AppSnackbar.showError(
+        context,
+        AppLocalizations.of(context)!.lemmaRegenerateError(e.toString()),
+      );
+    } finally {
+      if (mounted) setState(() => _isGeneratingDescription = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -141,6 +232,22 @@ class _EditLemmaDrawerState extends State<EditLemmaDrawer> {
                 decoration: InputDecoration(
                   labelText: l10n.lemmaEditIpaLabel,
                   border: const OutlineInputBorder(),
+                  suffixIcon: _isGeneratingIpa
+                      ? const Padding(
+                          padding: EdgeInsets.all(12.0),
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        )
+                      : IconButton(
+                          tooltip: l10n.lemmaGenerateIpaTooltip,
+                          onPressed: _isSaving || _isGeneratingDescription
+                              ? null
+                              : _generateIpa,
+                          icon: const Icon(Icons.auto_awesome),
+                        ),
                 ),
                 maxLength: _kMaxIpaLength,
                 maxLengthEnforcement: MaxLengthEnforcement.enforced,
@@ -151,6 +258,22 @@ class _EditLemmaDrawerState extends State<EditLemmaDrawer> {
                 decoration: InputDecoration(
                   labelText: l10n.lemmaEditDescriptionLabel,
                   border: const OutlineInputBorder(),
+                  suffixIcon: _isGeneratingDescription
+                      ? const Padding(
+                          padding: EdgeInsets.all(12.0),
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        )
+                      : IconButton(
+                          tooltip: l10n.lemmaGenerateDescriptionTooltip,
+                          onPressed: _isSaving || _isGeneratingIpa
+                              ? null
+                              : _generateDescription,
+                          icon: const Icon(Icons.auto_awesome),
+                        ),
                 ),
                 maxLength: _kMaxDescriptionLength,
                 maxLengthEnforcement: MaxLengthEnforcement.enforced,

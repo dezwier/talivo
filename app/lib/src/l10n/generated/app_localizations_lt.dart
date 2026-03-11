@@ -447,6 +447,26 @@ class AppLocalizationsLt extends AppLocalizations {
   String get lemmaEditDescriptionLabel => 'Aprašymas';
 
   @override
+  String get lemmaGenerateIpaTooltip => 'Generuoti IPA pagal frazę';
+
+  @override
+  String get lemmaGenerateDescriptionTooltip =>
+      'Generuoti aprašymą pagal frazę';
+
+  @override
+  String get lemmaGenerateIpaSuccess => 'IPA sugeneruota.';
+
+  @override
+  String get lemmaGenerateDescriptionSuccess => 'Aprašymas sugeneruotas.';
+
+  @override
+  String get lemmaGenerateIpaErrorUnknown => 'Nepavyko sugeneruoti IPA.';
+
+  @override
+  String get lemmaGenerateDescriptionErrorUnknown =>
+      'Nepavyko sugeneruoti aprašymo.';
+
+  @override
   String get lemmaEditSaved => 'Lemma atnaujinta.';
 
   @override

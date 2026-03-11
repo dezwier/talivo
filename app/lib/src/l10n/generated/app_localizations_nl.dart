@@ -445,6 +445,26 @@ class AppLocalizationsNl extends AppLocalizations {
   String get lemmaEditDescriptionLabel => 'Beschrijving';
 
   @override
+  String get lemmaGenerateIpaTooltip => 'Genereer IPA op basis van de zin';
+
+  @override
+  String get lemmaGenerateDescriptionTooltip =>
+      'Genereer beschrijving op basis van de zin';
+
+  @override
+  String get lemmaGenerateIpaSuccess => 'IPA gegenereerd.';
+
+  @override
+  String get lemmaGenerateDescriptionSuccess => 'Beschrijving gegenereerd.';
+
+  @override
+  String get lemmaGenerateIpaErrorUnknown => 'IPA genereren mislukt.';
+
+  @override
+  String get lemmaGenerateDescriptionErrorUnknown =>
+      'Beschrijving genereren mislukt.';
+
+  @override
   String get lemmaEditSaved => 'Lemma bijgewerkt.';
 
   @override

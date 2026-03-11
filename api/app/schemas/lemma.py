@@ -97,6 +97,30 @@ class GenerateLemmaRequest(BaseModel):
     concept_id: Optional[int] = Field(None, description="Optional concept ID. If provided, the generated lemma will be saved as a lemma for this concept.")
 
 
+class GenerateIpaFromPhraseRequest(BaseModel):
+    """Request schema for IPA generation from phrase + language."""
+    phrase: str = Field(..., min_length=1, max_length=100, description="Phrase text in target language")
+    target_language: str = Field(..., min_length=1, description="Language code for pronunciation")
+
+
+class GenerateIpaFromPhraseResponse(BaseModel):
+    """Response schema for IPA generation from phrase + language."""
+    ipa: str = Field(..., description="Generated IPA pronunciation for the phrase")
+    token_usage: Optional[dict] = Field(None, description="Token usage information from LLM call")
+
+
+class GenerateDescriptionFromPhraseRequest(BaseModel):
+    """Request schema for description generation from phrase + language."""
+    phrase: str = Field(..., min_length=1, max_length=100, description="Phrase text in target language")
+    target_language: str = Field(..., min_length=1, description="Language code of phrase and description output")
+
+
+class GenerateDescriptionFromPhraseResponse(BaseModel):
+    """Response schema for description generation from phrase + language."""
+    description: str = Field(..., description="Generated learner-facing description in target language")
+    token_usage: Optional[dict] = Field(None, description="Token usage information from LLM call")
+
+
 class GenerateLemmaResponse(BaseModel):
     """Response schema for lemma generation."""
     id: Optional[int] = Field(None, description="The lemma ID (when saved to DB)")
