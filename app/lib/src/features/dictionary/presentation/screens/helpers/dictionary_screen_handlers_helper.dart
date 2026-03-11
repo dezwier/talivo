@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/language_visibility_manager.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet.dart';
-import 'package:archipelago/src/features/dictionary/presentation/widgets/sheets/visibility_options_sheet.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_drawer.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_delete.dart';
@@ -14,6 +12,7 @@ import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
+import 'package:archipelago/src/features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
 
 /// Helper class for event handlers in DictionaryScreen
 class DictionaryScreenHandlersHelper {
@@ -146,6 +145,10 @@ class DictionaryScreenHandlersHelper {
       sourceLanguageCode: controller.sourceLanguageCode,
       onEdit: (_, onEditDoneWithoutRegen) => handleEdit(item, onEditDoneWithoutRegen),
       onDelete: (_) => handleDelete(item),
+      onLearn: (_) {
+        Navigator.of(context).pop();
+        SingleConceptLessonNotifier().request(item.conceptId);
+      },
       onItemUpdated: () => handleItemUpdated(item),
       userId: controller.currentUser?.id,
     );

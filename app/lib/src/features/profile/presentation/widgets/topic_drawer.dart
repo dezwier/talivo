@@ -13,6 +13,7 @@ import 'package:archipelago/src/common_widgets/concept_drawer/concept_delete.dar
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_drawer.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
+import 'package:archipelago/src/features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_share_drawer.dart'
@@ -243,6 +244,10 @@ class _TopicDrawerState extends State<TopicDrawer> {
       sourceLanguageCode: widget.currentUser.langNative,
       onEdit: (_, onEditDoneWithoutRegen) => _handleEdit(item, onEditDoneWithoutRegen),
       onDelete: (_) => _handleDelete(item),
+      onLearn: (_) {
+        Navigator.of(context).pop();
+        SingleConceptLessonNotifier().request(item.conceptId);
+      },
       onItemUpdated: () => _handleItemUpdated(item),
       userId: widget.currentUser.id,
     );

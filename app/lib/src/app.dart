@@ -11,6 +11,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/app_router.dart';
 import 'features/create/presentation/screens/create_screen.dart';
 import 'features/learn/presentation/screens/learn_screen.dart';
+import 'features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
 import 'features/dictionary/presentation/screens/dictionary_screen.dart';
 import 'features/dictionary/presentation/screens/edit_concept_screen.dart';
 import 'features/dictionary/domain/paired_dictionary_item.dart';
@@ -19,13 +20,9 @@ import 'features/topics/presentation/screens/topics_screen.dart';
 import 'features/profile/presentation/screens/profile_screen.dart';
 import 'features/shared/providers/auth_provider.dart';
 import 'features/shared/providers/splash_hold_provider.dart';
-import 'features/shared/providers/topics_provider.dart';
 import 'features/shared/providers/user_notification_store.dart';
 import 'features/shared/providers/card_processing_store.dart';
 import 'features/shared/domain/task_notification.dart';
-import 'features/shared/domain/topic.dart';
-import 'features/shared/data/topic_service.dart';
-import 'features/profile/presentation/widgets/topic_drawer.dart';
 import 'features/profile/presentation/widgets/trophy_detail_drawer.dart';
 import 'features/profile/domain/trophy.dart';
 import 'features/profile/data/trophy_service.dart';
@@ -149,6 +146,8 @@ class TalivoAppHome extends StatefulWidget {
 
 class _TalivoAppHomeState extends State<TalivoAppHome> {
   int _currentIndex = 0;
+  int? _pendingSingleConceptLessonId;
+  int _pendingSingleConceptLessonKey = 0;
   bool _initialTabScheduled = false;
   bool _didRefreshNotificationsOnColdStart = false;
   bool _didSetSplashReadyForLoggedOut = false;
@@ -162,6 +161,31 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     _loadThemePreference();
     _registerSessionExpiredHandler();
     _setupPushNotificationOpenHandling();
+    SingleConceptLessonNotifier().addListener(_onSingleConceptLessonRequested);
+  }
+
+  @override
+  void dispose() {
+    SingleConceptLessonNotifier().removeListener(_onSingleConceptLessonRequested);
+    super.dispose();
+  }
+
+  void _onSingleConceptLessonRequested() {
+    final conceptId = SingleConceptLessonNotifier().requestedConceptId;
+    if (conceptId == null || !mounted) return;
+    setState(() {
+      _pendingSingleConceptLessonId = conceptId;
+      _pendingSingleConceptLessonKey++;
+      _currentIndex = 2;
+    });
+    SingleConceptLessonNotifier().clear();
+  }
+
+  void _consumeSingleConceptLessonRequest() {
+    if (!mounted) return;
+    setState(() {
+      _pendingSingleConceptLessonId = null;
+    });
   }
 
   /// When user opens app from a push (cold start or background), navigate to the right tab.
@@ -205,7 +229,13 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     return [
       GenerateFlashcardsScreen(isCurrentTab: currentIndex == 0, onNavigateToProfile: onNavigateToProfile),
       DictionaryScreen(isCurrentTab: currentIndex == 1, onNavigateToProfile: onNavigateToProfile),
-      LearnScreen(isCurrentTab: currentIndex == 2, onNavigateToProfile: _goToProfileTab),
+      LearnScreen(
+        isCurrentTab: currentIndex == 2,
+        onNavigateToProfile: _goToProfileTab,
+        singleConceptLessonRequestId: _pendingSingleConceptLessonId,
+        singleConceptLessonRequestKey: _pendingSingleConceptLessonKey,
+        onSingleConceptLessonRequestConsumed: _consumeSingleConceptLessonRequest,
+      ),
       TopicsScreen(isCurrentTab: currentIndex == 3, onNavigateToProfile: onNavigateToProfile),
       ProfileScreen(
         key: const ValueKey('profile_screen'),
@@ -271,6 +301,11 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           conceptId: id,
           onEdit: (PairedDictionaryItem? item, void Function()? _) => _handleConceptDrawerEdit(scaffoldContext, item, _),
           onDelete: (PairedDictionaryItem? item) => _handleConceptDrawerDelete(scaffoldContext, item),
+          onLearn: (PairedDictionaryItem? item) {
+            if (item == null) return;
+            Navigator.of(scaffoldContext).pop();
+            SingleConceptLessonNotifier().request(item.conceptId);
+          },
         );
       }
       return;

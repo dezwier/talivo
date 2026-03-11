@@ -89,6 +89,7 @@ class LessonGenerateRequest(BaseModel):
     include_without_user_lemma: bool = True  # Ignored when card_mode is set
     # When set, overrides include_* and drives behavior: "auto" = try due first, else new (single round-trip)
     card_mode: Optional[str] = None  # "auto" | "new" | "learned"
+    concept_id: Optional[int] = None  # Optional fixed concept ID for single-card lesson
 
 
 class StatsSummaryRequest(BaseModel):

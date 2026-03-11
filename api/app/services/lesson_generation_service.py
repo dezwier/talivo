@@ -5,7 +5,7 @@ Lesson generation service for creating lessons with concepts and lemmas.
 # pyright: reportCallIssue=false
 # pyright: reportArgumentType=false
 from sqlmodel import Session, select
-from sqlalchemy import func, and_, or_
+from sqlalchemy import func, and_
 from typing import Optional
 from datetime import datetime
 import logging
@@ -34,6 +34,7 @@ def generate_lesson_concepts(
     filter_config: Optional[FilterConfig] = None,  # Filter configuration
     include_with_user_lemma: bool = False,  # Include concepts that have a user lemma for the user
     include_without_user_lemma: bool = True,  # Include concepts that don't have a user lemma for the user
+    concept_id: Optional[int] = None,  # Optional fixed concept ID for single-card lesson
 ) -> NewCardsResponse:
     """
     Generate lesson concepts based on filters and user_lemma inclusion criteria.
@@ -127,6 +128,9 @@ def generate_lesson_concepts(
             seen_concept_ids.add(concept.id)
             unique_concepts.append(concept)
     filtered_concepts = unique_concepts
+
+    if concept_id is not None:
+        filtered_concepts = [concept for concept in filtered_concepts if concept.id == concept_id]
     
     concept_ids = [c.id for c in filtered_concepts]
     

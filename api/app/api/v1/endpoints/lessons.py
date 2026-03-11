@@ -4,6 +4,7 @@ Lesson completion endpoints.
 # pyright: reportAttributeAccessIssue=false
 # pyright: reportCallIssue=false
 # pyright: reportArgumentType=false
+# pylint: disable=unexpected-keyword-arg
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session
 from typing import Optional
@@ -170,6 +171,7 @@ async def generate_lesson(
             filter_config=request.filter_config,
             include_with_user_lemma=True,
             include_without_user_lemma=False,
+            concept_id=request.concept_id,
         )
         if learned.concepts:
             return NewCardsResponse(
@@ -192,6 +194,7 @@ async def generate_lesson(
             filter_config=request.filter_config,
             include_with_user_lemma=False,
             include_without_user_lemma=True,
+            concept_id=request.concept_id,
         )
         return NewCardsResponse(
             concepts=new_resp.concepts,
@@ -214,6 +217,7 @@ async def generate_lesson(
             filter_config=request.filter_config,
             include_with_user_lemma=True,
             include_without_user_lemma=False,
+            concept_id=request.concept_id,
         )
     if card_mode == "new":
         max_n = request.max_n if request.max_n is not None else 4
@@ -226,6 +230,7 @@ async def generate_lesson(
             filter_config=request.filter_config,
             include_with_user_lemma=False,
             include_without_user_lemma=True,
+            concept_id=request.concept_id,
         )
     return generate_lesson_concepts(
         session=session,
@@ -236,6 +241,7 @@ async def generate_lesson(
         filter_config=request.filter_config,
         include_with_user_lemma=request.include_with_user_lemma,
         include_without_user_lemma=request.include_without_user_lemma,
+        concept_id=request.concept_id,
     )
 
 
@@ -265,6 +271,7 @@ async def generate_exercises_endpoint(
         concepts=request.concepts,
         card_mode=request.card_mode,
         due_concept_ids=due_concept_ids,
+        lesson_flow=request.lesson_flow,
     )
     
     # Convert dicts to Exercise Pydantic models

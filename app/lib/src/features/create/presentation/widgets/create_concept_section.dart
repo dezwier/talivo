@@ -21,6 +21,7 @@ import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/create/data/image_service.dart';
 import 'package:archipelago/src/features/create/domain/selected_image_data.dart';
+import 'package:archipelago/src/features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
 import 'create_concept_title_row.dart';
 import 'create_selection_card.dart';
 import 'create_topic_chips_row.dart';
@@ -379,6 +380,10 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
           onEdit: (item, onEditDoneWithoutRegen) =>
               _handleDrawerEdit(item, onEditDoneWithoutRegen),
           onDelete: _handleDrawerDelete,
+          onLearn: (_) {
+            Navigator.of(context).pop();
+            SingleConceptLessonNotifier().request(result.conceptId!);
+          },
         );
       }
     }

@@ -3,7 +3,6 @@ Exercise schemas for exercise generation and management.
 """
 from typing import Optional, List, Dict, Any
 from pydantic import BaseModel, Field
-from app.models.enums import ExerciseType
 
 
 class ExerciseConfigEntry(BaseModel):
@@ -40,6 +39,7 @@ class GenerateExercisesRequest(BaseModel):
     concepts: List[Dict[str, Any]] = Field(..., description="List of concepts with learning_lemma and native_lemma")
     card_mode: str = Field(..., description="Card mode: 'new' or 'learned'")
     due_concept_ids: Optional[List[int]] = Field(None, description="Optional list of concept IDs that are due for review. If provided, exercises from these concepts will be sorted to come first.")
+    lesson_flow: Optional[str] = Field(None, description="Optional exercise flow override (e.g. 'drawer_single').")
 
 
 class GenerateExercisesResponse(BaseModel):
