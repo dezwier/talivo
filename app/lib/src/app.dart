@@ -470,11 +470,13 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                     onLogoPressed: () {
                       _wideScreenScaffoldKey.currentState?.openDrawer();
                     },
-                    actions: [
-                      NotificationIconButton(
-                        onTapItem: (type, payload) => _onNotificationTap(type, payload, context),
-                      ),
-                    ],
+                    actions: auth.isLoggedIn
+                        ? [
+                            NotificationIconButton(
+                              onTapItem: (type, payload) => _onNotificationTap(type, payload, context),
+                            ),
+                          ]
+                        : const [],
                   ),
                   drawer: const InfoDrawer(),
                   body: LayoutBuilder(
@@ -502,18 +504,20 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                     onLogoPressed: () {
                       _smallScreenScaffoldKey.currentState?.openDrawer();
                     },
-                    actions: [
-                      NotificationIconButton(
-                        onTapItem: (type, payload) => _onNotificationTap(type, payload, context),
-                      ),
-                    ],
+                    actions: auth.isLoggedIn
+                        ? [
+                            NotificationIconButton(
+                              onTapItem: (type, payload) => _onNotificationTap(type, payload, context),
+                            ),
+                          ]
+                        : const [],
                   ),
                   drawer: const InfoDrawer(),
                   body: IndexedStack(
                     index: _currentIndex,
                     children: _buildScreens(context, _goToProfileTab, _currentIndex),
                   ),
-                  bottomNavigationBar: bottomNav,
+                  bottomNavigationBar: auth.isLoggedIn ? bottomNav : null,
                 );
               }
             },

@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
-import 'package:archipelago/src/features/profile/data/oauth_sign_in_service.dart';
 import 'package:archipelago/src/features/profile/data/oauth_web_stub.dart' if (dart.library.html) 'package:archipelago/src/features/profile/data/oauth_web_impl.dart' as oauth_web;
 import 'package:archipelago/src/features/profile/presentation/widgets/auth/login_form.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
@@ -147,15 +146,15 @@ class AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin 
     super.dispose();
   }
 
-  void _quickLogin(String username, String password) {
-    widget.usernameController.text = username;
+  void _quickLogin(String email, String password) {
+    widget.usernameController.text = email;
     widget.passwordController.text = password;
     widget.onLogin();
   }
 
-  Widget _buildQuickLoginButton(BuildContext context, String username, String password) {
+  Widget _buildQuickLoginButton(BuildContext context, String email, String password) {
     return OutlinedButton(
-      onPressed: widget.isLoading ? null : () => _quickLogin(username, password),
+      onPressed: widget.isLoading ? null : () => _quickLogin(email, password),
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         side: BorderSide(
@@ -163,7 +162,7 @@ class AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin 
         ),
       ),
       child: Text(
-        username,
+        email,
         style: TextStyle(
           fontSize: 12,
           color: Theme.of(context).colorScheme.primary,
@@ -421,10 +420,8 @@ class _SignInTab extends StatelessWidget {
               runSpacing: 8,
               alignment: WrapAlignment.center,
               children: [
-                buildQuickLoginButton(context, 'dezwier', 'Jptolboom23'),
-                buildQuickLoginButton(context, 'modeshta', 'password123'),
-                buildQuickLoginButton(context, 'heleen', 'paswoord123'),
-                buildQuickLoginButton(context, 'hirote', 'qwerty'),
+                buildQuickLoginButton(context, 'seetheworldfromabike@gmail.com', 'qwerty'),
+                buildQuickLoginButton(context, 'dewaele.desire@gmail.com', 'Jptolboom23'),
               ],
             ),
           ],

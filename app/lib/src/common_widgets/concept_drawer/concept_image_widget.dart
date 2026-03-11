@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
@@ -9,6 +10,7 @@ import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
 import 'package:archipelago/src/utils/exif_utils.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 
 class ConceptImageWidget extends StatefulWidget {
   final PairedDictionaryItem item;
@@ -35,6 +37,7 @@ class ConceptImageWidget extends StatefulWidget {
 
 class _ConceptImageWidgetState extends State<ConceptImageWidget> {
   bool _isLoadingGallery = false;
+  bool _isGeneratingFromCaption = false;
   bool _showButtons = false;
   final ImagePicker _imagePicker = ImagePicker();
 
@@ -124,7 +127,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
       });
 
       final bytes = await image.readAsBytes();
-      final filename = image.name ?? 'image.jpg';
+      final filename = image.name;
 
       // Upload the selected image (bytes work on web and mobile)
       final uploadResult = await FlashcardService.uploadConceptImage(
@@ -206,6 +209,110 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
     }
   }
 
+  Future<void> _generateFromCaption() async {
+    if (_isGeneratingFromCaption || _isLoadingGallery) return;
+    final caption = widget.item.conceptTerm?.trim() ?? '';
+    if (caption.isEmpty) {
+      AppSnackbar.showError(context, AppLocalizations.of(context)!.createCaptionRequired);
+      return;
+    }
+
+    setState(() {
+      _isGeneratingFromCaption = true;
+    });
+    try {
+      final topicParts = <String>[];
+      for (final t in widget.item.topics) {
+        final description = t['description'] as String?;
+        final name = t['name'] as String?;
+        if (description != null && description.trim().isNotEmpty) {
+          topicParts.add(description.trim());
+        } else if (name != null && name.trim().isNotEmpty) {
+          topicParts.add(name.trim());
+        }
+      }
+      final topicDescription = topicParts.isEmpty ? widget.item.topicDescription : topicParts.join('; ');
+
+      final generated = await FlashcardService.generateImagePreview(
+        term: caption,
+        description: widget.item.conceptDescription,
+        topicDescription: topicDescription,
+      );
+      if (!mounted) return;
+      if (generated['success'] != true) {
+        final message = generated['message'] as String? ??
+            AppLocalizations.of(context)!.createImageUploadFailed;
+        AppSnackbar.showError(context, message);
+        return;
+      }
+
+      final dynamic generatedFile = generated['data'];
+      final List<int> bytes = List<int>.from(await generatedFile.readAsBytes() as List);
+      var filename = 'generated_image.jpg';
+      final dynamic path = generatedFile.path;
+      if (path is String && path.isNotEmpty) {
+        final segments = path.split('/');
+        if (segments.isNotEmpty && segments.last.isNotEmpty) {
+          filename = segments.last;
+        }
+      }
+
+      final uploadResult = await FlashcardService.uploadConceptImage(
+        conceptId: widget.item.conceptId,
+        bytes: bytes,
+        filename: filename,
+      );
+      if (!mounted) return;
+      if (uploadResult['success'] != true) {
+        final message = uploadResult['message'] as String? ??
+            AppLocalizations.of(context)!.createImageUploadFailed;
+        AppSnackbar.showError(context, message);
+        return;
+      }
+
+      widget.onUploadComplete?.call();
+      if (!mounted) return;
+
+      final updatedItem = PairedDictionaryItem(
+        conceptId: widget.item.conceptId,
+        userId: widget.item.userId,
+        cards: widget.item.cards,
+        sourceCard: widget.item.sourceCard,
+        targetCard: widget.item.targetCard,
+        imagePath1: widget.item.imagePath1,
+        imageUrl: '/assets/${widget.item.conceptId}.jpg',
+        conceptTerm: widget.item.conceptTerm,
+        conceptDescription: widget.item.conceptDescription,
+        photoCreatedAt: widget.item.photoCreatedAt,
+        topicName: widget.item.topicName,
+        topicId: widget.item.topicId,
+        topicDescription: widget.item.topicDescription,
+        topicIcon: widget.item.topicIcon,
+        topics: widget.item.topics,
+      );
+      widget.onItemUpdated?.call(updatedItem);
+      if (mounted) {
+        setState(() {
+          _fetchedImageBytes = null;
+          _fetchedForImageUrl = null;
+          _showButtons = false;
+          _previousImageUrl = updatedItem.imageUrl;
+        });
+      }
+      _loadNetworkImageIfNeeded();
+      AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.createImageUploadSuccess);
+    } catch (e) {
+      if (!mounted) return;
+      AppSnackbar.showError(context, e.toString());
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isGeneratingFromCaption = false;
+        });
+      }
+    }
+  }
+
   Widget _buildOverlayButton({
     required IconData icon,
     required VoidCallback? onTap,
@@ -248,12 +355,16 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final isAdmin = context.select<AuthProvider, bool>(
+      (auth) => auth.currentUser?.isAdmin ?? false,
+    );
     final size = widget.size ?? 185.0;
     final fullUrl = _fullAssetUrl;
     final hasFetchedBytes = fullUrl != null && _fetchedForImageUrl == fullUrl && _fetchedImageBytes != null;
     final hasImage = hasFetchedBytes;
     final isLoading = fullUrl != null && _fetchedForImageUrl == fullUrl && _fetchedImageBytes == null;
     final shouldShowButtons = widget.showEditButtons &&
+        isAdmin &&
         (!hasImage && !isLoading || _showButtons);
 
     if (hasImage) {
@@ -315,8 +426,19 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
                   children: [
                     // Gallery button
                     _buildOverlayButton(
+                      icon: Icons.auto_awesome,
+                      onTap: _isLoadingGallery || _isGeneratingFromCaption
+                          ? null
+                          : _generateFromCaption,
+                      isLoading: _isGeneratingFromCaption,
+                    ),
+                    const SizedBox(width: 4),
+                    // Gallery button
+                    _buildOverlayButton(
                       icon: Icons.photo_library,
-                      onTap: _isLoadingGallery ? null : _reloadFromLibrary,
+                      onTap: _isLoadingGallery || _isGeneratingFromCaption
+                          ? null
+                          : _reloadFromLibrary,
                       isLoading: _isLoadingGallery,
                     ),
                     const SizedBox(width: 4),
@@ -354,17 +476,27 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
                   )
                 : null,
           ),
-          if (widget.showEditButtons)
+          if (widget.showEditButtons && isAdmin)
             Positioned(
               top: 8,
               right: 4,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  _buildOverlayButton(
+                    icon: Icons.auto_awesome,
+                    onTap: _isLoadingGallery || _isGeneratingFromCaption
+                        ? null
+                        : _generateFromCaption,
+                    isLoading: _isGeneratingFromCaption,
+                  ),
+                  const SizedBox(width: 4),
                   // Gallery button
                   _buildOverlayButton(
                     icon: Icons.photo_library,
-                    onTap: _isLoadingGallery ? null : _reloadFromLibrary,
+                    onTap: _isLoadingGallery || _isGeneratingFromCaption
+                        ? null
+                        : _reloadFromLibrary,
                     isLoading: _isLoadingGallery,
                   ),
                   const SizedBox(width: 4),

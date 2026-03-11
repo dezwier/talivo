@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from app.core.database import get_session
 from app.core.config import settings
 from app.core.dependencies import get_redis
-from app.core.security import get_current_user
+from app.core.security import get_current_user, get_current_admin_user
 from app.models.models import User
 from app.schemas.concept import GenerateImageRequest, GenerateImagePreviewRequest
 from app.services.llm_service import call_gemini_image_caption
@@ -40,6 +40,7 @@ async def generate_concept_image(
     request: GenerateImageRequest,
     session: Session = Depends(get_session),
     redis=Depends(get_redis),
+    _current_admin_user: User = Depends(get_current_admin_user),
 ):
     """
     Generate an image for a concept.
@@ -259,6 +260,7 @@ async def upload_concept_image_with_id(
 @router.post("/generate-preview")
 async def generate_image_preview(
     request: GenerateImagePreviewRequest,
+    _current_admin_user: User = Depends(get_current_admin_user),
 ):
     """
     Generate an image preview without requiring a concept.
