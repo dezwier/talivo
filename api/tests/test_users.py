@@ -1,5 +1,13 @@
 """Users/leaderboard endpoints: list, leaderboard (no auth for read)."""
+import uuid
+from datetime import datetime, timedelta
+
 from fastapi.testclient import TestClient
+from sqlmodel import Session, select
+
+from app.core.database import engine
+from app.models.models import Concept, Language, Lemma, Trophy, User
+from app.services.user_service import award_trophies_for_period
 
 
 def test_get_users_list_returns_200(client: TestClient):
@@ -22,3 +30,93 @@ def test_get_leaderboard_cards_made_returns_200(client: TestClient):
     data = response.json()
     assert "entries" in data
     assert isinstance(data["entries"], list)
+
+
+def _create_user(session: Session, lang_learning: str) -> User:
+    suffix = uuid.uuid4().hex[:8]
+    user = User(
+        username=f"trophy_user_{suffix}",
+        email=f"trophy_user_{suffix}@example.com",
+        password=User.hash_password("password123"),
+        lang_native="en",
+        lang_learning=lang_learning,
+    )
+    session.add(user)
+    session.flush()
+    return user
+
+
+def _create_concepts_for_language(
+    session: Session,
+    user_id: int,
+    language_code: str,
+    count: int,
+    period_start: datetime,
+) -> None:
+    for i in range(count):
+        concept = Concept(
+            user_id=user_id,
+            term=f"concept_{user_id}_{language_code}_{i}",
+            created_at=period_start + timedelta(hours=i + 1),
+        )
+        session.add(concept)
+        session.flush()
+        session.add(
+            Lemma(
+                concept_id=concept.id,
+                language_code=language_code,
+                term=f"lemma_{user_id}_{language_code}_{i}",
+            )
+        )
+
+
+def test_award_trophies_uses_ranking_language_bucket_not_user_learning_language():
+    period_start = datetime(2030, 1, 7, 0, 0, 0)
+
+    with Session(engine) as session:
+        for code, name in [("en", "English"), ("it", "Italian"), ("lt", "Lithuanian")]:
+            if session.exec(select(Language).where(Language.code == code)).first() is None:
+                session.add(Language(code=code, name=name))
+        session.flush()
+
+        # Intentionally mismatch learning language from activity language.
+        u1 = _create_user(session, lang_learning="lt")
+        u2 = _create_user(session, lang_learning="it")
+        u3 = _create_user(session, lang_learning="it")
+        u4 = _create_user(session, lang_learning="it")
+        u5 = _create_user(session, lang_learning="it")
+        u1_id, u2_id, u3_id, u5_id = u1.id, u2.id, u3.id, u5.id
+
+        # Four users compete in Italian; only top 3 should be awarded for "it".
+        _create_concepts_for_language(session, u1.id, "it", 5, period_start)
+        _create_concepts_for_language(session, u2.id, "it", 4, period_start)
+        _create_concepts_for_language(session, u3.id, "it", 3, period_start)
+        _create_concepts_for_language(session, u4.id, "it", 2, period_start)
+
+        # Separate Lithuanian bucket winner, despite learning language being Italian.
+        _create_concepts_for_language(session, u5.id, "lt", 6, period_start)
+        session.commit()
+
+        award_trophies_for_period(session, "week", period_start)
+
+        write_trophies = session.exec(
+            select(Trophy).where(
+                Trophy.category == "write",
+                Trophy.period_type == "week",
+                Trophy.period_start == period_start,
+            )
+        ).all()
+
+    it_trophies = [t for t in write_trophies if t.language_code == "it"]
+    lt_trophies = [t for t in write_trophies if t.language_code == "lt"]
+
+    assert len(it_trophies) == 3
+    assert sorted(t.rank for t in it_trophies) == [1, 2, 3]
+    assert {t.user_id for t in it_trophies} == {u1_id, u2_id, u3_id}
+
+    # u1 learns Lithuanian but ranked in Italian, so trophy must be Italian.
+    assert any(t.user_id == u1_id and t.language_code == "it" for t in it_trophies)
+    # u5 learns Italian but ranked in Lithuanian, so trophy must be Lithuanian.
+    assert len(lt_trophies) == 1
+    assert lt_trophies[0].user_id == u5_id
+    assert lt_trophies[0].language_code == "lt"
