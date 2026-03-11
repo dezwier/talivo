@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
@@ -19,6 +20,8 @@ class LearnController extends ChangeNotifier implements FilterState {
   final LearnStateController _stateController;
   final LearnFilterController _filterController;
   final LearnLessonController _lessonController;
+  String _searchQuery = '';
+  Timer? _searchDebounceTimer;
   
   int? _previousUserId;
 
@@ -65,6 +68,7 @@ class LearnController extends ChangeNotifier implements FilterState {
   
   @override
   void dispose() {
+    _searchDebounceTimer?.cancel();
     _authProvider.removeListener(_onAuthChanged);
     _stateController.removeListener(notifyListeners);
     _filterController.removeListener(notifyListeners);
@@ -94,6 +98,7 @@ class LearnController extends ChangeNotifier implements FilterState {
   int get conceptsWithBothLanguagesCount => _stateController.conceptsWithBothLanguagesCount;
   int get conceptsWithoutCardsCount => _stateController.conceptsWithoutCardsCount;
   int get dueCardsCount => _stateController.dueCardsCount;
+  String get searchQuery => _searchQuery;
   
   // Lesson state getters
   bool get isLessonActive => _stateController.isLessonActive;
@@ -128,6 +133,23 @@ class LearnController extends ChangeNotifier implements FilterState {
   // ============================================================================
   
   void setCardsToLearn(int count) => _stateController.setCardsToLearn(count);
+  void setSearchQuery(String query) {
+    if (_searchQuery == query) return;
+
+    _searchQuery = query;
+    _searchDebounceTimer?.cancel();
+
+    if (query.trim().isEmpty) {
+      unawaited(refresh());
+    } else {
+      _searchDebounceTimer = Timer(const Duration(milliseconds: 300), () {
+        unawaited(refresh());
+      });
+    }
+
+    notifyListeners();
+  }
+
   void batchUpdateFilters({
     Set<int>? topicIds,
     bool? showLemmasWithoutTopic,
@@ -328,6 +350,7 @@ class LearnController extends ChangeNotifier implements FilterState {
           language: _stateController.learningLanguage!,
           nativeLanguage: _authProvider.currentUser!.langNative,
           maxN: _stateController.cardsToLearn,
+          search: _searchQuery.trim().isNotEmpty ? _searchQuery.trim() : null,
           topicIds: getEffectiveTopicIds(),
           includeWithoutTopic: _filterController.showLemmasWithoutTopic,
           hasImages: getEffectiveHasImages(),
@@ -356,6 +379,7 @@ class LearnController extends ChangeNotifier implements FilterState {
           language: _stateController.learningLanguage!,
           nativeLanguage: _authProvider.currentUser!.langNative,
           maxN: maxN,
+          search: _searchQuery.trim().isNotEmpty ? _searchQuery.trim() : null,
           topicIds: getEffectiveTopicIds(),
           includeWithoutTopic: _filterController.showLemmasWithoutTopic,
           hasImages: getEffectiveHasImages(),

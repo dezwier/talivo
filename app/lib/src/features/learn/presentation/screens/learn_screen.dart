@@ -509,6 +509,8 @@ class _LearnScreenState extends State<LearnScreen> {
       },
       topics: currentTopics,
       isLoadingTopics: _isLoadingTopics,
+      searchQuery: _controller.searchQuery,
+      onSearchQueryChanged: _controller.setSearchQuery,
     );
   }
 

@@ -1050,6 +1050,12 @@ async def get_topic_shared_with(
     """List users this topic is shared with. Only the topic owner may call."""
     from app.models.enums import TopicVisibility
 
+    if not getattr(current_user, "is_admin", False):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only admins can manage topic sharing",
+        )
+
     topic = session.get(Topic, topic_id)
     if not topic:
         raise HTTPException(
@@ -1100,6 +1106,12 @@ async def unshare_topic(
 ):
     """Unshare a topic with a user (set shared=False). Only the topic owner may call. Returns updated topic."""
     from app.models.enums import TopicVisibility
+
+    if not getattr(current_user, "is_admin", False):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only admins can manage topic sharing",
+        )
 
     topic = session.get(Topic, topic_id)
     if not topic:
