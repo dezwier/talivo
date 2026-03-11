@@ -102,6 +102,8 @@ class ConceptDrawer extends StatefulWidget {
   final void Function(PairedDictionaryItem?, void Function()? onEditDoneWithoutRegen)? onEdit;
   /// Called when user taps delete; receives the loaded item (may be null if not loaded yet).
   final void Function(PairedDictionaryItem?)? onDelete;
+  /// Called when user taps learn; receives the loaded item (may be null if not loaded yet).
+  final void Function(PairedDictionaryItem?)? onLearn;
   final VoidCallback? onItemUpdated; // Called when item is updated (for parent to refresh)
   final int? userId; // Optional user ID, will be loaded from SharedPreferences if not provided
   /// When set, refetch lemmas after this many ms (e.g. after worker finished generating).
@@ -118,6 +120,7 @@ class ConceptDrawer extends StatefulWidget {
     this.sourceLanguageCode,
     this.onEdit,
     this.onDelete,
+    this.onLearn,
     this.onItemUpdated,
     this.userId,
     this.refetchLemmasAfterMs,
@@ -862,16 +865,15 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                                       ),
                                                     ),
                                                   if (_item!.userId == _userId)
-                                                    Wrap(
-                                                      spacing: 8,
-                                                      runSpacing: 8,
+                                                    Column(
+                                                      crossAxisAlignment: CrossAxisAlignment.start,
                                                       children: [
                                                         SizedBox(
                                                           height: 30,
                                                           child: Opacity(
                                                             opacity: isBeingProcessed ? 0.5 : 1.0,
                                                             child: OutlinedButton(
-                                                              onPressed: isBeingProcessed ? null : () => widget.onEdit?.call(_item, () => _loadConcept()),
+                                                              onPressed: isBeingProcessed ? null : () => widget.onLearn?.call(_item),
                                                               style: OutlinedButton.styleFrom(
                                                                 padding: const EdgeInsets.symmetric(horizontal: 7),
                                                                 minimumSize: const Size(0, 36),
@@ -888,39 +890,74 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                                               child: Row(
                                                                 mainAxisSize: MainAxisSize.min,
                                                                 children: [
-                                                                  Icon(Icons.edit, size: 18, color: isBeingProcessed ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38) : Theme.of(context).colorScheme.onSurface),
+                                                                  Icon(Icons.school, size: 18, color: isBeingProcessed ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38) : Theme.of(context).colorScheme.primary),
                                                                 ],
                                                               ),
                                                             ),
                                                           ),
                                                         ),
-                                                        SizedBox(
-                                                          height: 30,
-                                                          child: Opacity(
-                                                            opacity: isBeingProcessed ? 0.5 : 1.0,
-                                                            child: OutlinedButton(
-                                                              onPressed: isBeingProcessed ? null : () => widget.onDelete?.call(_item),
-                                                              style: OutlinedButton.styleFrom(
-                                                                padding: const EdgeInsets.symmetric(horizontal: 7),
-                                                                minimumSize: const Size(0, 36),
-                                                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                                                disabledForegroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38),
-                                                                side: BorderSide(
-                                                                  color: Theme.of(context).colorScheme.outline.withValues(alpha: isBeingProcessed ? 0.15 : 0.3),
-                                                                  width: 1,
+                                                        const SizedBox(height: 8),
+                                                        Wrap(
+                                                          spacing: 8,
+                                                          runSpacing: 8,
+                                                          children: [
+                                                            SizedBox(
+                                                              height: 30,
+                                                              child: Opacity(
+                                                                opacity: isBeingProcessed ? 0.5 : 1.0,
+                                                                child: OutlinedButton(
+                                                                  onPressed: isBeingProcessed ? null : () => widget.onEdit?.call(_item, () => _loadConcept()),
+                                                                  style: OutlinedButton.styleFrom(
+                                                                    padding: const EdgeInsets.symmetric(horizontal: 7),
+                                                                    minimumSize: const Size(0, 36),
+                                                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                                                    disabledForegroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38),
+                                                                    side: BorderSide(
+                                                                      color: Theme.of(context).colorScheme.outline.withValues(alpha: isBeingProcessed ? 0.15 : 0.3),
+                                                                      width: 1,
+                                                                    ),
+                                                                    shape: RoundedRectangleBorder(
+                                                                      borderRadius: BorderRadius.circular(8),
+                                                                    ),
+                                                                  ),
+                                                                  child: Row(
+                                                                    mainAxisSize: MainAxisSize.min,
+                                                                    children: [
+                                                                      Icon(Icons.edit, size: 18, color: isBeingProcessed ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38) : Theme.of(context).colorScheme.onSurface),
+                                                                    ],
+                                                                  ),
                                                                 ),
-                                                                shape: RoundedRectangleBorder(
-                                                                  borderRadius: BorderRadius.circular(8),
-                                                                ),
-                                                              ),
-                                                              child: Row(
-                                                                mainAxisSize: MainAxisSize.min,
-                                                                children: [
-                                                                  Icon(Icons.delete, size: 18, color: isBeingProcessed ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38) : Theme.of(context).colorScheme.error),
-                                                                ],
                                                               ),
                                                             ),
-                                                          ),
+                                                            SizedBox(
+                                                              height: 30,
+                                                              child: Opacity(
+                                                                opacity: isBeingProcessed ? 0.5 : 1.0,
+                                                                child: OutlinedButton(
+                                                                  onPressed: isBeingProcessed ? null : () => widget.onDelete?.call(_item),
+                                                                  style: OutlinedButton.styleFrom(
+                                                                    padding: const EdgeInsets.symmetric(horizontal: 7),
+                                                                    minimumSize: const Size(0, 36),
+                                                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                                                    disabledForegroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38),
+                                                                    side: BorderSide(
+                                                                      color: Theme.of(context).colorScheme.outline.withValues(alpha: isBeingProcessed ? 0.15 : 0.3),
+                                                                      width: 1,
+                                                                    ),
+                                                                    shape: RoundedRectangleBorder(
+                                                                      borderRadius: BorderRadius.circular(8),
+                                                                    ),
+                                                                  ),
+                                                                  child: Row(
+                                                                    mainAxisSize: MainAxisSize.min,
+                                                                    children: [
+                                                                      Icon(Icons.delete, size: 18, color: isBeingProcessed ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38) : Theme.of(context).colorScheme.error),
+                                                                    ],
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          ],
                                                         ),
                                                       ],
                                                     ),
@@ -1226,6 +1263,7 @@ void showConceptDrawer(
   String? sourceLanguageCode,
   void Function(PairedDictionaryItem?, void Function()? onEditDoneWithoutRegen)? onEdit,
   void Function(PairedDictionaryItem?)? onDelete,
+  void Function(PairedDictionaryItem?)? onLearn,
   VoidCallback? onItemUpdated,
   int? userId,
   int? refetchLemmasAfterMs,
@@ -1245,6 +1283,7 @@ void showConceptDrawer(
         sourceLanguageCode: sourceLanguageCode,
         onEdit: onEdit,
         onDelete: onDelete,
+        onLearn: onLearn,
         onItemUpdated: onItemUpdated,
         userId: userId,
         refetchLemmasAfterMs: refetchLemmasAfterMs,

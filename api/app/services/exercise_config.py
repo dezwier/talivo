@@ -5,7 +5,7 @@ from typing import List, Dict, Any, Optional
 from app.models.enums import ExerciseType
 
 
-def get_exercise_config(card_mode: str) -> List[Dict[str, Any]]:
+def get_exercise_config(card_mode: str, lesson_flow: Optional[str] = None) -> List[Dict[str, Any]]:
     """
     Get exercise configuration for a given card mode.
     
@@ -15,6 +15,8 @@ def get_exercise_config(card_mode: str) -> List[Dict[str, Any]]:
     Returns:
         List of exercise configuration entries
     """
+    if lesson_flow == 'drawer_single':
+        return DRAWER_SINGLE_EXERCISE_CONFIG
     if card_mode == 'new':
         return NEW_CARDS_EXERCISE_CONFIG
     elif card_mode == 'learned':
@@ -101,6 +103,36 @@ LEARNED_CARDS_EXERCISE_CONFIG: List[Dict[str, Any]] = [
         'types': [ExerciseType.CLOSE_FREE_EXERCISE.value],
         'per_concept': True,
         'parameters': None
+    },
+]
+
+
+# Concept drawer single-card exercise flow
+# Order: discovery -> scaffold -> close 66% -> close 33%
+DRAWER_SINGLE_EXERCISE_CONFIG: List[Dict[str, Any]] = [
+    {
+        'types': [ExerciseType.DISCOVERY.value],
+        'per_concept': True,
+        'parameters': None
+    },
+    {
+        'types': [ExerciseType.SCAFFOLD_FROM_IMAGE.value],
+        'per_concept': True,
+        'parameters': None
+    },
+    {
+        'types': [ExerciseType.CLOSE_EXERCISE.value],
+        'per_concept': True,
+        'parameters': {
+            'blankPercentage': 0.66
+        }
+    },
+    {
+        'types': [ExerciseType.CLOSE_EXERCISE.value],
+        'per_concept': True,
+        'parameters': {
+            'blankPercentage': 0.33
+        }
     },
 ]
 

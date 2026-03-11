@@ -22,7 +22,7 @@ def _is_match_exercise(exercise_type: str) -> bool:
 
 def _generate_exercise_data(
     exercise_type: str,
-    concept: Dict[str, Any],
+    _concept: Dict[str, Any],
     all_concepts: List[Dict[str, Any]],
     shuffled_options: Optional[List[Dict[str, Any]]],
     parameters: Optional[Dict[str, Any]],
@@ -114,6 +114,7 @@ def generate_exercises(
     card_mode: str = 'new',
     config_exercises: Optional[List[Dict[str, Any]]] = None,
     due_concept_ids: Optional[set] = None,
+    lesson_flow: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
     """
     Generate all exercises for a list of concepts.
@@ -183,7 +184,7 @@ def generate_exercises(
 
     # Use provided config or default to card_mode config (new cards)
     if config_exercises is None:
-        config_exercises = get_exercise_config(card_mode)
+        config_exercises = get_exercise_config(card_mode, lesson_flow=lesson_flow)
     
     # Generate exercises grouped by type, respecting config order
     for config_index, config_entry in enumerate(config_exercises):

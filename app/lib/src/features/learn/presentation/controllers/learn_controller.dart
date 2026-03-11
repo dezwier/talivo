@@ -511,4 +511,96 @@ class LearnController extends ChangeNotifier implements FilterState {
       cardMode: cardMode,
     );
   }
+
+  /// Generates a lesson for exactly one concept from concept drawer.
+  Future<bool> generateSingleConceptLesson({
+    required int conceptId,
+  }) async {
+    if (_authProvider.currentUser == null || _stateController.learningLanguage == null) {
+      _stateController.setErrorMessage('Please set your learning language in Profile settings');
+      return false;
+    }
+
+    _stateController.setRefreshing(true);
+    _stateController.setLoading(false);
+    _stateController.setErrorMessage(null);
+
+    try {
+      final result = await LearnService.getNewCards(
+        userId: _authProvider.currentUser!.id,
+        language: _stateController.learningLanguage!,
+        nativeLanguage: _authProvider.currentUser!.langNative,
+        maxN: 1,
+        includeWithUserLemma: false,
+        includeWithoutUserLemma: true,
+        cardMode: 'new',
+        conceptId: conceptId,
+      );
+
+      _stateController.setRefreshing(false);
+      _stateController.setLoading(false);
+
+      if (result['success'] != true) {
+        _stateController.setErrorMessage(result['message'] as String? ?? 'Failed to load concept lesson');
+        return false;
+      }
+
+      final conceptsList = result['concepts'] as List<dynamic>?;
+      final concepts = conceptsList?.map((concept) => concept as Map<String, dynamic>).toList() ?? [];
+      if (concepts.isEmpty) {
+        _stateController.setErrorMessage('Could not start lesson for this concept');
+        _stateController.setExercises([]);
+        return false;
+      }
+
+      _stateController.setConcepts(concepts);
+      _stateController.setCardMode('new');
+      _stateController.setNativeLanguage(result['native_language'] as String?);
+      _stateController.setCounts(
+        totalConceptsCount: result['total_concepts_count'] as int? ?? 0,
+        filteredConceptsCount: result['filtered_concepts_count'] as int? ?? 0,
+        conceptsWithBothLanguagesCount: result['concepts_with_both_languages_count'] as int? ?? 0,
+        conceptsWithoutCardsCount: result['concepts_without_cards_count'] as int? ?? 0,
+        dueCardsCount: result['due_cards_count'] as int? ?? 0,
+      );
+
+      final exercisesResult = await LearnService.generateExercises(
+        concepts: concepts,
+        cardMode: 'new',
+        lessonFlow: 'drawer_single',
+      );
+
+      if (exercisesResult['success'] != true) {
+        _stateController.setExercises([]);
+        _stateController.setErrorMessage(exercisesResult['message'] as String? ?? 'Failed to generate exercises');
+        return false;
+      }
+
+      final exercisesList = exercisesResult['exercises'] as List<dynamic>?;
+      final exercises = exercisesList?.map((exercise) {
+        final exerciseMap = exercise as Map<String, dynamic>;
+        return Exercise(
+          id: exerciseMap['id'] as String,
+          type: ExerciseType.values.firstWhere(
+            (e) => e.apiValue == exerciseMap['type'] as String,
+            orElse: () => ExerciseType.discovery,
+          ),
+          concept: exerciseMap['concept'] as Map<String, dynamic>,
+          exerciseData: exerciseMap['exerciseData'] as Map<String, dynamic>?,
+        );
+      }).toList() ?? [];
+
+      _stateController.setExercises(exercises);
+      _stateController.resetLessonState();
+      _lessonController.clearPerformance();
+      _stateController.setErrorMessage(null);
+      return exercises.isNotEmpty;
+    } catch (e) {
+      _stateController.setLoading(false);
+      _stateController.setRefreshing(false);
+      _stateController.setExercises([]);
+      _stateController.setErrorMessage('Error loading concept lesson: ${e.toString()}');
+      return false;
+    }
+  }
 }

@@ -25,6 +25,8 @@ class LearnService {
     String? learningStatus,
     /// When 'auto', one API call: due first, else new. Backend returns effective_card_mode.
     String? cardMode,
+    /// Optional fixed concept to generate a lesson for (drawer single-card mode).
+    int? conceptId,
   }) async {
     final filterConfig = FilterConfig(
       userId: userId,
@@ -46,6 +48,7 @@ class LearnService {
       if (maxN != null) 'max_n': maxN,
       'include_with_user_lemma': includeWithUserLemma,
       'include_without_user_lemma': includeWithoutUserLemma,
+      if (conceptId != null) 'concept_id': conceptId,
     };
     if (cardMode != null && cardMode.isNotEmpty) {
       requestBody['card_mode'] = cardMode;
@@ -97,11 +100,13 @@ class LearnService {
     required List<Map<String, dynamic>> concepts,
     required String cardMode, // 'new' or 'learned'
     List<int>? dueConceptIds, // Optional list of due concept IDs
+    String? lessonFlow, // Optional flow override (e.g. drawer_single)
   }) async {
     final requestBody = {
       'concepts': concepts,
       'card_mode': cardMode,
       if (dueConceptIds != null) 'due_concept_ids': dueConceptIds,
+      if (lessonFlow != null && lessonFlow.isNotEmpty) 'lesson_flow': lessonFlow,
     };
     
     try {

@@ -22,8 +22,18 @@ class LearnScreen extends StatefulWidget {
   /// When false, initial data load is deferred until the tab is first shown (reduces API calls on app start).
   final bool isCurrentTab;
   final void Function()? onNavigateToProfile;
+  final int? singleConceptLessonRequestId;
+  final int singleConceptLessonRequestKey;
+  final VoidCallback? onSingleConceptLessonRequestConsumed;
 
-  const LearnScreen({super.key, this.isCurrentTab = true, this.onNavigateToProfile});
+  const LearnScreen({
+    super.key,
+    this.isCurrentTab = true,
+    this.onNavigateToProfile,
+    this.singleConceptLessonRequestId,
+    this.singleConceptLessonRequestKey = 0,
+    this.onSingleConceptLessonRequestConsumed,
+  });
 
   @override
   State<LearnScreen> createState() => _LearnScreenState();
@@ -53,6 +63,8 @@ class _LearnScreenState extends State<LearnScreen> {
   String? _previousLangNative;
   String? _previousLangLearning;
   Timer? _searchLeitnerDebounceTimer;
+  int _lastHandledSingleConceptLessonKey = -1;
+  bool _isStartingSingleConceptLesson = false;
 
   @override
   void initState() {
@@ -156,6 +168,25 @@ class _LearnScreenState extends State<LearnScreen> {
     _previousUserId = currentUserId;
     _previousLangNative = currentUser?.langNative;
     _previousLangLearning = currentUser?.langLearning;
+  }
+
+  Future<void> _tryHandleSingleConceptLessonRequest() async {
+    if (!widget.isCurrentTab) return;
+    if (_isStartingSingleConceptLesson) return;
+    if (widget.singleConceptLessonRequestId == null) return;
+    if (widget.singleConceptLessonRequestKey == _lastHandledSingleConceptLessonKey) return;
+
+    _lastHandledSingleConceptLessonKey = widget.singleConceptLessonRequestKey;
+    _isStartingSingleConceptLesson = true;
+    widget.onSingleConceptLessonRequestConsumed?.call();
+
+    final started = await _controller.generateSingleConceptLesson(
+      conceptId: widget.singleConceptLessonRequestId!,
+    );
+    if (started) {
+      _controller.startLesson();
+    }
+    _isStartingSingleConceptLesson = false;
   }
 
   void _initializeController() {
@@ -616,6 +647,13 @@ class _LearnScreenState extends State<LearnScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.isCurrentTab && widget.singleConceptLessonRequestId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _tryHandleSingleConceptLessonRequest();
+        }
+      });
+    }
     // Apply Leitner result that loaded in background (e.g. after login on Profile) so chart appears instantly
     if (widget.isCurrentTab && _leitnerLoadCompletedWhileUnmounted) {
       _leitnerLoadCompletedWhileUnmounted = false;
