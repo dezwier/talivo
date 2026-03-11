@@ -228,6 +228,16 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
     return (bin != 'NA') ? 'Bin $bin · review $next' : '';
   }
 
+  bool _shouldShowLearnButton() {
+    if (_item == null) return false;
+    final targetLang = widget.targetLanguageCode;
+    if (targetLang == null || targetLang.isEmpty) return true;
+    final targetCard = _item!.getCardByLanguage(targetLang);
+    if (targetCard == null) return true;
+    final bin = targetCard.leitnerBin;
+    return bin == null || bin < 1;
+  }
+
   Future<void> _openTopicDrawer(BuildContext context, int topicId) async {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final currentUser = authProvider.currentUser;
@@ -868,35 +878,37 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                                     Column(
                                                       crossAxisAlignment: CrossAxisAlignment.start,
                                                       children: [
-                                                        SizedBox(
-                                                          height: 30,
-                                                          child: Opacity(
-                                                            opacity: isBeingProcessed ? 0.5 : 1.0,
-                                                            child: OutlinedButton(
-                                                              onPressed: isBeingProcessed ? null : () => widget.onLearn?.call(_item),
-                                                              style: OutlinedButton.styleFrom(
-                                                                padding: const EdgeInsets.symmetric(horizontal: 7),
-                                                                minimumSize: const Size(0, 36),
-                                                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                                                disabledForegroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38),
-                                                                side: BorderSide(
-                                                                  color: Theme.of(context).colorScheme.outline.withValues(alpha: isBeingProcessed ? 0.15 : 0.3),
-                                                                  width: 1,
+                                                        if (_shouldShowLearnButton()) ...[
+                                                          SizedBox(
+                                                            height: 30,
+                                                            child: Opacity(
+                                                              opacity: isBeingProcessed ? 0.5 : 1.0,
+                                                              child: OutlinedButton(
+                                                                onPressed: isBeingProcessed ? null : () => widget.onLearn?.call(_item),
+                                                                style: OutlinedButton.styleFrom(
+                                                                  padding: const EdgeInsets.symmetric(horizontal: 7),
+                                                                  minimumSize: const Size(0, 36),
+                                                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                                                  disabledForegroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38),
+                                                                  side: BorderSide(
+                                                                    color: Theme.of(context).colorScheme.outline.withValues(alpha: isBeingProcessed ? 0.15 : 0.3),
+                                                                    width: 1,
+                                                                  ),
+                                                                  shape: RoundedRectangleBorder(
+                                                                    borderRadius: BorderRadius.circular(8),
+                                                                  ),
                                                                 ),
-                                                                shape: RoundedRectangleBorder(
-                                                                  borderRadius: BorderRadius.circular(8),
+                                                                child: Row(
+                                                                  mainAxisSize: MainAxisSize.min,
+                                                                  children: [
+                                                                    Icon(Icons.school, size: 18, color: isBeingProcessed ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38) : Theme.of(context).colorScheme.primary),
+                                                                  ],
                                                                 ),
-                                                              ),
-                                                              child: Row(
-                                                                mainAxisSize: MainAxisSize.min,
-                                                                children: [
-                                                                  Icon(Icons.school, size: 18, color: isBeingProcessed ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38) : Theme.of(context).colorScheme.primary),
-                                                                ],
                                                               ),
                                                             ),
                                                           ),
-                                                        ),
-                                                        const SizedBox(height: 8),
+                                                          const SizedBox(height: 8),
+                                                        ],
                                                         Wrap(
                                                           spacing: 8,
                                                           runSpacing: 8,
