@@ -59,6 +59,11 @@ class CreateSelectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasCaption = termController.text.trim().isNotEmpty;
+    final hasImage = controller.getSlotImage(slotIndex) != null;
+    final isAdmin = controller.currentUser?.isAdmin ?? false;
+    final showGenerateImageInPlaceholder =
+        onGenerateImageTap != null && !hasImage && hasCaption && isAdmin;
     final decoration = BoxDecoration(
       color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(12),
@@ -133,6 +138,12 @@ class CreateSelectionCard extends StatelessWidget {
                                     controller.slotCount))
                                 .clamp(0, 20),
                             onAtLimitTap: onAtImageLimitTap,
+                            onGenerateFromCaptionTap: showGenerateImageInPlaceholder
+                                ? () => onGenerateImageTap?.call(slotIndex)
+                                : null,
+                            showGenerateFromCaption:
+                                showGenerateImageInPlaceholder,
+                            isGeneratingFromCaption: isGeneratingImageForThisSlot,
                           )
                         : _buildLoggedOutImagePreview(context),
                   ),
@@ -258,16 +269,10 @@ class CreateSelectionCard extends StatelessWidget {
         final len = value.text.length;
         final hasCaption = value.text.trim().isNotEmpty;
         final hasImage = controller.getSlotImage(slotIndex) != null;
-        final isAdmin = controller.currentUser?.isAdmin ?? false;
         final showGenerateButton = onGenerateCaptionTap != null &&
             hasImage &&
             !hasCaption;
-        final showGenerateImageButton =
-            onGenerateImageTap != null && !hasImage && hasCaption && isAdmin;
-        final showSuffix = showGenerateButton ||
-            showGenerateImageButton ||
-            isGeneratingCaptionForThisSlot ||
-            isGeneratingImageForThisSlot;
+        final showSuffix = showGenerateButton || isGeneratingCaptionForThisSlot;
         return TextFormField(
           controller: termController,
           focusNode: termFocusNode,
@@ -284,7 +289,7 @@ class CreateSelectionCard extends StatelessWidget {
             hintText: AppLocalizations.of(context)!.createCaptionHint,
             counterText: len >= _maxCaption ? '$len / $_maxCaption' : '',
             suffixIcon: showSuffix
-                ? (isGeneratingCaptionForThisSlot || isGeneratingImageForThisSlot)
+                ? isGeneratingCaptionForThisSlot
                     ? SizedBox(
                         width: 28,
                         height: 28,
@@ -299,62 +304,32 @@ class CreateSelectionCard extends StatelessWidget {
                           ),
                         ),
                       )
-                    : Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (showGenerateImageButton)
-                            Semantics(
-                              label: l10n.premiumAiImageCaption,
-                              button: true,
-                              child: IconButton(
-                                icon: Icon(
-                                  Icons.image_search,
-                                  size: 18,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface
-                                      .withValues(alpha: 0.8),
-                                ),
-                                onPressed: () => onGenerateImageTap?.call(slotIndex),
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(
-                                  minWidth: 28,
-                                  minHeight: 28,
-                                ),
-                                style: IconButton.styleFrom(
-                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                ),
-                              ),
+                    : Tooltip(
+                        message: l10n.createGenerateCaptions,
+                        child: Semantics(
+                          label: l10n.createGenerateCaptions,
+                          button: true,
+                          child: IconButton(
+                            icon: Icon(
+                              Icons.auto_awesome,
+                              size: 18,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: 0.8),
                             ),
-                          if (showGenerateButton)
-                            Tooltip(
-                              message: l10n.createGenerateCaptions,
-                              child: Semantics(
-                                label: l10n.createGenerateCaptions,
-                                button: true,
-                                child: IconButton(
-                                  icon: Icon(
-                                    Icons.auto_awesome,
-                                    size: 18,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface
-                                        .withValues(alpha: 0.8),
-                                  ),
-                                  onPressed: () =>
-                                      onGenerateCaptionTap?.call(slotIndex),
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(
-                                    minWidth: 28,
-                                    minHeight: 28,
-                                  ),
-                                  style: IconButton.styleFrom(
-                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                  ),
-                                ),
-                              ),
+                            onPressed: () =>
+                                onGenerateCaptionTap?.call(slotIndex),
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(
+                              minWidth: 28,
+                              minHeight: 28,
                             ),
-                        ],
+                            style: IconButton.styleFrom(
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                          ),
+                        ),
                       )
                 : null,
             border: OutlineInputBorder(

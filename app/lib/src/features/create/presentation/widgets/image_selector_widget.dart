@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/create/domain/selected_image_data.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 class ImageSelectorWidget extends StatefulWidget {
   final SelectedImageData? initialImage;
@@ -14,6 +15,12 @@ class ImageSelectorWidget extends StatefulWidget {
   final int? maxAdditionalImages;
   /// Called when user taps to add images but [maxAdditionalImages] is 0.
   final VoidCallback? onAtLimitTap;
+  /// Called when user taps generate image from caption while no image is selected.
+  final VoidCallback? onGenerateFromCaptionTap;
+  /// Whether to show the generate-from-caption control in the placeholder.
+  final bool showGenerateFromCaption;
+  /// Whether generate-from-caption is currently in progress.
+  final bool isGeneratingFromCaption;
 
   const ImageSelectorWidget({
     super.key,
@@ -23,6 +30,9 @@ class ImageSelectorWidget extends StatefulWidget {
     this.onImagesChanged,
     this.maxAdditionalImages,
     this.onAtLimitTap,
+    this.onGenerateFromCaptionTap,
+    this.showGenerateFromCaption = false,
+    this.isGeneratingFromCaption = false,
   });
 
   @override
@@ -262,6 +272,25 @@ class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
                     icon: Icons.close,
                     onTap: _removeSelectedImage,
                     tooltip: 'Discard',
+                  ),
+                  const SizedBox(width: 4),
+                ],
+              ),
+            ),
+          if (_selectedImage == null && widget.showGenerateFromCaption)
+            Positioned(
+              top: 8,
+              right: 4,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildOverlayButton(
+                    icon: Icons.auto_awesome,
+                    onTap: widget.isGeneratingFromCaption
+                        ? null
+                        : widget.onGenerateFromCaptionTap,
+                    tooltip: AppLocalizations.of(context)!.premiumAiImageCaption,
+                    isLoading: widget.isGeneratingFromCaption,
                   ),
                   const SizedBox(width: 4),
                 ],

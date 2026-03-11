@@ -14,6 +14,7 @@ Or run specific period:
   Jan 1 00:05 UTC:   python -m app.services.trophy_cron --year
 
 Backfill from a date:  python -m app.services.trophy_cron --since 2025-01-01
+  (Backfill mode skips trophy notifications/push for speed.)
 Single period backfill: python -m app.services.trophy_cron --period-start 2025-02-01 --month
 
 If the cron didn't run (e.g. no trophies for a new week): award the missed week with
@@ -101,6 +102,18 @@ def run_for_period(session: Session, period_type: str, period_start: datetime) -
     return award_trophies_for_period(session, period_type, period_start)
 
 
+def run_for_period_backfill(session: Session, period_type: str, period_start: datetime) -> int:
+    """Award trophies for historical backfill without creating trophy notifications/push."""
+    logger.info("Backfill awarding trophies for %s period_start=%s (no notification side effects)", period_type, period_start)
+    return award_trophies_for_period(
+        session,
+        period_type,
+        period_start,
+        send_notifications=False,
+        send_push=False,
+    )
+
+
 def _iter_completed_weeks_since(since: datetime, now: datetime):
     """Yield period_start for every completed week with period_end in [since, now]. Week = Monday 00:00 UTC."""
     anchor = (since - timedelta(days=7)).replace(hour=0, minute=0, second=0, microsecond=0)
@@ -143,11 +156,11 @@ def run_since(session: Session, since: datetime) -> int:
     now = datetime.now(timezone.utc)
     total = 0
     for period_start in _iter_completed_weeks_since(since, now):
-        total += run_for_period(session, "week", period_start)
+        total += run_for_period_backfill(session, "week", period_start)
     for period_start in _iter_completed_months_since(since, now):
-        total += run_for_period(session, "month", period_start)
+        total += run_for_period_backfill(session, "month", period_start)
     for period_start in _iter_completed_years_since(since, now):
-        total += run_for_period(session, "year", period_start)
+        total += run_for_period_backfill(session, "year", period_start)
     logger.info("Trophy backfill since %s: wrote %s trophy rows", since.date(), total)
     return total
 

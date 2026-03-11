@@ -151,7 +151,9 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
                   showLogoutButton: false,
                   isReadOnly: true,
                   horizontalMargin: 0,
-                  trophies: _trophies,
+                  trophies: _trophies
+                      .where((t) => t.languageCode == widget.viewedUser.langLearning)
+                      .toList(),
                   isLoadingTrophies: _isLoadingTrophies,
                   usePublicEndpoint: true,
                   filterState: null,

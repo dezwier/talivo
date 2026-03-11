@@ -798,6 +798,86 @@ def get_graduated_leaderboard_data(
     return get_graduated_in_period_leaderboard_data(session, time_frame_start, end, language_filter)
 
 
+def _get_cards_made_leaderboard_data_by_language(
+    session: Session,
+    period_start: datetime,
+    period_end: datetime,
+) -> List[Tuple[int, str, int]]:
+    """Return concept counts per user and lemma language for a closed period."""
+    lemma_alias = aliased(Lemma)
+    query = (
+        select(
+            Concept.user_id,
+            lemma_alias.language_code,
+            func.count(func.distinct(Concept.id)).label("count"),
+        )
+        .join(lemma_alias, Concept.id == lemma_alias.concept_id)  # type: ignore[attr-defined]
+        .where(
+            Concept.user_id.isnot(None),  # type: ignore[attr-defined]
+            Concept.created_at >= period_start,  # type: ignore[attr-defined]
+            Concept.created_at < period_end,  # type: ignore[attr-defined]
+        )
+        .group_by(Concept.user_id, lemma_alias.language_code)
+    )
+    results = session.exec(query).all()
+    return [(int(row[0]), str(row[1]), int(row[2])) for row in results]
+
+
+def _get_cards_learned_leaderboard_data_by_language(
+    session: Session,
+    period_start: datetime,
+    period_end: datetime,
+) -> List[Tuple[int, str, int]]:
+    """Return learned-card counts per user and language for a closed period."""
+    user_lemma_alias = aliased(UserLemma)
+    lemma_alias = aliased(Lemma)
+    query = (
+        select(
+            user_lemma_alias.user_id,
+            lemma_alias.language_code,
+            func.count(func.distinct(Exercise.user_lemma_id)).label("count"),
+        )
+        .select_from(Exercise)
+        .join(user_lemma_alias, Exercise.user_lemma_id == user_lemma_alias.id)  # type: ignore[attr-defined]
+        .join(lemma_alias, user_lemma_alias.lemma_id == lemma_alias.id)  # type: ignore[attr-defined]
+        .where(
+            user_lemma_alias.leitner_bin >= 1,
+            user_lemma_alias.leitner_bin < 10,
+            Exercise.start_time >= period_start,  # type: ignore[attr-defined]
+            Exercise.start_time < period_end,  # type: ignore[attr-defined]
+        )
+        .group_by(user_lemma_alias.user_id, lemma_alias.language_code)  # type: ignore[attr-defined]
+    )
+    results = session.exec(query).all()
+    return [(int(row[0]), str(row[1]), int(row[2])) for row in results]
+
+
+def _get_graduated_in_period_leaderboard_data_by_language(
+    session: Session,
+    period_start: datetime,
+    period_end: datetime,
+) -> List[Tuple[int, str, int]]:
+    """Return graduated-card counts per user and language for a closed period."""
+    user_lemma_alias = aliased(UserLemma)
+    lemma_alias = aliased(Lemma)
+    query = (
+        select(
+            user_lemma_alias.user_id,
+            lemma_alias.language_code,
+            func.count(func.distinct(user_lemma_alias.id)).label("count"),
+        )
+        .join(lemma_alias, user_lemma_alias.lemma_id == lemma_alias.id)  # type: ignore[attr-defined]
+        .where(
+            user_lemma_alias.graduated_at.isnot(None),
+            user_lemma_alias.graduated_at >= period_start,
+            user_lemma_alias.graduated_at < period_end,
+        )
+        .group_by(user_lemma_alias.user_id, lemma_alias.language_code)  # type: ignore[attr-defined]
+    )
+    results = session.exec(query).all()
+    return [(int(row[0]), str(row[1]), int(row[2])) for row in results]
+
+
 def get_trophies_for_user(session: Session, user_id: int) -> List[Trophy]:
     """Return trophies for a user, ordered: period (year, month, week), then category (graduate, learn, write), then period_start desc."""
     rows = session.exec(select(Trophy).where(Trophy.user_id == user_id)).all()
@@ -840,23 +920,25 @@ def award_trophies_for_period(
     session: Session,
     period_type: str,
     period_start: datetime,
+    send_notifications: bool = True,
+    send_push: bool = True,
 ) -> int:
     """
-    Award trophies for the given period: top 3 per category per learning language only.
+    Award trophies for the given period: top 3 per category per ranking language bucket.
     All users (free and premium) can appear on leaderboards and earn trophies.
     No "all languages" trophies; every trophy has a language_code.
     Idempotent: upsert only; never delete or revoke. Returns number of trophy rows written (insert or update).
+    Notification/push side effects can be disabled for historical backfills.
     """
     period_end = get_period_end(period_type, period_start)
-    language_filter = None
     categories = [
-        ("write", get_cards_made_leaderboard_data(session, period_start, language_filter, period_end)),
-        ("learn", get_cards_learned_leaderboard_data(session, period_start, language_filter, period_end)),
-        ("graduate", get_graduated_in_period_leaderboard_data(session, period_start, period_end, language_filter)),
+        ("write", _get_cards_made_leaderboard_data_by_language(session, period_start, period_end)),
+        ("learn", _get_cards_learned_leaderboard_data_by_language(session, period_start, period_end)),
+        ("graduate", _get_graduated_in_period_leaderboard_data_by_language(session, period_start, period_end)),
     ]
     user_ids = set()
     for _, data in categories:
-        for uid, count in data:
+        for uid, _, count in data:
             if count > 0:
                 user_ids.add(uid)
     if not user_ids:
@@ -865,29 +947,29 @@ def award_trophies_for_period(
     written = 0
     for category, data in categories:
         # All users with count > 0 can earn trophies (top 3 per language)
-        rows = [(uid, count) for uid, count in data if uid in users and count > 0]
-        rows.sort(key=lambda x: x[1], reverse=True)
+        rows = [(uid, lang_code, count) for uid, lang_code, count in data if uid in users and count > 0 and lang_code]
 
-        # Per learning language only: group by lang_learning, top 3 each (skip users with no lang_learning)
+        # Group by ranking language and award top 3 in each language bucket.
         by_lang: Dict[str, List[Tuple[int, int]]] = defaultdict(list)
-        for uid, count in rows:
-            lang = users[uid].lang_learning
-            if lang:
-                by_lang[lang].append((uid, count))
+        for uid, lang_code, count in rows:
+            by_lang[lang_code].append((uid, count))
         for lang_code, lang_rows in by_lang.items():
             lang_rows.sort(key=lambda x: x[1], reverse=True)
             top3 = lang_rows[:3]
+            user_ids_in_lang = [user_id for user_id, _ in top3]
+            existing_rows = session.exec(
+                select(Trophy).where(
+                    Trophy.user_id.in_(user_ids_in_lang),  # type: ignore[attr-defined]
+                    Trophy.category == category,
+                    Trophy.period_type == period_type,
+                    Trophy.period_start == period_start,
+                    Trophy.language_code == lang_code,
+                )
+            ).all()
+            existing_by_user = {t.user_id: t for t in existing_rows}
             for rank, (user_id, _) in enumerate(top3, start=1):
                 user = users[user_id]
-                existing = session.exec(
-                    select(Trophy).where(
-                        Trophy.user_id == user_id,
-                        Trophy.category == category,
-                        Trophy.period_type == period_type,
-                        Trophy.period_start == period_start,
-                        Trophy.language_code == lang_code,
-                    )
-                ).first()
+                existing = existing_by_user.get(user_id)
                 if existing:
                     existing.rank = rank
                     session.add(existing)
@@ -901,14 +983,16 @@ def award_trophies_for_period(
                         language_code=lang_code,
                     )
                     session.add(trophy)
-                    session.flush()  # so trophy.id is set
-                    session.add(
-                        UserNotification(
-                            user_id=user_id,
-                            type=UserNotificationType.TROPHY_AWARDED,
-                            trophy_id=trophy.id,
+                    if send_notifications or send_push:
+                        session.flush()  # so trophy.id is set for notification/push payload
+                    if send_notifications:
+                        session.add(
+                            UserNotification(
+                                user_id=user_id,
+                                type=UserNotificationType.TROPHY_AWARDED,
+                                trophy_id=trophy.id,
+                            )
                         )
-                    )
                     if category == "write":
                         user.trophy_write_count += 1
                     elif category == "learn":
@@ -916,7 +1000,8 @@ def award_trophies_for_period(
                     else:
                         user.trophy_graduate_count += 1
                     session.add(user)
-                    send_trophy_awarded_push(session, user_id, trophy.id, category, period_type)
+                    if send_push:
+                        send_trophy_awarded_push(session, user_id, trophy.id, category, period_type)
                 written += 1
     session.commit()
     return written
