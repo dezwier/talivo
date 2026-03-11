@@ -140,3 +140,58 @@ Return ONLY a valid JSON array. No markdown, no code fences, no other text. Each
 
 Example format:
 [{{"word_group": "...", "explanation": "..."}}, {{"word_group": "...", "explanation": "..."}}]"""
+
+
+def generate_ipa_from_phrase_prompt(phrase: str, target_language: str) -> str:
+    """
+    Generate prompt for IPA-only output from a phrase in target language.
+    Returns strict JSON with a single `ipa` key.
+    """
+    code = target_language.lower()
+    name = LANGUAGE_CODE_TO_NAME.get(code, code.upper())
+    language_spec = f"{name} (language code: {code})"
+    ipa_instruction = (
+        "Use the pronunciation standard used for Sindarin (Elvish) written in Romanized Latin script."
+        if code == "ev"
+        else "Use standard IPA symbols."
+    )
+    return f"""You are a language learning assistant.
+
+Task:
+- The phrase is already in {language_spec}.
+- Generate ONLY its IPA pronunciation.
+- {ipa_instruction}
+
+Phrase:
+"{phrase}"
+
+Return ONLY valid JSON (no markdown, no explanations):
+{{
+  "ipa": "IPA pronunciation for the phrase"
+}}"""
+
+
+def generate_description_from_phrase_prompt(phrase: str, target_language: str) -> str:
+    """
+    Generate prompt for description-only output from a phrase in target language.
+    Returns strict JSON with a single `description` key.
+    """
+    code = target_language.lower()
+    name = LANGUAGE_CODE_TO_NAME.get(code, code.upper())
+    language_spec = f"{name} (language code: {code})"
+    return f"""You are a language learning assistant.
+
+Task:
+- The phrase is already in {language_spec}.
+- Write a short learner-facing grammatical description in {name}.
+- Write one or two full, clear sentences (about 25 words max total).
+- Do not translate the phrase and do not explain lexical meaning only.
+- Focus on grammar (e.g. case, aspect, word order, particles, agreement).
+
+Phrase:
+"{phrase}"
+
+Return ONLY valid JSON (no markdown, no explanations):
+{{
+  "description": "In {name}, one or two short sentences explaining a grammatical feature of the phrase"
+}}"""

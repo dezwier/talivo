@@ -24,6 +24,10 @@ from app.schemas.lemma import (
     GenerateLemmaResponse,
     GenerateLemmasBatchRequest,
     GenerateLemmasBatchResponse,
+    GenerateIpaFromPhraseRequest,
+    GenerateIpaFromPhraseResponse,
+    GenerateDescriptionFromPhraseRequest,
+    GenerateDescriptionFromPhraseResponse,
     GenerateLemmaJobResponse,
     JobStatusResponse,
 )
@@ -32,7 +36,9 @@ import logging
 from app.services.llm_service import call_gemini_api
 from app.services.prompt_service import (
     generate_lemma_system_instruction,
-    generate_lemma_user_prompt
+    generate_lemma_user_prompt,
+    generate_ipa_from_phrase_prompt,
+    generate_description_from_phrase_prompt,
 )
 from app.services.lemma_service import (
     validate_llm_lemma_data,
@@ -119,6 +125,88 @@ async def generate_lemma(
         status="pending",
         message="Lemma generation queued. Use /lemma/status/{job_id} to check progress."
     )
+
+
+@router.post("/generate-ipa", response_model=GenerateIpaFromPhraseResponse)
+async def generate_ipa_from_phrase(
+    request: GenerateIpaFromPhraseRequest,
+    session: Session = Depends(get_session),
+):
+    """
+    Generate IPA pronunciation for a phrase that is already in the target language.
+    """
+    target_language_code = request.target_language.lower()
+    validate_language_codes(session, [target_language_code])
+    phrase = request.phrase.strip()
+    if not phrase:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Phrase cannot be empty",
+        )
+    try:
+        prompt = generate_ipa_from_phrase_prompt(phrase, target_language_code)
+        llm_data, token_usage = call_gemini_api(prompt=prompt)
+        ipa_value = llm_data.get("ipa") if isinstance(llm_data, dict) else None
+        if not isinstance(ipa_value, str) or not ipa_value.strip():
+            raise ValueError("LLM response missing ipa")
+        return GenerateIpaFromPhraseResponse(
+            ipa=ipa_value.strip(),
+            token_usage=token_usage,
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(
+            "Failed to generate IPA for phrase=%r language=%s: %s",
+            phrase,
+            target_language_code,
+            e,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to generate IPA: {str(e)}",
+        ) from e
+
+
+@router.post("/generate-description", response_model=GenerateDescriptionFromPhraseResponse)
+async def generate_description_from_phrase(
+    request: GenerateDescriptionFromPhraseRequest,
+    session: Session = Depends(get_session),
+):
+    """
+    Generate a grammar-focused description for a phrase in the target language.
+    """
+    target_language_code = request.target_language.lower()
+    validate_language_codes(session, [target_language_code])
+    phrase = request.phrase.strip()
+    if not phrase:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Phrase cannot be empty",
+        )
+    try:
+        prompt = generate_description_from_phrase_prompt(phrase, target_language_code)
+        llm_data, token_usage = call_gemini_api(prompt=prompt)
+        description_value = llm_data.get("description") if isinstance(llm_data, dict) else None
+        if not isinstance(description_value, str) or not description_value.strip():
+            raise ValueError("LLM response missing description")
+        return GenerateDescriptionFromPhraseResponse(
+            description=description_value.strip(),
+            token_usage=token_usage,
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(
+            "Failed to generate description for phrase=%r language=%s: %s",
+            phrase,
+            target_language_code,
+            e,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to generate description: {str(e)}",
+        ) from e
 
 
 @router.get("/status/{job_id}", response_model=JobStatusResponse)

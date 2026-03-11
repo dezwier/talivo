@@ -886,6 +886,42 @@ abstract class AppLocalizations {
   /// **'Description'**
   String get lemmaEditDescriptionLabel;
 
+  /// No description provided for @lemmaGenerateIpaTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate IPA from phrase'**
+  String get lemmaGenerateIpaTooltip;
+
+  /// No description provided for @lemmaGenerateDescriptionTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate description from phrase'**
+  String get lemmaGenerateDescriptionTooltip;
+
+  /// No description provided for @lemmaGenerateIpaSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'IPA generated.'**
+  String get lemmaGenerateIpaSuccess;
+
+  /// No description provided for @lemmaGenerateDescriptionSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Description generated.'**
+  String get lemmaGenerateDescriptionSuccess;
+
+  /// No description provided for @lemmaGenerateIpaErrorUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to generate IPA.'**
+  String get lemmaGenerateIpaErrorUnknown;
+
+  /// No description provided for @lemmaGenerateDescriptionErrorUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to generate description.'**
+  String get lemmaGenerateDescriptionErrorUnknown;
+
   /// No description provided for @lemmaEditSaved.
   ///
   /// In en, this message translates to:

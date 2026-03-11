@@ -4,6 +4,92 @@ import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/create/data/network_utils.dart';
 
 class LemmaService {
+  /// Generate IPA pronunciation from a phrase already written in target language.
+  ///
+  /// Returns a map with:
+  /// - 'success': bool
+  /// - 'message': String
+  /// - 'data': Map<String, dynamic> (if successful, contains 'ipa')
+  static Future<Map<String, dynamic>> generateIpaFromPhrase({
+    required String phrase,
+    required String targetLanguage,
+  }) async {
+    final trimmedPhrase = phrase.trim();
+    if (trimmedPhrase.isEmpty) {
+      return {
+        'success': false,
+        'message': 'Phrase cannot be empty',
+      };
+    }
+    try {
+      final data = await ApiClient().post(
+        '/lemma/generate-ipa',
+        body: {
+          'phrase': trimmedPhrase,
+          'target_language': targetLanguage.toLowerCase(),
+        },
+      ) as Map<String, dynamic>;
+      return {
+        'success': true,
+        'message': 'IPA generated successfully',
+        'data': data,
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': NetworkUtils.formatNetworkError(e),
+      };
+    }
+  }
+
+  /// Generate grammar-focused description from a phrase already written in target language.
+  ///
+  /// Returns a map with:
+  /// - 'success': bool
+  /// - 'message': String
+  /// - 'data': Map<String, dynamic> (if successful, contains 'description')
+  static Future<Map<String, dynamic>> generateDescriptionFromPhrase({
+    required String phrase,
+    required String targetLanguage,
+  }) async {
+    final trimmedPhrase = phrase.trim();
+    if (trimmedPhrase.isEmpty) {
+      return {
+        'success': false,
+        'message': 'Phrase cannot be empty',
+      };
+    }
+    try {
+      final data = await ApiClient().post(
+        '/lemma/generate-description',
+        body: {
+          'phrase': trimmedPhrase,
+          'target_language': targetLanguage.toLowerCase(),
+        },
+      ) as Map<String, dynamic>;
+      return {
+        'success': true,
+        'message': 'Description generated successfully',
+        'data': data,
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'message': e.message,
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': NetworkUtils.formatNetworkError(e),
+      };
+    }
+  }
+
   /// Generate a lemma for a term and target language using LLM.
   /// If conceptId is provided, the lemma will be saved as a lemma in the database.
   /// 

@@ -446,6 +446,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lemmaEditDescriptionLabel => 'Description';
 
   @override
+  String get lemmaGenerateIpaTooltip => 'Generate IPA from phrase';
+
+  @override
+  String get lemmaGenerateDescriptionTooltip =>
+      'Generate description from phrase';
+
+  @override
+  String get lemmaGenerateIpaSuccess => 'IPA generated.';
+
+  @override
+  String get lemmaGenerateDescriptionSuccess => 'Description generated.';
+
+  @override
+  String get lemmaGenerateIpaErrorUnknown => 'Failed to generate IPA.';
+
+  @override
+  String get lemmaGenerateDescriptionErrorUnknown =>
+      'Failed to generate description.';
+
+  @override
   String get lemmaEditSaved => 'Lemma updated.';
 
   @override
