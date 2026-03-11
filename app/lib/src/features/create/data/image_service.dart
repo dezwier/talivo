@@ -102,7 +102,6 @@ class ImageService {
         final imageBytes = await ApiClient().postBytes(
           '/concept-image/generate-preview',
           body: body,
-          skipAuth: true, // Image generation doesn't require auth
         );
         
         // Check if response actually contains image data

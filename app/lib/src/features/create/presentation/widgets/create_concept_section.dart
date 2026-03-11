@@ -20,6 +20,7 @@ import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/create/data/image_service.dart';
+import 'package:archipelago/src/features/create/domain/selected_image_data.dart';
 import 'create_concept_title_row.dart';
 import 'create_selection_card.dart';
 import 'create_topic_chips_row.dart';
@@ -67,6 +68,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   int _tutorialStep = 0;
   /// Slot indices currently being generated; empty when none.
   final Set<int> _generatingCaptionSlotIndices = {};
+  /// Slot indices currently generating image from caption; empty when none.
+  final Set<int> _generatingImageSlotIndices = {};
 
   /// One set of controllers per slot; length must match controller.slotCount.
   final List<_SlotControllers> _slotControllers = [];
@@ -480,8 +483,11 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                                           }
                                         },
                                         onGenerateCaptionTap: _showGenerateCaptionChoice,
+                                        onGenerateImageTap: _handleGenerateImageFromCaption,
                                         isGeneratingCaptionForThisSlot:
                                             _generatingCaptionSlotIndices.contains(i),
+                                        isGeneratingImageForThisSlot:
+                                            _generatingImageSlotIndices.contains(i),
                                       ),
                                     ),
                                   ],
@@ -624,7 +630,11 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   }
 
   Future<void> _showGenerateCaptionChoice(int tappedSlotIndex) async {
-    if (!_controller.isLoggedIn || _generatingCaptionSlotIndices.isNotEmpty) return;
+    if (!_controller.isLoggedIn ||
+        _generatingCaptionSlotIndices.isNotEmpty ||
+        _generatingImageSlotIndices.isNotEmpty) {
+      return;
+    }
     if (_controller.getSlotImage(tappedSlotIndex) == null) {
       AppSnackbar.showError(
         context,
@@ -760,7 +770,11 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   }
 
   Future<void> _handleGenerateCaptions({int? onlyForSlotIndex}) async {
-    if (_generatingCaptionSlotIndices.isNotEmpty || !_controller.isLoggedIn) return;
+    if (_generatingCaptionSlotIndices.isNotEmpty ||
+        _generatingImageSlotIndices.isNotEmpty ||
+        !_controller.isLoggedIn) {
+      return;
+    }
     final indices = <int>[];
     if (onlyForSlotIndex != null) {
       if (onlyForSlotIndex >= _controller.slotCount ||
@@ -858,6 +872,76 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     } finally {
       if (mounted) {
         setState(() => _generatingCaptionSlotIndices.clear());
+      }
+    }
+  }
+
+  Future<void> _handleGenerateImageFromCaption(int slotIndex) async {
+    if (!_controller.isLoggedIn ||
+        _generatingCaptionSlotIndices.isNotEmpty ||
+        _generatingImageSlotIndices.isNotEmpty) {
+      return;
+    }
+    if (!(_controller.currentUser?.isAdmin ?? false)) return;
+    if (slotIndex >= _controller.slotCount || slotIndex >= _slotControllers.length) return;
+
+    final caption = _slotControllers[slotIndex].term.text.trim();
+    if (caption.isEmpty) {
+      AppSnackbar.showError(context, AppLocalizations.of(context)!.createCaptionRequired);
+      return;
+    }
+
+    setState(() => _generatingImageSlotIndices.add(slotIndex));
+    try {
+      final topicParts = <String>[];
+      for (final t in _controller.selectedTopics) {
+        topicParts.add(
+          t.description?.trim().isNotEmpty == true ? t.description!.trim() : t.name,
+        );
+      }
+      final topicDescription = topicParts.isEmpty ? null : topicParts.join('; ');
+      final description = _slotControllers[slotIndex].description.text.trim();
+
+      final result = await ImageService.generateImagePreview(
+        term: caption,
+        description: description.isEmpty ? null : description,
+        topicDescription: topicDescription,
+      );
+      if (!mounted) return;
+      if (result['success'] != true) {
+        AppSnackbar.showError(
+          context,
+          (result['message'] as String?) ??
+              AppLocalizations.of(context)!.createImageUploadFailed,
+        );
+        return;
+      }
+
+      final dynamic generatedFile = result['data'];
+      final bytes = List<int>.from(await generatedFile.readAsBytes() as List);
+      if (!mounted) return;
+
+      var filename = 'generated_image.jpg';
+      final dynamic path = generatedFile.path;
+      if (path is String && path.isNotEmpty) {
+        final segments = path.split('/');
+        if (segments.isNotEmpty && segments.last.isNotEmpty) {
+          filename = segments.last;
+        }
+      }
+      _controller.setSlotImage(
+        slotIndex,
+        SelectedImageData(bytes: bytes, filename: filename),
+      );
+    } on NetworkException catch (e) {
+      if (mounted) AppSnackbar.showError(context, e.message);
+    } on ApiException catch (e) {
+      if (mounted) AppSnackbar.showError(context, e.message);
+    } catch (e) {
+      if (mounted) AppSnackbar.showError(context, e.toString());
+    } finally {
+      if (mounted) {
+        setState(() => _generatingImageSlotIndices.remove(slotIndex));
       }
     }
   }
