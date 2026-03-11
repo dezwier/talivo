@@ -5,12 +5,11 @@ import 'package:image_picker/image_picker.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
-import 'package:archipelago/src/core/api/api_client.dart';
-import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
 import 'package:archipelago/src/utils/exif_utils.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/core/images/concept_image_cache.dart';
 
 class ConceptImageWidget extends StatefulWidget {
   final PairedDictionaryItem item;
@@ -48,13 +47,9 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
 
   String? get _rawImageUrl => widget.item.imageUrl ?? widget.item.imagePath1;
 
-  /// Full asset URL (app root, not /api/v1) for fetching.
+  /// Normalized full asset URL (app root, not /api/v1) for fetching.
   String? get _fullAssetUrl {
-    final url = _rawImageUrl;
-    if (url == null || url.isEmpty) return null;
-    if (url.startsWith('http://') || url.startsWith('https://')) return url;
-    final path = url.startsWith('/') ? url : '/$url';
-    return '${ApiConfig.baseUrl}$path';
+    return ConceptImageCache.normalizeUrl(_rawImageUrl);
   }
 
   @override
@@ -89,14 +84,11 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
       _fetchedImageBytes = null;
     });
     try {
-      final bytes = await ApiClient().getBytesFromUrl(
-        urlToFetch,
-        additionalHeaders: const {'Cache-Control': 'no-cache', 'Pragma': 'no-cache'},
-      );
+      final bytes = await ConceptImageCache.getImageBytes(urlToFetch);
       if (!mounted) return;
       if (_fullAssetUrl != urlToFetch) return;
       setState(() {
-        _fetchedImageBytes = Uint8List.fromList(bytes);
+        _fetchedImageBytes = bytes;
       });
     } catch (_) {
       if (!mounted) return;
@@ -139,6 +131,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
       if (!mounted) return;
 
       if (uploadResult['success'] == true) {
+        await ConceptImageCache.evictConcept(widget.item.conceptId);
         // Read EXIF from bytes (no-op on web; uses temp file on mobile/desktop).
         // Server also extracts EXIF on upload, so date will be set even when client cannot read it.
         final exifMeta = await readExifPhotoMetadataFromBytes(bytes);
@@ -270,6 +263,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
         return;
       }
 
+      await ConceptImageCache.evictConcept(widget.item.conceptId);
       widget.onUploadComplete?.call();
       if (!mounted) return;
 
