@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -51,6 +52,7 @@ class _LearnScreenState extends State<LearnScreen> {
   int? _previousUserId;
   String? _previousLangNative;
   String? _previousLangLearning;
+  Timer? _searchLeitnerDebounceTimer;
 
   @override
   void initState() {
@@ -86,6 +88,7 @@ class _LearnScreenState extends State<LearnScreen> {
     topicsProvider.removeListener(_onTopicsChanged);
     languagesProvider.removeListener(_onLanguagesChanged);
     _controller.removeListener(_onControllerChanged);
+    _searchLeitnerDebounceTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -314,6 +317,21 @@ class _LearnScreenState extends State<LearnScreen> {
     _loadLanguages(languagesProvider);
   }
 
+  void _handleSearchQueryChanged(String query) {
+    _controller.setSearchQuery(query);
+    _searchLeitnerDebounceTimer?.cancel();
+
+    if (query.trim().isEmpty) {
+      unawaited(_loadLeitnerDistribution());
+      return;
+    }
+
+    _searchLeitnerDebounceTimer = Timer(const Duration(milliseconds: 300), () {
+      if (!mounted) return;
+      unawaited(_loadLeitnerDistribution());
+    });
+  }
+
   Future<void> _loadLeitnerDistribution() async {
     final user = _controller.currentUser;
     final learningLanguage = _controller.learningLanguage;
@@ -352,6 +370,7 @@ class _LearnScreenState extends State<LearnScreen> {
         hasImages: _controller.getEffectiveHasImages(),
         hasAudio: _controller.getEffectiveHasAudio(),
         isComplete: _controller.getEffectiveIsComplete(),
+        search: _controller.searchQuery.trim().isNotEmpty ? _controller.searchQuery.trim() : null,
         leitnerBins: _controller.getEffectiveLeitnerBinsForUser(),
         learningStatus: _controller.getEffectiveLearningStatus(),
       );
@@ -510,7 +529,7 @@ class _LearnScreenState extends State<LearnScreen> {
       topics: currentTopics,
       isLoadingTopics: _isLoadingTopics,
       searchQuery: _controller.searchQuery,
-      onSearchQueryChanged: _controller.setSearchQuery,
+      onSearchQueryChanged: _handleSearchQueryChanged,
     );
   }
 

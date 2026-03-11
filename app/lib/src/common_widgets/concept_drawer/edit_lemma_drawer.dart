@@ -222,7 +222,9 @@ class _EditLemmaDrawerState extends State<EditLemmaDrawer> {
                 decoration: InputDecoration(
                   labelText: l10n.lemmaEditPhraseLabel,
                   border: const OutlineInputBorder(),
+                  counterText: '',
                 ),
+                textCapitalization: TextCapitalization.sentences,
                 maxLength: _kMaxPhraseLength,
                 maxLengthEnforcement: MaxLengthEnforcement.enforced,
               ),
@@ -232,13 +234,14 @@ class _EditLemmaDrawerState extends State<EditLemmaDrawer> {
                 decoration: InputDecoration(
                   labelText: l10n.lemmaEditIpaLabel,
                   border: const OutlineInputBorder(),
+                  counterText: '',
                   suffixIcon: _isGeneratingIpa
                       ? const Padding(
                           padding: EdgeInsets.all(12.0),
                           child: SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 1.8),
                           ),
                         )
                       : IconButton(
@@ -246,7 +249,7 @@ class _EditLemmaDrawerState extends State<EditLemmaDrawer> {
                           onPressed: _isSaving || _isGeneratingDescription
                               ? null
                               : _generateIpa,
-                          icon: const Icon(Icons.auto_awesome),
+                          icon: const Icon(Icons.auto_awesome, size: 18),
                         ),
                 ),
                 maxLength: _kMaxIpaLength,
@@ -258,13 +261,14 @@ class _EditLemmaDrawerState extends State<EditLemmaDrawer> {
                 decoration: InputDecoration(
                   labelText: l10n.lemmaEditDescriptionLabel,
                   border: const OutlineInputBorder(),
+                  counterText: '',
                   suffixIcon: _isGeneratingDescription
                       ? const Padding(
                           padding: EdgeInsets.all(12.0),
                           child: SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 1.8),
                           ),
                         )
                       : IconButton(
@@ -272,9 +276,10 @@ class _EditLemmaDrawerState extends State<EditLemmaDrawer> {
                           onPressed: _isSaving || _isGeneratingIpa
                               ? null
                               : _generateDescription,
-                          icon: const Icon(Icons.auto_awesome),
+                          icon: const Icon(Icons.auto_awesome, size: 18),
                         ),
                 ),
+                textCapitalization: TextCapitalization.sentences,
                 maxLength: _kMaxDescriptionLength,
                 maxLengthEnforcement: MaxLengthEnforcement.enforced,
                 maxLines: 3,

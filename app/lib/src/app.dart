@@ -382,13 +382,17 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
             }
           });
         }
-        // On any logout, reset splash so next cold start (or login) shows splash until ready.
+        // On any logout, reset splash state and move to Profile/Auth tab.
         final currentUserId = auth.currentUser?.id;
         if (_previousUserIdForLogout != null && currentUserId == null) {
           _previousUserIdForLogout = null;
+          _didSetSplashReadyForLoggedOut = false;
+          _currentIndex = 4;
           Provider.of<SplashHoldProvider>(context, listen: false).reset();
         } else if (currentUserId != null) {
           _previousUserIdForLogout = currentUserId;
+          // Reset so the next logout can immediately mark splash ready again.
+          _didSetSplashReadyForLoggedOut = false;
         }
         // Once auth is ready and user is logged in (cold start / restart), refresh notifications so bell shows unread count (Android & iOS).
         if (!auth.isInitializing && auth.isLoggedIn && !_didRefreshNotificationsOnColdStart) {
