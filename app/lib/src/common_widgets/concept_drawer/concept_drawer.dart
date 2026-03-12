@@ -874,41 +874,41 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                                         }).toList(),
                                                       ),
                                                     ),
-                                                  if (_item!.userId == _userId)
-                                                    Column(
-                                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                                      children: [
-                                                        if (_shouldShowLearnButton()) ...[
-                                                          SizedBox(
-                                                            height: 30,
-                                                            child: Opacity(
-                                                              opacity: isBeingProcessed ? 0.5 : 1.0,
-                                                              child: OutlinedButton(
-                                                                onPressed: isBeingProcessed ? null : () => widget.onLearn?.call(_item),
-                                                                style: OutlinedButton.styleFrom(
-                                                                  padding: const EdgeInsets.symmetric(horizontal: 7),
-                                                                  minimumSize: const Size(0, 36),
-                                                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                                                  disabledForegroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38),
-                                                                  side: BorderSide(
-                                                                    color: Theme.of(context).colorScheme.outline.withValues(alpha: isBeingProcessed ? 0.15 : 0.3),
-                                                                    width: 1,
-                                                                  ),
-                                                                  shape: RoundedRectangleBorder(
-                                                                    borderRadius: BorderRadius.circular(8),
-                                                                  ),
+                                                  Column(
+                                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                                    children: [
+                                                      if (_shouldShowLearnButton()) ...[
+                                                        SizedBox(
+                                                          height: 30,
+                                                          child: Opacity(
+                                                            opacity: isBeingProcessed ? 0.5 : 1.0,
+                                                            child: OutlinedButton(
+                                                              onPressed: isBeingProcessed ? null : () => widget.onLearn?.call(_item),
+                                                              style: OutlinedButton.styleFrom(
+                                                                padding: const EdgeInsets.symmetric(horizontal: 7),
+                                                                minimumSize: const Size(0, 36),
+                                                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                                                disabledForegroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38),
+                                                                side: BorderSide(
+                                                                  color: Theme.of(context).colorScheme.outline.withValues(alpha: isBeingProcessed ? 0.15 : 0.3),
+                                                                  width: 1,
                                                                 ),
-                                                                child: Row(
-                                                                  mainAxisSize: MainAxisSize.min,
-                                                                  children: [
-                                                                    Icon(Icons.school, size: 18, color: isBeingProcessed ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38) : Theme.of(context).colorScheme.primary),
-                                                                  ],
+                                                                shape: RoundedRectangleBorder(
+                                                                  borderRadius: BorderRadius.circular(8),
                                                                 ),
+                                                              ),
+                                                              child: Row(
+                                                                mainAxisSize: MainAxisSize.min,
+                                                                children: [
+                                                                  Icon(Icons.school, size: 18, color: isBeingProcessed ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38) : Theme.of(context).colorScheme.primary),
+                                                                ],
                                                               ),
                                                             ),
                                                           ),
-                                                          const SizedBox(height: 8),
-                                                        ],
+                                                        ),
+                                                        if (_item!.userId == _userId) const SizedBox(height: 8),
+                                                      ],
+                                                      if (_item!.userId == _userId)
                                                         Wrap(
                                                           spacing: 8,
                                                           runSpacing: 8,
@@ -971,8 +971,8 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                                             ),
                                                           ],
                                                         ),
-                                                      ],
-                                                    ),
+                                                    ],
+                                                  ),
                                                 ],
                                               ),
                                             ),
