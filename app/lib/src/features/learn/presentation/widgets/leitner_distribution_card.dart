@@ -3,7 +3,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
-import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
+import 'package:archipelago/src/common_widgets/compact_language_dropdown.dart';
 
 /// Widget displaying Leitner bin distribution as a bar chart.
 /// Max bins shown are derived from distribution data (minimum 10). Bin 10+ use gold for "not due".
@@ -11,12 +11,18 @@ class LeitnerDistributionCard extends StatefulWidget {
   final LeitnerDistribution distribution;
   final List<Language> languages;
   final int userId;
+  final String? currentLearningLanguageCode;
+  final ValueChanged<String?>? onLearningLanguageChanged;
+  final bool isUpdatingLearningLanguage;
 
   const LeitnerDistributionCard({
     super.key,
     required this.distribution,
     required this.languages,
     required this.userId,
+    this.currentLearningLanguageCode,
+    this.onLearningLanguageChanged,
+    this.isUpdatingLearningLanguage = false,
   });
 
   @override
@@ -119,19 +125,26 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
           children: [
             Row(
               children: [
-                LanguageFlagWidget(
-                  languageCode: widget.distribution.languageCode,
-                  size: 20,
+                Text(
+                  AppLocalizations.of(context)!.learnReviewBins,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    AppLocalizations.of(context)!.learnReviewBins,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                if (widget.onLearningLanguageChanged != null && widget.languages.isNotEmpty) ...[
+                  const SizedBox(width: 4),
+                  SizedBox(
+                    width: 60,
+                    child: CompactLanguageDropdown(
+                      selectedLanguageCode: widget.currentLearningLanguageCode,
+                      languages: widget.languages,
+                      onSelected: widget.onLearningLanguageChanged!,
+                      isLoading: widget.isUpdatingLearningLanguage,
+                      tooltip: AppLocalizations.of(context)!.settingsLanguageLabelLearning,
+                    ),
                   ),
-                ),
+                ],
+                const Spacer(),
                 if (hasGraduatedBins) ...[
                   Tooltip(
                     message: _zoomToLearning ? AppLocalizations.of(context)!.learnShowAllBins : AppLocalizations.of(context)!.learnZoomToLearningBins,

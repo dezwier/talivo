@@ -17,6 +17,7 @@ import 'package:archipelago/src/features/shared/providers/splash_hold_provider.d
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
 class LearnScreen extends StatefulWidget {
   /// When false, initial data load is deferred until the tab is first shown (reduces API calls on app start).
@@ -149,8 +150,8 @@ class _LearnScreenState extends State<LearnScreen> {
               currentUser?.langLearning != _previousLangLearning);
       if (sameUser && languagesChanged && mounted) {
         setState(() {
-          _leitnerDistribution = null;
           _isLoadingLeitner = true;
+          // Keep _leitnerDistribution so the card stays the same until new data is loaded
         });
         await _handleRefresh();
       }
@@ -846,6 +847,23 @@ class _LearnScreenState extends State<LearnScreen> {
                     isLoadingLeitner: isLoggedOut ? false : _isLoadingLeitner,
                     intervalStartHours: _controller.currentUser?.leitnerIntervalStart ?? 23,
                     onConfigUpdated: isLoggedOut ? null : _handleConfigUpdated,
+                    learningLanguageCode: _controller.learningLanguage,
+                    onLearningLanguageChanged: isLoggedOut
+                        ? null
+                        : (String? code) async {
+                            final auth = Provider.of<AuthProvider>(context, listen: false);
+                            final result = await auth.updateUserLanguages(null, code);
+                            if (!context.mounted) return;
+                            final l10n = AppLocalizations.of(context)!;
+                            if (result['success'] == true) {
+                              AppSnackbar.showSuccess(context, l10n.settingsSavedSuccessfully);
+                            } else {
+                              AppSnackbar.showError(
+                                context,
+                                result['message'] as String? ?? l10n.profileFailedToUpdateLanguages,
+                              );
+                            }
+                          },
                   ),
                 ],
               ),

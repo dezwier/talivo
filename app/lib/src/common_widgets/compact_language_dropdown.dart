@@ -1,0 +1,111 @@
+import 'package:flutter/material.dart';
+import 'package:archipelago/src/features/shared/domain/language.dart';
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
+import 'package:archipelago/src/utils/language_display_name.dart';
+
+/// Compact language dropdown matching the leaderboard drawer style.
+/// Single selection only (no "All languages" option).
+class CompactLanguageDropdown extends StatelessWidget {
+  final String? selectedLanguageCode;
+  final List<Language> languages;
+  final ValueChanged<String?> onSelected;
+  final bool isLoading;
+  final String? tooltip;
+
+  const CompactLanguageDropdown({
+    super.key,
+    required this.selectedLanguageCode,
+    required this.languages,
+    required this.onSelected,
+    this.isLoading = false,
+    this.tooltip,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final sortedLanguages = List<Language>.from(languages)
+      ..sort((a, b) =>
+          getLanguageDisplayName(context, a).compareTo(getLanguageDisplayName(context, b)));
+
+    if (isLoading) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+        child: SizedBox(
+          width: 20,
+          height: 20,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+    }
+
+    return PopupMenuButton<String>(
+      tooltip: tooltip,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minWidth: 220),
+      offset: const Offset(0, 40),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+      ),
+      onSelected: onSelected,
+      itemBuilder: (BuildContext context) => sortedLanguages
+          .map(
+            (lang) => PopupMenuItem<String>(
+              value: lang.code,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  LanguageFlagWidget(
+                    languageCode: lang.code,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      getLanguageDisplayName(context, lang),
+                      style: Theme.of(context).textTheme.bodyMedium,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+          .toList(),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            selectedLanguageCode == null || selectedLanguageCode!.isEmpty
+                ? Icon(
+                    Icons.language,
+                    size: 18,
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                  )
+                : ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: FittedBox(
+                        fit: BoxFit.contain,
+                        child: LanguageFlagWidget(
+                          languageCode: selectedLanguageCode!,
+                          size: 40,
+                        ),
+                      ),
+                    ),
+                  ),
+            const SizedBox(width: 2),
+            Icon(
+              Icons.arrow_drop_down,
+              size: 16,
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
