@@ -250,11 +250,14 @@ class CreateConceptController extends ChangeNotifier {
   bool get isLemmaGenerationInProgress => _isLemmaGenerationInProgress;
   bool get isLoadingTopics => _topicsProvider.isLoading;
   bool get isLoadingLanguages => _languagesProvider.isLoading;
-  // Only show topics created by the current user in the create page
+  /// Topics the user can add cards to: own topics plus topics shared with the user.
   List<Topic> get topics {
     final userId = _authProvider.currentUser?.id;
     if (userId == null) return [];
-    return _topicsProvider.topics.where((topic) => topic.createdByUserId == userId).toList();
+    return _topicsProvider.topics
+        .where((topic) =>
+            topic.createdByUserId == userId || topic.userShared == true)
+        .toList();
   }
   List<Language> get languages => _languagesProvider.languages;
   int? get userId => _authProvider.currentUser?.id;

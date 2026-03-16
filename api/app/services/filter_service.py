@@ -104,7 +104,7 @@ def apply_user_id_filter(query, user_id: Optional[int], only_own_concepts: bool 
     - Otherwise show:
       1. Concepts belonging to this user (Concept.user_id == user_id)
       2. Concepts from public topics where user has subscribed=True (concept belongs to topic owner)
-      3. Concepts from private topics where user has shared=True (concept belongs to topic owner)
+      3. Concepts from topics the user can edit (owner or shared=True), regardless of who created the concept
     When user_id is None (logged out), show no concepts.
     """
     if user_id is None:
@@ -142,22 +142,21 @@ def apply_user_id_filter(query, user_id: Optional[int], only_own_concepts: bool 
         .subquery()
     )
 
-    # Concepts in shared (private) topics: concept's user must be one of the topic's owners
-    shared_topics_subquery = (
+    # Concepts in topics the user can edit (owner or shared=True), regardless of creator.
+    # This covers:
+    # - Own topics (UserTopic.owner=True)
+    # - Private topics shared with the user (UserTopic.shared=True)
+    editable_topics_subquery = (
         select(ConceptTopic.concept_id)
         .join(Topic, ConceptTopic.topic_id == Topic.id)
         .join(UserTopic, and_(
             UserTopic.topic_id == Topic.id,
             UserTopic.user_id == user_id,
-            UserTopic.shared == True  # type: ignore
+            or_(
+                UserTopic.owner == True,  # noqa: E712
+                UserTopic.shared == True,  # type: ignore
+            ),
         ))
-        .join(Concept, Concept.id == ConceptTopic.concept_id)
-        .where(
-            and_(
-                Topic.visibility == TopicVisibility.PRIVATE,
-                Concept.user_id.in_(topic_owners)
-            )
-        )
         .distinct()
         .subquery()
     )
@@ -166,7 +165,7 @@ def apply_user_id_filter(query, user_id: Optional[int], only_own_concepts: bool 
         or_(
             Concept.user_id == user_id,
             Concept.id.in_(select(subscribed_topics_subquery.c.concept_id)),
-            Concept.id.in_(select(shared_topics_subquery.c.concept_id))
+            Concept.id.in_(select(editable_topics_subquery.c.concept_id)),
         )
     )
 
