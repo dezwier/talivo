@@ -13,6 +13,7 @@ from app.models.trophy import Trophy
 from app.schemas.notification import UserNotificationResponse, UserNotificationsResponse
 from app.services.lesson_generation_service import get_due_cards_count
 from app.services.push_service import send_card_ready_push, send_card_edit_push, send_batch_ready_push
+from app.services.concept_service import user_can_edit_concept
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 
@@ -102,7 +103,7 @@ async def ensure_card_ready_notification(
     concept = session.get(Concept, concept_id)
     if not concept:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Concept not found")
-    if concept.user_id != current_user.id:
+    if not user_can_edit_concept(session, concept_id, current_user.id):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not your concept")
     term = (concept.term or "").strip() or "Card"
     send_card_ready_push(session, concept_id, term)
@@ -119,7 +120,7 @@ async def ensure_card_edit_notification(
     concept = session.get(Concept, concept_id)
     if not concept:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Concept not found")
-    if concept.user_id != current_user.id:
+    if not user_can_edit_concept(session, concept_id, current_user.id):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not your concept")
     term = (concept.term or "").strip() or "Card"
     send_card_edit_push(session, concept_id, term)

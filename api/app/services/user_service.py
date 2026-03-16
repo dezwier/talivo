@@ -23,7 +23,10 @@ from app.models.models import (
     UserNotification,
     ConceptCreationLog,
     FlashcardExportLog,
+    GrammarBreakdownUsageLog,
     UserAuthIdentity,
+    UserDeviceToken,
+    Subscription,
     Trophy,
 )
 from app.models.user_notification import UserNotificationType
@@ -259,6 +262,13 @@ def delete_user_account(session: Session, user_id: int) -> None:
     for log in export_logs:
         session.delete(log)
 
+    # 6c. GrammarBreakdownUsageLog (quota log for grammar breakdowns)
+    usage_logs = session.exec(
+        select(GrammarBreakdownUsageLog).where(GrammarBreakdownUsageLog.user_id == user_id)
+    ).all()
+    for log in usage_logs:
+        session.delete(log)
+
     # 7. Concepts owned by user: only delete if no other user has a UserLemma for its lemmas
     from app.services.concept_service import delete_concept_owned_resources_only
 
@@ -282,6 +292,21 @@ def delete_user_account(session: Session, user_id: int) -> None:
     identities = session.exec(select(UserAuthIdentity).where(UserAuthIdentity.user_id == user_id)).all()
     for identity in identities:
         session.delete(identity)
+
+    # 8b. UserDeviceToken (push tokens)
+    device_tokens = session.exec(select(UserDeviceToken).where(UserDeviceToken.user_id == user_id)).all()
+    for dt in device_tokens:
+        session.delete(dt)
+
+    # 8c. Subscription (subscriptions referencing this user)
+    subscriptions = session.exec(select(Subscription).where(Subscription.user_id == user_id)).all()
+    for sub in subscriptions:
+        session.delete(sub)
+
+    # 8d. Trophy (leaderboard trophies for this user)
+    trophies = session.exec(select(Trophy).where(Trophy.user_id == user_id)).all()
+    for trophy in trophies:
+        session.delete(trophy)
 
     # 9. User
     session.delete(user)
