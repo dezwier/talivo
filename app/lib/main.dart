@@ -7,8 +7,10 @@ import 'package:provider/provider.dart';
 import 'package:image_picker_android/image_picker_android.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/constants/app_version.dart';
+import 'firebase_options.dart';
 import 'package:archipelago/src/features/shared/providers/app_locale_provider.dart';
 import 'package:archipelago/src/features/shared/providers/theme_mode_provider.dart';
 import 'src/app.dart';
@@ -29,8 +31,7 @@ void main() async {
     imagePickerImplementation.useAndroidPhotoPicker = true;
   }
   await ApiConfig.loadApiKeyFromAsset();
-  // Do not init Firebase here: it can crash on release if config is missing.
-  // FCM is initialized on first use (e.g. when registering token after login).
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   // Crash logging: DSN from --dart-define=SENTRY_DSN=... or assets/config/sentry_dsn.txt. Empty = disabled.
   String sentryDsn = const String.fromEnvironment('SENTRY_DSN', defaultValue: '');

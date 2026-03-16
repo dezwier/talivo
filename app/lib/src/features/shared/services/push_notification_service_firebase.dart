@@ -4,6 +4,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/features/shared/data/token_storage.dart';
+import 'package:archipelago/firebase_options.dart';
 
 /// FCM push notification: register device token with backend when user is logged in.
 /// Android and iOS are treated the same (token registered, backend sends to all tokens).
@@ -16,7 +17,7 @@ class PushNotificationService {
     if (_initialized) return;
     try {
       if (Firebase.apps.isEmpty) {
-        await Firebase.initializeApp();
+        await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
       }
       if (!kIsWeb && Platform.isIOS) {
         await FirebaseMessaging.instance.requestPermission(

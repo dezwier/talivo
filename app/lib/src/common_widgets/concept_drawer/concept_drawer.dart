@@ -778,12 +778,16 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                             widget.onItemUpdated?.call();
                                           },
                                           onUploadComplete: _loadConcept,
-                                          showEditButtons: !isBeingProcessed && _item!.userId == _userId,
+                                          showEditButtons: !isBeingProcessed &&
+                                              _userId != null &&
+                                              (_item!.userId == _userId ||
+                                                  widget.canEditCardsInTopic),
                                           onEditButtonsChanged: () {},
                                         ),
                                         const SizedBox(height: 12),
-                                        // Action buttons horizontally below - only show if user owns the concept
-                                        if (_item != null && _item!.userId == _userId)
+                                        // Action buttons horizontally below - concept-level edit/delete.
+                                        // Shown for any logged-in user; backend enforces final permissions.
+                                        if (_item != null && _userId != null)
                                           DictionaryActionButtons(
                                             isEditing: _isEditing,
                                             onEdit: isBeingProcessed ? null : () {
@@ -808,18 +812,21 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                               width: imageSize,
                                               height: imageSize,
                                               child: ConceptImageWidget(
-                                              item: _item!,
-                                              size: imageSize,
-                                              onItemUpdated: (updatedItem) {
-                                                setState(() {
-                                                  _item = updatedItem;
-                                                });
-                                                widget.onItemUpdated?.call();
-                                              },
-                                              onUploadComplete: _loadConcept,
-                                              showEditButtons: !isBeingProcessed && _item!.userId == _userId,
-                                              onEditButtonsChanged: () {},
-                                            ),
+                                                item: _item!,
+                                                size: imageSize,
+                                                onItemUpdated: (updatedItem) {
+                                                  setState(() {
+                                                    _item = updatedItem;
+                                                  });
+                                                  widget.onItemUpdated?.call();
+                                                },
+                                                onUploadComplete: _loadConcept,
+                                                showEditButtons: !isBeingProcessed &&
+                                                    _userId != null &&
+                                                    (_item!.userId == _userId ||
+                                                        widget.canEditCardsInTopic),
+                                                onEditButtonsChanged: () {},
+                                              ),
                                             ),
                                             const SizedBox(width: 12),
                                             // Right: category icon + edit & delete only
@@ -909,9 +916,14 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                                             ),
                                                           ),
                                                         ),
-                                                        if (_item!.userId == _userId) const SizedBox(height: 8),
+                                                      if (_userId != null &&
+                                                          (_item!.userId == _userId ||
+                                                              widget.canEditCardsInTopic))
+                                                        const SizedBox(height: 8),
                                                       ],
-                                                      if (_item!.userId == _userId)
+                                                      if (_userId != null &&
+                                                          (_item!.userId == _userId ||
+                                                              widget.canEditCardsInTopic))
                                                         Wrap(
                                                           spacing: 8,
                                                           runSpacing: 8,

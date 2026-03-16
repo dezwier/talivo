@@ -28,4 +28,6 @@ EXTRA_DEFINES="--dart-define=APP_VERSION=$APP_VERSION --dart-define=GOOGLE_WEB_C
 if [ -n "$SENTRY_DSN" ]; then
   EXTRA_DEFINES="$EXTRA_DEFINES --dart-define=SENTRY_DSN=$SENTRY_DSN"
 fi
-exec flutter run $EXTRA_DEFINES "$@"
+# Default web port for Flutter web; override by setting WEB_PORT in the environment if needed.
+WEB_PORT="${WEB_PORT:-8080}"
+exec flutter run --web-port "$WEB_PORT" $EXTRA_DEFINES "$@"

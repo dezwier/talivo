@@ -8,10 +8,12 @@ import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/data/token_storage.dart';
 
 class AuthService {
-  /// Ensure Firebase is initialized (required for auth).
+  /// Ensure Firebase is initialized (required for auth). Initialization happens in main.dart with options.
   static Future<void> _ensureFirebaseInit() async {
     if (Firebase.apps.isEmpty) {
-      await Firebase.initializeApp();
+      throw StateError(
+        'Firebase not initialized. Ensure Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform) is called in main().',
+      );
     }
   }
 
