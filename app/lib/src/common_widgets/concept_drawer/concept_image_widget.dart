@@ -349,16 +349,12 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final isAdmin = context.select<AuthProvider, bool>(
-      (auth) => auth.currentUser?.isAdmin ?? false,
-    );
     final size = widget.size ?? 185.0;
     final fullUrl = _fullAssetUrl;
     final hasFetchedBytes = fullUrl != null && _fetchedForImageUrl == fullUrl && _fetchedImageBytes != null;
     final hasImage = hasFetchedBytes;
     final isLoading = fullUrl != null && _fetchedForImageUrl == fullUrl && _fetchedImageBytes == null;
     final shouldShowButtons = widget.showEditButtons &&
-        isAdmin &&
         (!hasImage && !isLoading || _showButtons);
 
     if (hasImage) {
@@ -470,7 +466,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
                   )
                 : null,
           ),
-          if (widget.showEditButtons && isAdmin)
+          if (widget.showEditButtons)
             Positioned(
               top: 8,
               right: 4,
