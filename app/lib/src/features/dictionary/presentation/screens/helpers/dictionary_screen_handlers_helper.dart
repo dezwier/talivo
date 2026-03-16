@@ -136,6 +136,17 @@ class DictionaryScreenHandlersHelper {
   }
 
   void _showConceptDrawerForItem(PairedDictionaryItem item) {
+    final currentUser = controller.currentUser;
+    final allTopics = _getAllTopics();
+    final itemTopicIds = item.topics
+        .map((t) => t['id'] as int?)
+        .whereType<int>()
+        .toSet();
+    final canEditCardsInTopic = currentUser != null &&
+        allTopics.any((t) =>
+            (t.createdByUserId == currentUser.id || t.userShared == true) &&
+            itemTopicIds.contains(t.id));
+
     showConceptDrawer(
       context,
       conceptId: item.conceptId,
@@ -150,7 +161,8 @@ class DictionaryScreenHandlersHelper {
         SingleConceptLessonNotifier().request(item.conceptId);
       },
       onItemUpdated: () => handleItemUpdated(item),
-      userId: controller.currentUser?.id,
+      userId: currentUser?.id,
+      canEditCardsInTopic: canEditCardsInTopic,
     );
   }
 
