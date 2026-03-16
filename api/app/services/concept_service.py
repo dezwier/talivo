@@ -378,6 +378,50 @@ def log_grammar_breakdown_for_quota(session: Session, user_id: int) -> None:
     session.add(GrammarBreakdownUsageLog(user_id=user_id, created_at=now_utc))
 
 
+def user_can_edit_topic(session: Session, topic_id: int, user_id: int) -> bool:
+    """True if user has owner or shared access to the topic (can edit / assign concepts)."""
+    return session.exec(
+        select(1).where(
+            UserTopic.topic_id == topic_id,
+            UserTopic.user_id == user_id,
+            (UserTopic.owner == True) | (UserTopic.shared == True),  # noqa: E712
+        )
+    ).first() is not None
+
+
+def user_can_edit_concept(session: Session, concept_id: int, user_id: int) -> bool:
+    """True if user owns the concept or can edit at least one topic the concept belongs to."""
+    concept = session.get(Concept, concept_id)
+    if not concept:
+        return False
+    if concept.user_id == user_id:
+        return True
+    topic_ids = [
+        ct.topic_id
+        for ct in session.exec(
+            select(ConceptTopic).where(ConceptTopic.concept_id == concept_id)
+        ).all()
+    ]
+    return any(user_can_edit_topic(session, tid, user_id) for tid in topic_ids)
+
+
+def validate_user_can_assign_to_topics(session: Session, topic_ids: List[int], user_id: int) -> None:
+    """
+    Validate that the user can assign concepts to all provided topics (owner or shared).
+
+    Raises:
+        ValueError: If any topic is not found or user cannot edit it
+    """
+    for topic_id in topic_ids:
+        topic = session.get(Topic, topic_id)
+        if not topic:
+            raise ValueError(f"Topic with ID {topic_id} not found")
+        if not user_can_edit_topic(session, topic_id, user_id):
+            raise ValueError(
+                f"Cannot assign concept to topic {topic_id} - you do not have edit access to this topic"
+            )
+
+
 def validate_user_owns_topics(session: Session, topic_ids: List[int], user_id: int) -> None:
     """
     Validate that a user owns all provided topics.
@@ -439,9 +483,9 @@ def create_concept_with_topics(
     if not term_stripped:
         raise ValueError("Term cannot be empty")
 
-    # Validate that user owns all provided topics
+    # Validate that user can assign to all provided topics (owner or shared)
     if topic_ids:
-        validate_user_owns_topics(session, topic_ids, user_id)
+        validate_user_can_assign_to_topics(session, topic_ids, user_id)
 
     # Create concept (naive UTC so daily count uses same timebase; prevents device time cheating)
     now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
@@ -504,8 +548,8 @@ def update_concept_logic(
     if not concept:
         raise ValueError(f"Concept with id {concept_id} not found")
     
-    # Verify user owns the concept - only the creator can edit
-    if concept.user_id != user_id:
+    # Verify user can edit the concept (owner or has edit access via shared topic)
+    if not user_can_edit_concept(session, concept_id, user_id):
         raise ValueError("Cannot update another user's concept")
     
     # Track if any updates were made
@@ -537,9 +581,9 @@ def update_concept_logic(
 
     # Handle topic_ids update
     if topic_ids is not None:
-        # Validate that user owns all provided topics
+        # Validate that user can assign to all provided topics (owner or shared)
         if topic_ids:
-            validate_user_owns_topics(session, topic_ids, user_id)
+            validate_user_can_assign_to_topics(session, topic_ids, user_id)
         
         # Delete existing ConceptTopic entries for this concept
         existing_concept_topics = session.exec(

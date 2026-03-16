@@ -39,6 +39,7 @@ from app.services.concept_service import (
     get_daily_concept_creation_count,
     get_daily_concept_limit,
     log_concept_creation_for_quota,
+    user_can_edit_concept,
 )
 from app.services import job_queue as jq
 from app.core.dependencies import get_redis
@@ -186,7 +187,7 @@ async def create_lemma(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Concept not found",
         )
-    if concept.user_id != current_user.id:
+    if not user_can_edit_concept(session, request.concept_id, current_user.id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Concept does not belong to you",
@@ -374,7 +375,7 @@ async def _generate_lemmas_for_concepts_list(
     language_codes = [lang.lower() for lang in request.languages]
     validate_language_codes(session, language_codes)
     
-    # Verify all concepts exist and belong to current user
+    # Verify all concepts exist and current user can edit them (owner or shared topic)
     concepts = []
     for concept_id in request.concept_ids:
         concept = session.get(Concept, concept_id)
@@ -383,7 +384,7 @@ async def _generate_lemmas_for_concepts_list(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Concept with id {concept_id} not found"
             )
-        if concept.user_id != current_user.id:
+        if not user_can_edit_concept(session, concept_id, current_user.id):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Concept does not belong to you",
@@ -590,17 +591,12 @@ async def get_lemma(
 async def update_lemma(
     lemma_id: int,
     request: UpdateLemmaRequest,
+    current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
 ):
     """
     Update a lemma's translation and description.
-    
-    Args:
-        lemma_id: The lemma ID
-        request: Update request with fields to update
-    
-    Returns:
-        The updated lemma
+    Requires authentication; user must own the concept or have edit access via a shared topic.
     """
     # Get the lemma
     lemma = session.get(Lemma, lemma_id)
@@ -609,7 +605,12 @@ async def update_lemma(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Lemma not found"
         )
-    
+    if not user_can_edit_concept(session, lemma.concept_id, current_user.id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Concept does not belong to you",
+        )
+
     # Check if translation update would create a duplicate
     if request.translation is not None:
         new_term = normalize_lemma_term(request.translation)
@@ -667,13 +668,12 @@ async def update_lemma(
 @router.delete("/{lemma_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_lemma(
     lemma_id: int,
+    current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
 ):
     """
     Delete a lemma and all its associated user lemmas.
-    
-    Args:
-        lemma_id: The lemma ID
+    Requires authentication; user must own the concept or have edit access via a shared topic.
     """
     lemma = session.get(Lemma, lemma_id)
     if not lemma:
@@ -681,7 +681,12 @@ async def delete_lemma(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Lemma not found"
         )
-    
+    if not user_can_edit_concept(session, lemma.concept_id, current_user.id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Concept does not belong to you",
+        )
+
     # Delete all UserLemmas that reference this lemma
     from app.models.models import UserLemma
     user_lemmas = session.exec(

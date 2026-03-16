@@ -106,6 +106,8 @@ class ConceptDrawer extends StatefulWidget {
   final void Function(PairedDictionaryItem?)? onLearn;
   final VoidCallback? onItemUpdated; // Called when item is updated (for parent to refresh)
   final int? userId; // Optional user ID, will be loaded from SharedPreferences if not provided
+  /// When true, user can edit/delete cards even if not concept owner (e.g. topic shared with user).
+  final bool canEditCardsInTopic;
   /// When set, refetch lemmas after this many ms (e.g. after worker finished generating).
   final int? refetchLemmasAfterMs;
   /// When provided (e.g. by [DraggableSheetWrapper]), dragging down when content is at top dismisses the sheet.
@@ -123,6 +125,7 @@ class ConceptDrawer extends StatefulWidget {
     this.onLearn,
     this.onItemUpdated,
     this.userId,
+    this.canEditCardsInTopic = false,
     this.refetchLemmasAfterMs,
     this.scrollController,
   });
@@ -233,7 +236,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
     final targetLang = widget.targetLanguageCode;
     if (targetLang == null || targetLang.isEmpty) return true;
     final targetCard = _item!.getCardByLanguage(targetLang);
-    if (targetCard == null) return true;
+    if (targetCard == null) return false; // Don't show when learning language not generated yet
     final bin = targetCard.leitnerBin;
     return bin == null || bin < 1;
   }
@@ -1116,7 +1119,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
           showAudio: !isNative,
           onAudioUrlUpdated: (_) => _loadConcept(),
           enableSlidable: true,
-          isOwner: _item != null && _userId != null && _item!.userId == _userId,
+          isOwner: _item != null && _userId != null && (_item!.userId == _userId || widget.canEditCardsInTopic),
           conceptId: _item?.conceptId,
           conceptTerm: _item?.conceptTerm,
           conceptDescription: _item?.conceptDescription,
@@ -1278,6 +1281,7 @@ void showConceptDrawer(
   void Function(PairedDictionaryItem?)? onLearn,
   VoidCallback? onItemUpdated,
   int? userId,
+  bool canEditCardsInTopic = false,
   int? refetchLemmasAfterMs,
 }) {
   showModalBottomSheet(
@@ -1298,6 +1302,7 @@ void showConceptDrawer(
         onLearn: onLearn,
         onItemUpdated: onItemUpdated,
         userId: userId,
+        canEditCardsInTopic: canEditCardsInTopic,
         refetchLemmasAfterMs: refetchLemmasAfterMs,
         scrollController: scrollController,
       ),

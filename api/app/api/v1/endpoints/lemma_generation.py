@@ -18,6 +18,7 @@ from app.services.concept_service import (
     get_daily_concept_creation_count,
     get_daily_concept_limit,
     log_concept_creation_for_quota,
+    user_can_edit_concept,
 )
 from app.schemas.lemma import (
     GenerateLemmaRequest,
@@ -91,7 +92,7 @@ async def generate_lemma(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Concept with id {request.concept_id} not found",
             )
-        if concept.user_id != current_user.id:
+        if not user_can_edit_concept(session, request.concept_id, current_user.id):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Concept does not belong to you",
@@ -389,7 +390,7 @@ async def generate_lemmas_batch(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Concept with id {request.concept_id} not found"
             )
-        if concept.user_id != current_user.id:
+        if not user_can_edit_concept(session, request.concept_id, current_user.id):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Concept does not belong to you",

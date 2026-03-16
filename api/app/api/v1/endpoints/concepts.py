@@ -27,6 +27,7 @@ from app.services.concept_service import (
     delete_concept_and_associated_resources,
     create_concept_with_topics,
     update_concept_logic,
+    user_can_edit_concept,
     get_concepts_paginated,
     get_concept_by_id,
     get_concepts_by_term as get_concepts_by_term_service,
@@ -263,7 +264,7 @@ async def delete_concept(
     - The concept's image file (if it exists)
     - The Concept itself
     """
-    # Verify concept exists and user owns it - only the creator can delete
+    # Verify concept exists and user can delete it (owner or has edit access via shared topic)
     concept = get_concept_by_id(session, concept_id)
     if not concept:
         raise HTTPException(
@@ -271,7 +272,7 @@ async def delete_concept(
             detail="Concept not found"
         )
     
-    if concept.user_id != current_user.id:
+    if not user_can_edit_concept(session, concept_id, current_user.id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Cannot delete another user's concept"

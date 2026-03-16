@@ -235,6 +235,9 @@ class _TopicDrawerState extends State<TopicDrawer> {
   }
 
   void _showConceptDrawerForItem(PairedDictionaryItem item) {
+    final topic = _currentTopic!;
+    final canEditCardsInTopic = topic.createdByUserId == widget.currentUser.id ||
+        topic.userShared == true;
     showConceptDrawer(
       context,
       conceptId: item.conceptId,
@@ -250,6 +253,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
       },
       onItemUpdated: () => _handleItemUpdated(item),
       userId: widget.currentUser.id,
+      canEditCardsInTopic: canEditCardsInTopic,
     );
   }
 
