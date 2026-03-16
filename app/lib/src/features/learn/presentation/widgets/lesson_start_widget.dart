@@ -30,6 +30,9 @@ class LessonStartWidget extends StatefulWidget {
   final bool isLoadingLeitner;
   final int? intervalStartHours;
   final VoidCallback? onConfigUpdated;
+  final String? learningLanguageCode;
+  final ValueChanged<String?>? onLearningLanguageChanged;
+  final bool isUpdatingLearningLanguage;
 
   const LessonStartWidget({
     super.key,
@@ -54,6 +57,9 @@ class LessonStartWidget extends StatefulWidget {
     this.isLoadingLeitner = false,
     this.intervalStartHours,
     this.onConfigUpdated,
+    this.learningLanguageCode,
+    this.onLearningLanguageChanged,
+    this.isUpdatingLearningLanguage = false,
   });
 
   @override
@@ -510,6 +516,9 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                         distribution: widget.leitnerDistribution!,
                         languages: widget.languages,
                         userId: widget.userId ?? 0,
+                        currentLearningLanguageCode: widget.learningLanguageCode,
+                        onLearningLanguageChanged: widget.onLearningLanguageChanged,
+                        isUpdatingLearningLanguage: widget.isUpdatingLearningLanguage,
                       )
                     : showLeitnerPlaceholder
                         ? Container(
