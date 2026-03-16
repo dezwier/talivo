@@ -26,7 +26,8 @@ RUN chmod +x tool/prepare_api_key.sh && ./tool/prepare_api_key.sh
 RUN flutter precache --web
 
 # Build web app (renderer is configured in index.html for runtime selection)
-RUN flutter build web --release
+RUN APP_VERSION=$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml | tr -d ' ') \
+ && flutter build web --release --dart-define=APP_VERSION=$APP_VERSION
 
 # Serve with a simple HTTP server
 FROM --platform=linux/amd64 nginx:alpine

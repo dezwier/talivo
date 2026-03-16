@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import 'package:archipelago/src/constants/app_version.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
@@ -340,7 +341,7 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       Text(
-                        AppLocalizations.of(context)!.aboutVersionLabel('1.0.0'),
+                        AppLocalizations.of(context)!.aboutVersionLabel(appVersion),
                         style: TextStyle(
                           fontSize: AppTypography.scaleFontSize(10),
                           color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
