@@ -24,3 +24,4 @@ arq
 playwright
 sentry-sdk[fastapi]
 firebase-admin
+PyYAML

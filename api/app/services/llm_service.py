@@ -50,7 +50,12 @@ GEMINI_REQUEST_TIMEOUT_SECONDS = 60
 MAX_JSON_PARSE_ATTEMPTS = 3
 
 
-def call_gemini_api(prompt: str, system_instruction: Optional[str] = None) -> tuple[dict, dict]:
+def call_gemini_api(
+    prompt: str,
+    system_instruction: Optional[str] = None,
+    *,
+    model_name: Optional[str] = None,
+) -> tuple[dict, dict]:
     """
     Call Gemini API to generate concept and lemma data.
     On JSON parse failure, retries the full request up to MAX_JSON_PARSE_ATTEMPTS times.
@@ -58,6 +63,7 @@ def call_gemini_api(prompt: str, system_instruction: Optional[str] = None) -> tu
     Args:
         prompt: The prompt to send to the LLM
         system_instruction: Optional system instruction to provide context (sent once, reused for multiple calls)
+        model_name: If set, use this Gemini model id instead of settings.gemini_model
 
     Returns:
         Tuple of (parsed JSON response from the LLM, token usage dict with keys:
@@ -70,8 +76,8 @@ def call_gemini_api(prompt: str, system_instruction: Optional[str] = None) -> tu
     if not api_key:
         raise Exception("Google Gemini API key not configured")
 
-    model_name = settings.gemini_model
-    base_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+    resolved_model = model_name or settings.gemini_model
+    base_url = f"https://generativelanguage.googleapis.com/v1beta/models/{resolved_model}:generateContent"
 
     payload = {
         "contents": [{
@@ -112,13 +118,13 @@ def call_gemini_api(prompt: str, system_instruction: Optional[str] = None) -> tu
             prompt_tokens = usage_metadata.get('promptTokenCount', 0)
             output_tokens = usage_metadata.get('candidatesTokenCount', 0)
             total_tokens = usage_metadata.get('totalTokenCount', prompt_tokens + output_tokens)
-            cost_usd = calculate_gemini_cost(prompt_tokens, output_tokens, model_name)
+            cost_usd = calculate_gemini_cost(prompt_tokens, output_tokens, resolved_model)
             token_usage = {
                 'prompt_tokens': prompt_tokens,
                 'output_tokens': output_tokens,
                 'total_tokens': total_tokens,
                 'cost_usd': cost_usd,
-                'model_name': model_name,
+                'model_name': resolved_model,
             }
 
             if 'candidates' not in data or len(data['candidates']) == 0:
