@@ -13,6 +13,8 @@ from app.models.concept import Concept
 from app.models.language import Language
 from app.models.lemma import Lemma
 from app.models.grammar_breakdown import GrammarBreakdown
+from app.models.grammar_catalog import GrammarCatalog  # noqa: F401 — re-exported via __all__
+from app.models.grammar_catalog_lemma import GrammarCatalogLemma  # noqa: F401 — re-exported via __all__
 from app.models.user import User
 from app.models.user_auth_identity import UserAuthIdentity
 from app.models.user_lemma import UserLemma
@@ -29,6 +31,8 @@ __all__ = [
     'Language',
     'Lemma',
     'GrammarBreakdown',
+    'GrammarCatalog',
+    'GrammarCatalogLemma',
     'User',
     'UserAuthIdentity',
     'UserLemma',
