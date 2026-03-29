@@ -12,11 +12,10 @@ import 'package:archipelago/src/app_router.dart';
 import 'features/create/presentation/screens/create_screen.dart';
 import 'features/learn/presentation/screens/learn_screen.dart';
 import 'features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
-import 'features/dictionary/presentation/screens/dictionary_screen.dart';
+import 'features/cards/cards_screen.dart';
 import 'features/dictionary/presentation/screens/edit_concept_screen.dart';
 import 'features/dictionary/domain/paired_dictionary_item.dart';
 import 'features/dictionary/data/dictionary_service.dart';
-import 'features/topics/presentation/screens/topics_screen.dart';
 import 'features/profile/presentation/screens/profile_screen.dart';
 import 'features/shared/providers/auth_provider.dart';
 import 'features/shared/providers/splash_hold_provider.dart';
@@ -214,21 +213,21 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       if (!mounted) return;
       final ctx = context;
       Provider.of<AuthProvider>(ctx, listen: false).logout();
-      setState(() => _currentIndex = 4);
+      setState(() => _currentIndex = 3);
       final message = AppLocalizations.of(ctx)?.authSessionExpired ?? 'Session expired. Please log in again.';
       ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(message)));
     };
   }
 
   void _goToProfileTab() {
-    setState(() => _currentIndex = 4);
+    setState(() => _currentIndex = 3);
   }
 
   List<Widget> _buildScreens(BuildContext scaffoldContext, void Function() onNavigateToProfile, int currentIndex) {
     final themeModeProvider = Provider.of<ThemeModeProvider>(context, listen: false);
     return [
       GenerateFlashcardsScreen(isCurrentTab: currentIndex == 0, onNavigateToProfile: onNavigateToProfile),
-      DictionaryScreen(isCurrentTab: currentIndex == 1, onNavigateToProfile: onNavigateToProfile),
+      CardsScreen(isCurrentTab: currentIndex == 1, onNavigateToProfile: onNavigateToProfile),
       LearnScreen(
         isCurrentTab: currentIndex == 2,
         onNavigateToProfile: _goToProfileTab,
@@ -236,10 +235,9 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         singleConceptLessonRequestKey: _pendingSingleConceptLessonKey,
         onSingleConceptLessonRequestConsumed: _consumeSingleConceptLessonRequest,
       ),
-      TopicsScreen(isCurrentTab: currentIndex == 3, onNavigateToProfile: onNavigateToProfile),
       ProfileScreen(
         key: const ValueKey('profile_screen'),
-        isCurrentTab: currentIndex == 4,
+        isCurrentTab: currentIndex == 3,
         themeMode: themeModeProvider.themeMode,
         onThemeModeChanged: _setThemeMode,
       ),
@@ -404,7 +402,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           _initialTabScheduled = true;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) {
-              setState(() => _currentIndex = auth.isLoggedIn ? 2 : 4);
+              setState(() => _currentIndex = auth.isLoggedIn ? 2 : 3);
             }
           });
         }
@@ -422,7 +420,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         if (_previousUserIdForLogout != null && currentUserId == null) {
           _previousUserIdForLogout = null;
           _didSetSplashReadyForLoggedOut = false;
-          _currentIndex = 4;
+          _currentIndex = 3;
           Provider.of<SplashHoldProvider>(context, listen: false).reset();
         } else if (currentUserId != null) {
           _previousUserIdForLogout = currentUserId;
@@ -441,9 +439,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         final l10n = AppLocalizations.of(context)!;
         final List<String> screenTitles = [
           l10n.navCreate,
-          l10n.navDictionary,
+          l10n.navCards,
           l10n.navLearn,
-          l10n.navTopicIslands,
           l10n.navProfile,
         ];
         final currentTitle = screenTitles[_currentIndex];
@@ -460,19 +457,14 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
               label: l10n.navCreate,
             ),
             NavigationDestination(
-              icon: const Icon(Icons.menu_book_outlined),
-              selectedIcon: const Icon(Icons.menu_book),
-              label: l10n.navDictionary,
+              icon: const Icon(Icons.view_carousel_outlined),
+              selectedIcon: const Icon(Icons.view_carousel),
+              label: l10n.navCards,
             ),
             NavigationDestination(
               icon: const Icon(Icons.school_outlined),
               selectedIcon: const Icon(Icons.school),
               label: l10n.navLearn,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.folder_special_outlined),
-              selectedIcon: const Icon(Icons.folder_special),
-              label: l10n.navTopicIslands,
             ),
             NavigationDestination(
               icon: const Icon(Icons.person_outline),

@@ -85,9 +85,9 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
                   const SizedBox(width: 8),
                   _buildNavButton(
                     context,
-                    icon: Icons.menu_book_outlined,
-                    selectedIcon: Icons.menu_book,
-                    label: 'Dictionary',
+                    icon: Icons.view_carousel_outlined,
+                    selectedIcon: Icons.view_carousel,
+                    label: 'Cards',
                     index: 1,
                   ),
                   const SizedBox(width: 8),
@@ -101,18 +101,10 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
                   const SizedBox(width: 8),
                   _buildNavButton(
                     context,
-                    icon: Icons.folder_special_outlined,
-                    selectedIcon: Icons.folder_special,
-                    label: 'Topic Islands',
-                    index: 3,
-                  ),
-                  const SizedBox(width: 8),
-                  _buildNavButton(
-                    context,
                     icon: Icons.person_outline,
                     selectedIcon: Icons.person,
                     label: 'Profile',
-                    index: 4,
+                    index: 3,
                   ),
                 ],
               )

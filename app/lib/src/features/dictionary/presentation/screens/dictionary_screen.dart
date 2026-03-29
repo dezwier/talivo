@@ -38,6 +38,10 @@ class DictionaryScreen extends StatefulWidget {
   final void Function(VoidCallback openExportDrawer)? onRegisterExportDrawer;
   /// When set, login prompt (when logged out) can tap to navigate to profile tab.
   final void Function()? onNavigateToProfile;
+  /// When true, omits in-body header/title row (used inside Cards hub); parent shows tabs + counters.
+  final bool compactHubLayout;
+  /// When set, updated with the same phrase stats string shown in the dictionary title row (for hub counter row).
+  final ValueNotifier<String>? phraseCountNotifier;
 
   const DictionaryScreen({
     super.key,
@@ -45,13 +49,15 @@ class DictionaryScreen extends StatefulWidget {
     this.isCurrentTab = true,
     this.onRegisterExportDrawer,
     this.onNavigateToProfile,
+    this.compactHubLayout = false,
+    this.phraseCountNotifier,
   });
 
   @override
-  State<DictionaryScreen> createState() => _DictionaryScreenState();
+  State<DictionaryScreen> createState() => DictionaryScreenState();
 }
 
-class _DictionaryScreenState extends State<DictionaryScreen> {
+class DictionaryScreenState extends State<DictionaryScreen> {
   late final DictionaryController _controller;
   late final CardGenerationState _cardGenerationState;
   late final LanguageVisibilityManager _languageVisibilityManager;
@@ -279,6 +285,15 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     if (_needsResetOnLogin) {
       _needsResetOnLogin = false;
     }
+    _syncPhraseCountNotifier();
+  }
+
+  void _syncPhraseCountNotifier() {
+    final n = widget.phraseCountNotifier;
+    if (n == null || !mounted) return;
+    final isLoggedIn = _controller.currentUser != null;
+    final text = isLoggedIn ? _buildPhraseCountText() : '';
+    if (n.value != text) n.value = text;
   }
 
   /// Refetch generate count when controller state changes (e.g. filters, load completed) so FAB reflects own cards matching current filters.
@@ -554,6 +569,9 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     _showTutorialStep();
   }
 
+  /// Starts the dictionary cards / FAB tutorial (used by Cards hub info button).
+  void startDictionaryTutorial() => _startDictionaryTutorial();
+
   TutorialStepConfig _buildTutorialSteps() {
     // Built fresh each time so we reflect current state (e.g. FABs visible).
     // Inflate amounts: smaller for FABs (0) so highlight is tight; 8 for card areas.
@@ -696,6 +714,12 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
           );
         }
 
+        final compact = widget.compactHubLayout;
+        if (compact) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _syncPhraseCountNotifier();
+          });
+        }
         return DictionaryScreenBody(
           scrollController: _scrollController,
           scaffoldKey: _scaffoldKey,
@@ -719,8 +743,9 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
           onFilterPressed: () => showFilteringMenu(context),
           onGeneratePressed: () => openGenerateLemmasDrawer(context),
           onExportPressed: () => showExportDrawer(context),
-          onStartTutorial: _startDictionaryTutorial,
+          onStartTutorial: compact ? () {} : _startDictionaryTutorial,
           onNavigateToProfile: widget.onNavigateToProfile,
+          compactHubLayout: compact,
           itemBuilder: (item, isFirstCard) =>
               _buildDictionaryItem(item, isFirstCard: isFirstCard),
         );

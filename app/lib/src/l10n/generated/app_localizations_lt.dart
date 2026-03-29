@@ -1213,6 +1213,16 @@ class AppLocalizationsLt extends AppLocalizations {
   String get navCreate => 'Kurti';
 
   @override
+  String get navCards => 'Kortelės';
+
+  @override
+  String get cardsScreenDescription =>
+      'Naršykite ir tvarkykite korteles, filtruokite ir eksportuokite, organizuokite temų salas mokymuisi.';
+
+  @override
+  String get topicsHowToUseTopics => 'Kaip veikia temų salos';
+
+  @override
   String get navDictionary => 'Žodynas';
 
   @override

@@ -17,18 +17,21 @@ class TopicsTabContent extends StatefulWidget {
   /// When false, initial data load is deferred until the tab is first shown.
   final bool isCurrentTab;
   final void Function()? onNavigateToProfile;
+  /// When false, section title rows omit the info button (hub supplies a single info control).
+  final bool showSectionInfoButtons;
 
   const TopicsTabContent({
     super.key,
     this.isCurrentTab = true,
     this.onNavigateToProfile,
+    this.showSectionInfoButtons = true,
   });
 
   @override
-  State<TopicsTabContent> createState() => _TopicsTabContentState();
+  State<TopicsTabContent> createState() => TopicsTabContentState();
 }
 
-class _TopicsTabContentState extends State<TopicsTabContent>
+class TopicsTabContentState extends State<TopicsTabContent>
     with AutomaticKeepAliveClientMixin {
   late TopicsController _controller;
   final _tutorialYourTopicsKey = GlobalKey();
@@ -66,6 +69,9 @@ class _TopicsTabContentState extends State<TopicsTabContent>
     _tutorialStep = 0;
     _showTutorialStep();
   }
+
+  /// Starts the topic islands tutorial (used by Cards hub info button).
+  void startTopicsTutorial() => _startTopicsTutorial();
 
   void _showTutorialStep() {
     _removeTutorialOverlay();
@@ -291,7 +297,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                                 'Your Topic Islands',
                                 Icons.folder_special_outlined,
                                 inlineAfterTitle: _buildCreateTopicButton(),
-                                trailing: _buildInfoButton(),
+                                trailing: widget.showSectionInfoButtons ? _buildInfoButton() : null,
                                 totalCount: _controller.ownSectionTotal,
                               ),
                               Expanded(
@@ -395,7 +401,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                       AppLocalizations.of(context)!.topicsYourTopicIslands,
                       Icons.folder_special_outlined,
                       inlineAfterTitle: _buildCreateTopicButton(),
-                      trailing: _buildInfoButton(),
+                      trailing: widget.showSectionInfoButtons ? _buildInfoButton() : null,
                       totalCount: _controller.ownSectionTotal,
                     ),
                     RepaintBoundary(
@@ -416,7 +422,7 @@ class _TopicsTabContentState extends State<TopicsTabContent>
                       AppLocalizations.of(context)!.topicsYourTopicIslands,
                       Icons.folder_special_outlined,
                       inlineAfterTitle: _buildCreateTopicButton(),
-                      trailing: _buildInfoButton(),
+                      trailing: widget.showSectionInfoButtons ? _buildInfoButton() : null,
                       totalCount: _controller.ownSectionTotal,
                     ),
                     RepaintBoundary(
