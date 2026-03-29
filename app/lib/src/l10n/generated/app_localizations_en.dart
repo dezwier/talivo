@@ -1206,6 +1206,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navCreate => 'Create';
 
   @override
+  String get navCards => 'Cards';
+
+  @override
+  String get cardsScreenDescription =>
+      'Browse and manage your flashcards, filter and export, and organize topic islands for your learning.';
+
+  @override
+  String get topicsHowToUseTopics => 'How topic islands work';
+
+  @override
   String get navDictionary => 'Dictionary';
 
   @override

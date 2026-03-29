@@ -1207,6 +1207,16 @@ class AppLocalizationsNl extends AppLocalizations {
   String get navCreate => 'Maken';
 
   @override
+  String get navCards => 'Kaarten';
+
+  @override
+  String get cardsScreenDescription =>
+      'Bekijk en beheer je flitskaarten, filter en exporteer, en organiseer topic eilanden voor je leerpad.';
+
+  @override
+  String get topicsHowToUseTopics => 'Hoe topic eilanden werken';
+
+  @override
   String get navDictionary => 'Woordenboek';
 
   @override

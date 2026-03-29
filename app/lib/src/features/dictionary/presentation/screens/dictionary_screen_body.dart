@@ -37,6 +37,8 @@ class DictionaryScreenBody extends StatelessWidget {
   final VoidCallback onStartTutorial;
   final VoidCallback? onNavigateToProfile;
   final Widget Function(PairedDictionaryItem item, bool isFirstCard) itemBuilder;
+  /// When true (Cards hub), omits [ScreenHeader] and title/counter/info row; parent supplies chrome.
+  final bool compactHubLayout;
 
   const DictionaryScreenBody({
     super.key,
@@ -65,6 +67,7 @@ class DictionaryScreenBody extends StatelessWidget {
     required this.onStartTutorial,
     this.onNavigateToProfile,
     required this.itemBuilder,
+    this.compactHubLayout = false,
   });
 
   List<PairedDictionaryItem> _displayItems(DictionaryController controller) {
@@ -85,72 +88,74 @@ class DictionaryScreenBody extends StatelessWidget {
               child: CustomScrollView(
                 controller: scrollController,
                 slivers: [
-                  SliverToBoxAdapter(
-                    child: ScreenHeader(
-                      title: AppLocalizations.of(context)!.navDictionary,
-                      description:
-                          AppLocalizations.of(context)!.dictionaryScreenDescription,
-                      icon: Icons.book_rounded,
-                    ),
-                  ),
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 4.0),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.book_rounded,
-                            size: 20,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            AppLocalizations.of(context)!.navDictionary,
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium
-                                ?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                          ),
-                          if (phraseCountText.isNotEmpty) ...[
-                            const SizedBox(width: 8),
-                            Text(
-                              phraseCountText,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface
-                                        .withValues(alpha: 0.6),
-                                  ),
-                            ),
-                          ],
-                          const Spacer(),
-                          IconButton(
-                            icon: Icon(
-                              Icons.info_outline,
-                              size: 20,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurface
-                                  .withValues(alpha: 0.6),
-                            ),
-                            onPressed: onStartTutorial,
-                            style: IconButton.styleFrom(
-                              padding: const EdgeInsets.all(4),
-                              minimumSize: const Size(32, 32),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            tooltip: AppLocalizations.of(context)!
-                                .dictionaryHowToUseDictionary,
-                          ),
-                        ],
+                  if (!compactHubLayout) ...[
+                    SliverToBoxAdapter(
+                      child: ScreenHeader(
+                        title: AppLocalizations.of(context)!.navDictionary,
+                        description:
+                            AppLocalizations.of(context)!.dictionaryScreenDescription,
+                        icon: Icons.book_rounded,
                       ),
                     ),
-                  ),
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 4.0),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.book_rounded,
+                              size: 20,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              AppLocalizations.of(context)!.navDictionary,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
+                            if (phraseCountText.isNotEmpty) ...[
+                              const SizedBox(width: 8),
+                              Text(
+                                phraseCountText,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface
+                                          .withValues(alpha: 0.6),
+                                    ),
+                              ),
+                            ],
+                            const Spacer(),
+                            IconButton(
+                              icon: Icon(
+                                Icons.info_outline,
+                                size: 20,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withValues(alpha: 0.6),
+                              ),
+                              onPressed: onStartTutorial,
+                              style: IconButton.styleFrom(
+                                padding: const EdgeInsets.all(4),
+                                minimumSize: const Size(32, 32),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              tooltip: AppLocalizations.of(context)!
+                                  .dictionaryHowToUseDictionary,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                   if (_displayItems(controller).isNotEmpty)
                     SliverLayoutBuilder(
                       builder: (context, constraints) {

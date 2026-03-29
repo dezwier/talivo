@@ -2224,6 +2224,24 @@ abstract class AppLocalizations {
   /// **'Create'**
   String get navCreate;
 
+  /// No description provided for @navCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards'**
+  String get navCards;
+
+  /// No description provided for @cardsScreenDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse and manage your flashcards, filter and export, and organize topic islands for your learning.'**
+  String get cardsScreenDescription;
+
+  /// No description provided for @topicsHowToUseTopics.
+  ///
+  /// In en, this message translates to:
+  /// **'How topic islands work'**
+  String get topicsHowToUseTopics;
+
   /// No description provided for @navDictionary.
   ///
   /// In en, this message translates to:
