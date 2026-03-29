@@ -1,0 +1,155 @@
+import 'package:flutter/material.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import 'package:archipelago/src/features/profile/domain/statistics.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
+
+/// Compact row list: New, Learning, Graduated, Due, Total — used on Learn and in filter sheet.
+class LessonCountsSummary extends StatelessWidget {
+  final int conceptsWithBothLanguagesCount;
+  final int dueCardsCount;
+  final LeitnerDistribution? leitnerDistribution;
+
+  const LessonCountsSummary({
+    super.key,
+    required this.conceptsWithBothLanguagesCount,
+    required this.dueCardsCount,
+    this.leitnerDistribution,
+  });
+
+  static int newCount(LeitnerDistribution? distribution) {
+    if (distribution == null) return 0;
+    return distribution.newConceptsCount;
+  }
+
+  static int learningCount(LeitnerDistribution? distribution) {
+    if (distribution == null) return 0;
+    return distribution.distribution
+        .where((d) => d.bin >= 1 && d.bin < 10)
+        .fold<int>(0, (sum, d) => sum + d.count);
+  }
+
+  static int graduatedCount(LeitnerDistribution? distribution) {
+    if (distribution == null) return 0;
+    return distribution.distribution
+        .where((d) => d.bin >= 10)
+        .fold<int>(0, (sum, d) => sum + d.count);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final newCount = LessonCountsSummary.newCount(leitnerDistribution);
+    final learningCount = LessonCountsSummary.learningCount(leitnerDistribution);
+    final graduatedCount = LessonCountsSummary.graduatedCount(leitnerDistribution);
+
+    const rowColors = [
+      Color(0xFF6B8E5A),
+      Color.fromARGB(255, 95, 172, 202),
+      Color.fromARGB(255, 243, 191, 19),
+      Color.fromARGB(255, 222, 222, 222),
+      null,
+    ];
+    final l10n = AppLocalizations.of(context)!;
+    final labels = [
+      l10n.learnNewCards,
+      l10n.learnLearningCards,
+      l10n.learnGraduatedCards,
+      l10n.learnDueForReview,
+      l10n.learnTotalLabel,
+    ];
+
+    final counts = [
+      newCount,
+      learningCount,
+      graduatedCount,
+      dueCardsCount,
+      conceptsWithBothLanguagesCount,
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (int i = 0; i < labels.length; i++)
+          Padding(
+            padding: EdgeInsets.only(bottom: i < labels.length - 1 ? 8.0 : 0),
+            child: _TextRow(
+              label: labels[i],
+              count: counts[i],
+              rowColor: rowColors[i],
+              colorScheme: colorScheme,
+              theme: theme,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _TextRow extends StatelessWidget {
+  final String label;
+  final int count;
+  final Color? rowColor;
+  final ColorScheme colorScheme;
+  final ThemeData theme;
+
+  const _TextRow({
+    required this.label,
+    required this.count,
+    required this.rowColor,
+    required this.colorScheme,
+    required this.theme,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (rowColor != null) ...[
+                Container(
+                  width: 10,
+                  height: 10,
+                  margin: const EdgeInsets.only(right: 6),
+                  decoration: BoxDecoration(
+                    color: rowColor,
+                    borderRadius: BorderRadius.circular(2),
+                    border: Border.all(
+                      color: rowColor!.withValues(alpha: 0.8),
+                      width: 0.5,
+                    ),
+                  ),
+                ),
+              ],
+              Flexible(
+                child: Text(
+                  label,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                    fontWeight: FontWeight.w500,
+                    fontSize: AppTypography.scaleFontSize(13.5),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Text(
+          count.toString(),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+            fontWeight: FontWeight.w500,
+            fontSize: AppTypography.scaleFontSize(13.5),
+          ),
+          textAlign: TextAlign.right,
+        ),
+      ],
+    );
+  }
+}

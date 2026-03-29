@@ -156,6 +156,10 @@ class DictionaryScreenBody extends StatelessWidget {
                       ),
                     ),
                   ],
+                  if (compactHubLayout)
+                    const SliverToBoxAdapter(
+                      child: SizedBox(height: 12),
+                    ),
                   if (_displayItems(controller).isNotEmpty)
                     SliverLayoutBuilder(
                       builder: (context, constraints) {

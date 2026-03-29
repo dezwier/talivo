@@ -40,8 +40,8 @@ class DictionaryScreen extends StatefulWidget {
   final void Function()? onNavigateToProfile;
   /// When true, omits in-body header/title row (used inside Cards hub); parent shows tabs + counters.
   final bool compactHubLayout;
-  /// When set, updated with the same phrase stats string shown in the dictionary title row (for hub counter row).
-  final ValueNotifier<String>? phraseCountNotifier;
+  /// When set (Cards hub), updated with filtered card count for the inner tab label.
+  final ValueNotifier<int?>? filteredCardCountNotifier;
 
   const DictionaryScreen({
     super.key,
@@ -50,7 +50,7 @@ class DictionaryScreen extends StatefulWidget {
     this.onRegisterExportDrawer,
     this.onNavigateToProfile,
     this.compactHubLayout = false,
-    this.phraseCountNotifier,
+    this.filteredCardCountNotifier,
   });
 
   @override
@@ -285,15 +285,19 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     if (_needsResetOnLogin) {
       _needsResetOnLogin = false;
     }
-    _syncPhraseCountNotifier();
+    _syncFilteredCardCountNotifier();
   }
 
-  void _syncPhraseCountNotifier() {
-    final n = widget.phraseCountNotifier;
+  void _syncFilteredCardCountNotifier() {
+    final n = widget.filteredCardCountNotifier;
     if (n == null || !mounted) return;
     final isLoggedIn = _controller.currentUser != null;
-    final text = isLoggedIn ? _buildPhraseCountText() : '';
-    if (n.value != text) n.value = text;
+    if (!isLoggedIn || !_initialLoadCompleted) {
+      if (n.value != null) n.value = null;
+      return;
+    }
+    final count = _controller.totalItems;
+    if (n.value != count) n.value = count;
   }
 
   /// Refetch generate count when controller state changes (e.g. filters, load completed) so FAB reflects own cards matching current filters.
@@ -717,7 +721,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
         final compact = widget.compactHubLayout;
         if (compact) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) _syncPhraseCountNotifier();
+            if (mounted) _syncFilteredCardCountNotifier();
           });
         }
         return DictionaryScreenBody(

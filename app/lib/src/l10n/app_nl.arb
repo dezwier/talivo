@@ -437,6 +437,17 @@
   "filterAllOff": "Alles uit",
   "filterAllOn": "Alles aan",
   "filterFiltersTitle": "Filters",
+  "filterSheetCountPair": "{filtered} van {total}",
+  "@filterSheetCountPair": {
+    "placeholders": {
+      "filtered": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "filterNoTopicsAvailable": "Geen onderwerpen beschikbaar",
   "filterNoTopicChip": "Geen onderwerp",
   "filterSearchHint": "Zoeken...",

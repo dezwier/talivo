@@ -7,7 +7,9 @@ import 'package:archipelago/src/features/learn/presentation/widgets/lesson_start
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_carousel_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_report_card_widget.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet.dart';
+import 'package:archipelago/src/common_widgets/pending_filter_snapshot.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
+import 'package:archipelago/src/features/learn/data/learn_service.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/profile/data/statistics_service.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
@@ -364,6 +366,59 @@ class _LearnScreenState extends State<LearnScreen> {
     });
   }
 
+  String? _learningStatusParamForPreview(Set<String> selected) {
+    const allStatuses = {'new', 'due', 'practiced', 'graduated'};
+    if (selected.isEmpty) return null;
+    if (selected.length == allStatuses.length &&
+        selected.containsAll(allStatuses) &&
+        allStatuses.containsAll(selected)) {
+      return null;
+    }
+    return (selected.toList()..sort()).join(',');
+  }
+
+  Future<({int filtered, int total})?> _fetchLearnCountPreview(
+    PendingFilterSnapshot p,
+  ) async {
+    final user = _controller.currentUser;
+    final learningLanguage = _controller.learningLanguage;
+    if (user == null || learningLanguage == null || learningLanguage.isEmpty) {
+      return null;
+    }
+
+    final topicIds = p.topicIds.isEmpty ? null : p.topicIds.toList();
+    final learningStatus = _learningStatusParamForPreview(p.learningStatus);
+    final search =
+        _controller.searchQuery.trim().isNotEmpty ? _controller.searchQuery.trim() : null;
+
+    try {
+      final cardsResult = await LearnService.getNewCards(
+        userId: user.id,
+        language: learningLanguage,
+        nativeLanguage: user.langNative,
+        maxN: 1,
+        search: search,
+        topicIds: topicIds,
+        includeWithoutTopic: p.showLemmasWithoutTopic,
+        hasImages: _controller.getEffectiveHasImages(),
+        hasAudio: _controller.getEffectiveHasAudio(),
+        isComplete: _controller.getEffectiveIsComplete(),
+        leitnerBins: _controller.getEffectiveLeitnerBinsForUser(),
+        learningStatus: learningStatus,
+        cardMode: 'auto',
+        includeWithUserLemma: true,
+        includeWithoutUserLemma: false,
+      );
+
+      if (cardsResult['success'] != true) return null;
+      final filtered = cardsResult['filtered_concepts_count'] as int? ?? 0;
+      final total = cardsResult['total_concepts_count'] as int? ?? 0;
+      return (filtered: filtered, total: total);
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _loadLeitnerDistribution() async {
     final user = _controller.currentUser;
     final learningLanguage = _controller.learningLanguage;
@@ -562,6 +617,9 @@ class _LearnScreenState extends State<LearnScreen> {
       isLoadingTopics: _isLoadingTopics,
       searchQuery: _controller.searchQuery,
       onSearchQueryChanged: _handleSearchQueryChanged,
+      appliedCountFiltered: _controller.filteredConceptsCount,
+      appliedCountTotal: _controller.totalConceptsCount,
+      fetchCountPreview: _fetchLearnCountPreview,
     );
   }
 

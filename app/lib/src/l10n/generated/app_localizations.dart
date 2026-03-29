@@ -1756,6 +1756,12 @@ abstract class AppLocalizations {
   /// **'Filters'**
   String get filterFiltersTitle;
 
+  /// No description provided for @filterSheetCountPair.
+  ///
+  /// In en, this message translates to:
+  /// **'{filtered} from {total}'**
+  String filterSheetCountPair(int filtered, int total);
+
   /// No description provided for @filterNoTopicsAvailable.
   ///
   /// In en, this message translates to:
