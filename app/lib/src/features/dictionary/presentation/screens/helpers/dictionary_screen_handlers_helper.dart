@@ -4,6 +4,7 @@ import 'package:archipelago/src/features/dictionary/presentation/controllers/dic
 import 'package:archipelago/src/features/dictionary/presentation/controllers/language_visibility_manager.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet.dart';
+import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_drawer.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_delete.dart';
@@ -53,6 +54,17 @@ class DictionaryScreenHandlersHelper {
        _getAllTopics = getAllTopics,
        _getIsLoadingTopics = getIsLoadingTopics;
 
+  static String? _learningStatusParam(Set<String> selected) {
+    const allStatuses = {'new', 'due', 'practiced', 'graduated'};
+    if (selected.isEmpty) return null;
+    if (selected.length == allStatuses.length &&
+        selected.containsAll(allStatuses) &&
+        allStatuses.containsAll(selected)) {
+      return null;
+    }
+    return (selected.toList()..sort()).join(',');
+  }
+
   Future<void> showFilteringMenu({
     Widget? trailingContent,
     VoidCallback? onTrailingApplyPending,
@@ -79,6 +91,36 @@ class DictionaryScreenHandlersHelper {
       trailingContent: trailingContent,
       onTrailingApplyPending: onTrailingApplyPending,
       countWithoutTopic: controller.totalConceptsWithoutTopic,
+      appliedCountFiltered: controller.totalItems,
+      appliedCountTotal: controller.totalConceptCount,
+      fetchCountPreview: (pending) async {
+        final total = controller.totalConceptCount;
+        if (total == null) return null;
+        try {
+          final result = await DictionaryService.instance.getDictionary(
+            userId: controller.currentUser?.id,
+            page: 1,
+            pageSize: 1,
+            sortBy: controller.getSortByParameter(),
+            search: controller.searchQuery.trim().isNotEmpty
+                ? controller.searchQuery.trim()
+                : null,
+            visibleLanguageCodes: controller.visibleLanguageCodes,
+            topicIds: pending.topicIds.toList(),
+            includeWithoutTopic: pending.showLemmasWithoutTopic,
+            hasImages: controller.getEffectiveHasImages(),
+            hasAudio: controller.getEffectiveHasAudio(),
+            isComplete: controller.getEffectiveIsComplete(),
+            leitnerBins: controller.getEffectiveLeitnerBinsForUser(),
+            learningStatus: _learningStatusParam(pending.learningStatus),
+          );
+          final filtered = result['total'] as int?;
+          if (filtered == null) return null;
+          return (filtered: filtered, total: total);
+        } catch (_) {
+          return null;
+        }
+      },
     );
   }
 

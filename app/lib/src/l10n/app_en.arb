@@ -457,6 +457,17 @@
   "filterAllOff": "All Off",
   "filterAllOn": "All On",
   "filterFiltersTitle": "Filters",
+  "filterSheetCountPair": "{filtered} from {total}",
+  "@filterSheetCountPair": {
+    "placeholders": {
+      "filtered": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "filterNoTopicsAvailable": "No topics available",
   "filterNoTopicChip": "No topic",
   "filterSearchHint": "Search...",

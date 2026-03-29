@@ -961,6 +961,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterFiltersTitle => 'Filters';
 
   @override
+  String filterSheetCountPair(int filtered, int total) {
+    return '$filtered from $total';
+  }
+
+  @override
   String get filterNoTopicsAvailable => 'No topics available';
 
   @override

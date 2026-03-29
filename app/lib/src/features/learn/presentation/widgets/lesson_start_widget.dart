@@ -4,6 +4,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/leitner_dist
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/common_widgets/lesson_counts_summary.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
 
@@ -66,169 +67,6 @@ class LessonStartWidget extends StatefulWidget {
   State<LessonStartWidget> createState() => _LessonStartWidgetState();
 }
 
-/// Widget that displays the counts section as a text list - rebuilds independently
-class _LessonCountsWidget extends StatelessWidget {
-  final int cardCount;
-  final int conceptsWithBothLanguagesCount;
-  final int dueCardsCount;
-  final LeitnerDistribution? leitnerDistribution;
-  final String cardMode; // 'new' or 'learned'
-
-  const _LessonCountsWidget({
-    required this.cardCount,
-    required this.conceptsWithBothLanguagesCount,
-    required this.dueCardsCount,
-    this.leitnerDistribution,
-    required this.cardMode,
-  });
-
-  /// New = concepts (after filtering) with no user_lemma for this user/language.
-  /// Comes from API new_concepts_count (not from bin 0, which is user_lemmas not yet in a bin).
-  static int _newCount(LeitnerDistribution? distribution) {
-    if (distribution == null) return 0;
-    return distribution.newConceptsCount;
-  }
-
-  /// Learning = cards (after filtering) in bins 1–9, not graduated (bin 10+).
-  static int _learningCount(LeitnerDistribution? distribution) {
-    if (distribution == null) return 0;
-    return distribution.distribution
-        .where((d) => d.bin >= 1 && d.bin < 10)
-        .fold<int>(0, (sum, d) => sum + d.count);
-  }
-
-  static int _graduatedCount(LeitnerDistribution? distribution) {
-    if (distribution == null) return 0;
-    return distribution.distribution
-        .where((d) => d.bin >= 10)
-        .fold<int>(0, (sum, d) => sum + d.count);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final newCount = _newCount(leitnerDistribution);
-    final learningCount = _learningCount(leitnerDistribution);
-    final graduatedCount = _graduatedCount(leitnerDistribution);
-
-    // Total = concepts after filter with both learning and native language (at bottom)
-    // Row colors matching Leitner chart: New=green, Learning=blue, Graduated=gold, Due=orange
-    const rowColors = [
-      Color(0xFF6B8E5A), // New - pastel green
-      Color.fromARGB(255, 95, 172, 202), // Learning - pastel blue
-      Color.fromARGB(255, 243, 191, 19), // Graduated - gold
-      Color.fromARGB(255, 222, 222, 222), // Due - orange
-      null, // Total - no box
-    ];
-    final l10n = AppLocalizations.of(context)!;
-    final labels = [
-      l10n.learnNewCards,
-      l10n.learnLearningCards,
-      l10n.learnGraduatedCards,
-      l10n.learnDueForReview,
-      l10n.learnTotalLabel,
-    ];
-
-    final counts = [
-      newCount,
-      learningCount,
-      graduatedCount,
-      dueCardsCount,
-      conceptsWithBothLanguagesCount, // Total: from DB when logged in, 85 (dummy sum) when logged out (set by parent)
-    ];
-    
-    // Find the longest label to align all numbers
-    final longestLabelLength = labels.map((l) => l.length).reduce((a, b) => a > b ? a : b);
-    
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (int i = 0; i < labels.length; i++)
-          Padding(
-            padding: EdgeInsets.only(bottom: i < labels.length - 1 ? 8.0 : 0),
-            child: _buildTextRow(
-              context: context,
-              label: labels[i],
-              count: counts[i],
-              rowColor: rowColors[i],
-              isHighlighted: false,
-              colorScheme: colorScheme,
-              theme: theme,
-              labelWidth: longestLabelLength,
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildTextRow({
-    required BuildContext context,
-    required String label,
-    required int count,
-    Color? rowColor,
-    required bool isHighlighted,
-    required ColorScheme colorScheme,
-    required ThemeData theme,
-    required int labelWidth,
-  }) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        // Optional colored box + label
-        Expanded(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (rowColor != null) ...[
-                Container(
-                  width: 10,
-                  height: 10,
-                  margin: const EdgeInsets.only(right: 6),
-                  decoration: BoxDecoration(
-                    color: rowColor,
-                    borderRadius: BorderRadius.circular(2),
-                    border: Border.all(
-                      color: rowColor.withValues(alpha: 0.8),
-                      width: 0.5,
-                    ),
-                  ),
-                ),
-              ],
-              Flexible(
-                child: Text(
-                  label,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: isHighlighted
-                        ? colorScheme.primary
-                        : colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
-                    fontWeight: isHighlighted ? FontWeight.w600 : FontWeight.w500,
-                    fontSize: AppTypography.scaleFontSize(13.5),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        // Count - right-aligned
-        Text(
-          count.toString(),
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: isHighlighted
-                ? colorScheme.primary
-                : colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
-            fontWeight: isHighlighted ? FontWeight.w600 : FontWeight.w500,
-            fontSize: AppTypography.scaleFontSize(13.5),
-          ),
-          textAlign: TextAlign.right,
-        ),
-      ],
-    );
-  }
-}
-
 class _LessonStartWidgetState extends State<LessonStartWidget> {
   final _tutorialLeitnerKey = GlobalKey();
   final _tutorialCountersKey = GlobalKey();
@@ -258,7 +96,12 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
         l10n.learnTutorialFilters,
         l10n.learnTutorialStart,
       ],
-      keys: [_tutorialLeitnerKey, _tutorialCountersKey, _tutorialFiltersKey, _tutorialStartKey],
+      keys: [
+        _tutorialLeitnerKey,
+        _tutorialCountersKey,
+        _tutorialFiltersKey,
+        _tutorialStartKey,
+      ],
     );
     if (_tutorialStep > 0 && _tutorialStep > config.keys.length) return;
     final overlay = Overlay.of(context);
@@ -457,14 +300,14 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
             ),
             const SizedBox(height: 12),
 
-            // Responsive layout for funnel and leitner
+            // Responsive layout: Leitner, funnel counts (same numbers as filter sheet), filter/start
             Builder(
               builder: (context) {
                 final screenWidth = MediaQuery.of(context).size.width;
                 final isWideScreen = screenWidth >= 1024;
-                
-                // Funnel chart display wrapped in a card
+
                 final funnelCard = RepaintBoundary(
+                  key: _tutorialCountersKey,
                   child: Container(
                     width: double.infinity,
                     margin: const EdgeInsets.symmetric(horizontal: 0.0),
@@ -490,17 +333,13 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          // Title row
                           const SizedBox(height: 6.0),
-                          // Funnel chart
-                          _LessonCountsWidget(
-                            cardCount: widget.cardCount,
-                            conceptsWithBothLanguagesCount: widget.conceptsWithBothLanguagesCount,
+                          LessonCountsSummary(
+                            conceptsWithBothLanguagesCount:
+                                widget.conceptsWithBothLanguagesCount,
                             dueCardsCount: widget.dueCardsCount,
                             leitnerDistribution: widget.leitnerDistribution,
-                            cardMode: widget.cardMode,
                           ),
-                          // Whitespace below funnel within card
                           const SizedBox(height: 6.0),
                         ],
                       ),
@@ -582,7 +421,6 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                         : const SizedBox.shrink();
 
                 if (isWideScreen) {
-                  // Wide screen: leitner left; right column = counters then filter & start below
                   return Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -598,10 +436,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            RepaintBoundary(
-                              key: _tutorialCountersKey,
-                              child: funnelCard,
-                            ),
+                            funnelCard,
                             const SizedBox(height: 16),
                             _buildFilterAndStartRow(context, isWideScreen: true),
                             if (widget.userId == null) ...[
@@ -619,7 +454,6 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                     ],
                   );
                 } else {
-                  // Small screen: funnel and leitner stacked
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -628,10 +462,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                         child: leitnerCard,
                       ),
                       const SizedBox(height: 16),
-                      RepaintBoundary(
-                        key: _tutorialCountersKey,
-                        child: funnelCard,
-                      ),
+                      funnelCard,
                     ],
                   );
                 }

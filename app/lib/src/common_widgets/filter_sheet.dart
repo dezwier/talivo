@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
+import 'package:archipelago/src/common_widgets/filter_sheet_header_count.dart';
+import 'package:archipelago/src/common_widgets/pending_filter_snapshot.dart';
 import 'filter_interface.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 
@@ -23,6 +27,12 @@ class FilterSheet extends StatefulWidget {
   final VoidCallback? onTrailingApplyPending;
   /// When non-null and > 0, shows a "No topic" chip in the topics section to toggle including topic-less cards.
   final int? countWithoutTopic;
+  /// Currently applied match count (e.g. cards matching filters).
+  final int? appliedCountFiltered;
+  /// Total pool size (e.g. all user concepts).
+  final int? appliedCountTotal;
+  /// Debounced preview of [appliedCountFiltered] / [appliedCountTotal] for pending chips (dictionary + learn).
+  final Future<({int filtered, int total})?> Function(PendingFilterSnapshot pending)? fetchCountPreview;
 
   const FilterSheet({
     super.key,
@@ -37,6 +47,9 @@ class FilterSheet extends StatefulWidget {
     this.trailingContent,
     this.onTrailingApplyPending,
     this.countWithoutTopic,
+    this.appliedCountFiltered,
+    this.appliedCountTotal,
+    this.fetchCountPreview,
   });
 
   @override
@@ -50,6 +63,12 @@ class _FilterSheetState extends State<FilterSheet> {
   Set<String>? _pendingLearningStatus;
 
   TextEditingController? _searchController;
+
+  Timer? _previewDebounceTimer;
+  static const Duration _previewDebounceMs = Duration(milliseconds: 300);
+  int _previewRequestId = 0;
+  int? _previewFiltered;
+  int? _previewTotal;
 
   bool get _showSearchSection {
     return widget.searchQuery != null && widget.onSearchQueryChanged != null;
@@ -71,12 +90,55 @@ class _FilterSheetState extends State<FilterSheet> {
     if (widget.searchQuery != null && widget.onSearchQueryChanged != null) {
       _searchController = TextEditingController(text: widget.searchQuery);
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _schedulePreview());
   }
 
   @override
   void dispose() {
+    _previewDebounceTimer?.cancel();
     _searchController?.dispose();
     super.dispose();
+  }
+
+  void _schedulePreview() {
+    if (widget.fetchCountPreview == null) return;
+    _previewDebounceTimer?.cancel();
+    _previewDebounceTimer = Timer(_previewDebounceMs, _runPreview);
+  }
+
+  void _afterPendingChanged() {
+    _schedulePreview();
+  }
+
+  Future<void> _runPreview() async {
+    if (!mounted) return;
+    if (widget.fetchCountPreview == null) return;
+    final pending = PendingFilterSnapshot(
+      topicIds: Set<int>.from(_pendingTopicIds ?? widget.filterState.selectedTopicIds),
+      showLemmasWithoutTopic:
+          _pendingShowLemmasWithoutTopic ?? widget.filterState.showLemmasWithoutTopic,
+      learningStatus: Set<String>.from(
+          _pendingLearningStatus ?? widget.filterState.selectedLearningStatus),
+    );
+    final req = ++_previewRequestId;
+
+    ({int filtered, int total})? pair;
+    try {
+      pair = await widget.fetchCountPreview!(pending);
+    } catch (_) {
+      pair = null;
+    }
+
+    if (!mounted || req != _previewRequestId) return;
+    setState(() {
+      if (pair != null) {
+        _previewFiltered = pair.filtered;
+        _previewTotal = pair.total;
+      } else {
+        _previewFiltered = null;
+        _previewTotal = null;
+      }
+    });
   }
 
   void _initializePendingState() {
@@ -151,6 +213,10 @@ class _FilterSheetState extends State<FilterSheet> {
           final height = widget.scrollController != null
               ? constraints.maxHeight
               : MediaQuery.of(context).size.height * 0.9;
+          final displayFiltered = _previewFiltered ?? widget.appliedCountFiltered;
+          final displayTotal = _previewTotal ?? widget.appliedCountTotal;
+          final showCount = widget.appliedCountFiltered != null &&
+              widget.appliedCountTotal != null;
           return Container(
             height: height,
             decoration: BoxDecoration(
@@ -174,6 +240,7 @@ class _FilterSheetState extends State<FilterSheet> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16.0, 12.0, 8.0, 0.0),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Text(
                     AppLocalizations.of(context)!.filterFiltersTitle,
@@ -181,6 +248,13 @@ class _FilterSheetState extends State<FilterSheet> {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
+                  if (showCount) ...[
+                    const SizedBox(width: 10),
+                    FilterSheetHeaderCount(
+                      filtered: displayFiltered,
+                      total: displayTotal,
+                    ),
+                  ],
                   const Spacer(),
                   IconButton(
                     icon: const Icon(Icons.close),
@@ -251,6 +325,7 @@ class _FilterSheetState extends State<FilterSheet> {
                     onChanged: (value) {
                       onChanged(value);
                       setMenuState(() {});
+                      _afterPendingChanged();
                     },
                     decoration: InputDecoration(
                       hintText: AppLocalizations.of(context)!.filterSearchHint,
@@ -268,6 +343,7 @@ class _FilterSheetState extends State<FilterSheet> {
                                 controller.clear();
                                 onChanged('');
                                 setMenuState(() {});
+                                _afterPendingChanged();
                               },
                             )
                           : null,
@@ -378,6 +454,7 @@ class _FilterSheetState extends State<FilterSheet> {
                             }
                             _pendingTopicIds = newSet;
                           });
+                          _afterPendingChanged();
                         },
                       );
                     }),
@@ -398,6 +475,7 @@ class _FilterSheetState extends State<FilterSheet> {
                             }
                             _pendingTopicIds = newSet;
                           });
+                          _afterPendingChanged();
                         },
                       );
                     }),
@@ -413,6 +491,7 @@ class _FilterSheetState extends State<FilterSheet> {
                             final current = _pendingShowLemmasWithoutTopic ?? widget.filterState.showLemmasWithoutTopic;
                             _pendingShowLemmasWithoutTopic = !current;
                           });
+                          _afterPendingChanged();
                         },
                       ),
                     _buildAllOnButton(
@@ -430,6 +509,7 @@ class _FilterSheetState extends State<FilterSheet> {
                             if (hasNoTopicChip) _pendingShowLemmasWithoutTopic = true;
                           }
                         });
+                        _afterPendingChanged();
                       },
                     ),
                   ],
@@ -474,6 +554,7 @@ class _FilterSheetState extends State<FilterSheet> {
                           }
                           _pendingLearningStatus = newSet;
                         });
+                        _afterPendingChanged();
                       },
                     ),
                     _buildFilterChip(
@@ -490,6 +571,7 @@ class _FilterSheetState extends State<FilterSheet> {
                           }
                           _pendingLearningStatus = newSet;
                         });
+                        _afterPendingChanged();
                       },
                     ),
                     _buildFilterChip(
@@ -506,6 +588,7 @@ class _FilterSheetState extends State<FilterSheet> {
                           }
                           _pendingLearningStatus = newSet;
                         });
+                        _afterPendingChanged();
                       },
                     ),
                     _buildFilterChip(
@@ -522,6 +605,7 @@ class _FilterSheetState extends State<FilterSheet> {
                           }
                           _pendingLearningStatus = newSet;
                         });
+                        _afterPendingChanged();
                       },
                     ),
                     _buildAllOnButton(
@@ -534,6 +618,7 @@ class _FilterSheetState extends State<FilterSheet> {
                             _pendingLearningStatus = Set<String>.from(allStatuses);
                           }
                         });
+                        _afterPendingChanged();
                       },
                     ),
                   ],
@@ -667,6 +752,9 @@ void showFilterSheet({
   Widget? trailingContent,
   VoidCallback? onTrailingApplyPending,
   int? countWithoutTopic,
+  int? appliedCountFiltered,
+  int? appliedCountTotal,
+  Future<({int filtered, int total})?> Function(PendingFilterSnapshot pending)? fetchCountPreview,
 }) {
   showModalBottomSheet(
     context: context,
@@ -687,6 +775,9 @@ void showFilterSheet({
         trailingContent: trailingContent,
         onTrailingApplyPending: onTrailingApplyPending,
         countWithoutTopic: countWithoutTopic,
+        appliedCountFiltered: appliedCountFiltered,
+        appliedCountTotal: appliedCountTotal,
+        fetchCountPreview: fetchCountPreview,
       ),
     ),
   );

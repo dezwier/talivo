@@ -27,7 +27,7 @@ class _CardsScreenState extends State<CardsScreen>
       GlobalKey<DictionaryScreenState>();
   final GlobalKey<TopicsTabContentState> _topicsKey =
       GlobalKey<TopicsTabContentState>();
-  final ValueNotifier<String> _phraseCount = ValueNotifier<String>('');
+  final ValueNotifier<int?> _filteredCardCount = ValueNotifier<int?>(null);
 
   @override
   void initState() {
@@ -44,7 +44,7 @@ class _CardsScreenState extends State<CardsScreen>
   void dispose() {
     _tabController.removeListener(_onTabChanged);
     _tabController.dispose();
-    _phraseCount.dispose();
+    _filteredCardCount.dispose();
     super.dispose();
   }
 
@@ -61,9 +61,9 @@ class _CardsScreenState extends State<CardsScreen>
     final l10n = AppLocalizations.of(context)!;
     final outer = widget.isCurrentTab;
     final tabIndex = _tabController.index;
-    final showCounters = tabIndex == 0;
 
     final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -89,7 +89,38 @@ class _CardsScreenState extends State<CardsScreen>
                         dividerColor: Colors.transparent,
                         dividerHeight: 0,
                         tabs: [
-                          Tab(text: l10n.navCards),
+                          Tab(
+                            child: ValueListenableBuilder<int?>(
+                              valueListenable: _filteredCardCount,
+                              builder: (context, count, _) {
+                                final subtleStyle =
+                                    theme.textTheme.labelSmall?.copyWith(
+                                  color: theme.colorScheme.onSurface
+                                      .withValues(alpha: 0.52),
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.2,
+                                );
+                                final titleStyle =
+                                    theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                );
+                                return Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      l10n.navCards,
+                                      style: titleStyle,
+                                    ),
+                                    if (count != null) ...[
+                                      Text(' (', style: subtleStyle),
+                                      Text('$count', style: subtleStyle),
+                                      Text(')', style: subtleStyle),
+                                    ],
+                                  ],
+                                );
+                              },
+                            ),
+                          ),
                           Tab(text: l10n.navTopicIslands),
                         ],
                       ),
@@ -121,28 +152,6 @@ class _CardsScreenState extends State<CardsScreen>
             ),
           ],
         ),
-        if (showCounters)
-          ValueListenableBuilder<String>(
-            valueListenable: _phraseCount,
-            builder: (context, text, _) {
-              if (text.isEmpty) return const SizedBox.shrink();
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 4.0),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    text,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSurface
-                              .withValues(alpha: 0.6),
-                        ),
-                  ),
-                ),
-              );
-            },
-          ),
         Expanded(
           child: TabBarView(
             controller: _tabController,
@@ -152,7 +161,7 @@ class _CardsScreenState extends State<CardsScreen>
                   key: _dictionaryKey,
                   isCurrentTab: outer && tabIndex == 0,
                   compactHubLayout: true,
-                  phraseCountNotifier: _phraseCount,
+                  filteredCardCountNotifier: _filteredCardCount,
                   onNavigateToProfile: widget.onNavigateToProfile,
                 ),
               ),
