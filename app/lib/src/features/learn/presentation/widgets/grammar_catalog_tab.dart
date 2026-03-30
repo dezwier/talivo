@@ -33,6 +33,13 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
   @override
   bool get wantKeepAlive => true;
 
+  // Cache across widget rebuilds so we don't re-fetch every time the user
+  // revisits Learn -> Grammar.
+  static final Map<String, List<GrammarCatalogFeature>>
+      _featuresCacheByLearningAndNativeLang = <String, List<GrammarCatalogFeature>>{};
+  static final Map<String, GrammarArticle>
+      _articleCacheByNativeAndFeatureId = <String, GrammarArticle>{};
+
   bool _hasLoadedOnce = false;
   bool _isLoadingFeatures = false;
   String? _featuresError;
@@ -118,15 +125,37 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
 
   Future<void> _maybeLoadFeatures() async {
     if (_hasLoadedOnce || _isLoadingFeatures || _features.isNotEmpty) return;
-    final code = widget.learningLanguageCode?.trim();
-    if (code == null || code.isEmpty) return;
+    final learningCode = widget.learningLanguageCode?.trim();
+    final nativeCode = widget.nativeLanguageCode?.trim();
+    if (learningCode == null ||
+        learningCode.isEmpty ||
+        nativeCode == null ||
+        nativeCode.isEmpty) {
+      return;
+    }
 
     _isLoadingFeatures = true;
     _featuresError = null;
     _features = const [];
+
+    final normalizedLearningCode = learningCode.toLowerCase();
+    final normalizedNativeCode = nativeCode.toLowerCase();
+    final cacheKey = '$normalizedLearningCode@$normalizedNativeCode';
+    final cached = _featuresCacheByLearningAndNativeLang[cacheKey];
+    if (cached != null) {
+      if (!mounted) return;
+      setState(() {
+        _features = cached;
+        _featuresError = null;
+        _hasLoadedOnce = true;
+        _isLoadingFeatures = false;
+      });
+      return;
+    }
     try {
       final features = await GrammarCatalogService.getFeatures(
-        learningLanguageCode: code,
+        learningLanguageCode: learningCode,
+        nativeLanguageCode: nativeCode,
       );
       if (!mounted) return;
       setState(() {
@@ -134,6 +163,8 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
         _featuresError = null;
         _hasLoadedOnce = true;
       });
+
+      _featuresCacheByLearningAndNativeLang[cacheKey] = features;
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -148,14 +179,79 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
   String _categoryFromFeatureName(String featureName) {
     final parts = featureName.split('.');
     final category = parts.isNotEmpty ? parts.first : featureName;
-    return category.replaceAll('_', ' ');
+    final raw = category.replaceAll('_', ' ');
+    return _toTitleCase(raw);
   }
 
-  String _displayFeatureName(String featureName) {
-    final parts = featureName.split('.');
-    final rest = parts.length > 1 ? parts.sublist(1) : <String>[];
-    final formatted = rest.map((s) => s.replaceAll('_', ' ')).join(' · ');
-    return formatted.isEmpty ? featureName : formatted;
+  String _toTitleCase(String input) {
+    final normalized = input.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (normalized.isEmpty) return normalized;
+    return normalized
+        .split(' ')
+        .map((word) {
+          if (word.isEmpty) return word;
+          if (word.length <= 2) return word.toUpperCase();
+          final lower = word.toLowerCase();
+          return '${lower[0].toUpperCase()}${lower.substring(1)}';
+        })
+        .join(' ');
+  }
+
+  int _stableHash(String value) {
+    var hash = 0;
+    for (final codeUnit in value.codeUnits) {
+      hash = (hash * 31 + codeUnit) & 0x7fffffff;
+    }
+    return hash;
+  }
+
+  IconData _categoryIcon(String categoryLabel) {
+    // Categories are derived from YAML feature name prefixes, so we may not
+    // have a finite lookup table. Use a deterministic icon mapping.
+    const icons = <IconData>[
+      Icons.translate_rounded,
+      Icons.rule_rounded,
+      Icons.format_list_bulleted_rounded,
+      Icons.g_translate_rounded,
+      Icons.spellcheck_rounded,
+      Icons.subtitles_rounded,
+      Icons.filter_alt_rounded,
+      Icons.format_quote_rounded,
+      Icons.auto_awesome_rounded,
+      Icons.change_history_rounded,
+      Icons.tonality_rounded,
+      Icons.grid_view_rounded,
+    ];
+    if (categoryLabel.trim().isEmpty) return Icons.book_rounded;
+    final idx = _stableHash(categoryLabel.toLowerCase()) % icons.length;
+    return icons[idx];
+  }
+
+  Color _cefrPastelBg(String cefr, ColorScheme colorScheme) {
+    final normalized = cefr.trim().toUpperCase();
+    // Pastel palette tuned for chips/backgrounds.
+    switch (normalized) {
+      case 'A1':
+        return Colors.blue.shade100;
+      case 'A2':
+        return Colors.green.shade100;
+      case 'B1':
+        return Colors.amber.shade100;
+      case 'B2':
+        return Colors.orange.shade100;
+      case 'C1':
+        return Colors.purple.shade100;
+      case 'C2':
+        return Colors.cyan.shade100;
+      default:
+        return colorScheme.surfaceContainerHighest;
+    }
+  }
+
+  Color _onPastelBg(Color bg, ColorScheme colorScheme) {
+    // Chips backgrounds above are light; default to onSurface.
+    // Fallback to a luminance-based check for safety.
+    return bg.computeLuminance() < 0.4 ? Colors.white : colorScheme.onSurface;
   }
 
   List<_FeatureGroup> _buildGroups(List<GrammarCatalogFeature> features) {
@@ -197,12 +293,33 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
         if (!mounted) return;
         setState(() => _isLoadingArticle = false);
       } else {
+        final normalizedNativeCode = nativeCode.toLowerCase();
+        final articleCacheKey = '${feature.id}@$normalizedNativeCode';
+
+        final cached = _articleCacheByNativeAndFeatureId[articleCacheKey];
+        if (cached != null) {
+          _articleCache[feature.id] = cached;
+          if (!mounted) return;
+          setState(() {
+            _selectedArticle = cached;
+            _isLoadingArticle = false;
+          });
+          if (!mounted) return;
+          if (!isWideLayout) {
+            _showArticleBottomSheet(cached);
+          }
+          return;
+        }
+
         final article = await GrammarCatalogService.getArticle(
           grammarCatalogId: feature.id,
           nativeLanguageCode: nativeCode,
         );
         _articleCache[feature.id] = article;
         if (!mounted) return;
+
+        // Store shared cache so we don't re-fetch next time.
+        _articleCacheByNativeAndFeatureId[articleCacheKey] = article;
         setState(() {
           _selectedArticle = article;
           _isLoadingArticle = false;
@@ -309,60 +426,140 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                   : groups.isEmpty
                       ? const Center(child: Text('No grammar features found.'))
                       : ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 18),
                           itemCount: groups.length,
                           itemBuilder: (ctx, groupIndex) {
                             final g = groups[groupIndex];
-                            return Card(
-                              margin: const EdgeInsets.only(bottom: 12),
-                              elevation: 0,
-                              surfaceTintColor: Colors.transparent,
-                              color: colorScheme.surfaceContainerHighest,
-                              child: ExpansionTile(
-                                tilePadding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 4,
-                                ),
-                                childrenPadding:
-                                    const EdgeInsets.symmetric(horizontal: 6),
-                                initiallyExpanded: groupIndex == 0,
-                                title: Text(
-                                  _groupBy == GrammarCatalogGroupBy.category
-                                      ? g.key
-                                      : 'CEFR ${g.key}',
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.w700,
+                            final groupIsCategory = _groupBy == GrammarCatalogGroupBy.category;
+
+                            final groupHeaderIconCategory = groupIsCategory
+                                ? g.key
+                                : (g.items.isNotEmpty
+                                    ? _categoryFromFeatureName(g.items.first.name)
+                                    : g.key);
+
+                            final groupHeaderBg = groupIsCategory
+                                ? colorScheme.primaryContainer.withValues(alpha: 0.08)
+                                : _cefrPastelBg(g.key, colorScheme);
+
+                            final groupHeaderOnBg = _onPastelBg(groupHeaderBg, colorScheme);
+
+                            final groupHeaderLabel = groupIsCategory
+                                ? g.key
+                                : 'CEFR ${g.key}';
+
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: colorScheme.surface,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: colorScheme.outline
+                                        .withValues(alpha: 0.2),
+                                    width: 1,
                                   ),
-                                ),
-                                trailing: Icon(
-                                  Icons.chevron_right_rounded,
-                                  size: 20,
-                                  color: theme.colorScheme.onSurface
-                                      .withValues(alpha: 0.7),
-                                ),
-                                children: [
-                                  for (final f in g.items)
-                                    InkWell(
-                                      onTap: () => _openArticleForFeature(
-                                        f,
-                                        isWideLayout: isWideLayout,
-                                      ),
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 8,
-                                        ),
-                                        child: _FeatureRow(
-                                          isSelected: _selectedFeature?.id ==
-                                              f.id,
-                                          categoryLabel:
-                                              _categoryFromFeatureName(f.name),
-                                          featureName: _displayFeatureName(f.name),
-                                          cefr: f.cefr,
-                                        ),
-                                      ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.05),
+                                      blurRadius: 4,
+                                      offset: const Offset(0, 2),
                                     ),
-                                ],
+                                  ],
+                                ),
+                                  child: Theme(
+                                  data: theme.copyWith(
+                                    dividerColor: Colors.transparent,
+                                    unselectedWidgetColor: theme
+                                        .colorScheme.onSurface
+                                        .withValues(alpha: 0.6),
+                                  ),
+                                  child: ExpansionTile(
+                                    initiallyExpanded: false,
+                                    dense: true,
+                                    minTileHeight: 0,
+                                    tilePadding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 5,
+                                    ),
+                                    childrenPadding: EdgeInsets.zero,
+                                    title: Row(
+                                      children: [
+                                        Container(
+                                          decoration: BoxDecoration(
+                                            color: groupHeaderBg,
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                          ),
+                                          padding: const EdgeInsets.all(8),
+                                          child: Icon(
+                                            _categoryIcon(groupHeaderIconCategory),
+                                            size: 20,
+                                            color: groupHeaderOnBg,
+                                    ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            groupHeaderLabel,
+                                            style: theme
+                                                .textTheme.titleMedium
+                                                ?.copyWith(
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          '${g.items.length}',
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                            fontSize: 12,
+                                            color: theme.colorScheme.onSurface
+                                                .withValues(alpha: 0.55),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    trailing: Icon(
+                                      Icons.chevron_right_rounded,
+                                      size: 20,
+                                      color: theme.colorScheme.onSurface
+                                          .withValues(alpha: 0.6),
+                                    ),
+                                    children: [
+                                      for (int i = 0; i < g.items.length; i++)
+                                        ...[
+                                          if (i > 0)
+                                            Divider(
+                                              height: 1,
+                                              thickness: 1,
+                                              indent: 16,
+                                              endIndent: 16,
+                                            ),
+                                          _FeatureRow(
+                                            onTap: () =>
+                                                _openArticleForFeature(
+                                                  g.items[i],
+                                                  isWideLayout: isWideLayout,
+                                                ),
+                                            isSelected:
+                                                _selectedFeature?.id ==
+                                                    g.items[i].id,
+                                            categoryLabel:
+                                                _categoryFromFeatureName(
+                                              g.items[i].name,
+                                            ),
+                                            title: g.items[i].articleTitle,
+                                            description:
+                                                g.items[i].articleDescription,
+                                          ),
+                                        ],
+                                    ],
+                                  ),
+                                  ),
                               ),
                             );
                           },
@@ -415,17 +612,36 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                 ? _categoryFromFeatureName(feature.name)
                 : null;
 
+            final cefrBg = feature != null
+                ? _cefrPastelBg(feature.cefr, colorScheme)
+                : colorScheme.surfaceContainerHighest;
+            final cefrOnBg = feature != null
+                ? _onPastelBg(cefrBg, colorScheme)
+                : colorScheme.onSurface;
+
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
                   children: [
                     if (categoryLabel != null) ...[
-                      Chip(label: Text(categoryLabel)),
+                      Chip(
+                        avatar: Icon(
+                          _categoryIcon(categoryLabel),
+                          size: 18,
+                        ),
+                        label: Text(categoryLabel),
+                      ),
                       const SizedBox(width: 8),
                     ],
                     Chip(
                       label: Text(feature?.cefr ?? ''),
+                      backgroundColor: cefrBg,
+                      labelStyle: theme.textTheme.labelSmall?.copyWith(
+                        color: cefrOnBg,
+                        fontWeight: FontWeight.w800,
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
                     ),
                   ],
                 ),
@@ -491,55 +707,99 @@ class _FeatureGroup {
 
 class _FeatureRow extends StatelessWidget {
   const _FeatureRow({
+    required this.onTap,
     required this.isSelected,
     required this.categoryLabel,
-    required this.featureName,
-    required this.cefr,
+    required this.title,
+    required this.description,
   });
 
+  final VoidCallback onTap;
   final bool isSelected;
   final String categoryLabel;
-  final String featureName;
-  final String cefr;
+  final String title;
+  final String description;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final icon = _parentCategoryIcon(context, categoryLabel);
 
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        color: isSelected
-            ? colorScheme.primaryContainer.withValues(alpha: 0.55)
-            : Colors.transparent,
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      child: Row(
-        children: [
-          Chip(
-            label: Text(categoryLabel),
-            backgroundColor: colorScheme.surfaceContainerHighest,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              featureName,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
+    return Material(
+      color: isSelected
+          ? colorScheme.primaryContainer.withValues(alpha: 0.14)
+          : colorScheme.surface,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Icon(
+                    icon,
+                    size: 20,
+                    color: colorScheme.onSurface.withValues(alpha: 0.7),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
               ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
+              if (description.trim().isNotEmpty)
+                Text(
+                  description,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurface.withValues(alpha: 0.7),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+            ],
           ),
-          const SizedBox(width: 10),
-          Chip(
-            label: Text(cefr),
-            backgroundColor: colorScheme.surfaceContainerHighest,
-          ),
-        ],
+        ),
       ),
     );
+  }
+
+  // Helper: deterministic icon mapping derived from YAML category prefixes.
+  IconData _parentCategoryIcon(BuildContext context, String category) {
+    final normalized = category.trim().toLowerCase();
+    if (normalized.isEmpty) return Icons.book_rounded;
+
+    const icons = <IconData>[
+      Icons.translate_rounded,
+      Icons.rule_rounded,
+      Icons.format_list_bulleted_rounded,
+      Icons.g_translate_rounded,
+      Icons.spellcheck_rounded,
+      Icons.subtitles_rounded,
+      Icons.filter_alt_rounded,
+      Icons.format_quote_rounded,
+      Icons.auto_awesome_rounded,
+      Icons.change_history_rounded,
+      Icons.tonality_rounded,
+      Icons.grid_view_rounded,
+    ];
+
+    var hash = 0;
+    for (final codeUnit in normalized.codeUnits) {
+      hash = (hash * 31 + codeUnit) & 0x7fffffff;
+    }
+    final idx = hash % icons.length;
+    return icons[idx];
   }
 }
 
@@ -559,9 +819,17 @@ class _GrammarArticleView extends StatelessWidget {
     String? categoryLabel;
     if (feature != null) {
       final parts = feature!.name.split('.');
-      categoryLabel =
-          parts.isNotEmpty ? parts.first.replaceAll('_', ' ') : null;
+      categoryLabel = parts.isNotEmpty
+          ? _toTitleCase(parts.first.replaceAll('_', ' '))
+          : null;
     }
+
+    final cefrBg = feature != null
+        ? _cefrPastelBgLocal(theme.colorScheme, feature!.cefr)
+        : theme.colorScheme.surfaceContainerHighest;
+    final cefrOnBg = cefrBg.computeLuminance() < 0.4
+        ? Colors.white
+        : theme.colorScheme.onSurface;
 
     return DraggableScrollableSheet(
       expand: false,
@@ -569,54 +837,136 @@ class _GrammarArticleView extends StatelessWidget {
       minChildSize: 0.6,
       maxChildSize: 0.95,
       builder: (ctx, scrollController) {
-        return Container(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  if (categoryLabel != null) ...[
-                    Chip(label: Text(categoryLabel)),
-                    const SizedBox(width: 8),
+        return Card(
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+          color: theme.colorScheme.surfaceContainerHighest,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    if (categoryLabel != null) ...[
+                      Chip(
+                        avatar: Icon(_categoryIconLocal(categoryLabel)),
+                        label: Text(categoryLabel),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    if (feature != null)
+                      Chip(
+                        backgroundColor: cefrBg,
+                        label: Text(
+                          feature!.cefr,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: cefrOnBg,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                      ),
                   ],
-                  if (feature != null) Chip(label: Text(feature!.cefr)),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                article.title,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w900,
                 ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                article.description,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+                const SizedBox(height: 10),
+                Text(
+                  article.title,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              Expanded(
-                child: SingleChildScrollView(
-                  controller: scrollController,
-                  child: MarkdownBody(
-                    data: article.text,
-                    selectable: true,
-                    styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
-                      p: theme.textTheme.bodyMedium?.copyWith(
-                        height: 1.7,
+                const SizedBox(height: 10),
+                Text(
+                  article.description,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Expanded(
+                  child: SingleChildScrollView(
+                    controller: scrollController,
+                    child: MarkdownBody(
+                      data: article.text,
+                      selectable: true,
+                      styleSheet:
+                          MarkdownStyleSheet.fromTheme(theme).copyWith(
+                        p: theme.textTheme.bodyMedium?.copyWith(
+                          height: 1.7,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
     );
+  }
+
+  IconData _categoryIconLocal(String categoryLabel) {
+    const icons = <IconData>[
+      Icons.translate_rounded,
+      Icons.rule_rounded,
+      Icons.format_list_bulleted_rounded,
+      Icons.g_translate_rounded,
+      Icons.spellcheck_rounded,
+      Icons.subtitles_rounded,
+      Icons.filter_alt_rounded,
+      Icons.format_quote_rounded,
+      Icons.auto_awesome_rounded,
+      Icons.change_history_rounded,
+      Icons.tonality_rounded,
+      Icons.grid_view_rounded,
+    ];
+    final normalized = categoryLabel.trim().toLowerCase();
+    if (normalized.isEmpty) return Icons.book_rounded;
+    var hash = 0;
+    for (final codeUnit in normalized.codeUnits) {
+      hash = (hash * 31 + codeUnit) & 0x7fffffff;
+    }
+    final idx = hash % icons.length;
+    return icons[idx];
+  }
+
+  Color _cefrPastelBgLocal(ColorScheme colorScheme, String cefr) {
+    final normalized = cefr.trim().toUpperCase();
+    switch (normalized) {
+      case 'A1':
+        return Colors.blue.shade100;
+      case 'A2':
+        return Colors.green.shade100;
+      case 'B1':
+        return Colors.amber.shade100;
+      case 'B2':
+        return Colors.orange.shade100;
+      case 'C1':
+        return Colors.purple.shade100;
+      case 'C2':
+        return Colors.cyan.shade100;
+      default:
+        return colorScheme.surfaceContainerHighest;
+    }
+  }
+
+  String _toTitleCase(String input) {
+    final normalized = input.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (normalized.isEmpty) return normalized;
+    return normalized
+        .split(' ')
+        .map((word) {
+          if (word.isEmpty) return word;
+          if (word.length <= 2) return word.toUpperCase();
+          final lower = word.toLowerCase();
+          return '${lower[0].toUpperCase()}${lower.substring(1)}';
+        })
+        .join(' ');
   }
 }
 
