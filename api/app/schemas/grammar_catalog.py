@@ -19,6 +19,7 @@ class GrammarCatalogListResponse(BaseModel):
 
 
 class GrammarArticleResponse(BaseModel):
+    title: str
     description: str
     text: str
 
