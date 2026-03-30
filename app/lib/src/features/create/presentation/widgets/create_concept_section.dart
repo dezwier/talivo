@@ -958,36 +958,49 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         ? AppLocalizations.of(context)!.createCardsButton
         : AppLocalizations.of(context)!.createCardButton;
     final enabled = !_controller.isCreatingConcept;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    const shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.all(Radius.circular(10)),
+    );
+    const progressChild = SizedBox(
+      height: 20,
+      width: 20,
+      child: CircularProgressIndicator(
+        strokeWidth: 2,
+        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+      ),
+    );
+    final labelChild = Text(
+      label,
+      style: TextStyle(
+        fontSize: AppTypography.scaleFontSize(16),
+        fontWeight: FontWeight.w600,
+      ),
+    );
     return SizedBox(
       width: double.infinity,
       height: buttonHeight,
-      child: ElevatedButton(
-        onPressed: enabled ? () => _openCreateDrawer(context) : null,
-        style: ElevatedButton.styleFrom(
-          minimumSize: const Size(0, buttonHeight),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 0),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-        ),
-        child: _controller.isCreatingConcept
-            ? const SizedBox(
-                height: 20,
-                width: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor:
-                      AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
-              )
-            : Text(
-                label,
-                style: TextStyle(
-                  fontSize: AppTypography.scaleFontSize(16),
-                  fontWeight: FontWeight.w600,
-                ),
+      child: isDark
+          ? FilledButton(
+              onPressed: enabled ? () => _openCreateDrawer(context) : null,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, buttonHeight),
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 0),
+                shape: shape,
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                foregroundColor: Theme.of(context).colorScheme.onPrimary,
               ),
-      ),
+              child: _controller.isCreatingConcept ? progressChild : labelChild,
+            )
+          : ElevatedButton(
+              onPressed: enabled ? () => _openCreateDrawer(context) : null,
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size(0, buttonHeight),
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 0),
+                shape: shape,
+              ),
+              child: _controller.isCreatingConcept ? progressChild : labelChild,
+            ),
     );
   }
 

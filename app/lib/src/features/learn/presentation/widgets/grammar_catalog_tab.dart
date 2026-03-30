@@ -343,6 +343,53 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
     return Icons.school_rounded;
   }
 
+  String _cefrShortExplanation(String cefr) {
+    switch (cefr.trim().toUpperCase()) {
+      case 'A1':
+        return 'Around 500 words and very basic grammar for simple phrases and questions.';
+      case 'A2':
+        return 'Around 1,000 words and core grammar for daily routines and short conversations.';
+      case 'B1':
+        return 'Around 2,000 words and connected grammar for opinions, past events, and plans.';
+      case 'B2':
+        return 'Around 4,000 words and stronger grammar for nuanced discussion and longer texts.';
+      case 'C1':
+        return 'Around 8,000 words and advanced grammar for precise, flexible communication.';
+      case 'C2':
+        return '10,000+ words and near-native grammar control across formal and informal contexts.';
+      default:
+        return 'Vocabulary and grammar depth scale with the CEFR level.';
+    }
+  }
+
+  String _categoryShortExplanation(String categoryLabel) {
+    final normalized =
+        categoryLabel.trim().toLowerCase().replaceAll('_', ' ');
+    switch (normalized) {
+      case 'phonology':
+        return 'Sound patterns: pronunciation, stress, rhythm, and intonation.';
+      case 'orthography':
+      case 'ortography':
+        return 'Writing system rules: spelling, letters, punctuation, and capitalization.';
+      case 'morphology':
+      case 'morfology':
+        return 'Word structure: roots, affixes, inflection, and word formation.';
+      case 'syntax':
+        return 'Sentence structure: word order, agreement, and clause patterns.';
+      case 'lexicon semantics':
+      case 'lexonsementix':
+      case 'semantix':
+        return 'Vocabulary and meaning: word choice, senses, and semantic relations.';
+      case 'pragmatics':
+        return 'Language in context: implied meaning, tone, politeness, and intent.';
+      case 'discourse':
+      case 'discours':
+        return 'Connected communication: coherence, cohesion, and text-level structure.';
+      default:
+        return 'Related grammar topics grouped by linguistic domain.';
+    }
+  }
+
   Color _onPastelBg(Color bg, ColorScheme colorScheme) {
     // Chips backgrounds above are light; default to onSurface.
     // Fallback to a luminance-based check for safety.
@@ -581,6 +628,9 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                             final groupHeaderLabel = groupIsCategory
                                 ? g.key
                                 : 'CEFR ${g.key}';
+                            final groupHeaderDescription = groupIsCategory
+                                ? _categoryShortExplanation(g.key)
+                                : _cefrShortExplanation(g.key);
 
                             return Padding(
                               padding: const EdgeInsets.symmetric(vertical: 4),
@@ -601,23 +651,11 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                                     ),
                                   ],
                                 ),
-                                  child: Theme(
-                                  data: theme.copyWith(
-                                    dividerColor: Colors.transparent,
-                                    unselectedWidgetColor: theme
-                                        .colorScheme.onSurface
-                                        .withValues(alpha: 0.6),
-                                  ),
-                                  child: ExpansionTile(
-                                    initiallyExpanded: false,
-                                    dense: true,
-                                    minTileHeight: 0,
-                                    tilePadding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 5,
-                                    ),
-                                    childrenPadding: EdgeInsets.zero,
+                                  child: _GrammarCatalogGroupExpansionTile(
+                                    theme: theme,
                                     title: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Container(
                                           decoration: BoxDecoration(
@@ -632,38 +670,61 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                                                 : _cefrIcon(g.key),
                                             size: 20,
                                             color: groupHeaderOnBg,
-                                    ),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Flexible(
-                                          child: Text(
-                                            groupHeaderLabel,
-                                            style: theme
-                                                .textTheme.titleMedium
-                                                ?.copyWith(
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
                                           ),
                                         ),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          '${g.items.length}',
-                                          style: theme.textTheme.bodySmall
-                                              ?.copyWith(
-                                            fontSize: 12,
-                                            color: theme.colorScheme.onSurface
-                                                .withValues(alpha: 0.55),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Row(
+                                                children: [
+                                                  Flexible(
+                                                    child: Text(
+                                                      groupHeaderLabel,
+                                                      style: theme
+                                                          .textTheme.titleMedium
+                                                          ?.copyWith(
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                      ),
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 6),
+                                                  Text(
+                                                    '${g.items.length}',
+                                                    style: theme
+                                                        .textTheme.bodySmall
+                                                        ?.copyWith(
+                                                      fontSize: 12,
+                                                      color: theme.colorScheme
+                                                          .onSurface
+                                                          .withValues(
+                                                            alpha: 0.55,
+                                                          ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                groupHeaderDescription,
+                                                style: theme.textTheme.bodySmall
+                                                    ?.copyWith(
+                                                  color: colorScheme.onSurface
+                                                      .withValues(alpha: 0.7),
+                                                ),
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ],
                                           ),
                                         ),
                                       ],
-                                    ),
-                                    trailing: Icon(
-                                      Icons.chevron_right_rounded,
-                                      size: 20,
-                                      color: theme.colorScheme.onSurface
-                                          .withValues(alpha: 0.6),
                                     ),
                                     children: [
                                       for (int i = 0; i < g.items.length; i++)
@@ -698,7 +759,6 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                                           ),
                                         ],
                                     ],
-                                  ),
                                   ),
                               ),
                             );
@@ -907,6 +967,62 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
   }
 }
 
+/// [ExpansionTile] with a chevron that rotates to point down when expanded.
+class _GrammarCatalogGroupExpansionTile extends StatefulWidget {
+  const _GrammarCatalogGroupExpansionTile({
+    required this.theme,
+    required this.title,
+    required this.children,
+  });
+
+  final ThemeData theme;
+  final Widget title;
+  final List<Widget> children;
+
+  @override
+  State<_GrammarCatalogGroupExpansionTile> createState() =>
+      _GrammarCatalogGroupExpansionTileState();
+}
+
+class _GrammarCatalogGroupExpansionTileState
+    extends State<_GrammarCatalogGroupExpansionTile> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final onSurface = widget.theme.colorScheme.onSurface;
+    return Theme(
+      data: widget.theme.copyWith(
+        dividerColor: Colors.transparent,
+        unselectedWidgetColor: onSurface.withValues(alpha: 0.6),
+      ),
+      child: ExpansionTile(
+        initiallyExpanded: false,
+        dense: true,
+        minTileHeight: 0,
+        tilePadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 5,
+        ),
+        childrenPadding: EdgeInsets.zero,
+        onExpansionChanged: (expanded) =>
+            setState(() => _expanded = expanded),
+        title: widget.title,
+        trailing: AnimatedRotation(
+          duration: const Duration(milliseconds: 200),
+          turns: _expanded ? 0.25 : 0,
+          child: Icon(
+            Icons.chevron_right_rounded,
+            size: 20,
+            color: onSurface.withValues(alpha: 0.6),
+          ),
+        ),
+        children: widget.children,
+      ),
+    );
+  }
+}
+
 class _FeatureGroup {
   final String key;
   final List<GrammarCatalogFeature> items;
@@ -1003,7 +1119,7 @@ class _FeatureRow extends StatelessWidget {
                     child: Text(
                       title,
                       style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

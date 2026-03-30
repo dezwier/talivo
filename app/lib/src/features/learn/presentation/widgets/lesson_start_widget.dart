@@ -136,32 +136,79 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
     const buttonHeight = 48.0;
     // When due cards exist: review (auto = due first). When none: lesson of new cards only.
     final effectiveCardMode = widget.dueCardsCount > 0 ? 'auto' : 'new';
-    final startLessonButton = ElevatedButton.icon(
-      onPressed: (widget.onGenerateAndStartLesson != null && widget.cardCount > 0)
-          ? () async {
-              await widget.onGenerateAndStartLesson!(10, effectiveCardMode);
-            }
-          : null,
-      icon: Icon(
-        Icons.play_arrow,
-        size: isWideScreen ? 18 : 24,
-      ),
-      label: Text(
-        widget.dueCardsCount > 0
-            ? AppLocalizations.of(context)!.learnStartReview
-            : AppLocalizations.of(context)!.learnStartLesson,
-        style: TextStyle(
-          fontSize: AppTypography.scaleFontSize(isWideScreen ? 14 : 16),
-        ),
-      ),
-      style: ElevatedButton.styleFrom(
-        minimumSize: const Size(0, buttonHeight),
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-        ),
-      ),
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final onStart = (widget.onGenerateAndStartLesson != null && widget.cardCount > 0)
+        ? () async {
+            await widget.onGenerateAndStartLesson!(10, effectiveCardMode);
+          }
+        : null;
+    final labelStyle = TextStyle(
+      fontSize: AppTypography.scaleFontSize(isWideScreen ? 14 : 16),
     );
+    const baseShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.all(Radius.circular(10)),
+    );
+    final Widget startLessonButton = isDark
+        ? FilledButton.icon(
+            onPressed: onStart,
+            icon: Icon(
+              Icons.play_arrow,
+              size: isWideScreen ? 18 : 24,
+            ),
+            label: Text(
+              widget.dueCardsCount > 0
+                  ? AppLocalizations.of(context)!.learnStartReview
+                  : AppLocalizations.of(context)!.learnStartLesson,
+              style: labelStyle,
+            ),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, buttonHeight),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              shape: baseShape,
+              backgroundColor: colorScheme.primary,
+              foregroundColor: colorScheme.onPrimary,
+            ),
+          )
+        : ElevatedButton.icon(
+            onPressed: onStart,
+            icon: Icon(
+              Icons.play_arrow,
+              size: isWideScreen ? 18 : 24,
+            ),
+            label: Text(
+              widget.dueCardsCount > 0
+                  ? AppLocalizations.of(context)!.learnStartReview
+                  : AppLocalizations.of(context)!.learnStartLesson,
+              style: labelStyle,
+            ),
+            style: ElevatedButton.styleFrom(
+              minimumSize: const Size(0, buttonHeight),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              shape: baseShape,
+            ),
+          );
+    final Widget filterButton = isDark
+        ? FilledButton(
+            onPressed: widget.onFilterPressed,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(buttonHeight, buttonHeight),
+              padding: EdgeInsets.zero,
+              shape: baseShape,
+              backgroundColor: colorScheme.primary,
+              foregroundColor: colorScheme.onPrimary,
+            ),
+            child: const Icon(Icons.filter_list, size: 20),
+          )
+        : ElevatedButton(
+            onPressed: widget.onFilterPressed,
+            style: ElevatedButton.styleFrom(
+              minimumSize: const Size(buttonHeight, buttonHeight),
+              padding: EdgeInsets.zero,
+              shape: baseShape,
+            ),
+            child: const Icon(Icons.filter_list, size: 20),
+          );
     final firstNextAt = widget.leitnerDistribution?.firstNextReviewAt;
     final showNextReview = firstNextAt != null && firstNextAt.isAfter(DateTime.now());
     final nextReviewText = showNextReview
@@ -185,13 +232,10 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
             padding: const EdgeInsets.only(right: 12),
             child: RepaintBoundary(
               key: _tutorialFiltersKey,
-              child: _buildFilterChip(
-                context: context,
-                label: '',
-                isSelected: false,
-                onTap: widget.onFilterPressed!,
-                icon: Icons.filter_list,
-                fixedHeight: buttonHeight,
+              child: SizedBox(
+                width: buttonHeight,
+                height: buttonHeight,
+                child: filterButton,
               ),
             ),
           ),
@@ -522,60 +566,6 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
           ],
         ),
       );
-  }
-
-  Widget _buildFilterChip({
-    required BuildContext context,
-    required String label,
-    required bool isSelected,
-    required VoidCallback onTap,
-    IconData? icon,
-    double? fixedHeight,
-  }) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    final child = icon != null
-        ? Icon(
-            icon,
-            size: 20,
-            color: isSelected
-                ? colorScheme.onPrimaryContainer
-                : colorScheme.onSurface,
-          )
-        : Text(
-            label,
-            style: TextStyle(
-              color: isSelected
-                  ? colorScheme.onPrimaryContainer
-                  : colorScheme.onSurface,
-            ),
-          );
-
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: fixedHeight,
-        padding: EdgeInsets.symmetric(
-          horizontal: icon != null ? 10 : 12,
-          vertical: fixedHeight != null ? 0 : 8,
-        ),
-        alignment: fixedHeight != null ? Alignment.center : null,
-        decoration: BoxDecoration(
-          color: isSelected
-              ? colorScheme.primaryContainer
-              : colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: isSelected
-                ? colorScheme.primary
-                : colorScheme.outline.withValues(alpha: 0.3),
-            width: 1,
-          ),
-        ),
-        child: child,
-      ),
-    );
   }
 
 }
