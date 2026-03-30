@@ -153,6 +153,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   int? _previousUserIdForLogout;
   final GlobalKey<ScaffoldState> _wideScreenScaffoldKey = GlobalKey<ScaffoldState>();
   final GlobalKey<ScaffoldState> _smallScreenScaffoldKey = GlobalKey<ScaffoldState>();
+  final GlobalKey<CardsScreenState> _cardsScreenKey =
+      GlobalKey<CardsScreenState>();
 
   @override
   void initState() {
@@ -227,7 +229,11 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     final themeModeProvider = Provider.of<ThemeModeProvider>(context, listen: false);
     return [
       GenerateFlashcardsScreen(isCurrentTab: currentIndex == 0, onNavigateToProfile: onNavigateToProfile),
-      CardsScreen(isCurrentTab: currentIndex == 1, onNavigateToProfile: onNavigateToProfile),
+      CardsScreen(
+        key: _cardsScreenKey,
+        isCurrentTab: currentIndex == 1,
+        onNavigateToProfile: onNavigateToProfile,
+      ),
       LearnScreen(
         isCurrentTab: currentIndex == 2,
         onNavigateToProfile: _goToProfileTab,
@@ -448,6 +454,11 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         final bottomNav = NavigationBar(
           selectedIndex: _currentIndex,
           onDestinationSelected: (int index) {
+            final isCardsReselected = index == 1 && _currentIndex == 1;
+            if (isCardsReselected) {
+              _cardsScreenKey.currentState?.scrollToTop();
+              return;
+            }
             setState(() => _currentIndex = index);
           },
           destinations: [
