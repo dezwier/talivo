@@ -101,6 +101,7 @@ async def get_lemmas(
 @router.get("/concept/{concept_id}", response_model=List[LemmaWithUserDataResponse])
 async def get_lemmas_by_concept_id(
     concept_id: int,
+    native_language_code: Optional[str] = None,
     current_user: Optional[User] = Depends(get_current_user_optional),
     session: Session = Depends(get_session)
 ):
@@ -143,7 +144,11 @@ async def get_lemmas_by_concept_id(
 
     # Fetch grammar tags per lemma and map catalog IDs to localized article titles.
     grammar_tags_by_lemma_id: dict[int, list[LemmaGrammarTagResponse]] = {}
-    native_code = (current_user.lang_native or "").strip().lower() if current_user is not None else ""
+    native_code = (native_language_code or "").strip().lower()
+    if native_code:
+        validate_language_codes(session, [native_code])
+    elif current_user is not None:
+        native_code = (current_user.lang_native or "").strip().lower()
     lemma_ids = [lemma.id for lemma in lemmas]
     if lemma_ids and native_code:
         tag_rows = session.exec(
