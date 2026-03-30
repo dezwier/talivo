@@ -1002,6 +1002,7 @@ class _LearnScreenState extends State<LearnScreen>
 
           final theme = Theme.of(context);
           final colorScheme = theme.colorScheme;
+          final showTabHeaders = !_controller.isLessonActive;
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1011,52 +1012,54 @@ class _LearnScreenState extends State<LearnScreen>
                 description: l10n.learnScreenDescription,
                 icon: Icons.school_rounded,
               ),
-              Material(
-                color: colorScheme.surface,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        child: TabBar(
-                          controller: _tabController,
-                          dividerColor: Colors.transparent,
-                          dividerHeight: 0,
-                          tabs: [
-                            Tab(text: l10n.navCards),
-                            Tab(text: l10n.lemmaActionGrammarLabel),
-                          ],
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.only(right: 5),
-                        child: IconButton(
-                          icon: Icon(
-                            Icons.info_outline,
-                            size: 20,
-                            color: colorScheme.onSurface.withValues(alpha: 0.6),
+              if (showTabHeaders) ...[
+                Material(
+                  color: colorScheme.surface,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: TabBar(
+                            controller: _tabController,
+                            dividerColor: Colors.transparent,
+                            dividerHeight: 0,
+                            tabs: [
+                              Tab(text: l10n.navCards),
+                              Tab(text: l10n.lemmaActionGrammarLabel),
+                            ],
                           ),
-                          onPressed: _onInfoPressed,
-                          style: IconButton.styleFrom(
-                            padding: const EdgeInsets.all(4),
-                            minimumSize: const Size(32, 32),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          tooltip: tabIndex == 0
-                              ? l10n.learnHowToUseLearn
-                              : 'How grammar catalog works',
                         ),
-                      ),
-                    ],
+                        Padding(
+                          padding: const EdgeInsets.only(right: 5),
+                          child: IconButton(
+                            icon: Icon(
+                              Icons.info_outline,
+                              size: 20,
+                              color: colorScheme.onSurface.withValues(alpha: 0.6),
+                            ),
+                            onPressed: _onInfoPressed,
+                            style: IconButton.styleFrom(
+                              padding: const EdgeInsets.all(4),
+                              minimumSize: const Size(32, 32),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            tooltip: tabIndex == 0
+                                ? l10n.learnHowToUseLearn
+                                : 'How grammar catalog works',
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              Divider(
-                height: 1,
-                thickness: 1,
-                color: colorScheme.outlineVariant,
-              ),
+                Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: colorScheme.outlineVariant,
+                ),
+              ],
               Expanded(
                 child: TabBarView(
                   controller: _tabController,
