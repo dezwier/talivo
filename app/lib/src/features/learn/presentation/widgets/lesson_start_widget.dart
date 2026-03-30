@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_distribution_card.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
@@ -89,27 +90,29 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
   }
 
   void _startLearnTutorial() {
-    _tutorialStep = 0;
-    _showTutorialStep();
+    void start() {
+      if (!mounted) return;
+      _tutorialStep = 0;
+      _showTutorialStep();
+    }
+
+    final phase = SchedulerBinding.instance.schedulerPhase;
+    final isBuildLocked = phase == SchedulerPhase.persistentCallbacks ||
+        phase == SchedulerPhase.midFrameMicrotasks;
+    if (isBuildLocked) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => start());
+      return;
+    }
+    start();
   }
 
   void _showTutorialStep() {
     _removeTutorialOverlay();
-    final l10n = AppLocalizations.of(context)!;
     final config = TutorialStepConfig(
-      messages: [
-        l10n.learnTutorialIntro,
-        l10n.learnTutorialBins,
-        l10n.learnTutorialCounters,
-        l10n.learnTutorialFilters,
-        l10n.learnTutorialStart,
+      messages: const [
+        'Use this area to track your Leitner bins, review your progress, and start your next lesson.'
       ],
-      keys: [
-        _tutorialLeitnerKey,
-        _tutorialCountersKey,
-        _tutorialFiltersKey,
-        _tutorialStartKey,
-      ],
+      keys: const [],
     );
     if (_tutorialStep > 0 && _tutorialStep > config.keys.length) return;
     final overlay = Overlay.of(context);
@@ -119,8 +122,9 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
       config: config,
       onRemove: _removeTutorialOverlay,
       onStepChanged: (newStep) {
-        setState(() {
-          _tutorialStep = newStep;
+        _tutorialStep = newStep;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
           _showTutorialStep();
         });
       },

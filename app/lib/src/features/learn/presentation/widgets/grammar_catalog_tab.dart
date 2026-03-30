@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 
 import 'package:archipelago/src/constants/app_typography.dart';
@@ -101,9 +102,27 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
   }
 
   void _startGrammarTutorial() {
-    _tutorialStep = 0;
+    void start() {
+      if (!mounted) return;
+      _tutorialStep = 0;
+      _showGrammarTutorialStep();
+    }
+
+    final phase = SchedulerBinding.instance.schedulerPhase;
+    final isBuildLocked = phase == SchedulerPhase.persistentCallbacks ||
+        phase == SchedulerPhase.midFrameMicrotasks;
+    if (isBuildLocked) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => start());
+      return;
+    }
+    start();
+  }
+
+  void _showGrammarTutorialStep() {
+    if (!mounted) return;
     _removeTutorialOverlay();
-    if (!context.mounted) return;
+    final overlay = Overlay.maybeOf(context);
+    if (overlay == null) return;
 
     final config = TutorialStepConfig(
       messages: const [
@@ -112,15 +131,16 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
       keys: const [],
     );
 
-    final overlay = Overlay.of(context);
     _tutorialOverlayEntry = createTutorialOverlayEntry(
       context: context,
       step: _tutorialStep,
       config: config,
       onRemove: _removeTutorialOverlay,
       onStepChanged: (newStep) {
-        setState(() {
-          _tutorialStep = newStep;
+        _tutorialStep = newStep;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          _showGrammarTutorialStep();
         });
       },
     );
@@ -322,6 +342,50 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
       if (!groupOrder.contains(key)) {
         groupOrder.add(key);
       }
+    }
+
+    if (_groupBy == GrammarCatalogGroupBy.category) {
+      const orderedCategories = <String>[
+        'phonology',
+        'orthography',
+        'morphology',
+        'syntax',
+        'lexicon semantics',
+        'pragmatics',
+        'discourse',
+      ];
+
+      String normalizeCategory(String value) {
+        final normalized = value.trim().toLowerCase().replaceAll('_', ' ');
+        switch (normalized) {
+          case 'orto':
+          case 'ortography':
+            return 'orthography';
+          case 'morfology':
+            return 'morphology';
+          case 'lexonsementix':
+          case 'lexsem':
+          case 'semantix':
+            return 'lexicon semantics';
+          case 'phono':
+            return 'phonology';
+          case 'morpho':
+            return 'morphology';
+          default:
+            return normalized;
+        }
+      }
+
+      final orderIndex = <String, int>{
+        for (int i = 0; i < orderedCategories.length; i++) orderedCategories[i]: i,
+      };
+
+      groupOrder.sort((a, b) {
+        final aIndex = orderIndex[normalizeCategory(a)] ?? 999;
+        final bIndex = orderIndex[normalizeCategory(b)] ?? 999;
+        if (aIndex != bIndex) return aIndex.compareTo(bIndex);
+        return a.compareTo(b);
+      });
     }
 
     return [
@@ -626,7 +690,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
 
     Widget buildToggleFab() {
       final isCefr = _groupBy == GrammarCatalogGroupBy.cefr;
-      final icon = isCefr ? Icons.school_rounded : Icons.category_rounded;
+      final icon = isCefr ? Icons.category_rounded : Icons.trending_up_rounded;
       final tooltip = isCefr ? 'Group by CEFR' : 'Group by Category';
       return FloatingActionButton.small(
         heroTag: 'grammar_catalog_group_by_fab',

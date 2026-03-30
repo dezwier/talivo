@@ -17,10 +17,10 @@ class CardsScreen extends StatefulWidget {
   });
 
   @override
-  State<CardsScreen> createState() => _CardsScreenState();
+  State<CardsScreen> createState() => CardsScreenState();
 }
 
-class _CardsScreenState extends State<CardsScreen>
+class CardsScreenState extends State<CardsScreen>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
   final GlobalKey<DictionaryScreenState> _dictionaryKey =
@@ -56,6 +56,13 @@ class _CardsScreenState extends State<CardsScreen>
     }
   }
 
+  /// Scrolls active Cards sub-tab to top when relevant.
+  void scrollToTop() {
+    if (_tabController.index == 0) {
+      _dictionaryKey.currentState?.scrollToTop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -63,7 +70,6 @@ class _CardsScreenState extends State<CardsScreen>
     final tabIndex = _tabController.index;
 
     final colorScheme = Theme.of(context).colorScheme;
-    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -89,57 +95,29 @@ class _CardsScreenState extends State<CardsScreen>
                         dividerColor: Colors.transparent,
                         dividerHeight: 0,
                         tabs: [
-                          Tab(
-                            child: ValueListenableBuilder<int?>(
-                              valueListenable: _filteredCardCount,
-                              builder: (context, count, _) {
-                                final subtleStyle =
-                                    theme.textTheme.labelSmall?.copyWith(
-                                  color: theme.colorScheme.onSurface
-                                      .withValues(alpha: 0.52),
-                                  fontWeight: FontWeight.w600,
-                                  height: 1.2,
-                                );
-                                final titleStyle =
-                                    theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                );
-                                return Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      l10n.navCards,
-                                      style: titleStyle,
-                                    ),
-                                    if (count != null) ...[
-                                      Text(' (', style: subtleStyle),
-                                      Text('$count', style: subtleStyle),
-                                      Text(')', style: subtleStyle),
-                                    ],
-                                  ],
-                                );
-                              },
-                            ),
-                          ),
+                          Tab(text: l10n.navCards),
                           Tab(text: l10n.navTopicIslands),
                         ],
                       ),
                     ),
-                    IconButton(
-                      icon: Icon(
-                        Icons.info_outline,
-                        size: 20,
-                        color: colorScheme.onSurface.withValues(alpha: 0.6),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 5),
+                      child: IconButton(
+                        icon: Icon(
+                          Icons.info_outline,
+                          size: 20,
+                          color: colorScheme.onSurface.withValues(alpha: 0.6),
+                        ),
+                        onPressed: _onInfoPressed,
+                        style: IconButton.styleFrom(
+                          padding: const EdgeInsets.all(4),
+                          minimumSize: const Size(32, 32),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        tooltip: tabIndex == 0
+                            ? l10n.dictionaryHowToUseDictionary
+                            : l10n.topicsHowToUseTopics,
                       ),
-                      onPressed: _onInfoPressed,
-                      style: IconButton.styleFrom(
-                        padding: const EdgeInsets.all(4),
-                        minimumSize: const Size(32, 32),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      tooltip: tabIndex == 0
-                          ? l10n.dictionaryHowToUseDictionary
-                          : l10n.topicsHowToUseTopics,
                     ),
                   ],
                 ),

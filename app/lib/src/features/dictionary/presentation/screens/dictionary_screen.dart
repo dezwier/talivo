@@ -649,6 +649,16 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     });
   }
 
+  /// Scrolls the dictionary list back to the start.
+  void scrollToTop() {
+    if (!_scrollController.hasClients) return;
+    _scrollController.animateTo(
+      0,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   /// Refetches generate preview count (e.g. after language visibility changes) so FAB visibility updates.
   Future<void> _refetchGeneratePreviewCount() async {
     final visibleLanguages = _languageVisibilityManager.getVisibleLanguageCodes();

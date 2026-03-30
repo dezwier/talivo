@@ -1029,21 +1029,24 @@ class _LearnScreenState extends State<LearnScreen>
                           ],
                         ),
                       ),
-                      IconButton(
-                        icon: Icon(
-                          Icons.info_outline,
-                          size: 20,
-                          color: colorScheme.onSurface.withValues(alpha: 0.6),
+                      Padding(
+                        padding: const EdgeInsets.only(right: 5),
+                        child: IconButton(
+                          icon: Icon(
+                            Icons.info_outline,
+                            size: 20,
+                            color: colorScheme.onSurface.withValues(alpha: 0.6),
+                          ),
+                          onPressed: _onInfoPressed,
+                          style: IconButton.styleFrom(
+                            padding: const EdgeInsets.all(4),
+                            minimumSize: const Size(32, 32),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          tooltip: tabIndex == 0
+                              ? l10n.learnHowToUseLearn
+                              : 'How grammar catalog works',
                         ),
-                        onPressed: _onInfoPressed,
-                        style: IconButton.styleFrom(
-                          padding: const EdgeInsets.all(4),
-                          minimumSize: const Size(32, 32),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        tooltip: tabIndex == 0
-                            ? l10n.learnHowToUseLearn
-                            : 'How grammar catalog works',
                       ),
                     ],
                   ),

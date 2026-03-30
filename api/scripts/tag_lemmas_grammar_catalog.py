@@ -44,6 +44,7 @@ from app.models.grammar_catalog import GrammarCatalog  # noqa: E402
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma  # noqa: E402
 from app.models.language import Language  # noqa: E402
 from app.models.lemma import Lemma  # noqa: E402
+from app.models.user_lemma import UserLemma  # noqa: E402
 from app.services.llm_service import call_gemini_api  # noqa: E402
 
 logger = logging.getLogger(__name__)
@@ -188,6 +189,28 @@ def _count_lemmas_without_catalog_links(session: Session, language_codes: list[s
     return int(row[0])
 
 
+def _lemma_priority_by_id(session: Session, lemma_ids: list[int]) -> dict[int, tuple[int, int]]:
+    """Return priority tuple per lemma id: (max_leitner_bin, usage_count)."""
+    if not lemma_ids:
+        return {}
+    stmt = (
+        select(
+            UserLemma.lemma_id,
+            func.max(UserLemma.leitner_bin),
+            func.count(UserLemma.id),
+        )
+        .where(UserLemma.lemma_id.in_(lemma_ids))
+        .group_by(UserLemma.lemma_id)
+    )
+    out: dict[int, tuple[int, int]] = {}
+    for row in session.exec(stmt).all():
+        lemma_id = int(row[0])
+        max_bin = int(row[1] or 0)
+        usage_count = int(row[2] or 0)
+        out[lemma_id] = (max_bin, usage_count)
+    return out
+
+
 def run(session: Session, *, overwrite: bool, language_filter: set[str] | None, model_name: str) -> None:
     with_catalog = _language_codes_with_catalog(session)
     if language_filter is not None:
@@ -239,6 +262,17 @@ def run(session: Session, *, overwrite: bool, language_filter: set[str] | None, 
     total_tagged = 0
     for lang_code in sorted(by_lang.keys()):
         lang_rows = by_lang[lang_code]
+        priority_map = _lemma_priority_by_id(
+            session,
+            [lem.id for lem in lang_rows if lem.id is not None],
+        )
+        lang_rows.sort(
+            key=lambda lem: (
+                -priority_map.get(lem.id, (0, 0))[0],  # higher leitner bin first
+                -priority_map.get(lem.id, (0, 0))[1],  # then more user_lemma rows
+                (lem.term or "").lower(),  # stable fallback
+            )
+        )
         lang = session.get(Language, lang_code)
         language_name = lang.name if lang else lang_code
         name_to_id, feature_names = _load_catalog_maps(session, lang_code)
