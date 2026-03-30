@@ -161,18 +161,25 @@ def _native_language_distribution(session: Session, *, target_language_code: str
     return out
 
 
-def _validate_llm_output(llm_data: object) -> Optional[tuple[str, str]]:
+def _validate_llm_output(llm_data: object) -> Optional[tuple[str, str, str]]:
     if not isinstance(llm_data, dict):
         return None
     desc = llm_data.get("description")
     text = llm_data.get("text")
-    if not isinstance(desc, str) or not isinstance(text, str):
+    # Preferred key name (per prompt changes): feature_title
+    # Backward-compatible fallback: title (older prompt versions).
+    feature_title = llm_data.get("feature_title")
+    if feature_title is None:
+        feature_title = llm_data.get("title")
+
+    if not isinstance(desc, str) or not isinstance(text, str) or not isinstance(feature_title, str):
         return None
     desc = desc.strip()
     text = text.strip()
-    if not desc or not text:
+    feature_title = feature_title.strip()
+    if not desc or not text or not feature_title:
         return None
-    return desc, text
+    return desc, text, feature_title
 
 
 def run(
@@ -291,12 +298,12 @@ Feature description: {feat['description']}
 CEFR: {cefr}
 
 Instruction:
-Write a engaging, exhaustive to the point article about this feature of language T. Write it in language N, for native speakers (so article should be written in language N). Make it concise but exhaustive, max 3 subparts, short titles. Context is an article for a language learning app. Don't use emojis or other typical llm things. Use full sentences and tables (prefer narrow over wide ones, choose phone format) when needed. Refrain from using bullets or block quotes. Use markdown format, the text will be stored in a db. Also generate a short 1-2 sentence description, also writtin in language N
+Write a engaging, exhaustive to the point article about this feature of language T. Write it in language N, for native speakers (so article should be written in language N). Make it concise but exhaustive, max 3 subparts, short titles. Context is an article for a language learning app. Don't use emojis or other typical llm things. Use full sentences and tables (prefer narrow over wide ones, choose phone format) when needed. Refrain from using bullets or block quotes. Use markdown format, the text will be stored in a db. Also generate a short 1-2 sentence description, also writtin in language N. Also translate the feature name in language N.
 
 Language N (full name): {n_name}
 
 For output, put this json format:
-{{"description": description, "text": article}}
+{{"description": description, "text": article, "feature_title": feature_title}}
 
 Return ONLY valid JSON (no markdown, no code fences, no extra text)."""
 
@@ -323,7 +330,7 @@ Return ONLY valid JSON (no markdown, no code fences, no extra text)."""
                 )
                 continue
 
-            desc, text = validated
+            desc, text, feature_title = validated
 
             try:
                 session.add(
@@ -332,6 +339,7 @@ Return ONLY valid JSON (no markdown, no code fences, no extra text)."""
                         language_code=n_code,
                         description=desc,
                         text=text,
+                        title=feature_title,
                     )
                 )
                 session.commit()

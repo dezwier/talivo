@@ -22,5 +22,6 @@ class GrammarArticle(SQLModel, table=True):
     grammar_catalog_id: int = Field(foreign_key="grammar_catalog.id")
     language_code: str = Field(foreign_key="languages.code", max_length=2)
     description: str
+    title: str
     text: str
     created_at: datetime = Field(default_factory=datetime.utcnow)

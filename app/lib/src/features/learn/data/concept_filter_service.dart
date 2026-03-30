@@ -40,7 +40,7 @@ class ConceptFilterService {
           pageSize: 100, // Maximum allowed page size
           sortBy: 'alphabetical',
           visibleLanguageCodes: visibleLanguages, // Include both native and learning languages
-          topicIds: topicIds,
+          topicIds: topicIds ?? const [],
           includeWithoutTopic: includeWithoutTopic,
           hasImages: hasImages,
           hasAudio: hasAudio,

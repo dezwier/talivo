@@ -18,6 +18,12 @@ class LessonStartWidget extends StatefulWidget {
   final int dueCardsCount;
   final int cardsToLearn;
   final String cardMode; // 'new' or 'learned'
+  /// When false, hides the "Ready to learn" heading + in-widget info icon.
+  /// The Learn hub can start the tutorial via a separate UI.
+  final bool showReadyToLearnHeader;
+  /// Monotonic run id used to trigger the tutorial overlay from outside.
+  /// When changed, [_startLearnTutorial] will run.
+  final int? tutorialRunId;
   final ValueChanged<int>? onCardsToLearnChanged;
   final VoidCallback? onFilterPressed;
   final void Function(int cardsToLearn, String cardMode)? onSettingsChanged;
@@ -45,6 +51,8 @@ class LessonStartWidget extends StatefulWidget {
     required this.dueCardsCount,
     required this.cardsToLearn,
     required this.cardMode,
+    this.showReadyToLearnHeader = true,
+    this.tutorialRunId,
     this.onCardsToLearnChanged,
     this.onFilterPressed,
     this.onSettingsChanged,
@@ -252,6 +260,16 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
   }
 
   @override
+  void didUpdateWidget(covariant LessonStartWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.tutorialRunId != null &&
+        oldWidget.tutorialRunId != widget.tutorialRunId &&
+        oldWidget.tutorialRunId != null) {
+      _startLearnTutorial();
+    }
+  }
+
+  @override
   void dispose() {
     _removeTutorialOverlay();
     super.dispose();
@@ -267,6 +285,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (widget.showReadyToLearnHeader) ...[
             Row(
               children: [
                 Icon(
@@ -299,6 +318,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
               ],
             ),
             const SizedBox(height: 12),
+          ],
 
             // Responsive layout: Leitner, funnel counts (same numbers as filter sheet), filter/start
             Builder(
