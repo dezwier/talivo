@@ -12,6 +12,7 @@ from app.models.lemma import Lemma
 from app.models.grammar_breakdown import GrammarBreakdown
 from app.models.grammar_catalog import GrammarCatalog
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
+from app.models.grammar_article import GrammarArticle
 from app.models.user import User
 from app.models.user_auth_identity import UserAuthIdentity
 from app.models.user_lemma import UserLemma
@@ -43,6 +44,7 @@ _models_module.Lemma = Lemma
 _models_module.GrammarBreakdown = GrammarBreakdown
 _models_module.GrammarCatalog = GrammarCatalog
 _models_module.GrammarCatalogLemma = GrammarCatalogLemma
+_models_module.GrammarArticle = GrammarArticle
 _models_module.User = User
 _models_module.UserAuthIdentity = UserAuthIdentity
 _models_module.UserLemma = UserLemma
@@ -71,6 +73,7 @@ __all__ = [
     'GrammarBreakdown',
     'GrammarCatalog',
     'GrammarCatalogLemma',
+    'GrammarArticle',
     'User',
     'UserAuthIdentity',
     'UserLemma',
