@@ -16,6 +16,8 @@ class GrammarCatalogFeatureResponse(BaseModel):
     # Populated from `GrammarArticle` for the requested native language.
     article_title: str = ''
     article_description: str = ''
+    # Number of tagged lemmas the current user has access to for this feature.
+    lemma_count: int = 0
 
 
 class GrammarCatalogListResponse(BaseModel):
@@ -26,4 +28,16 @@ class GrammarArticleResponse(BaseModel):
     title: str
     description: str
     text: str
+
+
+class GrammarTaggedLemmaResponse(BaseModel):
+    lemma_id: int
+    concept_id: int
+    term: str
+    language_code: str
+
+
+class GrammarTaggedLemmasResponse(BaseModel):
+    count: int
+    lemmas: List[GrammarTaggedLemmaResponse]
 
