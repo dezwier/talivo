@@ -88,6 +88,7 @@ async def get_grammar_article(
         raise HTTPException(status_code=404, detail="Grammar article not found")
 
     return GrammarArticleResponse(
+        title=article.title,
         description=article.description,
         text=article.text,
     )

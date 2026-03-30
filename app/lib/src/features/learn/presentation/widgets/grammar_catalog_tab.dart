@@ -431,9 +431,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  feature != null
-                      ? _displayFeatureName(feature.name)
-                      : '',
+                  article.title,
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w900,
                   ),
@@ -559,12 +557,10 @@ class _GrammarArticleView extends StatelessWidget {
     final theme = Theme.of(context);
 
     String? categoryLabel;
-    String? featureDisplayName;
     if (feature != null) {
       final parts = feature!.name.split('.');
-      categoryLabel = parts.isNotEmpty ? parts.first.replaceAll('_', ' ') : null;
-      final rest = parts.length > 1 ? parts.sublist(1) : <String>[];
-      featureDisplayName = rest.map((s) => s.replaceAll('_', ' ')).join(' · ');
+      categoryLabel =
+          parts.isNotEmpty ? parts.first.replaceAll('_', ' ') : null;
     }
 
     return DraggableScrollableSheet(
@@ -589,7 +585,7 @@ class _GrammarArticleView extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                featureDisplayName ?? '',
+                article.title,
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w900,
                 ),

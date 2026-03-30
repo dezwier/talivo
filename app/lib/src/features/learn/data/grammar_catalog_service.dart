@@ -28,15 +28,18 @@ class GrammarCatalogFeature {
 /// Localized grammar article content, returned from `/grammar-catalog/{id}/article`.
 class GrammarArticle {
   GrammarArticle({
+    required this.title,
     required this.description,
     required this.text,
   });
 
+  final String title;
   final String description;
   final String text;
 
   factory GrammarArticle.fromJson(Map<String, dynamic> json) {
     return GrammarArticle(
+      title: (json['title'] as String? ?? '').trim(),
       description: (json['description'] as String? ?? '').trim(),
       text: (json['text'] as String? ?? '').trim(),
     );
