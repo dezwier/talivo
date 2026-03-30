@@ -9,6 +9,7 @@ class GrammarCatalogFeature {
     required this.articleTitle,
     required this.articleDescription,
     required this.cefr,
+    required this.lemmaCount,
     this.step,
   });
 
@@ -17,6 +18,7 @@ class GrammarCatalogFeature {
   final String articleTitle;
   final String articleDescription;
   final String cefr;
+  final int lemmaCount;
   final int? step;
 
   factory GrammarCatalogFeature.fromJson(Map<String, dynamic> json) {
@@ -26,7 +28,51 @@ class GrammarCatalogFeature {
       articleTitle: (json['article_title'] as String? ?? '').trim(),
       articleDescription: (json['article_description'] as String? ?? '').trim(),
       cefr: (json['cefr'] as String? ?? '').trim(),
+      lemmaCount: (json['lemma_count'] as int?) ?? 0,
       step: json['step'] as int?,
+    );
+  }
+}
+
+class GrammarTaggedLemma {
+  GrammarTaggedLemma({
+    required this.lemmaId,
+    required this.conceptId,
+    required this.term,
+    required this.languageCode,
+  });
+
+  final int lemmaId;
+  final int conceptId;
+  final String term;
+  final String languageCode;
+
+  factory GrammarTaggedLemma.fromJson(Map<String, dynamic> json) {
+    return GrammarTaggedLemma(
+      lemmaId: json['lemma_id'] as int,
+      conceptId: json['concept_id'] as int,
+      term: (json['term'] as String? ?? '').trim(),
+      languageCode: (json['language_code'] as String? ?? '').trim(),
+    );
+  }
+}
+
+class GrammarTaggedLemmasResponse {
+  GrammarTaggedLemmasResponse({
+    required this.count,
+    required this.lemmas,
+  });
+
+  final int count;
+  final List<GrammarTaggedLemma> lemmas;
+
+  factory GrammarTaggedLemmasResponse.fromJson(Map<String, dynamic> json) {
+    final lemmasJson = json['lemmas'] as List<dynamic>? ?? const [];
+    return GrammarTaggedLemmasResponse(
+      count: (json['count'] as int?) ?? lemmasJson.length,
+      lemmas: lemmasJson
+          .map((e) => GrammarTaggedLemma.fromJson(e as Map<String, dynamic>))
+          .toList(),
     );
   }
 }
@@ -98,6 +144,24 @@ class GrammarCatalogService {
       rethrow;
     } catch (e) {
       throw ApiException('Failed to load grammar article: ${e.toString()}');
+    }
+  }
+
+  static Future<GrammarTaggedLemmasResponse> getTaggedLemmas({
+    required int grammarCatalogId,
+  }) async {
+    try {
+      final data = await ApiClient().get(
+        '/grammar-catalog/$grammarCatalogId/tagged-lemmas',
+      ) as Map<String, dynamic>;
+
+      return GrammarTaggedLemmasResponse.fromJson(data);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(
+        'Failed to load tagged lemmas: ${e.toString()}',
+      );
     }
   }
 }

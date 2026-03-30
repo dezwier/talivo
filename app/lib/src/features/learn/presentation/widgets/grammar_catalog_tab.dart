@@ -4,6 +4,10 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
+import 'package:archipelago/src/common_widgets/concept_drawer/concept_drawer.dart';
+import 'package:archipelago/src/common_widgets/concept_drawer/concept_image_widget.dart';
+import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/utils/html_entity_decoder.dart';
 
 enum GrammarCatalogGroupBy {
   category,
@@ -46,9 +50,12 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
   List<GrammarCatalogFeature> _features = const [];
 
   final Map<int, GrammarArticle> _articleCache = {};
+  final Map<int, GrammarTaggedLemmasResponse> _taggedLemmasCache = {};
   GrammarCatalogFeature? _selectedFeature;
   GrammarArticle? _selectedArticle;
   bool _isLoadingArticle = false;
+  bool _isLoadingTaggedLemmas = false;
+  GrammarTaggedLemmasResponse? _selectedTaggedLemmas;
 
   GrammarCatalogGroupBy _groupBy = GrammarCatalogGroupBy.cefr;
 
@@ -306,9 +313,37 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
       _selectedFeature = feature;
       _selectedArticle = _articleCache[feature.id];
       _isLoadingArticle = _selectedArticle == null;
+      _selectedTaggedLemmas = _taggedLemmasCache[feature.id];
+      _isLoadingTaggedLemmas = _selectedTaggedLemmas == null;
     });
 
     try {
+      if (_taggedLemmasCache.containsKey(feature.id)) {
+        if (mounted) {
+          setState(() => _isLoadingTaggedLemmas = false);
+        }
+      } else {
+        try {
+          final tagged = await GrammarCatalogService.getTaggedLemmas(
+            grammarCatalogId: feature.id,
+          );
+          _taggedLemmasCache[feature.id] = tagged;
+          if (mounted) {
+            setState(() {
+              _selectedTaggedLemmas = tagged;
+              _isLoadingTaggedLemmas = false;
+            });
+          }
+        } catch (e) {
+          if (mounted) {
+            setState(() {
+              _selectedTaggedLemmas = null;
+              _isLoadingTaggedLemmas = false;
+            });
+          }
+        }
+      }
+
       if (_articleCache.containsKey(feature.id)) {
         if (!mounted) return;
         setState(() => _isLoadingArticle = false);
@@ -370,6 +405,10 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
         return _GrammarArticleView(
           article: article,
           feature: _selectedFeature,
+          taggedLemmas: _selectedTaggedLemmas?.lemmas ?? const [],
+          isLoadingTaggedLemmas: _isLoadingTaggedLemmas,
+          learningLanguageCode: widget.learningLanguageCode,
+          nativeLanguageCode: widget.nativeLanguageCode,
         );
       },
     );
@@ -556,6 +595,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                                             title: g.items[i].articleTitle,
                                             description:
                                                 g.items[i].articleDescription,
+                                            lemmaCount: g.items[i].lemmaCount,
                                           ),
                                         ],
                                     ],
@@ -684,6 +724,13 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                           ],
                         ),
                         const SizedBox(height: 10),
+                        _GrammarLemmaCarousel(
+                          lemmas: _selectedTaggedLemmas?.lemmas ?? const [],
+                          isLoading: _isLoadingTaggedLemmas,
+                          learningLanguageCode: widget.learningLanguageCode,
+                          nativeLanguageCode: widget.nativeLanguageCode,
+                        ),
+                        const SizedBox(height: 10),
                         Text(
                           article.title,
                           style: theme.textTheme.titleLarge?.copyWith(
@@ -759,6 +806,7 @@ class _FeatureRow extends StatelessWidget {
     required this.showCategoryIcon,
     required this.title,
     required this.description,
+    required this.lemmaCount,
   });
 
   final VoidCallback onTap;
@@ -770,6 +818,7 @@ class _FeatureRow extends StatelessWidget {
   final bool showCategoryIcon;
   final String title;
   final String description;
+  final int lemmaCount;
 
   @override
   Widget build(BuildContext context) {
@@ -829,6 +878,14 @@ class _FeatureRow extends StatelessWidget {
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    '$lemmaCount',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontSize: 12,
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
                     ),
                   ),
                 ],
@@ -915,10 +972,18 @@ class _GrammarArticleView extends StatelessWidget {
   const _GrammarArticleView({
     required this.article,
     required this.feature,
+    required this.taggedLemmas,
+    required this.isLoadingTaggedLemmas,
+    required this.learningLanguageCode,
+    required this.nativeLanguageCode,
   });
 
   final GrammarArticle article;
   final GrammarCatalogFeature? feature;
+  final List<GrammarTaggedLemma> taggedLemmas;
+  final bool isLoadingTaggedLemmas;
+  final String? learningLanguageCode;
+  final String? nativeLanguageCode;
 
   @override
   Widget build(BuildContext context) {
@@ -981,6 +1046,13 @@ class _GrammarArticleView extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 6),
                         ),
                     ],
+                  ),
+                  const SizedBox(height: 10),
+                  _GrammarLemmaCarousel(
+                    lemmas: taggedLemmas,
+                    isLoading: isLoadingTaggedLemmas,
+                    learningLanguageCode: learningLanguageCode,
+                    nativeLanguageCode: nativeLanguageCode,
                   ),
                   const SizedBox(height: 10),
                   Text(
@@ -1091,6 +1163,152 @@ class _GrammarArticleView extends StatelessWidget {
           return '${lower[0].toUpperCase()}${lower.substring(1)}';
         })
         .join(' ');
+  }
+}
+
+class _GrammarLemmaCarousel extends StatelessWidget {
+  const _GrammarLemmaCarousel({
+    required this.lemmas,
+    required this.isLoading,
+    required this.learningLanguageCode,
+    required this.nativeLanguageCode,
+  });
+
+  final List<GrammarTaggedLemma> lemmas;
+  final bool isLoading;
+  final String? learningLanguageCode;
+  final String? nativeLanguageCode;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isLoading) {
+      return const SizedBox(
+        height: 124,
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (lemmas.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    final theme = Theme.of(context);
+    final captionStyle = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+      height: 1.2,
+      fontWeight: FontWeight.w600,
+    );
+
+    return SizedBox(
+      height: 124,
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        itemCount: lemmas.length,
+        itemBuilder: (ctx, i) {
+          final lemma = lemmas[i];
+          final term = HtmlEntityDecoder.decode(lemma.term);
+          return Padding(
+            padding: EdgeInsets.only(right: i == lemmas.length - 1 ? 0 : 10),
+            child: _GrammarLemmaCard(
+              conceptId: lemma.conceptId,
+              term: term,
+              captionStyle: captionStyle,
+              onTap: () {
+                final learning = learningLanguageCode?.trim();
+                final native = nativeLanguageCode?.trim();
+                showConceptDrawer(
+                  context,
+                  conceptId: lemma.conceptId,
+                  languageVisibility: {
+                    if (native != null && native.isNotEmpty) native: true,
+                    if (learning != null && learning.isNotEmpty) learning: true,
+                  },
+                  languagesToShow: [
+                    if (native != null && native.isNotEmpty) native,
+                    if (learning != null && learning.isNotEmpty) learning,
+                  ],
+                  targetLanguageCode: learning,
+                  sourceLanguageCode: native,
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _GrammarLemmaCard extends StatelessWidget {
+  const _GrammarLemmaCard({
+    required this.conceptId,
+    required this.term,
+    required this.captionStyle,
+    required this.onTap,
+  });
+
+  final int conceptId;
+  final String term;
+  final TextStyle? captionStyle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    final item = PairedDictionaryItem(
+      conceptId: conceptId,
+      imageUrl: '/assets/$conceptId.jpg',
+      cards: const [],
+      topics: const [],
+    );
+
+    return Material(
+      color: theme.colorScheme.surface,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          width: 104,
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: theme.colorScheme.outline.withValues(alpha: 0.2),
+              width: 1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.05),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AspectRatio(
+                aspectRatio: 1.0,
+                child: ConceptImageWidget(
+                  item: item,
+                  showEditButtons: false,
+                  onEditButtonsChanged: () {},
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                term,
+                style: captionStyle,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
