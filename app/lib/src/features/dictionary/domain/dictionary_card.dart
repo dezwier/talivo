@@ -1,3 +1,25 @@
+class DictionaryCardGrammarTag {
+  final int grammarCatalogId;
+  final String title;
+  final double confidenceScore;
+
+  DictionaryCardGrammarTag({
+    required this.grammarCatalogId,
+    required this.title,
+    required this.confidenceScore,
+  });
+
+  factory DictionaryCardGrammarTag.fromJson(Map<String, dynamic> json) {
+    final rawConfidence = json['confidence_score'];
+    final confidence = rawConfidence is num ? rawConfidence.toDouble() : 0.0;
+    return DictionaryCardGrammarTag(
+      grammarCatalogId: json['grammar_catalog_id'] as int,
+      title: (json['title'] as String? ?? '').trim(),
+      confidenceScore: confidence,
+    );
+  }
+}
+
 class DictionaryCard {
   final int id;
   final int conceptId;
@@ -11,6 +33,7 @@ class DictionaryCard {
   final int? leitnerBin;
   final DateTime? lastReviewTime;
   final DateTime? nextReviewAt;
+  final List<DictionaryCardGrammarTag> grammarTags;
 
   DictionaryCard({
     required this.id,
@@ -25,6 +48,7 @@ class DictionaryCard {
     this.leitnerBin,
     this.lastReviewTime,
     this.nextReviewAt,
+    this.grammarTags = const [],
   });
 
   factory DictionaryCard.fromJson(Map<String, dynamic> json) {
@@ -60,6 +84,10 @@ class DictionaryCard {
       leitnerBin: json['leitner_bin'] as int?,
       lastReviewTime: parseDateTime(json['last_review_time']),
       nextReviewAt: parseDateTime(json['next_review_at']),
+      grammarTags: (json['grammar_tags'] as List<dynamic>? ?? const [])
+          .map((tag) => DictionaryCardGrammarTag.fromJson(tag as Map<String, dynamic>))
+          .where((tag) => tag.title.isNotEmpty)
+          .toList(),
     );
   }
 }

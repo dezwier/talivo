@@ -24,12 +24,20 @@ class LemmaResponse(BaseModel):
         from_attributes = True
 
 
+class LemmaGrammarTagResponse(BaseModel):
+    """Grammar tag info attached to a lemma for drawer badges."""
+    grammar_catalog_id: int
+    title: str
+    confidence_score: float
+
+
 class LemmaWithUserDataResponse(LemmaResponse):
     """Lemma response schema with optional user lemma data."""
     user_lemma_id: Optional[int] = None
     leitner_bin: Optional[int] = None
     last_review_time: Optional[datetime] = None
     next_review_at: Optional[datetime] = None
+    grammar_tags: List[LemmaGrammarTagResponse] = []
 
     class Config:
         from_attributes = True
