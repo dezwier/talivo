@@ -1,5 +1,7 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'dart:ui' show lerpDouble;
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -144,6 +146,10 @@ class TalivoAppHome extends StatefulWidget {
 }
 
 class _TalivoAppHomeState extends State<TalivoAppHome> {
+  static const double _iosBottomInsetCap = 24;
+  static const double _iosNavTopWhitespace = 8;
+  static const Duration _navPulseDuration = Duration(milliseconds: 920);
+  final List<int> _navPulseTicks = List<int>.filled(4, 0);
   int _currentIndex = 0;
   int? _pendingSingleConceptLessonId;
   int _pendingSingleConceptLessonKey = 0;
@@ -400,6 +406,143 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     await prefs.setString(_themeModeKey, key);
   }
 
+  void _onBottomNavTap(int index) {
+    final isCardsReselected = index == 1 && _currentIndex == 1;
+    if (isCardsReselected) {
+      _cardsScreenKey.currentState?.scrollToTop();
+      return;
+    }
+    setState(() {
+      _currentIndex = index;
+      _navPulseTicks[index]++;
+    });
+  }
+
+  Widget _buildPulseIcon(int index, IconData iconData) {
+    final tick = _navPulseTicks[index];
+    if (tick == 0) return Icon(iconData);
+    return TweenAnimationBuilder<double>(
+      key: ValueKey('nav-pulse-$index-$tick'),
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: _navPulseDuration,
+      curve: Curves.easeOutCubic,
+      builder: (context, t, child) {
+        final scale = t < 0.45
+            ? lerpDouble(1.0, 1.18, t / 0.45)!
+            : lerpDouble(1.3, 1.0, (t - 0.45) / 0.55)!;
+        return Transform.scale(scale: scale, child: child);
+      },
+      child: Icon(iconData),
+    );
+  }
+
+  Widget _buildBottomNavigationBar(AppLocalizations l10n) {
+    final mediaQuery = MediaQuery.of(context);
+    final theme = Theme.of(context);
+    final isIos = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+    final navBackgroundColor =
+        theme.bottomNavigationBarTheme.backgroundColor ??
+        theme.colorScheme.surface;
+    final isIPhoneWithBottomInset =
+        isIos &&
+        mediaQuery.padding.bottom > 0;
+    final nav = isIos
+        ? CupertinoTabBar(
+            currentIndex: _currentIndex,
+            border: const Border(),
+            backgroundColor: navBackgroundColor,
+            activeColor: theme.colorScheme.onSurface,
+            inactiveColor: theme.colorScheme.onSurface.withValues(alpha: 0.75),
+            onTap: _onBottomNavTap,
+            items: [
+              BottomNavigationBarItem(
+                icon: const Icon(Icons.edit_outlined),
+                activeIcon: _buildPulseIcon(0, Icons.edit),
+                label: l10n.navCreate,
+              ),
+              BottomNavigationBarItem(
+                icon: const Icon(Icons.view_carousel_outlined),
+                activeIcon: _buildPulseIcon(1, Icons.view_carousel),
+                label: l10n.navCards,
+              ),
+              BottomNavigationBarItem(
+                icon: const Icon(Icons.school_outlined),
+                activeIcon: _buildPulseIcon(2, Icons.school),
+                label: l10n.navLearn,
+              ),
+              BottomNavigationBarItem(
+                icon: const Icon(Icons.person_outline),
+                activeIcon: _buildPulseIcon(3, Icons.person),
+                label: l10n.navProfile,
+              ),
+            ],
+          )
+        : BottomNavigationBar(
+      currentIndex: _currentIndex,
+      type: BottomNavigationBarType.fixed,
+      backgroundColor: navBackgroundColor,
+      elevation: 0,
+      selectedItemColor: theme.colorScheme.onSurface,
+      unselectedItemColor: theme.colorScheme.onSurface.withValues(alpha: 0.75),
+      onTap: _onBottomNavTap,
+      items: [
+        BottomNavigationBarItem(
+          icon: const Icon(Icons.edit_outlined),
+          activeIcon: _buildPulseIcon(0, Icons.edit),
+          label: l10n.navCreate,
+        ),
+        BottomNavigationBarItem(
+          icon: const Icon(Icons.view_carousel_outlined),
+          activeIcon: _buildPulseIcon(1, Icons.view_carousel),
+          label: l10n.navCards,
+        ),
+        BottomNavigationBarItem(
+          icon: const Icon(Icons.school_outlined),
+          activeIcon: _buildPulseIcon(2, Icons.school),
+          label: l10n.navLearn,
+        ),
+        BottomNavigationBarItem(
+          icon: const Icon(Icons.person_outline),
+          activeIcon: _buildPulseIcon(3, Icons.person),
+          label: l10n.navProfile,
+        ),
+      ],
+    );
+
+    final bottomInset = isIPhoneWithBottomInset ? _iosBottomInsetCap : 0.0;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: navBackgroundColor,
+        border: Border(
+          top: BorderSide(
+            color: theme.dividerColor.withValues(alpha: 0.35),
+            width: 0.5,
+          ),
+        ),
+      ),
+      child: Theme(
+        data: theme.copyWith(
+          canvasColor: navBackgroundColor,
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
+        ),
+        child: MediaQuery(
+          data: mediaQuery.copyWith(
+            padding: mediaQuery.padding.copyWith(bottom: 0),
+            viewPadding: mediaQuery.viewPadding.copyWith(bottom: 0),
+          ),
+          child: Padding(
+            padding: EdgeInsets.only(
+              top: isIos ? _iosNavTopWhitespace : 0,
+              bottom: bottomInset,
+            ),
+            child: nav,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Consumer2<AuthProvider, SplashHoldProvider>(
@@ -451,39 +594,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         ];
         final currentTitle = screenTitles[_currentIndex];
 
-        final bottomNav = NavigationBar(
-          selectedIndex: _currentIndex,
-          onDestinationSelected: (int index) {
-            final isCardsReselected = index == 1 && _currentIndex == 1;
-            if (isCardsReselected) {
-              _cardsScreenKey.currentState?.scrollToTop();
-              return;
-            }
-            setState(() => _currentIndex = index);
-          },
-          destinations: [
-            NavigationDestination(
-              icon: const Icon(Icons.edit_outlined),
-              selectedIcon: const Icon(Icons.edit),
-              label: l10n.navCreate,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.view_carousel_outlined),
-              selectedIcon: const Icon(Icons.view_carousel),
-              label: l10n.navCards,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.school_outlined),
-              selectedIcon: const Icon(Icons.school),
-              label: l10n.navLearn,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.person_outline),
-              selectedIcon: const Icon(Icons.person),
-              label: l10n.navProfile,
-            ),
-          ],
-        );
+        final bottomNav = _buildBottomNavigationBar(l10n);
 
         final content = PopScope(
           canPop: false,
