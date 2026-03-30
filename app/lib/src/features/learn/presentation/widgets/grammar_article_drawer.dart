@@ -107,9 +107,11 @@ class GrammarArticleDrawerView extends StatelessWidget {
     final cefrBg = feature != null
         ? _cefrPastelBgLocal(theme.colorScheme, feature!.cefr)
         : theme.colorScheme.surfaceContainerHighest;
-    final cefrOnBg = cefrBg.computeLuminance() < 0.4
-        ? Colors.white
-        : theme.colorScheme.onSurface;
+    final cefrOnBg = _onPastelBg(cefrBg, theme.colorScheme);
+    final categoryBg = categoryLabel != null
+        ? _categoryPastelBgLocal(theme.colorScheme, categoryLabel)
+        : theme.colorScheme.surfaceContainerHighest;
+    final categoryOnBg = _onPastelBg(categoryBg, theme.colorScheme);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -148,8 +150,16 @@ class GrammarArticleDrawerView extends StatelessWidget {
                   children: [
                     if (categoryLabel != null) ...[
                       Chip(
+                        backgroundColor: categoryBg,
                         avatar: Icon(_categoryIconLocal(categoryLabel)),
-                        label: Text(categoryLabel),
+                        label: Text(
+                          categoryLabel,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: categoryOnBg,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        side: BorderSide.none,
                       ),
                       const SizedBox(width: 8),
                     ],
@@ -164,6 +174,7 @@ class GrammarArticleDrawerView extends StatelessWidget {
                           ),
                         ),
                         padding: const EdgeInsets.symmetric(horizontal: 6),
+                        side: BorderSide.none,
                       ),
                   ],
                 ),
@@ -248,22 +259,52 @@ class GrammarArticleDrawerView extends StatelessWidget {
 
   Color _cefrPastelBgLocal(ColorScheme colorScheme, String cefr) {
     final normalized = cefr.trim().toUpperCase();
+    final isDarkTheme = colorScheme.brightness == Brightness.dark;
     switch (normalized) {
       case 'A1':
-        return Colors.blue.shade100;
+        return isDarkTheme ? const Color(0xFF81C784) : const Color(0xFFC8E6C9);
       case 'A2':
-        return Colors.green.shade100;
+        return isDarkTheme ? const Color(0xFF66BB6A) : const Color(0xFFA5D6A7);
       case 'B1':
-        return Colors.amber.shade100;
+        return isDarkTheme ? const Color(0xFF64B5F6) : const Color(0xFFBBDEFB);
       case 'B2':
-        return Colors.orange.shade100;
+        return isDarkTheme ? const Color(0xFF42A5F5) : const Color(0xFF90CAF9);
       case 'C1':
-        return Colors.purple.shade100;
+        return isDarkTheme ? const Color(0xFFFFD54F) : const Color(0xFFFFECB3);
       case 'C2':
-        return Colors.cyan.shade100;
+        return isDarkTheme ? const Color(0xFFFFCA28) : const Color(0xFFFFE082);
       default:
         return colorScheme.surfaceContainerHighest;
     }
+  }
+
+  Color _categoryPastelBgLocal(ColorScheme colorScheme, String categoryLabel) {
+    final normalized = categoryLabel.trim().toLowerCase().replaceAll('_', ' ');
+    if (normalized.isEmpty) return colorScheme.surfaceContainerHighest;
+    final isDarkTheme = colorScheme.brightness == Brightness.dark;
+    switch (normalized) {
+      case 'phonology':
+      case 'orthography':
+      case 'ortography':
+        return isDarkTheme ? const Color(0xFF66BB6A) : const Color(0xFFB7DCB8);
+      case 'morphology':
+      case 'morfology':
+      case 'syntax':
+      case 'lexicon semantics':
+      case 'lexonsementix':
+      case 'semantix':
+        return isDarkTheme ? const Color(0xFF42A5F5) : const Color(0xFFA8CFF3);
+      case 'pragmatics':
+      case 'discourse':
+      case 'discours':
+        return isDarkTheme ? const Color(0xFFFFCA28) : const Color(0xFFFFE7A0);
+      default:
+        return colorScheme.surfaceContainerHighest;
+    }
+  }
+
+  Color _onPastelBg(Color bg, ColorScheme colorScheme) {
+    return bg.computeLuminance() < 0.4 ? Colors.white : colorScheme.onSurface;
   }
 
   String _toTitleCase(String input) {

@@ -273,19 +273,32 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
 
   Color _cefrPastelBg(String cefr, ColorScheme colorScheme) {
     final normalized = cefr.trim().toUpperCase();
+    final isDarkTheme = colorScheme.brightness == Brightness.dark;
     switch (normalized) {
       case 'A1':
-        return const Color(0xFFC8E6C9); // Lighter pastel green
+        return isDarkTheme
+            ? const Color(0xFF81C784)
+            : const Color(0xFFC8E6C9); // Lighter pastel green
       case 'A2':
-        return const Color(0xFFA5D6A7); // Darker pastel green
+        return isDarkTheme
+            ? const Color(0xFF66BB6A)
+            : const Color(0xFFA5D6A7); // Darker pastel green
       case 'B1':
-        return const Color(0xFFBBDEFB); // Lighter pastel blue
+        return isDarkTheme
+            ? const Color(0xFF64B5F6)
+            : const Color(0xFFBBDEFB); // Lighter pastel blue
       case 'B2':
-        return const Color(0xFF90CAF9); // Darker pastel blue
+        return isDarkTheme
+            ? const Color(0xFF42A5F5)
+            : const Color(0xFF90CAF9); // Darker pastel blue
       case 'C1':
-        return const Color(0xFFFFECB3); // Lighter pastel gold
+        return isDarkTheme
+            ? const Color(0xFFFFD54F)
+            : const Color(0xFFFFECB3); // Lighter pastel gold
       case 'C2':
-        return const Color(0xFFFFE082); // Darker pastel gold
+        return isDarkTheme
+            ? const Color(0xFFFFCA28)
+            : const Color(0xFFFFE082); // Darker pastel gold
       default:
         return colorScheme.surfaceContainerHighest;
     }
@@ -294,22 +307,29 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
   Color _categoryPastelBg(String categoryLabel, ColorScheme colorScheme) {
     final normalized = categoryLabel.trim().toLowerCase().replaceAll('_', ' ');
     if (normalized.isEmpty) return colorScheme.surfaceContainerHighest;
+    final isDarkTheme = colorScheme.brightness == Brightness.dark;
     switch (normalized) {
       case 'phonology':
       case 'orthography':
       case 'ortography':
-        return const Color(0xFFB7DCB8); // green
+        return isDarkTheme
+            ? const Color(0xFF66BB6A)
+            : const Color(0xFFB7DCB8); // green
       case 'morphology':
       case 'morfology':
       case 'syntax':
       case 'lexicon semantics':
       case 'lexonsementix':
       case 'semantix':
-        return const Color(0xFFA8CFF3); // blue
+        return isDarkTheme
+            ? const Color(0xFF42A5F5)
+            : const Color(0xFFA8CFF3); // blue
       case 'pragmatics':
       case 'discourse':
       case 'discours':
-        return const Color(0xFFFFE7A0); // gold
+        return isDarkTheme
+            ? const Color(0xFFFFCA28)
+            : const Color(0xFFFFE7A0); // gold
       default:
         return colorScheme.surfaceContainerHighest;
     }
@@ -1050,19 +1070,20 @@ class _FeatureRow extends StatelessWidget {
 
   Color _cefrPastelBgLocal(ColorScheme colorScheme, String cefr) {
     final normalized = cefr.trim().toUpperCase();
+    final isDarkTheme = colorScheme.brightness == Brightness.dark;
     switch (normalized) {
       case 'A1':
-        return const Color(0xFFC8E6C9);
+        return isDarkTheme ? const Color(0xFF81C784) : const Color(0xFFC8E6C9);
       case 'A2':
-        return const Color(0xFFA5D6A7);
+        return isDarkTheme ? const Color(0xFF66BB6A) : const Color(0xFFA5D6A7);
       case 'B1':
-        return const Color(0xFFBBDEFB);
+        return isDarkTheme ? const Color(0xFF64B5F6) : const Color(0xFFBBDEFB);
       case 'B2':
-        return const Color(0xFF90CAF9);
+        return isDarkTheme ? const Color(0xFF42A5F5) : const Color(0xFF90CAF9);
       case 'C1':
-        return const Color(0xFFFFECB3);
+        return isDarkTheme ? const Color(0xFFFFD54F) : const Color(0xFFFFECB3);
       case 'C2':
-        return const Color(0xFFFFE082);
+        return isDarkTheme ? const Color(0xFFFFCA28) : const Color(0xFFFFE082);
       default:
         return colorScheme.surfaceContainerHighest;
     }
@@ -1071,22 +1092,23 @@ class _FeatureRow extends StatelessWidget {
   Color _categoryPastelBgLocal(ColorScheme colorScheme, String categoryLabel) {
     final normalized = categoryLabel.trim().toLowerCase().replaceAll('_', ' ');
     if (normalized.isEmpty) return colorScheme.surfaceContainerHighest;
+    final isDarkTheme = colorScheme.brightness == Brightness.dark;
     switch (normalized) {
       case 'phonology':
       case 'orthography':
       case 'ortography':
-        return const Color(0xFFB7DCB8);
+        return isDarkTheme ? const Color(0xFF66BB6A) : const Color(0xFFB7DCB8);
       case 'morphology':
       case 'morfology':
       case 'syntax':
       case 'lexicon semantics':
       case 'lexonsementix':
       case 'semantix':
-        return const Color(0xFFA8CFF3);
+        return isDarkTheme ? const Color(0xFF42A5F5) : const Color(0xFFA8CFF3);
       case 'pragmatics':
       case 'discourse':
       case 'discours':
-        return const Color(0xFFFFE7A0);
+        return isDarkTheme ? const Color(0xFFFFCA28) : const Color(0xFFFFE7A0);
       default:
         return colorScheme.surfaceContainerHighest;
     }
