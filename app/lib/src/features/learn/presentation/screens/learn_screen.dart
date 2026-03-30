@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/learn/presentation/controllers/learn_co
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_start_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_carousel_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_report_card_widget.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog_tab.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet.dart';
 import 'package:archipelago/src/common_widgets/pending_filter_snapshot.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
@@ -42,7 +43,8 @@ class LearnScreen extends StatefulWidget {
   State<LearnScreen> createState() => _LearnScreenState();
 }
 
-class _LearnScreenState extends State<LearnScreen> {
+class _LearnScreenState extends State<LearnScreen>
+    with SingleTickerProviderStateMixin {
   late final LearnController _controller;
   List<Topic> _topics = [];
   bool _isLoadingTopics = false;
@@ -69,9 +71,17 @@ class _LearnScreenState extends State<LearnScreen> {
   int _lastHandledSingleConceptLessonKey = -1;
   bool _isStartingSingleConceptLesson = false;
 
+  late final TabController _tabController;
+  int _learnTutorialRunId = 0;
+  int _grammarTutorialRunId = 0;
+  bool _pendingForceCardsTabSwitch = false;
+
   @override
   void initState() {
     super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+    _tabController.addListener(_onTabChanged);
+
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
     final languagesProvider = Provider.of<LanguagesProvider>(context, listen: false);
@@ -95,6 +105,8 @@ class _LearnScreenState extends State<LearnScreen> {
 
   @override
   void dispose() {
+    _tabController.removeListener(_onTabChanged);
+    _tabController.dispose();
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
     final languagesProvider = Provider.of<LanguagesProvider>(context, listen: false);
@@ -111,6 +123,23 @@ class _LearnScreenState extends State<LearnScreen> {
   void _onControllerChanged() {
     if (mounted) {
       setState(() {});
+    }
+  }
+
+  void _onTabChanged() {
+    if (!mounted) return;
+    // Once we are on the forced Cards tab, allow future switches.
+    if (_tabController.index == 0) {
+      _pendingForceCardsTabSwitch = false;
+    }
+    setState(() {});
+  }
+
+  void _onInfoPressed() {
+    if (_tabController.index == 0) {
+      setState(() => _learnTutorialRunId++);
+    } else {
+      setState(() => _grammarTutorialRunId++);
     }
   }
 
@@ -762,13 +791,39 @@ class _LearnScreenState extends State<LearnScreen> {
       body: ListenableBuilder(
         listenable: _controller,
         builder: (context, _) {
-          // Progressive loading: always show the start layout (header, Leitner, counters, filter).
-          // Counts and Leitner data fill in as they load; no full-screen spinner.
+          final l10n = AppLocalizations.of(context)!;
+          final tabIndex = _tabController.index;
+          final shouldForceCardsTab =
+              _controller.showReportCard || _controller.isLessonActive;
 
-          // When logged out, skip error state and show layout with empty data
-          // When logged in, show error state if there's an error
+          if (shouldForceCardsTab &&
+              tabIndex != 0 &&
+              !_pendingForceCardsTabSwitch &&
+              !widget.isCurrentTab) {
+            // If Learn is not the active bottom-nav tab, ignore tab forcing to avoid fighting
+            // with the outer IndexedStack.
+          }
+
+          if (shouldForceCardsTab &&
+              tabIndex != 0 &&
+              !_pendingForceCardsTabSwitch) {
+            _pendingForceCardsTabSwitch = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              if (_tabController.index == 0) return;
+              _tabController.animateTo(0);
+            });
+          }
+
+          // =========================
+          // Cards tab content
+          // =========================
+          Widget cardsTab;
+
+          // When logged out, skip error state and show layout with empty data.
+          // When logged in, show error state if there's an error.
           if (_controller.errorMessage != null && !isLoggedOut) {
-            return RefreshIndicator(
+            cardsTab = RefreshIndicator(
               onRefresh: _handleRefresh,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -800,21 +855,17 @@ class _LearnScreenState extends State<LearnScreen> {
                 ),
               ),
             );
-          }
-
-          // Show report card if lesson finished
-          if (_controller.showReportCard) {
-            return LessonReportCardWidget(
+          } else if (_controller.showReportCard) {
+            // Show report card if lesson finished.
+            cardsTab = LessonReportCardWidget(
               performances: _controller.exercisePerformances,
               onDone: () async {
                 await _handleReportCardDone();
               },
             );
-          }
-
-          // Show exercise carousel if lesson is active
-          if (_controller.isLessonActive) {
-            return ExerciseCarouselWidget(
+          } else if (_controller.isLessonActive) {
+            // Show exercise carousel if lesson is active.
+            cardsTab = ExerciseCarouselWidget(
               exercises: _controller.exercises,
               currentIndex: _controller.currentLessonIndex,
               nativeLanguage: _controller.nativeLanguage,
@@ -826,109 +877,218 @@ class _LearnScreenState extends State<LearnScreen> {
               onExerciseStart: _controller.startExerciseTracking,
               onExerciseComplete: _controller.completeExerciseTracking,
             );
+          } else {
+            // Show start screen if lesson is not active.
+            // When logged out, show dummy chart data.
+            LeitnerDistribution? displayLeitnerDistribution;
+            if (isLoggedOut) {
+              // Dummy data: New 20, bins 1–9: 5, 4, 3, 2, 3, 3, 4, 7, 9 (bin 8=7, bin 9=9), graduated 25
+              const dummyBinCounts1to9 = [5, 4, 3, 2, 3, 3, 4, 7, 9];
+              final dummyBins = <LeitnerBinData>[
+                for (int i = 0; i < dummyBinCounts1to9.length; i++)
+                  LeitnerBinData(
+                    bin: i + 1,
+                    count: dummyBinCounts1to9[i],
+                    countDue: 0,
+                    countNotDue: dummyBinCounts1to9[i],
+                  ),
+                LeitnerBinData(
+                  bin: 10,
+                  count: 25,
+                  countDue: 0,
+                  countNotDue: 25,
+                ), // graduated
+              ];
+              displayLeitnerDistribution = LeitnerDistribution(
+                languageCode: '',
+                distribution: dummyBins,
+                newConceptsCount: 20,
+              );
+            } else {
+              displayLeitnerDistribution = _leitnerDistribution;
+            }
+
+            cardsTab = RefreshIndicator(
+              onRefresh: _handleRefresh,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    LessonStartWidget(
+                      showReadyToLearnHeader: false,
+                      tutorialRunId: _learnTutorialRunId,
+                      cardCount: _controller.concepts.length,
+                      totalConceptsCount: _controller.totalConceptsCount,
+                      filteredConceptsCount: _controller.filteredConceptsCount,
+                      conceptsWithBothLanguagesCount: isLoggedOut
+                          ? 85
+                          : _controller.conceptsWithBothLanguagesCount, // dummy sum when logged out
+                      conceptsWithoutCardsCount: _controller.conceptsWithoutCardsCount,
+                      dueCardsCount: _controller.dueCardsCount,
+                      cardsToLearn: _controller.cardsToLearn,
+                      cardMode: _controller.cardMode,
+                      onCardsToLearnChanged: _controller.setCardsToLearn,
+                      onFilterPressed: isLoggedOut
+                          ? null
+                          : (isSubscriber
+                              ? _showFilterSheet
+                              : () => showPremiumComparisonDrawer(context)),
+                      onSettingsChanged: isLoggedOut
+                          ? null
+                          : (cardsToLearn, cardMode) async {
+                              await _controller.refresh(
+                                cardsToLearn: cardsToLearn,
+                                cardMode: cardMode,
+                              );
+                            },
+                      onGenerateAndStartLesson: isLoggedOut
+                          ? null
+                          : (cardsToLearn, cardMode) async {
+                              await _controller.generateWorkout(
+                                cardsToLearn: cardsToLearn,
+                                cardMode: cardMode,
+                              );
+                              _controller.startLesson();
+                            },
+                      onGetCurrentSettingsReady: (getCurrentSettings) {
+                        _getCurrentWidgetSettings = getCurrentSettings;
+                      },
+                      leitnerDistribution: displayLeitnerDistribution,
+                      languages: _languages,
+                      userId: _controller.currentUser?.id,
+                      onNavigateToProfile: widget.onNavigateToProfile,
+                      onRefreshLeitner: isLoggedOut ? null : () => _loadLeitnerDistribution(),
+                      isLoadingLeitner: isLoggedOut ? false : _isLoadingLeitner,
+                      intervalStartHours:
+                          _controller.currentUser?.leitnerIntervalStart ?? 23,
+                      onConfigUpdated: isLoggedOut ? null : _handleConfigUpdated,
+                      learningLanguageCode: _controller.learningLanguage,
+                      onLearningLanguageChanged: isLoggedOut
+                          ? null
+                          : (String? code) async {
+                              final auth = Provider.of<AuthProvider>(context, listen: false);
+                              final result =
+                                  await auth.updateUserLanguages(null, code);
+                              if (!context.mounted) return;
+                              final l10n = AppLocalizations.of(context)!;
+                              if (result['success'] == true) {
+                                AppSnackbar.showSuccess(
+                                    context, l10n.settingsSavedSuccessfully);
+                              } else {
+                                AppSnackbar.showError(
+                                  context,
+                                  result['message'] as String? ??
+                                      l10n.profileFailedToUpdateLanguages,
+                                );
+                              }
+                            },
+                    ),
+                  ],
+                ),
+              ),
+            );
           }
 
-          // Show start screen if lesson is not active
-          // When logged out, show dummy chart data (same colors) with tooltip to log in
-          LeitnerDistribution? displayLeitnerDistribution;
-          if (isLoggedOut) {
-            // Dummy data: New 20, bins 1–9: 5, 4, 3, 2, 3, 3, 4, 7, 9 (bin 8=7, bin 9=9), graduated 25
-            const dummyBinCounts1to9 = [5, 4, 3, 2, 3, 3, 4, 7, 9];
-            final dummyBins = <LeitnerBinData>[
-              for (int i = 0; i < dummyBinCounts1to9.length; i++)
-                LeitnerBinData(
-                  bin: i + 1,
-                  count: dummyBinCounts1to9[i],
-                  countDue: 0,
-                  countNotDue: dummyBinCounts1to9[i],
-                ),
-              LeitnerBinData(bin: 10, count: 25, countDue: 0, countNotDue: 25), // graduated
-            ];
-            displayLeitnerDistribution = LeitnerDistribution(
-              languageCode: '',
-              distribution: dummyBins,
-              newConceptsCount: 20,
-            );
-          } else {
-            // When logged in, use the actual distribution
-            displayLeitnerDistribution = _leitnerDistribution;
-          }
-          
-          return RefreshIndicator(
-            onRefresh: _handleRefresh,
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ScreenHeader(
-                    title: AppLocalizations.of(context)!.navLearn,
-                    description: AppLocalizations.of(context)!.learnScreenDescription,
-                    icon: Icons.school_rounded,
-                  ),
-                  LessonStartWidget(
-                    cardCount: _controller.concepts.length,
-                    totalConceptsCount: _controller.totalConceptsCount,
-                    filteredConceptsCount: _controller.filteredConceptsCount,
-                    conceptsWithBothLanguagesCount: isLoggedOut ? 85 : _controller.conceptsWithBothLanguagesCount, // 85 = dummy sum when logged out
-                    conceptsWithoutCardsCount: _controller.conceptsWithoutCardsCount,
-                    dueCardsCount: _controller.dueCardsCount,
-                    cardsToLearn: _controller.cardsToLearn,
-                    cardMode: _controller.cardMode,
-                    onCardsToLearnChanged: _controller.setCardsToLearn,
-                    onFilterPressed: isLoggedOut
-                        ? null
-                        : (isSubscriber
-                            ? _showFilterSheet
-                            : () => showPremiumComparisonDrawer(context)),
-                    onSettingsChanged: isLoggedOut ? null : (cardsToLearn, cardMode) async {
-                      await _controller.refresh(
-                        cardsToLearn: cardsToLearn,
-                        cardMode: cardMode,
-                      );
-                    },
-                    onGenerateAndStartLesson: isLoggedOut ? null : (cardsToLearn, cardMode) async {
-                      await _controller.generateWorkout(
-                        cardsToLearn: cardsToLearn,
-                        cardMode: cardMode,
-                      );
-                      _controller.startLesson();
-                    },
-                    onGetCurrentSettingsReady: (getCurrentSettings) {
-                      _getCurrentWidgetSettings = getCurrentSettings;
-                    },
-                    leitnerDistribution: displayLeitnerDistribution,
-                    languages: _languages,
-                    userId: _controller.currentUser?.id,
-                    onNavigateToProfile: widget.onNavigateToProfile,
-                    onRefreshLeitner: isLoggedOut ? null : () => _loadLeitnerDistribution(),
-                    isLoadingLeitner: isLoggedOut ? false : _isLoadingLeitner,
-                    intervalStartHours: _controller.currentUser?.leitnerIntervalStart ?? 23,
-                    onConfigUpdated: isLoggedOut ? null : _handleConfigUpdated,
-                    learningLanguageCode: _controller.learningLanguage,
-                    onLearningLanguageChanged: isLoggedOut
-                        ? null
-                        : (String? code) async {
-                            final auth = Provider.of<AuthProvider>(context, listen: false);
-                            final result = await auth.updateUserLanguages(null, code);
-                            if (!context.mounted) return;
-                            final l10n = AppLocalizations.of(context)!;
-                            if (result['success'] == true) {
-                              AppSnackbar.showSuccess(context, l10n.settingsSavedSuccessfully);
-                            } else {
-                              AppSnackbar.showError(
-                                context,
-                                result['message'] as String? ?? l10n.profileFailedToUpdateLanguages,
-                              );
-                            }
-                          },
-                  ),
-                ],
+          // =========================
+          // Grammar tab content
+          // =========================
+          final grammarTab = GrammarCatalogTab(
+            learningLanguageCode: _controller.learningLanguage,
+            nativeLanguageCode: _controller.nativeLanguage,
+            isCurrentTab: widget.isCurrentTab && tabIndex == 1,
+            tutorialRunId: _grammarTutorialRunId,
+          );
+
+          final theme = Theme.of(context);
+          final colorScheme = theme.colorScheme;
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ScreenHeader(
+                title: l10n.navLearn,
+                description: l10n.learnScreenDescription,
+                icon: Icons.school_rounded,
               ),
-            ),
+              Material(
+                color: colorScheme.surface,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: TabBar(
+                          controller: _tabController,
+                          dividerColor: Colors.transparent,
+                          dividerHeight: 0,
+                          tabs: [
+                            Tab(text: l10n.navCards),
+                            Tab(text: l10n.lemmaActionGrammarLabel),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        icon: Icon(
+                          Icons.info_outline,
+                          size: 20,
+                          color: colorScheme.onSurface.withValues(alpha: 0.6),
+                        ),
+                        onPressed: _onInfoPressed,
+                        style: IconButton.styleFrom(
+                          padding: const EdgeInsets.all(4),
+                          minimumSize: const Size(32, 32),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        tooltip: tabIndex == 0
+                            ? l10n.learnHowToUseLearn
+                            : 'How grammar catalog works',
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Divider(
+                height: 1,
+                thickness: 1,
+                color: colorScheme.outlineVariant,
+              ),
+              Expanded(
+                child: TabBarView(
+                  controller: _tabController,
+                  children: [
+                    _KeepAliveTab(child: cardsTab),
+                    _KeepAliveTab(child: grammarTab),
+                  ],
+                ),
+              ),
+            ],
           );
         },
       ),
     );
+  }
+}
+
+/// Keeps tab content state when switching away so [TabBarView] does not dispose
+/// and re-run expensive initial loads.
+class _KeepAliveTab extends StatefulWidget {
+  const _KeepAliveTab({required this.child});
+  final Widget child;
+
+  @override
+  State<_KeepAliveTab> createState() => _KeepAliveTabState();
+}
+
+class _KeepAliveTabState extends State<_KeepAliveTab>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }

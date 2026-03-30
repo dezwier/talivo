@@ -11,7 +11,8 @@ Run from repo root or api/:
 
 Options:
   --overwrite   If set, delete existing grammar_catalog rows for that language
-                before import. Default: skip languages that already have rows.
+                before import. Default: upsert+sync existing rows (by language_code+name) so
+                `step` matches YAML order.
   --languages   Only import these ISO-like codes (e.g. en it). Default: all *.yaml files.
 """
 from __future__ import annotations
@@ -43,14 +44,21 @@ def _count_for_language(session: Session, language_code: str) -> int:
         .where(GrammarCatalog.language_code == language_code)
     )
     row = session.exec(stmt).one()
-    return int(row[0])
+    # SQLAlchemy may return either a 1-tuple row wrapper or the scalar directly.
+    try:
+        val = row[0]  # type: ignore[index]
+    except (TypeError, KeyError):
+        val = row
+    return int(val)
 
 
-def _parse_entries(raw: object, path: Path) -> list[tuple[str, str, str, str]]:
+def _parse_entries(raw: object, path: Path) -> list[tuple[int, str, str, str, str]]:
     if not isinstance(raw, dict):
         raise ValueError(f"{path}: root must be a mapping, got {type(raw).__name__}")
-    out: list[tuple[str, str, str, str]] = []
-    for name, payload in raw.items():
+    # PyYAML preserves mapping insertion order; we rely on that to produce a stable
+    # `step` (1..#features) for the YAML file.
+    out: list[tuple[int, str, str, str, str]] = []
+    for step, (name, payload) in enumerate(raw.items(), start=1):
         if not isinstance(name, str):
             raise ValueError(f"{path}: key must be str, got {type(name).__name__}")
         if not isinstance(payload, dict):
@@ -66,7 +74,7 @@ def _parse_entries(raw: object, path: Path) -> list[tuple[str, str, str, str]]:
         cefr_norm = cefr.strip()
         if len(cefr_norm) > 4:
             raise ValueError(f"{path}: entry {name!r} cefr longer than 4 chars: {cefr_norm!r}")
-        out.append((name, desc, ex, cefr_norm))
+        out.append((step, name, desc, ex, cefr_norm))
     return out
 
 
@@ -78,7 +86,7 @@ def import_file(
 ) -> tuple[str, int]:
     """
     Returns (status_message, rows_inserted).
-    status_message: 'imported' | 'skipped_exists' | 'skipped_no_language'
+    status_message: 'imported' | 'synced' | 'skipped_no_language'
     """
     language_code = path.stem.lower()
     lang = session.get(Language, language_code)
@@ -87,9 +95,6 @@ def import_file(
         return ("skipped_no_language", 0)
 
     existing = _count_for_language(session, language_code)
-    if existing > 0 and not overwrite:
-        print(f"SKIP {language_code}: {existing} row(s) already present (use --overwrite to replace)")
-        return ("skipped_exists", 0)
 
     text = path.read_text(encoding="utf-8")
     data = yaml.safe_load(text)
@@ -99,19 +104,57 @@ def import_file(
         session.exec(delete(GrammarCatalog).where(GrammarCatalog.language_code == language_code))
         session.commit()
 
-    for name, description, example, cefr in rows:
-        session.add(
-            GrammarCatalog(
-                language_code=language_code,
-                name=name,
-                description=description,
-                example=example,
-                cefr=cefr,
+    # Insert from YAML on empty language; otherwise sync by (language_code, name).
+    if existing == 0 or overwrite:
+        for step, name, description, example, cefr in rows:
+            session.add(
+                GrammarCatalog(
+                    language_code=language_code,
+                    name=name,
+                    step=step,
+                    description=description,
+                    example=example,
+                    cefr=cefr,
+                )
             )
+        session.commit()
+        print(
+            f"OK {language_code}: inserted {len(rows)} row(s)"
+            + (" (overwrite)" if overwrite and existing else "")
         )
+        return ("imported", len(rows))
+
+    # existing > 0 and not overwrite: update existing rows (and insert missing).
+    existing_stmt = select(GrammarCatalog).where(GrammarCatalog.language_code == language_code)
+    existing_rows = list(session.scalars(existing_stmt))
+    existing_by_name: dict[str, GrammarCatalog] = {r.name: r for r in existing_rows if r.name is not None}
+
+    updated = 0
+    inserted = 0
+    for step, name, description, example, cefr in rows:
+        row = existing_by_name.get(name)
+        if row is None:
+            session.add(
+                GrammarCatalog(
+                    language_code=language_code,
+                    name=name,
+                    step=step,
+                    description=description,
+                    example=example,
+                    cefr=cefr,
+                )
+            )
+            inserted += 1
+        else:
+            row.step = step
+            row.description = description
+            row.example = example
+            row.cefr = cefr
+            updated += 1
+
     session.commit()
-    print(f"OK {language_code}: inserted {len(rows)} row(s)" + (" (overwrite)" if overwrite and existing else ""))
-    return ("imported", len(rows))
+    print(f"OK {language_code}: synced {updated} row(s), inserted {inserted} row(s)")
+    return ("synced", inserted)
 
 
 def main() -> int:

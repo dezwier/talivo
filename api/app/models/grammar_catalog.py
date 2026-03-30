@@ -13,6 +13,9 @@ class GrammarCatalog(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     language_code: str = Field(foreign_key="languages.code", max_length=2)
     name: str
+    # Order of this feature within the YAML file for a given language (1..#features).
+    # Backfilled from the YAML during import.
+    step: Optional[int] = None
     description: str
     example: str
     cefr: str = Field(max_length=4)
