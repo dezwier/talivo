@@ -70,6 +70,7 @@ class CardsScreenState extends State<CardsScreen>
     final tabIndex = _tabController.index;
 
     final colorScheme = Theme.of(context).colorScheme;
+    final isDarkTheme = Theme.of(context).brightness == Brightness.dark;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -92,6 +93,11 @@ class CardsScreenState extends State<CardsScreen>
                     Expanded(
                       child: TabBar(
                         controller: _tabController,
+                        labelColor:
+                            isDarkTheme ? colorScheme.onSurface : null,
+                        unselectedLabelColor: isDarkTheme
+                            ? colorScheme.onSurface.withValues(alpha: 0.7)
+                            : null,
                         dividerColor: Colors.transparent,
                         dividerHeight: 0,
                         tabs: [
