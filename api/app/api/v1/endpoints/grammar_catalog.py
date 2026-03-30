@@ -33,6 +33,12 @@ async def get_grammar_catalog_features(
         max_length=8,
         description="Learning language code (matches grammar_catalog.language_code)",
     ),
+    native_language_code: str = Query(
+        ...,
+        min_length=2,
+        max_length=8,
+        description="Native language code (matches grammar_article.language_code)",
+    ),
     session: Session = Depends(get_session),
 ):
     """
@@ -41,13 +47,24 @@ async def get_grammar_catalog_features(
     Returns features sorted by `step` (YAML order), with null steps ordered last.
     """
     code = learning_language_code.strip().lower()
-    validate_language_codes(session, [code])
+    native_code = native_language_code.strip().lower()
+    validate_language_codes(session, [code, native_code])
 
     features = session.exec(
         select(GrammarCatalog)
         .where(GrammarCatalog.language_code == code)
         .order_by(func.coalesce(GrammarCatalog.step, 10**9).asc())
     ).all()
+
+    feature_ids: list[int] = [int(f.id) for f in features if f.id is not None]
+    articles_by_catalog_id: dict[int, GrammarArticle] = {}
+    if feature_ids:
+        articles = session.exec(
+            select(GrammarArticle)
+            .where(GrammarArticle.language_code == native_code)
+            .where(GrammarArticle.grammar_catalog_id.in_(feature_ids))
+        ).all()
+        articles_by_catalog_id = {int(a.grammar_catalog_id): a for a in articles}
 
     return GrammarCatalogListResponse(
         features=[
@@ -56,6 +73,16 @@ async def get_grammar_catalog_features(
                 name=f.name,
                 cefr=f.cefr,
                 step=f.step,
+                article_title=(
+                    articles_by_catalog_id.get(int(f.id)).title
+                    if f.id is not None and articles_by_catalog_id.get(int(f.id)) is not None
+                    else ''
+                ),
+                article_description=(
+                    articles_by_catalog_id.get(int(f.id)).description
+                    if f.id is not None and articles_by_catalog_id.get(int(f.id)) is not None
+                    else ''
+                ),
             )
             for f in features
         ]

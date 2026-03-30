@@ -12,6 +12,10 @@ class GrammarCatalogFeatureResponse(BaseModel):
     name: str
     cefr: str
     step: Optional[int] = None
+    # Localized title/description shown in the Learn -> Grammar catalog UI.
+    # Populated from `GrammarArticle` for the requested native language.
+    article_title: str = ''
+    article_description: str = ''
 
 
 class GrammarCatalogListResponse(BaseModel):

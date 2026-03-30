@@ -6,12 +6,16 @@ class GrammarCatalogFeature {
   GrammarCatalogFeature({
     required this.id,
     required this.name,
+    required this.articleTitle,
+    required this.articleDescription,
     required this.cefr,
     this.step,
   });
 
   final int id;
   final String name;
+  final String articleTitle;
+  final String articleDescription;
   final String cefr;
   final int? step;
 
@@ -19,6 +23,8 @@ class GrammarCatalogFeature {
     return GrammarCatalogFeature(
       id: json['id'] as int,
       name: (json['name'] as String? ?? '').trim(),
+      articleTitle: (json['article_title'] as String? ?? '').trim(),
+      articleDescription: (json['article_description'] as String? ?? '').trim(),
       cefr: (json['cefr'] as String? ?? '').trim(),
       step: json['step'] as int?,
     );
@@ -52,12 +58,14 @@ class GrammarCatalogService {
   /// Returns features sorted by `step` (YAML order).
   static Future<List<GrammarCatalogFeature>> getFeatures({
     required String learningLanguageCode,
+    required String nativeLanguageCode,
   }) async {
     try {
       final data = await ApiClient().get(
         '/grammar-catalog',
         queryParameters: {
           'learning_language_code': learningLanguageCode.trim().toLowerCase(),
+          'native_language_code': nativeLanguageCode.trim().toLowerCase(),
         },
       ) as Map<String, dynamic>;
 
