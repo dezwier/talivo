@@ -3,7 +3,7 @@
 Tag lemmas with grammar catalog features using Gemini Pro.
 
 For each lemma (phrase) in a language that has grammar_catalog rows, calls the model
-to pick up to 5 catalog feature names with confidence scores and writes grammar_catalog_lemma.
+to pick up to 5 catalog feature names with confidence scores and writes grammar_tag.
 
 Run from repo root or api/:
   python scripts/tag_lemmas_grammar_catalog.py
@@ -13,8 +13,8 @@ For Railway data, point DATABASE_URL at your Railway Postgres URL (e.g. in api/.
 The script prints which DB host/database it is using on startup.
 
 Options:
-  --overwrite   If set, delete existing grammar_catalog_lemma rows for each lemma before tagging.
-                Default: only lemmas with no grammar_catalog_lemma rows (already-tagged lemmas are skipped).
+  --overwrite   If set, delete existing grammar_tag rows for each lemma before tagging.
+                Default: only lemmas with no grammar_tag rows (already-tagged lemmas are skipped).
   --languages   Only these ISO-like codes (e.g. en it). Default: all languages that have catalog rows.
 
 Model: GEMINI_GRAMMAR_TAG_MODEL env (default gemini-2.5-pro).
@@ -214,7 +214,7 @@ def run(session: Session, *, overwrite: bool, language_filter: set[str] | None, 
     )
     print(
         f"Lemmas in those languages: {total_lemmas} total; "
-        f"with no grammar_catalog_lemma row yet: {untagged}",
+        f"with no grammar_tag row yet: {untagged}",
         flush=True,
     )
     if not overwrite and untagged == 0 and total_lemmas > 0:
@@ -306,7 +306,7 @@ def main() -> int:
     parser.add_argument(
         "--overwrite",
         action="store_true",
-        help="Delete existing grammar_catalog_lemma rows for each lemma before tagging",
+        help="Delete existing grammar_tag rows for each lemma before tagging",
     )
     parser.add_argument(
         "--languages",

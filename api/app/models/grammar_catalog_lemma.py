@@ -8,7 +8,7 @@ from sqlmodel import SQLModel, Field
 
 class GrammarCatalogLemma(SQLModel, table=True):
     """Associates a grammar catalog row with a lemma (e.g. model-assigned mapping)."""
-    __tablename__ = "grammar_catalog_lemma"
+    __tablename__ = "grammar_tag"
 
     grammar_catalog_id: int = Field(foreign_key="grammar_catalog.id", primary_key=True)
     lemma_id: int = Field(foreign_key="lemma.id", primary_key=True)
