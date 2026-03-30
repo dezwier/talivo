@@ -8,7 +8,10 @@ import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_servi
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_button.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article_drawer.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
+import 'package:provider/provider.dart';
 
 class LanguageLemmaWidget extends StatefulWidget {
   final DictionaryCard card;
@@ -144,6 +147,11 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget> with SingleTic
       fontStyle: FontStyle.italic,
       color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
     );
+  }
+
+  double _badgeOpacityFromConfidence(double confidenceScore) {
+    final clamped = confidenceScore.clamp(0.0, 1.0);
+    return 0.22 + (clamped * 0.34);
   }
 
   @override
@@ -290,6 +298,51 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget> with SingleTic
                         ),
                     ],
                   ),
+                ),
+              ],
+              if (!widget.isEditing &&
+                  widget.card.id != 0 &&
+                  widget.card.grammarTags.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: widget.card.grammarTags.map((tag) {
+                    final nativeCode = context.read<AuthProvider>().currentUser?.langNative;
+                    final canOpen = nativeCode != null && nativeCode.trim().isNotEmpty;
+                    final bg = Theme.of(context).colorScheme.onSurface.withValues(
+                          alpha: _badgeOpacityFromConfidence(tag.confidenceScore),
+                        );
+                    return InkWell(
+                      onTap: canOpen
+                          ? () => showGrammarArticleDrawer(
+                                context: context,
+                                grammarCatalogId: tag.grammarCatalogId,
+                                nativeLanguageCode: nativeCode.trim().toLowerCase(),
+                                learningLanguageCode: widget.languageCode,
+                              )
+                          : null,
+                      borderRadius: BorderRadius.circular(999),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: bg,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          tag.title,
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurface,
+                                fontWeight: FontWeight.w600,
+                                height: 1.05,
+                              ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
                 ),
               ],
               // Grammar breakdown unfolds below description

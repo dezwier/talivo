@@ -13,9 +13,12 @@ import logging
 from app.core.database import get_session
 from app.core.security import get_current_user, get_current_user_optional
 from app.models.models import Lemma, Concept, UserLemma, User
+from app.models.grammar_catalog_lemma import GrammarCatalogLemma
+from app.models.grammar_article import GrammarArticle
 from app.schemas.lemma import (
     LemmaResponse,
     LemmaWithUserDataResponse,
+    LemmaGrammarTagResponse,
     CreateLemmaRequest,
     UpdateLemmaRequest,
     JobStatusResponse,
@@ -137,6 +140,56 @@ async def get_lemmas_by_concept_id(
                 )
             ).all()
             user_lemma_map = {ul.lemma_id: ul for ul in user_lemmas}
+
+    # Fetch grammar tags per lemma and map catalog IDs to localized article titles.
+    grammar_tags_by_lemma_id: dict[int, list[LemmaGrammarTagResponse]] = {}
+    native_code = (current_user.lang_native or "").strip().lower() if current_user is not None else ""
+    lemma_ids = [lemma.id for lemma in lemmas]
+    if lemma_ids and native_code:
+        tag_rows = session.exec(
+            select(
+                GrammarCatalogLemma.lemma_id,
+                GrammarCatalogLemma.grammar_catalog_id,
+                GrammarCatalogLemma.confidence_score,
+            )
+            .where(GrammarCatalogLemma.lemma_id.in_(lemma_ids))  # type: ignore[arg-type]
+            .order_by(
+                GrammarCatalogLemma.lemma_id.asc(),
+                GrammarCatalogLemma.confidence_score.desc(),
+            )
+        ).all()
+
+        catalog_ids = sorted({
+            int(row.grammar_catalog_id)
+            for row in tag_rows
+            if row.grammar_catalog_id is not None
+        })
+        article_title_by_catalog_id: dict[int, str] = {}
+        if catalog_ids:
+            articles = session.exec(
+                select(GrammarArticle.grammar_catalog_id, GrammarArticle.title)
+                .where(GrammarArticle.language_code == native_code)
+                .where(GrammarArticle.grammar_catalog_id.in_(catalog_ids))
+            ).all()
+            article_title_by_catalog_id = {
+                int(row.grammar_catalog_id): str(row.title or "").strip()
+                for row in articles
+            }
+
+        for row in tag_rows:
+            grammar_catalog_id = int(row.grammar_catalog_id)
+            title = article_title_by_catalog_id.get(grammar_catalog_id, "").strip()
+            if not title:
+                # Skip unlabeled badges when no localized grammar article exists.
+                continue
+            lemma_id = int(row.lemma_id)
+            grammar_tags_by_lemma_id.setdefault(lemma_id, []).append(
+                LemmaGrammarTagResponse(
+                    grammar_catalog_id=grammar_catalog_id,
+                    title=title,
+                    confidence_score=float(row.confidence_score),
+                )
+            )
     
     # Build response with optional user lemma data
     result = []
@@ -165,6 +218,7 @@ async def get_lemmas_by_concept_id(
             lemma_data['leitner_bin'] = user_lemma.leitner_bin
             lemma_data['last_review_time'] = last_review
             lemma_data['next_review_at'] = next_review
+        lemma_data['grammar_tags'] = grammar_tags_by_lemma_id.get(lemma.id, [])
         
         result.append(LemmaWithUserDataResponse(**lemma_data))
     
