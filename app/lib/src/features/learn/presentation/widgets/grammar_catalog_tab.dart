@@ -50,7 +50,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
   GrammarArticle? _selectedArticle;
   bool _isLoadingArticle = false;
 
-  GrammarCatalogGroupBy _groupBy = GrammarCatalogGroupBy.category;
+  GrammarCatalogGroupBy _groupBy = GrammarCatalogGroupBy.cefr;
 
   OverlayEntry? _tutorialOverlayEntry;
   int _tutorialStep = 0;
@@ -208,6 +208,27 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
   IconData _categoryIcon(String categoryLabel) {
     // Categories are derived from YAML feature name prefixes, so we may not
     // have a finite lookup table. Use a deterministic icon mapping.
+    if (categoryLabel.trim().isEmpty) return Icons.book_rounded;
+
+    // Explicit overrides for the top-level grammar domains so they don't
+    // accidentally collide with the hash-based fallback.
+    final normalized =
+        categoryLabel.trim().toLowerCase().replaceAll('_', ' ');
+    switch (normalized) {
+      case 'phonology':
+        // Sound-related.
+        return Icons.hearing_rounded;
+      case 'lexicon semantics':
+      case 'lexonsementix':
+        // Dictionary/vocabulary-related.
+        return Icons.library_books_rounded;
+      case 'pragmatics':
+        // Communication / discourse-related.
+        return Icons.chat_bubble_rounded;
+      default:
+        break;
+    }
+
     const icons = <IconData>[
       Icons.translate_rounded,
       Icons.rule_rounded,
@@ -222,8 +243,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
       Icons.tonality_rounded,
       Icons.grid_view_rounded,
     ];
-    if (categoryLabel.trim().isEmpty) return Icons.book_rounded;
-    final idx = _stableHash(categoryLabel.toLowerCase()) % icons.length;
+    final idx = _stableHash(normalized) % icons.length;
     return icons[idx];
   }
 
@@ -386,30 +406,6 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 12),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: SegmentedButton<GrammarCatalogGroupBy>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(
-                value: GrammarCatalogGroupBy.category,
-                label: Text('Category'),
-              ),
-              ButtonSegment(
-                value: GrammarCatalogGroupBy.cefr,
-                label: Text('CEFR'),
-              ),
-            ],
-            selected: {_groupBy},
-            onSelectionChanged: (value) {
-              if (value.isEmpty) return;
-              setState(() {
-                _groupBy = value.first;
-              });
-            },
-          ),
-        ),
-        const SizedBox(height: 12),
         Expanded(
           child: _featuresError != null
               ? Center(
@@ -426,7 +422,8 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                   : groups.isEmpty
                       ? const Center(child: Text('No grammar features found.'))
                       : ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 18),
+                          padding:
+                              const EdgeInsets.fromLTRB(12, 0, 12, 78),
                           itemCount: groups.length,
                           itemBuilder: (ctx, groupIndex) {
                             final g = groups[groupIndex];
@@ -499,7 +496,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                                     ),
                                         ),
                                         const SizedBox(width: 10),
-                                        Expanded(
+                                        Flexible(
                                           child: Text(
                                             groupHeaderLabel,
                                             style: theme
@@ -511,7 +508,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                                             overflow: TextOverflow.ellipsis,
                                           ),
                                         ),
-                                        const SizedBox(width: 8),
+                                        const SizedBox(width: 6),
                                         Text(
                                           '${g.items.length}',
                                           style: theme.textTheme.bodySmall
@@ -552,6 +549,10 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                                                 _categoryFromFeatureName(
                                               g.items[i].name,
                                             ),
+                                            cefr: g.items[i].cefr,
+                                            showCategoryIcon:
+                                                _groupBy ==
+                                                    GrammarCatalogGroupBy.cefr,
                                             title: g.items[i].articleTitle,
                                             description:
                                                 g.items[i].articleDescription,
@@ -568,8 +569,39 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
       ],
     );
 
+    Widget buildToggleFab() {
+      final isCefr = _groupBy == GrammarCatalogGroupBy.cefr;
+      final icon = isCefr ? Icons.school_rounded : Icons.category_rounded;
+      final tooltip = isCefr ? 'Group by CEFR' : 'Group by Category';
+      return FloatingActionButton.small(
+        heroTag: 'grammar_catalog_group_by_fab',
+        backgroundColor: colorScheme.surfaceContainerHighest,
+        foregroundColor: colorScheme.onSurface,
+        onPressed: () {
+          setState(() {
+            _groupBy = isCefr
+                ? GrammarCatalogGroupBy.category
+                : GrammarCatalogGroupBy.cefr;
+          });
+        },
+        tooltip: tooltip,
+        child: Icon(icon),
+      );
+    }
+
+    final fabPositioned = Positioned(
+      right: 12,
+      bottom: MediaQuery.of(context).padding.bottom + 12,
+      child: buildToggleFab(),
+    );
+
     if (!isWideLayout) {
-      return featureListPanel;
+      return Stack(
+        children: [
+          featureListPanel,
+          fabPositioned,
+        ],
+      );
     }
 
     Widget articlePanel = Card(
@@ -622,55 +654,63 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    if (categoryLabel != null) ...[
-                      Chip(
-                        avatar: Icon(
-                          _categoryIcon(categoryLabel),
-                          size: 18,
-                        ),
-                        label: Text(categoryLabel),
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                    Chip(
-                      label: Text(feature?.cefr ?? ''),
-                      backgroundColor: cefrBg,
-                      labelStyle: theme.textTheme.labelSmall?.copyWith(
-                        color: cefrOnBg,
-                        fontWeight: FontWeight.w800,
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  article.title,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  article.description,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 10),
                 Expanded(
-                  child: MarkdownBody(
-                    data: article.text,
-                    selectable: true,
-                    styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
-                      p: theme.textTheme.bodyMedium?.copyWith(
-                        height: 1.7,
-                      ),
-                      a: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.primary,
-                      ),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            if (categoryLabel != null) ...[
+                              Chip(
+                                avatar: Icon(
+                                  _categoryIcon(categoryLabel),
+                                  size: 18,
+                                ),
+                                label: Text(categoryLabel),
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                            Chip(
+                              label: Text(feature?.cefr ?? ''),
+                              backgroundColor: cefrBg,
+                              labelStyle: theme.textTheme.labelSmall?.copyWith(
+                                color: cefrOnBg,
+                                fontWeight: FontWeight.w800,
+                              ),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 6),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          article.title,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          article.description,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        MarkdownBody(
+                          data: article.text,
+                          selectable: true,
+                          styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
+                            p: theme.textTheme.bodyMedium?.copyWith(
+                              height: 1.7,
+                            ),
+                            a: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -681,16 +721,21 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
       ),
     );
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 0, 0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Flexible(child: featureListPanel),
-          SizedBox(width: 16),
-          SizedBox(width: 520, child: articlePanel),
-        ],
-      ),
+    return Stack(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 0, 0),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Flexible(child: featureListPanel),
+              SizedBox(width: 16),
+              SizedBox(width: 520, child: articlePanel),
+            ],
+          ),
+        ),
+        fabPositioned,
+      ],
     );
   }
 }
@@ -710,6 +755,8 @@ class _FeatureRow extends StatelessWidget {
     required this.onTap,
     required this.isSelected,
     required this.categoryLabel,
+    required this.cefr,
+    required this.showCategoryIcon,
     required this.title,
     required this.description,
   });
@@ -717,6 +764,10 @@ class _FeatureRow extends StatelessWidget {
   final VoidCallback onTap;
   final bool isSelected;
   final String categoryLabel;
+  final String cefr;
+  /// When true (CEFR grouping): show a category icon-only badge.
+  /// When false (Category grouping): show the CEFR colored badge.
+  final bool showCategoryIcon;
   final String title;
   final String description;
 
@@ -725,6 +776,10 @@ class _FeatureRow extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final icon = _parentCategoryIcon(context, categoryLabel);
+
+    final cefrBg = _cefrPastelBgLocal(colorScheme, cefr);
+    final cefrOnBg =
+        cefrBg.computeLuminance() < 0.4 ? Colors.white : colorScheme.onSurface;
 
     return Material(
       color: isSelected
@@ -740,12 +795,32 @@ class _FeatureRow extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Icon(
-                    icon,
-                    size: 20,
-                    color: colorScheme.onSurface.withValues(alpha: 0.7),
-                  ),
-                  const SizedBox(width: 8),
+                  if (showCategoryIcon)
+                    Icon(
+                      icon,
+                      size: 20,
+                      color: colorScheme.onSurface.withValues(alpha: 0.7),
+                    )
+                  else
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: cefrBg,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        cefr,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: cefrOnBg,
+                          fontWeight: FontWeight.w900,
+                          height: 1,
+                        ),
+                      ),
+                    ),
+                  const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       title,
@@ -776,8 +851,21 @@ class _FeatureRow extends StatelessWidget {
 
   // Helper: deterministic icon mapping derived from YAML category prefixes.
   IconData _parentCategoryIcon(BuildContext context, String category) {
-    final normalized = category.trim().toLowerCase();
-    if (normalized.isEmpty) return Icons.book_rounded;
+    if (category.trim().isEmpty) return Icons.book_rounded;
+    final normalized = category.trim().toLowerCase().replaceAll('_', ' ');
+
+    // Explicit overrides for the top-level grammar domains.
+    switch (normalized) {
+      case 'phonology':
+        return Icons.hearing_rounded;
+      case 'lexicon semantics':
+      case 'lexonsementix':
+        return Icons.library_books_rounded;
+      case 'pragmatics':
+        return Icons.chat_bubble_rounded;
+      default:
+        break;
+    }
 
     const icons = <IconData>[
       Icons.translate_rounded,
@@ -800,6 +888,26 @@ class _FeatureRow extends StatelessWidget {
     }
     final idx = hash % icons.length;
     return icons[idx];
+  }
+
+  Color _cefrPastelBgLocal(ColorScheme colorScheme, String cefr) {
+    final normalized = cefr.trim().toUpperCase();
+    switch (normalized) {
+      case 'A1':
+        return Colors.blue.shade100;
+      case 'A2':
+        return Colors.green.shade100;
+      case 'B1':
+        return Colors.amber.shade100;
+      case 'B2':
+        return Colors.orange.shade100;
+      case 'C1':
+        return Colors.purple.shade100;
+      case 'C2':
+        return Colors.cyan.shade100;
+      default:
+        return colorScheme.surfaceContainerHighest;
+    }
   }
 }
 
@@ -846,63 +954,61 @@ class _GrammarArticleView extends StatelessWidget {
           ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    if (categoryLabel != null) ...[
-                      Chip(
-                        avatar: Icon(_categoryIconLocal(categoryLabel)),
-                        label: Text(categoryLabel),
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                    if (feature != null)
-                      Chip(
-                        backgroundColor: cefrBg,
-                        label: Text(
-                          feature!.cefr,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: cefrOnBg,
-                            fontWeight: FontWeight.w900,
+            child: SingleChildScrollView(
+              controller: scrollController,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      if (categoryLabel != null) ...[
+                        Chip(
+                          avatar: Icon(_categoryIconLocal(categoryLabel)),
+                          label: Text(categoryLabel),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      if (feature != null)
+                        Chip(
+                          backgroundColor: cefrBg,
+                          label: Text(
+                            feature!.cefr,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: cefrOnBg,
+                              fontWeight: FontWeight.w900,
+                            ),
                           ),
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
                         ),
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  article.title,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w900,
+                    ],
                   ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  article.description,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                  const SizedBox(height: 10),
+                  Text(
+                    article.title,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                Expanded(
-                  child: SingleChildScrollView(
-                    controller: scrollController,
-                    child: MarkdownBody(
-                      data: article.text,
-                      selectable: true,
-                      styleSheet:
-                          MarkdownStyleSheet.fromTheme(theme).copyWith(
-                        p: theme.textTheme.bodyMedium?.copyWith(
-                          height: 1.7,
-                        ),
+                  const SizedBox(height: 10),
+                  Text(
+                    article.description,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  MarkdownBody(
+                    data: article.text,
+                    selectable: true,
+                    styleSheet:
+                        MarkdownStyleSheet.fromTheme(theme).copyWith(
+                      p: theme.textTheme.bodyMedium?.copyWith(
+                        height: 1.7,
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
@@ -911,6 +1017,25 @@ class _GrammarArticleView extends StatelessWidget {
   }
 
   IconData _categoryIconLocal(String categoryLabel) {
+    if (categoryLabel.trim().isEmpty) return Icons.book_rounded;
+
+    final normalized =
+        categoryLabel.trim().toLowerCase().replaceAll('_', ' ');
+
+    // Explicit overrides for the top-level grammar domains so they don't
+    // accidentally collide with the hash-based fallback.
+    switch (normalized) {
+      case 'phonology':
+        return Icons.hearing_rounded;
+      case 'lexicon semantics':
+      case 'lexonsementix':
+        return Icons.library_books_rounded;
+      case 'pragmatics':
+        return Icons.chat_bubble_rounded;
+      default:
+        break;
+    }
+
     const icons = <IconData>[
       Icons.translate_rounded,
       Icons.rule_rounded,
@@ -925,8 +1050,7 @@ class _GrammarArticleView extends StatelessWidget {
       Icons.tonality_rounded,
       Icons.grid_view_rounded,
     ];
-    final normalized = categoryLabel.trim().toLowerCase();
-    if (normalized.isEmpty) return Icons.book_rounded;
+
     var hash = 0;
     for (final codeUnit in normalized.codeUnits) {
       hash = (hash * 31 + codeUnit) & 0x7fffffff;
