@@ -198,6 +198,7 @@ class GrammarArticleDrawerView extends StatelessWidget {
                     ),
                   ),
                 ),
+                const SizedBox(height: 48),
               ],
             ),
           ),

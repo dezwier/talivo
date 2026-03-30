@@ -255,17 +255,41 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
     final normalized = cefr.trim().toUpperCase();
     switch (normalized) {
       case 'A1':
-        return const Color(0xFFA5D6A7); // Darker pastel green
-      case 'A2':
         return const Color(0xFFC8E6C9); // Lighter pastel green
+      case 'A2':
+        return const Color(0xFFA5D6A7); // Darker pastel green
       case 'B1':
-        return const Color(0xFF90CAF9); // Darker pastel blue
-      case 'B2':
         return const Color(0xFFBBDEFB); // Lighter pastel blue
+      case 'B2':
+        return const Color(0xFF90CAF9); // Darker pastel blue
       case 'C1':
-        return const Color(0xFFFFE082); // Darker pastel gold
-      case 'C2':
         return const Color(0xFFFFECB3); // Lighter pastel gold
+      case 'C2':
+        return const Color(0xFFFFE082); // Darker pastel gold
+      default:
+        return colorScheme.surfaceContainerHighest;
+    }
+  }
+
+  Color _categoryPastelBg(String categoryLabel, ColorScheme colorScheme) {
+    final normalized = categoryLabel.trim().toLowerCase().replaceAll('_', ' ');
+    if (normalized.isEmpty) return colorScheme.surfaceContainerHighest;
+    switch (normalized) {
+      case 'phonology':
+      case 'orthography':
+      case 'ortography':
+        return const Color(0xFFB7DCB8); // green
+      case 'morphology':
+      case 'morfology':
+      case 'syntax':
+      case 'lexicon semantics':
+      case 'lexonsementix':
+      case 'semantix':
+        return const Color(0xFFA8CFF3); // blue
+      case 'pragmatics':
+      case 'discourse':
+      case 'discours':
+        return const Color(0xFFFFE7A0); // gold
       default:
         return colorScheme.surfaceContainerHighest;
     }
@@ -465,7 +489,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                             final groupIsCategory = _groupBy == GrammarCatalogGroupBy.category;
 
                             final groupHeaderBg = groupIsCategory
-                                ? colorScheme.primaryContainer.withValues(alpha: 0.08)
+                                ? _categoryPastelBg(g.key, colorScheme)
                                 : _cefrPastelBg(g.key, colorScheme);
 
                             final groupHeaderOnBg = _onPastelBg(groupHeaderBg, colorScheme);
@@ -858,7 +882,7 @@ class _FeatureRow extends StatelessWidget {
                     Icon(
                       icon,
                       size: 20,
-                      color: colorScheme.onSurface.withValues(alpha: 0.7),
+                      color: _categoryPastelBgLocal(colorScheme, categoryLabel),
                     )
                   else
                     Container(
@@ -964,17 +988,41 @@ class _FeatureRow extends StatelessWidget {
     final normalized = cefr.trim().toUpperCase();
     switch (normalized) {
       case 'A1':
-        return const Color(0xFFA5D6A7);
-      case 'A2':
         return const Color(0xFFC8E6C9);
+      case 'A2':
+        return const Color(0xFFA5D6A7);
       case 'B1':
-        return const Color(0xFF90CAF9);
-      case 'B2':
         return const Color(0xFFBBDEFB);
+      case 'B2':
+        return const Color(0xFF90CAF9);
       case 'C1':
-        return const Color(0xFFFFE082);
-      case 'C2':
         return const Color(0xFFFFECB3);
+      case 'C2':
+        return const Color(0xFFFFE082);
+      default:
+        return colorScheme.surfaceContainerHighest;
+    }
+  }
+
+  Color _categoryPastelBgLocal(ColorScheme colorScheme, String categoryLabel) {
+    final normalized = categoryLabel.trim().toLowerCase().replaceAll('_', ' ');
+    if (normalized.isEmpty) return colorScheme.surfaceContainerHighest;
+    switch (normalized) {
+      case 'phonology':
+      case 'orthography':
+      case 'ortography':
+        return const Color(0xFFB7DCB8);
+      case 'morphology':
+      case 'morfology':
+      case 'syntax':
+      case 'lexicon semantics':
+      case 'lexonsementix':
+      case 'semantix':
+        return const Color(0xFFA8CFF3);
+      case 'pragmatics':
+      case 'discourse':
+      case 'discours':
+        return const Color(0xFFFFE7A0);
       default:
         return colorScheme.surfaceContainerHighest;
     }

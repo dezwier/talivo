@@ -151,7 +151,13 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget> with SingleTic
 
   double _badgeOpacityFromConfidence(double confidenceScore) {
     final clamped = confidenceScore.clamp(0.0, 1.0);
-    return 0.22 + (clamped * 0.34);
+    return 0.12 + (clamped * 0.06);
+  }
+
+  String _badgeTitleWithEllipsis(String title) {
+    final trimmed = title.trim();
+    if (trimmed.length <= 50) return trimmed;
+    return '${trimmed.substring(0, 50)}...';
   }
 
   @override
@@ -304,45 +310,56 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget> with SingleTic
                   widget.card.id != 0 &&
                   widget.card.grammarTags.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: widget.card.grammarTags.map((tag) {
-                    final nativeCode = context.read<AuthProvider>().currentUser?.langNative;
-                    final canOpen = nativeCode != null && nativeCode.trim().isNotEmpty;
-                    final bg = Theme.of(context).colorScheme.onSurface.withValues(
-                          alpha: _badgeOpacityFromConfidence(tag.confidenceScore),
-                        );
-                    return InkWell(
-                      onTap: canOpen
-                          ? () => showGrammarArticleDrawer(
-                                context: context,
-                                grammarCatalogId: tag.grammarCatalogId,
-                                nativeLanguageCode: nativeCode.trim().toLowerCase(),
-                                learningLanguageCode: widget.languageCode,
-                              )
-                          : null,
-                      borderRadius: BorderRadius.circular(999),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: bg,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          tag.title,
-                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                color: Theme.of(context).colorScheme.onSurface,
-                                fontWeight: FontWeight.w600,
-                                height: 1.05,
+                Builder(
+                  builder: (context) {
+                    final sortedTags = [...widget.card.grammarTags]
+                      ..sort((a, b) => b.confidenceScore.compareTo(a.confidenceScore));
+                    return SizedBox(
+                      height: 18,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: sortedTags.length,
+                        separatorBuilder: (context, separatorIndex) => const SizedBox(width: 6),
+                        itemBuilder: (context, index) {
+                          final tag = sortedTags[index];
+                          final nativeCode = context.read<AuthProvider>().currentUser?.langNative;
+                          final canOpen = nativeCode != null && nativeCode.trim().isNotEmpty;
+                          final bg = Theme.of(context).colorScheme.onSurface.withValues(
+                                alpha: _badgeOpacityFromConfidence(tag.confidenceScore),
+                              );
+                          return InkWell(
+                            onTap: canOpen
+                                ? () => showGrammarArticleDrawer(
+                                      context: context,
+                                      grammarCatalogId: tag.grammarCatalogId,
+                                      nativeLanguageCode: nativeCode.trim().toLowerCase(),
+                                      learningLanguageCode: widget.languageCode,
+                                    )
+                                : null,
+                            borderRadius: BorderRadius.circular(999),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 3,
                               ),
-                        ),
+                              decoration: BoxDecoration(
+                                color: bg,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                _badgeTitleWithEllipsis(tag.title),
+                                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                      color: Theme.of(context).colorScheme.onSurface,
+                                      fontWeight: FontWeight.w600,
+                                      height: 1.05,
+                                    ),
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     );
-                  }).toList(),
+                  },
                 ),
               ],
               // Grammar breakdown unfolds below description
