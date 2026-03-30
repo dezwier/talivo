@@ -306,6 +306,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
         widget.conceptId,
         visibleLanguageCodes,
         userId: _userId,
+        nativeLanguageCode: widget.sourceLanguageCode,
       );
       if (!mounted) return;
       setState(() {
@@ -363,6 +364,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
       widget.conceptId,
       visibleLanguageCodes,
       userId: _userId,
+      nativeLanguageCode: widget.sourceLanguageCode,
     );
     
     // Handle concept data (needed first to check for topic_id)
@@ -1197,6 +1199,7 @@ Future<void> runPostEditRegenAndAudio(PairedDictionaryItem item) async {
       item.conceptId,
       [], // empty = no filter, get all lemmas for the concept
       userId: item.userId,
+      nativeLanguageCode: null,
     );
     final codes = <String>{};
     for (final lemma in allLemmas) {

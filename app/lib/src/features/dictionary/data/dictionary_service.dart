@@ -195,8 +195,14 @@ class DictionaryService {
     int conceptId,
     List<String> visibleLanguageCodes, {
     int? userId,
+    String? nativeLanguageCode,
   }) async {
-    return await _fetchLemmas(conceptId, visibleLanguageCodes, userId: userId);
+    return await _fetchLemmas(
+      conceptId,
+      visibleLanguageCodes,
+      userId: userId,
+      nativeLanguageCode: nativeLanguageCode,
+    );
   }
 
   /// Get topic data (for progressive loading).
@@ -363,10 +369,20 @@ class DictionaryService {
     int conceptId,
     List<String> visibleLanguageCodes, {
     int? userId,
+    String? nativeLanguageCode,
   }) async {
-    final path = userId != null
-        ? '/lemmas/concept/$conceptId?user_id=$userId'
-        : '/lemmas/concept/$conceptId';
+    final params = <String, String>{};
+    if (userId != null) {
+      params['user_id'] = '$userId';
+    }
+    final nativeCode = nativeLanguageCode?.trim().toLowerCase();
+    if (nativeCode != null && nativeCode.isNotEmpty) {
+      params['native_language_code'] = nativeCode;
+    }
+    final query = params.entries.map((e) => '${e.key}=${e.value}').join('&');
+    final path = query.isEmpty
+        ? '/lemmas/concept/$conceptId'
+        : '/lemmas/concept/$conceptId?$query';
     // Send auth when userId is set so the API returns user_lemma data (leitner_bin, last/next review).
     final lemmasData = await _apiClient.get(path, skipAuth: userId == null) as List<dynamic>;
     
@@ -387,10 +403,16 @@ class DictionaryService {
     int conceptId,
     List<String> visibleLanguageCodes, {
     int? userId,
+    String? nativeLanguageCode,
   }) async {
     // Start all API calls in parallel
     final conceptFuture = _fetchConceptData(conceptId, userId: userId);
-    final lemmasFuture = _fetchLemmas(conceptId, visibleLanguageCodes, userId: userId);
+    final lemmasFuture = _fetchLemmas(
+      conceptId,
+      visibleLanguageCodes,
+      userId: userId,
+      nativeLanguageCode: nativeLanguageCode,
+    );
     
     // Wait for concept data first (needed to check for topic_id)
     final conceptData = await conceptFuture;
