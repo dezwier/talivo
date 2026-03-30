@@ -20,6 +20,28 @@ Future<void> showGrammarArticleDrawer({
     nativeLanguageCode: nativeLanguageCode,
   );
 
+  GrammarCatalogFeature? resolvedFeature = feature;
+  final normalizedLearning = learningLanguageCode?.trim().toLowerCase();
+  final normalizedNative = nativeLanguageCode.trim().toLowerCase();
+  if (resolvedFeature == null &&
+      normalizedLearning != null &&
+      normalizedLearning.isNotEmpty) {
+    try {
+      final features = await GrammarCatalogService.getFeatures(
+        learningLanguageCode: normalizedLearning,
+        nativeLanguageCode: normalizedNative,
+      );
+      for (final f in features) {
+        if (f.id == grammarCatalogId) {
+          resolvedFeature = f;
+          break;
+        }
+      }
+    } catch (_) {
+      // Keep drawer usable even if metadata lookup fails.
+    }
+  }
+
   GrammarTaggedLemmasResponse? taggedResponse;
   try {
     taggedResponse = await GrammarCatalogService.getTaggedLemmas(
@@ -33,7 +55,7 @@ Future<void> showGrammarArticleDrawer({
   showGrammarArticleBottomSheet(
     context: context,
     article: article,
-    feature: feature,
+    feature: resolvedFeature,
     taggedLemmas: taggedResponse?.lemmas ?? const [],
     isLoadingTaggedLemmas: false,
     learningLanguageCode: learningLanguageCode,

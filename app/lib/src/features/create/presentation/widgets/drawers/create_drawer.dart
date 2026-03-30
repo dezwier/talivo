@@ -205,37 +205,51 @@ class CreateDrawer extends StatelessWidget {
               ? AppLocalizations.of(context)!.createCardsButton
               : AppLocalizations.of(context)!.createCardButton;
           final enabled = state.canCreate && !controller.isCreatingConcept;
+          final isDark = Theme.of(context).brightness == Brightness.dark;
+          const shape = RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(10)),
+          );
+          const progressChild = SizedBox(
+            height: 20,
+            width: 20,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+            ),
+          );
+          final labelChild = Text(
+            label,
+            style: TextStyle(
+              fontSize: AppTypography.scaleFontSize(16),
+              fontWeight: FontWeight.w600,
+            ),
+          );
           return Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             child: SizedBox(
               width: double.infinity,
               height: buttonHeight,
-              child: ElevatedButton(
-                onPressed: enabled ? onCreate : null,
-                style: ElevatedButton.styleFrom(
-                  minimumSize: const Size(0, buttonHeight),
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 0),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                child: controller.isCreatingConcept
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                        ),
-                      )
-                    : Text(
-                        label,
-                        style: TextStyle(
-                          fontSize: AppTypography.scaleFontSize(16),
-                          fontWeight: FontWeight.w600,
-                        ),
+              child: isDark
+                  ? FilledButton(
+                      onPressed: enabled ? onCreate : null,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, buttonHeight),
+                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 0),
+                        shape: shape,
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
                       ),
-              ),
+                      child: controller.isCreatingConcept ? progressChild : labelChild,
+                    )
+                  : ElevatedButton(
+                      onPressed: enabled ? onCreate : null,
+                      style: ElevatedButton.styleFrom(
+                        minimumSize: const Size(0, buttonHeight),
+                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 0),
+                        shape: shape,
+                      ),
+                      child: controller.isCreatingConcept ? progressChild : labelChild,
+                    ),
             ),
           );
           },
