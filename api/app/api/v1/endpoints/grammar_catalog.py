@@ -205,7 +205,10 @@ async def get_tagged_lemmas_for_grammar_feature(
         .where(Lemma.language_code == learning_code)
         .where(Lemma.term.isnot(None))
         .where(func.length(func.trim(Lemma.term)) > 0)
-        .order_by(Lemma.id.asc())
+        .order_by(
+            GrammarCatalogLemma.confidence_score.desc(),
+            Lemma.id.asc(),
+        )
     ).all()
 
     lemmas = [
