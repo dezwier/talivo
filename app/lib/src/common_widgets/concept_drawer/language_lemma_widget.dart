@@ -18,6 +18,8 @@ class LanguageLemmaWidget extends StatefulWidget {
   final String languageCode;
   final bool showDescription;
   final bool showExtraInfo;
+  final bool mutedTitle;
+
   /// When false (e.g. native language in overview/drawer), audio and grammar buttons are hidden.
   final bool showAudio;
   final TextEditingController? translationController;
@@ -31,6 +33,7 @@ class LanguageLemmaWidget extends StatefulWidget {
     required this.languageCode,
     this.showDescription = true,
     this.showExtraInfo = true,
+    this.mutedTitle = false,
     this.showAudio = true,
     this.translationController,
     this.isEditing = false,
@@ -43,7 +46,8 @@ class LanguageLemmaWidget extends StatefulWidget {
 }
 
 /// State exposed so parents (e.g. [SlidableLemmaWidget]) can call [expandGrammarWith] when opening from a slide action.
-class LanguageLemmaWidgetState extends State<LanguageLemmaWidget> with SingleTickerProviderStateMixin {
+class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
+    with SingleTickerProviderStateMixin {
   Offset? _longPressGlobalPosition;
   bool _grammarExpanded = false;
   List<GrammarBreakdownItem>? _grammarItems;
@@ -133,20 +137,21 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget> with SingleTic
       fontSize: AppTypography.scaleFontSize((titleLarge.fontSize ?? 22) * 0.85),
     );
     return baseStyle?.copyWith(
-      fontWeight: FontWeight.w700,
-      color: Theme.of(context).colorScheme.onSurface,
-    ) ?? TextStyle(
-      fontWeight: FontWeight.w700,
-      color: Theme.of(context).colorScheme.onSurface,
-    );
+          fontWeight: FontWeight.w700,
+          color: Theme.of(context).colorScheme.onSurface,
+        ) ??
+        TextStyle(
+          fontWeight: FontWeight.w700,
+          color: Theme.of(context).colorScheme.onSurface,
+        );
   }
 
   TextStyle? _getPlaceholderTitleStyle(BuildContext context) {
     return Theme.of(context).textTheme.titleSmall?.copyWith(
-      fontWeight: FontWeight.w400,
-      fontStyle: FontStyle.italic,
-      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
-    );
+          fontWeight: FontWeight.w400,
+          fontStyle: FontStyle.italic,
+          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+        );
   }
 
   double _badgeOpacityFromConfidence(double confidenceScore) {
@@ -169,6 +174,13 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget> with SingleTic
     final titleStyle = isPlaceholder
         ? _getPlaceholderTitleStyle(context)
         : _getTitleTextStyle(context);
+    final displayTitleStyle = (!isPlaceholder && widget.mutedTitle)
+        ? titleStyle?.copyWith(
+            color:
+                Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.56),
+            fontWeight: FontWeight.w600,
+          )
+        : titleStyle;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -218,13 +230,16 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget> with SingleTic
                         TextSpan(
                           children: [
                             TextSpan(
-                              text: widget.languageCode.toLowerCase() == 'ev' && !isPlaceholder
+                              text: widget.languageCode.toLowerCase() == 'ev' &&
+                                      !isPlaceholder
                                   ? transcribeToTengwar(titleText)
                                   : titleText,
-                              style: titleStyle?.copyWith(
-                                fontFamily: widget.languageCode.toLowerCase() == 'ev' && !isPlaceholder
-                                    ? 'TengwarAnnatar'
-                                    : null,
+                              style: displayTitleStyle?.copyWith(
+                                fontFamily:
+                                    widget.languageCode.toLowerCase() == 'ev' &&
+                                            !isPlaceholder
+                                        ? 'TengwarAnnatar'
+                                        : null,
                               ),
                             ),
                             // Audio only after phrase (grammar button moved to end of description)
@@ -258,16 +273,21 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget> with SingleTic
                 Text(
                   '/${widget.card.ipa}/',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontFamily: 'monospace',
-                    fontSize: AppTypography.scaleFontSize(13),
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                  ),
+                        fontFamily: 'monospace',
+                        fontSize: AppTypography.scaleFontSize(13),
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.7),
+                      ),
                   softWrap: true,
                   overflow: TextOverflow.visible,
                 ),
               ],
               // Description with grammar breakdown button inline at end; unfold below
-              if ((widget.card.description != null && widget.card.description!.isNotEmpty && widget.showDescription) ||
+              if ((widget.card.description != null &&
+                      widget.card.description!.isNotEmpty &&
+                      widget.showDescription) ||
                   (widget.card.id != 0 && widget.showAudio)) ...[
                 const SizedBox(height: 6),
                 Text.rich(
@@ -280,14 +300,22 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget> with SingleTic
                         TextSpan(
                           text: widget.languageCode.toLowerCase() == 'ev'
                               ? transcribeToTengwar(widget.card.description!)
-                              : HtmlEntityDecoder.decode(widget.card.description!),
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
-                            height: 1.4,
-                            fontFamily: widget.languageCode.toLowerCase() == 'ev'
-                                ? 'TengwarAnnatar'
-                                : null,
-                          ),
+                              : HtmlEntityDecoder.decode(
+                                  widget.card.description!),
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyMedium
+                              ?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withValues(alpha: 0.8),
+                                height: 1.4,
+                                fontFamily:
+                                    widget.languageCode.toLowerCase() == 'ev'
+                                        ? 'TengwarAnnatar'
+                                        : null,
+                              ),
                         ),
                       if (widget.card.id != 0 && widget.showAudio)
                         WidgetSpan(
@@ -304,62 +332,6 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget> with SingleTic
                         ),
                     ],
                   ),
-                ),
-              ],
-              if (!widget.isEditing &&
-                  widget.card.id != 0 &&
-                  widget.card.grammarTags.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Builder(
-                  builder: (context) {
-                    final sortedTags = [...widget.card.grammarTags]
-                      ..sort((a, b) => b.confidenceScore.compareTo(a.confidenceScore));
-                    return SizedBox(
-                      height: 18,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: sortedTags.length,
-                        separatorBuilder: (context, separatorIndex) => const SizedBox(width: 6),
-                        itemBuilder: (context, index) {
-                          final tag = sortedTags[index];
-                          final nativeCode = context.read<AuthProvider>().currentUser?.langNative;
-                          final canOpen = nativeCode != null && nativeCode.trim().isNotEmpty;
-                          final bg = Theme.of(context).colorScheme.onSurface.withValues(
-                                alpha: _badgeOpacityFromConfidence(tag.confidenceScore),
-                              );
-                          return InkWell(
-                            onTap: canOpen
-                                ? () => showGrammarArticleDrawer(
-                                      context: context,
-                                      grammarCatalogId: tag.grammarCatalogId,
-                                      nativeLanguageCode: nativeCode.trim().toLowerCase(),
-                                      learningLanguageCode: widget.languageCode,
-                                    )
-                                : null,
-                            borderRadius: BorderRadius.circular(999),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: bg,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                _badgeTitleWithEllipsis(tag.title),
-                                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                      color: Theme.of(context).colorScheme.onSurface,
-                                      fontWeight: FontWeight.w600,
-                                      height: 1.05,
-                                    ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    );
-                  },
                 ),
               ],
               // Grammar breakdown unfolds below description
@@ -392,6 +364,78 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget> with SingleTic
                         ],
                       ),
               ),
+              if (!widget.isEditing &&
+                  widget.card.id != 0 &&
+                  widget.card.grammarTags.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Builder(
+                  builder: (context) {
+                    final sortedTags = [...widget.card.grammarTags]..sort(
+                        (a, b) =>
+                            b.confidenceScore.compareTo(a.confidenceScore));
+                    return SizedBox(
+                      height: 18,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: sortedTags.length,
+                        separatorBuilder: (context, separatorIndex) =>
+                            const SizedBox(width: 6),
+                        itemBuilder: (context, index) {
+                          final tag = sortedTags[index];
+                          final nativeCode = context
+                              .read<AuthProvider>()
+                              .currentUser
+                              ?.langNative;
+                          final canOpen = nativeCode != null &&
+                              nativeCode.trim().isNotEmpty;
+                          final bg = Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withValues(
+                                alpha: _badgeOpacityFromConfidence(
+                                    tag.confidenceScore),
+                              );
+                          return InkWell(
+                            onTap: canOpen
+                                ? () => showGrammarArticleDrawer(
+                                      context: context,
+                                      grammarCatalogId: tag.grammarCatalogId,
+                                      nativeLanguageCode:
+                                          nativeCode.trim().toLowerCase(),
+                                      learningLanguageCode: widget.languageCode,
+                                    )
+                                : null,
+                            borderRadius: BorderRadius.circular(999),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: bg,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                _badgeTitleWithEllipsis(tag.title),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelSmall
+                                    ?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface,
+                                      fontWeight: FontWeight.w600,
+                                      height: 1.05,
+                                    ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  },
+                ),
+              ],
             ],
           ),
         ),
@@ -403,7 +447,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget> with SingleTic
     final theme = Theme.of(context);
     final items = _grammarItems!;
     return Padding(
-      padding: const EdgeInsets.only(top: 4, left: 20, right: 12),
+      padding: const EdgeInsets.only(top: 4, right: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -438,7 +482,8 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget> with SingleTic
                       Text(
                         item.explanation,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
+                          color: theme.colorScheme.onSurface
+                              .withValues(alpha: 0.8),
                           height: 1.35,
                         ),
                       ),
@@ -453,4 +498,3 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget> with SingleTic
     );
   }
 }
-

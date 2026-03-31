@@ -75,9 +75,12 @@ class SlidableLemmaWidget extends StatefulWidget {
   final String languageCode;
   final bool showDescription;
   final bool showExtraInfo;
+  final bool mutedTitle;
+
   /// When false (e.g. native language), audio/grammar buttons are hidden in the lemma row.
   final bool showAudio;
   final void Function(String audioUrl)? onAudioUrlUpdated;
+
   /// When true, lemma can be swiped to reveal edit/regenerate actions (concept drawer only).
   final bool enableSlidable;
   final bool isOwner;
@@ -93,6 +96,7 @@ class SlidableLemmaWidget extends StatefulWidget {
     required this.languageCode,
     this.showDescription = true,
     this.showExtraInfo = true,
+    this.mutedTitle = false,
     this.showAudio = true,
     this.onAudioUrlUpdated,
     this.enableSlidable = false,
@@ -112,9 +116,11 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
   bool _isRegeneratingAi = false;
   bool _isRegeneratingSound = false;
   bool _isLoadingGrammar = false;
+
   /// null = not checked yet, true = can call grammar API, false = quota reached (no cache)
   bool? _grammarQuotaAvailable;
-  final GlobalKey<LanguageLemmaWidgetState> _lemmaKey = GlobalKey<LanguageLemmaWidgetState>();
+  final GlobalKey<LanguageLemmaWidgetState> _lemmaKey =
+      GlobalKey<LanguageLemmaWidgetState>();
 
   @override
   void initState() {
@@ -130,7 +136,8 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
     if (widget.card.id != oldWidget.card.id && widget.card.id != 0) {
       _grammarQuotaAvailable = null;
       if (widget.enableSlidable && widget.showAudio) {
-        WidgetsBinding.instance.addPostFrameCallback((_) => _checkGrammarQuota());
+        WidgetsBinding.instance
+            .addPostFrameCallback((_) => _checkGrammarQuota());
       }
     }
   }
@@ -146,7 +153,9 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
     if (!mounted) return;
     if (quotaResult['success'] == true && quotaResult['data'] != null) {
       final data = quotaResult['data'] as Map<String, dynamic>;
-      final remaining = data['remaining_today'] as int? ?? data['remainingToday'] as int? ?? 1;
+      final remaining = data['remaining_today'] as int? ??
+          data['remainingToday'] as int? ??
+          1;
       if (remaining > 0) {
         setState(() => _grammarQuotaAvailable = true);
         return;
@@ -167,6 +176,7 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
       languageCode: widget.languageCode,
       showDescription: widget.showDescription,
       showExtraInfo: widget.showExtraInfo,
+      mutedTitle: widget.mutedTitle,
       showAudio: widget.showAudio,
       onAudioUrlUpdated: widget.onAudioUrlUpdated,
     );
@@ -174,7 +184,9 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
     if (widget.enableSlidable && widget.showAudio) {
       const kMinLemmaRowHeight = 72.0;
       const kMinLemmaRowHeightPlaceholder = 44.0;
-      final minH = widget.card.id == 0 ? kMinLemmaRowHeightPlaceholder : kMinLemmaRowHeight;
+      final minH = widget.card.id == 0
+          ? kMinLemmaRowHeightPlaceholder
+          : kMinLemmaRowHeight;
       content = ConstrainedBox(
         constraints: BoxConstraints(minHeight: minH),
         child: content,
@@ -221,7 +233,8 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
                   child: SizedBox(
                     height: kActionContentHeight,
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 4, horizontal: 6),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -241,7 +254,8 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
                                 context,
                                 icon: Icons.auto_fix_high,
                                 label: l10n.lemmaActionRegenerateLabel,
-                                onPressed: canRegenerateAi ? _onRegenerateAi : null,
+                                onPressed:
+                                    canRegenerateAi ? _onRegenerateAi : null,
                                 isBusy: _isRegeneratingAi,
                               ),
                             ],
@@ -262,9 +276,10 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
                                 const SizedBox(width: 8),
                                 _tapAction(
                                   context,
-icon: Icons.analytics_outlined,
-                                    label: l10n.lemmaActionGrammarLabel,
-                                  onPressed: canGrammar ? _onGrammarBreakdown : null,
+                                  icon: Icons.analytics_outlined,
+                                  label: l10n.lemmaActionGrammarLabel,
+                                  onPressed:
+                                      canGrammar ? _onGrammarBreakdown : null,
                                   isBusy: _isLoadingGrammar,
                                 ),
                               ],
@@ -306,7 +321,9 @@ icon: Icons.analytics_outlined,
         widget.conceptTerm!.trim().isEmpty) {
       if (mounted) {
         AppSnackbar.showWarning(
-            context, AppLocalizations.of(context)!.lemmaRegenerateError('Missing concept data'));
+            context,
+            AppLocalizations.of(context)!
+                .lemmaRegenerateError('Missing concept data'));
       }
       return;
     }
@@ -314,9 +331,11 @@ icon: Icons.analytics_outlined,
     try {
       final l10n = AppLocalizations.of(context)!;
       final quotaResult = await ConceptService.getDailyQuota();
-      final remaining = (quotaResult['success'] == true && quotaResult['data'] != null)
-          ? (quotaResult['data'] as Map<String, dynamic>)['remaining_today'] as int?
-          : null;
+      final remaining =
+          (quotaResult['success'] == true && quotaResult['data'] != null)
+              ? (quotaResult['data'] as Map<String, dynamic>)['remaining_today']
+                  as int?
+              : null;
       if (mounted && (remaining == null || remaining <= 0)) {
         AppSnackbar.showError(context, l10n.lemmaRegenerateQuotaExceeded);
         return;
@@ -324,14 +343,20 @@ icon: Icons.analytics_outlined,
       final result = await LemmaService.generateLemma(
         term: widget.conceptTerm!.trim(),
         targetLanguage: widget.languageCode,
-        description: widget.conceptDescription?.trim().isNotEmpty == true ? widget.conceptDescription : null,
-        attribution: widget.conceptAttribution?.trim().isNotEmpty == true ? widget.conceptAttribution : null,
+        description: widget.conceptDescription?.trim().isNotEmpty == true
+            ? widget.conceptDescription
+            : null,
+        attribution: widget.conceptAttribution?.trim().isNotEmpty == true
+            ? widget.conceptAttribution
+            : null,
         conceptId: widget.conceptId,
       );
       if (!mounted) return;
       if (result['success'] != true) {
         AppSnackbar.showError(
-            context, l10n.lemmaRegenerateError(result['message'] as String? ?? 'Unknown error'));
+            context,
+            l10n.lemmaRegenerateError(
+                result['message'] as String? ?? 'Unknown error'));
         return;
       }
       widget.onLemmaUpdated?.call();
@@ -353,8 +378,10 @@ icon: Icons.analytics_outlined,
       );
       if (!mounted) return;
       if (result['success'] != true) {
-        AppSnackbar.showError(context,
-            l10n.lemmaRegenerateSoundError(result['message'] as String? ?? 'Unknown error'));
+        AppSnackbar.showError(
+            context,
+            l10n.lemmaRegenerateSoundError(
+                result['message'] as String? ?? 'Unknown error'));
         return;
       }
       // Don't call onAudioUrlUpdated/onLemmaUpdated here so the slide stays open (they trigger full reload).
@@ -378,7 +405,9 @@ icon: Icons.analytics_outlined,
     final quotaResult = await GrammarBreakdownService.getDailyQuota();
     if (quotaResult['success'] == true && quotaResult['data'] != null) {
       final data = quotaResult['data'] as Map<String, dynamic>;
-      final remaining = data['remaining_today'] as int? ?? data['remainingToday'] as int? ?? 1;
+      final remaining = data['remaining_today'] as int? ??
+          data['remainingToday'] as int? ??
+          1;
       if (remaining == 0) {
         final cachedExists = await GrammarBreakdownService.getCachedExists(
           lemmaId: widget.card.id,
@@ -409,9 +438,12 @@ icon: Icons.analytics_outlined,
       _lemmaKey.currentState?.expandGrammarWith(result.breakdown);
     } on ApiException catch (e) {
       if (!mounted) return;
-      if (e.statusCode == 403 && (e.message.contains('Daily limit') || e.message.contains('limit reached'))) {
+      if (e.statusCode == 403 &&
+          (e.message.contains('Daily limit') ||
+              e.message.contains('limit reached'))) {
         if (user.isSubscriber) {
-          AppSnackbar.showWarning(context, l10n.grammarBreakdownDailyLimitReached);
+          AppSnackbar.showWarning(
+              context, l10n.grammarBreakdownDailyLimitReached);
         } else {
           showPremiumComparisonDrawer(context);
         }
@@ -426,4 +458,3 @@ icon: Icons.analytics_outlined,
     }
   }
 }
-
