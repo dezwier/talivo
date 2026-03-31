@@ -1210,6 +1210,12 @@ abstract class AppLocalizations {
   /// **'Create Topic Island'**
   String get createCreateTopicIslandTitle;
 
+  /// No description provided for @createAddPublicTopicIslandSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Public Topic Island'**
+  String get createAddPublicTopicIslandSubtitle;
+
   /// No description provided for @createTopicIslandsLimitReached.
   ///
   /// In en, this message translates to:

@@ -112,9 +112,10 @@ class DictionaryScreenHandlersHelper {
       appliedCountFiltered: controller.totalItems,
       appliedCountTotal: controller.totalConceptCount,
       fetchCountPreview: (pending) async {
-        final total = controller.totalConceptCount;
-        if (total == null) return null;
         try {
+          final total = await DictionaryService.instance.getConceptCountTotal(
+            userId: controller.currentUser?.id,
+          );
           final result = await DictionaryService.instance.getDictionary(
             userId: controller.currentUser?.id,
             page: 1,

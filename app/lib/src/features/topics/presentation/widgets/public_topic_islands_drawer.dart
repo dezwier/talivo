@@ -23,6 +23,82 @@ class PublicTopicIslandsDrawer extends StatefulWidget {
 }
 
 class _PublicTopicIslandsDrawerState extends State<PublicTopicIslandsDrawer> {
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Material(
+      color: Theme.of(context).colorScheme.surface,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            Container(
+              margin: const EdgeInsets.only(top: 12),
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withValues(alpha: 0.3),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.topicsPublicTopicIslands,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                controller: widget.scrollController,
+                padding: EdgeInsets.zero,
+                children: [
+                  PublicTopicIslandsCardSection(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class PublicTopicIslandsCardSection extends StatefulWidget {
+  final EdgeInsetsGeometry padding;
+  final ValueChanged<Topic>? onTopicUpdated;
+
+  const PublicTopicIslandsCardSection({
+    super.key,
+    this.padding = EdgeInsets.zero,
+    this.onTopicUpdated,
+  });
+
+  @override
+  State<PublicTopicIslandsCardSection> createState() =>
+      _PublicTopicIslandsCardSectionState();
+}
+
+class _PublicTopicIslandsCardSectionState
+    extends State<PublicTopicIslandsCardSection> {
   static const int _initialPageSize = 15;
   static const int _loadMorePageSize = 5;
 
@@ -207,96 +283,49 @@ class _PublicTopicIslandsDrawerState extends State<PublicTopicIslandsDrawer> {
       updated[index] = updatedTopic;
       _publicTopics = updated;
     });
+    widget.onTopicUpdated?.call(updatedTopic);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Material(
-      color: Theme.of(context).colorScheme.surface,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            Container(
-              margin: const EdgeInsets.only(top: 12),
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Theme.of(context)
-                    .colorScheme
-                    .onSurface
-                    .withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.topicsPublicTopicIslands,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                controller: widget.scrollController,
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                children: [
-                  if (_isLoading)
-                    const SizedBox(
-                      height: 220,
-                      child: Center(child: CircularProgressIndicator()),
-                    )
-                  else if (_errorMessage != null)
-                    SizedBox(
-                      height: 220,
-                      child: Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              l10n.topicsErrorLoadingItems,
-                              style: Theme.of(context).textTheme.titleSmall,
-                            ),
-                            const SizedBox(height: 8),
-                            TextButton(
-                              onPressed: _loadPublicTopics,
-                              child: Text(l10n.commonRetry),
-                            ),
-                          ],
+    return Padding(
+      padding: widget.padding,
+      child: _isLoading
+          ? const SizedBox(
+              height: 220,
+              child: Center(child: CircularProgressIndicator()),
+            )
+          : _errorMessage != null
+              ? SizedBox(
+                  height: 220,
+                  child: Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          l10n.topicsErrorLoadingItems,
+                          style: Theme.of(context).textTheme.titleSmall,
                         ),
-                      ),
-                    )
-                  else
-                    PublicTopicIslandsCard(
-                      topics: _publicTopics,
-                      topicCardCounts: _topicCardCounts,
-                      onTopicTap: _onTopicTap,
-                      onTopicUpdated: _onTopicUpdated,
-                      total: _publicTotal,
-                      hasMore: _publicTopics.length < _publicTotal,
-                      onLoadMore: _loadMorePublicTopics,
-                      isLoadingMore: _isLoadingMore,
+                        const SizedBox(height: 8),
+                        TextButton(
+                          onPressed: _loadPublicTopics,
+                          child: Text(l10n.commonRetry),
+                        ),
+                      ],
                     ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+                  ),
+                )
+              : PublicTopicIslandsCard(
+                  topics: _publicTopics,
+                  topicCardCounts: _topicCardCounts,
+                  onTopicTap: _onTopicTap,
+                  onTopicUpdated: _onTopicUpdated,
+                  total: _publicTotal,
+                  hasMore: _publicTopics.length < _publicTotal,
+                  onLoadMore: _loadMorePublicTopics,
+                  isLoadingMore: _isLoadingMore,
+                ),
     );
   }
 }

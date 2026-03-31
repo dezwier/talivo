@@ -9,22 +9,29 @@ import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/features/topics/presentation/widgets/public_topic_islands_drawer.dart';
 
 /// Drawer (bottom sheet) for creating a new topic. Controllers are owned by
 /// this State and disposed in [dispose], avoiding "used after disposed" errors.
 class CreateTopicDrawer extends StatefulWidget {
   final ScrollController? scrollController;
   final VoidCallback? onTopicCreated;
+  final VoidCallback? onTopicsChanged;
   /// When false, quota is fetched and at-limit message + premium button shown when applicable.
   final bool isSubscriber;
   final VoidCallback? onOpenPremiumDrawer;
+  final String? titleOverride;
+  final bool showPublicTopicIslandsSection;
 
   const CreateTopicDrawer({
     super.key,
     this.scrollController,
     this.onTopicCreated,
+    this.onTopicsChanged,
     this.isSubscriber = true,
     this.onOpenPremiumDrawer,
+    this.titleOverride,
+    this.showPublicTopicIslandsSection = false,
   });
 
   @override
@@ -167,7 +174,8 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
             child: Row(
               children: [
                 Text(
-                  AppLocalizations.of(context)!.createCreateTopicIslandTitle,
+                  widget.titleOverride ??
+                      AppLocalizations.of(context)!.createCreateTopicIslandTitle,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -187,51 +195,67 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  ValueListenableBuilder<TextEditingValue>(
-                    valueListenable: _titleController,
-                    builder: (context, value, _) {
-                      const maxTitle = 100;
-                      final len = value.text.length;
-                      return TextField(
-                        controller: _titleController,
-                        enabled: !_isCreating,
-                        maxLength: maxTitle,
-                        decoration: InputDecoration(
-                          labelText: AppLocalizations.of(context)!.topicsTopicTitleLabel,
-                          hintText: AppLocalizations.of(context)!.topicsTopicTitleHint,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 14),
-                          counterText: len >= maxTitle ? '$len / $maxTitle' : '',
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: _iconController,
+                          builder: (context, value, _) {
+                            const maxIcon = 1;
+                            return TextField(
+                              controller: _iconController,
+                              enabled: !_isCreating,
+                              maxLength: maxIcon,
+                              decoration: InputDecoration(
+                                labelText: AppLocalizations.of(context)!
+                                    .topicsTopicIconLabel,
+                                hintText: AppLocalizations.of(context)!
+                                    .topicsTopicIconHint,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 16, vertical: 14),
+                                counterText: '',
+                              ),
+                              textCapitalization: TextCapitalization.sentences,
+                            );
+                          },
                         ),
-                        textCapitalization: TextCapitalization.sentences,
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  ValueListenableBuilder<TextEditingValue>(
-                    valueListenable: _iconController,
-                    builder: (context, value, _) {
-                      const maxIcon = 1;
-                      return TextField(
-                        controller: _iconController,
-                        enabled: !_isCreating,
-                        maxLength: maxIcon,
-                        decoration: InputDecoration(
-                          labelText: AppLocalizations.of(context)!.topicsTopicIconLabel,
-                          hintText: AppLocalizations.of(context)!.topicsTopicIconHint,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 14),
-                          counterText: '',
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 7,
+                        child: ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: _titleController,
+                          builder: (context, value, _) {
+                            const maxTitle = 100;
+                            final len = value.text.length;
+                            return TextField(
+                              controller: _titleController,
+                              enabled: !_isCreating,
+                              maxLength: maxTitle,
+                              decoration: InputDecoration(
+                                labelText: AppLocalizations.of(context)!
+                                    .topicsTopicTitleLabel,
+                                hintText: AppLocalizations.of(context)!
+                                    .topicsTopicTitleHint,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 16, vertical: 14),
+                                counterText:
+                                    len >= maxTitle ? '$len / $maxTitle' : '',
+                              ),
+                              textCapitalization: TextCapitalization.sentences,
+                            );
+                          },
                         ),
-                        textCapitalization: TextCapitalization.sentences,
-                      );
-                    },
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 12),
                   ValueListenableBuilder<TextEditingValue>(
@@ -254,8 +278,8 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                           counterText: len >= maxDescription ? '$len / $maxDescription' : '',
                         ),
                         textCapitalization: TextCapitalization.sentences,
-                        minLines: 2,
-                        maxLines: 4,
+                        minLines: 1,
+                        maxLines: 1,
                       );
                     },
                   ),
@@ -292,9 +316,8 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                       );
                     },
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 16),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       TextButton(
                         onPressed: _isCreating
@@ -354,6 +377,24 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                       ),
                     ),
                   ],
+                  if (widget.showPublicTopicIslandsSection) ...[
+                    const SizedBox(height: 22),
+                    Text(
+                      AppLocalizations.of(context)!
+                          .createAddPublicTopicIslandSubtitle,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.78),
+                          ),
+                    ),
+                    const SizedBox(height: 10),
+                    PublicTopicIslandsCardSection(
+                      onTopicUpdated: (_) => widget.onTopicsChanged?.call(),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -371,8 +412,11 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
 void showCreateTopicDrawer(
   BuildContext context, {
   VoidCallback? onTopicCreated,
+  VoidCallback? onTopicsChanged,
   bool isSubscriber = true,
   VoidCallback? onOpenPremiumDrawer,
+  String? titleOverride,
+  bool showPublicTopicIslandsSection = false,
 }) {
   final authProvider = Provider.of<AuthProvider>(context, listen: false);
   final userId = authProvider.currentUser?.id;
@@ -392,14 +436,17 @@ void showCreateTopicDrawer(
       return Padding(
         padding: EdgeInsets.only(bottom: bottomInset),
         child: DraggableSheetWrapper(
-          initialChildSize: 0.7,
+          initialChildSize: 0.9,
           minChildSize: 0.25,
           maxChildSize: 0.9,
           childBuilder: (scrollController) => CreateTopicDrawer(
             scrollController: scrollController,
             onTopicCreated: onTopicCreated,
+            onTopicsChanged: onTopicsChanged,
             isSubscriber: isSubscriber,
             onOpenPremiumDrawer: onOpenPremiumDrawer,
+            titleOverride: titleOverride,
+            showPublicTopicIslandsSection: showPublicTopicIslandsSection,
           ),
         ),
       );

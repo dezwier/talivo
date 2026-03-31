@@ -14,7 +14,6 @@ import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_share_drawer.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_edit_sheet.dart';
-import 'package:archipelago/src/features/topics/presentation/widgets/public_topic_islands_drawer.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'filter_interface.dart';
@@ -547,11 +546,6 @@ class _FilterSheetState extends State<FilterSheet> {
             if (mounted) setMenuState(() {});
           },
         ),
-        _buildAddPublicTopicRow(
-          onTap: () {
-            showPublicTopicIslandsDrawer(context);
-          },
-        ),
       ];
       return Padding(
         padding: const EdgeInsets.only(top: 12.0, bottom: 12.0),
@@ -801,6 +795,32 @@ class _FilterSheetState extends State<FilterSheet> {
     showCreateTopicDialog(
       context,
       isSubscriber: auth.currentUser?.isSubscriber ?? false,
+      titleOverride: 'Add Topic Island',
+      showPublicTopicIslandsSection: true,
+      onTopicsChanged: () async {
+        final oldTopicIds = _effectiveTopics.map((topic) => topic.id).toSet();
+        final currentTopicIds = Set<int>.from(
+            _pendingTopicIds ?? widget.filterState.selectedTopicIds);
+        final hadAllSelected = oldTopicIds.isNotEmpty &&
+            oldTopicIds.every((id) => currentTopicIds.contains(id));
+
+        final topicsProvider =
+            Provider.of<TopicsProvider>(context, listen: false);
+        await topicsProvider.refresh();
+        if (!mounted) return;
+        final refreshedTopics = List<Topic>.from(topicsProvider.topics);
+        final refreshedIds = refreshedTopics.map((topic) => topic.id).toSet();
+        final nextSelected = Set<int>.from(currentTopicIds)
+          ..removeWhere((id) => !refreshedIds.contains(id));
+        if (hadAllSelected) {
+          nextSelected.addAll(refreshedIds);
+        }
+        setState(() {
+          _topicsOverride = refreshedTopics;
+          _pendingTopicIds = nextSelected;
+        });
+        _afterPendingChanged();
+      },
       onOpenPremiumDrawer: () {
         Navigator.of(context).pop();
         showPremiumComparisonDrawer(context);
@@ -1333,49 +1353,14 @@ class _FilterSheetState extends State<FilterSheet> {
           child: Row(
             children: [
               Icon(
-                Icons.edit_outlined,
+                Icons.add,
                 size: 20,
                 color: theme.colorScheme.primary,
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  AppLocalizations.of(context)!.createCreateTopicIslandTitle,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAddPublicTopicRow({
-    required VoidCallback onTap,
-  }) {
-    final theme = Theme.of(context);
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 14.0),
-          child: Row(
-            children: [
-              Icon(
-                Icons.add_circle_outline,
-                size: 20,
-                color: theme.colorScheme.primary,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Add public Topic Island',
+                  'Add Topic Island',
                   style: theme.textTheme.titleSmall?.copyWith(
                     color: theme.colorScheme.primary,
                     fontWeight: FontWeight.w600,
