@@ -9,7 +9,9 @@ from typing import Optional, List
 from app.models.models import Concept, Lemma, Topic
 from app.models.concept_topic import ConceptTopic
 from app.models.user_lemma import UserLemma
-from app.schemas.lemma import LemmaWithUserDataResponse
+from app.models.grammar_catalog_lemma import GrammarCatalogLemma
+from app.models.grammar_article import GrammarArticle
+from app.schemas.lemma import LemmaWithUserDataResponse, LemmaGrammarTagResponse
 from app.schemas.concept import PairedDictionaryItem
 from app.utils.text_utils import ensure_capitalized
 from app.services.filter_service import build_filtered_query
@@ -207,7 +209,11 @@ def apply_sorting(query, sort_by: str, visible_language_codes: Optional[List[str
 # Response Building Helpers
 # ============================================================================
 
-def build_lemma_response(lemma: Lemma, user_lemma: Optional[UserLemma] = None) -> LemmaWithUserDataResponse:
+def build_lemma_response(
+    lemma: Lemma,
+    user_lemma: Optional[UserLemma] = None,
+    grammar_tags: Optional[List[LemmaGrammarTagResponse]] = None,
+) -> LemmaWithUserDataResponse:
     """Build a LemmaWithUserDataResponse from a Lemma model.
     
     If user_lemma is provided, includes user_lemma_id, leitner_bin, last_review_time, next_review_at.
@@ -220,7 +226,8 @@ def build_lemma_response(lemma: Lemma, user_lemma: Optional[UserLemma] = None) -
         "translation": ensure_capitalized(lemma.term),
         "description": lemma.description,
         "ipa": lemma.ipa,
-        "notes": lemma.notes
+        "notes": lemma.notes,
+        "grammar_tags": grammar_tags or [],
     }
     if user_lemma is not None:
         # Serialize as UTC with timezone so clients get correct "ago" / "in X" (Belgium G+1, etc.)
@@ -244,7 +251,8 @@ def build_visible_lemmas_list(
     concept_id: int,
     concept_lemmas_map: dict,
     visible_language_codes: Optional[List[str]],
-    user_lemma_map: Optional[dict] = None
+    user_lemma_map: Optional[dict] = None,
+    grammar_tags_by_lemma_id: Optional[dict[int, List[LemmaGrammarTagResponse]]] = None,
 ) -> List[LemmaWithUserDataResponse]:
     """Build list of lemmas for visible languages only (in order).
     
@@ -262,14 +270,92 @@ def build_visible_lemmas_list(
             lemma = lang_lemmas.get(lang_code)
             if lemma and lemma.term and lemma.term.strip():
                 user_lemma = user_lemma_map.get(lemma.id) if user_lemma_map else None
-                visible_lemmas_list.append(build_lemma_response(lemma, user_lemma))
+                visible_lemmas_list.append(
+                    build_lemma_response(
+                        lemma,
+                        user_lemma,
+                        grammar_tags_by_lemma_id.get(lemma.id, [])
+                        if grammar_tags_by_lemma_id
+                        else [],
+                    )
+                )
     else:
         for lemma in lang_lemmas.values():
             if lemma.term and lemma.term.strip():
                 user_lemma = user_lemma_map.get(lemma.id) if user_lemma_map else None
-                visible_lemmas_list.append(build_lemma_response(lemma, user_lemma))
+                visible_lemmas_list.append(
+                    build_lemma_response(
+                        lemma,
+                        user_lemma,
+                        grammar_tags_by_lemma_id.get(lemma.id, [])
+                        if grammar_tags_by_lemma_id
+                        else [],
+                    )
+                )
     
     return visible_lemmas_list
+
+
+def preload_grammar_tags_for_lemmas(
+    session,
+    lemmas: List[Lemma],
+    native_language_code: Optional[str],
+) -> dict[int, List[LemmaGrammarTagResponse]]:
+    """Bulk load grammar tags for a list of lemmas localized by native language."""
+    native_code = (native_language_code or "").strip().lower()
+    lemma_ids = [lemma.id for lemma in lemmas]
+    if not native_code or not lemma_ids:
+        return {}
+
+    tag_rows = session.exec(
+        select(
+            GrammarCatalogLemma.lemma_id,
+            GrammarCatalogLemma.grammar_catalog_id,
+            GrammarCatalogLemma.confidence_score,
+        )
+        .where(GrammarCatalogLemma.lemma_id.in_(lemma_ids))  # type: ignore[arg-type]
+        .order_by(
+            GrammarCatalogLemma.lemma_id.asc(),
+            GrammarCatalogLemma.confidence_score.desc(),
+        )
+    ).all()
+    if not tag_rows:
+        return {}
+
+    catalog_ids = sorted(
+        {
+            int(row.grammar_catalog_id)
+            for row in tag_rows
+            if row.grammar_catalog_id is not None
+        }
+    )
+    article_title_by_catalog_id: dict[int, str] = {}
+    if catalog_ids:
+        articles = session.exec(
+            select(GrammarArticle.grammar_catalog_id, GrammarArticle.title)
+            .where(GrammarArticle.language_code == native_code)
+            .where(GrammarArticle.grammar_catalog_id.in_(catalog_ids))
+        ).all()
+        article_title_by_catalog_id = {
+            int(row.grammar_catalog_id): str(row.title or "").strip()
+            for row in articles
+        }
+
+    grammar_tags_by_lemma_id: dict[int, List[LemmaGrammarTagResponse]] = {}
+    for row in tag_rows:
+        grammar_catalog_id = int(row.grammar_catalog_id)
+        title = article_title_by_catalog_id.get(grammar_catalog_id, "").strip()
+        if not title:
+            continue
+        lemma_id = int(row.lemma_id)
+        grammar_tags_by_lemma_id.setdefault(lemma_id, []).append(
+            LemmaGrammarTagResponse(
+                grammar_catalog_id=grammar_catalog_id,
+                title=title,
+                confidence_score=float(row.confidence_score),
+            )
+        )
+    return grammar_tags_by_lemma_id
 
 
 def get_topic_info(concept: Concept, session) -> tuple[Optional[str], List[int], Optional[str], Optional[str], List[dict]]:
@@ -364,7 +450,8 @@ def build_paired_dictionary_items(
     concept_lemmas_map: dict,
     visible_language_codes: Optional[List[str]],
     session,
-    user_lemma_map: Optional[dict] = None
+    user_lemma_map: Optional[dict] = None,
+    grammar_tags_by_lemma_id: Optional[dict[int, List[LemmaGrammarTagResponse]]] = None,
 ) -> List[PairedDictionaryItem]:
     """Build list of PairedDictionaryItem from concepts and lemmas.
     
@@ -383,7 +470,8 @@ def build_paired_dictionary_items(
             concept.id,
             concept_lemmas_map,
             visible_language_codes,
-            user_lemma_map
+            user_lemma_map,
+            grammar_tags_by_lemma_id,
         )
         
         source_lemma_response = visible_lemmas_list[0] if len(visible_lemmas_list) > 0 else None

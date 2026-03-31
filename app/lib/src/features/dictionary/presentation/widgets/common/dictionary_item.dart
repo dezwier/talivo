@@ -8,6 +8,9 @@ import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/slidable_lemma_widget.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_image_widget.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article_drawer.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:provider/provider.dart';
 
 /// Compact concept info for dictionary overview: topic icons and attribution/date.
 class _OverviewConceptInfo extends StatelessWidget {
@@ -127,6 +130,71 @@ class DictionaryItemWidget extends StatefulWidget {
 }
 
 class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
+  double _badgeOpacityFromConfidence(double confidenceScore) {
+    final clamped = confidenceScore.clamp(0.0, 1.0);
+    return 0.12 + (clamped * 0.06);
+  }
+
+  String _badgeTitleWithEllipsis(String title) {
+    final trimmed = title.trim();
+    if (trimmed.length <= 50) return trimmed;
+    return '${trimmed.substring(0, 50)}...';
+  }
+
+  Widget _buildGrammarTagsRow(
+    BuildContext context, {
+    required List<DictionaryCardGrammarTag> grammarTags,
+    required String learningLanguageCode,
+  }) {
+    final sortedTags = [...grammarTags]
+      ..sort((a, b) => b.confidenceScore.compareTo(a.confidenceScore));
+    return SizedBox(
+      height: 18,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: sortedTags.length,
+        separatorBuilder: (context, separatorIndex) => const SizedBox(width: 6),
+        itemBuilder: (context, index) {
+          final tag = sortedTags[index];
+          final nativeCode = context.read<AuthProvider>().currentUser?.langNative;
+          final canOpen = nativeCode != null && nativeCode.trim().isNotEmpty;
+          final bg = Theme.of(context).colorScheme.onSurface.withValues(
+                alpha: _badgeOpacityFromConfidence(tag.confidenceScore),
+              );
+          return InkWell(
+            onTap: canOpen
+                ? () => showGrammarArticleDrawer(
+                      context: context,
+                      grammarCatalogId: tag.grammarCatalogId,
+                      nativeLanguageCode: nativeCode.trim().toLowerCase(),
+                      learningLanguageCode: learningLanguageCode,
+                    )
+                : null,
+            borderRadius: BorderRadius.circular(999),
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 3,
+              ),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                _badgeTitleWithEllipsis(tag.title),
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface,
+                      fontWeight: FontWeight.w600,
+                      height: 1.05,
+                    ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final sourceSection =
@@ -430,9 +498,18 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
           showDescription: widget.showDescription && !isNative,
           showExtraInfo: widget.showExtraInfo && !isNative,
           mutedTitle: forceMutedTitle || (widget.showImage && isNative),
+          showGrammarTags: false,
           showAudio: !isNative,
           enableSlidable: false,
         ),
+        if (!isNative && card.grammarTags.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          _buildGrammarTagsRow(
+            context,
+            grammarTags: card.grammarTags,
+            learningLanguageCode: languageCode,
+          ),
+        ],
         // Notes
         if (card.notes != null && card.notes!.isNotEmpty) ...[
           const SizedBox(height: 6),

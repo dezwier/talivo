@@ -19,6 +19,7 @@ class LanguageLemmaWidget extends StatefulWidget {
   final bool showDescription;
   final bool showExtraInfo;
   final bool mutedTitle;
+  final bool showGrammarTags;
 
   /// When false (e.g. native language in overview/drawer), audio and grammar buttons are hidden.
   final bool showAudio;
@@ -34,6 +35,7 @@ class LanguageLemmaWidget extends StatefulWidget {
     this.showDescription = true,
     this.showExtraInfo = true,
     this.mutedTitle = false,
+    this.showGrammarTags = true,
     this.showAudio = true,
     this.translationController,
     this.isEditing = false,
@@ -181,23 +183,30 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
             fontWeight: FontWeight.w600,
           )
         : titleStyle;
+    final showGrammarTags = !widget.isEditing &&
+        widget.showGrammarTags &&
+        widget.card.id != 0 &&
+        widget.card.grammarTags.isNotEmpty;
 
-    return Row(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: LanguageFlagWidget(
-            languageCode: widget.languageCode,
-            size: 18,
-          ),
-        ),
-        const SizedBox(width: 8),
-        // Second column: term, tags, description
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: LanguageFlagWidget(
+                languageCode: widget.languageCode,
+                size: 18,
+              ),
+            ),
+            const SizedBox(width: 8),
+            // Second column: term, description, grammar breakdown
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
               // Row 1: Term with inline topic tag, audio symbol, and optionally IPA/tags; regenerate icon after phrase
               widget.isEditing && widget.translationController != null
                   ? TextField(
@@ -364,82 +373,66 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                         ],
                       ),
               ),
-              if (!widget.isEditing &&
-                  widget.card.id != 0 &&
-                  widget.card.grammarTags.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Builder(
-                  builder: (context) {
-                    final sortedTags = [...widget.card.grammarTags]..sort(
-                        (a, b) =>
-                            b.confidenceScore.compareTo(a.confidenceScore));
-                    return SizedBox(
-                      height: 18,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: sortedTags.length,
-                        separatorBuilder: (context, separatorIndex) =>
-                            const SizedBox(width: 6),
-                        itemBuilder: (context, index) {
-                          final tag = sortedTags[index];
-                          final nativeCode = context
-                              .read<AuthProvider>()
-                              .currentUser
-                              ?.langNative;
-                          final canOpen = nativeCode != null &&
-                              nativeCode.trim().isNotEmpty;
-                          final bg = Theme.of(context)
-                              .colorScheme
-                              .onSurface
-                              .withValues(
-                                alpha: _badgeOpacityFromConfidence(
-                                    tag.confidenceScore),
-                              );
-                          return InkWell(
-                            onTap: canOpen
-                                ? () => showGrammarArticleDrawer(
-                                      context: context,
-                                      grammarCatalogId: tag.grammarCatalogId,
-                                      nativeLanguageCode:
-                                          nativeCode.trim().toLowerCase(),
-                                      learningLanguageCode: widget.languageCode,
-                                    )
-                                : null,
-                            borderRadius: BorderRadius.circular(999),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: bg,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                _badgeTitleWithEllipsis(tag.title),
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelSmall
-                                    ?.copyWith(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurface,
-                                      fontWeight: FontWeight.w600,
-                                      height: 1.05,
-                                    ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ],
-          ),
+                ],
+              ),
+            ),
+          ],
         ),
+        if (showGrammarTags) ...[
+          const SizedBox(height: 8),
+          _buildGrammarTags(context),
+        ],
       ],
+    );
+  }
+
+  Widget _buildGrammarTags(BuildContext context) {
+    final sortedTags = [...widget.card.grammarTags]
+      ..sort((a, b) => b.confidenceScore.compareTo(a.confidenceScore));
+    return SizedBox(
+      height: 18,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: sortedTags.length,
+        separatorBuilder: (context, separatorIndex) => const SizedBox(width: 6),
+        itemBuilder: (context, index) {
+          final tag = sortedTags[index];
+          final nativeCode = context.read<AuthProvider>().currentUser?.langNative;
+          final canOpen = nativeCode != null && nativeCode.trim().isNotEmpty;
+          final bg = Theme.of(context).colorScheme.onSurface.withValues(
+                alpha: _badgeOpacityFromConfidence(tag.confidenceScore),
+              );
+          return InkWell(
+            onTap: canOpen
+                ? () => showGrammarArticleDrawer(
+                      context: context,
+                      grammarCatalogId: tag.grammarCatalogId,
+                      nativeLanguageCode: nativeCode.trim().toLowerCase(),
+                      learningLanguageCode: widget.languageCode,
+                    )
+                : null,
+            borderRadius: BorderRadius.circular(999),
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 3,
+              ),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                _badgeTitleWithEllipsis(tag.title),
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface,
+                      fontWeight: FontWeight.w600,
+                      height: 1.05,
+                    ),
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 
