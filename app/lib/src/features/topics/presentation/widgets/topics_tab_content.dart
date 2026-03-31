@@ -9,6 +9,7 @@ import 'package:archipelago/src/features/topics/presentation/controllers/topics_
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_section_card.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/empty_section_placeholder.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/create_topic_dialog.dart';
+import 'package:archipelago/src/features/topics/presentation/widgets/public_topic_islands_card.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
@@ -17,6 +18,7 @@ class TopicsTabContent extends StatefulWidget {
   /// When false, initial data load is deferred until the tab is first shown.
   final bool isCurrentTab;
   final void Function()? onNavigateToProfile;
+
   /// When false, section title rows omit the info button (hub supplies a single info control).
   final bool showSectionInfoButtons;
 
@@ -83,7 +85,11 @@ class TopicsTabContentState extends State<TopicsTabContent>
         l10n.tutorialTopicsAddButton,
         l10n.tutorialTopicsPublic,
       ],
-      keys: [_tutorialYourTopicsKey, _tutorialAddButtonKey, _tutorialPublicTopicsKey],
+      keys: [
+        _tutorialYourTopicsKey,
+        _tutorialAddButtonKey,
+        _tutorialPublicTopicsKey
+      ],
     );
     if (_tutorialStep > 0 && _tutorialStep > config.keys.length) return;
     final overlay = Overlay.of(context);
@@ -284,55 +290,63 @@ class TopicsTabContentState extends State<TopicsTabContent>
                 return SizedBox(
                   height: constraints.maxHeight,
                   child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 0),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16.0, vertical: 0),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         if (isLoggedIn) ...[
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _buildSectionTitle(
-                                'Your Topic Islands',
-                                Icons.folder_special_outlined,
-                                inlineAfterTitle: _buildCreateTopicButton(),
-                                trailing: widget.showSectionInfoButtons ? _buildInfoButton() : null,
-                                totalCount: _controller.ownSectionTotal,
-                              ),
-                              Expanded(
-                                child: SingleChildScrollView(
-                                  child: Padding(
-                                    padding: const EdgeInsets.only(bottom: 24.0),
-                                    child: RepaintBoundary(
-                                    key: _tutorialYourTopicsKey,
-                                    child: hasOwnTopics
-                                        ? TopicSectionCard(
-                                            topics: ownTopics,
-                                            topicCardCounts:
-                                                _controller.topicCardCounts,
-                                            onTopicTap: (topic) =>
-                                                _openTopicDrawer(context, topic),
-                                            onTopicUpdated: _controller
-                                                .updateTopicInState,
-                                            isOwnTopicsSection: true,
-                                            total: _controller.ownSectionTotal,
-                                            onLoadMore: _controller.loadMoreOwnTopics,
-                                            isLoadingMore: _controller.isLoadingMoreOwn,
-                                          )
-                                        : EmptySectionPlaceholder(
-                                            message: AppLocalizations.of(
-                                                    context)!
-                                                .topicsNoPersonalTopicsAvailable,
-                                          ),
-                                  ),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _buildSectionTitle(
+                                  'Your Topic Islands',
+                                  Icons.folder_special_outlined,
+                                  inlineAfterTitle: _buildCreateTopicButton(),
+                                  trailing: widget.showSectionInfoButtons
+                                      ? _buildInfoButton()
+                                      : null,
+                                  totalCount: _controller.ownSectionTotal,
+                                ),
+                                Expanded(
+                                  child: SingleChildScrollView(
+                                    child: Padding(
+                                      padding:
+                                          const EdgeInsets.only(bottom: 24.0),
+                                      child: RepaintBoundary(
+                                        key: _tutorialYourTopicsKey,
+                                        child: hasOwnTopics
+                                            ? TopicSectionCard(
+                                                topics: ownTopics,
+                                                topicCardCounts:
+                                                    _controller.topicCardCounts,
+                                                onTopicTap: (topic) =>
+                                                    _openTopicDrawer(
+                                                        context, topic),
+                                                onTopicUpdated: _controller
+                                                    .updateTopicInState,
+                                                isOwnTopicsSection: true,
+                                                total:
+                                                    _controller.ownSectionTotal,
+                                                onLoadMore: _controller
+                                                    .loadMoreOwnTopics,
+                                                isLoadingMore: _controller
+                                                    .isLoadingMoreOwn,
+                                              )
+                                            : EmptySectionPlaceholder(
+                                                message: AppLocalizations.of(
+                                                        context)!
+                                                    .topicsNoPersonalTopicsAvailable,
+                                              ),
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        if (isLoggedIn) const SizedBox(width: 16),
+                          if (isLoggedIn) const SizedBox(width: 16),
                         ],
                         Expanded(
                           child: Column(
@@ -340,37 +354,34 @@ class TopicsTabContentState extends State<TopicsTabContent>
                             children: [
                               if (!isLoggedIn) const SizedBox(height: 6),
                               _buildSectionTitle(
-                                AppLocalizations.of(context)!.topicsPublicTopicIslands,
+                                AppLocalizations.of(context)!
+                                    .topicsPublicTopicIslands,
                                 Icons.public_outlined,
                                 totalCount: _controller.publicTotal,
                               ),
                               Expanded(
                                 child: SingleChildScrollView(
                                   child: Padding(
-                                    padding: const EdgeInsets.only(bottom: 24.0),
-                                    child: RepaintBoundary(
-                                    key: _tutorialPublicTopicsKey,
-                                        child: publicTopics.isNotEmpty
-                                        ? TopicSectionCard(
-                                            topics: publicTopics,
-                                            topicCardCounts:
-                                                _controller.topicCardCounts,
-                                            onTopicTap: (topic) =>
-                                                _openTopicDrawer(context, topic),
-                                            onTopicUpdated: _controller
-                                                .updateTopicInState,
-                                            isOwnTopicsSection: false,
-                                            total: _controller.publicTotal,
-                                            hasMore: _controller.publicHasMore,
-                                            onLoadMore: _controller.loadMorePublicTopics,
-                                            isLoadingMore: _controller.isLoadingMorePublic,
-                                            initialVisibleCount: isLoggedIn ? null : 7,
-                                          )
-                                        : EmptySectionPlaceholder(
-                                            message:
-                                                AppLocalizations.of(context)!.topicsNoPublicTopicsAvailable,
-                                          ),
-                                  ),
+                                    padding:
+                                        const EdgeInsets.only(bottom: 24.0),
+                                    child: PublicTopicIslandsCard(
+                                      repaintKey: _tutorialPublicTopicsKey,
+                                      topics: publicTopics,
+                                      topicCardCounts:
+                                          _controller.topicCardCounts,
+                                      onTopicTap: (topic) =>
+                                          _openTopicDrawer(context, topic),
+                                      onTopicUpdated:
+                                          _controller.updateTopicInState,
+                                      total: _controller.publicTotal,
+                                      hasMore: _controller.publicHasMore,
+                                      onLoadMore:
+                                          _controller.loadMorePublicTopics,
+                                      isLoadingMore:
+                                          _controller.isLoadingMorePublic,
+                                      initialVisibleCount:
+                                          isLoggedIn ? null : 7,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -378,9 +389,10 @@ class TopicsTabContentState extends State<TopicsTabContent>
                                 const SizedBox(height: 16),
                                 Center(
                                   child: LoginPromptBanner(
-                                  message: AppLocalizations.of(context)!.topicsLogInToCreateTopicIslands,
-                                  onTap: widget.onNavigateToProfile,
-                                ),
+                                    message: AppLocalizations.of(context)!
+                                        .topicsLogInToCreateTopicIslands,
+                                    onTap: widget.onNavigateToProfile,
+                                  ),
                                 ),
                               ],
                             ],
@@ -401,7 +413,9 @@ class TopicsTabContentState extends State<TopicsTabContent>
                       AppLocalizations.of(context)!.topicsYourTopicIslands,
                       Icons.folder_special_outlined,
                       inlineAfterTitle: _buildCreateTopicButton(),
-                      trailing: widget.showSectionInfoButtons ? _buildInfoButton() : null,
+                      trailing: widget.showSectionInfoButtons
+                          ? _buildInfoButton()
+                          : null,
                       totalCount: _controller.ownSectionTotal,
                     ),
                     RepaintBoundary(
@@ -422,7 +436,9 @@ class TopicsTabContentState extends State<TopicsTabContent>
                       AppLocalizations.of(context)!.topicsYourTopicIslands,
                       Icons.folder_special_outlined,
                       inlineAfterTitle: _buildCreateTopicButton(),
-                      trailing: widget.showSectionInfoButtons ? _buildInfoButton() : null,
+                      trailing: widget.showSectionInfoButtons
+                          ? _buildInfoButton()
+                          : null,
                       totalCount: _controller.ownSectionTotal,
                     ),
                     RepaintBoundary(
@@ -441,41 +457,30 @@ class TopicsTabContentState extends State<TopicsTabContent>
                   totalCount: _controller.publicTotal,
                 ),
                 const SizedBox(height: 5),
-                if (publicTopics.isNotEmpty)
-                  RepaintBoundary(
-                    key: _tutorialPublicTopicsKey,
-                    child: TopicSectionCard(
-                      topics: publicTopics,
-                      topicCardCounts: _controller.topicCardCounts,
-                      onTopicTap: (topic) => _openTopicDrawer(context, topic),
-                      onTopicUpdated: _controller.updateTopicInState,
-                      isOwnTopicsSection: false,
-                      total: _controller.publicTotal,
-                      hasMore: _controller.publicHasMore,
-                      onLoadMore: _controller.loadMorePublicTopics,
-                      isLoadingMore: _controller.isLoadingMorePublic,
-                      initialVisibleCount: isLoggedIn ? null : 7,
-                    ),
-                  )
-                else
-                  RepaintBoundary(
-                    key: _tutorialPublicTopicsKey,
-                    child: EmptySectionPlaceholder(
-                      message: AppLocalizations.of(context)!.topicsNoPublicTopicsAvailable,
-                    ),
-                  ),
+                PublicTopicIslandsCard(
+                  repaintKey: _tutorialPublicTopicsKey,
+                  topics: publicTopics,
+                  topicCardCounts: _controller.topicCardCounts,
+                  onTopicTap: (topic) => _openTopicDrawer(context, topic),
+                  onTopicUpdated: _controller.updateTopicInState,
+                  total: _controller.publicTotal,
+                  hasMore: _controller.publicHasMore,
+                  onLoadMore: _controller.loadMorePublicTopics,
+                  isLoadingMore: _controller.isLoadingMorePublic,
+                  initialVisibleCount: isLoggedIn ? null : 7,
+                ),
                 if (!isLoggedIn) ...[
                   const SizedBox(height: 16),
                   Center(
                     child: LoginPromptBanner(
-                      message: AppLocalizations.of(context)!.topicsLogInToCreateTopicIslands,
+                      message: AppLocalizations.of(context)!
+                          .topicsLogInToCreateTopicIslands,
                       onTap: widget.onNavigateToProfile,
                     ),
                   ),
                 ],
               ],
-      ),
+            ),
     );
   }
 }
-
