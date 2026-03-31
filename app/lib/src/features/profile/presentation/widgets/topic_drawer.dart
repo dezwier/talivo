@@ -529,6 +529,9 @@ class _TopicDrawerState extends State<TopicDrawer> {
       if (!mounted) return;
       if (result['success'] == true) {
         final updatedTopic = result['topic'] as Topic;
+        final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
+        await topicsProvider.refresh();
+        if (!mounted) return;
         setState(() {
           _currentTopic = updatedTopic;
           _isSubscribing = false;

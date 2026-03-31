@@ -224,7 +224,7 @@ class DictionaryScreenBody extends StatelessWidget {
                     ),
                   if (_displayItems(controller).isEmpty)
                     SliverFillRemaining(
-                      hasScrollBody: false,
+                      hasScrollBody: true,
                       child: controller.searchQuery.isNotEmpty
                           ? const DictionaryEmptySearchState()
                           : const DictionaryEmptyState(),

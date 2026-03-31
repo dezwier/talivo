@@ -93,6 +93,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   // Track previous user languages to detect when native/learning are changed in settings
   String? _previousLangNative;
   String? _previousLangLearning;
+  Set<int>? _previousTopicIds;
   
   // Track if we need to reset visibility on login (in case languages load after login)
   bool _needsResetOnLogin = false;
@@ -395,7 +396,17 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     _topicsDebounceTimer = Timer(const Duration(milliseconds: 400), () {
       _topicsDebounceTimer = null;
       if (!mounted) return;
+      final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
+      final currentTopicIds = topicsProvider.topics.map((t) => t.id).toSet();
+      final topicsChanged = _previousTopicIds != null && _previousTopicIds != currentTopicIds;
+      _previousTopicIds = currentTopicIds;
       _dataHelper.loadTopics();
+      if (topicsChanged &&
+          widget.isCurrentTab &&
+          _controller.currentUser != null &&
+          !_controller.isLoading) {
+        _controller.refresh();
+      }
       if (mounted) setState(() {});
     });
   }
