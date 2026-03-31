@@ -462,22 +462,26 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                   ),
                 );
 
-                // Leitner distribution chart: show card immediately (data or loading placeholder)
-                final showLeitnerPlaceholder = widget.leitnerDistribution == null &&
-                    (widget.isLoadingLeitner || widget.userId != null);
-                final leitnerCard = widget.leitnerDistribution != null
-                    ? LeitnerDistributionCard(
-                        distribution: widget.leitnerDistribution!,
-                        languages: widget.languages,
-                        userId: widget.userId ?? 0,
-                        currentLearningLanguageCode: widget.learningLanguageCode,
-                        onLearningLanguageChanged: widget.onLearningLanguageChanged,
-                        isUpdatingLearningLanguage: widget.isUpdatingLearningLanguage,
-                        onFilterPressed: widget.onFilterPressed,
-                        filterKey: _tutorialFiltersKey,
-                      )
-                    : showLeitnerPlaceholder
-                        ? Container(
+                // Keep the Leitner card footprint stable between placeholder and loaded states.
+                // Match the real card's intrinsic footprint to avoid tiny overflows
+                // while still keeping size fixed between loading and loaded states.
+                const leitnerCardFixedHeight = 256.0;
+                final showLeitnerPlaceholder = widget.leitnerDistribution == null;
+                final leitnerCard = SizedBox(
+                  height: leitnerCardFixedHeight,
+                  child: widget.leitnerDistribution != null
+                      ? LeitnerDistributionCard(
+                          distribution: widget.leitnerDistribution!,
+                          languages: widget.languages,
+                          userId: widget.userId ?? 0,
+                          currentLearningLanguageCode: widget.learningLanguageCode,
+                          onLearningLanguageChanged: widget.onLearningLanguageChanged,
+                          isUpdatingLearningLanguage: widget.isUpdatingLearningLanguage,
+                          onFilterPressed: widget.onFilterPressed,
+                          filterKey: _tutorialFiltersKey,
+                        )
+                      : showLeitnerPlaceholder
+                          ? Container(
                             margin: const EdgeInsets.symmetric(horizontal: 0.0),
                             decoration: BoxDecoration(
                               color: Theme.of(context).colorScheme.surface,
@@ -494,12 +498,14 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                                 ),
                               ],
                             ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    SizedBox(
+                                      height: 30,
+                                      child: Row(
                                     children: [
                                       const Spacer(),
                                       if (widget.onFilterPressed != null) ...[
@@ -510,28 +516,27 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                                         ),
                                         const SizedBox(width: 4),
                                       ],
-                                      Icon(
-                                        Icons.zoom_in_map,
-                                        size: 15,
-                                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.35),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 8),
-                                  // Empty chart area with same height as actual chart
-                                  SizedBox(
-                                    height: 200,
-                                    child: Center(
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
+                                        Icon(
+                                          Icons.zoom_in_map,
+                                          size: 15,
+                                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.35),
+                                        ),
+                                      ],
                                     ),
-                                  ),
-                                ],
+                                    ),
+                                    const SizedBox(height: 8),
+                                    // Keep a fixed chart footprint while data loads.
+                                    // Intentionally no spinner to avoid visual jitter.
+                                    SizedBox(
+                                      height: 200,
+                                      child: const SizedBox.expand(),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          )
-                        : const SizedBox.shrink();
+                            )
+                          : const SizedBox.shrink(),
+                );
 
                 if (isWideScreen) {
                   return Row(

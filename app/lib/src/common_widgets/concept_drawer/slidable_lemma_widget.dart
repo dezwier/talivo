@@ -279,7 +279,7 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
                                 const SizedBox(width: 8),
                                 _tapAction(
                                   context,
-                                  icon: Icons.analytics_outlined,
+                                icon: Icons.search,
                                   label: l10n.lemmaActionGrammarLabel,
                                   onPressed:
                                       canGrammar ? _onGrammarBreakdown : null,
