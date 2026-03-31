@@ -9,7 +9,17 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
-from app.models.models import Concept, ConceptCreationLog, FlashcardExportLog, GrammarBreakdownUsageLog, Lemma, UserLemma, Topic
+from app.models.models import (
+    Concept,
+    ConceptCreationLog,
+    FlashcardExportLog,
+    GrammarBreakdown,
+    GrammarBreakdownUsageLog,
+    GrammarCatalogLemma,
+    Lemma,
+    UserLemma,
+    Topic,
+)
 from app.models.user_topic import UserTopic
 from app.models.user_notification import UserNotification
 
@@ -79,6 +89,18 @@ def delete_concept_and_associated_resources(
     # Delete all UserLemmas that reference these lemmas
     lemma_ids = [lemma.id for lemma in lemmas]
     if lemma_ids:
+        grammar_tags = session.exec(
+            select(GrammarCatalogLemma).where(GrammarCatalogLemma.lemma_id.in_(lemma_ids))  # type: ignore
+        ).all()
+        for grammar_tag in grammar_tags:
+            session.delete(grammar_tag)
+
+        grammar_breakdowns = session.exec(
+            select(GrammarBreakdown).where(GrammarBreakdown.lemma_id.in_(lemma_ids))  # type: ignore
+        ).all()
+        for grammar_breakdown in grammar_breakdowns:
+            session.delete(grammar_breakdown)
+
         user_lemmas = session.exec(
             select(UserLemma).where(UserLemma.lemma_id.in_(lemma_ids))  # type: ignore
         ).all()
@@ -132,6 +154,18 @@ def delete_concept_and_associated_resources_no_commit(
     ).all()
     lemma_ids = [lemma.id for lemma in lemmas]
     if lemma_ids:
+        grammar_tags = session.exec(
+            select(GrammarCatalogLemma).where(GrammarCatalogLemma.lemma_id.in_(lemma_ids))  # type: ignore
+        ).all()
+        for grammar_tag in grammar_tags:
+            session.delete(grammar_tag)
+
+        grammar_breakdowns = session.exec(
+            select(GrammarBreakdown).where(GrammarBreakdown.lemma_id.in_(lemma_ids))  # type: ignore
+        ).all()
+        for grammar_breakdown in grammar_breakdowns:
+            session.delete(grammar_breakdown)
+
         user_lemmas = session.exec(
             select(UserLemma).where(UserLemma.lemma_id.in_(lemma_ids))  # type: ignore
         ).all()
@@ -179,6 +213,20 @@ def delete_concept_owned_resources_only(session: Session, concept_id: int) -> No
     lemmas = session.exec(
         select(Lemma).where(Lemma.concept_id == concept_id)
     ).all()
+    lemma_ids = [lemma.id for lemma in lemmas]
+    if lemma_ids:
+        grammar_tags = session.exec(
+            select(GrammarCatalogLemma).where(GrammarCatalogLemma.lemma_id.in_(lemma_ids))  # type: ignore
+        ).all()
+        for grammar_tag in grammar_tags:
+            session.delete(grammar_tag)
+
+        grammar_breakdowns = session.exec(
+            select(GrammarBreakdown).where(GrammarBreakdown.lemma_id.in_(lemma_ids))  # type: ignore
+        ).all()
+        for grammar_breakdown in grammar_breakdowns:
+            session.delete(grammar_breakdown)
+
     for lemma in lemmas:
         session.delete(lemma)
 
