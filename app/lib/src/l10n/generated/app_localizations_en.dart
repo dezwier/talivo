@@ -637,6 +637,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createCreateTopicIslandTitle => 'Create Topic Island';
 
   @override
+  String get createAddPublicTopicIslandSubtitle => 'Add Public Topic Island';
+
+  @override
   String get createTopicIslandsLimitReached =>
       'As a free user you reached the maximum of owning 5 topic islands. Get premium for unlimited topic islands.';
 

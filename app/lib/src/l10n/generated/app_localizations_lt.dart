@@ -640,6 +640,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get createCreateTopicIslandTitle => 'Sukurti temų salą';
 
   @override
+  String get createAddPublicTopicIslandSubtitle => 'Pridėti viešą temų salą';
+
+  @override
   String get createTopicIslandsLimitReached =>
       'Kaip nemokamas vartotojas pasiekėte maksimalų 5 temų salų skaičių. Gauti premium – neribotas temų salų skaičius.';
 

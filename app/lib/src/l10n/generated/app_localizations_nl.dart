@@ -637,6 +637,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get createCreateTopicIslandTitle => 'Topic eiland maken';
 
   @override
+  String get createAddPublicTopicIslandSubtitle =>
+      'Openbaar topic eiland toevoegen';
+
+  @override
   String get createTopicIslandsLimitReached =>
       'Als gratis gebruiker heb je het maximum van 5 topic eilanden bereikt. Word premium lid voor onbeperkte topic eilanden.';
 

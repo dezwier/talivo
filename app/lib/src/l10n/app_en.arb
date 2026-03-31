@@ -362,6 +362,7 @@
   "createConceptDeletedSuccessfully": "Concept deleted successfully",
   "createCreateButton": "Create",
   "createCreateTopicIslandTitle": "Create Topic Island",
+  "createAddPublicTopicIslandSubtitle": "Add Public Topic Island",
   "createTopicIslandsLimitReached": "As a free user you reached the maximum of owning 5 topic islands. Get premium for unlimited topic islands.",
   "createDescriptionHint": "Optional concept description",
   "createDescriptionLabel": "Description",
