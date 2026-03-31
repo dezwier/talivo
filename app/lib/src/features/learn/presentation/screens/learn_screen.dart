@@ -6,7 +6,7 @@ import 'package:archipelago/src/features/learn/presentation/controllers/learn_co
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_start_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_carousel_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_report_card_widget.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog_tab.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog_drawer.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet.dart';
 import 'package:archipelago/src/common_widgets/pending_filter_snapshot.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
@@ -43,8 +43,7 @@ class LearnScreen extends StatefulWidget {
   State<LearnScreen> createState() => _LearnScreenState();
 }
 
-class _LearnScreenState extends State<LearnScreen>
-    with SingleTickerProviderStateMixin {
+class _LearnScreenState extends State<LearnScreen> {
   late final LearnController _controller;
   List<Topic> _topics = [];
   bool _isLoadingTopics = false;
@@ -71,16 +70,11 @@ class _LearnScreenState extends State<LearnScreen>
   int _lastHandledSingleConceptLessonKey = -1;
   bool _isStartingSingleConceptLesson = false;
 
-  late final TabController _tabController;
   int _learnTutorialRunId = 0;
-  int _grammarTutorialRunId = 0;
-  bool _pendingForceCardsTabSwitch = false;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
-    _tabController.addListener(_onTabChanged);
 
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
@@ -105,8 +99,6 @@ class _LearnScreenState extends State<LearnScreen>
 
   @override
   void dispose() {
-    _tabController.removeListener(_onTabChanged);
-    _tabController.dispose();
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
     final languagesProvider = Provider.of<LanguagesProvider>(context, listen: false);
@@ -126,21 +118,12 @@ class _LearnScreenState extends State<LearnScreen>
     }
   }
 
-  void _onTabChanged() {
-    if (!mounted) return;
-    // Once we are on the forced Cards tab, allow future switches.
-    if (_tabController.index == 0) {
-      _pendingForceCardsTabSwitch = false;
-    }
-    setState(() {});
-  }
-
-  void _onInfoPressed() {
-    if (_tabController.index == 0) {
-      setState(() => _learnTutorialRunId++);
-    } else {
-      setState(() => _grammarTutorialRunId++);
-    }
+  void _openGrammarCatalogDrawer() {
+    showGrammarCatalogDrawer(
+      context: context,
+      learningLanguageCode: _controller.learningLanguage,
+      nativeLanguageCode: _controller.nativeLanguage,
+    );
   }
 
   void _onAuthInitialized() {
@@ -792,31 +775,9 @@ class _LearnScreenState extends State<LearnScreen>
         listenable: _controller,
         builder: (context, _) {
           final l10n = AppLocalizations.of(context)!;
-          final tabIndex = _tabController.index;
-          final shouldForceCardsTab =
-              _controller.showReportCard || _controller.isLessonActive;
-
-          if (shouldForceCardsTab &&
-              tabIndex != 0 &&
-              !_pendingForceCardsTabSwitch &&
-              !widget.isCurrentTab) {
-            // If Learn is not the active bottom-nav tab, ignore tab forcing to avoid fighting
-            // with the outer IndexedStack.
-          }
-
-          if (shouldForceCardsTab &&
-              tabIndex != 0 &&
-              !_pendingForceCardsTabSwitch) {
-            _pendingForceCardsTabSwitch = true;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (!mounted) return;
-              if (_tabController.index == 0) return;
-              _tabController.animateTo(0);
-            });
-          }
 
           // =========================
-          // Cards tab content
+          // Main learn hub content
           // =========================
           Widget cardsTab;
 
@@ -916,7 +877,7 @@ class _LearnScreenState extends State<LearnScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     LessonStartWidget(
-                      showReadyToLearnHeader: false,
+                      showReadyToLearnHeader: true,
                       tutorialRunId: _learnTutorialRunId,
                       cardCount: _controller.concepts.length,
                       totalConceptsCount: _controller.totalConceptsCount,
@@ -934,6 +895,8 @@ class _LearnScreenState extends State<LearnScreen>
                           : (isSubscriber
                               ? _showFilterSheet
                               : () => showPremiumComparisonDrawer(context)),
+                      onGrammarPressed:
+                          isLoggedOut ? null : _openGrammarCatalogDrawer,
                       onSettingsChanged: isLoggedOut
                           ? null
                           : (cardsToLearn, cardMode) async {
@@ -990,21 +953,6 @@ class _LearnScreenState extends State<LearnScreen>
             );
           }
 
-          // =========================
-          // Grammar tab content
-          // =========================
-          final grammarTab = GrammarCatalogTab(
-            learningLanguageCode: _controller.learningLanguage,
-            nativeLanguageCode: _controller.nativeLanguage,
-            isCurrentTab: widget.isCurrentTab && tabIndex == 1,
-            tutorialRunId: _grammarTutorialRunId,
-          );
-
-          final theme = Theme.of(context);
-          final colorScheme = theme.colorScheme;
-          final isDarkTheme = theme.brightness == Brightness.dark;
-          final showTabHeaders = !_controller.isLessonActive;
-
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -1013,94 +961,11 @@ class _LearnScreenState extends State<LearnScreen>
                 description: l10n.learnScreenDescription,
                 icon: Icons.school_rounded,
               ),
-              if (showTabHeaders) ...[
-                Material(
-                  color: colorScheme.surface,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Expanded(
-                          child: TabBar(
-                            controller: _tabController,
-                            labelColor:
-                                isDarkTheme ? colorScheme.onSurface : null,
-                            unselectedLabelColor: isDarkTheme
-                                ? colorScheme.onSurface.withValues(alpha: 0.7)
-                                : null,
-                            dividerColor: Colors.transparent,
-                            dividerHeight: 0,
-                            tabs: [
-                              Tab(text: l10n.navCards),
-                              Tab(text: l10n.lemmaActionGrammarLabel),
-                            ],
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(right: 5),
-                          child: IconButton(
-                            icon: Icon(
-                              Icons.info_outline,
-                              size: 20,
-                              color: colorScheme.onSurface.withValues(alpha: 0.6),
-                            ),
-                            onPressed: _onInfoPressed,
-                            style: IconButton.styleFrom(
-                              padding: const EdgeInsets.all(4),
-                              minimumSize: const Size(32, 32),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            tooltip: tabIndex == 0
-                                ? l10n.learnHowToUseLearn
-                                : 'How grammar catalog works',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                Divider(
-                  height: 1,
-                  thickness: 1,
-                  color: colorScheme.outlineVariant,
-                ),
-              ],
-              Expanded(
-                child: TabBarView(
-                  controller: _tabController,
-                  children: [
-                    _KeepAliveTab(child: cardsTab),
-                    _KeepAliveTab(child: grammarTab),
-                  ],
-                ),
-              ),
+              Expanded(child: cardsTab),
             ],
           );
         },
       ),
     );
-  }
-}
-
-/// Keeps tab content state when switching away so [TabBarView] does not dispose
-/// and re-run expensive initial loads.
-class _KeepAliveTab extends StatefulWidget {
-  const _KeepAliveTab({required this.child});
-  final Widget child;
-
-  @override
-  State<_KeepAliveTab> createState() => _KeepAliveTabState();
-}
-
-class _KeepAliveTabState extends State<_KeepAliveTab>
-    with AutomaticKeepAliveClientMixin {
-  @override
-  bool get wantKeepAlive => true;
-
-  @override
-  Widget build(BuildContext context) {
-    super.build(context);
-    return widget.child;
   }
 }

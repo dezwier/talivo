@@ -1150,6 +1150,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get learnHowToUseLearn => 'Hoe gebruik je het Leerscherm';
 
   @override
+  String get learnHowToUseGrammarCatalog => 'Hoe de grammaticacatalogus werkt';
+
+  @override
   String get learnLearningCards => 'Kaarten in opleiding';
 
   @override

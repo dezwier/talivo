@@ -14,6 +14,9 @@ class LeitnerDistributionCard extends StatefulWidget {
   final String? currentLearningLanguageCode;
   final ValueChanged<String?>? onLearningLanguageChanged;
   final bool isUpdatingLearningLanguage;
+  final VoidCallback? onFilterPressed;
+  /// For tutorial overlay targeting (e.g. filter control).
+  final Key? filterKey;
 
   const LeitnerDistributionCard({
     super.key,
@@ -23,6 +26,8 @@ class LeitnerDistributionCard extends StatefulWidget {
     this.currentLearningLanguageCode,
     this.onLearningLanguageChanged,
     this.isUpdatingLearningLanguage = false,
+    this.onFilterPressed,
+    this.filterKey,
   });
 
   @override
@@ -125,26 +130,48 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
           children: [
             Row(
               children: [
-                Text(
-                  AppLocalizations.of(context)!.learnReviewBins,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                ),
                 if (widget.onLearningLanguageChanged != null && widget.languages.isNotEmpty) ...[
-                  const SizedBox(width: 4),
-                  SizedBox(
-                    width: 60,
-                    child: CompactLanguageDropdown(
-                      selectedLanguageCode: widget.currentLearningLanguageCode,
-                      languages: widget.languages,
-                      onSelected: widget.onLearningLanguageChanged!,
-                      isLoading: widget.isUpdatingLearningLanguage,
-                      tooltip: AppLocalizations.of(context)!.settingsLanguageLabelLearning,
+                  Flexible(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: CompactLanguageDropdown(
+                        selectedLanguageCode: widget.currentLearningLanguageCode,
+                        languages: widget.languages,
+                        onSelected: widget.onLearningLanguageChanged!,
+                        isLoading: widget.isUpdatingLearningLanguage,
+                        tooltip: AppLocalizations.of(context)!.settingsLanguageLabelLearning,
+                      ),
                     ),
                   ),
                 ],
                 const Spacer(),
+                if (widget.onFilterPressed != null) ...[
+                  Tooltip(
+                    message: AppLocalizations.of(context)!.filterFiltersTitle,
+                    waitDuration: Duration.zero,
+                    excludeFromSemantics: true,
+                    child: Material(
+                      key: widget.filterKey,
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: widget.onFilterPressed,
+                        borderRadius: BorderRadius.circular(4),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Icon(
+                            Icons.filter_list,
+                            size: 15,
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (hasGraduatedBins) const SizedBox(width: 4),
+                ],
                 if (hasGraduatedBins) ...[
                   Tooltip(
                     message: _zoomToLearning ? AppLocalizations.of(context)!.learnShowAllBins : AppLocalizations.of(context)!.learnZoomToLearningBins,
