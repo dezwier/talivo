@@ -9,108 +9,69 @@ import 'package:archipelago/src/common_widgets/concept_drawer/slidable_lemma_wid
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_image_widget.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 
-String _formatFutureDateOverview(DateTime? date) {
-  if (date == null) return 'Not scheduled';
-  final now = DateTime.now();
-  final difference = date.difference(now);
-  if (difference.isNegative) return 'Overdue';
-  if (difference.inDays == 0) {
-    if (difference.inHours == 0) {
-      if (difference.inMinutes == 0) return 'Now';
-      return 'in ${difference.inMinutes}m';
-    }
-    final hours = difference.inHours;
-    final minutes = difference.inMinutes.remainder(60);
-    if (minutes == 0) return 'in ${hours}h';
-    return 'in ${hours}h ${minutes}m';
-  } else if (difference.inDays == 1) {
-    return 'Tomorrow';
-  } else if (difference.inDays < 7) {
-    return 'in ${difference.inDays}d';
-  } else if (difference.inDays < 30) {
-    final weeks = (difference.inDays / 7).floor();
-    return weeks == 1 ? 'in 1 week' : 'in $weeks weeks';
-  } else if (difference.inDays < 365) {
-    final months = (difference.inDays / 30).floor();
-    return months == 1 ? 'in 1 month' : 'in $months months';
-  } else {
-    final years = (difference.inDays / 365).floor();
-    return years == 1 ? 'in 1 year' : 'in $years years';
-  }
-}
-
-/// Compact concept info for dictionary overview: topic icons, attribution/date, phrase, bin info (learning language only).
+/// Compact concept info for dictionary overview: topic icons and attribution/date.
 class _OverviewConceptInfo extends StatelessWidget {
   final PairedDictionaryItem item;
-  final String? targetLanguageCode;
+  final bool compact;
+  final Color? textColor;
 
-  const _OverviewConceptInfo({required this.item, this.targetLanguageCode});
+  const _OverviewConceptInfo({
+    required this.item,
+    this.compact = false,
+    this.textColor,
+  });
 
   @override
   Widget build(BuildContext context) {
     final mutedStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
-      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
-    );
-    final bodyStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
-      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-    );
-    // Only show bin info for the learning (target) language.
-    final binLines = <String>[];
-    if (targetLanguageCode != null && targetLanguageCode!.isNotEmpty) {
-      final card = item.getCardByLanguage(targetLanguageCode!);
-      if (card != null) {
-        final hasUserData = card.userLemmaId != null;
-        final bin = card.leitnerBin?.toString() ?? (hasUserData ? '0' : 'NA');
-        final next = hasUserData ? _formatFutureDateOverview(card.nextReviewAt) : 'NA';
-        if (bin != 'NA') {
-          binLines.add('Bin $bin · review $next');
-        }
-      }
-    }
+          color: (textColor ?? Theme.of(context).colorScheme.onSurface)
+              .withValues(alpha: compact ? 0.88 : 0.5),
+        );
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment:
+          compact ? CrossAxisAlignment.end : CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        // First line: all topic icons horizontally
-        if (item.topics.isNotEmpty)
+        // First line: attribution (or date if missing)
+        if ((item.conceptAttribution != null &&
+                item.conceptAttribution!.trim().isNotEmpty) ||
+            item.photoCreatedAt != null) ...[
+          SizedBox(height: compact ? 2 : 4),
+          Text(
+            (item.conceptAttribution != null &&
+                    item.conceptAttribution!.trim().isNotEmpty)
+                ? item.conceptAttribution!.trim()
+                : DateFormat('dd-MM-yyyy').format(item.photoCreatedAt!),
+            style: mutedStyle,
+            textAlign: compact ? TextAlign.right : TextAlign.start,
+            maxLines: compact ? 2 : null,
+            overflow: compact ? TextOverflow.ellipsis : TextOverflow.visible,
+            softWrap: true,
+          ),
+        ],
+        // Second line: topic icons
+        if (item.topics.isNotEmpty) ...[
+          SizedBox(height: compact ? 4 : 6),
           Row(
             mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment:
+                compact ? MainAxisAlignment.end : MainAxisAlignment.start,
             children: item.topics.map<Widget>((topic) {
-              final icon = topic['icon'] != null && (topic['icon'] as String).isNotEmpty
-                  ? topic['icon'] as String
-                  : '📁';
+              final icon =
+                  topic['icon'] != null && (topic['icon'] as String).isNotEmpty
+                      ? topic['icon'] as String
+                      : '📁';
               return Padding(
-                padding: const EdgeInsets.only(right: 6),
+                padding: EdgeInsets.only(right: compact ? 4 : 6),
                 child: Text(
                   icon,
-                  style: TextStyle(fontSize: AppTypography.scaleFontSize(16)),
+                  style: TextStyle(
+                    fontSize: AppTypography.scaleFontSize(compact ? 14 : 16),
+                  ),
                 ),
               );
             }).toList(),
           ),
-        // Second line: attribution (or date if missing)
-        if ((item.conceptAttribution != null && item.conceptAttribution!.trim().isNotEmpty) ||
-            item.photoCreatedAt != null) ...[
-          const SizedBox(height: 4),
-          Text(
-            (item.conceptAttribution != null && item.conceptAttribution!.trim().isNotEmpty)
-                ? item.conceptAttribution!.trim()
-                : DateFormat('dd-MM-yyyy').format(item.photoCreatedAt!),
-            style: mutedStyle,
-            softWrap: true,
-          ),
-        ],
-        // Third line: phrase (concept term)
-        if (item.conceptTerm != null && item.conceptTerm!.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(item.conceptTerm!, style: bodyStyle, softWrap: true),
-        ],
-        if (binLines.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          ...binLines.map((line) => Padding(
-                padding: const EdgeInsets.only(bottom: 2),
-                child: Text(line, style: bodyStyle, softWrap: true),
-              )),
         ],
       ],
     );
@@ -166,97 +127,76 @@ class DictionaryItemWidget extends StatefulWidget {
 }
 
 class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
-
   @override
   Widget build(BuildContext context) {
+    final sourceSection =
+        widget.showImage ? _buildSourceSection(context) : null;
+    final languageSections = widget.showImage
+        ? _buildLanguageSections(context, includeSourceLanguage: false)
+        : _buildLanguageSections(context);
+
     // Same horizontal margin (from list padding) and corner radius as create / topic islands
     final cardContent = Container(
       margin: EdgeInsets.zero,
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.15),
           width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: widget.showImage
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Row with image on left and concept info on right
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AspectRatio(
+                    aspectRatio: 1.0,
+                    child: _buildCollectorImage(context),
+                  ),
+                  if (sourceSection != null) ...[
+                    const SizedBox(height: 16),
+                    sourceSection,
+                  ],
+                  if (languageSections.isNotEmpty) ...[
+                    if (sourceSection != null)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10.0),
+                        child: Divider(
+                          height: 1,
+                          thickness: 1,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .outline
+                              .withValues(alpha: 0.2),
+                        ),
+                      ),
+                    const SizedBox(height: 0),
+                    ..._wrapLemmas(languageSections),
+                  ],
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (widget.showConceptInfo)
                     _wrapConceptInfo(
-                      LayoutBuilder(
-                        builder: (context, constraints) {
-                          // Calculate max width: 50% of available width or 300px, whichever is smaller
-                          final maxImageWidth = (constraints.maxWidth * 0.55).clamp(0.0, 300.0);
-                          return Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // Image - max 50% or 300px, 1:1 aspect ratio (dummy card uses asset)
-                              ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  maxWidth: maxImageWidth,
-                                ),
-                                child: AspectRatio(
-                                  aspectRatio: 1.0,
-                                  child: widget.item.conceptId == 0
-                                      ? _buildDummyCardImage(context)
-                                      : ConceptImageWidget(
-                                          item: widget.item,
-                                          onItemUpdated: (updatedItem) {
-                                            widget.onItemUpdated?.call(updatedItem);
-                                          },
-                                          showEditButtons: false,
-                                          onEditButtonsChanged: () {},
-                                        ),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              // Concept info and buttons on right - takes remaining space
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    if (widget.showConceptInfo)
-                                      _OverviewConceptInfo(item: widget.item, targetLanguageCode: widget.targetLanguageCode),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          );
-                        },
-                      ),
+                      _OverviewConceptInfo(item: widget.item),
                     ),
-                    // Language sections below both (full width)
-                    if (_buildLanguageSections(context).isNotEmpty) ...[
-                      const SizedBox(height: 18),
-                      ..._wrapLemmas(_buildLanguageSections(context)),
-                    ],
-                  ],
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (widget.showConceptInfo)
-                      _wrapConceptInfo(
-                        _OverviewConceptInfo(item: widget.item, targetLanguageCode: widget.targetLanguageCode),
-                      ),
-                    if (widget.showConceptInfo)
-                      const SizedBox(height: 12),
-                    // Language sections
-                    ..._wrapLemmas(_buildLanguageSections(context)),
-                  ],
-                ),
+                  if (widget.showConceptInfo) const SizedBox(height: 12),
+                  // Language sections
+                  ..._wrapLemmas(languageSections),
+                ],
+              ),
       ),
     );
 
@@ -297,6 +237,72 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
     );
   }
 
+  Widget _buildCollectorImage(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: widget.item.conceptId == 0
+                ? _buildDummyCardImage(context)
+                : ConceptImageWidget(
+                    item: widget.item,
+                    onItemUpdated: (updatedItem) {
+                      widget.onItemUpdated?.call(updatedItem);
+                    },
+                    showEditButtons: false,
+                    onEditButtonsChanged: () {},
+                  ),
+          ),
+          if (widget.showConceptInfo)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(1.0, -1.0),
+                      radius: 0.72,
+                      colors: [
+                        Theme.of(context)
+                            .colorScheme
+                            .scrim
+                            .withValues(alpha: 0.66),
+                        Theme.of(context)
+                            .colorScheme
+                            .scrim
+                            .withValues(alpha: 0.34),
+                        Colors.transparent,
+                      ],
+                      stops: const [0.0, 0.24, 1.0],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          if (widget.showConceptInfo)
+            Positioned(
+              top: 6,
+              right: 6,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 220),
+                child: _wrapConceptInfo(
+                  Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+                    child: _OverviewConceptInfo(
+                      item: widget.item,
+                      compact: true,
+                      textColor: Colors.white.withValues(alpha: 0.96),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _wrapConceptInfo(Widget child) {
     if (widget.tutorialConceptInfoKey == null) return child;
     return RepaintBoundary(key: widget.tutorialConceptInfoKey, child: child);
@@ -316,40 +322,72 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
     ];
   }
 
-  List<Widget> _buildLanguageSections(BuildContext context) {
+  Widget? _buildSourceSection(BuildContext context) {
+    final sourceCode = widget.sourceLanguageCode;
+    if (sourceCode == null || sourceCode.trim().isEmpty) return null;
+    final normalizedSourceCode = sourceCode.trim().toLowerCase();
+    final sourceCard = widget.item.getCardByLanguage(sourceCode.trim()) ??
+        widget.item.getCardByLanguage(normalizedSourceCode);
+    if (sourceCard == null) return null;
+    if (widget.languageVisibility.isNotEmpty &&
+        widget.languageVisibility[sourceCode.trim()] != true &&
+        widget.languageVisibility[normalizedSourceCode] != true) {
+      return null;
+    }
+    return _buildLanguageSection(
+      context,
+      card: sourceCard,
+      languageCode: sourceCard.languageCode,
+      forceMutedTitle: true,
+    );
+  }
+
+  List<Widget> _buildLanguageSections(BuildContext context,
+      {bool includeSourceLanguage = true}) {
     // Build sections for all visible languages in order
     // Show placeholders for missing cards
     final widgets = <Widget>[];
-    
+
     // If languagesToShow is empty, fall back to showing all languages from the item's cards
-    final languagesToDisplay = widget.languagesToShow.isNotEmpty 
-        ? widget.languagesToShow 
+    final languagesToDisplay = widget.languagesToShow.isNotEmpty
+        ? widget.languagesToShow
         : widget.item.cards.map((c) => c.languageCode).toList();
-    
+
+    var renderedCount = 0;
     for (int i = 0; i < languagesToDisplay.length; i++) {
       final languageCode = languagesToDisplay[i];
-      
-      // Skip if language is not visible (only check if languageVisibility is not empty)
-      if (widget.languageVisibility.isNotEmpty && widget.languageVisibility[languageCode] != true) {
+      final normalizedLanguageCode = languageCode.toLowerCase();
+      final normalizedSourceCode =
+          widget.sourceLanguageCode?.toLowerCase() ?? '';
+
+      if (!includeSourceLanguage &&
+          normalizedLanguageCode == normalizedSourceCode) {
         continue;
       }
-      
-      if (i > 0) {
+
+      // Skip if language is not visible (only check if languageVisibility is not empty)
+      if (widget.languageVisibility.isNotEmpty &&
+          widget.languageVisibility[languageCode] != true) {
+        continue;
+      }
+
+      if (renderedCount > 0) {
         widgets.add(
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12.0),
             child: Divider(
               height: 1,
               thickness: 1,
-              color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+              color:
+                  Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
             ),
           ),
         );
       }
-      
+
       // Check if lemma exists for this language
       final card = widget.item.getCardByLanguage(languageCode);
-      
+
       if (card != null) {
         // Show lemma normally
         widgets.add(
@@ -359,6 +397,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
             languageCode: languageCode,
           ),
         );
+        renderedCount += 1;
       } else {
         // Show placeholder for missing lemma
         widgets.add(
@@ -367,9 +406,10 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
             languageCode: languageCode,
           ),
         );
+        renderedCount += 1;
       }
     }
-    
+
     return widgets;
   }
 
@@ -377,8 +417,10 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
     BuildContext context, {
     required DictionaryCard card,
     required String languageCode,
+    bool forceMutedTitle = false,
   }) {
-    final isNative = languageCode.toLowerCase() == (widget.sourceLanguageCode?.toLowerCase() ?? '');
+    final isNative = languageCode.toLowerCase() ==
+        (widget.sourceLanguageCode?.toLowerCase() ?? '');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -387,6 +429,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
           languageCode: languageCode,
           showDescription: widget.showDescription && !isNative,
           showExtraInfo: widget.showExtraInfo && !isNative,
+          mutedTitle: forceMutedTitle || (widget.showImage && isNative),
           showAudio: !isNative,
           enableSlidable: false,
         ),
@@ -396,7 +439,10 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+              color: Theme.of(context)
+                  .colorScheme
+                  .surfaceContainerHighest
+                  .withValues(alpha: 0.5),
               borderRadius: BorderRadius.circular(6),
             ),
             child: Row(
@@ -405,16 +451,22 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
                 Icon(
                   Icons.info_outline,
                   size: 14,
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.6),
                 ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     HtmlEntityDecoder.decode(card.notes!),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      fontStyle: FontStyle.italic,
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                    ),
+                          fontStyle: FontStyle.italic,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withValues(alpha: 0.7),
+                        ),
                   ),
                 ),
               ],
@@ -450,10 +502,13 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
                 child: Text(
                   'Lemma to be retrieved',
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w400,
-                    fontStyle: FontStyle.italic,
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
-                  ),
+                        fontWeight: FontWeight.w400,
+                        fontStyle: FontStyle.italic,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.5),
+                      ),
                 ),
               ),
             ],
@@ -463,4 +518,3 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
     );
   }
 }
-
