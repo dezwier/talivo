@@ -471,6 +471,13 @@ class _FilterSheetState extends State<FilterSheet> {
           Provider.of<AuthProvider>(context, listen: false).currentUser;
       // "All on" = all topic chips + No topic chip (when present)
       final allSelected = allTopicsSelected && (!hasNoTopicChip || noTopicOn);
+      void selectOnlyTopic(int topicId) {
+        setMenuState(() {
+          _pendingTopicIds = {topicId};
+          _pendingShowLemmasWithoutTopic = false;
+        });
+        _afterPendingChanged();
+      }
       final topicRows = <Widget>[
         ...userTopics.map((topic) {
           final isSelected = currentTopicIds.contains(topic.id);
@@ -496,6 +503,7 @@ class _FilterSheetState extends State<FilterSheet> {
               });
               _afterPendingChanged();
             },
+            onLongPress: () => selectOnlyTopic(topic.id),
           );
         }),
         ...borrowedTopics.map((topic) {
@@ -522,6 +530,7 @@ class _FilterSheetState extends State<FilterSheet> {
               });
               _afterPendingChanged();
             },
+            onLongPress: () => selectOnlyTopic(topic.id),
           );
         }),
         if (widget.countWithoutTopic != null && widget.countWithoutTopic! > 0)
@@ -1245,6 +1254,7 @@ class _FilterSheetState extends State<FilterSheet> {
     int? count,
     required bool isSelected,
     required VoidCallback onTap,
+    VoidCallback? onLongPress,
     Widget? trailingActions,
   }) {
     final theme = Theme.of(context);
@@ -1253,6 +1263,7 @@ class _FilterSheetState extends State<FilterSheet> {
       child: InkWell(
         key: key,
         onTap: onTap,
+        onLongPress: onLongPress,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 8.0),
