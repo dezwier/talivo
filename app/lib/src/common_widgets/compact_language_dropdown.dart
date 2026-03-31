@@ -11,6 +11,8 @@ class CompactLanguageDropdown extends StatelessWidget {
   final ValueChanged<String?> onSelected;
   final bool isLoading;
   final String? tooltip;
+  final bool showLanguageName;
+  final double languageNameMaxWidth;
 
   const CompactLanguageDropdown({
     super.key,
@@ -19,6 +21,8 @@ class CompactLanguageDropdown extends StatelessWidget {
     required this.onSelected,
     this.isLoading = false,
     this.tooltip,
+    this.showLanguageName = true,
+    this.languageNameMaxWidth = 140,
   });
 
   @override
@@ -81,57 +85,76 @@ class CompactLanguageDropdown extends StatelessWidget {
             ),
           )
           .toList(),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            selectedLanguageCode == null || selectedLanguageCode!.isEmpty
-                ? Icon(
-                    Icons.language,
-                    size: 18,
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                  )
-                : ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: FittedBox(
-                        fit: BoxFit.contain,
-                        child: LanguageFlagWidget(
-                          languageCode: selectedLanguageCode!,
-                          size: 40,
-                        ),
-                      ),
-                    ),
-                  ),
-            if (selectedLang != null) ...[
-              const SizedBox(width: 6),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 140),
-                child: Text(
-                  getLanguageDisplayName(context, selectedLang),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final maxWidth = constraints.maxWidth;
+          // Keep language name visible whenever there is a practical text budget.
+          // Collapse only in genuinely tight layouts.
+          final fixedControlsWidth = 52.0; // flag/icon + gap + arrow + padding
+          final computedTextBudget =
+              maxWidth.isFinite ? (maxWidth - fixedControlsWidth) : languageNameMaxWidth;
+          final effectiveTextBudget = computedTextBudget.clamp(0.0, languageNameMaxWidth);
+          final effectiveShowLanguageName =
+              showLanguageName && (!maxWidth.isFinite || effectiveTextBudget >= 38);
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                selectedLanguageCode == null || selectedLanguageCode!.isEmpty
+                    ? Icon(
+                        Icons.language,
+                        size: 18,
                         color: Theme.of(context)
                             .colorScheme
                             .onSurface
-                            .withValues(alpha: 0.9),
+                            .withValues(alpha: 0.7),
+                      )
+                    : ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: FittedBox(
+                            fit: BoxFit.contain,
+                            child: LanguageFlagWidget(
+                              languageCode: selectedLanguageCode!,
+                              size: 40,
+                            ),
+                          ),
+                        ),
                       ),
+                if (effectiveShowLanguageName && selectedLang != null) ...[
+                  const SizedBox(width: 6),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: effectiveTextBudget),
+                    child: Text(
+                      getLanguageDisplayName(context, selectedLang),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.9),
+                          ),
+                    ),
+                  ),
+                ],
+                SizedBox(width: effectiveShowLanguageName ? 2 : 0),
+                Icon(
+                  Icons.arrow_drop_down,
+                  size: 16,
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.7),
                 ),
-              ),
-            ],
-            const SizedBox(width: 2),
-            Icon(
-              Icons.arrow_drop_down,
-              size: 16,
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+              ],
             ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

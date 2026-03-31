@@ -128,83 +128,108 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                if (widget.onLearningLanguageChanged != null && widget.languages.isNotEmpty) ...[
-                  Flexible(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: CompactLanguageDropdown(
-                        selectedLanguageCode: widget.currentLearningLanguageCode,
-                        languages: widget.languages,
-                        onSelected: widget.onLearningLanguageChanged!,
-                        isLoading: widget.isUpdatingLearningLanguage,
-                        tooltip: AppLocalizations.of(context)!.settingsLanguageLabelLearning,
-                      ),
-                    ),
-                  ),
-                ],
-                const Spacer(),
-                if (widget.onFilterPressed != null) ...[
-                  Tooltip(
-                    message: AppLocalizations.of(context)!.filterFiltersTitle,
-                    waitDuration: Duration.zero,
-                    excludeFromSemantics: true,
-                    child: Material(
-                      key: widget.filterKey,
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: widget.onFilterPressed,
-                        borderRadius: BorderRadius.circular(4),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Icon(
-                            Icons.filter_list,
-                            size: 15,
-                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final isNarrow = constraints.maxWidth < 300;
+                return Row(
+                  children: [
+                    if (widget.onLearningLanguageChanged != null &&
+                        widget.languages.isNotEmpty) ...[
+                      Flexible(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: CompactLanguageDropdown(
+                            selectedLanguageCode:
+                                widget.currentLearningLanguageCode,
+                            languages: widget.languages,
+                            onSelected: widget.onLearningLanguageChanged!,
+                            isLoading: widget.isUpdatingLearningLanguage,
+                            tooltip: AppLocalizations.of(context)!
+                                .settingsLanguageLabelLearning,
+                            showLanguageName: !isNarrow,
+                            languageNameMaxWidth: isNarrow ? 92 : 140,
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                  if (hasGraduatedBins) const SizedBox(width: 4),
-                ],
-                if (hasGraduatedBins) ...[
-                  Tooltip(
-                    message: _zoomToLearning ? AppLocalizations.of(context)!.learnShowAllBins : AppLocalizations.of(context)!.learnZoomToLearningBins,
-                    waitDuration: Duration.zero,
-                    excludeFromSemantics: true,
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () {
-                          setState(() => _zoomToLearning = !_zoomToLearning);
-                        },
-                        borderRadius: BorderRadius.circular(4),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: _zoomToLearning
-                                ? Theme.of(context).colorScheme.primaryContainer
-                                : Colors.transparent,
+                    ],
+                    const Spacer(),
+                    if (widget.onFilterPressed != null) ...[
+                      Tooltip(
+                        message: AppLocalizations.of(context)!.filterFiltersTitle,
+                        waitDuration: Duration.zero,
+                        excludeFromSemantics: true,
+                        child: Material(
+                          key: widget.filterKey,
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: widget.onFilterPressed,
                             borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Icon(
-                            Icons.zoom_in_map,
-                            size: 15,
-                            color: _zoomToLearning
-                                ? Theme.of(context).colorScheme.onPrimaryContainer
-                                : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 4, vertical: 4),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Icon(
+                                Icons.filter_list,
+                                size: 15,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withValues(alpha: 0.6),
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                ],
-              ],
+                      if (hasGraduatedBins) const SizedBox(width: 2),
+                    ],
+                    if (hasGraduatedBins) ...[
+                      Tooltip(
+                        message: _zoomToLearning
+                            ? AppLocalizations.of(context)!.learnShowAllBins
+                            : AppLocalizations.of(context)!
+                                .learnZoomToLearningBins,
+                        waitDuration: Duration.zero,
+                        excludeFromSemantics: true,
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: () {
+                              setState(() => _zoomToLearning = !_zoomToLearning);
+                            },
+                            borderRadius: BorderRadius.circular(4),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 4, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: _zoomToLearning
+                                    ? Theme.of(context)
+                                        .colorScheme
+                                        .primaryContainer
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Icon(
+                                Icons.zoom_in_map,
+                                size: 15,
+                                color: _zoomToLearning
+                                    ? Theme.of(context)
+                                        .colorScheme
+                                        .onPrimaryContainer
+                                    : Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.6),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 8),
             SizedBox(
