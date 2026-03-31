@@ -280,9 +280,9 @@ class _FilterSheetState extends State<FilterSheet> {
                       _buildSearchSection(),
                       const Divider(height: 1),
                     ],
-                    _buildTopicsFilter(),
-                    const Divider(height: 1),
                     _buildLearningStatusFilter(),
+                    const Divider(height: 1),
+                    _buildTopicsFilter(),
                     if (widget.trailingContent != null) ...[
                       const Divider(height: 1),
                       widget.trailingContent!,
