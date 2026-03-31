@@ -7,7 +7,7 @@ class DictionaryEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 84, 16, 16),
+      padding: const EdgeInsets.fromLTRB(16, 94, 16, 16),
       child: Column(
         children: [
           Icon(
@@ -28,7 +28,7 @@ class DictionaryEmptyState extends StatelessWidget {
             ),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 80),
+          const SizedBox(height: 70),
           Text(
             'Or add cards from public topic islands',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
