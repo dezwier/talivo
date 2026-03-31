@@ -19,14 +19,14 @@ class LessonStartWidget extends StatefulWidget {
   final int dueCardsCount;
   final int cardsToLearn;
   final String cardMode; // 'new' or 'learned'
-  /// When false, hides the "Ready to learn" heading + in-widget info icon.
-  /// The Learn hub can start the tutorial via a separate UI.
+  /// When true, shows the "Ready to learn" heading + info icon above the Leitner chart.
   final bool showReadyToLearnHeader;
   /// Monotonic run id used to trigger the tutorial overlay from outside.
-  /// When changed, [_startLearnTutorial] will run.
   final int? tutorialRunId;
   final ValueChanged<int>? onCardsToLearnChanged;
   final VoidCallback? onFilterPressed;
+  /// Opens the grammar catalog bottom sheet.
+  final VoidCallback? onGrammarPressed;
   final void Function(int cardsToLearn, String cardMode)? onSettingsChanged;
   final Future<void> Function(int cardsToLearn, String cardMode)? onGenerateAndStartLesson;
   final void Function(Map<String, dynamic> Function() getCurrentSettings)? onGetCurrentSettingsReady;
@@ -56,6 +56,7 @@ class LessonStartWidget extends StatefulWidget {
     this.tutorialRunId,
     this.onCardsToLearnChanged,
     this.onFilterPressed,
+    this.onGrammarPressed,
     this.onSettingsChanged,
     this.onGenerateAndStartLesson,
     this.onGetCurrentSettingsReady,
@@ -149,66 +150,74 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
     const baseShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.all(Radius.circular(10)),
     );
-    final Widget startLessonButton = isDark
-        ? FilledButton.icon(
-            onPressed: onStart,
-            icon: Icon(
-              Icons.play_arrow,
-              size: isWideScreen ? 18 : 24,
+    // Same rim + shadow as funnel / Leitner cards on this screen.
+    BoxDecoration learnHubButtonShell(Color fillColor) {
+      return BoxDecoration(
+        color: fillColor,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: colorScheme.outline.withValues(alpha: 0.2),
+          width: 1.0,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      );
+    }
+
+    // Dark: filled primary. Light: default Elevated look is a light surface + dark text,
+    // not a solid primary block (primary is a dark grey in this app).
+    final learnShellFill =
+        isDark ? colorScheme.primary : colorScheme.surfaceContainerLow;
+    final learnForeground =
+        isDark ? colorScheme.onPrimary : colorScheme.onSurface;
+
+    final Widget startLessonButton = Container(
+      width: double.infinity,
+      height: buttonHeight,
+      decoration: learnHubButtonShell(learnShellFill),
+      child: isDark
+          ? FilledButton(
+              onPressed: onStart,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, buttonHeight),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                shape: baseShape,
+                backgroundColor: Colors.transparent,
+                foregroundColor: learnForeground,
+                surfaceTintColor: Colors.transparent,
+              ),
+              child: Text(
+                widget.dueCardsCount > 0
+                    ? AppLocalizations.of(context)!.learnStartReview
+                    : AppLocalizations.of(context)!.learnStartLesson,
+                style: labelStyle,
+              ),
+            )
+          : ElevatedButton(
+              onPressed: onStart,
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size(0, buttonHeight),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                shape: baseShape,
+                backgroundColor: Colors.transparent,
+                foregroundColor: learnForeground,
+                elevation: 0,
+                shadowColor: Colors.transparent,
+                surfaceTintColor: Colors.transparent,
+              ),
+              child: Text(
+                widget.dueCardsCount > 0
+                    ? AppLocalizations.of(context)!.learnStartReview
+                    : AppLocalizations.of(context)!.learnStartLesson,
+                style: labelStyle,
+              ),
             ),
-            label: Text(
-              widget.dueCardsCount > 0
-                  ? AppLocalizations.of(context)!.learnStartReview
-                  : AppLocalizations.of(context)!.learnStartLesson,
-              style: labelStyle,
-            ),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(0, buttonHeight),
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              shape: baseShape,
-              backgroundColor: colorScheme.primary,
-              foregroundColor: colorScheme.onPrimary,
-            ),
-          )
-        : ElevatedButton.icon(
-            onPressed: onStart,
-            icon: Icon(
-              Icons.play_arrow,
-              size: isWideScreen ? 18 : 24,
-            ),
-            label: Text(
-              widget.dueCardsCount > 0
-                  ? AppLocalizations.of(context)!.learnStartReview
-                  : AppLocalizations.of(context)!.learnStartLesson,
-              style: labelStyle,
-            ),
-            style: ElevatedButton.styleFrom(
-              minimumSize: const Size(0, buttonHeight),
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              shape: baseShape,
-            ),
-          );
-    final Widget filterButton = isDark
-        ? FilledButton(
-            onPressed: widget.onFilterPressed,
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(buttonHeight, buttonHeight),
-              padding: EdgeInsets.zero,
-              shape: baseShape,
-              backgroundColor: colorScheme.primary,
-              foregroundColor: colorScheme.onPrimary,
-            ),
-            child: const Icon(Icons.filter_list, size: 20),
-          )
-        : ElevatedButton(
-            onPressed: widget.onFilterPressed,
-            style: ElevatedButton.styleFrom(
-              minimumSize: const Size(buttonHeight, buttonHeight),
-              padding: EdgeInsets.zero,
-              shape: baseShape,
-            ),
-            child: const Icon(Icons.filter_list, size: 20),
-          );
+    );
     final firstNextAt = widget.leitnerDistribution?.firstNextReviewAt;
     final showNextReview = firstNextAt != null && firstNextAt.isAfter(DateTime.now());
     final nextReviewText = showNextReview
@@ -224,39 +233,62 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
             ),
           )
         : null;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (widget.onFilterPressed != null) ...[
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: RepaintBoundary(
-              key: _tutorialFiltersKey,
-              child: SizedBox(
-                width: buttonHeight,
-                height: buttonHeight,
-                child: filterButton,
-              ),
+    final l10n = AppLocalizations.of(context)!;
+    final grammarFill = colorScheme.surfaceContainerHighest;
+    final grammarOnFill = colorScheme.onSurface;
+    final grammarButton = widget.onGrammarPressed != null
+        ? Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: Container(
+              width: double.infinity,
+              height: buttonHeight,
+              decoration: learnHubButtonShell(grammarFill),
+              child: isDark
+                  ? FilledButton(
+                      onPressed: widget.onGrammarPressed,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, buttonHeight),
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        shape: baseShape,
+                        backgroundColor: Colors.transparent,
+                        foregroundColor: grammarOnFill,
+                        surfaceTintColor: Colors.transparent,
+                      ),
+                      child: Text(
+                        l10n.lemmaActionGrammarLabel,
+                        style: labelStyle,
+                      ),
+                    )
+                  : ElevatedButton(
+                      onPressed: widget.onGrammarPressed,
+                      style: ElevatedButton.styleFrom(
+                        minimumSize: const Size(0, buttonHeight),
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        shape: baseShape,
+                        backgroundColor: Colors.transparent,
+                        foregroundColor: grammarOnFill,
+                        elevation: 0,
+                        shadowColor: Colors.transparent,
+                        surfaceTintColor: Colors.transparent,
+                      ),
+                      child: Text(
+                        l10n.lemmaActionGrammarLabel,
+                        style: labelStyle,
+                      ),
+                    ),
             ),
-          ),
-        ],
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              RepaintBoundary(
-                key: _tutorialStartKey,
-                child: SizedBox(
-                  width: double.infinity,
-                  height: buttonHeight,
-                  child: startLessonButton,
-                ),
-              ),
-              if (nextReviewText != null) nextReviewText,
-            ],
-          ),
+          )
+        : null;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        RepaintBoundary(
+          key: _tutorialStartKey,
+          child: startLessonButton,
         ),
+        if (grammarButton != null) grammarButton,
+        if (nextReviewText != null) nextReviewText,
       ],
     );
   }
@@ -295,7 +327,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
   @override
   void initState() {
     super.initState();
-    
+
     // Register callback to expose current settings
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.onGetCurrentSettingsReady?.call(() {
@@ -327,7 +359,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    
+
     return Padding(
       padding: const EdgeInsets.all(16.0),
       child: Column(
@@ -367,9 +399,8 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
             ),
             const SizedBox(height: 12),
           ],
-
-            // Responsive layout: Leitner, funnel counts (same numbers as filter sheet), filter/start
-            Builder(
+          // Responsive layout: Leitner, funnel counts (same numbers as filter sheet), filter/start
+          Builder(
               builder: (context) {
                 final screenWidth = MediaQuery.of(context).size.width;
                 final isWideScreen = screenWidth >= 1024;
@@ -426,6 +457,8 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                         currentLearningLanguageCode: widget.learningLanguageCode,
                         onLearningLanguageChanged: widget.onLearningLanguageChanged,
                         isUpdatingLearningLanguage: widget.isUpdatingLearningLanguage,
+                        onFilterPressed: widget.onFilterPressed,
+                        filterKey: _tutorialFiltersKey,
                       )
                     : showLeitnerPlaceholder
                         ? Container(
@@ -452,23 +485,19 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                                 children: [
                                   Row(
                                     children: [
-                                      Text(
-                                        '📚',
-                                        style: Theme.of(context).textTheme.titleSmall,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Text(
-                                          AppLocalizations.of(context)!.learnReviewBins,
-                                          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                                fontWeight: FontWeight.bold,
-                                              ),
+                                      const Spacer(),
+                                      if (widget.onFilterPressed != null) ...[
+                                        Icon(
+                                          Icons.filter_list,
+                                          size: 15,
+                                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.35),
                                         ),
-                                      ),
-                                      // Placeholder for refresh button
-                                      SizedBox(
-                                        width: 18,
-                                        height: 18,
+                                        const SizedBox(width: 4),
+                                      ],
+                                      Icon(
+                                        Icons.zoom_in_map,
+                                        size: 15,
+                                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.35),
                                       ),
                                     ],
                                   ),

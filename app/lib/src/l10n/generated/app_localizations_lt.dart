@@ -1154,6 +1154,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get learnHowToUseLearn => 'Kaip naudoti Mokymosi ekraną';
 
   @override
+  String get learnHowToUseGrammarCatalog => 'Kaip veikia gramatikos katalogas';
+
+  @override
   String get learnLearningCards => 'Mokomosios kortelės';
 
   @override

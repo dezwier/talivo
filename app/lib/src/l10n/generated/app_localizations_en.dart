@@ -543,7 +543,7 @@ class AppLocalizationsEn extends AppLocalizations {
       ' Update your languages in Profile > Settings.';
 
   @override
-  String get createCardTitle => 'Create one or multiple cards';
+  String get createCardTitle => 'Create cards';
 
   @override
   String createCardsRemainingToday(Object count) {
@@ -778,7 +778,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get dictionaryExportFlashcardsTitle => 'Export Flashcards';
+  String get dictionaryExportFlashcardsTitle => 'Export Cards';
 
   @override
   String get dictionaryExportFrontLabel => 'Front:';
@@ -1149,6 +1149,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learnHowToUseLearn => 'How to use the Learn screen';
 
   @override
+  String get learnHowToUseGrammarCatalog => 'How the grammar catalog works';
+
+  @override
   String get learnLearningCards => 'Learning cards';
 
   @override
@@ -1173,10 +1176,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learnShowAllBins => 'Show all bins';
 
   @override
-  String get learnStartLesson => 'Start Lesson';
+  String get learnStartLesson => 'Learn Cards';
 
   @override
-  String get learnStartReview => 'Start Review';
+  String get learnStartReview => 'Learn Cards';
 
   @override
   String get learnTotalLabel => 'Total';

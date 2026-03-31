@@ -1057,7 +1057,7 @@ abstract class AppLocalizations {
   /// No description provided for @createCardTitle.
   ///
   /// In en, this message translates to:
-  /// **'Create one or multiple cards'**
+  /// **'Create cards'**
   String get createCardTitle;
 
   /// No description provided for @createCardsRemainingToday.
@@ -1453,7 +1453,7 @@ abstract class AppLocalizations {
   /// No description provided for @dictionaryExportFlashcardsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Export Flashcards'**
+  /// **'Export Cards'**
   String get dictionaryExportFlashcardsTitle;
 
   /// No description provided for @dictionaryExportFrontLabel.
@@ -2122,6 +2122,12 @@ abstract class AppLocalizations {
   /// **'How to use the Learn screen'**
   String get learnHowToUseLearn;
 
+  /// No description provided for @learnHowToUseGrammarCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'How the grammar catalog works'**
+  String get learnHowToUseGrammarCatalog;
+
   /// No description provided for @learnLearningCards.
   ///
   /// In en, this message translates to:
@@ -2167,13 +2173,13 @@ abstract class AppLocalizations {
   /// No description provided for @learnStartLesson.
   ///
   /// In en, this message translates to:
-  /// **'Start Lesson'**
+  /// **'Learn Cards'**
   String get learnStartLesson;
 
   /// No description provided for @learnStartReview.
   ///
   /// In en, this message translates to:
-  /// **'Start Review'**
+  /// **'Learn Cards'**
   String get learnStartReview;
 
   /// No description provided for @learnTotalLabel.

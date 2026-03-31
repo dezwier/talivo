@@ -38,6 +38,16 @@ class CompactLanguageDropdown extends StatelessWidget {
       );
     }
 
+    Language? selectedLang;
+    if (selectedLanguageCode != null && selectedLanguageCode!.isNotEmpty) {
+      for (final l in sortedLanguages) {
+        if (l.code == selectedLanguageCode) {
+          selectedLang = l;
+          break;
+        }
+      }
+    }
+
     return PopupMenuButton<String>(
       tooltip: tooltip,
       padding: EdgeInsets.zero,
@@ -97,6 +107,23 @@ class CompactLanguageDropdown extends StatelessWidget {
                       ),
                     ),
                   ),
+            if (selectedLang != null) ...[
+              const SizedBox(width: 6),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 140),
+                child: Text(
+                  getLanguageDisplayName(context, selectedLang),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.9),
+                      ),
+                ),
+              ),
+            ],
             const SizedBox(width: 2),
             Icon(
               Icons.arrow_drop_down,

@@ -17,6 +17,10 @@ class GrammarCatalogTab extends StatefulWidget {
   final String? nativeLanguageCode;
   final bool isCurrentTab;
   final int tutorialRunId;
+  /// When embedded in a bottom sheet, use narrow layout and keep list interactive.
+  final bool embedInSheet;
+  /// For [DraggableSheetWrapper]: attach to the primary [ListView].
+  final ScrollController? sheetScrollController;
 
   const GrammarCatalogTab({
     super.key,
@@ -24,6 +28,8 @@ class GrammarCatalogTab extends StatefulWidget {
     required this.nativeLanguageCode,
     required this.isCurrentTab,
     required this.tutorialRunId,
+    this.embedInSheet = false,
+    this.sheetScrollController,
   });
 
   @override
@@ -91,7 +97,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
       _startGrammarTutorial();
     }
 
-    if (widget.isCurrentTab) {
+    if (widget.isCurrentTab || widget.embedInSheet) {
       _maybeLoadFeatures();
     }
   }
@@ -580,13 +586,16 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
       return const Center(child: CircularProgressIndicator());
     }
 
-    // Only fetch when the tab is actually visible.
-    if (widget.isCurrentTab) {
+    // Only fetch when the tab is visible or the sheet is open.
+    if (widget.isCurrentTab || widget.embedInSheet) {
       _maybeLoadFeatures();
     }
 
     final width = MediaQuery.sizeOf(context).width;
-    final isWideLayout = width >= AppTypography.wideScreenBreakpoint;
+    final isWideLayout =
+        !widget.embedInSheet && width >= AppTypography.wideScreenBreakpoint;
+
+    final tabActive = widget.isCurrentTab || widget.embedInSheet;
 
     final groups = _buildGroups(_features);
 
@@ -612,6 +621,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                   : groups.isEmpty
                       ? const Center(child: Text('No grammar features found.'))
                       : ListView.builder(
+                          controller: widget.sheetScrollController,
                           padding:
                               const EdgeInsets.fromLTRB(12, 12, 12, 78),
                           itemCount: groups.length,
@@ -627,13 +637,13 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
 
                             final groupHeaderLabel = groupIsCategory
                                 ? g.key
-                                : 'CEFR ${g.key}';
+                                : '${g.key} Level CEFR';
                             final groupHeaderDescription = groupIsCategory
                                 ? _categoryShortExplanation(g.key)
                                 : _cefrShortExplanation(g.key);
 
                             return Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              padding: const EdgeInsets.symmetric(vertical: 6),
                               child: Container(
                                 decoration: BoxDecoration(
                                   color: colorScheme.surface,
@@ -771,7 +781,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
     Widget buildToggleFab() {
       final isCefr = _groupBy == GrammarCatalogGroupBy.cefr;
       final icon = isCefr ? Icons.category_rounded : Icons.trending_up_rounded;
-      final tooltip = isCefr ? 'Group by CEFR' : 'Group by Category';
+      final tooltip = isCefr ? 'Switch to Category View' : 'Switch to CEFR View';
       return FloatingActionButton.small(
         heroTag: 'grammar_catalog_group_by_fab',
         backgroundColor: colorScheme.surfaceContainerHighest,
@@ -800,9 +810,9 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
           // Keep the subtree alive across tab switches so returning to Grammar
           // is instant within the session.
           Offstage(
-            offstage: !widget.isCurrentTab,
+            offstage: !tabActive,
             child: IgnorePointer(
-              ignoring: !widget.isCurrentTab,
+              ignoring: !tabActive,
               child: featureListPanel,
             ),
           ),
@@ -949,9 +959,9 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
             children: [
               Flexible(
                 child: Offstage(
-                  offstage: !widget.isCurrentTab,
+                  offstage: !tabActive,
                   child: IgnorePointer(
-                    ignoring: !widget.isCurrentTab,
+                    ignoring: !tabActive,
                     child: featureListPanel,
                   ),
                 ),
