@@ -69,6 +69,23 @@ class DictionaryScreenHandlersHelper {
     Widget? trailingContent,
     VoidCallback? onTrailingApplyPending,
   }) async {
+    Map<int, int>? topicCounts;
+    final topicUserPairs = allTopics
+        .map((topic) => MapEntry(topic.id, topic.createdByUserId))
+        .toList();
+    if (topicUserPairs.isNotEmpty) {
+      final countsResult = await DictionaryService.instance.getTopicCounts(
+        topicUserPairs: topicUserPairs,
+        visibleLanguageCodes: controller.visibleLanguageCodes,
+      );
+      final counts = countsResult?['counts'] as Map<String, int>?;
+      if (counts != null) {
+        topicCounts = Map<int, int>.fromEntries(
+          counts.entries.map((entry) => MapEntry(int.parse(entry.key), entry.value)),
+        );
+      }
+    }
+
     showFilterSheet(
       context: context,
       filterState: controller,
@@ -91,6 +108,7 @@ class DictionaryScreenHandlersHelper {
       trailingContent: trailingContent,
       onTrailingApplyPending: onTrailingApplyPending,
       countWithoutTopic: controller.totalConceptsWithoutTopic,
+      topicCounts: topicCounts,
       appliedCountFiltered: controller.totalItems,
       appliedCountTotal: controller.totalConceptCount,
       fetchCountPreview: (pending) async {

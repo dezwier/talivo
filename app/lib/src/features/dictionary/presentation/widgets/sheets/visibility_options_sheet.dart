@@ -21,6 +21,9 @@ class VisibilityOptionsContent extends StatefulWidget {
   final ValueChanged<bool> onShowDescriptionChanged;
   final ValueChanged<bool> onShowExtraInfoChanged;
   final ValueChanged<bool> onShowConceptInfoChanged;
+  /// When true, wraps sections in the local "Advanced" expansion tile.
+  /// Set false when parent already provides an advanced wrapper.
+  final bool showAdvancedHeader;
 
   const VisibilityOptionsContent({
     super.key,
@@ -35,6 +38,7 @@ class VisibilityOptionsContent extends StatefulWidget {
     required this.onShowDescriptionChanged,
     required this.onShowExtraInfoChanged,
     required this.onShowConceptInfoChanged,
+    this.showAdvancedHeader = true,
   });
 
   @override
@@ -367,6 +371,24 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final advancedChildren = <Widget>[
+      if (widget.controller != null) ...[
+        _buildSortSection(),
+        const Divider(height: 1),
+      ],
+      _buildLanguageSection(),
+      const Divider(height: 1),
+      _buildDisplaySection(),
+    ];
+
+    if (!widget.showAdvancedHeader) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: advancedChildren,
+      );
+    }
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -401,15 +423,7 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
                 ),
               ],
             ),
-            children: [
-              if (widget.controller != null) ...[
-                _buildSortSection(),
-                const Divider(height: 1),
-              ],
-              _buildLanguageSection(),
-              const Divider(height: 1),
-              _buildDisplaySection(),
-            ],
+            children: advancedChildren,
           ),
         ),
       ],

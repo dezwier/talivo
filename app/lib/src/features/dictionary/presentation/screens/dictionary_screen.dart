@@ -547,6 +547,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       onShowConceptInfoChanged: (value) {
         setState(() => _showConceptInfo = value);
       },
+      showAdvancedHeader: false,
     );
     _handlersHelper.showFilteringMenu(
       trailingContent: trailingContent,

@@ -11,6 +11,7 @@ import 'package:archipelago/src/common_widgets/filter_sheet.dart';
 import 'package:archipelago/src/common_widgets/pending_filter_snapshot.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';
+import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/profile/data/statistics_service.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
@@ -591,6 +592,34 @@ class _LearnScreenState extends State<LearnScreen> {
 
     _loadTopics(topicsProvider);
     final currentTopics = topicsProvider.topics;
+    Map<int, int>? topicCounts;
+    final topicUserPairs = currentTopics
+        .map((topic) => MapEntry(topic.id, topic.createdByUserId))
+        .toList();
+    if (topicUserPairs.isNotEmpty) {
+      final languagesToShow = <String>[];
+      if (_controller.nativeLanguage != null && _controller.nativeLanguage!.isNotEmpty) {
+        languagesToShow.add(_controller.nativeLanguage!);
+      }
+      if (_controller.learningLanguage != null &&
+          _controller.learningLanguage!.isNotEmpty &&
+          _controller.learningLanguage != _controller.nativeLanguage) {
+        languagesToShow.add(_controller.learningLanguage!);
+      }
+      if (languagesToShow.isEmpty) {
+        languagesToShow.add('en');
+      }
+      final countsResult = await DictionaryService.instance.getTopicCounts(
+        topicUserPairs: topicUserPairs,
+        visibleLanguageCodes: languagesToShow,
+      );
+      final counts = countsResult?['counts'] as Map<String, int>?;
+      if (counts != null) {
+        topicCounts = Map<int, int>.fromEntries(
+          counts.entries.map((entry) => MapEntry(int.parse(entry.key), entry.value)),
+        );
+      }
+    }
 
     if (currentTopics.isNotEmpty && _controller.selectedTopicIds.isEmpty) {
       final allTopicIds = currentTopics.map((t) => t.id).toSet();
@@ -627,6 +656,7 @@ class _LearnScreenState extends State<LearnScreen> {
       },
       topics: currentTopics,
       isLoadingTopics: _isLoadingTopics,
+      topicCounts: topicCounts,
       searchQuery: _controller.searchQuery,
       onSearchQueryChanged: _handleSearchQueryChanged,
       appliedCountFiltered: _controller.filteredConceptsCount,
