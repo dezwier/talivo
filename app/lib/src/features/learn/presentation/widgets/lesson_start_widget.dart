@@ -172,9 +172,27 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
     // Dark: filled primary. Light: default Elevated look is a light surface + dark text,
     // not a solid primary block (primary is a dark grey in this app).
     final learnShellFill =
-        isDark ? colorScheme.primary : colorScheme.surfaceContainerLow;
+        isDark ? colorScheme.primary : colorScheme.primaryContainer;
     final learnForeground =
         isDark ? colorScheme.onPrimary : colorScheme.onSurface;
+    final learnButtonLabel = widget.dueCardsCount > 0
+        ? AppLocalizations.of(context)!.learnStartReview
+        : AppLocalizations.of(context)!.learnStartLesson;
+
+    Widget buildButtonLabel({
+      required IconData icon,
+      required String text,
+      required Color? iconColor,
+    }) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 18, color: iconColor),
+          const SizedBox(width: 8),
+          Text(text, style: labelStyle),
+        ],
+      );
+    }
 
     final Widget startLessonButton = Container(
       width: double.infinity,
@@ -191,11 +209,10 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                 foregroundColor: learnForeground,
                 surfaceTintColor: Colors.transparent,
               ),
-              child: Text(
-                widget.dueCardsCount > 0
-                    ? AppLocalizations.of(context)!.learnStartReview
-                    : AppLocalizations.of(context)!.learnStartLesson,
-                style: labelStyle,
+              child: buildButtonLabel(
+                icon: Icons.school_rounded,
+                text: learnButtonLabel,
+                iconColor: learnForeground,
               ),
             )
           : ElevatedButton(
@@ -210,11 +227,10 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                 shadowColor: Colors.transparent,
                 surfaceTintColor: Colors.transparent,
               ),
-              child: Text(
-                widget.dueCardsCount > 0
-                    ? AppLocalizations.of(context)!.learnStartReview
-                    : AppLocalizations.of(context)!.learnStartLesson,
-                style: labelStyle,
+              child: buildButtonLabel(
+                icon: Icons.school_rounded,
+                text: learnButtonLabel,
+                iconColor: learnForeground,
               ),
             ),
     );
@@ -237,57 +253,57 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
     final grammarFill = colorScheme.surfaceContainerHighest;
     final grammarOnFill = colorScheme.onSurface;
     final grammarButton = widget.onGrammarPressed != null
-        ? Padding(
-            padding: const EdgeInsets.only(top: 16),
-            child: Container(
-              width: double.infinity,
-              height: buttonHeight,
-              decoration: learnHubButtonShell(grammarFill),
-              child: isDark
-                  ? FilledButton(
-                      onPressed: widget.onGrammarPressed,
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, buttonHeight),
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        shape: baseShape,
-                        backgroundColor: Colors.transparent,
-                        foregroundColor: grammarOnFill,
-                        surfaceTintColor: Colors.transparent,
-                      ),
-                      child: Text(
-                        l10n.lemmaActionGrammarLabel,
-                        style: labelStyle,
-                      ),
-                    )
-                  : ElevatedButton(
-                      onPressed: widget.onGrammarPressed,
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: const Size(0, buttonHeight),
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        shape: baseShape,
-                        backgroundColor: Colors.transparent,
-                        foregroundColor: grammarOnFill,
-                        elevation: 0,
-                        shadowColor: Colors.transparent,
-                        surfaceTintColor: Colors.transparent,
-                      ),
-                      child: Text(
-                        l10n.lemmaActionGrammarLabel,
-                        style: labelStyle,
-                      ),
+        ? Container(
+            width: double.infinity,
+            height: buttonHeight,
+            decoration: learnHubButtonShell(grammarFill),
+            child: isDark
+                ? FilledButton(
+                    onPressed: widget.onGrammarPressed,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, buttonHeight),
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      shape: baseShape,
+                      backgroundColor: Colors.transparent,
+                      foregroundColor: grammarOnFill,
+                      surfaceTintColor: Colors.transparent,
                     ),
-            ),
+                    child: buildButtonLabel(
+                      icon: Icons.menu_book_rounded,
+                      text: l10n.lemmaActionGrammarLabel,
+                      iconColor: grammarOnFill,
+                    ),
+                  )
+                : ElevatedButton(
+                    onPressed: widget.onGrammarPressed,
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: const Size(0, buttonHeight),
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      shape: baseShape,
+                      backgroundColor: Colors.transparent,
+                      foregroundColor: grammarOnFill,
+                      elevation: 0,
+                      shadowColor: Colors.transparent,
+                      surfaceTintColor: Colors.transparent,
+                    ),
+                    child: buildButtonLabel(
+                      icon: Icons.menu_book_rounded,
+                      text: l10n.lemmaActionGrammarLabel,
+                      iconColor: grammarOnFill,
+                    ),
+                  ),
           )
         : null;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (grammarButton != null) grammarButton,
+        if (grammarButton != null) const SizedBox(height: 16),
         RepaintBoundary(
           key: _tutorialStartKey,
           child: startLessonButton,
         ),
-        if (grammarButton != null) grammarButton,
         if (nextReviewText != null) nextReviewText,
       ],
     );

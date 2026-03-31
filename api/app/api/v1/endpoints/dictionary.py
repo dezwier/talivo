@@ -27,6 +27,7 @@ from app.services.dictionary_service import (
     apply_sorting,
     build_paired_dictionary_items,
     calculate_concepts_with_all_visible_languages,
+    preload_grammar_tags_for_lemmas,
 )
 from app.services.filter_service import (
     build_filtered_query,
@@ -228,6 +229,15 @@ async def get_dictionary(
             ).all()
             # Create map of lemma_id -> UserLemma
             user_lemma_map = {ul.lemma_id: ul for ul in user_lemmas}
+
+    native_language_code = (
+        current_user.lang_native if current_user is not None else None
+    )
+    grammar_tags_by_lemma_id = preload_grammar_tags_for_lemmas(
+        session=session,
+        lemmas=lemmas,
+        native_language_code=native_language_code,
+    )
     
     # Build response items
     paired_items = build_paired_dictionary_items(
@@ -235,7 +245,8 @@ async def get_dictionary(
         concept_lemmas_map,
         visible_language_codes,
         session,
-        user_lemma_map
+        user_lemma_map,
+        grammar_tags_by_lemma_id,
     )
 
     # Calculate pagination metadata

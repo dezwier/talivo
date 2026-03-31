@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
@@ -64,7 +63,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     if (previousUserId == null && currentUserId != null) {
       resetFiltersToDefault();
     }
-    
     _previousUserId = currentUserId;
     notifyListeners();
   }
@@ -511,4 +509,5 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     }
     notifyListeners();
   }
+
 }

@@ -76,6 +76,7 @@ class SlidableLemmaWidget extends StatefulWidget {
   final bool showDescription;
   final bool showExtraInfo;
   final bool mutedTitle;
+  final bool showGrammarTags;
 
   /// When false (e.g. native language), audio/grammar buttons are hidden in the lemma row.
   final bool showAudio;
@@ -97,6 +98,7 @@ class SlidableLemmaWidget extends StatefulWidget {
     this.showDescription = true,
     this.showExtraInfo = true,
     this.mutedTitle = false,
+    this.showGrammarTags = true,
     this.showAudio = true,
     this.onAudioUrlUpdated,
     this.enableSlidable = false,
@@ -177,6 +179,7 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
       showDescription: widget.showDescription,
       showExtraInfo: widget.showExtraInfo,
       mutedTitle: widget.mutedTitle,
+      showGrammarTags: widget.showGrammarTags,
       showAudio: widget.showAudio,
       onAudioUrlUpdated: widget.onAudioUrlUpdated,
     );
