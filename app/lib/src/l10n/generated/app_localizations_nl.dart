@@ -1222,9 +1222,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'Bekijk en beheer je flitskaarten, filter en exporteer, en organiseer topic eilanden voor je leerpad.';
 
   @override
-  String get topicsHowToUseTopics => 'Hoe topic eilanden werken';
-
-  @override
   String get navDictionary => 'Woordenboek';
 
   @override
@@ -1641,10 +1638,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'Geen andere gebruikers om mee te delen.';
 
   @override
-  String get topicsNoPersonalTopicsAvailable =>
-      'Geen persoonlijke topic eilanden beschikbaar';
-
-  @override
   String get topicsNoPublicTopicsAvailable =>
       'Geen openbare topic eilanden beschikbaar';
 
@@ -1653,10 +1646,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get topicsNotSharedWithAnyone => 'Nog met niemand gedeeld.';
-
-  @override
-  String get topicsLogInToCreateTopicIslands =>
-      'Log in om je topic eilanden te maken';
 
   @override
   String get topicsPleaseLogInToCreateTopics =>
@@ -1764,27 +1753,8 @@ class AppLocalizationsNl extends AppLocalizations {
   String get topicsUnfollowLabel => 'Ontvolgen';
 
   @override
-  String get topicsYourTopicIslands => 'Jouw topic eilanden';
-
-  @override
   String get topicsYourTopicsEmptyDescription =>
       'Dit zijn je topic eilanden: door jou aangemaakt of kant-en-klare van Talivo die je volgt. Ze staan standaard in je woordenboek en in je lessen.';
-
-  @override
-  String get tutorialTopicsAddButton =>
-      'Maak hier nieuwe topic eilanden! Je kunt bestaande of nieuwe kaarten toevoegen.';
-
-  @override
-  String get tutorialTopicsIntro =>
-      'Topic eilanden\n\nDit is je Topic eilanden-scherm. Een topic eiland is een verzameling kaarten waarmee je comfortabel over een bepaald onderwerp in je taal kunt praten.\n\nJe topics zijn persoonlijk. Hier maak en beheer je je eigen topic eilanden, en je kunt kant-en-klare topic eilanden van Talivo volgen.';
-
-  @override
-  String get tutorialTopicsPublic =>
-      'Dit zijn kant-en-klare topic eilanden van Talivo. Als je ze volgt, worden hun kaarten automatisch toegevoegd aan je woordenboek en lessen.';
-
-  @override
-  String get tutorialTopicsYourIslands =>
-      'Dit zijn je topic eilanden: door jou aangemaakt of kant-en-klare van Talivo die je volgt. Deze staan standaard in je woordenboek en in je lessen.';
 
   @override
   String get settingsDeleteAllDataSection => 'Alle gegevens verwijderen';

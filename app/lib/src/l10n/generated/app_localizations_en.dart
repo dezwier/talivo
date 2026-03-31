@@ -1221,9 +1221,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Browse and manage your flashcards, filter and export, and organize topic islands for your learning.';
 
   @override
-  String get topicsHowToUseTopics => 'How topic islands work';
-
-  @override
   String get navDictionary => 'Dictionary';
 
   @override
@@ -1633,9 +1630,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get topicsNoOtherUsersToShareWith => 'No other users to share with.';
 
   @override
-  String get topicsNoPersonalTopicsAvailable => 'No personal topics available';
-
-  @override
   String get topicsNoPublicTopicsAvailable => 'No public topics available';
 
   @override
@@ -1643,10 +1637,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get topicsNotSharedWithAnyone => 'Not shared with anyone yet.';
-
-  @override
-  String get topicsLogInToCreateTopicIslands =>
-      'Log in to create your topic islands';
 
   @override
   String get topicsPleaseLogInToCreateTopics =>
@@ -1754,27 +1744,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get topicsUnfollowLabel => 'Unfollow';
 
   @override
-  String get topicsYourTopicIslands => 'Your Topic Islands';
-
-  @override
   String get topicsYourTopicsEmptyDescription =>
       'These are your topic islands: ones you created or prebuilt by Talivo that you follow. They show up in dictionary and lessons.';
-
-  @override
-  String get tutorialTopicsAddButton =>
-      'Create new topic islands here! You can add existing or new cards to them.';
-
-  @override
-  String get tutorialTopicsIntro =>
-      'Topic Islands\n\nThis is your Topic Islands screen. A topic island is a collection of cards that lets you talk comfortably about a particular topic in your language.\n\nYour topics are personal. Here you create and manage your own topic islands, and you can follow prebuilt topic islands from Talivo.';
-
-  @override
-  String get tutorialTopicsPublic =>
-      'These are prebuilt topic islands from Talivo. Following them will automatically add their cards to your dictionary and lessons.';
-
-  @override
-  String get tutorialTopicsYourIslands =>
-      'These are your own topic islands: ones you created or prebuilt by Talivo that you follow. All of these will show up by default in your dictionary and your lessons.';
 
   @override
   String get settingsDeleteAllDataSection => 'Delete all data';

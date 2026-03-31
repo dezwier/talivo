@@ -2248,12 +2248,6 @@ abstract class AppLocalizations {
   /// **'Browse and manage your flashcards, filter and export, and organize topic islands for your learning.'**
   String get cardsScreenDescription;
 
-  /// No description provided for @topicsHowToUseTopics.
-  ///
-  /// In en, this message translates to:
-  /// **'How topic islands work'**
-  String get topicsHowToUseTopics;
-
   /// No description provided for @navDictionary.
   ///
   /// In en, this message translates to:
@@ -2992,12 +2986,6 @@ abstract class AppLocalizations {
   /// **'No other users to share with.'**
   String get topicsNoOtherUsersToShareWith;
 
-  /// No description provided for @topicsNoPersonalTopicsAvailable.
-  ///
-  /// In en, this message translates to:
-  /// **'No personal topics available'**
-  String get topicsNoPersonalTopicsAvailable;
-
   /// No description provided for @topicsNoPublicTopicsAvailable.
   ///
   /// In en, this message translates to:
@@ -3015,12 +3003,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not shared with anyone yet.'**
   String get topicsNotSharedWithAnyone;
-
-  /// No description provided for @topicsLogInToCreateTopicIslands.
-  ///
-  /// In en, this message translates to:
-  /// **'Log in to create your topic islands'**
-  String get topicsLogInToCreateTopicIslands;
 
   /// No description provided for @topicsPleaseLogInToCreateTopics.
   ///
@@ -3220,41 +3202,11 @@ abstract class AppLocalizations {
   /// **'Unfollow'**
   String get topicsUnfollowLabel;
 
-  /// No description provided for @topicsYourTopicIslands.
-  ///
-  /// In en, this message translates to:
-  /// **'Your Topic Islands'**
-  String get topicsYourTopicIslands;
-
   /// No description provided for @topicsYourTopicsEmptyDescription.
   ///
   /// In en, this message translates to:
   /// **'These are your topic islands: ones you created or prebuilt by Talivo that you follow. They show up in dictionary and lessons.'**
   String get topicsYourTopicsEmptyDescription;
-
-  /// No description provided for @tutorialTopicsAddButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Create new topic islands here! You can add existing or new cards to them.'**
-  String get tutorialTopicsAddButton;
-
-  /// No description provided for @tutorialTopicsIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'Topic Islands\n\nThis is your Topic Islands screen. A topic island is a collection of cards that lets you talk comfortably about a particular topic in your language.\n\nYour topics are personal. Here you create and manage your own topic islands, and you can follow prebuilt topic islands from Talivo.'**
-  String get tutorialTopicsIntro;
-
-  /// No description provided for @tutorialTopicsPublic.
-  ///
-  /// In en, this message translates to:
-  /// **'These are prebuilt topic islands from Talivo. Following them will automatically add their cards to your dictionary and lessons.'**
-  String get tutorialTopicsPublic;
-
-  /// No description provided for @tutorialTopicsYourIslands.
-  ///
-  /// In en, this message translates to:
-  /// **'These are your own topic islands: ones you created or prebuilt by Talivo that you follow. All of these will show up by default in your dictionary and your lessons.'**
-  String get tutorialTopicsYourIslands;
 
   /// No description provided for @settingsDeleteAllDataSection.
   ///
