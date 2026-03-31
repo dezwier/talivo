@@ -1228,9 +1228,6 @@ class AppLocalizationsLt extends AppLocalizations {
       'Naršykite ir tvarkykite korteles, filtruokite ir eksportuokite, organizuokite temų salas mokymuisi.';
 
   @override
-  String get topicsHowToUseTopics => 'Kaip veikia temų salos';
-
-  @override
   String get navDictionary => 'Žodynas';
 
   @override
@@ -1649,9 +1646,6 @@ class AppLocalizationsLt extends AppLocalizations {
       'Nėra kitų vartotojų, su kuriais galima dalintis.';
 
   @override
-  String get topicsNoPersonalTopicsAvailable => 'Asmeninių temų nėra';
-
-  @override
   String get topicsNoPublicTopicsAvailable => 'Viešų temų nėra';
 
   @override
@@ -1659,10 +1653,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get topicsNotSharedWithAnyone => 'Dar su niekuo nesidalinta.';
-
-  @override
-  String get topicsLogInToCreateTopicIslands =>
-      'Prisijunkite, kad kurtumėte savo temų salas';
 
   @override
   String get topicsPleaseLogInToCreateTopics =>
@@ -1770,27 +1760,8 @@ class AppLocalizationsLt extends AppLocalizations {
   String get topicsUnfollowLabel => 'Nebesekti';
 
   @override
-  String get topicsYourTopicIslands => 'Jūsų temų salos';
-
-  @override
   String get topicsYourTopicsEmptyDescription =>
       'Čia – jūsų temų salos: sukurtos jumis ar Talivo paruoštos, kuriomis sekate. Jos rodomos žodyne ir pamokose.';
-
-  @override
-  String get tutorialTopicsAddButton =>
-      'Kurkite čia naujas temų salas! Į jas galite pridėti esamas ar naujas korteles.';
-
-  @override
-  String get tutorialTopicsIntro =>
-      'Temų salos\n\nČia – jūsų Temų salų ekranas. Temų sala yra kortelių rinkinys, leidžiantis laisvai kalbėti tam tikra tema savo kalba.\n\nJūsų temos yra asmeninės. Čia kuriate ir tvarkote savo temų salas, taip pat galite sekti Talivo paruoštas temų salas.';
-
-  @override
-  String get tutorialTopicsPublic =>
-      'Čia – Talivo paruoštos temų salos. Sekdami jas automatiškai pridėsite jų korteles į savo žodyną ir pamokas.';
-
-  @override
-  String get tutorialTopicsYourIslands =>
-      'Čia – jūsų temų salos: sukurtos jumis ar Talivo paruoštos, kuriomis sekate. Visos jos pagal numatytuosius nustatymus rodomos žodyne ir pamokose.';
 
   @override
   String get settingsDeleteAllDataSection => 'Delete all data';
