@@ -48,6 +48,7 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
   late bool _localShowConceptInfo;
   SortOption? _pendingSortOption;
   bool _pendingSortReversed = false;
+  bool _isAdvancedExpanded = false;
 
   @override
   void initState() {
@@ -365,17 +366,52 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (widget.controller != null) ...[
-          _buildSortSection(),
-          const Divider(height: 1),
-        ],
-        _buildLanguageSection(),
-        const Divider(height: 1),
-        _buildDisplaySection(),
+        Theme(
+          data: Theme.of(context).copyWith(
+            dividerColor: Colors.transparent,
+          ),
+          child: ExpansionTile(
+            tilePadding: const EdgeInsets.symmetric(horizontal: 4),
+            childrenPadding: EdgeInsets.zero,
+            initiallyExpanded: _isAdvancedExpanded,
+            trailing: const SizedBox.shrink(),
+            onExpansionChanged: (expanded) {
+              setState(() => _isAdvancedExpanded = expanded);
+            },
+            title: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l10n.createAdvancedLabel,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w500,
+                      ),
+                ),
+                const SizedBox(width: 4),
+                Icon(
+                  _isAdvancedExpanded
+                      ? Icons.keyboard_arrow_down_rounded
+                      : Icons.keyboard_arrow_right_rounded,
+                  size: 18,
+                ),
+              ],
+            ),
+            children: [
+              if (widget.controller != null) ...[
+                _buildSortSection(),
+                const Divider(height: 1),
+              ],
+              _buildLanguageSection(),
+              const Divider(height: 1),
+              _buildDisplaySection(),
+            ],
+          ),
+        ),
       ],
     );
   }
