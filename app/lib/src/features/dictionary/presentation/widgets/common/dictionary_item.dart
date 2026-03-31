@@ -130,6 +130,21 @@ class DictionaryItemWidget extends StatefulWidget {
 }
 
 class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
+  // Adjust this to control how much of the image height is faded at bottom.
+  static const double _imageBottomFadePortion = 0.1;
+  static const List<double> _imageBottomFadeStopFactors = [
+    0.0,
+    0.10,
+    0.2333,
+    0.3667,
+    0.50,
+    0.6333,
+    0.7667,
+    0.88,
+    0.9667,
+    1.0,
+  ];
+
   double _badgeOpacityFromConfidence(double confidenceScore) {
     final clamped = confidenceScore.clamp(0.0, 1.0);
     return 0.12 + (clamped * 0.06);
@@ -232,7 +247,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
                     child: _buildCollectorImage(context),
                   ),
                   if (sourceSection != null) ...[
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 8),
                     sourceSection,
                   ],
                   if (languageSections.isNotEmpty) ...[
@@ -306,6 +321,11 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
   }
 
   Widget _buildCollectorImage(BuildContext context) {
+    final fadeColor = Theme.of(context).colorScheme.surface;
+    final fadeStops = _imageBottomFadeStopFactors
+        .map((factor) => factor * _imageBottomFadePortion)
+        .toList(growable: false);
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(8),
       child: Stack(
@@ -321,6 +341,31 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
                     showEditButtons: false,
                     onEditButtonsChanged: () {},
                   ),
+          ),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.bottomCenter,
+                    end: Alignment.topCenter,
+                    colors: [
+                      fadeColor,
+                      fadeColor.withValues(alpha: 0.96),
+                      fadeColor.withValues(alpha: 0.86),
+                      fadeColor.withValues(alpha: 0.70),
+                      fadeColor.withValues(alpha: 0.50),
+                      fadeColor.withValues(alpha: 0.32),
+                      fadeColor.withValues(alpha: 0.18),
+                      fadeColor.withValues(alpha: 0.08),
+                      fadeColor.withValues(alpha: 0.02),
+                      fadeColor.withValues(alpha: 0),
+                    ],
+                    stops: fadeStops,
+                  ),
+                ),
+              ),
+            ),
           ),
           if (widget.showConceptInfo)
             Positioned.fill(
