@@ -622,10 +622,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get createConceptDeleteMessage =>
-      'Are you sure you want to delete this concept? This will delete all lemmas and the related concept.';
+      'Are you sure you want to delete this card? This will delete all related learning process.';
 
   @override
-  String get createConceptDeleteTitle => 'Delete Concept';
+  String get createConceptDeleteTitle => 'Delete Card';
 
   @override
   String get createConceptDeletedSuccessfully => 'Concept deleted successfully';

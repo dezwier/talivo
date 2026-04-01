@@ -146,7 +146,11 @@ class DictionaryScreenHandlersHelper {
 
   Future<void> handleEdit(PairedDictionaryItem item,
       void Function()? onEditDoneWithoutRegen) async {
-    final result = await showEditConceptDrawer(context, item);
+    final result = await showEditConceptDrawer(
+      context,
+      item,
+      onDelete: handleDelete,
+    );
 
     if (result?.success != true || !mounted()) return;
     final savedResult = result!;
@@ -189,7 +193,10 @@ class DictionaryScreenHandlersHelper {
 
       if (mounted()) {
         if (success) {
-          Navigator.of(context).pop(); // Close concept drawer
+          final navigator = Navigator.of(context);
+          // Close edit + concept drawers when delete originated from edit.
+          await navigator.maybePop();
+          await navigator.maybePop();
         }
         if (success) {
           AppSnackbar.showSuccess(context, 'Translation deleted successfully');

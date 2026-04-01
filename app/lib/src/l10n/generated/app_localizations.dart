@@ -1183,13 +1183,13 @@ abstract class AppLocalizations {
   /// No description provided for @createConceptDeleteMessage.
   ///
   /// In en, this message translates to:
-  /// **'Are you sure you want to delete this concept? This will delete all lemmas and the related concept.'**
+  /// **'Are you sure you want to delete this card? This will delete all related learning process.'**
   String get createConceptDeleteMessage;
 
   /// No description provided for @createConceptDeleteTitle.
   ///
   /// In en, this message translates to:
-  /// **'Delete Concept'**
+  /// **'Delete Card'**
   String get createConceptDeleteTitle;
 
   /// No description provided for @createConceptDeletedSuccessfully.
