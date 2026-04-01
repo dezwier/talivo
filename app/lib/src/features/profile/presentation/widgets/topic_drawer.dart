@@ -23,6 +23,8 @@ import 'package:archipelago/src/features/community/presentation/widgets/user_pro
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_edit_sheet.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer_header.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer_content.dart';
+import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
+import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 
 class TopicDrawer extends StatefulWidget {
   final Topic topic;
@@ -217,14 +219,33 @@ class _TopicDrawerState extends State<TopicDrawer> {
     final result = await showEditConceptDrawer(context, item);
 
     if (result?.success != true || !mounted) return;
+    final savedResult = result!;
     onEditDoneWithoutRegen?.call();
     if (mounted) {
-      AppSnackbar.showSuccessShort(
+      AppSnackbar.showSuccess(
         context,
-        result!.hadLemmaMutations
-            ? 'Changes saved and lemmas updated.'
+        savedResult.closeMessage.isNotEmpty
+            ? savedResult.closeMessage
             : 'Changes saved.',
+        duration: const Duration(seconds: 4),
       );
+    }
+    if (savedResult.hadLemmaMutations) {
+      final processingStore =
+          Provider.of<CardProcessingStore>(context, listen: false);
+      processingStore.addEditInProgress(item.conceptId);
+      runEditGenerationInBackground(
+        result: savedResult,
+        conceptId: item.conceptId,
+        userId: item.userId,
+      ).whenComplete(() {
+        processingStore.removeEditInProgress(item.conceptId);
+        if (mounted) {
+          Provider.of<UserNotificationStore>(context, listen: false).refresh();
+          _loadDictionaryItems();
+        }
+      });
+    } else {
       _loadDictionaryItems();
     }
   }
@@ -241,8 +262,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
       languagesToShow: _languagesToShow,
       targetLanguageCode: widget.currentUser.langLearning,
       sourceLanguageCode: widget.currentUser.langNative,
-      onEdit: (_, onEditDoneWithoutRegen) =>
-          _handleEdit(item, onEditDoneWithoutRegen),
+      onEdit: (drawerItem, onEditDoneWithoutRegen) =>
+          _handleEdit(drawerItem ?? item, onEditDoneWithoutRegen),
       onDelete: (_) => _handleDelete(item),
       onLearn: (_) {
         Navigator.of(context).pop();
