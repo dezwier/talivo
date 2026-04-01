@@ -277,13 +277,14 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     return normalized;
   }
 
-  void _flipLeftByOneFace() {
+  void _flipByOneFace({required bool turnLeft}) {
     // Advance by exactly one half-turn from the latest snapped/queued step.
     // This avoids floating-point dead spots where target == current angle.
     final baseAngle = _flipController.isAnimating ? _lastTapTargetAngle : _rotationAngle;
     final snappedBase =
         (baseAngle / _halfTurnRadians).roundToDouble() * _halfTurnRadians;
-    final target = snappedBase + _halfTurnRadians;
+    final target =
+        turnLeft ? (snappedBase + _halfTurnRadians) : (snappedBase - _halfTurnRadians);
     _lastTapTargetAngle = target;
     _springSnapTo(target);
   }
@@ -374,13 +375,15 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
 
     final wrappedCard = GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () {
+      onTapUp: (details) {
         _hideEditOverlay();
         if (widget.onTap != null) {
           widget.onTap?.call();
           return;
         }
-        _flipLeftByOneFace();
+        final tapX = details.localPosition.dx;
+        final isLeftHalf = tapX <= (_cardWidth / 2);
+        _flipByOneFace(turnLeft: isLeftHalf);
       },
       onLongPress: _canShowEditCog ? _showEditOverlay : null,
       onHorizontalDragStart: _onHorizontalDragStart,
