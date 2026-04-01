@@ -34,10 +34,11 @@ class _ConceptIdAndPhrase extends StatelessWidget {
 
   const _ConceptIdAndPhrase({required this.item, this.binLines});
 
-  static final _phraseStyle = (BuildContext context) =>
-      Theme.of(context).textTheme.bodySmall?.copyWith(
-        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-      );
+  static final _phraseStyle =
+      (BuildContext context) => Theme.of(context).textTheme.bodySmall?.copyWith(
+            color:
+                Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+          );
 
   @override
   Widget build(BuildContext context) {
@@ -45,24 +46,32 @@ class _ConceptIdAndPhrase extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 8),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+        color: Theme.of(context)
+            .colorScheme
+            .surfaceContainerHighest
+            .withValues(alpha: 0.3),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if ((item.conceptAttribution != null && item.conceptAttribution!.trim().isNotEmpty) ||
+          if ((item.conceptAttribution != null &&
+                  item.conceptAttribution!.trim().isNotEmpty) ||
               item.photoCreatedAt != null)
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  (item.conceptAttribution != null && item.conceptAttribution!.trim().isNotEmpty)
+                  (item.conceptAttribution != null &&
+                          item.conceptAttribution!.trim().isNotEmpty)
                       ? item.conceptAttribution!.trim()
                       : DateFormat('dd-MM-yyyy').format(item.photoCreatedAt!),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
-                  ),
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.5),
+                      ),
                 ),
               ],
             ),
@@ -93,23 +102,33 @@ class ConceptDrawer extends StatefulWidget {
   final int conceptId;
   final Map<String, bool>? languageVisibility;
   final List<String>? languagesToShow;
+
   /// Learning (target) language code; used for header audio and info target card.
   final String? targetLanguageCode;
+
   /// Native (source) language code; IPA, description, and audio are hidden for this language only.
   final String? sourceLanguageCode;
+
   /// Called when user taps edit; receives the loaded item and an optional callback to reload
   /// the drawer when edit completed without phrase change (no lemma regen).
-  final void Function(PairedDictionaryItem?, void Function()? onEditDoneWithoutRegen)? onEdit;
+  final void Function(
+      PairedDictionaryItem?, void Function()? onEditDoneWithoutRegen)? onEdit;
+
   /// Called when user taps delete; receives the loaded item (may be null if not loaded yet).
   final void Function(PairedDictionaryItem?)? onDelete;
+
   /// Called when user taps learn; receives the loaded item (may be null if not loaded yet).
   final void Function(PairedDictionaryItem?)? onLearn;
-  final VoidCallback? onItemUpdated; // Called when item is updated (for parent to refresh)
-  final int? userId; // Optional user ID, will be loaded from SharedPreferences if not provided
+  final VoidCallback?
+      onItemUpdated; // Called when item is updated (for parent to refresh)
+  final int?
+      userId; // Optional user ID, will be loaded from SharedPreferences if not provided
   /// When true, user can edit/delete cards even if not concept owner (e.g. topic shared with user).
   final bool canEditCardsInTopic;
+
   /// When set, refetch lemmas after this many ms (e.g. after worker finished generating).
   final int? refetchLemmasAfterMs;
+
   /// When provided (e.g. by [DraggableSheetWrapper]), dragging down when content is at top dismisses the sheet.
   final ScrollController? scrollController;
 
@@ -152,7 +171,8 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
   Map<String, dynamic>? _conceptData;
   List<dynamic>? _lemmasData;
   Map<String, dynamic>? _topicData;
-  List<Map<String, dynamic>> _topicsList = []; // List of all topics for the concept
+  List<Map<String, dynamic>> _topicsList =
+      []; // List of all topics for the concept
 
   // Default language visibility - show all languages if not provided
   Map<String, bool> _getLanguageVisibility() {
@@ -162,9 +182,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
     // Default: show all languages that have cards
     if (_item == null) return {};
     final langCodes = _item!.cards.map((c) => c.languageCode).toSet().toList();
-    return {
-      for (var langCode in langCodes) langCode: true
-    };
+    return {for (var langCode in langCodes) langCode: true};
   }
 
   // Default languages to show - use all languages from item if not provided
@@ -236,7 +254,8 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
     final targetLang = widget.targetLanguageCode;
     if (targetLang == null || targetLang.isEmpty) return true;
     final targetCard = _item!.getCardByLanguage(targetLang);
-    if (targetCard == null) return false; // Don't show when learning language not generated yet
+    if (targetCard == null)
+      return false; // Don't show when learning language not generated yet
     final bin = targetCard.leitnerBin;
     return bin == null || bin < 1;
   }
@@ -250,7 +269,8 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
     final topic = await TopicService.getTopic(topicId);
     if (!context.mounted) return;
     if (topic == null) {
-      AppSnackbar.showError(context, AppLocalizations.of(context)!.topicsCouldNotLoadTopic);
+      AppSnackbar.showError(
+          context, AppLocalizations.of(context)!.topicsCouldNotLoadTopic);
       return;
     }
 
@@ -264,10 +284,12 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
   @override
   void initState() {
     super.initState();
-    _cardProcessingStore = Provider.of<CardProcessingStore>(context, listen: false);
+    _cardProcessingStore =
+        Provider.of<CardProcessingStore>(context, listen: false);
     _cardProcessingStore!.addListener(_onCardProcessingStoreChanged);
     _loadUserId().then((_) => _loadConcept());
-    if (widget.refetchLemmasAfterMs != null && widget.refetchLemmasAfterMs! > 0) {
+    if (widget.refetchLemmasAfterMs != null &&
+        widget.refetchLemmasAfterMs! > 0) {
       Future.delayed(Duration(milliseconds: widget.refetchLemmasAfterMs!), () {
         if (mounted) _refetchLemmasOnly();
       });
@@ -359,40 +381,43 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
     }
 
     // Start all API calls in parallel for faster loading
-    final conceptFuture = DictionaryService.instance.getConceptDataOnly(widget.conceptId);
+    final conceptFuture =
+        DictionaryService.instance.getConceptDataOnly(widget.conceptId);
     final lemmasFuture = DictionaryService.instance.getLemmasOnly(
       widget.conceptId,
       visibleLanguageCodes,
       userId: _userId,
       nativeLanguageCode: widget.sourceLanguageCode,
     );
-    
+
     // Handle concept data (needed first to check for topic_id)
     conceptFuture.then((conceptData) {
       if (!mounted) return;
-      
+
       setState(() {
         _conceptData = conceptData;
       });
-      
+
       // Build partial item immediately with concept data
       _tryBuildItem();
-      
+
       // Fetch all topics for this concept
-      final topicIds = (conceptData['topic_ids'] as List<dynamic>?)?.cast<int>() ?? [];
+      final topicIds =
+          (conceptData['topic_ids'] as List<dynamic>?)?.cast<int>() ?? [];
       if (topicIds.isNotEmpty) {
         setState(() {
           _isLoadingTopic = true;
         });
-        
+
         // Fetch all topics in parallel
-        final topicFutures = topicIds.map((topicId) => 
-          DictionaryService.instance.getTopicDataOnly(topicId)
-        ).toList();
-        
+        final topicFutures = topicIds
+            .map((topicId) =>
+                DictionaryService.instance.getTopicDataOnly(topicId))
+            .toList();
+
         Future.wait(topicFutures).then((topicResults) {
           if (!mounted) return;
-          
+
           final topicsList = <Map<String, dynamic>>[];
           for (final topicResult in topicResults) {
             if (topicResult != null) {
@@ -403,14 +428,14 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
               });
             }
           }
-          
+
           setState(() {
             _topicsList = topicsList;
             // Set first topic for backward compatibility
             _topicData = topicsList.isNotEmpty ? topicsList[0] : null;
             _isLoadingTopic = false;
           });
-          
+
           // Update item with topic data
           _tryBuildItem();
         }).catchError((e) {
@@ -435,11 +460,11 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
         _isLoading = false;
       });
     });
-    
+
     // Handle lemmas data
     lemmasFuture.then((lemmasData) {
       if (!mounted) return;
-      
+
       setState(() {
         _lemmasData = lemmasData;
         _isLoadingLemmas = false;
@@ -466,14 +491,14 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
     if (_conceptData == null) {
       return;
     }
-    
+
     try {
       // Extract topic information
       String? topicName;
       String? topicDescription;
       String? topicIcon;
       final topicId = _conceptData!['topic_id'] as int?;
-      
+
       // Try to get topic info from fetched topic data first
       if (_topicData != null) {
         final name = _topicData!['name'] as String?;
@@ -481,9 +506,11 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
         final icon = _topicData!['icon'] as String?;
         // Only set if not null and not empty
         topicName = (name != null && name.isNotEmpty) ? name : null;
-        topicDescription = (description != null && description.isNotEmpty) ? description : null;
+        topicDescription = (description != null && description.isNotEmpty)
+            ? description
+            : null;
         topicIcon = (icon != null && icon.isNotEmpty) ? icon : null;
-      } 
+      }
       // Fallback: check if concept data already includes topic info (for backward compatibility)
       else if (_conceptData!.containsKey('topic_name')) {
         final name = _conceptData!['topic_name'] as String?;
@@ -491,7 +518,9 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
         final icon = _conceptData!['topic_icon'] as String?;
         // Only set if not null and not empty
         topicName = (name != null && name.isNotEmpty) ? name : null;
-        topicDescription = (description != null && description.isNotEmpty) ? description : null;
+        topicDescription = (description != null && description.isNotEmpty)
+            ? description
+            : null;
         topicIcon = (icon != null && icon.isNotEmpty) ? icon : null;
       }
 
@@ -499,7 +528,8 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
       final rawLemmas = _lemmasData ?? [];
       final seenLangCodes = <String>{};
       final dedupedLemmas = rawLemmas.where((lemma) {
-        final lang = (lemma as Map<String, dynamic>)['language_code'] as String?;
+        final lang =
+            (lemma as Map<String, dynamic>)['language_code'] as String?;
         if (lang == null) return true;
         return seenLangCodes.add(lang.toLowerCase());
       }).toList();
@@ -575,468 +605,631 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
             ),
           ),
           child: _errorMessage != null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (_isConceptNotFound) ...[
-                      Icon(
-                        Icons.help_outline_rounded,
-                        size: 48,
-                        color: Theme.of(context).colorScheme.outline,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        AppLocalizations.of(context)!.dictionaryConceptCardNotFound,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_isConceptNotFound) ...[
+                          Icon(
+                            Icons.help_outline_rounded,
+                            size: 48,
+                            color: Theme.of(context).colorScheme.outline,
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            AppLocalizations.of(context)!
+                                .dictionaryConceptCardNotFound,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            AppLocalizations.of(context)!
+                                .dictionaryConceptCardDeletedHint,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withValues(alpha: 0.7),
+                                ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ] else
+                          Text(
+                            _errorMessage!,
+                            style: Theme.of(context).textTheme.bodyLarge,
+                            textAlign: TextAlign.center,
+                          ),
+                        const SizedBox(height: 16),
+                        ElevatedButton(
+                          onPressed: _loadConcept,
+                          child:
+                              Text(AppLocalizations.of(context)!.commonRetry),
                         ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        AppLocalizations.of(context)!.dictionaryConceptCardDeletedHint,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ] else
-                      Text(
-                        _errorMessage!,
-                        style: Theme.of(context).textTheme.bodyLarge,
-                        textAlign: TextAlign.center,
-                      ),
-                    const SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: _loadConcept,
-                      child: Text(AppLocalizations.of(context)!.commonRetry),
+                      ],
                     ),
-                  ],
-                ),
-              ),
-            )
-          : _item == null && !_isLoading
-              ? Center(child: Text(AppLocalizations.of(context)!.dictionaryConceptNotFound))
-              : Consumer<CardProcessingStore>(
-                  builder: (context, store, _) {
-                    final isBeingProcessed = store.isBeingProcessed(widget.conceptId);
-                    if (isBeingProcessed && _item != null && !_wasProcessingThisConcept) {
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (mounted && store.isBeingProcessed(widget.conceptId)) {
-                          setState(() => _wasProcessingThisConcept = true);
+                  ),
+                )
+              : _item == null && !_isLoading
+                  ? Center(
+                      child: Text(AppLocalizations.of(context)!
+                          .dictionaryConceptNotFound))
+                  : Consumer<CardProcessingStore>(
+                      builder: (context, store, _) {
+                        final isBeingProcessed =
+                            store.isBeingProcessed(widget.conceptId);
+                        if (isBeingProcessed &&
+                            _item != null &&
+                            !_wasProcessingThisConcept) {
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (mounted &&
+                                store.isBeingProcessed(widget.conceptId)) {
+                              setState(() => _wasProcessingThisConcept = true);
+                            }
+                          });
                         }
-                      });
-                    }
-                    return SingleChildScrollView(
-                      controller: widget.scrollController,
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // Drag handle
-                          Container(
-                            margin: const EdgeInsets.only(top: 8),
-                            width: 40,
-                            height: 4,
-                            decoration: BoxDecoration(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurface
-                                  .withValues(alpha: 0.3),
-                              borderRadius: BorderRadius.circular(2),
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-                          if (isBeingProcessed && _item != null) ...[
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                              child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.6),
-                                borderRadius: BorderRadius.circular(8),
+                        return SingleChildScrollView(
+                          controller: widget.scrollController,
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              // Drag handle
+                              Container(
+                                margin: const EdgeInsets.only(top: 8),
+                                width: 40,
+                                height: 4,
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withValues(alpha: 0.3),
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
                               ),
-                              child: Row(
-                                children: [
-                                  SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      valueColor: AlwaysStoppedAnimation<Color>(
-                                        Theme.of(context).colorScheme.primary,
-                                      ),
+                              const SizedBox(height: 20),
+                              if (isBeingProcessed && _item != null) ...[
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 16.0),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 12, vertical: 10),
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primaryContainer
+                                          .withValues(alpha: 0.6),
+                                      borderRadius: BorderRadius.circular(8),
                                     ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Text(
-                                    AppLocalizations.of(context)!.dictionaryConceptCardBeingUpdated,
-                                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                      color: Theme.of(context).colorScheme.onPrimaryContainer,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                        ],
-                        // Images and buttons layout
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                          child: LayoutBuilder(
-                            builder: (context, constraints) {
-                              final contentWidth = constraints.maxWidth;
-                              final imageSize = contentWidth * 0.8;
-                              return _shouldShowPlaceholder()
-                                  ? Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                    child: Row(
                                       children: [
-                                        Row(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            // Placeholder for image - 70% width, square
-                                            SizedBox(
-                                              width: imageSize,
-                                              height: imageSize,
-                                              child: Container(
+                                        SizedBox(
+                                          width: 20,
+                                          height: 20,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            valueColor:
+                                                AlwaysStoppedAnimation<Color>(
+                                              Theme.of(context)
+                                                  .colorScheme
+                                                  .primary,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Text(
+                                          AppLocalizations.of(context)!
+                                              .dictionaryConceptCardBeingUpdated,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodyMedium
+                                              ?.copyWith(
+                                                color: Theme.of(context)
+                                                    .colorScheme
+                                                    .onPrimaryContainer,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                              ],
+                              // Images and buttons layout
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 16.0),
+                                child: LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    final contentWidth = constraints.maxWidth;
+                                    final imageSize = contentWidth * 0.8;
+                                    return _shouldShowPlaceholder()
+                                        ? Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Row(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  // Placeholder for image - 70% width, square
+                                                  SizedBox(
+                                                    width: imageSize,
+                                                    height: imageSize,
+                                                    child: Container(
+                                                      decoration: BoxDecoration(
+                                                        color: Theme.of(context)
+                                                            .colorScheme
+                                                            .surfaceContainerHighest
+                                                            .withValues(
+                                                                alpha: 0.3),
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(8),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 12),
+                                                  // Placeholder for category icon + buttons on right
+                                                  Expanded(
+                                                    child: Column(
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      children: [
+                                                        Container(
+                                                          width: 32,
+                                                          height: 32,
+                                                          decoration:
+                                                              BoxDecoration(
+                                                            color: Theme.of(
+                                                                    context)
+                                                                .colorScheme
+                                                                .surfaceContainerHighest
+                                                                .withValues(
+                                                                    alpha: 0.3),
+                                                            borderRadius:
+                                                                BorderRadius
+                                                                    .circular(
+                                                                        8),
+                                                          ),
+                                                        ),
+                                                        const SizedBox(
+                                                            height: 8),
+                                                        Container(
+                                                          height: 36,
+                                                          decoration:
+                                                              BoxDecoration(
+                                                            color: Theme.of(
+                                                                    context)
+                                                                .colorScheme
+                                                                .surfaceContainerHighest
+                                                                .withValues(
+                                                                    alpha: 0.3),
+                                                            borderRadius:
+                                                                BorderRadius
+                                                                    .circular(
+                                                                        8),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              const SizedBox(height: 12),
+                                              // Placeholder for concept info below
+                                              Container(
+                                                height: 48,
                                                 decoration: BoxDecoration(
                                                   color: Theme.of(context)
                                                       .colorScheme
                                                       .surfaceContainerHighest
                                                       .withValues(alpha: 0.3),
-                                                  borderRadius: BorderRadius.circular(8),
+                                                  borderRadius:
+                                                      BorderRadius.circular(8),
                                                 ),
                                               ),
-                                            ),
-                                            const SizedBox(width: 12),
-                                            // Placeholder for category icon + buttons on right
-                                            Expanded(
-                                              child: Column(
-                                                mainAxisSize: MainAxisSize.min,
+                                            ],
+                                          )
+                                        : _item != null && _isEditing
+                                            ? Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.stretch,
                                                 children: [
-                                                  Container(
-                                                    width: 32,
-                                                    height: 32,
-                                                    decoration: BoxDecoration(
-                                                      color: Theme.of(context)
-                                                          .colorScheme
-                                                          .surfaceContainerHighest
-                                                          .withValues(alpha: 0.3),
-                                                      borderRadius: BorderRadius.circular(8),
-                                                    ),
+                                                  // Concept info (attribution/date, phrase, datetime, category)
+                                                  ConceptInfoWidget(
+                                                    item: _item!,
                                                   ),
-                                                  const SizedBox(height: 8),
-                                                  Container(
-                                                    height: 36,
-                                                    decoration: BoxDecoration(
-                                                      color: Theme.of(context)
-                                                          .colorScheme
-                                                          .surfaceContainerHighest
-                                                          .withValues(alpha: 0.3),
-                                                      borderRadius: BorderRadius.circular(8),
-                                                    ),
+                                                  const SizedBox(height: 12),
+                                                  // Images below
+                                                  ConceptImageWidget(
+                                                    item: _item!,
+                                                    size: imageSize,
+                                                    onItemUpdated:
+                                                        (updatedItem) {
+                                                      setState(() {
+                                                        _item = updatedItem;
+                                                      });
+                                                      widget.onItemUpdated
+                                                          ?.call();
+                                                    },
+                                                    onUploadComplete:
+                                                        _loadConcept,
+                                                    showEditButtons: false,
+                                                    onEditButtonsChanged: () {},
                                                   ),
+                                                  const SizedBox(height: 12),
+                                                  // Action buttons horizontally below - concept-level edit/delete.
+                                                  // Shown for any logged-in user; backend enforces final permissions.
+                                                  if (_item != null &&
+                                                      _userId != null)
+                                                    DictionaryActionButtons(
+                                                      isEditing: _isEditing,
+                                                      onEdit: isBeingProcessed
+                                                          ? null
+                                                          : () {
+                                                              widget.onEdit?.call(
+                                                                  _item,
+                                                                  () =>
+                                                                      _loadConcept());
+                                                            },
+                                                      onSave: _handleSave,
+                                                      onCancel: _handleCancel,
+                                                      onDelete: isBeingProcessed
+                                                          ? null
+                                                          : () {
+                                                              widget.onDelete
+                                                                  ?.call(_item);
+                                                            },
+                                                    ),
                                                 ],
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 12),
-                                        // Placeholder for concept info below
-                                        Container(
-                                          height: 48,
-                                          decoration: BoxDecoration(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .surfaceContainerHighest
-                                                .withValues(alpha: 0.3),
-                                            borderRadius: BorderRadius.circular(8),
-                                          ),
-                                        ),
-                                      ],
-                                    )
-                              : _item != null && _isEditing
-                                  ? Column(
-                                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                                      children: [
-                                        // Concept info (attribution/date, phrase, datetime, category)
-                                        ConceptInfoWidget(
-                                          item: _item!,
-                                        ),
-                                        const SizedBox(height: 12),
-                                        // Images below
-                                        ConceptImageWidget(
-                                          item: _item!,
-                                          size: imageSize,
-                                          onItemUpdated: (updatedItem) {
-                                            setState(() {
-                                              _item = updatedItem;
-                                            });
-                                            widget.onItemUpdated?.call();
-                                          },
-                                          onUploadComplete: _loadConcept,
-                                          showEditButtons: !isBeingProcessed &&
-                                              _userId != null &&
-                                              (_item!.userId == _userId ||
-                                                  widget.canEditCardsInTopic),
-                                          onEditButtonsChanged: () {},
-                                        ),
-                                        const SizedBox(height: 12),
-                                        // Action buttons horizontally below - concept-level edit/delete.
-                                        // Shown for any logged-in user; backend enforces final permissions.
-                                        if (_item != null && _userId != null)
-                                          DictionaryActionButtons(
-                                            isEditing: _isEditing,
-                                            onEdit: isBeingProcessed ? null : () {
-                                              widget.onEdit?.call(_item, () => _loadConcept());
-                                            },
-                                            onSave: _handleSave,
-                                            onCancel: _handleCancel,
-                                            onDelete: isBeingProcessed ? null : () {
-                                              widget.onDelete?.call(_item);
-                                            },
-                                          ),
-                                      ],
-                                    )
-                                  : Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            // Image on left - 80% width, square
-                                            SizedBox(
-                                              width: imageSize,
-                                              height: imageSize,
-                                              child: ConceptImageWidget(
-                                                item: _item!,
-                                                size: imageSize,
-                                                onItemUpdated: (updatedItem) {
-                                                  setState(() {
-                                                    _item = updatedItem;
-                                                  });
-                                                  widget.onItemUpdated?.call();
-                                                },
-                                                onUploadComplete: _loadConcept,
-                                                showEditButtons: !isBeingProcessed &&
-                                                    _userId != null &&
-                                                    (_item!.userId == _userId ||
-                                                        widget.canEditCardsInTopic),
-                                                onEditButtonsChanged: () {},
-                                              ),
-                                            ),
-                                            const SizedBox(width: 12),
-                                            // Right: category icon + edit & delete only
-                                            Expanded(
-                                              child: Column(
-                                                mainAxisSize: MainAxisSize.min,
-                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                              )
+                                            : Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
                                                 children: [
-                                                  if (_item!.topics.isNotEmpty)
-                                                    Padding(
-                                                      padding: const EdgeInsets.only(bottom: 1.0),
-                                                      child: Column(
-                                                        mainAxisSize: MainAxisSize.min,
-                                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                                        children: _item!
-                                                            .topics
-                                                            .take(5)
-                                                            .map<Widget>((t) {
-                                                          final topicId = t['id'] as int?;
-                                                          final icon = t['icon'];
-                                                          final iconStr = (icon is String && icon.isNotEmpty)
-                                                              ? icon
-                                                              : '📁';
-                                                          return Padding(
-                                                            padding: const EdgeInsets.only(bottom: 8.0),
-                                                            child: SizedBox(
-                                                              width: 32,
-                                                              height: 30,
-                                                              child: OutlinedButton(
-                                                                onPressed: topicId == null
-                                                                    ? null
-                                                                    : () => _openTopicDrawer(context, topicId),
-                                                                style: OutlinedButton.styleFrom(
-                                                                  padding: EdgeInsets.zero,
-                                                                  minimumSize: const Size(32, 36),
-                                                                  maximumSize: const Size(32, 36),
-                                                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                                                  side: BorderSide(
-                                                                    color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
-                                                                    width: 1,
-                                                                  ),
-                                                                  shape: RoundedRectangleBorder(
-                                                                    borderRadius: BorderRadius.circular(8),
-                                                                  ),
-                                                                ),
-                                                                child: Text(
-                                                                  iconStr,
-                                                                  style: TextStyle(
-                                                                    fontSize: AppTypography.scaleFontSize(20),
-                                                                  ),
-                                                                ),
-                                                              ),
-                                                            ),
-                                                          );
-                                                        }).toList(),
-                                                      ),
-                                                    ),
-                                                  Column(
-                                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                                  Row(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
                                                     children: [
-                                                      if (_shouldShowLearnButton()) ...[
-                                                        SizedBox(
-                                                          height: 30,
-                                                          child: Opacity(
-                                                            opacity: isBeingProcessed ? 0.5 : 1.0,
-                                                            child: OutlinedButton(
-                                                              onPressed: isBeingProcessed ? null : () => widget.onLearn?.call(_item),
-                                                              style: OutlinedButton.styleFrom(
-                                                                padding: const EdgeInsets.symmetric(horizontal: 7),
-                                                                minimumSize: const Size(0, 36),
-                                                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                                                disabledForegroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38),
-                                                                side: BorderSide(
-                                                                  color: Theme.of(context).colorScheme.outline.withValues(alpha: isBeingProcessed ? 0.15 : 0.3),
-                                                                  width: 1,
-                                                                ),
-                                                                shape: RoundedRectangleBorder(
-                                                                  borderRadius: BorderRadius.circular(8),
-                                                                ),
-                                                              ),
-                                                              child: Row(
-                                                                mainAxisSize: MainAxisSize.min,
-                                                                children: [
-                                                                  Icon(Icons.school, size: 18, color: isBeingProcessed ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38) : Theme.of(context).colorScheme.primary),
-                                                                ],
-                                                              ),
-                                                            ),
-                                                          ),
+                                                      // Image on left - 80% width, square
+                                                      SizedBox(
+                                                        width: imageSize,
+                                                        height: imageSize,
+                                                        child:
+                                                            ConceptImageWidget(
+                                                          item: _item!,
+                                                          size: imageSize,
+                                                          onItemUpdated:
+                                                              (updatedItem) {
+                                                            setState(() {
+                                                              _item =
+                                                                  updatedItem;
+                                                            });
+                                                            widget.onItemUpdated
+                                                                ?.call();
+                                                          },
+                                                          onUploadComplete:
+                                                              _loadConcept,
+                                                          showEditButtons:
+                                                              false,
+                                                          onEditButtonsChanged:
+                                                              () {},
                                                         ),
-                                                      if (_userId != null &&
-                                                          (_item!.userId == _userId ||
-                                                              widget.canEditCardsInTopic))
-                                                        const SizedBox(height: 8),
-                                                      ],
-                                                      if (_userId != null &&
-                                                          (_item!.userId == _userId ||
-                                                              widget.canEditCardsInTopic))
-                                                        Wrap(
-                                                          spacing: 8,
-                                                          runSpacing: 8,
+                                                      ),
+                                                      const SizedBox(width: 12),
+                                                      // Right: category icon + edit & delete only
+                                                      Expanded(
+                                                        child: Column(
+                                                          mainAxisSize:
+                                                              MainAxisSize.min,
+                                                          crossAxisAlignment:
+                                                              CrossAxisAlignment
+                                                                  .start,
                                                           children: [
-                                                            SizedBox(
-                                                              height: 30,
-                                                              child: Opacity(
-                                                                opacity: isBeingProcessed ? 0.5 : 1.0,
-                                                                child: OutlinedButton(
-                                                                  onPressed: isBeingProcessed ? null : () => widget.onEdit?.call(_item, () => _loadConcept()),
-                                                                  style: OutlinedButton.styleFrom(
-                                                                    padding: const EdgeInsets.symmetric(horizontal: 7),
-                                                                    minimumSize: const Size(0, 36),
-                                                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                                                    disabledForegroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38),
-                                                                    side: BorderSide(
-                                                                      color: Theme.of(context).colorScheme.outline.withValues(alpha: isBeingProcessed ? 0.15 : 0.3),
-                                                                      width: 1,
-                                                                    ),
-                                                                    shape: RoundedRectangleBorder(
-                                                                      borderRadius: BorderRadius.circular(8),
-                                                                    ),
-                                                                  ),
-                                                                  child: Row(
-                                                                    mainAxisSize: MainAxisSize.min,
-                                                                    children: [
-                                                                      Icon(Icons.edit, size: 18, color: isBeingProcessed ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38) : Theme.of(context).colorScheme.onSurface),
-                                                                    ],
-                                                                  ),
+                                                            if (_item!.topics
+                                                                .isNotEmpty)
+                                                              Padding(
+                                                                padding:
+                                                                    const EdgeInsets
+                                                                        .only(
+                                                                        bottom:
+                                                                            1.0),
+                                                                child: Column(
+                                                                  mainAxisSize:
+                                                                      MainAxisSize
+                                                                          .min,
+                                                                  crossAxisAlignment:
+                                                                      CrossAxisAlignment
+                                                                          .start,
+                                                                  children: _item!
+                                                                      .topics
+                                                                      .take(5)
+                                                                      .map<Widget>(
+                                                                          (t) {
+                                                                    final topicId =
+                                                                        t['id']
+                                                                            as int?;
+                                                                    final icon =
+                                                                        t['icon'];
+                                                                    final iconStr = (icon
+                                                                                is String &&
+                                                                            icon.isNotEmpty)
+                                                                        ? icon
+                                                                        : '📁';
+                                                                    return Padding(
+                                                                      padding: const EdgeInsets
+                                                                          .only(
+                                                                          bottom:
+                                                                              8.0),
+                                                                      child:
+                                                                          SizedBox(
+                                                                        width:
+                                                                            32,
+                                                                        height:
+                                                                            30,
+                                                                        child:
+                                                                            OutlinedButton(
+                                                                          onPressed: topicId == null
+                                                                              ? null
+                                                                              : () => _openTopicDrawer(context, topicId),
+                                                                          style:
+                                                                              OutlinedButton.styleFrom(
+                                                                            padding:
+                                                                                EdgeInsets.zero,
+                                                                            minimumSize:
+                                                                                const Size(32, 36),
+                                                                            maximumSize:
+                                                                                const Size(32, 36),
+                                                                            tapTargetSize:
+                                                                                MaterialTapTargetSize.shrinkWrap,
+                                                                            side:
+                                                                                BorderSide(
+                                                                              color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
+                                                                              width: 1,
+                                                                            ),
+                                                                            shape:
+                                                                                RoundedRectangleBorder(
+                                                                              borderRadius: BorderRadius.circular(8),
+                                                                            ),
+                                                                          ),
+                                                                          child:
+                                                                              Text(
+                                                                            iconStr,
+                                                                            style:
+                                                                                TextStyle(
+                                                                              fontSize: AppTypography.scaleFontSize(20),
+                                                                            ),
+                                                                          ),
+                                                                        ),
+                                                                      ),
+                                                                    );
+                                                                  }).toList(),
                                                                 ),
                                                               ),
-                                                            ),
-                                                            SizedBox(
-                                                              height: 30,
-                                                              child: Opacity(
-                                                                opacity: isBeingProcessed ? 0.5 : 1.0,
-                                                                child: OutlinedButton(
-                                                                  onPressed: isBeingProcessed ? null : () => widget.onDelete?.call(_item),
-                                                                  style: OutlinedButton.styleFrom(
-                                                                    padding: const EdgeInsets.symmetric(horizontal: 7),
-                                                                    minimumSize: const Size(0, 36),
-                                                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                                                    disabledForegroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38),
-                                                                    side: BorderSide(
-                                                                      color: Theme.of(context).colorScheme.outline.withValues(alpha: isBeingProcessed ? 0.15 : 0.3),
-                                                                      width: 1,
-                                                                    ),
-                                                                    shape: RoundedRectangleBorder(
-                                                                      borderRadius: BorderRadius.circular(8),
+                                                            Column(
+                                                              crossAxisAlignment:
+                                                                  CrossAxisAlignment
+                                                                      .start,
+                                                              children: [
+                                                                if (_shouldShowLearnButton()) ...[
+                                                                  SizedBox(
+                                                                    height: 30,
+                                                                    child:
+                                                                        Opacity(
+                                                                      opacity: isBeingProcessed
+                                                                          ? 0.5
+                                                                          : 1.0,
+                                                                      child:
+                                                                          OutlinedButton(
+                                                                        onPressed: isBeingProcessed
+                                                                            ? null
+                                                                            : () =>
+                                                                                widget.onLearn?.call(_item),
+                                                                        style: OutlinedButton
+                                                                            .styleFrom(
+                                                                          padding: const EdgeInsets
+                                                                              .symmetric(
+                                                                              horizontal: 7),
+                                                                          minimumSize: const Size(
+                                                                              0,
+                                                                              36),
+                                                                          tapTargetSize:
+                                                                              MaterialTapTargetSize.shrinkWrap,
+                                                                          disabledForegroundColor: Theme.of(context)
+                                                                              .colorScheme
+                                                                              .onSurface
+                                                                              .withValues(alpha: 0.38),
+                                                                          side:
+                                                                              BorderSide(
+                                                                            color:
+                                                                                Theme.of(context).colorScheme.outline.withValues(alpha: isBeingProcessed ? 0.15 : 0.3),
+                                                                            width:
+                                                                                1,
+                                                                          ),
+                                                                          shape:
+                                                                              RoundedRectangleBorder(
+                                                                            borderRadius:
+                                                                                BorderRadius.circular(8),
+                                                                          ),
+                                                                        ),
+                                                                        child:
+                                                                            Row(
+                                                                          mainAxisSize:
+                                                                              MainAxisSize.min,
+                                                                          children: [
+                                                                            Icon(Icons.school,
+                                                                                size: 18,
+                                                                                color: isBeingProcessed ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38) : Theme.of(context).colorScheme.primary),
+                                                                          ],
+                                                                        ),
+                                                                      ),
                                                                     ),
                                                                   ),
-                                                                  child: Row(
-                                                                    mainAxisSize: MainAxisSize.min,
+                                                                  if (_userId !=
+                                                                          null &&
+                                                                      (_item!.userId ==
+                                                                              _userId ||
+                                                                          widget
+                                                                              .canEditCardsInTopic))
+                                                                    const SizedBox(
+                                                                        height:
+                                                                            8),
+                                                                ],
+                                                                if (_userId !=
+                                                                        null &&
+                                                                    (_item!.userId ==
+                                                                            _userId ||
+                                                                        widget
+                                                                            .canEditCardsInTopic))
+                                                                  Wrap(
+                                                                    spacing: 8,
+                                                                    runSpacing:
+                                                                        8,
                                                                     children: [
-                                                                      Icon(Icons.delete, size: 18, color: isBeingProcessed ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38) : Theme.of(context).colorScheme.error),
+                                                                      SizedBox(
+                                                                        height:
+                                                                            30,
+                                                                        child:
+                                                                            Opacity(
+                                                                          opacity: isBeingProcessed
+                                                                              ? 0.5
+                                                                              : 1.0,
+                                                                          child:
+                                                                              OutlinedButton(
+                                                                            onPressed: isBeingProcessed
+                                                                                ? null
+                                                                                : () => widget.onEdit?.call(_item, () => _loadConcept()),
+                                                                            style:
+                                                                                OutlinedButton.styleFrom(
+                                                                              padding: const EdgeInsets.symmetric(horizontal: 7),
+                                                                              minimumSize: const Size(0, 36),
+                                                                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                                                              disabledForegroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38),
+                                                                              side: BorderSide(
+                                                                                color: Theme.of(context).colorScheme.outline.withValues(alpha: isBeingProcessed ? 0.15 : 0.3),
+                                                                                width: 1,
+                                                                              ),
+                                                                              shape: RoundedRectangleBorder(
+                                                                                borderRadius: BorderRadius.circular(8),
+                                                                              ),
+                                                                            ),
+                                                                            child:
+                                                                                Row(
+                                                                              mainAxisSize: MainAxisSize.min,
+                                                                              children: [
+                                                                                Icon(Icons.edit, size: 18, color: isBeingProcessed ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38) : Theme.of(context).colorScheme.onSurface),
+                                                                              ],
+                                                                            ),
+                                                                          ),
+                                                                        ),
+                                                                      ),
+                                                                      SizedBox(
+                                                                        height:
+                                                                            30,
+                                                                        child:
+                                                                            Opacity(
+                                                                          opacity: isBeingProcessed
+                                                                              ? 0.5
+                                                                              : 1.0,
+                                                                          child:
+                                                                              OutlinedButton(
+                                                                            onPressed: isBeingProcessed
+                                                                                ? null
+                                                                                : () => widget.onDelete?.call(_item),
+                                                                            style:
+                                                                                OutlinedButton.styleFrom(
+                                                                              padding: const EdgeInsets.symmetric(horizontal: 7),
+                                                                              minimumSize: const Size(0, 36),
+                                                                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                                                              disabledForegroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38),
+                                                                              side: BorderSide(
+                                                                                color: Theme.of(context).colorScheme.outline.withValues(alpha: isBeingProcessed ? 0.15 : 0.3),
+                                                                                width: 1,
+                                                                              ),
+                                                                              shape: RoundedRectangleBorder(
+                                                                                borderRadius: BorderRadius.circular(8),
+                                                                              ),
+                                                                            ),
+                                                                            child:
+                                                                                Row(
+                                                                              mainAxisSize: MainAxisSize.min,
+                                                                              children: [
+                                                                                Icon(Icons.delete, size: 18, color: isBeingProcessed ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38) : Theme.of(context).colorScheme.error),
+                                                                              ],
+                                                                            ),
+                                                                          ),
+                                                                        ),
+                                                                      ),
                                                                     ],
                                                                   ),
-                                                                ),
-                                                              ),
+                                                              ],
                                                             ),
                                                           ],
                                                         ),
+                                                      ),
                                                     ],
                                                   ),
+                                                  const SizedBox(height: 2),
+                                                  // Concept id, phrase and bin info below the image
+                                                  _ConceptIdAndPhrase(
+                                                    item: _item!,
+                                                    binLines: () {
+                                                      final t =
+                                                          _buildLemmaInfoTooltip();
+                                                      if (t.isEmpty)
+                                                        return null;
+                                                      return [t];
+                                                    }(),
+                                                  ),
                                                 ],
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 2),
-                                        // Concept id, phrase and bin info below the image
-                                        _ConceptIdAndPhrase(
-                                          item: _item!,
-                                          binLines: () {
-                                            final t = _buildLemmaInfoTooltip();
-                                            if (t.isEmpty) return null;
-                                            return [t];
-                                          }(),
-                                        ),
-                                      ],
-                                    );
-                            },
-                          ),
-                        ),
-                          // Content - show progressively as data loads
-                          if (_shouldShowContent()) ...[
-                            const SizedBox(height: 12),
-                            if (_isLoadingLemmas && _item == null)
-                              Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 16.0),
-                                child: Center(
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                ),
-                              )
-                            else if (_item != null)
-                              Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: _buildLanguageSections(context),
+                                              );
+                                  },
                                 ),
                               ),
-                          ],
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              );
+                              // Content - show progressively as data loads
+                              if (_shouldShowContent()) ...[
+                                const SizedBox(height: 12),
+                                if (_isLoadingLemmas && _item == null)
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 16.0),
+                                    child: Center(
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    ),
+                                  )
+                                else if (_item != null)
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 16.0),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: _buildLanguageSections(context),
+                                    ),
+                                  ),
+                              ],
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+        );
       },
     );
   }
@@ -1062,7 +1255,8 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
       final languageCode = languagesToDisplay[i];
 
       // Skip if language is not visible (only check if languageVisibility is not empty)
-      if (languageVisibility.isNotEmpty && languageVisibility[languageCode] != true) {
+      if (languageVisibility.isNotEmpty &&
+          languageVisibility[languageCode] != true) {
         continue;
       }
 
@@ -1073,10 +1267,8 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
             child: Divider(
               height: 1,
               thickness: 1,
-              color: Theme.of(context)
-                  .colorScheme
-                  .outline
-                  .withValues(alpha: 0.2),
+              color:
+                  Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
             ),
           ),
         );
@@ -1132,8 +1324,10 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
           showExtraInfo: !isNative,
           showAudio: !isNative,
           onAudioUrlUpdated: (_) => _loadConcept(),
-          enableSlidable: true,
-          isOwner: _item != null && _userId != null && (_item!.userId == _userId || widget.canEditCardsInTopic),
+          enableSlidable: false,
+          isOwner: _item != null &&
+              _userId != null &&
+              (_item!.userId == _userId || widget.canEditCardsInTopic),
           conceptId: _item?.conceptId,
           conceptTerm: _item?.conceptTerm,
           conceptDescription: _item?.conceptDescription,
@@ -1141,9 +1335,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
           onLemmaUpdated: _loadConcept,
         ),
         // Notes
-        if (card.notes != null &&
-            card.notes!.isNotEmpty &&
-            !_isEditing) ...[
+        if (card.notes != null && card.notes!.isNotEmpty && !_isEditing) ...[
           const SizedBox(height: 6),
           Container(
             padding: const EdgeInsets.all(8),
@@ -1185,7 +1377,6 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
       ],
     );
   }
-
 }
 
 /// Runs lemma regeneration for all languages of the concept and collects audio,
@@ -1256,7 +1447,8 @@ Future<void> _pollForLemmaCompletionThenAudio(
       int failed = 0;
       for (final job in jobs) {
         final status = (job as Map<String, dynamic>)['status'] as String?;
-        if (status == 'completed') completed++;
+        if (status == 'completed')
+          completed++;
         else if (status == 'failed') failed++;
       }
       if (completed + failed == jobIds.length) {
@@ -1274,7 +1466,7 @@ Future<void> _pollForLemmaCompletionThenAudio(
 }
 
 /// Helper function to show a concept drawer from anywhere in the app.
-/// 
+///
 /// Example usage:
 /// ```dart
 /// showConceptDrawer(
@@ -1291,7 +1483,8 @@ void showConceptDrawer(
   List<String>? languagesToShow,
   String? targetLanguageCode,
   String? sourceLanguageCode,
-  void Function(PairedDictionaryItem?, void Function()? onEditDoneWithoutRegen)? onEdit,
+  void Function(PairedDictionaryItem?, void Function()? onEditDoneWithoutRegen)?
+      onEdit,
   void Function(PairedDictionaryItem?)? onDelete,
   void Function(PairedDictionaryItem?)? onLearn,
   VoidCallback? onItemUpdated,

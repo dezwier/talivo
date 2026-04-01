@@ -1,22 +1,39 @@
+import 'dart:typed_data';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
+import 'package:archipelago/src/common_widgets/concept_drawer/concept_image_widget.dart';
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/edit_concept_controller.dart';
+import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
+import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/create/data/concept_service.dart';
+import 'package:archipelago/src/features/create/data/flashcard_service.dart';
+import 'package:archipelago/src/features/create/data/lemma_service.dart';
+import 'package:archipelago/src/utils/exif_utils.dart';
 
 /// Result of saving the edit dialog. [phraseChanged] is true when the concept term was changed.
 class EditResult {
   final bool success;
   final bool phraseChanged;
+  final bool hadLemmaMutations;
 
-  const EditResult({required this.success, required this.phraseChanged});
+  const EditResult({
+    required this.success,
+    required this.phraseChanged,
+    required this.hadLemmaMutations,
+  });
 }
 
 class EditConceptScreen extends StatefulWidget {
@@ -35,11 +52,15 @@ class EditConceptScreen extends StatefulWidget {
 
 class _EditConceptScreenState extends State<EditConceptScreen> {
   late EditConceptController _controller;
+  final ImagePicker _imagePicker = ImagePicker();
 
   int? _remainingToday;
   int? _dailyLimit;
   bool _quotaLoading = false;
   bool _quotaLoadedForPhraseChange = false;
+  bool _isGeneratingImage = false;
+  bool _isPickingImage = false;
+  bool _isApplyingChanges = false;
 
   @override
   void initState() {
@@ -79,6 +100,17 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
     return current != original;
   }
 
+  bool get _hasAutogenerateEnabled {
+    return _controller.languageLemmaStates.any((s) => s.autogenerate);
+  }
+
+  bool get _isBusy {
+    return _controller.isLoading ||
+        _isApplyingChanges ||
+        _isGeneratingImage ||
+        _isPickingImage;
+  }
+
   Future<void> _loadQuotaForPhraseChange() async {
     if (_quotaLoading || _quotaLoadedForPhraseChange || !mounted) return;
     setState(() => _quotaLoading = true);
@@ -89,7 +121,8 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
       _quotaLoadedForPhraseChange = true;
       if (result['success'] == true && result['data'] != null) {
         final data = result['data'] as Map<String, dynamic>;
-        _remainingToday = data['remaining_today'] as int? ?? data['remainingToday'] as int?;
+        _remainingToday =
+            data['remaining_today'] as int? ?? data['remainingToday'] as int?;
         _dailyLimit = data['limit'] as int? ?? data['dailyLimit'] as int?;
       }
     });
@@ -166,7 +199,8 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
         if (photoCreatedAt != null) ...[
           const SizedBox(width: 8),
           IconButton(
-            onPressed: _controller.isLoading ? null : _controller.clearPhotoCreatedAt,
+            onPressed:
+                _controller.isLoading ? null : _controller.clearPhotoCreatedAt,
             icon: const Icon(Icons.clear),
             tooltip: AppLocalizations.of(context)!.commonClearTooltip,
           ),
@@ -202,10 +236,9 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
           ),
         ),
         child: Text(
-          topic.icon != null && topic.icon!.isNotEmpty
-              ? topic.icon!
-              : '📁',
-          style: TextStyle(fontSize: AppTypography.scaleFontSize(20), height: 1.0),
+          topic.icon != null && topic.icon!.isNotEmpty ? topic.icon! : '📁',
+          style:
+              TextStyle(fontSize: AppTypography.scaleFontSize(20), height: 1.0),
         ),
       ),
     );
@@ -215,17 +248,439 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
     final originalTerm = (widget.item.conceptTerm ?? '').trim();
     final newTerm = _controller.termController.text.trim();
     final phraseChanged = newTerm != originalTerm;
-
+    setState(() => _isApplyingChanges = true);
+    bool hadLemmaMutations = false;
     final success = await _controller.updateConcept();
+    if (!success) {
+      if (mounted) {
+        setState(() => _isApplyingChanges = false);
+      }
+      return;
+    }
+    try {
+      if (_controller.pendingImageSelection != null) {
+        final pending = _controller.pendingImageSelection!;
+        final imageResult = await FlashcardService.uploadConceptImage(
+          conceptId: widget.item.conceptId,
+          bytes: pending.bytes,
+          filename: pending.filename,
+        );
+        if (imageResult['success'] != true) {
+          final message = imageResult['message'] as String? ??
+              AppLocalizations.of(context)!.createImageUploadFailed;
+          throw Exception(message);
+        }
+      }
+
+      for (final state in _controller.languageLemmaStates) {
+        if (phraseChanged && state.autogenerate) {
+          await _regenerateLanguageLemma(state: state, conceptTerm: newTerm);
+          hadLemmaMutations = true;
+          continue;
+        }
+        if (!state.autogenerate && state.phraseChanged) {
+          await _saveManualLanguageLemma(state);
+          hadLemmaMutations = true;
+        }
+      }
+    } catch (e) {
+      if (!mounted) return;
+      AppSnackbar.showError(context, e.toString());
+      setState(() => _isApplyingChanges = false);
+      return;
+    }
 
     if (!mounted) return;
 
+    setState(() => _isApplyingChanges = false);
     if (success) {
-      Navigator.of(context).pop(EditResult(success: true, phraseChanged: phraseChanged));
-    } else {
-      // Error message is already shown in the dialog
-      // No need to close the dialog on error
+      Navigator.of(context).pop(
+        EditResult(
+          success: true,
+          phraseChanged: phraseChanged,
+          hadLemmaMutations: hadLemmaMutations,
+        ),
+      );
     }
+  }
+
+  Future<void> _generateImageFromCaption() async {
+    if (_isBusy) return;
+    final caption = _controller.termController.text.trim();
+    if (caption.isEmpty) {
+      AppSnackbar.showError(
+          context, AppLocalizations.of(context)!.createCaptionRequired);
+      return;
+    }
+    setState(() => _isGeneratingImage = true);
+    try {
+      final generated = await FlashcardService.generateImagePreview(
+        term: caption,
+        description: _controller.descriptionController.text.trim().isEmpty
+            ? null
+            : _controller.descriptionController.text.trim(),
+        topicDescription: null,
+      );
+      if (!mounted) return;
+      if (generated['success'] != true) {
+        final message = generated['message'] as String? ??
+            AppLocalizations.of(context)!.createImageUploadFailed;
+        AppSnackbar.showError(context, message);
+        return;
+      }
+      final dynamic generatedFile = generated['data'];
+      final bytes = Uint8List.fromList(
+        List<int>.from(await generatedFile.readAsBytes() as List),
+      );
+      var filename = 'generated_image.jpg';
+      final dynamic path = generatedFile.path;
+      if (path is String && path.isNotEmpty) {
+        final segments = path.split('/');
+        if (segments.isNotEmpty && segments.last.isNotEmpty) {
+          filename = segments.last;
+        }
+      }
+      _controller.setPendingImage(
+        PendingImageSelection(
+          bytes: bytes,
+          filename: filename,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      AppSnackbar.showError(context, e.toString());
+    } finally {
+      if (mounted) setState(() => _isGeneratingImage = false);
+    }
+  }
+
+  Future<void> _pickImageFromGallery() async {
+    if (_isBusy) return;
+    final image = await _imagePicker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 100,
+    );
+    if (!mounted || image == null) return;
+    setState(() => _isPickingImage = true);
+    try {
+      final bytes = await image.readAsBytes();
+      final exifMeta = await readExifPhotoMetadataFromBytes(bytes);
+      _controller.setPendingImage(
+        PendingImageSelection(
+          bytes: bytes,
+          filename: image.name,
+          photoCreatedAt: exifMeta.photoCreatedAt,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      AppSnackbar.showError(
+          context, '${AppLocalizations.of(context)!.createImagePickError}: $e');
+    } finally {
+      if (mounted) setState(() => _isPickingImage = false);
+    }
+  }
+
+  Future<void> _regenerateLanguageLemma({
+    required LanguageLemmaEditState state,
+    required String conceptTerm,
+  }) async {
+    final result = await LemmaService.generateLemma(
+      term: conceptTerm,
+      targetLanguage: state.languageCode,
+      description: _controller.descriptionController.text.trim().isEmpty
+          ? null
+          : _controller.descriptionController.text.trim(),
+      attribution: _controller.attributionController.text.trim().isEmpty
+          ? null
+          : _controller.attributionController.text.trim(),
+      conceptId: widget.item.conceptId,
+    );
+    if (result['success'] != true) {
+      throw Exception(result['message'] ?? 'Failed to regenerate lemma');
+    }
+    final lemmaId = await _resolveLemmaId(
+      fallbackCardId: state.cardId,
+      languageCode: state.languageCode,
+      generationData: result['data'] as Map<String, dynamic>?,
+    );
+    if (lemmaId == null) return;
+    await LemmaAudioService.generateAudio(
+      lemmaId: lemmaId,
+      term: (result['data'] as Map<String, dynamic>?)?['translation']
+              as String? ??
+          state.phraseController.text.trim(),
+      languageCode: state.languageCode,
+    );
+  }
+
+  Future<void> _saveManualLanguageLemma(LanguageLemmaEditState state) async {
+    final phrase = state.phraseController.text.trim();
+    if (phrase.isEmpty) return;
+
+    int lemmaId = state.cardId ?? 0;
+    String? description;
+    String? ipa;
+    if (lemmaId == 0) {
+      final created = await DictionaryService.instance.createCard(
+        conceptId: widget.item.conceptId,
+        languageCode: state.languageCode,
+        translation: phrase,
+      );
+      lemmaId = (created['id'] as int?) ?? 0;
+    } else {
+      await DictionaryService.instance.updateCard(
+        cardId: lemmaId,
+        translation: phrase,
+      );
+    }
+    if (lemmaId == 0) {
+      final resolved = await _resolveLemmaId(
+        fallbackCardId: null,
+        languageCode: state.languageCode,
+      );
+      if (resolved != null) lemmaId = resolved;
+    }
+    if (lemmaId == 0) return;
+
+    final ipaResult = await LemmaService.generateIpaFromPhrase(
+      phrase: phrase,
+      targetLanguage: state.languageCode,
+    );
+    if (ipaResult['success'] == true) {
+      ipa = (ipaResult['data'] as Map<String, dynamic>?)?['ipa'] as String?;
+    }
+
+    final descriptionResult = await LemmaService.generateDescriptionFromPhrase(
+      phrase: phrase,
+      targetLanguage: state.languageCode,
+    );
+    if (descriptionResult['success'] == true) {
+      description = (descriptionResult['data']
+          as Map<String, dynamic>?)?['description'] as String?;
+    }
+
+    if ((ipa != null && ipa.isNotEmpty) ||
+        (description != null && description.isNotEmpty)) {
+      await DictionaryService.instance.updateCard(
+        cardId: lemmaId,
+        ipa: ipa,
+        description: description,
+      );
+    }
+
+    await LemmaAudioService.generateAudio(
+      lemmaId: lemmaId,
+      term: phrase,
+      description: description,
+      languageCode: state.languageCode,
+    );
+  }
+
+  Future<int?> _resolveLemmaId({
+    required int? fallbackCardId,
+    required String languageCode,
+    Map<String, dynamic>? generationData,
+  }) async {
+    final generatedId =
+        generationData?['id'] as int? ?? generationData?['lemma_id'] as int?;
+    if (generatedId != null && generatedId > 0) return generatedId;
+    if (fallbackCardId != null && fallbackCardId > 0) return fallbackCardId;
+    final lemmas = await DictionaryService.instance.getLemmasOnly(
+      widget.item.conceptId,
+      [languageCode.toLowerCase()],
+      userId: widget.item.userId,
+      nativeLanguageCode: null,
+    );
+    if (lemmas.isEmpty) return null;
+    return (lemmas.first as Map<String, dynamic>)['id'] as int?;
+  }
+
+  Widget _buildImageEditor(BuildContext context) {
+    final pending = _controller.pendingImageSelection;
+    Widget preview;
+    if (pending != null) {
+      preview = ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Image.memory(
+          pending.bytes,
+          fit: BoxFit.cover,
+          width: double.infinity,
+          height: double.infinity,
+        ),
+      );
+    } else {
+      preview = ConceptImageWidget(
+        item: widget.item,
+        showEditButtons: false,
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final imageSize = math.min(constraints.maxWidth * 0.5, 300.0);
+        return Align(
+          alignment: Alignment.centerLeft,
+          child: SizedBox(
+            width: imageSize,
+            height: imageSize,
+            child: Stack(
+              children: [
+                Positioned.fill(child: preview),
+                Positioned(
+                  top: 8,
+                  right: 4,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _buildImageOverlayButton(
+                        icon: Icons.auto_awesome,
+                        onTap: _isBusy ? null : _generateImageFromCaption,
+                        isLoading: _isGeneratingImage,
+                      ),
+                      const SizedBox(width: 4),
+                      _buildImageOverlayButton(
+                        icon: Icons.photo_library,
+                        onTap: _isBusy ? null : _pickImageFromGallery,
+                        isLoading: _isPickingImage,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildImageOverlayButton({
+    required IconData icon,
+    required VoidCallback? onTap,
+    bool isLoading = false,
+  }) {
+    final isDisabled = onTap == null || isLoading;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(4),
+        onTap: isDisabled ? null : onTap,
+        child: Container(
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: isDisabled
+                ? Colors.black.withValues(alpha: 0.2)
+                : Colors.black.withValues(alpha: 0.4),
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: isLoading
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  ),
+                )
+              : Icon(
+                  icon,
+                  color: isDisabled
+                      ? Colors.white.withValues(alpha: 0.5)
+                      : Colors.white,
+                  size: 18,
+                ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLanguageRows(BuildContext context) {
+    if (_controller.languageLemmaStates.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          AppLocalizations.of(context)!.dictionaryVisibilityLanguageLabel,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withValues(alpha: 0.6),
+              ),
+        ),
+        const SizedBox(height: 8),
+        for (final state in _controller.languageLemmaStates) ...[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 72,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 0, right: 4),
+                          child: LanguageFlagWidget(
+                              languageCode: state.languageCode, size: 25),
+                        ),
+                        Transform.translate(
+                          offset: const Offset(0, 0),
+                          child: Checkbox(
+                            value: state.autogenerate,
+                            visualDensity: VisualDensity.compact,
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
+                            onChanged: _isBusy
+                                ? null
+                                : (value) {
+                                    _controller.setLanguageAutogenerate(
+                                      state.languageCode,
+                                      value ?? true,
+                                    );
+                                  },
+                          ),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      'Autogenerate',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            height: 1.0,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.7),
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: TextField(
+                  controller: state.phraseController,
+                  enabled: !_isBusy && !state.autogenerate,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    hintText: 'Lemma phrase',
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+        ],
+      ],
+    );
   }
 
   Widget _buildContent(BuildContext context) {
@@ -233,249 +688,329 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
       listenable: _controller,
       builder: (context, _) {
         return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Term field (caption)
-                        ValueListenableBuilder<TextEditingValue>(
-                          valueListenable: _controller.termController,
-                          builder: (context, value, _) {
-                            const maxTerm = 200;
-                            final len = value.text.length;
-                            return TextField(
-                              controller: _controller.termController,
-                              maxLength: maxTerm,
-                              textCapitalization: TextCapitalization.sentences,
-                              minLines: 1,
-                              maxLines: 3,
-                              decoration: InputDecoration(
-                                labelText: AppLocalizations.of(context)!.createCaptionLabel,
-                                hintText: AppLocalizations.of(context)!.createEditConceptCaptionHint,
-                                border: const OutlineInputBorder(),
-                                counterText: len >= maxTerm ? '$len / $maxTerm' : '',
-                              ),
-                              enabled: !_controller.isLoading,
-                            );
-                          },
-                        ),
-                        // Phrase-changed quota info (only when term differs from original)
-                        ValueListenableBuilder<TextEditingValue>(
-                          valueListenable: _controller.termController,
-                          builder: (context, value, _) {
-                            final phraseChanged = value.text.trim() != (widget.item.conceptTerm ?? '').trim();
-                            if (!phraseChanged) return const SizedBox.shrink();
-                            WidgetsBinding.instance.addPostFrameCallback((_) {
-                              if (mounted && !_quotaLoading && !_quotaLoadedForPhraseChange) {
-                                _loadQuotaForPhraseChange();
-                              }
-                            });
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                const SizedBox(height: 12),
-                                Container(
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: _remainingToday != null && _remainingToday! <= 0
-                                        ? Theme.of(context).colorScheme.errorContainer
-                                        : Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Icon(
-                                        _remainingToday != null && _remainingToday! <= 0
-                                            ? Icons.warning_amber_rounded
-                                            : Icons.info_outline,
-                                        size: 20,
-                                        color: _remainingToday != null && _remainingToday! <= 0
-                                            ? Theme.of(context).colorScheme.onErrorContainer
-                                            : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: _quotaLoading
-                                            ? Text(
-                                                AppLocalizations.of(context)!.commonCheckingQuota,
-                                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildImageEditor(context),
+            const SizedBox(height: 16),
+            // Term field (caption)
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _controller.termController,
+              builder: (context, value, _) {
+                const maxTerm = 200;
+                final len = value.text.length;
+                return TextField(
+                  controller: _controller.termController,
+                  maxLength: maxTerm,
+                  textCapitalization: TextCapitalization.sentences,
+                  minLines: 1,
+                  maxLines: 3,
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context)!.createCaptionLabel,
+                    hintText: AppLocalizations.of(context)!
+                        .createEditConceptCaptionHint,
+                    border: const OutlineInputBorder(),
+                    counterText: len >= maxTerm ? '$len / $maxTerm' : '',
+                  ),
+                  enabled: !_isBusy,
+                );
+              },
+            ),
+            // Phrase-changed quota info (only when term differs from original)
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _controller.termController,
+              builder: (context, value, _) {
+                final phraseChanged =
+                    value.text.trim() != (widget.item.conceptTerm ?? '').trim();
+                final shouldCheckQuota =
+                    phraseChanged && _hasAutogenerateEnabled;
+                if (!shouldCheckQuota) return const SizedBox.shrink();
+                if (!phraseChanged) return const SizedBox.shrink();
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted &&
+                      !_quotaLoading &&
+                      !_quotaLoadedForPhraseChange) {
+                    _loadQuotaForPhraseChange();
+                  }
+                });
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: _remainingToday != null && _remainingToday! <= 0
+                            ? Theme.of(context).colorScheme.errorContainer
+                            : Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHighest
+                                .withValues(alpha: 0.5),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            _remainingToday != null && _remainingToday! <= 0
+                                ? Icons.warning_amber_rounded
+                                : Icons.info_outline,
+                            size: 20,
+                            color: _remainingToday != null &&
+                                    _remainingToday! <= 0
+                                ? Theme.of(context).colorScheme.onErrorContainer
+                                : Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withValues(alpha: 0.7),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _quotaLoading
+                                ? Text(
+                                    AppLocalizations.of(context)!
+                                        .commonCheckingQuota,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface
+                                              .withValues(alpha: 0.7),
+                                        ),
+                                  )
+                                : _remainingToday != null &&
+                                        _remainingToday! <= 0
+                                    ? Text(
+                                        AppLocalizations.of(context)!
+                                            .createEditQuotaExceededMessage,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall
+                                            ?.copyWith(
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .onErrorContainer,
+                                            ),
+                                      )
+                                    : _remainingToday != null
+                                        ? Text(
+                                            _dailyLimit != null
+                                                ? AppLocalizations.of(context)!
+                                                    .createEditQuotaInfoWithLimit(
+                                                        _remainingToday
+                                                            .toString(),
+                                                        _dailyLimit.toString())
+                                                : AppLocalizations.of(context)!
+                                                    .createEditQuotaInfoNoLimit(
+                                                        _remainingToday
+                                                            .toString()),
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodySmall
+                                                ?.copyWith(
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .onSurface
+                                                      .withValues(alpha: 0.8),
                                                 ),
-                                              )
-                                            : _remainingToday != null && _remainingToday! <= 0
-                                                ? Text(
-                                                    AppLocalizations.of(context)!.createEditQuotaExceededMessage,
-                                                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                                      color: Theme.of(context).colorScheme.onErrorContainer,
-                                                    ),
-                                                  )
-                                                : _remainingToday != null
-                                                    ? Text(
-                                                        _dailyLimit != null
-                                                            ? AppLocalizations.of(context)!.createEditQuotaInfoWithLimit(_remainingToday.toString(), _dailyLimit.toString())
-                                                            : AppLocalizations.of(context)!.createEditQuotaInfoNoLimit(_remainingToday.toString()),
-                                                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
-                                                        ),
-                                                      )
-                                                    : const SizedBox.shrink(),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        
-                        // Description field
-                        ValueListenableBuilder<TextEditingValue>(
-                          valueListenable: _controller.descriptionController,
-                          builder: (context, value, _) {
-                            const maxDescription = 500;
-                            final len = value.text.length;
-                            return TextField(
-                              controller: _controller.descriptionController,
-                              maxLength: maxDescription,
-                              textCapitalization: TextCapitalization.sentences,
-                              minLines: 1,
-                              maxLines: 5,
-                              decoration: InputDecoration(
-                                labelText: AppLocalizations.of(context)!.createDescriptionLabel,
-                                hintText: AppLocalizations.of(context)!.createEditConceptDescriptionHint,
-                                border: const OutlineInputBorder(),
-                                counterText: len >= maxDescription ? '$len / $maxDescription' : '',
-                              ),
-                              enabled: !_controller.isLoading,
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        // Attribution field
-                        ValueListenableBuilder<TextEditingValue>(
-                          valueListenable: _controller.attributionController,
-                          builder: (context, value, _) {
-                            const maxAttribution = 200;
-                            final len = value.text.length;
-                            return TextField(
-                              controller: _controller.attributionController,
-                              maxLength: maxAttribution,
-                              textCapitalization: TextCapitalization.sentences,
-                              minLines: 1,
-                              maxLines: 3,
-                              decoration: InputDecoration(
-                                labelText: AppLocalizations.of(context)!.createAttributionLabel,
-                                hintText: AppLocalizations.of(context)!.createAttributionHint,
-                                border: const OutlineInputBorder(),
-                                counterText: len >= maxAttribution ? '$len / $maxAttribution' : '',
-                              ),
-                              enabled: !_controller.isLoading,
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        
-                        // Topic selection
-                        Text(
-                          AppLocalizations.of(context)!.navTopicIslands,
-                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        // Topic buttons in grid layout
-                        _buildTopicButtons(context),
-                        const SizedBox(height: 16),
-                        // Photo date/time
-                        Text(
-                          AppLocalizations.of(context)!.createPhotoDateAndTimeLabel,
-                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        _buildPhotoDateTimeField(context),
-                        
-                        // Error message
-                        if (_controller.errorMessage != null) ...[
-                          const SizedBox(height: 16),
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.errorContainer,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              _controller.errorMessage!,
-                              style: TextStyle(
-                                color: Theme.of(context).colorScheme.onErrorContainer,
-                              ),
-                            ),
+                                          )
+                                        : const SizedBox.shrink(),
                           ),
                         ],
-                      ],
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 4),
+            Theme(
+              data: Theme.of(context).copyWith(
+                dividerColor: Colors.transparent,
+              ),
+              child: ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                shape: const Border(),
+                collapsedShape: const Border(),
+                title: Text(AppLocalizations.of(context)!.createAdvancedLabel),
+                children: [
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _controller.descriptionController,
+                  builder: (context, value, _) {
+                    const maxDescription = 500;
+                    final len = value.text.length;
+                    return TextField(
+                      controller: _controller.descriptionController,
+                      maxLength: maxDescription,
+                      textCapitalization: TextCapitalization.sentences,
+                      minLines: 1,
+                      maxLines: 5,
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!
+                            .createDescriptionLabel,
+                        hintText: AppLocalizations.of(context)!
+                            .createEditConceptDescriptionHint,
+                        border: const OutlineInputBorder(),
+                        counterText: len >= maxDescription
+                            ? '$len / $maxDescription'
+                            : '',
+                      ),
+                      enabled: !_isBusy,
                     );
                   },
-                );
+                ),
+                const SizedBox(height: 12),
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _controller.attributionController,
+                  builder: (context, value, _) {
+                    const maxAttribution = 200;
+                    final len = value.text.length;
+                    return TextField(
+                      controller: _controller.attributionController,
+                      maxLength: maxAttribution,
+                      textCapitalization: TextCapitalization.sentences,
+                      minLines: 1,
+                      maxLines: 3,
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!
+                            .createAttributionLabel,
+                        hintText:
+                            AppLocalizations.of(context)!.createAttributionHint,
+                        border: const OutlineInputBorder(),
+                        counterText: len >= maxAttribution
+                            ? '$len / $maxAttribution'
+                            : '',
+                      ),
+                      enabled: !_isBusy,
+                    );
+                  },
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  AppLocalizations.of(context)!.navTopicIslands,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.6),
+                      ),
+                ),
+                const SizedBox(height: 8),
+                _buildTopicButtons(context),
+                const SizedBox(height: 12),
+                Text(
+                  AppLocalizations.of(context)!.createPhotoDateAndTimeLabel,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.6),
+                      ),
+                ),
+                const SizedBox(height: 8),
+                  _buildPhotoDateTimeField(context),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            _buildLanguageRows(context),
+
+            // Error message
+            if (_controller.errorMessage != null) ...[
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.errorContainer,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  _controller.errorMessage!,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onErrorContainer,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
   }
 
   Widget _buildFooter(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
+    final keyboardInset = MediaQuery.of(context).viewInsets.bottom;
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOut,
+      padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + keyboardInset),
       child: ValueListenableBuilder<TextEditingValue>(
-                valueListenable: _controller.termController,
-                builder: (context, termValue, _) {
-                  final phraseChanged = termValue.text.trim() != (widget.item.conceptTerm ?? '').trim();
-                  final saveDisabled = phraseChanged &&
-                      _remainingToday != null &&
-                      _remainingToday! <= 0;
-                  return ListenableBuilder(
-                    listenable: _controller,
-                    builder: (context, _) {
-                      if (_controller.isLoading) {
-                        return Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            TextButton(
-                              onPressed: () => Navigator.of(context).pop(const EditResult(success: false, phraseChanged: false)),
-                              child: Text(AppLocalizations.of(context)!.commonCancelButton),
-                            ),
-                            const SizedBox(width: 8),
-                            const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 16.0),
-                              child: SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2),
-                              ),
-                            ),
-                          ],
-                        );
-                      }
-                      return Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          TextButton(
-                            onPressed: () => Navigator.of(context).pop(const EditResult(success: false, phraseChanged: false)),
-                            child: Text(AppLocalizations.of(context)!.commonCancelButton),
-                          ),
-                          const SizedBox(width: 8),
-                          ElevatedButton(
-                            onPressed: saveDisabled ? null : _handleSave,
-                            child: Text(AppLocalizations.of(context)!.commonSaveButton),
-                          ),
-                        ],
-                      );
-                    },
-                  );
-                },
-              ),
-            );
+        valueListenable: _controller.termController,
+        builder: (context, termValue, _) {
+          final phraseChanged =
+              termValue.text.trim() != (widget.item.conceptTerm ?? '').trim();
+          final saveDisabled = phraseChanged &&
+              _hasAutogenerateEnabled &&
+              _remainingToday != null &&
+              _remainingToday! <= 0;
+          return ListenableBuilder(
+            listenable: _controller,
+            builder: (context, _) {
+              if (_isBusy) {
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(
+                          const EditResult(
+                              success: false,
+                              phraseChanged: false,
+                              hadLemmaMutations: false)),
+                      child: Text(
+                          AppLocalizations.of(context)!.commonCancelButton),
+                    ),
+                    const SizedBox(width: 8),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16.0),
+                      child: SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ),
+                  ],
+                );
+              }
+              return Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(const EditResult(
+                        success: false,
+                        phraseChanged: false,
+                        hadLemmaMutations: false)),
+                    child:
+                        Text(AppLocalizations.of(context)!.commonCancelButton),
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton(
+                    onPressed: saveDisabled ? null : _handleSave,
+                    child: Text(AppLocalizations.of(context)!.commonSaveButton),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final scrollController = widget.scrollController;
+    final keyboardInset = MediaQuery.of(context).viewInsets.bottom;
     if (scrollController != null) {
       // Bottom drawer layout (same pattern as other drawers)
       return LayoutBuilder(
@@ -485,7 +1020,8 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
             height: height,
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surface,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(20)),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -496,7 +1032,10 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.3),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -508,15 +1047,19 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                       Text(
                         AppLocalizations.of(context)!.createEditConceptTitle,
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                              fontWeight: FontWeight.bold,
+                            ),
                       ),
                       const Spacer(),
                       IconButton(
                         icon: const Icon(Icons.close),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
-                        onPressed: () => Navigator.of(context).pop(const EditResult(success: false, phraseChanged: false)),
+                        onPressed: () => Navigator.of(context).pop(
+                            const EditResult(
+                                success: false,
+                                phraseChanged: false,
+                                hadLemmaMutations: false)),
                       ),
                     ],
                   ),
@@ -528,7 +1071,12 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                     onTap: () => FocusScope.of(context).unfocus(),
                     child: SingleChildScrollView(
                       controller: scrollController,
-                      padding: const EdgeInsets.all(16.0),
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        16,
+                        16,
+                        16 + keyboardInset + 72,
+                      ),
                       child: _buildContent(context),
                     ),
                   ),
@@ -542,7 +1090,8 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
     }
     // Legacy dialog layout (when no scrollController)
     return Dialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
+      insetPadding:
+          const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxHeight: MediaQuery.of(context).size.height * 0.9,
@@ -558,12 +1107,15 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                   Text(
                     AppLocalizations.of(context)!.createEditConceptTitle,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                          fontWeight: FontWeight.bold,
+                        ),
                   ),
                   IconButton(
                     icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.of(context).pop(const EditResult(success: false, phraseChanged: false)),
+                    onPressed: () => Navigator.of(context).pop(const EditResult(
+                        success: false,
+                        phraseChanged: false,
+                        hadLemmaMutations: false)),
                     tooltip: AppLocalizations.of(context)!.aboutClose,
                   ),
                 ],
@@ -574,7 +1126,12 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                 behavior: HitTestBehavior.opaque,
                 onTap: () => FocusScope.of(context).unfocus(),
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(16.0),
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    16,
+                    16,
+                    16 + keyboardInset + 72,
+                  ),
                   child: _buildContent(context),
                 ),
               ),
@@ -589,7 +1146,8 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
 }
 
 /// Shows the edit concept UI as a bottom drawer (same pattern as concept drawer, filter sheet, etc.).
-Future<EditResult?> showEditConceptDrawer(BuildContext context, PairedDictionaryItem item) {
+Future<EditResult?> showEditConceptDrawer(
+    BuildContext context, PairedDictionaryItem item) {
   return showModalBottomSheet<EditResult>(
     context: context,
     isScrollControlled: true,

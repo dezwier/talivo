@@ -3,7 +3,8 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
-import 'package:archipelago/src/features/shared/data/topic_service.dart' show TopicService, topicIconAlreadyUsed, duplicateTopicIconErrorMessage;
+import 'package:archipelago/src/features/shared/data/topic_service.dart'
+    show TopicService, topicIconAlreadyUsed, duplicateTopicIconErrorMessage;
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
@@ -11,8 +12,6 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_delete.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_drawer.dart';
-import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
-import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
@@ -29,6 +28,7 @@ class TopicDrawer extends StatefulWidget {
   final Topic topic;
   final User currentUser;
   final ValueChanged<Topic>? onTopicUpdated;
+
   /// When provided (e.g. by [DraggableSheetWrapper]), dragging down when content is at top dismisses the sheet.
   final ScrollController? scrollController;
 
@@ -90,7 +90,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
     if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
       return imageUrl;
     }
-    final cleanUrl = imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
+    final cleanUrl =
+        imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
     return '${ApiConfig.baseUrl}/$cleanUrl';
   }
 
@@ -130,7 +131,9 @@ class _TopicDrawerState extends State<TopicDrawer> {
       _languagesToShow.add(nativeLang);
       _languageVisibility[nativeLang] = true;
     }
-    if (learningLang != null && learningLang.isNotEmpty && learningLang != nativeLang) {
+    if (learningLang != null &&
+        learningLang.isNotEmpty &&
+        learningLang != nativeLang) {
       _languagesToShow.add(learningLang);
       _languageVisibility[learningLang] = true;
     }
@@ -161,10 +164,11 @@ class _TopicDrawerState extends State<TopicDrawer> {
       // For public topics, use the topic creator's user_id to see their concepts
       // plus any public concepts in the topic
       // For private topics, show only user's cards
-      final userId = _currentTopic!.visibility == 'public' 
-          ? _currentTopic!.createdByUserId  // Public topics: show topic creator's concepts + public ones
-          : widget.currentUser.id;  // Private topics: show only user's concepts
-      
+      final userId = _currentTopic!.visibility == 'public'
+          ? _currentTopic!
+              .createdByUserId // Public topics: show topic creator's concepts + public ones
+          : widget.currentUser.id; // Private topics: show only user's concepts
+
       final result = await DictionaryService.instance.getDictionary(
         userId: userId,
         page: loadMore ? _currentPage + 1 : 1,
@@ -177,8 +181,9 @@ class _TopicDrawerState extends State<TopicDrawer> {
 
       final List<dynamic> itemsData = result['items'] as List<dynamic>;
       final newItems = itemsData
-            .map((json) => PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
-            .toList();
+          .map((json) =>
+              PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
+          .toList();
 
       setState(() {
         if (loadMore) {
@@ -207,37 +212,28 @@ class _TopicDrawerState extends State<TopicDrawer> {
     await _loadDictionaryItems();
   }
 
-  Future<void> _handleEdit(PairedDictionaryItem item, void Function()? onEditDoneWithoutRegen) async {
+  Future<void> _handleEdit(PairedDictionaryItem item,
+      void Function()? onEditDoneWithoutRegen) async {
     final result = await showEditConceptDrawer(context, item);
 
     if (result?.success != true || !mounted) return;
-    if (result!.phraseChanged) {
-      if (mounted) {
-        AppSnackbar.showSuccessShort(context, 'You\'ll be notified when the card is updated.');
-      }
-      final processingStore = Provider.of<CardProcessingStore>(context, listen: false);
-      Navigator.of(context).pop(); // close drawer immediately
-      processingStore.addEditInProgress(item.conceptId);
-      runPostEditRegenAndAudio(item).then((_) {
-        if (mounted) {
-          Provider.of<UserNotificationStore>(context, listen: false).refresh();
-          _loadDictionaryItems();
-        }
-      }).whenComplete(() {
-        processingStore.removeEditInProgress(item.conceptId);
-      });
-    } else {
-      onEditDoneWithoutRegen?.call();
-      if (mounted) {
-        AppSnackbar.showSuccessShort(context, 'Changes saved.');
-      }
+    onEditDoneWithoutRegen?.call();
+    if (mounted) {
+      AppSnackbar.showSuccessShort(
+        context,
+        result!.hadLemmaMutations
+            ? 'Changes saved and lemmas updated.'
+            : 'Changes saved.',
+      );
+      _loadDictionaryItems();
     }
   }
 
   void _showConceptDrawerForItem(PairedDictionaryItem item) {
     final topic = _currentTopic!;
-    final canEditCardsInTopic = topic.createdByUserId == widget.currentUser.id ||
-        topic.userShared == true;
+    final canEditCardsInTopic =
+        topic.createdByUserId == widget.currentUser.id ||
+            topic.userShared == true;
     showConceptDrawer(
       context,
       conceptId: item.conceptId,
@@ -245,7 +241,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
       languagesToShow: _languagesToShow,
       targetLanguageCode: widget.currentUser.langLearning,
       sourceLanguageCode: widget.currentUser.langNative,
-      onEdit: (_, onEditDoneWithoutRegen) => _handleEdit(item, onEditDoneWithoutRegen),
+      onEdit: (_, onEditDoneWithoutRegen) =>
+          _handleEdit(item, onEditDoneWithoutRegen),
       onDelete: (_) => _handleDelete(item),
       onLearn: (_) {
         Navigator.of(context).pop();
@@ -272,14 +269,16 @@ class _TopicDrawerState extends State<TopicDrawer> {
 
         // Refresh the dictionary items
         await _loadDictionaryItems();
-        
+
         if (mounted) {
           Navigator.of(context).pop(); // Close concept drawer
-          AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.topicsTranslationDeletedSuccess);
+          AppSnackbar.showSuccess(context,
+              AppLocalizations.of(context)!.topicsTranslationDeletedSuccess);
         }
       } catch (e) {
         if (mounted) {
-          AppSnackbar.showError(context, '${AppLocalizations.of(context)!.topicsTranslationDeleteFailed}: ${e.toString()}');
+          AppSnackbar.showError(context,
+              '${AppLocalizations.of(context)!.topicsTranslationDeleteFailed}: ${e.toString()}');
         }
       }
     }
@@ -341,48 +340,51 @@ class _TopicDrawerState extends State<TopicDrawer> {
     bool proceed = true;
     if (newVal == 'public' && currentVisibility == 'private') {
       proceed = await showDialog<bool>(
-        context: sheetContext,
-        builder: (ctx) {
-          final l10n = AppLocalizations.of(ctx)!;
-          return AlertDialog(
-            title: Text(l10n.topicsMakeTopicPublicTitle),
-            content: Text(l10n.topicsMakeTopicPublicConfirmMessage),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(false),
-                child: Text(l10n.commonCancelButton),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(true),
-                child: Text(l10n.commonContinueButton),
-              ),
-            ],
-          );
-        },
-      ) ?? false;
+            context: sheetContext,
+            builder: (ctx) {
+              final l10n = AppLocalizations.of(ctx)!;
+              return AlertDialog(
+                title: Text(l10n.topicsMakeTopicPublicTitle),
+                content: Text(l10n.topicsMakeTopicPublicConfirmMessage),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(false),
+                    child: Text(l10n.commonCancelButton),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(true),
+                    child: Text(l10n.commonContinueButton),
+                  ),
+                ],
+              );
+            },
+          ) ??
+          false;
     } else if (newVal == 'private' &&
         currentVisibility == 'public' &&
         subscribedCount > 0) {
       proceed = await showDialog<bool>(
-        context: sheetContext,
-        builder: (ctx) {
-          final l10n = AppLocalizations.of(ctx)!;
-          return AlertDialog(
-            title: Text(l10n.topicsMakeTopicPrivateTitle),
-            content: Text(l10n.topicsMakeTopicPrivateMessage(subscribedCount.toString())),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(false),
-                child: Text(l10n.commonCancelButton),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(true),
-                child: Text(l10n.commonContinueButton),
-              ),
-            ],
-          );
-        },
-      ) ?? false;
+            context: sheetContext,
+            builder: (ctx) {
+              final l10n = AppLocalizations.of(ctx)!;
+              return AlertDialog(
+                title: Text(l10n.topicsMakeTopicPrivateTitle),
+                content: Text(l10n
+                    .topicsMakeTopicPrivateMessage(subscribedCount.toString())),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(false),
+                    child: Text(l10n.commonCancelButton),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(true),
+                    child: Text(l10n.commonContinueButton),
+                  ),
+                ],
+              );
+            },
+          ) ??
+          false;
     }
 
     if (!proceed || !mounted) return;
@@ -436,20 +438,23 @@ class _TopicDrawerState extends State<TopicDrawer> {
 
     if (result['success'] == true) {
       // Refresh topics provider
-      final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
+      final topicsProvider =
+          Provider.of<TopicsProvider>(context, listen: false);
       await topicsProvider.refresh();
-      
+
       // Close both dialogs and the drawer
       Navigator.of(dialogContext).pop();
       if (mounted) {
         Navigator.of(context).pop();
       }
-      
+
       if (mounted) {
-        AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.topicsTopicDeletedSuccess);
+        AppSnackbar.showSuccess(
+            context, AppLocalizations.of(context)!.topicsTopicDeletedSuccess);
       }
     } else {
-      final errorMessage = result['error'] as String? ?? AppLocalizations.of(context)!.topicsTopicDeleteFailed;
+      final errorMessage = result['error'] as String? ??
+          AppLocalizations.of(context)!.topicsTopicDeleteFailed;
       AppSnackbar.showError(context, errorMessage);
     }
   }
@@ -458,7 +463,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
       {bool popOnSuccess = true}) async {
     final title = _editTitleController.text.trim();
     if (title.isEmpty) {
-      AppSnackbar.showError(context, AppLocalizations.of(context)!.commonPleaseEnterTitle);
+      AppSnackbar.showError(
+          context, AppLocalizations.of(context)!.commonPleaseEnterTitle);
       return;
     }
 
@@ -506,7 +512,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
       });
 
       // Refresh topics provider
-      final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
+      final topicsProvider =
+          Provider.of<TopicsProvider>(context, listen: false);
       await topicsProvider.refresh();
 
       if (popOnSuccess) {
@@ -514,9 +521,11 @@ class _TopicDrawerState extends State<TopicDrawer> {
       }
       widget.onTopicUpdated?.call(updatedTopic);
 
-      AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.topicsTopicUpdatedSuccess);
+      AppSnackbar.showSuccess(
+          context, AppLocalizations.of(context)!.topicsTopicUpdatedSuccess);
     } else {
-      final errorMessage = result['error'] as String? ?? AppLocalizations.of(context)!.topicsTopicUpdateFailed;
+      final errorMessage = result['error'] as String? ??
+          AppLocalizations.of(context)!.topicsTopicUpdateFailed;
       AppSnackbar.showError(context, errorMessage);
     }
   }
@@ -529,7 +538,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
       if (!mounted) return;
       if (result['success'] == true) {
         final updatedTopic = result['topic'] as Topic;
-        final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
+        final topicsProvider =
+            Provider.of<TopicsProvider>(context, listen: false);
         await topicsProvider.refresh();
         if (!mounted) return;
         setState(() {
@@ -539,7 +549,10 @@ class _TopicDrawerState extends State<TopicDrawer> {
         widget.onTopicUpdated?.call(updatedTopic);
       } else {
         setState(() => _isSubscribing = false);
-        AppSnackbar.showError(context, result['error'] as String? ?? AppLocalizations.of(context)!.topicsFollowUpdateFailed);
+        AppSnackbar.showError(
+            context,
+            result['error'] as String? ??
+                AppLocalizations.of(context)!.topicsFollowUpdateFailed);
       }
     } catch (e) {
       if (mounted) {

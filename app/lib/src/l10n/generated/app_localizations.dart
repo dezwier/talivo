@@ -985,7 +985,7 @@ abstract class AppLocalizations {
   /// No description provided for @createCaptionLabel.
   ///
   /// In en, this message translates to:
-  /// **'Caption'**
+  /// **'Concept phrase'**
   String get createCaptionLabel;
 
   /// No description provided for @createCaptionRequired.
