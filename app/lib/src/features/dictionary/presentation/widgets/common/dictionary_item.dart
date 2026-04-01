@@ -5,6 +5,7 @@ import 'package:flutter/physics.dart';
 import 'package:intl/intl.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
+import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_logged_out_dummy.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
@@ -151,6 +152,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   bool _measurementQueued = false;
   final GlobalKey _frontFaceMeasureKey = GlobalKey();
   final GlobalKey _backFaceMeasureKey = GlobalKey();
+  final Map<String, List<GrammarBreakdownItem>?> _grammarExpandedByFaceKey = {};
   bool _isDraggingHorizontally = false;
   double _lastTapTargetAngle = 0;
   static const double _halfTurnRadians = math.pi;
@@ -200,6 +202,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     if (oldWidget.item.conceptId != widget.item.conceptId) {
       _flipController.value = 0;
       _lastTapTargetAngle = 0;
+      _grammarExpandedByFaceKey.clear();
     }
     if (oldWidget.item != widget.item ||
         oldWidget.showImage != widget.showImage ||
@@ -313,6 +316,34 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         _backFaceHeight = measuredBack;
         _equalizedFaceHeight = measuredMax;
       });
+    });
+  }
+
+  String _faceGrammarStateKey({
+    required String faceIdentity,
+    required String languageCode,
+    required int cardId,
+  }) {
+    return '${faceIdentity}_${languageCode.toLowerCase()}_$cardId';
+  }
+
+  void _storeGrammarExpandedItems(
+    String stateKey,
+    List<GrammarBreakdownItem>? items,
+  ) {
+    final previous = _grammarExpandedByFaceKey[stateKey];
+    final next = (items == null || items.isEmpty) ? null : items;
+    final unchanged = next == null
+        ? previous == null
+        : previous != null && listEquals(previous, next);
+    if (unchanged) return;
+    setState(() {
+      if (next == null) {
+        _grammarExpandedByFaceKey.remove(stateKey);
+      } else {
+        _grammarExpandedByFaceKey[stateKey] = next;
+      }
+      _invalidateFaceHeightMeasurement();
     });
   }
 
@@ -457,15 +488,27 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
                     ),
                   ],
                 ),
-                child: SizedBox(
-                  height: _equalizedFaceHeight,
-                  child: isBackVisible
-                      ? Transform(
-                          alignment: Alignment.center,
-                          transform: Matrix4.identity()..rotateY(math.pi),
-                          child: backFace,
-                        )
-                      : frontFace,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: AnimatedSize(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeInOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeInOutCubic,
+                      constraints: BoxConstraints(
+                        minHeight: _equalizedFaceHeight ?? 0,
+                      ),
+                      child: isBackVisible
+                          ? Transform(
+                              alignment: Alignment.center,
+                              transform: Matrix4.identity()..rotateY(math.pi),
+                              child: backFace,
+                            )
+                          : frontFace,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -739,12 +782,19 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     required bool isFrontFace,
     required bool includeTutorialWrappers,
   }) {
+    final faceIdentity = isFrontFace ? 'front' : 'back';
     final faceContent = _buildSingleLanguageFaceContent(
       context,
       languageCode: languageCode,
       includeTutorialWrappers: includeTutorialWrappers,
+      faceIdentity: faceIdentity,
     );
     return Container(
+      key: ValueKey<String>(
+        'dictionary_face_${isFrontFace ? 'front' : 'back'}_'
+        '${languageCode ?? 'none'}_'
+        '${includeTutorialWrappers ? 'visible' : 'measure'}',
+      ),
       margin: EdgeInsets.zero,
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
@@ -765,10 +815,13 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     BuildContext context, {
     required String? languageCode,
     required bool includeTutorialWrappers,
+    required String faceIdentity,
   }) {
     final languageSection = _buildSingleLanguageSection(
       context,
       languageCode: languageCode,
+      faceIdentity: faceIdentity,
+      includeTutorialWrappers: includeTutorialWrappers,
     );
     if (widget.showImage) {
       return Column(
@@ -815,6 +868,8 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   Widget _buildSingleLanguageSection(
     BuildContext context, {
     required String? languageCode,
+    required String faceIdentity,
+    required bool includeTutorialWrappers,
   }) {
     if (languageCode == null || languageCode.trim().isEmpty) {
       return _buildMissingLanguageSection(context);
@@ -827,6 +882,8 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         context,
         card: card,
         languageCode: card.languageCode,
+        faceIdentity: faceIdentity,
+        includeTutorialWrappers: includeTutorialWrappers,
       );
     }
     return _buildPlaceholderSection(
@@ -879,12 +936,22 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     BuildContext context, {
     required DictionaryCard card,
     required String languageCode,
+    required String faceIdentity,
+    required bool includeTutorialWrappers,
     bool forceMutedTitle = false,
   }) {
+    final grammarStateKey = _faceGrammarStateKey(
+      faceIdentity: faceIdentity,
+      languageCode: languageCode,
+      cardId: card.id,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SlidableLemmaWidget(
+          key: ValueKey<String>(
+            'dictionary_lemma_${faceIdentity}_${languageCode.toLowerCase()}_${card.id}',
+          ),
           card: card,
           languageCode: languageCode,
           showDescription: widget.showDescription,
@@ -894,6 +961,11 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
           showGrammarTags: false,
           showAudio: true,
           enableSlidable: false,
+          initialExpandedGrammarItems:
+              _grammarExpandedByFaceKey[grammarStateKey],
+          onGrammarExpandedItemsChanged: includeTutorialWrappers
+              ? (items) => _storeGrammarExpandedItems(grammarStateKey, items)
+              : null,
         ),
         if (card.grammarTags.isNotEmpty) ...[
           const SizedBox(height: 8),
