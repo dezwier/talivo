@@ -11,8 +11,6 @@ import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_delete.dart';
-import 'package:archipelago/src/common_widgets/concept_drawer/concept_drawer.dart';
-import 'package:archipelago/src/features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_share_drawer.dart'
@@ -252,31 +250,6 @@ class _TopicDrawerState extends State<TopicDrawer> {
     } else {
       _loadDictionaryItems();
     }
-  }
-
-  void _showConceptDrawerForItem(PairedDictionaryItem item) {
-    final topic = _currentTopic!;
-    final canEditCardsInTopic =
-        topic.createdByUserId == widget.currentUser.id ||
-            topic.userShared == true;
-    showConceptDrawer(
-      context,
-      conceptId: item.conceptId,
-      languageVisibility: _languageVisibility,
-      languagesToShow: _languagesToShow,
-      targetLanguageCode: widget.currentUser.langLearning,
-      sourceLanguageCode: widget.currentUser.langNative,
-      onEdit: (drawerItem, onEditDoneWithoutRegen) =>
-          _handleEdit(drawerItem ?? item, onEditDoneWithoutRegen),
-      onDelete: (_) => _handleDelete(item),
-      onLearn: (_) {
-        Navigator.of(context).pop();
-        SingleConceptLessonNotifier().request(item.conceptId);
-      },
-      onItemUpdated: () => _handleItemUpdated(item),
-      userId: widget.currentUser.id,
-      canEditCardsInTopic: canEditCardsInTopic,
-    );
   }
 
   Future<void> _handleDelete(PairedDictionaryItem item) async {
@@ -648,7 +621,6 @@ class _TopicDrawerState extends State<TopicDrawer> {
                   currentUser: widget.currentUser,
                   onRetry: _loadDictionaryItems,
                   onLoadMore: () => _loadDictionaryItems(loadMore: true),
-                  onItemTap: _showConceptDrawerForItem,
                   onEdit: _handleEdit,
                   onDelete: _handleDelete,
                   onItemUpdated: _handleItemUpdated,

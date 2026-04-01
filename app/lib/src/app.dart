@@ -16,14 +16,10 @@ import 'features/create/presentation/screens/create_screen.dart';
 import 'features/learn/presentation/screens/learn_screen.dart';
 import 'features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
 import 'features/cards/cards_screen.dart';
-import 'features/dictionary/presentation/screens/edit_concept_screen.dart';
-import 'features/dictionary/domain/paired_dictionary_item.dart';
-import 'features/dictionary/data/dictionary_service.dart';
 import 'features/profile/presentation/screens/profile_screen.dart';
 import 'features/shared/providers/auth_provider.dart';
 import 'features/shared/providers/splash_hold_provider.dart';
 import 'features/shared/providers/user_notification_store.dart';
-import 'features/shared/providers/card_processing_store.dart';
 import 'features/shared/domain/task_notification.dart';
 import 'features/profile/presentation/widgets/trophy_detail_drawer.dart';
 import 'features/profile/domain/trophy.dart';
@@ -31,8 +27,6 @@ import 'features/profile/data/trophy_service.dart';
 import 'common_widgets/top_app_bar.dart';
 import 'common_widgets/info_drawer.dart';
 import 'common_widgets/notification_icon_button.dart';
-import 'common_widgets/concept_drawer/concept_drawer.dart';
-import 'common_widgets/concept_drawer/concept_delete.dart';
 import 'common_widgets/app_snackbar.dart';
 import 'common_widgets/app_splash_screen.dart';
 import 'constants/app_colors.dart';
@@ -270,91 +264,12 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     ];
   }
 
-  Future<void> _handleConceptDrawerEdit(
-      BuildContext scaffoldContext,
-      PairedDictionaryItem? item,
-      void Function()? onEditDoneWithoutRegen) async {
-    if (item == null || !scaffoldContext.mounted) return;
-    final result = await showEditConceptDrawer(
-      scaffoldContext,
-      item,
-      onDelete: (deleteItem) =>
-          _handleConceptDrawerDelete(scaffoldContext, deleteItem),
-    );
-    if (result?.success != true || !scaffoldContext.mounted) return;
-    final savedResult = result!;
-    onEditDoneWithoutRegen?.call();
-    if (scaffoldContext.mounted) {
-      AppSnackbar.showSuccess(
-        scaffoldContext,
-        savedResult.closeMessage.isNotEmpty
-            ? savedResult.closeMessage
-            : 'Changes saved.',
-        duration: const Duration(seconds: 4),
-      );
-    }
-    if (savedResult.hadLemmaMutations) {
-      final processingStore =
-          Provider.of<CardProcessingStore>(scaffoldContext, listen: false);
-      processingStore.addEditInProgress(item.conceptId);
-      runEditGenerationInBackground(
-        result: savedResult,
-        conceptId: item.conceptId,
-        userId: item.userId,
-      ).whenComplete(() {
-        processingStore.removeEditInProgress(item.conceptId);
-        if (scaffoldContext.mounted) {
-          Provider.of<UserNotificationStore>(scaffoldContext, listen: false)
-              .refresh();
-        }
-      });
-    }
-  }
-
-  Future<void> _handleConceptDrawerDelete(
-      BuildContext scaffoldContext, PairedDictionaryItem? item) async {
-    if (item == null || !scaffoldContext.mounted) return;
-    final confirmed = await showDialog<bool>(
-      context: scaffoldContext,
-      builder: (_) => const DeleteDictionaryDialog(),
-    );
-    if (confirmed != true || !scaffoldContext.mounted) return;
-    try {
-      await DictionaryService.instance.deleteConcept(conceptId: item.conceptId);
-      if (scaffoldContext.mounted) {
-        final navigator = Navigator.of(scaffoldContext);
-        // Close edit + concept drawers when delete originated from edit.
-        await navigator.maybePop();
-        await navigator.maybePop();
-        AppSnackbar.showSuccess(
-            scaffoldContext, 'Concept deleted successfully');
-      }
-    } catch (e) {
-      if (scaffoldContext.mounted) {
-        AppSnackbar.showError(scaffoldContext, 'Failed to delete: $e');
-      }
-    }
-  }
-
   void _onNotificationTap(HeavyTaskType type, Map<String, dynamic>? payload,
       BuildContext scaffoldContext) {
     if (type == HeavyTaskType.cardCreated || type == HeavyTaskType.cardEdited) {
-      final id = payload?['conceptId'] as int?;
-      if (id != null && scaffoldContext.mounted) {
-        showConceptDrawer(
-          scaffoldContext,
-          conceptId: id,
-          onEdit: (PairedDictionaryItem? item, void Function()? _) =>
-              _handleConceptDrawerEdit(scaffoldContext, item, _),
-          onDelete: (PairedDictionaryItem? item) =>
-              _handleConceptDrawerDelete(scaffoldContext, item),
-          onLearn: (PairedDictionaryItem? item) {
-            if (item == null) return;
-            Navigator.of(scaffoldContext).pop();
-            SingleConceptLessonNotifier().request(item.conceptId);
-          },
-        );
-      }
+      setState(() {
+        _currentIndex = 1; // Cards tab
+      });
       return;
     }
     if (type == HeavyTaskType.cardsDue) {

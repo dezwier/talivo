@@ -17,7 +17,6 @@ class TopicDrawerContent extends StatelessWidget {
   final User currentUser;
   final VoidCallback onRetry;
   final VoidCallback onLoadMore;
-  final void Function(PairedDictionaryItem item) onItemTap;
   final void Function(PairedDictionaryItem item, void Function()? onEditDoneWithoutRegen) onEdit;
   final void Function(PairedDictionaryItem item) onDelete;
   final void Function(PairedDictionaryItem item) onItemUpdated;
@@ -35,7 +34,6 @@ class TopicDrawerContent extends StatelessWidget {
     required this.currentUser,
     required this.onRetry,
     required this.onLoadMore,
-    required this.onItemTap,
     required this.onEdit,
     required this.onDelete,
     required this.onItemUpdated,
@@ -156,7 +154,7 @@ class TopicDrawerContent extends StatelessWidget {
           showConceptInfo: true,
           showActionButtons: true,
           allItems: items,
-          onTap: () => onItemTap(item),
+          onTap: null,
           onEdit: () => onEdit(item, null),
           onDelete: () => onDelete(item),
           onItemUpdated: onItemUpdated,

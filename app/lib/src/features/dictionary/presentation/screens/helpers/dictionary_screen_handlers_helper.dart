@@ -1,24 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
-import 'package:archipelago/src/features/dictionary/presentation/controllers/language_visibility_manager.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
-import 'package:archipelago/src/common_widgets/concept_drawer/concept_drawer.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_delete.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
-import 'package:archipelago/src/features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
 
 /// Helper class for event handlers in DictionaryScreen
 class DictionaryScreenHandlersHelper {
   final DictionaryController controller;
-  final LanguageVisibilityManager languageVisibilityManager;
   List<Language> get allLanguages => _getAllLanguages();
   List<Topic> get allTopics => _getAllTopics();
   bool get isLoadingTopics => _getIsLoadingTopics();
@@ -37,7 +33,6 @@ class DictionaryScreenHandlersHelper {
 
   DictionaryScreenHandlersHelper({
     required this.controller,
-    required this.languageVisibilityManager,
     required List<Language> Function() getAllLanguages,
     required List<Topic> Function() getAllTopics,
     required bool Function() getIsLoadingTopics,
@@ -209,44 +204,6 @@ class DictionaryScreenHandlersHelper {
   }
 
   void handleItemTap(PairedDictionaryItem item) {
-    _showConceptDrawerForItem(item);
-  }
-
-  void _showConceptDrawerForItem(PairedDictionaryItem item) {
-    final currentUser = controller.currentUser;
-    final allTopics = _getAllTopics();
-    final itemTopicIds =
-        item.topics.map((t) => t['id'] as int?).whereType<int>().toSet();
-    final canEditCardsInTopic = currentUser != null &&
-        allTopics.any((t) =>
-            (t.createdByUserId == currentUser.id || t.userShared == true) &&
-            itemTopicIds.contains(t.id));
-
-    showConceptDrawer(
-      context,
-      conceptId: item.conceptId,
-      languageVisibility: languageVisibilityManager.languageVisibility,
-      languagesToShow: languageVisibilityManager.languagesToShow,
-      targetLanguageCode: controller.targetLanguageCode,
-      sourceLanguageCode: controller.sourceLanguageCode,
-      onEdit: (drawerItem, onEditDoneWithoutRegen) =>
-          handleEdit(drawerItem ?? item, onEditDoneWithoutRegen),
-      onDelete: (_) => handleDelete(item),
-      onLearn: (_) {
-        Navigator.of(context).pop();
-        SingleConceptLessonNotifier().request(item.conceptId);
-      },
-      onItemUpdated: () => handleItemUpdated(item),
-      userId: currentUser?.id,
-      canEditCardsInTopic: canEditCardsInTopic,
-    );
-  }
-
-  Future<void> handleItemUpdated(PairedDictionaryItem item) async {
-    // Refresh the dictionary list to get updated item
-    await controller.refresh();
-
-    // The drawer will reload the concept data itself via its onItemUpdated callback
-    // No need to close and reopen - the drawer handles its own refresh
+    // Concept drawer removed: card taps intentionally do nothing.
   }
 }

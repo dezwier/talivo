@@ -106,6 +106,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   /// True only after the initial load started in _performInitialLoad has completed (success or error).
   /// Until then we show empty/loading so we never display items from any other load.
   bool _initialLoadCompleted = false;
+  bool _isDictionaryScrolling = false;
 
   // Helper instances
   late final DictionaryScreenDataHelper _dataHelper;
@@ -171,7 +172,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
     _handlersHelper = DictionaryScreenHandlersHelper(
       controller: _controller,
-      languageVisibilityManager: _languageVisibilityManager,
       getAllLanguages: () => _allLanguages,
       getAllTopics: () => _allTopics,
       getIsLoadingTopics: () => _isLoadingTopics,
@@ -772,6 +772,11 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           onStartTutorial: compact ? () {} : _startDictionaryTutorial,
           onNavigateToProfile: widget.onNavigateToProfile,
           compactHubLayout: compact,
+          fabOpacity: _isDictionaryScrolling ? 0.5 : 1.0,
+          onScrollActivityChanged: (isScrolling) {
+            if (!mounted || _isDictionaryScrolling == isScrolling) return;
+            setState(() => _isDictionaryScrolling = isScrolling);
+          },
           itemBuilder: (item, isFirstCard) =>
               _buildDictionaryItem(item, isFirstCard: isFirstCard),
         );
@@ -799,7 +804,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       showConceptInfo: _showConceptInfo,
       showActionButtons: _showConceptInfo && !isDummyItem,
       allItems: _controller.filteredItems,
-      onTap: isDummyItem ? null : () => _handlersHelper.handleItemTap(item),
+      onTap: null,
       onEdit: isDummyItem ? null : () => _handlersHelper.handleEdit(item, null),
       onDelete: isDummyItem ? null : () => _handlersHelper.handleDelete(item),
       onItemUpdated: isDummyItem ? null : (updatedItem) => _handleItemUpdated(updatedItem),

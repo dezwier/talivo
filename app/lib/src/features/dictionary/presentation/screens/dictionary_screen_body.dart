@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/language_visibility_manager.dart';
@@ -39,6 +40,10 @@ class DictionaryScreenBody extends StatelessWidget {
   final Widget Function(PairedDictionaryItem item, bool isFirstCard) itemBuilder;
   /// When true (Cards hub), omits [ScreenHeader] and title/counter/info row; parent supplies chrome.
   final bool compactHubLayout;
+  /// Opacity used to fade FABs while list is scrolling.
+  final double fabOpacity;
+  /// Notifies parent when user starts/stops scrolling.
+  final ValueChanged<bool>? onScrollActivityChanged;
 
   const DictionaryScreenBody({
     super.key,
@@ -68,6 +73,8 @@ class DictionaryScreenBody extends StatelessWidget {
     this.onNavigateToProfile,
     required this.itemBuilder,
     this.compactHubLayout = false,
+    this.fabOpacity = 1.0,
+    this.onScrollActivityChanged,
   });
 
   List<PairedDictionaryItem> _displayItems(DictionaryController controller) {
@@ -85,9 +92,22 @@ class DictionaryScreenBody extends StatelessWidget {
           children: [
             RefreshIndicator(
               onRefresh: onRefresh,
-              child: CustomScrollView(
-                controller: scrollController,
-                slivers: [
+              child: NotificationListener<ScrollNotification>(
+                onNotification: (notification) {
+                  if (onScrollActivityChanged == null) return false;
+                  if (notification is ScrollStartNotification) {
+                    onScrollActivityChanged!(true);
+                  } else if (notification is ScrollEndNotification) {
+                    onScrollActivityChanged!(false);
+                  } else if (notification is UserScrollNotification &&
+                      notification.direction == ScrollDirection.idle) {
+                    onScrollActivityChanged!(false);
+                  }
+                  return false;
+                },
+                child: CustomScrollView(
+                  controller: scrollController,
+                  slivers: [
                   if (!compactHubLayout) ...[
                     SliverToBoxAdapter(
                       child: ScreenHeader(
@@ -254,24 +274,30 @@ class DictionaryScreenBody extends StatelessWidget {
                     child: SizedBox(
                         height: 16 + MediaQuery.of(context).padding.bottom),
                   ),
-                ],
+                  ],
+                ),
               ),
             ),
             Positioned(
               right: 12,
               bottom: MediaQuery.of(context).padding.bottom + 12,
-                    child: DictionaryFabButtons(
-                filterButtonKey: filterButtonKey,
-                generateButtonKey: tutorialGenerateKey,
-                exportButtonKey: tutorialExportKey,
-                onFilteringPressed: onFilterPressed,
-                showGenerateFab: generatePreviewCardCount != null &&
-                    generatePreviewCardCount! > 0,
-                showFilterFab: isLoggedIn,
-                onGenerateLemmasPressed: onGeneratePressed,
-                onExportPressed: onExportPressed,
-                isLoadingConcepts: isLoadingConcepts,
-                isLoadingExport: isLoadingExport,
+              child: AnimatedOpacity(
+                opacity: fabOpacity.clamp(0.0, 1.0),
+                duration: const Duration(milliseconds: 320),
+                curve: Curves.easeInOut,
+                child: DictionaryFabButtons(
+                  filterButtonKey: filterButtonKey,
+                  generateButtonKey: tutorialGenerateKey,
+                  exportButtonKey: tutorialExportKey,
+                  onFilteringPressed: onFilterPressed,
+                  showGenerateFab: generatePreviewCardCount != null &&
+                      generatePreviewCardCount! > 0,
+                  showFilterFab: isLoggedIn,
+                  onGenerateLemmasPressed: onGeneratePressed,
+                  onExportPressed: onExportPressed,
+                  isLoadingConcepts: isLoadingConcepts,
+                  isLoadingExport: isLoadingExport,
+                ),
               ),
             ),
           ],
