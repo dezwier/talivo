@@ -170,7 +170,11 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   Future<void> _handleDrawerEdit(PairedDictionaryItem? item,
       void Function()? onEditDoneWithoutRegen) async {
     if (item == null || !mounted) return;
-    final result = await showEditConceptDrawer(context, item);
+    final result = await showEditConceptDrawer(
+      context,
+      item,
+      onDelete: _handleDrawerDelete,
+    );
     if (result?.success != true || !mounted) return;
     final savedResult = result!;
     onEditDoneWithoutRegen?.call();
@@ -210,7 +214,10 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     try {
       await DictionaryService.instance.deleteConcept(conceptId: item.conceptId);
       if (mounted) {
-        Navigator.of(context).pop(); // Close concept drawer
+        final navigator = Navigator.of(context);
+        // Close edit + concept drawers when delete originated from edit.
+        await navigator.maybePop();
+        await navigator.maybePop();
         AppSnackbar.showSuccess(context,
             AppLocalizations.of(context)!.createConceptDeletedSuccessfully);
       }

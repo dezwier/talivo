@@ -9,6 +9,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_image_widget.dart';
+import 'package:archipelago/src/common_widgets/concept_drawer/concept_delete.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/edit_concept_controller.dart';
@@ -230,11 +231,13 @@ Future<String?> _resolveBackgroundLemmaTranslation({
 class EditConceptScreen extends StatefulWidget {
   final PairedDictionaryItem item;
   final ScrollController? scrollController;
+  final Future<void> Function(PairedDictionaryItem item)? onDelete;
 
   const EditConceptScreen({
     super.key,
     required this.item,
     this.scrollController,
+    this.onDelete,
   });
 
   @override
@@ -252,6 +255,7 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
   bool _isGeneratingImage = false;
   bool _isPickingImage = false;
   bool _isApplyingChanges = false;
+  bool _isAdvancedExpanded = false;
 
   @override
   void initState() {
@@ -525,6 +529,43 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
     }
   }
 
+  Future<void> _handleDeleteCard() async {
+    if (_isBusy) return;
+    // If a parent delete handler is provided, delegate completely so we don't
+    // show two stacked confirmation dialogs.
+    if (widget.onDelete != null) {
+      await widget.onDelete!(widget.item);
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => const DeleteDictionaryDialog(),
+    );
+    if (confirmed != true || !mounted) return;
+
+    try {
+      await DictionaryService.instance.deleteConcept(
+        conceptId: widget.item.conceptId,
+      );
+      if (!mounted) return;
+      final navigator = Navigator.of(context);
+      // When opened from concept drawer, close edit + concept drawers.
+      await navigator.maybePop();
+      await navigator.maybePop();
+      AppSnackbar.showSuccess(
+        context,
+        AppLocalizations.of(context)!.createConceptDeletedSuccessfully,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      AppSnackbar.showError(
+        context,
+        AppLocalizations.of(context)!.createFailedToDeleteConcept(e.toString()),
+      );
+    }
+  }
+
   Future<void> _generateImageFromCaption() async {
     if (_isBusy) return;
     final caption = _controller.termController.text.trim();
@@ -734,16 +775,6 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          AppLocalizations.of(context)!.dictionaryVisibilityLanguageLabel,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: Theme.of(context)
-                    .colorScheme
-                    .onSurface
-                    .withValues(alpha: 0.6),
-              ),
-        ),
-        const SizedBox(height: 8),
         for (final state in _controller.languageLemmaStates) ...[
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -956,16 +987,38 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                 );
               },
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 2),
             Theme(
               data: Theme.of(context).copyWith(
                 dividerColor: Colors.transparent,
               ),
               child: ExpansionTile(
+                dense: true,
+                visualDensity: const VisualDensity(vertical: -3),
+                minTileHeight: 32,
                 tilePadding: EdgeInsets.zero,
                 shape: const Border(),
                 collapsedShape: const Border(),
-                title: Text(AppLocalizations.of(context)!.createAdvancedLabel),
+                trailing: const SizedBox.shrink(),
+                onExpansionChanged: (expanded) {
+                  setState(() => _isAdvancedExpanded = expanded);
+                },
+                title: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      AppLocalizations.of(context)!.createAdvancedLabel,
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(
+                      _isAdvancedExpanded
+                          ? Icons.keyboard_arrow_down
+                          : Icons.keyboard_arrow_right,
+                      size: 18,
+                    ),
+                  ],
+                ),
                 children: [
                   ValueListenableBuilder<TextEditingValue>(
                     valueListenable: _controller.descriptionController,
@@ -1045,7 +1098,7 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 18),
             _buildLanguageRows(context),
 
             // Error message
@@ -1091,8 +1144,15 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
             builder: (context, _) {
               if (_isBusy) {
                 return Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
+                    TextButton(
+                      onPressed: null,
+                      style: TextButton.styleFrom(
+                        foregroundColor: Theme.of(context).colorScheme.error,
+                      ),
+                      child: const Text('Delete card'),
+                    ),
+                    const Spacer(),
                     TextButton(
                       onPressed: () => Navigator.of(context).pop(
                           const EditResult(
@@ -1115,8 +1175,15 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                 );
               }
               return Row(
-                mainAxisAlignment: MainAxisAlignment.end,
                 children: [
+                  TextButton(
+                    onPressed: _handleDeleteCard,
+                    style: TextButton.styleFrom(
+                      foregroundColor: Theme.of(context).colorScheme.error,
+                    ),
+                    child: const Text('Delete card'),
+                  ),
+                  const Spacer(),
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(const EditResult(
                         success: false,
@@ -1279,7 +1346,10 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
 
 /// Shows the edit concept UI as a bottom drawer (same pattern as concept drawer, filter sheet, etc.).
 Future<EditResult?> showEditConceptDrawer(
-    BuildContext context, PairedDictionaryItem item) {
+  BuildContext context,
+  PairedDictionaryItem item, {
+  Future<void> Function(PairedDictionaryItem item)? onDelete,
+}) {
   return showModalBottomSheet<EditResult>(
     context: context,
     isScrollControlled: true,
@@ -1290,6 +1360,7 @@ Future<EditResult?> showEditConceptDrawer(
       childBuilder: (scrollController) => EditConceptScreen(
         item: item,
         scrollController: scrollController,
+        onDelete: onDelete,
       ),
     ),
   );

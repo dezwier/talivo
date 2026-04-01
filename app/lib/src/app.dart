@@ -275,7 +275,12 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       PairedDictionaryItem? item,
       void Function()? onEditDoneWithoutRegen) async {
     if (item == null || !scaffoldContext.mounted) return;
-    final result = await showEditConceptDrawer(scaffoldContext, item);
+    final result = await showEditConceptDrawer(
+      scaffoldContext,
+      item,
+      onDelete: (deleteItem) =>
+          _handleConceptDrawerDelete(scaffoldContext, deleteItem),
+    );
     if (result?.success != true || !scaffoldContext.mounted) return;
     final savedResult = result!;
     onEditDoneWithoutRegen?.call();
@@ -314,10 +319,13 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       builder: (_) => const DeleteDictionaryDialog(),
     );
     if (confirmed != true || !scaffoldContext.mounted) return;
-    Navigator.of(scaffoldContext).pop(); // close concept drawer first
     try {
       await DictionaryService.instance.deleteConcept(conceptId: item.conceptId);
       if (scaffoldContext.mounted) {
+        final navigator = Navigator.of(scaffoldContext);
+        // Close edit + concept drawers when delete originated from edit.
+        await navigator.maybePop();
+        await navigator.maybePop();
         AppSnackbar.showSuccess(
             scaffoldContext, 'Concept deleted successfully');
       }

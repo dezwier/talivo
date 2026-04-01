@@ -216,7 +216,11 @@ class _TopicDrawerState extends State<TopicDrawer> {
 
   Future<void> _handleEdit(PairedDictionaryItem item,
       void Function()? onEditDoneWithoutRegen) async {
-    final result = await showEditConceptDrawer(context, item);
+    final result = await showEditConceptDrawer(
+      context,
+      item,
+      onDelete: _handleDelete,
+    );
 
     if (result?.success != true || !mounted) return;
     final savedResult = result!;
@@ -292,7 +296,10 @@ class _TopicDrawerState extends State<TopicDrawer> {
         await _loadDictionaryItems();
 
         if (mounted) {
-          Navigator.of(context).pop(); // Close concept drawer
+          final navigator = Navigator.of(context);
+          // Close edit + concept drawers when delete originated from edit.
+          await navigator.maybePop();
+          await navigator.maybePop();
           AppSnackbar.showSuccess(context,
               AppLocalizations.of(context)!.topicsTranslationDeletedSuccess);
         }
