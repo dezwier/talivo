@@ -10,6 +10,7 @@ import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_image_widget.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/edit_concept_controller.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
@@ -21,19 +22,209 @@ import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/create/data/concept_service.dart';
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
 import 'package:archipelago/src/features/create/data/lemma_service.dart';
+import 'package:archipelago/src/features/shared/data/notifications_service.dart';
 import 'package:archipelago/src/utils/exif_utils.dart';
 
 /// Result of saving the edit dialog. [phraseChanged] is true when the concept term was changed.
+class ManualLemmaUpdate {
+  final String languageCode;
+  final String phrase;
+  final int? cardId;
+
+  const ManualLemmaUpdate({
+    required this.languageCode,
+    required this.phrase,
+    required this.cardId,
+  });
+}
+
 class EditResult {
   final bool success;
   final bool phraseChanged;
   final bool hadLemmaMutations;
+  final bool imageUpdated;
+  final List<String> autoGenerateLanguages;
+  final List<ManualLemmaUpdate> manualLemmaUpdates;
+  final String updatedTerm;
+  final String? updatedDescription;
+  final String? updatedAttribution;
+  final String closeMessage;
 
   const EditResult({
     required this.success,
     required this.phraseChanged,
     required this.hadLemmaMutations,
+    this.imageUpdated = false,
+    this.autoGenerateLanguages = const [],
+    this.manualLemmaUpdates = const [],
+    this.updatedTerm = '',
+    this.updatedDescription,
+    this.updatedAttribution,
+    this.closeMessage = '',
   });
+}
+
+Future<void> runEditGenerationInBackground({
+  required EditResult result,
+  required int conceptId,
+  required int? userId,
+}) async {
+  if (!result.hadLemmaMutations) return;
+  try {
+    for (final languageCode in result.autoGenerateLanguages) {
+      final generateResult = await LemmaService.generateLemma(
+        term: result.updatedTerm,
+        targetLanguage: languageCode,
+        description: result.updatedDescription,
+        attribution: result.updatedAttribution,
+        conceptId: conceptId,
+      );
+      if (generateResult['success'] != true) continue;
+      final generationData = generateResult['data'] as Map<String, dynamic>?;
+      final lemmaId = await _resolveBackgroundLemmaId(
+        conceptId: conceptId,
+        userId: userId,
+        languageCode: languageCode,
+        fallbackCardId: null,
+        generationData: generationData,
+      );
+      if (lemmaId == null) continue;
+      await GrammarBreakdownService.invalidateForLemma(lemmaId: lemmaId);
+      final lemmaTerm = await _resolveBackgroundLemmaTranslation(
+        conceptId: conceptId,
+        userId: userId,
+        languageCode: languageCode,
+        lemmaId: lemmaId,
+        generationData: generationData,
+      );
+      await LemmaAudioService.generateAudio(
+        lemmaId: lemmaId,
+        term: lemmaTerm,
+        languageCode: languageCode,
+      );
+    }
+
+    for (final manual in result.manualLemmaUpdates) {
+      int lemmaId = manual.cardId ?? 0;
+      String? generatedDescription;
+      String? generatedIpa;
+
+      if (lemmaId == 0) {
+        final created = await DictionaryService.instance.createCard(
+          conceptId: conceptId,
+          languageCode: manual.languageCode,
+          translation: manual.phrase,
+        );
+        lemmaId = (created['id'] as int?) ?? 0;
+      } else {
+        await DictionaryService.instance.updateCard(
+          cardId: lemmaId,
+          translation: manual.phrase,
+        );
+      }
+
+      if (lemmaId == 0) {
+        final resolved = await _resolveBackgroundLemmaId(
+          conceptId: conceptId,
+          userId: userId,
+          languageCode: manual.languageCode,
+          fallbackCardId: null,
+        );
+        if (resolved != null) lemmaId = resolved;
+      }
+      if (lemmaId == 0) continue;
+      await GrammarBreakdownService.invalidateForLemma(lemmaId: lemmaId);
+
+      final ipaResult = await LemmaService.generateIpaFromPhrase(
+        phrase: manual.phrase,
+        targetLanguage: manual.languageCode,
+      );
+      if (ipaResult['success'] == true) {
+        generatedIpa =
+            (ipaResult['data'] as Map<String, dynamic>?)?['ipa'] as String?;
+      }
+
+      final descriptionResult =
+          await LemmaService.generateDescriptionFromPhrase(
+        phrase: manual.phrase,
+        targetLanguage: manual.languageCode,
+      );
+      if (descriptionResult['success'] == true) {
+        generatedDescription = (descriptionResult['data']
+            as Map<String, dynamic>?)?['description'] as String?;
+      }
+
+      if ((generatedIpa != null && generatedIpa.isNotEmpty) ||
+          (generatedDescription != null && generatedDescription.isNotEmpty)) {
+        await DictionaryService.instance.updateCard(
+          cardId: lemmaId,
+          ipa: generatedIpa,
+          description: generatedDescription,
+        );
+      }
+
+      await LemmaAudioService.generateAudio(
+        lemmaId: lemmaId,
+        term: manual.phrase,
+        description: generatedDescription,
+        languageCode: manual.languageCode,
+      );
+    }
+  } finally {
+    await NotificationsService.ensureCardEdit(conceptId);
+  }
+}
+
+Future<int?> _resolveBackgroundLemmaId({
+  required int conceptId,
+  required int? userId,
+  required String languageCode,
+  required int? fallbackCardId,
+  Map<String, dynamic>? generationData,
+}) async {
+  final generatedId =
+      generationData?['id'] as int? ?? generationData?['lemma_id'] as int?;
+  if (generatedId != null && generatedId > 0) return generatedId;
+  if (fallbackCardId != null && fallbackCardId > 0) return fallbackCardId;
+  final lemmas = await DictionaryService.instance.getLemmasOnly(
+    conceptId,
+    [languageCode.toLowerCase()],
+    userId: userId,
+    nativeLanguageCode: null,
+  );
+  if (lemmas.isEmpty) return null;
+  return (lemmas.first as Map<String, dynamic>)['id'] as int?;
+}
+
+Future<String?> _resolveBackgroundLemmaTranslation({
+  required int conceptId,
+  required int? userId,
+  required String languageCode,
+  required int lemmaId,
+  Map<String, dynamic>? generationData,
+}) async {
+  final generatedTranslation = generationData?['translation'] as String?;
+  if (generatedTranslation != null && generatedTranslation.trim().isNotEmpty) {
+    return generatedTranslation.trim();
+  }
+  final lemmas = await DictionaryService.instance.getLemmasOnly(
+    conceptId,
+    [languageCode.toLowerCase()],
+    userId: userId,
+    nativeLanguageCode: null,
+  );
+  if (lemmas.isEmpty) return null;
+  Map<String, dynamic>? matched;
+  for (final lemma in lemmas) {
+    final map = lemma as Map<String, dynamic>;
+    if (map['id'] == lemmaId) {
+      matched = map;
+      break;
+    }
+  }
+  final resolved = (matched ?? lemmas.first as Map<String, dynamic>)['translation'] as String?;
+  if (resolved == null || resolved.trim().isEmpty) return null;
+  return resolved.trim();
 }
 
 class EditConceptScreen extends StatefulWidget {
@@ -249,7 +440,8 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
     final newTerm = _controller.termController.text.trim();
     final phraseChanged = newTerm != originalTerm;
     setState(() => _isApplyingChanges = true);
-    bool hadLemmaMutations = false;
+    final autoGenerateLanguages = <String>[];
+    final manualLemmaUpdates = <ManualLemmaUpdate>[];
     final success = await _controller.updateConcept();
     if (!success) {
       if (mounted) {
@@ -274,13 +466,20 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
 
       for (final state in _controller.languageLemmaStates) {
         if (phraseChanged && state.autogenerate) {
-          await _regenerateLanguageLemma(state: state, conceptTerm: newTerm);
-          hadLemmaMutations = true;
+          autoGenerateLanguages.add(state.languageCode);
           continue;
         }
         if (!state.autogenerate && state.phraseChanged) {
-          await _saveManualLanguageLemma(state);
-          hadLemmaMutations = true;
+          final phrase = state.phraseController.text.trim();
+          if (phrase.isNotEmpty) {
+            manualLemmaUpdates.add(
+              ManualLemmaUpdate(
+                languageCode: state.languageCode,
+                phrase: phrase,
+                cardId: state.cardId,
+              ),
+            );
+          }
         }
       }
     } catch (e) {
@@ -294,11 +493,33 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
 
     setState(() => _isApplyingChanges = false);
     if (success) {
+      final hadLemmaMutations =
+          autoGenerateLanguages.isNotEmpty || manualLemmaUpdates.isNotEmpty;
+      final imageUpdated = _controller.pendingImageSelection != null;
+      final updatedDescription =
+          _controller.descriptionController.text.trim().isEmpty
+              ? null
+              : _controller.descriptionController.text.trim();
+      final updatedAttribution =
+          _controller.attributionController.text.trim().isEmpty
+              ? null
+              : _controller.attributionController.text.trim();
       Navigator.of(context).pop(
         EditResult(
           success: true,
           phraseChanged: phraseChanged,
           hadLemmaMutations: hadLemmaMutations,
+          imageUpdated: imageUpdated,
+          autoGenerateLanguages: autoGenerateLanguages,
+          manualLemmaUpdates: manualLemmaUpdates,
+          updatedTerm: newTerm,
+          updatedDescription: updatedDescription,
+          updatedAttribution: updatedAttribution,
+          closeMessage: _buildCloseMessage(
+            imageUpdated: imageUpdated,
+            autoGenerateLanguages: autoGenerateLanguages,
+            manualLemmaUpdates: manualLemmaUpdates,
+          ),
         ),
       );
     }
@@ -381,119 +602,30 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
     }
   }
 
-  Future<void> _regenerateLanguageLemma({
-    required LanguageLemmaEditState state,
-    required String conceptTerm,
-  }) async {
-    final result = await LemmaService.generateLemma(
-      term: conceptTerm,
-      targetLanguage: state.languageCode,
-      description: _controller.descriptionController.text.trim().isEmpty
-          ? null
-          : _controller.descriptionController.text.trim(),
-      attribution: _controller.attributionController.text.trim().isEmpty
-          ? null
-          : _controller.attributionController.text.trim(),
-      conceptId: widget.item.conceptId,
-    );
-    if (result['success'] != true) {
-      throw Exception(result['message'] ?? 'Failed to regenerate lemma');
+  String _buildCloseMessage({
+    required bool imageUpdated,
+    required List<String> autoGenerateLanguages,
+    required List<ManualLemmaUpdate> manualLemmaUpdates,
+  }) {
+    final hasGeneration =
+        autoGenerateLanguages.isNotEmpty || manualLemmaUpdates.isNotEmpty;
+    if (!hasGeneration) {
+      if (imageUpdated) return 'Image updated.';
+      return 'Concept changes saved.';
     }
-    final lemmaId = await _resolveLemmaId(
-      fallbackCardId: state.cardId,
-      languageCode: state.languageCode,
-      generationData: result['data'] as Map<String, dynamic>?,
-    );
-    if (lemmaId == null) return;
-    await LemmaAudioService.generateAudio(
-      lemmaId: lemmaId,
-      term: (result['data'] as Map<String, dynamic>?)?['translation']
-              as String? ??
-          state.phraseController.text.trim(),
-      languageCode: state.languageCode,
-    );
-  }
-
-  Future<void> _saveManualLanguageLemma(LanguageLemmaEditState state) async {
-    final phrase = state.phraseController.text.trim();
-    if (phrase.isEmpty) return;
-
-    int lemmaId = state.cardId ?? 0;
-    String? description;
-    String? ipa;
-    if (lemmaId == 0) {
-      final created = await DictionaryService.instance.createCard(
-        conceptId: widget.item.conceptId,
-        languageCode: state.languageCode,
-        translation: phrase,
-      );
-      lemmaId = (created['id'] as int?) ?? 0;
-    } else {
-      await DictionaryService.instance.updateCard(
-        cardId: lemmaId,
-        translation: phrase,
-      );
+    final autoCodes = autoGenerateLanguages.map((e) => e.toUpperCase()).join(', ');
+    final manualCodes = manualLemmaUpdates
+        .map((e) => e.languageCode.toUpperCase())
+        .toSet()
+        .join(', ');
+    final imagePrefix = imageUpdated ? 'Image updated. ' : '';
+    if (autoCodes.isNotEmpty && manualCodes.isNotEmpty) {
+      return '${imagePrefix}Updating full lemmas (phrase, IPA, description, audio) for: $autoCodes. Using your custom phrase and refreshing IPA, description, and audio for: $manualCodes.';
     }
-    if (lemmaId == 0) {
-      final resolved = await _resolveLemmaId(
-        fallbackCardId: null,
-        languageCode: state.languageCode,
-      );
-      if (resolved != null) lemmaId = resolved;
+    if (autoCodes.isNotEmpty) {
+      return '${imagePrefix}Updating full lemmas (phrase, IPA, description, audio) for: $autoCodes.';
     }
-    if (lemmaId == 0) return;
-
-    final ipaResult = await LemmaService.generateIpaFromPhrase(
-      phrase: phrase,
-      targetLanguage: state.languageCode,
-    );
-    if (ipaResult['success'] == true) {
-      ipa = (ipaResult['data'] as Map<String, dynamic>?)?['ipa'] as String?;
-    }
-
-    final descriptionResult = await LemmaService.generateDescriptionFromPhrase(
-      phrase: phrase,
-      targetLanguage: state.languageCode,
-    );
-    if (descriptionResult['success'] == true) {
-      description = (descriptionResult['data']
-          as Map<String, dynamic>?)?['description'] as String?;
-    }
-
-    if ((ipa != null && ipa.isNotEmpty) ||
-        (description != null && description.isNotEmpty)) {
-      await DictionaryService.instance.updateCard(
-        cardId: lemmaId,
-        ipa: ipa,
-        description: description,
-      );
-    }
-
-    await LemmaAudioService.generateAudio(
-      lemmaId: lemmaId,
-      term: phrase,
-      description: description,
-      languageCode: state.languageCode,
-    );
-  }
-
-  Future<int?> _resolveLemmaId({
-    required int? fallbackCardId,
-    required String languageCode,
-    Map<String, dynamic>? generationData,
-  }) async {
-    final generatedId =
-        generationData?['id'] as int? ?? generationData?['lemma_id'] as int?;
-    if (generatedId != null && generatedId > 0) return generatedId;
-    if (fallbackCardId != null && fallbackCardId > 0) return fallbackCardId;
-    final lemmas = await DictionaryService.instance.getLemmasOnly(
-      widget.item.conceptId,
-      [languageCode.toLowerCase()],
-      userId: widget.item.userId,
-      nativeLanguageCode: null,
-    );
-    if (lemmas.isEmpty) return null;
-    return (lemmas.first as Map<String, dynamic>)['id'] as int?;
+    return '${imagePrefix}Using your custom phrase and refreshing IPA, description, and audio for: $manualCodes.';
   }
 
   Widget _buildImageEditor(BuildContext context) {
@@ -835,80 +967,80 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                 collapsedShape: const Border(),
                 title: Text(AppLocalizations.of(context)!.createAdvancedLabel),
                 children: [
-                ValueListenableBuilder<TextEditingValue>(
-                  valueListenable: _controller.descriptionController,
-                  builder: (context, value, _) {
-                    const maxDescription = 500;
-                    final len = value.text.length;
-                    return TextField(
-                      controller: _controller.descriptionController,
-                      maxLength: maxDescription,
-                      textCapitalization: TextCapitalization.sentences,
-                      minLines: 1,
-                      maxLines: 5,
-                      decoration: InputDecoration(
-                        labelText: AppLocalizations.of(context)!
-                            .createDescriptionLabel,
-                        hintText: AppLocalizations.of(context)!
-                            .createEditConceptDescriptionHint,
-                        border: const OutlineInputBorder(),
-                        counterText: len >= maxDescription
-                            ? '$len / $maxDescription'
-                            : '',
-                      ),
-                      enabled: !_isBusy,
-                    );
-                  },
-                ),
-                const SizedBox(height: 12),
-                ValueListenableBuilder<TextEditingValue>(
-                  valueListenable: _controller.attributionController,
-                  builder: (context, value, _) {
-                    const maxAttribution = 200;
-                    final len = value.text.length;
-                    return TextField(
-                      controller: _controller.attributionController,
-                      maxLength: maxAttribution,
-                      textCapitalization: TextCapitalization.sentences,
-                      minLines: 1,
-                      maxLines: 3,
-                      decoration: InputDecoration(
-                        labelText: AppLocalizations.of(context)!
-                            .createAttributionLabel,
-                        hintText:
-                            AppLocalizations.of(context)!.createAttributionHint,
-                        border: const OutlineInputBorder(),
-                        counterText: len >= maxAttribution
-                            ? '$len / $maxAttribution'
-                            : '',
-                      ),
-                      enabled: !_isBusy,
-                    );
-                  },
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  AppLocalizations.of(context)!.navTopicIslands,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withValues(alpha: 0.6),
-                      ),
-                ),
-                const SizedBox(height: 8),
-                _buildTopicButtons(context),
-                const SizedBox(height: 12),
-                Text(
-                  AppLocalizations.of(context)!.createPhotoDateAndTimeLabel,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withValues(alpha: 0.6),
-                      ),
-                ),
-                const SizedBox(height: 8),
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _controller.descriptionController,
+                    builder: (context, value, _) {
+                      const maxDescription = 500;
+                      final len = value.text.length;
+                      return TextField(
+                        controller: _controller.descriptionController,
+                        maxLength: maxDescription,
+                        textCapitalization: TextCapitalization.sentences,
+                        minLines: 1,
+                        maxLines: 5,
+                        decoration: InputDecoration(
+                          labelText: AppLocalizations.of(context)!
+                              .createDescriptionLabel,
+                          hintText: AppLocalizations.of(context)!
+                              .createEditConceptDescriptionHint,
+                          border: const OutlineInputBorder(),
+                          counterText: len >= maxDescription
+                              ? '$len / $maxDescription'
+                              : '',
+                        ),
+                        enabled: !_isBusy,
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _controller.attributionController,
+                    builder: (context, value, _) {
+                      const maxAttribution = 200;
+                      final len = value.text.length;
+                      return TextField(
+                        controller: _controller.attributionController,
+                        maxLength: maxAttribution,
+                        textCapitalization: TextCapitalization.sentences,
+                        minLines: 1,
+                        maxLines: 3,
+                        decoration: InputDecoration(
+                          labelText: AppLocalizations.of(context)!
+                              .createAttributionLabel,
+                          hintText: AppLocalizations.of(context)!
+                              .createAttributionHint,
+                          border: const OutlineInputBorder(),
+                          counterText: len >= maxAttribution
+                              ? '$len / $maxAttribution'
+                              : '',
+                        ),
+                        enabled: !_isBusy,
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    AppLocalizations.of(context)!.navTopicIslands,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withValues(alpha: 0.6),
+                        ),
+                  ),
+                  const SizedBox(height: 8),
+                  _buildTopicButtons(context),
+                  const SizedBox(height: 12),
+                  Text(
+                    AppLocalizations.of(context)!.createPhotoDateAndTimeLabel,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withValues(alpha: 0.6),
+                        ),
+                  ),
+                  const SizedBox(height: 8),
                   _buildPhotoDateTimeField(context),
                 ],
               ),

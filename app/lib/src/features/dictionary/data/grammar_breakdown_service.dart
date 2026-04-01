@@ -232,4 +232,28 @@ class GrammarBreakdownService {
       return {'success': false, 'message': NetworkUtils.formatNetworkError(e)};
     }
   }
+
+  /// Invalidate cached grammar breakdown rows for this lemma.
+  /// When [explanationLanguageCode] is null, backend deletes all cached breakdown
+  /// variants for the lemma.
+  static Future<void> invalidateForLemma({
+    required int lemmaId,
+    String? explanationLanguageCode,
+  }) async {
+    final params = <String, String>{};
+    final lang = explanationLanguageCode?.trim().toLowerCase();
+    if (lang != null && lang.isNotEmpty) {
+      params['explanation_language'] = lang;
+    }
+    final path = params.isEmpty
+        ? '/grammar-breakdown/$lemmaId'
+        : '/grammar-breakdown/$lemmaId?${Uri(queryParameters: params).query}';
+    try {
+      await ApiClient().delete(path);
+    } on ApiException {
+      // Best-effort invalidation.
+    } catch (_) {
+      // Best-effort invalidation.
+    }
+  }
 }

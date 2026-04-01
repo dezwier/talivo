@@ -9,7 +9,7 @@ from sqlmodel import Session, select
 
 from app.core.database import get_session
 from app.core.security import get_current_user
-from app.models.models import Lemma, User
+from app.models.models import Lemma, User, GrammarBreakdown
 from app.schemas.grammar_breakdown import (
     GrammarBreakdownResponse,
     GrammarBreakdownItem,
@@ -19,6 +19,7 @@ from app.services.concept_service import (
     get_daily_grammar_breakdown_limit,
     get_daily_grammar_breakdown_count,
     log_grammar_breakdown_for_quota,
+    user_can_edit_concept,
 )
 from app.services.grammar_breakdown_service import (
     delete_breakdown,
@@ -30,6 +31,46 @@ from app.services.subscription_service import is_user_subscriber
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/grammar-breakdown", tags=["grammar-breakdown"])
+
+
+@router.delete("/{lemma_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_grammar_breakdown(
+    lemma_id: int,
+    explanation_language: Optional[str] = Query(
+        None,
+        description="Optional explanation language code; when omitted, deletes all cached breakdowns for the lemma.",
+        min_length=1,
+        max_length=2,
+    ),
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Delete cached grammatical breakdown(s) for a lemma after phrase updates."""
+    lemma = session.get(Lemma, lemma_id)
+    if not lemma:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Lemma with ID {lemma_id} not found",
+        )
+    if not user_can_edit_concept(session, lemma.concept_id, current_user.id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Concept does not belong to you",
+        )
+
+    lang = (explanation_language or "").strip().lower()
+    if lang:
+        delete_breakdown(session, lemma_id, lang)
+    else:
+        rows = session.exec(
+            select(GrammarBreakdown).where(GrammarBreakdown.lemma_id == lemma_id)
+        ).all()
+        for row in rows:
+            session.delete(row)
+        session.flush()
+
+    session.commit()
+    return None
 
 
 @router.get("/daily-quota", response_model=GrammarBreakdownDailyQuotaResponse)

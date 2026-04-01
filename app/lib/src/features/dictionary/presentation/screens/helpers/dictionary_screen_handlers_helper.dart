@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/language_visibility_manager.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
@@ -10,6 +11,8 @@ import 'package:archipelago/src/common_widgets/concept_drawer/concept_delete.dar
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
+import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
+import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
 
 /// Helper class for event handlers in DictionaryScreen
@@ -146,14 +149,32 @@ class DictionaryScreenHandlersHelper {
     final result = await showEditConceptDrawer(context, item);
 
     if (result?.success != true || !mounted()) return;
+    final savedResult = result!;
     onEditDoneWithoutRegen?.call();
     if (mounted()) {
-      AppSnackbar.showSuccessShort(
+      AppSnackbar.showSuccess(
         context,
-        result!.hadLemmaMutations
-            ? 'Changes saved and lemmas updated.'
+        savedResult.closeMessage.isNotEmpty
+            ? savedResult.closeMessage
             : 'Changes saved.',
+        duration: const Duration(seconds: 4),
       );
+    }
+    if (savedResult.hadLemmaMutations) {
+      final processingStore =
+          Provider.of<CardProcessingStore>(context, listen: false);
+      processingStore.addEditInProgress(item.conceptId);
+      runEditGenerationInBackground(
+        result: savedResult,
+        conceptId: item.conceptId,
+        userId: item.userId,
+      ).whenComplete(() {
+        processingStore.removeEditInProgress(item.conceptId);
+        if (mounted()) {
+          Provider.of<UserNotificationStore>(context, listen: false).refresh();
+          controller.refresh();
+        }
+      });
     }
   }
 
@@ -201,8 +222,8 @@ class DictionaryScreenHandlersHelper {
       languagesToShow: languageVisibilityManager.languagesToShow,
       targetLanguageCode: controller.targetLanguageCode,
       sourceLanguageCode: controller.sourceLanguageCode,
-      onEdit: (_, onEditDoneWithoutRegen) =>
-          handleEdit(item, onEditDoneWithoutRegen),
+      onEdit: (drawerItem, onEditDoneWithoutRegen) =>
+          handleEdit(drawerItem ?? item, onEditDoneWithoutRegen),
       onDelete: (_) => handleDelete(item),
       onLearn: (_) {
         Navigator.of(context).pop();

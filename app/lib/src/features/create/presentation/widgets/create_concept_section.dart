@@ -172,14 +172,31 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     if (item == null || !mounted) return;
     final result = await showEditConceptDrawer(context, item);
     if (result?.success != true || !mounted) return;
+    final savedResult = result!;
     onEditDoneWithoutRegen?.call();
     if (mounted) {
-      AppSnackbar.showSuccessShort(
+      AppSnackbar.showSuccess(
         context,
-        result!.hadLemmaMutations
-            ? 'Changes saved and lemmas updated.'
+        savedResult.closeMessage.isNotEmpty
+            ? savedResult.closeMessage
             : AppLocalizations.of(context)!.createChangesSaved,
+        duration: const Duration(seconds: 4),
       );
+    }
+    if (savedResult.hadLemmaMutations) {
+      final processingStore =
+          Provider.of<CardProcessingStore>(context, listen: false);
+      processingStore.addEditInProgress(item.conceptId);
+      runEditGenerationInBackground(
+        result: savedResult,
+        conceptId: item.conceptId,
+        userId: item.userId,
+      ).whenComplete(() {
+        processingStore.removeEditInProgress(item.conceptId);
+        if (mounted) {
+          Provider.of<UserNotificationStore>(context, listen: false).refresh();
+        }
+      });
     }
   }
 
@@ -387,8 +404,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
           conceptId: result.conceptId!,
           languageVisibility: result.languageVisibility,
           languagesToShow: result.languagesToShow,
-          onEdit: (item, onEditDoneWithoutRegen) =>
-              _handleDrawerEdit(item, onEditDoneWithoutRegen),
+          onEdit: (drawerItem, onEditDoneWithoutRegen) =>
+              _handleDrawerEdit(drawerItem, onEditDoneWithoutRegen),
           onDelete: _handleDrawerDelete,
           onLearn: (_) {
             Navigator.of(context).pop();

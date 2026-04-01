@@ -23,6 +23,7 @@ import 'features/profile/presentation/screens/profile_screen.dart';
 import 'features/shared/providers/auth_provider.dart';
 import 'features/shared/providers/splash_hold_provider.dart';
 import 'features/shared/providers/user_notification_store.dart';
+import 'features/shared/providers/card_processing_store.dart';
 import 'features/shared/domain/task_notification.dart';
 import 'features/profile/presentation/widgets/trophy_detail_drawer.dart';
 import 'features/profile/domain/trophy.dart';
@@ -276,14 +277,32 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     if (item == null || !scaffoldContext.mounted) return;
     final result = await showEditConceptDrawer(scaffoldContext, item);
     if (result?.success != true || !scaffoldContext.mounted) return;
+    final savedResult = result!;
     onEditDoneWithoutRegen?.call();
     if (scaffoldContext.mounted) {
-      AppSnackbar.showSuccessShort(
+      AppSnackbar.showSuccess(
         scaffoldContext,
-        result!.hadLemmaMutations
-            ? 'Changes saved and lemmas updated.'
+        savedResult.closeMessage.isNotEmpty
+            ? savedResult.closeMessage
             : 'Changes saved.',
+        duration: const Duration(seconds: 4),
       );
+    }
+    if (savedResult.hadLemmaMutations) {
+      final processingStore =
+          Provider.of<CardProcessingStore>(scaffoldContext, listen: false);
+      processingStore.addEditInProgress(item.conceptId);
+      runEditGenerationInBackground(
+        result: savedResult,
+        conceptId: item.conceptId,
+        userId: item.userId,
+      ).whenComplete(() {
+        processingStore.removeEditInProgress(item.conceptId);
+        if (scaffoldContext.mounted) {
+          Provider.of<UserNotificationStore>(scaffoldContext, listen: false)
+              .refresh();
+        }
+      });
     }
   }
 
