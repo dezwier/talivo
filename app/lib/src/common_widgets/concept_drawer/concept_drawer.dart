@@ -1131,7 +1131,7 @@ class _ConceptDrawerState extends State<ConceptDrawer> {
                                                                                 Row(
                                                                               mainAxisSize: MainAxisSize.min,
                                                                               children: [
-                                                                                Icon(Icons.edit, size: 18, color: isBeingProcessed ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38) : Theme.of(context).colorScheme.onSurface),
+                                                                                Icon(Icons.settings, size: 18, color: isBeingProcessed ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38) : Theme.of(context).colorScheme.onSurface),
                                                                               ],
                                                                             ),
                                                                           ),
