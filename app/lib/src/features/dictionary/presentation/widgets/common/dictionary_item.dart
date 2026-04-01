@@ -1,4 +1,6 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:intl/intl.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
@@ -129,7 +131,8 @@ class DictionaryItemWidget extends StatefulWidget {
   State<DictionaryItemWidget> createState() => _DictionaryItemWidgetState();
 }
 
-class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
+class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
+    with SingleTickerProviderStateMixin {
   // Adjust this to control how much of the image height is faded at bottom.
   static const double _imageBottomFadePortion = 0.1;
   static const List<double> _imageBottomFadeStopFactors = [
@@ -145,9 +148,19 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
     1.0,
   ];
   bool _showEditCogOverlay = false;
+  late final AnimationController _flipController;
+  double _cardWidth = 1;
+  bool _isDraggingHorizontally = false;
+  double _lastTapTargetAngle = 0;
+  static const double _halfTurnRadians = math.pi;
+  static const double _fullTurnRadians = 2 * math.pi;
+  // >1.0 means less drag distance needed to rotate the same amount.
+  static const double _swipeSensitivity = 1.65;
 
   bool get _canShowEditCog =>
       widget.onEdit != null && widget.item.conceptId != 0 && widget.showImage;
+
+  double get _rotationAngle => _flipController.value;
 
   void _showEditOverlay() {
     if (!_canShowEditCog || _showEditCogOverlay) return;
@@ -165,11 +178,114 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    _flipController = AnimationController.unbounded(
+      vsync: this,
+      value: 0,
+      duration: const Duration(milliseconds: 260),
+    )..addListener(() {
+        if (!mounted) return;
+        setState(() {});
+      });
+  }
+
+  @override
   void didUpdateWidget(covariant DictionaryItemWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.item.conceptId != widget.item.conceptId && _showEditCogOverlay) {
       _showEditCogOverlay = false;
     }
+    if (oldWidget.item.conceptId != widget.item.conceptId) {
+      _flipController.value = 0;
+      _lastTapTargetAngle = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _flipController.dispose();
+    super.dispose();
+  }
+
+  void _springSnapTo(
+    double targetAngle, {
+    double initialAngularVelocity = 0,
+  }) {
+    // Tuned to settle around ~700ms with a gentle realistic bounce.
+    final spring = SpringDescription(
+      mass: 1.0,
+      stiffness: 150,
+      damping: 16,
+    );
+    final simulation = SpringSimulation(
+      spring,
+      _rotationAngle,
+      targetAngle,
+      initialAngularVelocity,
+    );
+    _flipController.animateWith(simulation);
+  }
+
+  void _onHorizontalDragStart(DragStartDetails details) {
+    _flipController.stop();
+    _lastTapTargetAngle =
+        (_rotationAngle / _halfTurnRadians).roundToDouble() * _halfTurnRadians;
+    _isDraggingHorizontally = true;
+  }
+
+  void _onHorizontalDragUpdate(DragUpdateDetails details) {
+    final width = _cardWidth <= 0 ? 1 : _cardWidth;
+    final dx = details.primaryDelta ?? 0;
+    if (dx == 0) return;
+    // Unbounded: keep rotating as long as the user keeps swiping.
+    final deltaAngle = -((dx / width) * _swipeSensitivity) * _halfTurnRadians;
+    _flipController.value = _rotationAngle + deltaAngle;
+  }
+
+  void _onHorizontalDragEnd(DragEndDetails details) {
+    _isDraggingHorizontally = false;
+    final width = _cardWidth <= 0 ? 1 : _cardWidth;
+    final vx = details.velocity.pixelsPerSecond.dx;
+    final flingAngleOffset = vx.abs() > 700 ? (-(vx / width) * 0.18) : 0.0;
+    final projected = _rotationAngle + flingAngleOffset;
+    final target = (projected / _halfTurnRadians).roundToDouble() * _halfTurnRadians;
+    _lastTapTargetAngle = target;
+    final initialAngularVelocity =
+        -((vx / width) * _swipeSensitivity) * _halfTurnRadians;
+    _springSnapTo(
+      target,
+      initialAngularVelocity: initialAngularVelocity,
+    );
+  }
+
+  void _onHorizontalDragCancel() {
+    _isDraggingHorizontally = false;
+    final target = (_rotationAngle / _halfTurnRadians).roundToDouble() * _halfTurnRadians;
+    _lastTapTargetAngle = target;
+    _springSnapTo(target);
+  }
+
+  double _normalizedAngle(double angle) {
+    final normalized = angle % _fullTurnRadians;
+    return normalized < 0 ? normalized + _fullTurnRadians : normalized;
+  }
+
+  double _normalizedSignedAngle(double angle) {
+    final normalized = _normalizedAngle(angle);
+    if (normalized > math.pi) return normalized - _fullTurnRadians;
+    return normalized;
+  }
+
+  void _flipLeftByOneFace() {
+    // Advance by exactly one half-turn from the latest snapped/queued step.
+    // This avoids floating-point dead spots where target == current angle.
+    final baseAngle = _flipController.isAnimating ? _lastTapTargetAngle : _rotationAngle;
+    final snappedBase =
+        (baseAngle / _halfTurnRadians).roundToDouble() * _halfTurnRadians;
+    final target = snappedBase + _halfTurnRadians;
+    _lastTapTargetAngle = target;
+    _springSnapTo(target);
   }
 
   double _badgeOpacityFromConfidence(double confidenceScore) {
@@ -200,88 +316,79 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final sourceSection =
-        widget.showImage ? _buildSourceSection(context) : null;
-    final languageSections = widget.showImage
-        ? _buildLanguageSections(context, includeSourceLanguage: false)
-        : _buildLanguageSections(context);
-
-    // Same horizontal margin (from list padding) and corner radius as create / topic islands
-    final cardContent = Container(
-      margin: EdgeInsets.zero,
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.15),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 14,
-            offset: const Offset(0, 5),
+    final frontLanguageCode = _resolveFaceLanguageCode(isFront: true);
+    final backLanguageCode = _resolveFaceLanguageCode(isFront: false);
+    final frontFace = _buildCardFace(
+      context,
+      languageCode: frontLanguageCode,
+      isFrontFace: true,
+    );
+    final backFace = _buildCardFace(
+      context,
+      languageCode: backLanguageCode,
+      isFrontFace: false,
+    );
+    final cardContent = LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth.isFinite && constraints.maxWidth > 0) {
+          _cardWidth = constraints.maxWidth;
+        }
+        // Keep logic unbounded for taps/swipes, but render with a wrapped angle
+        // to avoid transform precision drift after many turns.
+        final angle = _normalizedSignedAngle(_rotationAngle);
+        final normalizedAngle = _normalizedAngle(angle);
+        final sideTilt = 0.01 * math.sin(angle);
+        final shadowSideShift = 10.0 * math.sin(angle);
+        final shadowIntensity = 0.05 + (0.07 * math.sin(angle).abs());
+        final isBackVisible =
+            normalizedAngle > (math.pi / 2) && normalizedAngle < (3 * math.pi / 2);
+        return Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.identity()
+            ..setEntry(3, 2, 0.0017)
+            ..rotateY(angle)
+            ..rotateZ(sideTilt)
+            ..scale(_isDraggingHorizontally ? 0.992 : 1.0),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: shadowIntensity),
+                  blurRadius: 18,
+                  offset: Offset(shadowSideShift, 6),
+                ),
+              ],
+            ),
+            child: isBackVisible
+                ? Transform(
+                    alignment: Alignment.center,
+                    transform: Matrix4.identity()..rotateY(math.pi),
+                    child: backFace,
+                  )
+                : frontFace,
           ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: widget.showImage
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AspectRatio(
-                    aspectRatio: 1.0,
-                    child: _buildCollectorImage(context),
-                  ),
-                  if (sourceSection != null) ...[
-                    const SizedBox(height: 8),
-                    sourceSection,
-                  ],
-                  if (languageSections.isNotEmpty) ...[
-                    if (sourceSection != null)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 10.0),
-                        child: Divider(
-                          height: 1,
-                          thickness: 1,
-                          color: Theme.of(context)
-                              .colorScheme
-                              .outline
-                              .withValues(alpha: 0.2),
-                        ),
-                      ),
-                    const SizedBox(height: 0),
-                    ..._wrapLemmas(languageSections),
-                  ],
-                ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (widget.showConceptInfo)
-                    _wrapConceptInfo(
-                      _OverviewConceptInfo(item: widget.item),
-                    ),
-                  if (widget.showConceptInfo) const SizedBox(height: 12),
-                  // Language sections
-                  ..._wrapLemmas(languageSections),
-                ],
-              ),
-      ),
+        );
+      },
     );
 
-    final wrappedCard = (widget.onTap != null || _canShowEditCog)
-        ? GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () {
-              _hideEditOverlay();
-              widget.onTap?.call();
-            },
-            onLongPress: _showEditOverlay,
-            child: cardContent,
-          )
-        : cardContent;
+    final wrappedCard = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        _hideEditOverlay();
+        if (widget.onTap != null) {
+          widget.onTap?.call();
+          return;
+        }
+        _flipLeftByOneFace();
+      },
+      onLongPress: _canShowEditCog ? _showEditOverlay : null,
+      onHorizontalDragStart: _onHorizontalDragStart,
+      onHorizontalDragUpdate: _onHorizontalDragUpdate,
+      onHorizontalDragEnd: _onHorizontalDragEnd,
+      onHorizontalDragCancel: _onHorizontalDragCancel,
+      child: cardContent,
+    );
 
     final result = widget.tutorialCardKey != null
         ? RepaintBoundary(key: widget.tutorialCardKey, child: wrappedCard)
@@ -439,6 +546,133 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
     );
   }
 
+  String? _resolveFaceLanguageCode({required bool isFront}) {
+    final fromVisibility = widget.languagesToShow
+        .where((code) => code.trim().isNotEmpty)
+        .map((code) => code.trim().toLowerCase())
+        .toList(growable: false);
+    final fromCards = widget.item.cards
+        .map((card) => card.languageCode.trim().toLowerCase())
+        .where((code) => code.isNotEmpty)
+        .toList(growable: false);
+    final allCodes = [...fromVisibility, ...fromCards].toSet().toList(growable: false);
+    if (allCodes.isEmpty) return null;
+
+    final source = widget.sourceLanguageCode?.trim().toLowerCase();
+    final target = widget.targetLanguageCode?.trim().toLowerCase();
+
+    if (isFront) {
+      if (target != null && allCodes.contains(target)) return target;
+      if (source != null) {
+        for (final code in allCodes) {
+          if (code != source) return code;
+        }
+      }
+      return allCodes.first;
+    }
+
+    if (source != null && allCodes.contains(source)) return source;
+    if (target != null) {
+      for (final code in allCodes) {
+        if (code != target) return code;
+      }
+    }
+    return allCodes.first;
+  }
+
+  Widget _buildCardFace(
+    BuildContext context, {
+    required String? languageCode,
+    required bool isFrontFace,
+  }) {
+    final faceContent = _buildSingleLanguageFaceContent(
+      context,
+      languageCode: languageCode,
+    );
+    return Container(
+      margin: EdgeInsets.zero,
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.15),
+          width: 1,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: faceContent,
+      ),
+    );
+  }
+
+  Widget _buildSingleLanguageFaceContent(
+    BuildContext context, {
+    required String? languageCode,
+  }) {
+    final languageSection = _buildSingleLanguageSection(
+      context,
+      languageCode: languageCode,
+    );
+    if (widget.showImage) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AspectRatio(
+            aspectRatio: 1.0,
+            child: _buildCollectorImage(context),
+          ),
+          const SizedBox(height: 10),
+          ..._wrapLemmas([languageSection]),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (widget.showConceptInfo)
+          _wrapConceptInfo(
+            _OverviewConceptInfo(item: widget.item),
+          ),
+        if (widget.showConceptInfo) const SizedBox(height: 12),
+        ..._wrapLemmas([languageSection]),
+      ],
+    );
+  }
+
+  Widget _buildSingleLanguageSection(
+    BuildContext context, {
+    required String? languageCode,
+  }) {
+    if (languageCode == null || languageCode.trim().isEmpty) {
+      return _buildMissingLanguageSection(context);
+    }
+    final normalized = languageCode.trim().toLowerCase();
+    final card = widget.item.getCardByLanguage(languageCode.trim()) ??
+        widget.item.getCardByLanguage(normalized);
+    if (card != null) {
+      return _buildLanguageSection(
+        context,
+        card: card,
+        languageCode: card.languageCode,
+      );
+    }
+    return _buildPlaceholderSection(
+      context,
+      languageCode: normalized,
+    );
+  }
+
+  Widget _buildMissingLanguageSection(BuildContext context) {
+    return Text(
+      'Language unavailable for this side',
+      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+            fontStyle: FontStyle.italic,
+          ),
+    );
+  }
+
   Widget _wrapConceptInfo(Widget child) {
     if (widget.tutorialConceptInfoKey == null) return child;
     return RepaintBoundary(key: widget.tutorialConceptInfoKey, child: child);
@@ -458,96 +692,6 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
     ];
   }
 
-  Widget? _buildSourceSection(BuildContext context) {
-    final sourceCode = widget.sourceLanguageCode;
-    if (sourceCode == null || sourceCode.trim().isEmpty) return null;
-    final normalizedSourceCode = sourceCode.trim().toLowerCase();
-    final sourceCard = widget.item.getCardByLanguage(sourceCode.trim()) ??
-        widget.item.getCardByLanguage(normalizedSourceCode);
-    if (sourceCard == null) return null;
-    if (widget.languageVisibility.isNotEmpty &&
-        widget.languageVisibility[sourceCode.trim()] != true &&
-        widget.languageVisibility[normalizedSourceCode] != true) {
-      return null;
-    }
-    return _buildLanguageSection(
-      context,
-      card: sourceCard,
-      languageCode: sourceCard.languageCode,
-      forceMutedTitle: true,
-    );
-  }
-
-  List<Widget> _buildLanguageSections(BuildContext context,
-      {bool includeSourceLanguage = true}) {
-    // Build sections for all visible languages in order
-    // Show placeholders for missing cards
-    final widgets = <Widget>[];
-
-    // If languagesToShow is empty, fall back to showing all languages from the item's cards
-    final languagesToDisplay = widget.languagesToShow.isNotEmpty
-        ? widget.languagesToShow
-        : widget.item.cards.map((c) => c.languageCode).toList();
-
-    var renderedCount = 0;
-    for (int i = 0; i < languagesToDisplay.length; i++) {
-      final languageCode = languagesToDisplay[i];
-      final normalizedLanguageCode = languageCode.toLowerCase();
-      final normalizedSourceCode =
-          widget.sourceLanguageCode?.toLowerCase() ?? '';
-
-      if (!includeSourceLanguage &&
-          normalizedLanguageCode == normalizedSourceCode) {
-        continue;
-      }
-
-      // Skip if language is not visible (only check if languageVisibility is not empty)
-      if (widget.languageVisibility.isNotEmpty &&
-          widget.languageVisibility[languageCode] != true) {
-        continue;
-      }
-
-      if (renderedCount > 0) {
-        widgets.add(
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12.0),
-            child: Divider(
-              height: 1,
-              thickness: 1,
-              color:
-                  Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
-            ),
-          ),
-        );
-      }
-
-      // Check if lemma exists for this language
-      final card = widget.item.getCardByLanguage(languageCode);
-
-      if (card != null) {
-        // Show lemma normally
-        widgets.add(
-          _buildLanguageSection(
-            context,
-            card: card,
-            languageCode: languageCode,
-          ),
-        );
-        renderedCount += 1;
-      } else {
-        // Show placeholder for missing lemma
-        widgets.add(
-          _buildPlaceholderSection(
-            context,
-            languageCode: languageCode,
-          ),
-        );
-        renderedCount += 1;
-      }
-    }
-
-    return widgets;
-  }
 
   Widget _buildLanguageSection(
     BuildContext context, {
@@ -555,22 +699,20 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
     required String languageCode,
     bool forceMutedTitle = false,
   }) {
-    final isNative = languageCode.toLowerCase() ==
-        (widget.sourceLanguageCode?.toLowerCase() ?? '');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SlidableLemmaWidget(
           card: card,
           languageCode: languageCode,
-          showDescription: widget.showDescription && !isNative,
-          showExtraInfo: widget.showExtraInfo && !isNative,
-          mutedTitle: forceMutedTitle || (widget.showImage && isNative),
+          showDescription: widget.showDescription,
+          showExtraInfo: widget.showExtraInfo,
+          mutedTitle: forceMutedTitle,
           showGrammarTags: false,
-          showAudio: !isNative,
+          showAudio: true,
           enableSlidable: false,
         ),
-        if (!isNative && card.grammarTags.isNotEmpty) ...[
+        if (card.grammarTags.isNotEmpty) ...[
           const SizedBox(height: 8),
           _buildGrammarTagsRow(
             context,
