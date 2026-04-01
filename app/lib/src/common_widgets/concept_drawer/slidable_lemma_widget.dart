@@ -91,6 +91,8 @@ class SlidableLemmaWidget extends StatefulWidget {
   final String? conceptDescription;
   final String? conceptAttribution;
   final VoidCallback? onLemmaUpdated;
+  final List<GrammarBreakdownItem>? initialExpandedGrammarItems;
+  final ValueChanged<List<GrammarBreakdownItem>?>? onGrammarExpandedItemsChanged;
 
   const SlidableLemmaWidget({
     super.key,
@@ -110,6 +112,8 @@ class SlidableLemmaWidget extends StatefulWidget {
     this.conceptDescription,
     this.conceptAttribution,
     this.onLemmaUpdated,
+    this.initialExpandedGrammarItems,
+    this.onGrammarExpandedItemsChanged,
   });
 
   @override
@@ -185,6 +189,8 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
       showAudio: widget.showAudio,
       centeredLayout: widget.centeredLayout,
       onAudioUrlUpdated: widget.onAudioUrlUpdated,
+      initialExpandedGrammarItems: widget.initialExpandedGrammarItems,
+      onGrammarExpandedItemsChanged: widget.onGrammarExpandedItemsChanged,
     );
     // Min height only when slidable (learning language); native has no slider so no min height
     if (widget.enableSlidable && widget.showAudio) {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
@@ -28,6 +29,8 @@ class LanguageLemmaWidget extends StatefulWidget {
   final bool isEditing;
   final VoidCallback? onTranslationChanged;
   final void Function(String audioUrl)? onAudioUrlUpdated;
+  final List<GrammarBreakdownItem>? initialExpandedGrammarItems;
+  final ValueChanged<List<GrammarBreakdownItem>?>? onGrammarExpandedItemsChanged;
 
   const LanguageLemmaWidget({
     super.key,
@@ -43,6 +46,8 @@ class LanguageLemmaWidget extends StatefulWidget {
     this.isEditing = false,
     this.onTranslationChanged,
     this.onAudioUrlUpdated,
+    this.initialExpandedGrammarItems,
+    this.onGrammarExpandedItemsChanged,
   });
 
   @override
@@ -64,6 +69,38 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
       duration: const Duration(milliseconds: 220),
       vsync: this,
     );
+    final initialItems = widget.initialExpandedGrammarItems;
+    if (initialItems != null && initialItems.isNotEmpty) {
+      _grammarItems = initialItems;
+      _grammarExpanded = true;
+      _grammarAnimation.value = 1.0;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant LanguageLemmaWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!listEquals(
+      oldWidget.initialExpandedGrammarItems,
+      widget.initialExpandedGrammarItems,
+    )) {
+      final initialItems = widget.initialExpandedGrammarItems;
+      if (initialItems == null || initialItems.isEmpty) {
+        if (_grammarExpanded || _grammarItems != null) {
+          setState(() {
+            _grammarExpanded = false;
+            _grammarItems = null;
+          });
+          _grammarAnimation.reverse();
+        }
+      } else {
+        setState(() {
+          _grammarExpanded = true;
+          _grammarItems = initialItems;
+        });
+        _grammarAnimation.forward();
+      }
+    }
   }
 
   @override
@@ -78,6 +115,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
       _grammarExpanded = true;
     });
     _grammarAnimation.forward();
+    widget.onGrammarExpandedItemsChanged?.call(items);
   }
 
   void _onGrammarToggle(GrammarBreakdownResult? result) {
@@ -87,6 +125,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         _grammarItems = null;
       });
       _grammarAnimation.reverse();
+      widget.onGrammarExpandedItemsChanged?.call(null);
     } else {
       expandGrammarWith(result.breakdown);
     }
