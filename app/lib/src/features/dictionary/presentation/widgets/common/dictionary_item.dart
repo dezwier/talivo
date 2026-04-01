@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:intl/intl.dart';
@@ -150,6 +151,13 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   bool _showEditCogOverlay = false;
   late final AnimationController _flipController;
   double _cardWidth = 1;
+  double? _lastMeasuredFaceWidth;
+  double? _frontFaceHeight;
+  double? _backFaceHeight;
+  double? _equalizedFaceHeight;
+  bool _measurementQueued = false;
+  final GlobalKey _frontFaceMeasureKey = GlobalKey();
+  final GlobalKey _backFaceMeasureKey = GlobalKey();
   bool _isDraggingHorizontally = false;
   double _lastTapTargetAngle = 0;
   static const double _halfTurnRadians = math.pi;
@@ -199,6 +207,17 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     if (oldWidget.item.conceptId != widget.item.conceptId) {
       _flipController.value = 0;
       _lastTapTargetAngle = 0;
+    }
+    if (oldWidget.item != widget.item ||
+        oldWidget.showImage != widget.showImage ||
+        oldWidget.showConceptInfo != widget.showConceptInfo ||
+        oldWidget.showDescription != widget.showDescription ||
+        oldWidget.showExtraInfo != widget.showExtraInfo ||
+        oldWidget.sourceLanguageCode != widget.sourceLanguageCode ||
+        oldWidget.targetLanguageCode != widget.targetLanguageCode ||
+        !mapEquals(oldWidget.languageVisibility, widget.languageVisibility) ||
+        !listEquals(oldWidget.languagesToShow, widget.languagesToShow)) {
+      _invalidateFaceHeightMeasurement();
     }
   }
 
@@ -266,6 +285,44 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     _springSnapTo(target);
   }
 
+  void _invalidateFaceHeightMeasurement() {
+    _frontFaceHeight = null;
+    _backFaceHeight = null;
+    _equalizedFaceHeight = null;
+  }
+
+  void _scheduleFaceHeightMeasurement() {
+    if (_measurementQueued) return;
+    _measurementQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _measurementQueued = false;
+      if (!mounted) return;
+      final frontContext = _frontFaceMeasureKey.currentContext;
+      final backContext = _backFaceMeasureKey.currentContext;
+      if (frontContext == null || backContext == null) return;
+      final frontBox = frontContext.findRenderObject() as RenderBox?;
+      final backBox = backContext.findRenderObject() as RenderBox?;
+      if (frontBox == null || backBox == null) return;
+      final measuredFront = frontBox.size.height;
+      final measuredBack = backBox.size.height;
+      if (measuredFront <= 0 || measuredBack <= 0) return;
+      final measuredMax = math.max(measuredFront, measuredBack);
+      const tolerance = 0.5;
+      final changed = _frontFaceHeight == null ||
+          _backFaceHeight == null ||
+          _equalizedFaceHeight == null ||
+          (measuredFront - _frontFaceHeight!).abs() > tolerance ||
+          (measuredBack - _backFaceHeight!).abs() > tolerance ||
+          (measuredMax - _equalizedFaceHeight!).abs() > tolerance;
+      if (!changed) return;
+      setState(() {
+        _frontFaceHeight = measuredFront;
+        _backFaceHeight = measuredBack;
+        _equalizedFaceHeight = measuredMax;
+      });
+    });
+  }
+
   double _normalizedAngle(double angle) {
     final normalized = angle % _fullTurnRadians;
     return normalized < 0 ? normalized + _fullTurnRadians : normalized;
@@ -323,16 +380,30 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
       context,
       languageCode: frontLanguageCode,
       isFrontFace: true,
+      includeTutorialWrappers: true,
     );
     final backFace = _buildCardFace(
       context,
       languageCode: backLanguageCode,
       isFrontFace: false,
+      includeTutorialWrappers: true,
     );
     final cardContent = LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth.isFinite && constraints.maxWidth > 0) {
           _cardWidth = constraints.maxWidth;
+        }
+        final measurementWidth = constraints.maxWidth.isFinite && constraints.maxWidth > 0
+            ? constraints.maxWidth
+            : _cardWidth;
+        if (measurementWidth > 0 &&
+            (_lastMeasuredFaceWidth == null ||
+                (_lastMeasuredFaceWidth! - measurementWidth).abs() > 0.5)) {
+          _lastMeasuredFaceWidth = measurementWidth;
+          _invalidateFaceHeightMeasurement();
+        }
+        if (measurementWidth > 0) {
+          _scheduleFaceHeightMeasurement();
         }
         // Keep logic unbounded for taps/swipes, but render with a wrapped angle
         // to avoid transform precision drift after many turns.
@@ -343,32 +414,69 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         final shadowIntensity = 0.05 + (0.07 * math.sin(angle).abs());
         final isBackVisible =
             normalizedAngle > (math.pi / 2) && normalizedAngle < (3 * math.pi / 2);
-        return Transform(
-          alignment: Alignment.center,
-          transform: Matrix4.identity()
-            ..setEntry(3, 2, 0.0017)
-            ..rotateY(angle)
-            ..rotateZ(sideTilt)
-            ..scale(_isDraggingHorizontally ? 0.992 : 1.0),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: shadowIntensity),
-                  blurRadius: 18,
-                  offset: Offset(shadowSideShift, 6),
+        return Stack(
+          children: [
+            if (measurementWidth > 0)
+              Offstage(
+                child: IgnorePointer(
+                  child: SizedBox(
+                    width: measurementWidth,
+                    child: Column(
+                      children: [
+                        SizedBox(
+                          key: _frontFaceMeasureKey,
+                          child: _buildCardFace(
+                            context,
+                            languageCode: frontLanguageCode,
+                            isFrontFace: true,
+                            includeTutorialWrappers: false,
+                          ),
+                        ),
+                        SizedBox(
+                          key: _backFaceMeasureKey,
+                          child: _buildCardFace(
+                            context,
+                            languageCode: backLanguageCode,
+                            isFrontFace: false,
+                            includeTutorialWrappers: false,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ],
+              ),
+            Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, 0.0017)
+                ..rotateY(angle)
+                ..rotateZ(sideTilt)
+                ..scale(_isDraggingHorizontally ? 0.992 : 1.0),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: shadowIntensity),
+                      blurRadius: 18,
+                      offset: Offset(shadowSideShift, 6),
+                    ),
+                  ],
+                ),
+                child: SizedBox(
+                  height: _equalizedFaceHeight,
+                  child: isBackVisible
+                      ? Transform(
+                          alignment: Alignment.center,
+                          transform: Matrix4.identity()..rotateY(math.pi),
+                          child: backFace,
+                        )
+                      : frontFace,
+                ),
+              ),
             ),
-            child: isBackVisible
-                ? Transform(
-                    alignment: Alignment.center,
-                    transform: Matrix4.identity()..rotateY(math.pi),
-                    child: backFace,
-                  )
-                : frontFace,
-          ),
+          ],
         );
       },
     );
@@ -422,7 +530,10 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     );
   }
 
-  Widget _buildCollectorImage(BuildContext context) {
+  Widget _buildCollectorImage(
+    BuildContext context, {
+    required bool includeTutorialWrappers,
+  }) {
     final fadeColor = Theme.of(context).colorScheme.surface;
     final fadeStops = _imageBottomFadeStopFactors
         .map((factor) => factor * _imageBottomFadePortion)
@@ -510,6 +621,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
                       textColor: Colors.white.withValues(alpha: 0.96),
                     ),
                   ),
+                  includeTutorialWrappers: includeTutorialWrappers,
                 ),
               ),
             ),
@@ -587,10 +699,12 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     BuildContext context, {
     required String? languageCode,
     required bool isFrontFace,
+    required bool includeTutorialWrappers,
   }) {
     final faceContent = _buildSingleLanguageFaceContent(
       context,
       languageCode: languageCode,
+      includeTutorialWrappers: includeTutorialWrappers,
     );
     return Container(
       margin: EdgeInsets.zero,
@@ -612,6 +726,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   Widget _buildSingleLanguageFaceContent(
     BuildContext context, {
     required String? languageCode,
+    required bool includeTutorialWrappers,
   }) {
     final languageSection = _buildSingleLanguageSection(
       context,
@@ -623,10 +738,16 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         children: [
           AspectRatio(
             aspectRatio: 1.0,
-            child: _buildCollectorImage(context),
+            child: _buildCollectorImage(
+              context,
+              includeTutorialWrappers: includeTutorialWrappers,
+            ),
           ),
           const SizedBox(height: 10),
-          ..._wrapLemmas([languageSection]),
+          ..._wrapLemmas(
+            [languageSection],
+            includeTutorialWrappers: includeTutorialWrappers,
+          ),
         ],
       );
     }
@@ -636,9 +757,13 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         if (widget.showConceptInfo)
           _wrapConceptInfo(
             _OverviewConceptInfo(item: widget.item),
+            includeTutorialWrappers: includeTutorialWrappers,
           ),
         if (widget.showConceptInfo) const SizedBox(height: 12),
-        ..._wrapLemmas([languageSection]),
+        ..._wrapLemmas(
+          [languageSection],
+          includeTutorialWrappers: includeTutorialWrappers,
+        ),
       ],
     );
   }
@@ -676,13 +801,23 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     );
   }
 
-  Widget _wrapConceptInfo(Widget child) {
-    if (widget.tutorialConceptInfoKey == null) return child;
+  Widget _wrapConceptInfo(
+    Widget child, {
+    required bool includeTutorialWrappers,
+  }) {
+    if (!includeTutorialWrappers || widget.tutorialConceptInfoKey == null) {
+      return child;
+    }
     return RepaintBoundary(key: widget.tutorialConceptInfoKey, child: child);
   }
 
-  List<Widget> _wrapLemmas(List<Widget> children) {
-    if (widget.tutorialLemmasKey == null) return children;
+  List<Widget> _wrapLemmas(
+    List<Widget> children, {
+    required bool includeTutorialWrappers,
+  }) {
+    if (!includeTutorialWrappers || widget.tutorialLemmasKey == null) {
+      return children;
+    }
     return [
       RepaintBoundary(
         key: widget.tutorialLemmasKey,
@@ -825,6 +960,7 @@ class _FadingHorizontalTagsRow extends StatefulWidget {
   @override
   State<_FadingHorizontalTagsRow> createState() => _FadingHorizontalTagsRowState();
 }
+
 
 class _FadingHorizontalTagsRowState extends State<_FadingHorizontalTagsRow> {
   static const double _fadeWidth = 10;
