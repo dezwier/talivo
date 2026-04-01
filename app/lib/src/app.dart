@@ -1,7 +1,8 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'dart:ui' show lerpDouble;
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -22,7 +23,6 @@ import 'features/profile/presentation/screens/profile_screen.dart';
 import 'features/shared/providers/auth_provider.dart';
 import 'features/shared/providers/splash_hold_provider.dart';
 import 'features/shared/providers/user_notification_store.dart';
-import 'features/shared/providers/card_processing_store.dart';
 import 'features/shared/domain/task_notification.dart';
 import 'features/profile/presentation/widgets/trophy_detail_drawer.dart';
 import 'features/profile/domain/trophy.dart';
@@ -45,7 +45,8 @@ class TalivoApp extends StatefulWidget {
 }
 
 class _TalivoAppState extends State<TalivoApp> with WidgetsBindingObserver {
-  final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
+  final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey =
+      GlobalKey<ScaffoldMessengerState>();
 
   @override
   void initState() {
@@ -67,7 +68,8 @@ class _TalivoAppState extends State<TalivoApp> with WidgetsBindingObserver {
         try {
           final auth = Provider.of<AuthProvider>(context, listen: false);
           if (auth.isLoggedIn) {
-            Provider.of<UserNotificationStore>(context, listen: false).refresh();
+            Provider.of<UserNotificationStore>(context, listen: false)
+                .refresh();
           }
         } catch (_) {}
       });
@@ -157,8 +159,10 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   bool _didRefreshNotificationsOnColdStart = false;
   bool _didSetSplashReadyForLoggedOut = false;
   int? _previousUserIdForLogout;
-  final GlobalKey<ScaffoldState> _wideScreenScaffoldKey = GlobalKey<ScaffoldState>();
-  final GlobalKey<ScaffoldState> _smallScreenScaffoldKey = GlobalKey<ScaffoldState>();
+  final GlobalKey<ScaffoldState> _wideScreenScaffoldKey =
+      GlobalKey<ScaffoldState>();
+  final GlobalKey<ScaffoldState> _smallScreenScaffoldKey =
+      GlobalKey<ScaffoldState>();
   final GlobalKey<CardsScreenState> _cardsScreenKey =
       GlobalKey<CardsScreenState>();
 
@@ -173,7 +177,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
 
   @override
   void dispose() {
-    SingleConceptLessonNotifier().removeListener(_onSingleConceptLessonRequested);
+    SingleConceptLessonNotifier()
+        .removeListener(_onSingleConceptLessonRequested);
     super.dispose();
   }
 
@@ -200,7 +205,9 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     if (kIsWeb) return;
     try {
       PushNotificationService.init().then((_) {
-        FirebaseMessaging.instance.getInitialMessage().then((RemoteMessage? msg) {
+        FirebaseMessaging.instance
+            .getInitialMessage()
+            .then((RemoteMessage? msg) {
           if (msg?.data['type'] == 'cards_due' && mounted) {
             setState(() => _currentIndex = 2);
           }
@@ -222,7 +229,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       final ctx = context;
       Provider.of<AuthProvider>(ctx, listen: false).logout();
       setState(() => _currentIndex = 3);
-      final message = AppLocalizations.of(ctx)?.authSessionExpired ?? 'Session expired. Please log in again.';
+      final message = AppLocalizations.of(ctx)?.authSessionExpired ??
+          'Session expired. Please log in again.';
       ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(message)));
     };
   }
@@ -231,10 +239,14 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     setState(() => _currentIndex = 3);
   }
 
-  List<Widget> _buildScreens(BuildContext scaffoldContext, void Function() onNavigateToProfile, int currentIndex) {
-    final themeModeProvider = Provider.of<ThemeModeProvider>(context, listen: false);
+  List<Widget> _buildScreens(BuildContext scaffoldContext,
+      void Function() onNavigateToProfile, int currentIndex) {
+    final themeModeProvider =
+        Provider.of<ThemeModeProvider>(context, listen: false);
     return [
-      GenerateFlashcardsScreen(isCurrentTab: currentIndex == 0, onNavigateToProfile: onNavigateToProfile),
+      GenerateFlashcardsScreen(
+          isCurrentTab: currentIndex == 0,
+          onNavigateToProfile: onNavigateToProfile),
       CardsScreen(
         key: _cardsScreenKey,
         isCurrentTab: currentIndex == 1,
@@ -245,7 +257,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         onNavigateToProfile: _goToProfileTab,
         singleConceptLessonRequestId: _pendingSingleConceptLessonId,
         singleConceptLessonRequestKey: _pendingSingleConceptLessonKey,
-        onSingleConceptLessonRequestConsumed: _consumeSingleConceptLessonRequest,
+        onSingleConceptLessonRequestConsumed:
+            _consumeSingleConceptLessonRequest,
       ),
       ProfileScreen(
         key: const ValueKey('profile_screen'),
@@ -256,33 +269,26 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     ];
   }
 
-  Future<void> _handleConceptDrawerEdit(BuildContext scaffoldContext, PairedDictionaryItem? item, void Function()? onEditDoneWithoutRegen) async {
+  Future<void> _handleConceptDrawerEdit(
+      BuildContext scaffoldContext,
+      PairedDictionaryItem? item,
+      void Function()? onEditDoneWithoutRegen) async {
     if (item == null || !scaffoldContext.mounted) return;
     final result = await showEditConceptDrawer(scaffoldContext, item);
     if (result?.success != true || !scaffoldContext.mounted) return;
-    if (result!.phraseChanged) {
-      if (scaffoldContext.mounted) {
-        AppSnackbar.showSuccessShort(scaffoldContext, 'You\'ll be notified when the card is updated.');
-        Navigator.of(scaffoldContext).pop(); // close drawer only after save when phrase changed
-      }
-      final processingStore = Provider.of<CardProcessingStore>(scaffoldContext, listen: false);
-      processingStore.addEditInProgress(item.conceptId);
-      runPostEditRegenAndAudio(item).then((_) {
-        if (scaffoldContext.mounted) {
-          Provider.of<UserNotificationStore>(scaffoldContext, listen: false).refresh();
-        }
-      }).whenComplete(() {
-        processingStore.removeEditInProgress(item.conceptId);
-      });
-    } else {
-      onEditDoneWithoutRegen?.call();
-      if (scaffoldContext.mounted) {
-        AppSnackbar.showSuccessShort(scaffoldContext, 'Changes saved.');
-      }
+    onEditDoneWithoutRegen?.call();
+    if (scaffoldContext.mounted) {
+      AppSnackbar.showSuccessShort(
+        scaffoldContext,
+        result!.hadLemmaMutations
+            ? 'Changes saved and lemmas updated.'
+            : 'Changes saved.',
+      );
     }
   }
 
-  Future<void> _handleConceptDrawerDelete(BuildContext scaffoldContext, PairedDictionaryItem? item) async {
+  Future<void> _handleConceptDrawerDelete(
+      BuildContext scaffoldContext, PairedDictionaryItem? item) async {
     if (item == null || !scaffoldContext.mounted) return;
     final confirmed = await showDialog<bool>(
       context: scaffoldContext,
@@ -293,7 +299,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     try {
       await DictionaryService.instance.deleteConcept(conceptId: item.conceptId);
       if (scaffoldContext.mounted) {
-        AppSnackbar.showSuccess(scaffoldContext, 'Concept deleted successfully');
+        AppSnackbar.showSuccess(
+            scaffoldContext, 'Concept deleted successfully');
       }
     } catch (e) {
       if (scaffoldContext.mounted) {
@@ -302,15 +309,18 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     }
   }
 
-  void _onNotificationTap(HeavyTaskType type, Map<String, dynamic>? payload, BuildContext scaffoldContext) {
+  void _onNotificationTap(HeavyTaskType type, Map<String, dynamic>? payload,
+      BuildContext scaffoldContext) {
     if (type == HeavyTaskType.cardCreated || type == HeavyTaskType.cardEdited) {
       final id = payload?['conceptId'] as int?;
       if (id != null && scaffoldContext.mounted) {
         showConceptDrawer(
           scaffoldContext,
           conceptId: id,
-          onEdit: (PairedDictionaryItem? item, void Function()? _) => _handleConceptDrawerEdit(scaffoldContext, item, _),
-          onDelete: (PairedDictionaryItem? item) => _handleConceptDrawerDelete(scaffoldContext, item),
+          onEdit: (PairedDictionaryItem? item, void Function()? _) =>
+              _handleConceptDrawerEdit(scaffoldContext, item, _),
+          onDelete: (PairedDictionaryItem? item) =>
+              _handleConceptDrawerDelete(scaffoldContext, item),
           onLearn: (PairedDictionaryItem? item) {
             if (item == null) return;
             Navigator.of(scaffoldContext).pop();
@@ -340,7 +350,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   }
 
   /// Fetches current user's trophies, finds the group containing [trophyId], and opens the trophy detail drawer.
-  Future<void> _openTrophyDrawerForNotification(BuildContext context, int trophyId) async {
+  Future<void> _openTrophyDrawerForNotification(
+      BuildContext context, int trophyId) async {
     final auth = Provider.of<AuthProvider>(context, listen: false);
     final user = auth.currentUser;
     if (user == null || !context.mounted) return;
@@ -365,7 +376,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   }
 
   /// Same grouping key as TrophiesContent: languageCode_category_periodType. Returns the group that contains trophy [id].
-  static List<Trophy>? _findTrophyGroupContaining(List<Trophy> trophies, int id) {
+  static List<Trophy>? _findTrophyGroupContaining(
+      List<Trophy> trophies, int id) {
     final map = <String, List<Trophy>>{};
     for (final t in trophies) {
       final lang = t.languageCode ?? '';
@@ -395,7 +407,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   }
 
   Future<void> _setThemeMode(ThemeMode value) async {
-    final themeModeProvider = Provider.of<ThemeModeProvider>(context, listen: false);
+    final themeModeProvider =
+        Provider.of<ThemeModeProvider>(context, listen: false);
     themeModeProvider.setThemeMode(value);
     final prefs = await SharedPreferences.getInstance();
     final key = value == ThemeMode.light
@@ -440,12 +453,9 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     final mediaQuery = MediaQuery.of(context);
     final theme = Theme.of(context);
     final isIos = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
-    final navBackgroundColor =
-        theme.bottomNavigationBarTheme.backgroundColor ??
+    final navBackgroundColor = theme.bottomNavigationBarTheme.backgroundColor ??
         theme.colorScheme.surface;
-    final isIPhoneWithBottomInset =
-        isIos &&
-        mediaQuery.padding.bottom > 0;
+    final isIPhoneWithBottomInset = isIos && mediaQuery.padding.bottom > 0;
     final nav = isIos
         ? CupertinoTabBar(
             currentIndex: _currentIndex,
@@ -478,36 +488,37 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
             ],
           )
         : BottomNavigationBar(
-      currentIndex: _currentIndex,
-      type: BottomNavigationBarType.fixed,
-      backgroundColor: navBackgroundColor,
-      elevation: 0,
-      selectedItemColor: theme.colorScheme.onSurface,
-      unselectedItemColor: theme.colorScheme.onSurface.withValues(alpha: 0.75),
-      onTap: _onBottomNavTap,
-      items: [
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.edit_outlined),
-          activeIcon: _buildPulseIcon(0, Icons.edit),
-          label: l10n.navCreate,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.view_carousel_outlined),
-          activeIcon: _buildPulseIcon(1, Icons.view_carousel),
-          label: l10n.navCards,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.school_outlined),
-          activeIcon: _buildPulseIcon(2, Icons.school),
-          label: l10n.navLearn,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.person_outline),
-          activeIcon: _buildPulseIcon(3, Icons.person),
-          label: l10n.navProfile,
-        ),
-      ],
-    );
+            currentIndex: _currentIndex,
+            type: BottomNavigationBarType.fixed,
+            backgroundColor: navBackgroundColor,
+            elevation: 0,
+            selectedItemColor: theme.colorScheme.onSurface,
+            unselectedItemColor:
+                theme.colorScheme.onSurface.withValues(alpha: 0.75),
+            onTap: _onBottomNavTap,
+            items: [
+              BottomNavigationBarItem(
+                icon: const Icon(Icons.edit_outlined),
+                activeIcon: _buildPulseIcon(0, Icons.edit),
+                label: l10n.navCreate,
+              ),
+              BottomNavigationBarItem(
+                icon: const Icon(Icons.view_carousel_outlined),
+                activeIcon: _buildPulseIcon(1, Icons.view_carousel),
+                label: l10n.navCards,
+              ),
+              BottomNavigationBarItem(
+                icon: const Icon(Icons.school_outlined),
+                activeIcon: _buildPulseIcon(2, Icons.school),
+                label: l10n.navLearn,
+              ),
+              BottomNavigationBarItem(
+                icon: const Icon(Icons.person_outline),
+                activeIcon: _buildPulseIcon(3, Icons.person),
+                label: l10n.navProfile,
+              ),
+            ],
+          );
 
     final bottomInset = isIPhoneWithBottomInset ? _iosBottomInsetCap : 0.0;
     return DecoratedBox(
@@ -556,11 +567,14 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           });
         }
         // When logged out, dismiss splash as soon as auth is ready.
-        if (!auth.isInitializing && !auth.isLoggedIn && !_didSetSplashReadyForLoggedOut) {
+        if (!auth.isInitializing &&
+            !auth.isLoggedIn &&
+            !_didSetSplashReadyForLoggedOut) {
           _didSetSplashReadyForLoggedOut = true;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) {
-              Provider.of<SplashHoldProvider>(context, listen: false).setInitialPageReady(true);
+              Provider.of<SplashHoldProvider>(context, listen: false)
+                  .setInitialPageReady(true);
             }
           });
         }
@@ -577,11 +591,14 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           _didSetSplashReadyForLoggedOut = false;
         }
         // Once auth is ready and user is logged in (cold start / restart), refresh notifications so bell shows unread count (Android & iOS).
-        if (!auth.isInitializing && auth.isLoggedIn && !_didRefreshNotificationsOnColdStart) {
+        if (!auth.isInitializing &&
+            auth.isLoggedIn &&
+            !_didRefreshNotificationsOnColdStart) {
           _didRefreshNotificationsOnColdStart = true;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) {
-              Provider.of<UserNotificationStore>(context, listen: false).refresh();
+              Provider.of<UserNotificationStore>(context, listen: false)
+                  .refresh();
             }
           });
         }
@@ -622,7 +639,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                     actions: auth.isLoggedIn
                         ? [
                             NotificationIconButton(
-                              onTapItem: (type, payload) => _onNotificationTap(type, payload, context),
+                              onTapItem: (type, payload) =>
+                                  _onNotificationTap(type, payload, context),
                             ),
                           ]
                         : const [],
@@ -631,13 +649,15 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                   body: LayoutBuilder(
                     builder: (context, constraints) {
                       final availableWidth = constraints.maxWidth;
-                      final contentWidth = availableWidth < maxWidth ? availableWidth : maxWidth;
+                      final contentWidth =
+                          availableWidth < maxWidth ? availableWidth : maxWidth;
                       return Center(
                         child: SizedBox(
                           width: contentWidth,
                           child: IndexedStack(
                             index: _currentIndex,
-                            children: _buildScreens(context, _goToProfileTab, _currentIndex),
+                            children: _buildScreens(
+                                context, _goToProfileTab, _currentIndex),
                           ),
                         ),
                       );
@@ -656,7 +676,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                     actions: auth.isLoggedIn
                         ? [
                             NotificationIconButton(
-                              onTapItem: (type, payload) => _onNotificationTap(type, payload, context),
+                              onTapItem: (type, payload) =>
+                                  _onNotificationTap(type, payload, context),
                             ),
                           ]
                         : const [],
@@ -664,7 +685,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                   drawer: const InfoDrawer(),
                   body: IndexedStack(
                     index: _currentIndex,
-                    children: _buildScreens(context, _goToProfileTab, _currentIndex),
+                    children:
+                        _buildScreens(context, _goToProfileTab, _currentIndex),
                   ),
                   bottomNavigationBar: auth.isLoggedIn ? bottomNav : null,
                 );

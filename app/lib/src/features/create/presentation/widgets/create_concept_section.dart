@@ -67,8 +67,10 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   final _scrollController = ScrollController();
   OverlayEntry? _tutorialOverlayEntry;
   int _tutorialStep = 0;
+
   /// Slot indices currently being generated; empty when none.
   final Set<int> _generatingCaptionSlotIndices = {};
+
   /// Slot indices currently generating image from caption; empty when none.
   final Set<int> _generatingImageSlotIndices = {};
 
@@ -78,16 +80,18 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   AuthProvider? _authProvider;
 
   /// State for the create drawer: incomplete slot count and whether create is allowed.
-  final ValueNotifier<CreateDrawerState> _createDrawerState =
-      ValueNotifier(const CreateDrawerState(incompleteCount: 0, canCreate: false));
+  final ValueNotifier<CreateDrawerState> _createDrawerState = ValueNotifier(
+      const CreateDrawerState(incompleteCount: 0, canCreate: false));
 
   @override
   void initState() {
     super.initState();
     _authProvider = Provider.of<AuthProvider>(context, listen: false);
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
-    final languagesProvider = Provider.of<LanguagesProvider>(context, listen: false);
-    _controller = CreateConceptController(_authProvider!, topicsProvider, languagesProvider);
+    final languagesProvider =
+        Provider.of<LanguagesProvider>(context, listen: false);
+    _controller = CreateConceptController(
+        _authProvider!, topicsProvider, languagesProvider);
 
     _slotControllers.add(_SlotControllers());
     _slotControllers[0].termFocusNode.canRequestFocus = false;
@@ -163,29 +167,19 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     // Do not call loadTopics() here to avoid a second topics fetch.
   }
 
-  Future<void> _handleDrawerEdit(PairedDictionaryItem? item, void Function()? onEditDoneWithoutRegen) async {
+  Future<void> _handleDrawerEdit(PairedDictionaryItem? item,
+      void Function()? onEditDoneWithoutRegen) async {
     if (item == null || !mounted) return;
     final result = await showEditConceptDrawer(context, item);
     if (result?.success != true || !mounted) return;
-    if (result!.phraseChanged) {
-      if (mounted) {
-        AppSnackbar.showSuccessShort(context, AppLocalizations.of(context)!.createNotifiedWhenCardUpdated);
-      }
-      final processingStore = Provider.of<CardProcessingStore>(context, listen: false);
-      Navigator.of(context).pop(); // close drawer immediately
-      processingStore.addEditInProgress(item.conceptId);
-      runPostEditRegenAndAudio(item).then((_) {
-        if (mounted) {
-          Provider.of<UserNotificationStore>(context, listen: false).refresh();
-        }
-      }).whenComplete(() {
-        processingStore.removeEditInProgress(item.conceptId);
-      });
-    } else {
-      onEditDoneWithoutRegen?.call();
-      if (mounted) {
-        AppSnackbar.showSuccessShort(context, AppLocalizations.of(context)!.createChangesSaved);
-      }
+    onEditDoneWithoutRegen?.call();
+    if (mounted) {
+      AppSnackbar.showSuccessShort(
+        context,
+        result!.hadLemmaMutations
+            ? 'Changes saved and lemmas updated.'
+            : AppLocalizations.of(context)!.createChangesSaved,
+      );
     }
   }
 
@@ -200,11 +194,15 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       await DictionaryService.instance.deleteConcept(conceptId: item.conceptId);
       if (mounted) {
         Navigator.of(context).pop(); // Close concept drawer
-        AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.createConceptDeletedSuccessfully);
+        AppSnackbar.showSuccess(context,
+            AppLocalizations.of(context)!.createConceptDeletedSuccessfully);
       }
     } catch (e) {
       if (mounted) {
-        AppSnackbar.showError(context, AppLocalizations.of(context)!.createFailedToDeleteConcept(e.toString()));
+        AppSnackbar.showError(
+            context,
+            AppLocalizations.of(context)!
+                .createFailedToDeleteConcept(e.toString()));
       }
     }
   }
@@ -230,7 +228,12 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         l10n.createTutorialTopics,
         l10n.createTutorialButton,
       ],
-      keys: [_tutorialImageKey, _tutorialCaptionKey, _tutorialTopicsKey, _tutorialCreateButtonKey],
+      keys: [
+        _tutorialImageKey,
+        _tutorialCaptionKey,
+        _tutorialTopicsKey,
+        _tutorialCreateButtonKey
+      ],
     );
     if (_tutorialStep > 0 && _tutorialStep > config.keys.length) return;
     final overlay = Overlay.of(context);
@@ -256,7 +259,9 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     _controller.removeListener(_onControllerChanged);
     _authProvider?.removeListener(_onAuthChanged);
     if (_slotControllers.isNotEmpty) {
-      _slotControllers[0].termFocusNode.removeListener(_onFirstSlotFocusChanged);
+      _slotControllers[0]
+          .termFocusNode
+          .removeListener(_onFirstSlotFocusChanged);
     }
     for (final sc in _slotControllers) {
       sc.dispose();
@@ -294,7 +299,9 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
 
   Future<void> _handleCreateCards() async {
     final inputs = <CardCreateInput>[];
-    for (var i = 0; i < _slotControllers.length && i < _controller.slotCount; i++) {
+    for (var i = 0;
+        i < _slotControllers.length && i < _controller.slotCount;
+        i++) {
       final term = _slotControllers[i].term.text.trim();
       if (term.isEmpty) continue;
       final slot = _controller.slotAt(i);
@@ -322,7 +329,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       return;
     }
 
-    final processingStore = Provider.of<CardProcessingStore>(context, listen: false);
+    final processingStore =
+        Provider.of<CardProcessingStore>(context, listen: false);
     _controller.onLemmaGenerationComplete = (
       int conceptId,
       Map<String, bool>? languageVisibility,
@@ -340,7 +348,9 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       _controller.onLemmaGenerationComplete = null;
       if (mounted) {
         AppSnackbar.showError(
-            context, result.message ?? AppLocalizations.of(context)!.createFailedToCreateConcept);
+            context,
+            result.message ??
+                AppLocalizations.of(context)!.createFailedToCreateConcept);
       }
       return;
     }
@@ -427,7 +437,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                               _plusCardWidth -
                               _gapBetweenCards;
                           // Use same width for all cards so first and rest match; cap at singleCardWidth so one card + plus fits.
-                          final cardWidth = singleCardWidth.clamp(0.0, _selectionCardWidth);
+                          final cardWidth =
+                              singleCardWidth.clamp(0.0, _selectionCardWidth);
                           return SingleChildScrollView(
                             controller: _scrollController,
                             scrollDirection: Axis.horizontal,
@@ -439,46 +450,57 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                                       i < _controller.slotCount &&
                                           i < _slotControllers.length;
                                       i++) ...[
-                                    if (i > 0) const SizedBox(width: _gapBetweenCards),
+                                    if (i > 0)
+                                      const SizedBox(width: _gapBetweenCards),
                                     SizedBox(
                                       width: cardWidth,
                                       child: CreateSelectionCard(
                                         slotIndex: i,
                                         controller: _controller,
-                                        termController: _slotControllers[i].term,
+                                        termController:
+                                            _slotControllers[i].term,
                                         descriptionController:
                                             _slotControllers[i].description,
                                         attributionController:
                                             _slotControllers[i].attribution,
                                         termFocusNode:
                                             _slotControllers[i].termFocusNode,
-                                        imageKey: i == 0 ? _tutorialImageKey : null,
+                                        imageKey:
+                                            i == 0 ? _tutorialImageKey : null,
                                         captionKey:
                                             i == 0 ? _tutorialCaptionKey : null,
                                         skipCaptionValidation: true,
                                         canRemove: _controller.slotCount > 1,
                                         onRemove: () {
                                           setState(() {
-                                            _slotControllers.removeAt(i).dispose();
+                                            _slotControllers
+                                                .removeAt(i)
+                                                .dispose();
                                             _controller.removeSlot(i);
                                           });
                                         },
                                         onSlotsInserted: () {
-                                          WidgetsBinding.instance.addPostFrameCallback((_) {
-                                            if (!mounted || !_scrollController.hasClients) return;
+                                          WidgetsBinding.instance
+                                              .addPostFrameCallback((_) {
+                                            if (!mounted ||
+                                                !_scrollController.hasClients)
+                                              return;
                                             _scrollController.animateTo(
-                                              _scrollController.position.maxScrollExtent,
-                                              duration: const Duration(milliseconds: 300),
+                                              _scrollController
+                                                  .position.maxScrollExtent,
+                                              duration: const Duration(
+                                                  milliseconds: 300),
                                               curve: Curves.easeOut,
                                             );
                                           });
                                         },
                                         onAtImageLimitTap: () {
-                                          final isSubscriber =
-                                              _authProvider?.currentUser?.isSubscriber ??
-                                                  false;
+                                          final isSubscriber = _authProvider
+                                                  ?.currentUser?.isSubscriber ??
+                                              false;
                                           if (!isSubscriber) {
-                                            showPremiumComparisonDrawer(context);
+                                            showPremiumComparisonDrawer(
+                                                context);
                                           } else {
                                             AppSnackbar.showSuccess(
                                               context,
@@ -487,12 +509,16 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                                             );
                                           }
                                         },
-                                        onGenerateCaptionTap: _showGenerateCaptionChoice,
-                                        onGenerateImageTap: _handleGenerateImageFromCaption,
+                                        onGenerateCaptionTap:
+                                            _showGenerateCaptionChoice,
+                                        onGenerateImageTap:
+                                            _handleGenerateImageFromCaption,
                                         isGeneratingCaptionForThisSlot:
-                                            _generatingCaptionSlotIndices.contains(i),
+                                            _generatingCaptionSlotIndices
+                                                .contains(i),
                                         isGeneratingImageForThisSlot:
-                                            _generatingImageSlotIndices.contains(i),
+                                            _generatingImageSlotIndices
+                                                .contains(i),
                                       ),
                                     ),
                                   ],
@@ -504,7 +530,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                                 ],
                               ),
                             ),
-                        );
+                          );
                         },
                       ),
                       const SizedBox(height: 16),
@@ -617,8 +643,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
           CreateTopicChipsRow(
             controller: _controller,
             onAddTopicPressed: () {
-              final auth =
-                  Provider.of<AuthProvider>(context, listen: false);
+              final auth = Provider.of<AuthProvider>(context, listen: false);
               showCreateTopicDialog(
                 context,
                 isSubscriber: auth.currentUser?.isSubscriber ?? false,
@@ -685,13 +710,15 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
               ),
               const SizedBox(height: 20),
               Material(
-                color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                color: theme.colorScheme.surfaceContainerHighest
+                    .withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(12),
                 child: InkWell(
                   onTap: () => Navigator.of(context).pop('this'),
                   borderRadius: BorderRadius.circular(12),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 14),
                     child: Row(
                       children: [
                         Icon(
@@ -718,13 +745,15 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
               ),
               const SizedBox(height: 10),
               Material(
-                color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                color: theme.colorScheme.surfaceContainerHighest
+                    .withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(12),
                 child: InkWell(
                   onTap: () => Navigator.of(context).pop('all'),
                   borderRadius: BorderRadius.circular(12),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 14),
                     child: Row(
                       children: [
                         Icon(
@@ -816,13 +845,11 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     }
     final topicParts = <String>[];
     for (final t in _controller.selectedTopics) {
-      topicParts.add(t.description?.trim().isNotEmpty == true
-          ? t.description!
-          : t.name);
+      topicParts.add(
+          t.description?.trim().isNotEmpty == true ? t.description! : t.name);
     }
-    final topicContext = topicParts.isEmpty
-        ? ''
-        : ' Topic context: ${topicParts.join('; ')}.';
+    final topicContext =
+        topicParts.isEmpty ? '' : ' Topic context: ${topicParts.join('; ')}.';
     final contextPrompt =
         'Generate exactly one caption: a single full, natural sentence of 8 to 12 words. '
         'The caption can describe the image, be funny or witty, be something a person in the picture might say, or describe what is happening in the scene. '
@@ -888,11 +915,13 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       return;
     }
     if (!(_controller.currentUser?.isAdmin ?? false)) return;
-    if (slotIndex >= _controller.slotCount || slotIndex >= _slotControllers.length) return;
+    if (slotIndex >= _controller.slotCount ||
+        slotIndex >= _slotControllers.length) return;
 
     final caption = _slotControllers[slotIndex].term.text.trim();
     if (caption.isEmpty) {
-      AppSnackbar.showError(context, AppLocalizations.of(context)!.createCaptionRequired);
+      AppSnackbar.showError(
+          context, AppLocalizations.of(context)!.createCaptionRequired);
       return;
     }
 
@@ -901,10 +930,13 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       final topicParts = <String>[];
       for (final t in _controller.selectedTopics) {
         topicParts.add(
-          t.description?.trim().isNotEmpty == true ? t.description!.trim() : t.name,
+          t.description?.trim().isNotEmpty == true
+              ? t.description!.trim()
+              : t.name,
         );
       }
-      final topicDescription = topicParts.isEmpty ? null : topicParts.join('; ');
+      final topicDescription =
+          topicParts.isEmpty ? null : topicParts.join('; ');
       final description = _slotControllers[slotIndex].description.text.trim();
 
       final result = await ImageService.generateImagePreview(
@@ -985,7 +1017,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
               onPressed: enabled ? () => _openCreateDrawer(context) : null,
               style: FilledButton.styleFrom(
                 minimumSize: const Size(0, buttonHeight),
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 0),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 0),
                 shape: shape,
                 backgroundColor: Theme.of(context).colorScheme.primary,
                 foregroundColor: Theme.of(context).colorScheme.onPrimary,
@@ -996,7 +1029,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
               onPressed: enabled ? () => _openCreateDrawer(context) : null,
               style: ElevatedButton.styleFrom(
                 minimumSize: const Size(0, buttonHeight),
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 0),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 0),
                 shape: shape,
               ),
               child: _controller.isCreatingConcept ? progressChild : labelChild,
@@ -1018,4 +1052,3 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     );
   }
 }
-

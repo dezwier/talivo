@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/language_visibility_manager.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
@@ -11,8 +10,6 @@ import 'package:archipelago/src/common_widgets/concept_drawer/concept_delete.dar
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
-import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
-import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
 
 /// Helper class for event handlers in DictionaryScreen
@@ -50,9 +47,9 @@ class DictionaryScreenHandlersHelper {
     required this.context,
     required this.mounted,
     required this.setState,
-  }) : _getAllLanguages = getAllLanguages,
-       _getAllTopics = getAllTopics,
-       _getIsLoadingTopics = getIsLoadingTopics;
+  })  : _getAllLanguages = getAllLanguages,
+        _getAllTopics = getAllTopics,
+        _getIsLoadingTopics = getIsLoadingTopics;
 
   static String? _learningStatusParam(Set<String> selected) {
     const allStatuses = {'new', 'due', 'practiced', 'graduated'};
@@ -81,7 +78,8 @@ class DictionaryScreenHandlersHelper {
       final counts = countsResult?['counts'] as Map<String, int>?;
       if (counts != null) {
         topicCounts = Map<int, int>.fromEntries(
-          counts.entries.map((entry) => MapEntry(int.parse(entry.key), entry.value)),
+          counts.entries
+              .map((entry) => MapEntry(int.parse(entry.key), entry.value)),
         );
       }
     }
@@ -143,30 +141,19 @@ class DictionaryScreenHandlersHelper {
     );
   }
 
-  Future<void> handleEdit(PairedDictionaryItem item, void Function()? onEditDoneWithoutRegen) async {
+  Future<void> handleEdit(PairedDictionaryItem item,
+      void Function()? onEditDoneWithoutRegen) async {
     final result = await showEditConceptDrawer(context, item);
 
     if (result?.success != true || !mounted()) return;
-    if (result!.phraseChanged) {
-      if (mounted()) {
-        AppSnackbar.showSuccessShort(context, 'You\'ll be notified when the card is updated.');
-      }
-      final processingStore = Provider.of<CardProcessingStore>(context, listen: false);
-      Navigator.of(context).pop(); // close drawer immediately
-      processingStore.addEditInProgress(item.conceptId);
-      runPostEditRegenAndAudio(item).then((_) {
-        if (mounted()) {
-          Provider.of<UserNotificationStore>(context, listen: false).refresh();
-          controller.refresh();
-        }
-      }).whenComplete(() {
-        processingStore.removeEditInProgress(item.conceptId);
-      });
-    } else {
-      onEditDoneWithoutRegen?.call();
-      if (mounted()) {
-        AppSnackbar.showSuccessShort(context, 'Changes saved.');
-      }
+    onEditDoneWithoutRegen?.call();
+    if (mounted()) {
+      AppSnackbar.showSuccessShort(
+        context,
+        result!.hadLemmaMutations
+            ? 'Changes saved and lemmas updated.'
+            : 'Changes saved.',
+      );
     }
   }
 
@@ -186,7 +173,8 @@ class DictionaryScreenHandlersHelper {
         if (success) {
           AppSnackbar.showSuccess(context, 'Translation deleted successfully');
         } else {
-          AppSnackbar.showError(context, controller.errorMessage ?? 'Failed to delete translation');
+          AppSnackbar.showError(context,
+              controller.errorMessage ?? 'Failed to delete translation');
         }
       }
     }
@@ -199,10 +187,8 @@ class DictionaryScreenHandlersHelper {
   void _showConceptDrawerForItem(PairedDictionaryItem item) {
     final currentUser = controller.currentUser;
     final allTopics = _getAllTopics();
-    final itemTopicIds = item.topics
-        .map((t) => t['id'] as int?)
-        .whereType<int>()
-        .toSet();
+    final itemTopicIds =
+        item.topics.map((t) => t['id'] as int?).whereType<int>().toSet();
     final canEditCardsInTopic = currentUser != null &&
         allTopics.any((t) =>
             (t.createdByUserId == currentUser.id || t.userShared == true) &&
@@ -215,7 +201,8 @@ class DictionaryScreenHandlersHelper {
       languagesToShow: languageVisibilityManager.languagesToShow,
       targetLanguageCode: controller.targetLanguageCode,
       sourceLanguageCode: controller.sourceLanguageCode,
-      onEdit: (_, onEditDoneWithoutRegen) => handleEdit(item, onEditDoneWithoutRegen),
+      onEdit: (_, onEditDoneWithoutRegen) =>
+          handleEdit(item, onEditDoneWithoutRegen),
       onDelete: (_) => handleDelete(item),
       onLearn: (_) {
         Navigator.of(context).pop();
@@ -230,9 +217,8 @@ class DictionaryScreenHandlersHelper {
   Future<void> handleItemUpdated(PairedDictionaryItem item) async {
     // Refresh the dictionary list to get updated item
     await controller.refresh();
-    
+
     // The drawer will reload the concept data itself via its onItemUpdated callback
     // No need to close and reopen - the drawer handles its own refresh
   }
 }
-

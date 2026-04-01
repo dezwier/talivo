@@ -501,7 +501,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createCaptionHint => 'Enter in any language';
 
   @override
-  String get createCaptionLabel => 'Caption';
+  String get createCaptionLabel => 'Concept phrase';
 
   @override
   String get createCaptionRequired => 'Please enter a caption';

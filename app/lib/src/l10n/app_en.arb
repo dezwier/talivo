@@ -324,7 +324,7 @@
   "createAttributionHint": "e.g. photo credit",
   "createAttributionLabel": "Attribution",
   "createCaptionHint": "Enter in any language",
-  "createCaptionLabel": "Caption",
+  "createCaptionLabel": "Concept phrase",
   "createCaptionRequired": "Please enter a caption",
   "createLoggedOutCaption": "Login to create your cards",
   "createLoggedOutCaptionPlaceholder": "Create your own cards",
