@@ -7,13 +7,8 @@ import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
-import 'package:archipelago/src/common_widgets/concept_drawer/concept_drawer.dart';
-import 'package:archipelago/src/common_widgets/concept_drawer/concept_delete.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
-import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
-import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
-import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/create_topic_dialog.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
@@ -21,7 +16,6 @@ import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/create/data/image_service.dart';
 import 'package:archipelago/src/features/create/domain/selected_image_data.dart';
-import 'package:archipelago/src/features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
 import 'create_concept_title_row.dart';
 import 'create_selection_card.dart';
 import 'create_topic_chips_row.dart';
@@ -165,70 +159,6 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   void _onAuthChanged() {
     // TopicsProvider already reloads on auth; controller syncs via _onTopicsChanged.
     // Do not call loadTopics() here to avoid a second topics fetch.
-  }
-
-  Future<void> _handleDrawerEdit(PairedDictionaryItem? item,
-      void Function()? onEditDoneWithoutRegen) async {
-    if (item == null || !mounted) return;
-    final result = await showEditConceptDrawer(
-      context,
-      item,
-      onDelete: _handleDrawerDelete,
-    );
-    if (result?.success != true || !mounted) return;
-    final savedResult = result!;
-    onEditDoneWithoutRegen?.call();
-    if (mounted) {
-      AppSnackbar.showSuccess(
-        context,
-        savedResult.closeMessage.isNotEmpty
-            ? savedResult.closeMessage
-            : AppLocalizations.of(context)!.createChangesSaved,
-        duration: const Duration(seconds: 4),
-      );
-    }
-    if (savedResult.hadLemmaMutations) {
-      final processingStore =
-          Provider.of<CardProcessingStore>(context, listen: false);
-      processingStore.addEditInProgress(item.conceptId);
-      runEditGenerationInBackground(
-        result: savedResult,
-        conceptId: item.conceptId,
-        userId: item.userId,
-      ).whenComplete(() {
-        processingStore.removeEditInProgress(item.conceptId);
-        if (mounted) {
-          Provider.of<UserNotificationStore>(context, listen: false).refresh();
-        }
-      });
-    }
-  }
-
-  Future<void> _handleDrawerDelete(PairedDictionaryItem? item) async {
-    if (item == null || !mounted) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => const DeleteDictionaryDialog(),
-    );
-    if (confirmed != true || !mounted) return;
-    try {
-      await DictionaryService.instance.deleteConcept(conceptId: item.conceptId);
-      if (mounted) {
-        final navigator = Navigator.of(context);
-        // Close edit + concept drawers when delete originated from edit.
-        await navigator.maybePop();
-        await navigator.maybePop();
-        AppSnackbar.showSuccess(context,
-            AppLocalizations.of(context)!.createConceptDeletedSuccessfully);
-      }
-    } catch (e) {
-      if (mounted) {
-        AppSnackbar.showError(
-            context,
-            AppLocalizations.of(context)!
-                .createFailedToDeleteConcept(e.toString()));
-      }
-    }
   }
 
   void _removeTutorialOverlay() {
@@ -404,24 +334,6 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     if (result.conceptId != null) {
       processingStore.addEditInProgress(result.conceptId!);
     }
-    if (result.conceptId != null && _controller.selectedLanguages.isEmpty) {
-      if (mounted) {
-        showConceptDrawer(
-          context,
-          conceptId: result.conceptId!,
-          languageVisibility: result.languageVisibility,
-          languagesToShow: result.languagesToShow,
-          onEdit: (drawerItem, onEditDoneWithoutRegen) =>
-              _handleDrawerEdit(drawerItem, onEditDoneWithoutRegen),
-          onDelete: _handleDrawerDelete,
-          onLearn: (_) {
-            Navigator.of(context).pop();
-            SingleConceptLessonNotifier().request(result.conceptId!);
-          },
-        );
-      }
-    }
-
     _controller.clearAllSlots();
     for (final sc in _slotControllers) {
       sc.term.clear();

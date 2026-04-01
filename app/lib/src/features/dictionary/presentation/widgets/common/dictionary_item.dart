@@ -144,6 +144,33 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
     0.9667,
     1.0,
   ];
+  bool _showEditCogOverlay = false;
+
+  bool get _canShowEditCog =>
+      widget.onEdit != null && widget.item.conceptId != 0 && widget.showImage;
+
+  void _showEditOverlay() {
+    if (!_canShowEditCog || _showEditCogOverlay) return;
+    setState(() => _showEditCogOverlay = true);
+  }
+
+  void _hideEditOverlay() {
+    if (!_showEditCogOverlay) return;
+    setState(() => _showEditCogOverlay = false);
+  }
+
+  void _openEditFromOverlay() {
+    _hideEditOverlay();
+    widget.onEdit?.call();
+  }
+
+  @override
+  void didUpdateWidget(covariant DictionaryItemWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.item.conceptId != widget.item.conceptId && _showEditCogOverlay) {
+      _showEditCogOverlay = false;
+    }
+  }
 
   double _badgeOpacityFromConfidence(double confidenceScore) {
     final clamped = confidenceScore.clamp(0.0, 1.0);
@@ -244,10 +271,14 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
       ),
     );
 
-    final wrappedCard = widget.onTap != null
+    final wrappedCard = (widget.onTap != null || _canShowEditCog)
         ? GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: widget.onTap,
+            onTap: () {
+              _hideEditOverlay();
+              widget.onTap?.call();
+            },
+            onLongPress: _showEditOverlay,
             child: cardContent,
           )
         : cardContent;
@@ -367,6 +398,37 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget> {
                       item: widget.item,
                       compact: true,
                       textColor: Colors.white.withValues(alpha: 0.96),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          if (_showEditCogOverlay)
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _hideEditOverlay,
+                child: Center(
+                  child: Material(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .surface
+                        .withValues(alpha: 0.94),
+                    shape: const CircleBorder(),
+                    elevation: 8,
+                    shadowColor: Colors.black.withValues(alpha: 0.35),
+                    child: InkWell(
+                      onTap: _openEditFromOverlay,
+                      customBorder: const CircleBorder(),
+                      child: SizedBox(
+                        width: 64,
+                        height: 64,
+                        child: Icon(
+                          Icons.settings_rounded,
+                          size: 30,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
                     ),
                   ),
                 ),

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 
-import 'package:archipelago/src/common_widgets/concept_drawer/concept_drawer.dart';
 import 'package:archipelago/src/common_widgets/concept_drawer/concept_image_widget.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
@@ -391,24 +390,7 @@ class GrammarLemmaCarousel extends StatelessWidget {
               conceptId: lemma.conceptId,
               term: term,
               captionStyle: captionStyle,
-              onTap: () {
-                final learning = learningLanguageCode?.trim();
-                final native = nativeLanguageCode?.trim();
-                showConceptDrawer(
-                  context,
-                  conceptId: lemma.conceptId,
-                  languageVisibility: {
-                    if (native != null && native.isNotEmpty) native: true,
-                    if (learning != null && learning.isNotEmpty) learning: true,
-                  },
-                  languagesToShow: [
-                    if (native != null && native.isNotEmpty) native,
-                    if (learning != null && learning.isNotEmpty) learning,
-                  ],
-                  targetLanguageCode: learning,
-                  sourceLanguageCode: native,
-                );
-              },
+              onTap: null,
             ),
           );
         },
@@ -428,7 +410,7 @@ class _GrammarLemmaCard extends StatelessWidget {
   final int conceptId;
   final String term;
   final TextStyle? captionStyle;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
