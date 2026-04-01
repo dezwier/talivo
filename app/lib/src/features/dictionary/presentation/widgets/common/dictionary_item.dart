@@ -18,61 +18,54 @@ import 'package:provider/provider.dart';
 /// Compact concept info for dictionary overview: topic icons and attribution/date.
 class _OverviewConceptInfo extends StatelessWidget {
   final PairedDictionaryItem item;
-  final bool compact;
-  final Color? textColor;
 
   const _OverviewConceptInfo({
     required this.item,
-    this.compact = false,
-    this.textColor,
   });
 
   @override
   Widget build(BuildContext context) {
     final mutedStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: (textColor ?? Theme.of(context).colorScheme.onSurface)
-              .withValues(alpha: compact ? 0.88 : 0.5),
+          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
         );
     return Column(
-      crossAxisAlignment:
-          compact ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         // First line: attribution (or date if missing)
         if ((item.conceptAttribution != null &&
                 item.conceptAttribution!.trim().isNotEmpty) ||
             item.photoCreatedAt != null) ...[
-          SizedBox(height: compact ? 2 : 4),
+          const SizedBox(height: 4),
           Text(
             (item.conceptAttribution != null &&
                     item.conceptAttribution!.trim().isNotEmpty)
                 ? item.conceptAttribution!.trim()
                 : DateFormat('dd-MM-yyyy').format(item.photoCreatedAt!),
             style: mutedStyle,
-            textAlign: compact ? TextAlign.right : TextAlign.start,
-            maxLines: compact ? 2 : null,
-            overflow: compact ? TextOverflow.ellipsis : TextOverflow.visible,
+            textAlign: TextAlign.start,
+            maxLines: null,
+            overflow: TextOverflow.visible,
             softWrap: true,
           ),
         ],
         // Second line: topic icons
         if (item.topics.isNotEmpty) ...[
-          SizedBox(height: compact ? 4 : 6),
+          const SizedBox(height: 6),
           Row(
             mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment:
-                compact ? MainAxisAlignment.end : MainAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.start,
             children: item.topics.map<Widget>((topic) {
               final icon =
                   topic['icon'] != null && (topic['icon'] as String).isNotEmpty
                       ? topic['icon'] as String
                       : '📁';
               return Padding(
-                padding: EdgeInsets.only(right: compact ? 4 : 6),
+                padding: const EdgeInsets.only(right: 6),
                 child: Text(
                   icon,
                   style: TextStyle(
-                    fontSize: AppTypography.scaleFontSize(compact ? 14 : 16),
+                    fontSize: AppTypography.scaleFontSize(16),
                   ),
                 ),
               );
@@ -531,9 +524,8 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   }
 
   Widget _buildCollectorImage(
-    BuildContext context, {
-    required bool includeTutorialWrappers,
-  }) {
+    BuildContext context,
+  ) {
     final fadeColor = Theme.of(context).colorScheme.surface;
     final fadeStops = _imageBottomFadeStopFactors
         .map((factor) => factor * _imageBottomFadePortion)
@@ -605,26 +597,6 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
                 ),
               ),
             ),
-          if (widget.showConceptInfo)
-            Positioned(
-              top: 6,
-              right: 6,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 220),
-                child: _wrapConceptInfo(
-                  Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
-                    child: _OverviewConceptInfo(
-                      item: widget.item,
-                      compact: true,
-                      textColor: Colors.white.withValues(alpha: 0.96),
-                    ),
-                  ),
-                  includeTutorialWrappers: includeTutorialWrappers,
-                ),
-              ),
-            ),
           if (_showEditCogOverlay)
             Positioned.fill(
               child: GestureDetector(
@@ -658,6 +630,72 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
             ),
         ],
       ),
+    );
+  }
+
+  String? _conceptMetaText() {
+    final attribution = widget.item.conceptAttribution?.trim();
+    if (attribution != null && attribution.isNotEmpty) {
+      return attribution;
+    }
+    if (widget.item.photoCreatedAt != null) {
+      return DateFormat('dd-MM-yyyy').format(widget.item.photoCreatedAt!);
+    }
+    return null;
+  }
+
+  Widget _buildCenteredConceptMetadata(
+    BuildContext context, {
+    required bool includeTutorialWrappers,
+  }) {
+    final metaText = _conceptMetaText();
+    if (metaText == null) return const SizedBox.shrink();
+
+    final baseColor = Theme.of(context).colorScheme.onSurface;
+    return _wrapConceptInfo(
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            metaText,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: baseColor.withValues(alpha: 0.62),
+                ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: 180,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Divider(
+                    height: 1,
+                    thickness: 0.8,
+                    color: baseColor.withValues(alpha: 0.12),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Icon(
+                    Icons.circle,
+                    size: 4,
+                    color: baseColor.withValues(alpha: 0.2),
+                  ),
+                ),
+                Expanded(
+                  child: Divider(
+                    height: 1,
+                    thickness: 0.8,
+                    color: baseColor.withValues(alpha: 0.12),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      includeTutorialWrappers: includeTutorialWrappers,
     );
   }
 
@@ -738,11 +776,17 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         children: [
           AspectRatio(
             aspectRatio: 1.0,
-            child: _buildCollectorImage(
-              context,
-              includeTutorialWrappers: includeTutorialWrappers,
-            ),
+            child: _buildCollectorImage(context),
           ),
+          if (widget.showConceptInfo) ...[
+            const SizedBox(height: 6),
+            Center(
+              child: _buildCenteredConceptMetadata(
+                context,
+                includeTutorialWrappers: includeTutorialWrappers,
+              ),
+            ),
+          ],
           const SizedBox(height: 10),
           ..._wrapLemmas(
             [languageSection],
@@ -845,6 +889,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
           languageCode: languageCode,
           showDescription: widget.showDescription,
           showExtraInfo: widget.showExtraInfo,
+          centeredLayout: true,
           mutedTitle: forceMutedTitle,
           showGrammarTags: false,
           showAudio: true,
@@ -961,7 +1006,6 @@ class _FadingHorizontalTagsRow extends StatefulWidget {
   State<_FadingHorizontalTagsRow> createState() => _FadingHorizontalTagsRowState();
 }
 
-
 class _FadingHorizontalTagsRowState extends State<_FadingHorizontalTagsRow> {
   static const double _fadeWidth = 10;
   final ScrollController _scrollController = ScrollController();
@@ -982,10 +1026,7 @@ class _FadingHorizontalTagsRowState extends State<_FadingHorizontalTagsRow> {
 
     final showLeftFade = position.pixels > 0.5;
     final showRightFade = position.pixels < (position.maxScrollExtent - 0.5);
-
-    if (showLeftFade == _showLeftFade && showRightFade == _showRightFade) {
-      return;
-    }
+    if (showLeftFade == _showLeftFade && showRightFade == _showRightFade) return;
 
     setState(() {
       _showLeftFade = showLeftFade;
@@ -1004,7 +1045,6 @@ class _FadingHorizontalTagsRowState extends State<_FadingHorizontalTagsRow> {
   @override
   Widget build(BuildContext context) {
     final fadeColor = Theme.of(context).colorScheme.surface;
-
     return SizedBox(
       height: 18,
       child: ClipRect(
@@ -1020,12 +1060,9 @@ class _FadingHorizontalTagsRowState extends State<_FadingHorizontalTagsRow> {
                 final tag = widget.sortedTags[index];
                 final nativeCode =
                     context.read<AuthProvider>().currentUser?.langNative;
-                final canOpen =
-                    nativeCode != null && nativeCode.trim().isNotEmpty;
+                final canOpen = nativeCode != null && nativeCode.trim().isNotEmpty;
                 final bg = Theme.of(context).colorScheme.onSurface.withValues(
-                      alpha: widget.badgeOpacityFromConfidence(
-                        tag.confidenceScore,
-                      ),
+                      alpha: widget.badgeOpacityFromConfidence(tag.confidenceScore),
                     );
                 return InkWell(
                   onTap: canOpen
@@ -1038,10 +1075,7 @@ class _FadingHorizontalTagsRowState extends State<_FadingHorizontalTagsRow> {
                       : null,
                   borderRadius: BorderRadius.circular(999),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 3,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                     decoration: BoxDecoration(
                       color: bg,
                       borderRadius: BorderRadius.circular(999),
@@ -1070,10 +1104,7 @@ class _FadingHorizontalTagsRowState extends State<_FadingHorizontalTagsRow> {
                       gradient: LinearGradient(
                         begin: Alignment.centerLeft,
                         end: Alignment.centerRight,
-                        colors: [
-                          fadeColor,
-                          fadeColor.withValues(alpha: 0),
-                        ],
+                        colors: [fadeColor, fadeColor.withValues(alpha: 0)],
                       ),
                     ),
                   ),
@@ -1091,10 +1122,7 @@ class _FadingHorizontalTagsRowState extends State<_FadingHorizontalTagsRow> {
                       gradient: LinearGradient(
                         begin: Alignment.centerRight,
                         end: Alignment.centerLeft,
-                        colors: [
-                          fadeColor,
-                          fadeColor.withValues(alpha: 0),
-                        ],
+                        colors: [fadeColor, fadeColor.withValues(alpha: 0)],
                       ),
                     ),
                   ),
@@ -1106,3 +1134,4 @@ class _FadingHorizontalTagsRowState extends State<_FadingHorizontalTagsRow> {
     );
   }
 }
+

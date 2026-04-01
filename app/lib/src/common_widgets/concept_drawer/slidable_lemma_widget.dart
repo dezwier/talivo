@@ -80,6 +80,7 @@ class SlidableLemmaWidget extends StatefulWidget {
 
   /// When false (e.g. native language), audio/grammar buttons are hidden in the lemma row.
   final bool showAudio;
+  final bool centeredLayout;
   final void Function(String audioUrl)? onAudioUrlUpdated;
 
   /// When true, lemma can be swiped to reveal edit/regenerate actions (concept drawer only).
@@ -100,6 +101,7 @@ class SlidableLemmaWidget extends StatefulWidget {
     this.mutedTitle = false,
     this.showGrammarTags = true,
     this.showAudio = true,
+    this.centeredLayout = false,
     this.onAudioUrlUpdated,
     this.enableSlidable = false,
     this.isOwner = false,
@@ -181,6 +183,7 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
       mutedTitle: widget.mutedTitle,
       showGrammarTags: widget.showGrammarTags,
       showAudio: widget.showAudio,
+      centeredLayout: widget.centeredLayout,
       onAudioUrlUpdated: widget.onAudioUrlUpdated,
     );
     // Min height only when slidable (learning language); native has no slider so no min height

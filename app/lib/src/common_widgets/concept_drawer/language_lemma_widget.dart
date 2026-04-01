@@ -23,6 +23,7 @@ class LanguageLemmaWidget extends StatefulWidget {
 
   /// When false (e.g. native language in overview/drawer), audio and grammar buttons are hidden.
   final bool showAudio;
+  final bool centeredLayout;
   final TextEditingController? translationController;
   final bool isEditing;
   final VoidCallback? onTranslationChanged;
@@ -37,6 +38,7 @@ class LanguageLemmaWidget extends StatefulWidget {
     this.mutedTitle = false,
     this.showGrammarTags = true,
     this.showAudio = true,
+    this.centeredLayout = false,
     this.translationController,
     this.isEditing = false,
     this.onTranslationChanged,
@@ -183,256 +185,212 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
             fontWeight: FontWeight.w600,
           )
         : titleStyle;
+    final isCenteredLayout = widget.centeredLayout && !widget.isEditing;
     final showGrammarTags = !widget.isEditing &&
         widget.showGrammarTags &&
         widget.card.id != 0 &&
         widget.card.grammarTags.isNotEmpty;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final lemmaColumn = Column(
+      crossAxisAlignment:
+          isCenteredLayout ? CrossAxisAlignment.center : CrossAxisAlignment.start,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: LanguageFlagWidget(
-                languageCode: widget.languageCode,
-                size: 18,
-              ),
-            ),
-            const SizedBox(width: 8),
-            // Second column: term, description, grammar breakdown
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-              // Row 1: Term with inline topic tag, audio symbol, and optionally IPA/tags; regenerate icon after phrase
-              widget.isEditing && widget.translationController != null
-                  ? TextField(
-                      controller: widget.translationController,
-                      onChanged: (_) => widget.onTranslationChanged?.call(),
-                      style: _getTitleTextStyle(context),
-                      decoration: InputDecoration(
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        isDense: true,
-                      ),
-                    )
-                  : GestureDetector(
-                      onLongPressDown: (details) {
-                        _longPressGlobalPosition = details.globalPosition;
-                      },
-                      onLongPress: () {
-                        final position = _longPressGlobalPosition;
-                        Clipboard.setData(ClipboardData(text: titleText));
-                        if (position != null && context.mounted) {
-                          _showCopiedBadgeAt(context, position);
-                        }
-                      },
-                      child: Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: widget.languageCode.toLowerCase() == 'ev' &&
-                                      !isPlaceholder
-                                  ? transcribeToTengwar(titleText)
-                                  : titleText,
-                              style: displayTitleStyle?.copyWith(
-                                fontFamily:
-                                    widget.languageCode.toLowerCase() == 'ev' &&
-                                            !isPlaceholder
-                                        ? 'TengwarAnnatar'
-                                        : null,
-                              ),
-                            ),
-                            // Audio only after phrase (grammar button moved to end of description)
-                            if (widget.card.id != 0 && widget.showAudio) ...[
-                              const TextSpan(text: ' '),
-                              WidgetSpan(
-                                alignment: PlaceholderAlignment.middle,
-                                child: LemmaAudioPlayer(
-                                  lemmaId: widget.card.id,
-                                  audioPath: widget.card.audioPath,
-                                  term: widget.card.translation,
-                                  description: widget.card.description,
-                                  languageCode: widget.card.languageCode,
-                                  onAudioUrlUpdated: widget.onAudioUrlUpdated,
-                                  iconSize: 16.0,
-                                  showLoadingIndicator: true,
-                                  alwaysShowVolumeIcon: true,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-              // IPA (IPA symbols only)
-              if (!widget.isEditing &&
-                  widget.showExtraInfo &&
-                  widget.card.ipa != null &&
-                  widget.card.ipa!.isNotEmpty) ...[
-                const SizedBox(height: 1),
-                Text(
-                  '/${widget.card.ipa}/',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        fontFamily: 'monospace',
-                        fontSize: AppTypography.scaleFontSize(13),
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withValues(alpha: 0.7),
-                      ),
-                  softWrap: true,
-                  overflow: TextOverflow.visible,
+        widget.isEditing && widget.translationController != null
+            ? TextField(
+                controller: widget.translationController,
+                onChanged: (_) => widget.onTranslationChanged?.call(),
+                style: _getTitleTextStyle(context),
+                decoration: InputDecoration(
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  isDense: true,
                 ),
-              ],
-              // Description with grammar breakdown button inline at end; unfold below
-              if ((widget.card.description != null &&
-                      widget.card.description!.isNotEmpty &&
-                      widget.showDescription) ||
-                  (widget.card.id != 0 && widget.showAudio)) ...[
-                const SizedBox(height: 6),
-                Text.rich(
+              )
+            : GestureDetector(
+                onLongPressDown: (details) {
+                  _longPressGlobalPosition = details.globalPosition;
+                },
+                onLongPress: () {
+                  final position = _longPressGlobalPosition;
+                  Clipboard.setData(ClipboardData(text: titleText));
+                  if (position != null && context.mounted) {
+                    _showCopiedBadgeAt(context, position);
+                  }
+                },
+                child: Text.rich(
                   TextSpan(
                     children: [
-                      if (widget.card.description != null &&
-                          widget.card.description!.isNotEmpty &&
-                          widget.showDescription &&
-                          !widget.isEditing)
-                        TextSpan(
-                          text: widget.languageCode.toLowerCase() == 'ev'
-                              ? transcribeToTengwar(widget.card.description!)
-                              : HtmlEntityDecoder.decode(
-                                  widget.card.description!),
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyMedium
-                              ?.copyWith(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurface
-                                    .withValues(alpha: 0.8),
-                                height: 1.4,
-                                fontFamily:
-                                    widget.languageCode.toLowerCase() == 'ev'
-                                        ? 'TengwarAnnatar'
-                                        : null,
-                              ),
+                      WidgetSpan(
+                        alignment: PlaceholderAlignment.middle,
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 6.0),
+                          child: LanguageFlagWidget(
+                            languageCode: widget.languageCode,
+                            size: 18,
+                          ),
                         ),
-                      if (widget.card.id != 0 && widget.showAudio)
+                      ),
+                      TextSpan(
+                        text: widget.languageCode.toLowerCase() == 'ev' &&
+                                !isPlaceholder
+                            ? transcribeToTengwar(titleText)
+                            : titleText,
+                        style: displayTitleStyle?.copyWith(
+                          fontFamily: widget.languageCode.toLowerCase() == 'ev' &&
+                                  !isPlaceholder
+                              ? 'TengwarAnnatar'
+                              : null,
+                        ),
+                      ),
+                      if (widget.card.id != 0 && widget.showAudio) ...[
+                        const TextSpan(text: ' '),
                         WidgetSpan(
                           alignment: PlaceholderAlignment.middle,
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 4.0),
-                            child: GrammarBreakdownButton(
-                              lemmaId: widget.card.id,
-                              iconSize: 16.0,
-                              isExpanded: _grammarExpanded,
-                              onToggleExpand: _onGrammarToggle,
-                            ),
+                          child: LemmaAudioPlayer(
+                            lemmaId: widget.card.id,
+                            audioPath: widget.card.audioPath,
+                            term: widget.card.translation,
+                            description: widget.card.description,
+                            languageCode: widget.card.languageCode,
+                            onAudioUrlUpdated: widget.onAudioUrlUpdated,
+                            iconSize: 16.0,
+                            showLoadingIndicator: true,
+                            alwaysShowVolumeIcon: true,
                           ),
                         ),
+                      ],
                     ],
                   ),
+                  textAlign: isCenteredLayout ? TextAlign.center : TextAlign.start,
                 ),
-              ],
-              // Grammar breakdown unfolds below description
-              AnimatedSize(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOut,
-                alignment: Alignment.topCenter,
-                child: _grammarItems == null
-                    ? const SizedBox.shrink()
-                    : Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 8),
-                          AnimatedBuilder(
-                            animation: _grammarAnimation,
-                            builder: (context, child) => ClipRect(
-                              child: Align(
-                                alignment: Alignment.topCenter,
-                                heightFactor: _grammarAnimation.value,
-                                child: child,
-                              ),
-                            ),
-                            child: FadeTransition(
-                              opacity: _grammarAnimation,
-                              child: _buildGrammarBullets(context),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                        ],
+              ),
+        if (!widget.isEditing &&
+            widget.showExtraInfo &&
+            widget.card.ipa != null &&
+            widget.card.ipa!.isNotEmpty) ...[
+          const SizedBox(height: 1),
+          Text(
+            '/${widget.card.ipa}/',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontFamily: 'monospace',
+                  fontSize: AppTypography.scaleFontSize(13),
+                  color: Theme.of(context).colorScheme.onSurface.withValues(
+                        alpha: 0.7,
                       ),
-              ),
-                ],
-              ),
+                ),
+            softWrap: true,
+            overflow: TextOverflow.visible,
+            textAlign: isCenteredLayout ? TextAlign.center : TextAlign.start,
+          ),
+        ],
+        if ((widget.card.description != null &&
+                widget.card.description!.isNotEmpty &&
+                widget.showDescription) ||
+            (widget.card.id != 0 && widget.showAudio)) ...[
+          const SizedBox(height: 6),
+          Text.rich(
+            TextSpan(
+              children: [
+                if (widget.card.description != null &&
+                    widget.card.description!.isNotEmpty &&
+                    widget.showDescription &&
+                    !widget.isEditing)
+                  TextSpan(
+                    text: widget.languageCode.toLowerCase() == 'ev'
+                        ? transcribeToTengwar(widget.card.description!)
+                        : HtmlEntityDecoder.decode(widget.card.description!),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withValues(alpha: 0.8),
+                          height: 1.4,
+                          fontFamily: widget.languageCode.toLowerCase() == 'ev'
+                              ? 'TengwarAnnatar'
+                              : null,
+                        ),
+                  ),
+                if (widget.card.id != 0 && widget.showAudio)
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 4.0),
+                      child: GrammarBreakdownButton(
+                        lemmaId: widget.card.id,
+                        iconSize: 16.0,
+                        isExpanded: _grammarExpanded,
+                        onToggleExpand: _onGrammarToggle,
+                      ),
+                    ),
+                  ),
+              ],
             ),
-          ],
+            textAlign: isCenteredLayout ? TextAlign.center : TextAlign.start,
+          ),
+        ],
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          alignment: Alignment.topCenter,
+          child: _grammarItems == null
+              ? const SizedBox.shrink()
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: isCenteredLayout
+                      ? CrossAxisAlignment.center
+                      : CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 8),
+                    AnimatedBuilder(
+                      animation: _grammarAnimation,
+                      builder: (context, child) => ClipRect(
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          heightFactor: _grammarAnimation.value,
+                          child: child,
+                        ),
+                      ),
+                      child: FadeTransition(
+                        opacity: _grammarAnimation,
+                        child: _buildGrammarBullets(context),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                  ],
+                ),
         ),
+      ],
+    );
+
+    return Column(
+      crossAxisAlignment:
+          isCenteredLayout ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+      children: [
+        lemmaColumn,
         if (showGrammarTags) ...[
           const SizedBox(height: 8),
-          _buildGrammarTags(context),
+          _buildGrammarTags(context, centered: isCenteredLayout),
         ],
       ],
     );
   }
 
-  Widget _buildGrammarTags(BuildContext context) {
+  Widget _buildGrammarTags(
+    BuildContext context, {
+    required bool centered,
+  }) {
     final sortedTags = [...widget.card.grammarTags]
       ..sort((a, b) => b.confidenceScore.compareTo(a.confidenceScore));
-    return SizedBox(
-      height: 18,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: sortedTags.length,
-        separatorBuilder: (context, separatorIndex) => const SizedBox(width: 6),
-        itemBuilder: (context, index) {
-          final tag = sortedTags[index];
-          final nativeCode = context.read<AuthProvider>().currentUser?.langNative;
-          final canOpen = nativeCode != null && nativeCode.trim().isNotEmpty;
-          final bg = Theme.of(context).colorScheme.onSurface.withValues(
-                alpha: _badgeOpacityFromConfidence(tag.confidenceScore),
-              );
-          return InkWell(
-            onTap: canOpen
-                ? () => showGrammarArticleDrawer(
-                      context: context,
-                      grammarCatalogId: tag.grammarCatalogId,
-                      nativeLanguageCode: nativeCode.trim().toLowerCase(),
-                      learningLanguageCode: widget.languageCode,
-                    )
-                : null,
-            borderRadius: BorderRadius.circular(999),
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 3,
-              ),
-              decoration: BoxDecoration(
-                color: bg,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                _badgeTitleWithEllipsis(tag.title),
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface,
-                      fontWeight: FontWeight.w600,
-                      height: 1.05,
-                    ),
-              ),
-            ),
-          );
-        },
-      ),
+    return _FadingLanguageTagsRow(
+      sortedTags: sortedTags,
+      learningLanguageCode: widget.languageCode,
+      badgeOpacityFromConfidence: _badgeOpacityFromConfidence,
+      badgeTitleWithEllipsis: _badgeTitleWithEllipsis,
     );
   }
 
@@ -487,6 +445,150 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
             ),
           );
         }).toList(),
+      ),
+    );
+  }
+}
+
+class _FadingLanguageTagsRow extends StatefulWidget {
+  final List<DictionaryCardGrammarTag> sortedTags;
+  final String learningLanguageCode;
+  final double Function(double confidenceScore) badgeOpacityFromConfidence;
+  final String Function(String title) badgeTitleWithEllipsis;
+
+  const _FadingLanguageTagsRow({
+    required this.sortedTags,
+    required this.learningLanguageCode,
+    required this.badgeOpacityFromConfidence,
+    required this.badgeTitleWithEllipsis,
+  });
+
+  @override
+  State<_FadingLanguageTagsRow> createState() => _FadingLanguageTagsRowState();
+}
+
+class _FadingLanguageTagsRowState extends State<_FadingLanguageTagsRow> {
+  static const double _fadeWidth = 10;
+  final ScrollController _scrollController = ScrollController();
+  bool _showLeftFade = false;
+  bool _showRightFade = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_updateFades);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _updateFades());
+  }
+
+  void _updateFades() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (!position.hasContentDimensions) return;
+    final showLeftFade = position.pixels > 0.5;
+    final showRightFade = position.pixels < (position.maxScrollExtent - 0.5);
+    if (showLeftFade == _showLeftFade && showRightFade == _showRightFade) return;
+    setState(() {
+      _showLeftFade = showLeftFade;
+      _showRightFade = showRightFade;
+    });
+  }
+
+  @override
+  void dispose() {
+    _scrollController
+      ..removeListener(_updateFades)
+      ..dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fadeColor = Theme.of(context).colorScheme.surface;
+    return SizedBox(
+      height: 18,
+      child: ClipRect(
+        child: Stack(
+          children: [
+            ListView.separated(
+              controller: _scrollController,
+              scrollDirection: Axis.horizontal,
+              itemCount: widget.sortedTags.length,
+              separatorBuilder: (context, separatorIndex) =>
+                  const SizedBox(width: 6),
+              itemBuilder: (context, index) {
+                final tag = widget.sortedTags[index];
+                final nativeCode =
+                    context.read<AuthProvider>().currentUser?.langNative;
+                final canOpen = nativeCode != null && nativeCode.trim().isNotEmpty;
+                final bg = Theme.of(context).colorScheme.onSurface.withValues(
+                      alpha: widget.badgeOpacityFromConfidence(tag.confidenceScore),
+                    );
+                return InkWell(
+                  onTap: canOpen
+                      ? () => showGrammarArticleDrawer(
+                            context: context,
+                            grammarCatalogId: tag.grammarCatalogId,
+                            nativeLanguageCode: nativeCode.trim().toLowerCase(),
+                            learningLanguageCode: widget.learningLanguageCode,
+                          )
+                      : null,
+                  borderRadius: BorderRadius.circular(999),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: bg,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      widget.badgeTitleWithEllipsis(tag.title),
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface,
+                            fontWeight: FontWeight.w600,
+                            height: 1.05,
+                          ),
+                    ),
+                  ),
+                );
+              },
+            ),
+            if (_showLeftFade)
+              Positioned(
+                top: 0,
+                bottom: 0,
+                left: 0,
+                width: _fadeWidth,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                        colors: [fadeColor, fadeColor.withValues(alpha: 0)],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            if (_showRightFade)
+              Positioned(
+                top: 0,
+                bottom: 0,
+                right: 0,
+                width: _fadeWidth,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.centerRight,
+                        end: Alignment.centerLeft,
+                        colors: [fadeColor, fadeColor.withValues(alpha: 0)],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
