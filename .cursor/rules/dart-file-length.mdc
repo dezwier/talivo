@@ -1,0 +1,13 @@
+---
+description: Keep Dart source files under 800 lines; refactor when adding code would exceed it
+globs: "**/*.dart"
+alwaysApply: false
+---
+
+# Dart file length
+
+- **Target**: Keep implementation files at **800 lines or fewer**. If a change would push a file past that, **refactor first** (extract widgets, private classes, mixins, extensions, or free functions in the same feature folder).
+- **Applies to**: Hand-written app code (widgets, providers, repositories, services, etc.).
+- **Exceptions** (do not force splits solely to satisfy the limit): generated Dart (`*.g.dart`, `*.freezed.dart`, `*.mocks.dart`, etc.), vendored copies, and large static data blobs when splitting would hurt clarity.
+
+When touching a file already over 800 lines, prefer **incremental extraction** (e.g. one logical chunk per edit) rather than growing it further without a plan.
