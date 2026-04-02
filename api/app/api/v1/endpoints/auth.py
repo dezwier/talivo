@@ -636,7 +636,8 @@ async def link_google(
         try:
             payload = verify_google_id_token(body.id_token)
         except ValueError as e:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e)) from e
+            # 400: session JWT is valid; the OAuth id_token in the body failed verification (do not use 401 — client treats 401 as session expired).
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
         sub = payload.get("sub")
         email = (payload.get("email") or "").strip().lower() or None
         if not sub:
@@ -692,11 +693,12 @@ async def link_apple(
     try:
         payload = verify_apple_id_token(body.id_token)
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e)) from e
+        # 400: bearer token is valid; Apple id_token in body failed verification (401 would trigger client session-expired / logout).
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
     sub = payload.get("sub")
     email = (payload.get("email") or "").strip().lower() or (body.email and body.email.strip().lower()) or None
     if not sub:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Apple token")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid Apple token")
 
     existing = session.exec(
         select(UserAuthIdentity).where(

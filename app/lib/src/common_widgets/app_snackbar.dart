@@ -42,6 +42,7 @@ class AppSnackbar {
     required Color backgroundColor,
     required Duration duration,
   }) {
+    if (!context.mounted) return;
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     if (overlay == null) return;
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
@@ -94,6 +95,7 @@ class AppSnackbar {
     String message, {
     Duration? duration,
   }) {
+    if (!context.mounted) return;
     final d = duration ?? _defaultDuration;
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     if (overlay != null) {
@@ -121,6 +123,7 @@ class AppSnackbar {
     String message, {
     Duration? duration,
   }) {
+    if (!context.mounted) return;
     final d = duration ?? _defaultDuration;
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     if (overlay != null) {
@@ -149,6 +152,7 @@ class AppSnackbar {
     String message, {
     Duration? duration,
   }) {
+    if (!context.mounted) return;
     // ignore: avoid_print
     print('[ERROR] $message');
     final d = duration ?? _defaultDuration;

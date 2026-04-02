@@ -1,6 +1,8 @@
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+import 'dart:convert';
 
 import 'oauth_platform_stub.dart'
     if (dart.library.io) 'oauth_platform_io.dart' as oauth_platform;
@@ -12,13 +14,21 @@ class GoogleSignInResult {
   GoogleSignInResult({required this.idToken, this.accessToken});
 }
 
-/// Result of Apple Sign-In: id_token, rawNonce (for Firebase), and optionally email/name (only on first sign-in)
+/// Result of Apple Sign-In: id_token, rawNonce (for Firebase), authorization code (for Firebase OAuth exchange), and optionally email/name (only on first sign-in)
 class AppleSignInResult {
   final String idToken;
   final String rawNonce;
+  /// Apple authorization code; pass to Firebase as OAuth [accessToken] with idToken + rawNonce.
+  final String authorizationCode;
   final String? email;
   final String? fullName;
-  AppleSignInResult({required this.idToken, required this.rawNonce, this.email, this.fullName});
+  AppleSignInResult({
+    required this.idToken,
+    required this.rawNonce,
+    required this.authorizationCode,
+    this.email,
+    this.fullName,
+  });
 }
 
 /// Web (and iOS) server client ID for Google Sign-In.
@@ -30,6 +40,17 @@ const String _kGoogleWebClientId = String.fromEnvironment(
 
 /// Wraps native Google and Apple sign-in. Returns id_token for backend verification.
 class OAuthSignInService {
+  static String _sha256Hex(String input) {
+    final bytes = utf8.encode(input);
+    final digest = sha256.convert(bytes);
+    final b = digest.bytes;
+    final sb = StringBuffer();
+    for (final v in b) {
+      sb.write(v.toRadixString(16).padLeft(2, '0'));
+    }
+    return sb.toString();
+  }
+
   /// Use Web client ID as serverClientId so Google returns id_token (recommended for Android and iOS).
   static String get _effectiveServerClientId {
     if (kIsWeb) return '';
@@ -97,12 +118,13 @@ class OAuthSignInService {
   static Future<AppleSignInResult?> signInWithApple() async {
     try {
       final rawNonce = generateNonce();
+      final hashedNonce = _sha256Hex(rawNonce);
       final credential = await SignInWithApple.getAppleIDCredential(
         scopes: [
           AppleIDAuthorizationScopes.email,
           AppleIDAuthorizationScopes.fullName,
         ],
-        nonce: rawNonce,
+        nonce: hashedNonce,
       );
       final idToken = credential.identityToken;
       if (idToken == null || idToken.isEmpty) return null;
@@ -112,6 +134,7 @@ class OAuthSignInService {
       return AppleSignInResult(
         idToken: idToken,
         rawNonce: rawNonce,
+        authorizationCode: credential.authorizationCode,
         email: credential.email,
         fullName: fullName?.isEmpty == true ? null : fullName,
       );

@@ -88,7 +88,8 @@ class Settings(BaseSettings):
     # OAuth (Google & Apple)
     # Google: comma-separated client IDs (iOS + Android) e.g. "ios-id.apps.googleusercontent.com,android-id.apps.googleusercontent.com"
     google_oauth_client_ids: str = ""
-    apple_client_id: str = ""  # Apple App ID or Services ID (audience for token verification)
+    # Apple: comma-separated audiences for JWT verification — native iOS uses bundle ID; web uses Services ID.
+    apple_client_id: str = ""
 
     # App-level API key: if set, only requests with X-API-Key header matching this value are allowed (except excluded paths).
     # Empty = check disabled (e.g. local dev). Set API_CLIENT_SECRET on Railway for production.

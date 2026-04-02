@@ -209,9 +209,11 @@ class AuthService {
 
   /// Apple: sign in to Firebase with Apple credential, then exchange for app JWT.
   /// [appleIdToken] and [appleRawNonce] from Apple sign-in (nonce must be the one used in the Apple request).
+  /// [appleAuthorizationCode] from Apple (pass as Firebase OAuth accessToken) so Firebase can complete the Apple exchange.
   static Future<Map<String, dynamic>> loginWithApple({
     required String appleIdToken,
     required String appleRawNonce,
+    String? appleAuthorizationCode,
     String? nativeLanguage,
     String? learningLanguage,
     bool loginOnly = false,
@@ -221,6 +223,7 @@ class AuthService {
       final credential = OAuthProvider('apple.com').credential(
         idToken: appleIdToken,
         rawNonce: appleRawNonce,
+        accessToken: appleAuthorizationCode,
       );
       final cred = await FirebaseAuth.instance.signInWithCredential(credential);
       final idToken = await cred.user?.getIdToken();
@@ -233,7 +236,24 @@ class AuthService {
         learningLanguage: learningLanguage,
       );
     } on FirebaseAuthException catch (e) {
-      return {'success': false, 'message': e.message ?? e.code};
+      final msg = e.message ?? e.code;
+      final lower = msg.toLowerCase();
+      if (lower.contains('invalid oauth response') && lower.contains('apple.com')) {
+        return {
+          'success': false,
+          'code': e.code,
+          'message': 'Apple sign-in is enabled, but Firebase cannot complete the Apple OAuth exchange.\n\n'
+              'Check in Firebase Console → Authentication → Sign-in method → Apple:\n'
+              '• Services ID matches the Apple Services ID you created\n'
+              '• OAuth code flow configuration has Team ID, Key ID, and the .p8 private key\n'
+              'And in Apple Developer → your Services ID:\n'
+              '• Domain is exactly talivo-367f8.firebaseapp.com\n'
+              '• Return URL is exactly https://talivo-367f8.firebaseapp.com/__/auth/handler\n\n'
+              'Firebase error code: ${e.code}\n'
+              'Firebase message: $msg',
+        };
+      }
+      return {'success': false, 'code': e.code, 'message': msg};
     } on ApiException catch (e) {
       final code = e.originalError is Map<String, dynamic>
           ? (e.originalError as Map<String, dynamic>)['code'] as String?

@@ -107,6 +107,18 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
     _linkGoogleWithToken(result.idToken, result.accessToken);
   }
 
+  /// Avoid setState / snackbars while parent is still building (async completed mid-frame).
+  void _resumeAfterAsync(VoidCallback fn) {
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Future<void>.microtask(() {
+        if (!mounted) return;
+        fn();
+      });
+    });
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -185,7 +197,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
         providerKey: 'google',
         label: 'Google',
         isLinked: hasGoogle,
-        onLink: !hasGoogle ? () => _linkGoogle(context) : null,
+        onLink: !hasGoogle ? _linkGoogle : null,
         onUnlink: canUnlink && hasGoogle ? () => _unlinkProvider(context, 'google') : null,
         isLoading: _isLinkingOrUnlinking,
         linkButtonWidget: kIsWeb && !hasGoogle
@@ -197,7 +209,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
         providerKey: 'apple',
         label: 'Apple',
         isLinked: hasApple,
-        onLink: !hasApple ? () => _linkApple(context) : null,
+        onLink: !hasApple ? _linkApple : null,
         onUnlink: canUnlink && hasApple ? () => _unlinkProvider(context, 'apple') : null,
         isLoading: _isLinkingOrUnlinking,
       ),
@@ -266,27 +278,31 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
   }
 
   Future<void> _linkGoogleWithToken(String idToken, [String? accessToken]) async {
+    final l10n = AppLocalizations.of(context)!;
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     setState(() => _isLinkingOrUnlinking = true);
     try {
       final linkResult = await authProvider.linkGoogle(idToken, accessToken);
-      if (!mounted) return;
-      setState(() => _isLinkingOrUnlinking = false);
-      if (linkResult['success'] == true) {
-        setState(() => _linkedProviders = linkResult['providers'] as List<String>? ?? _linkedProviders);
-        AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.profileGoogleAccountLinked);
-      } else {
-        AppSnackbar.showError(context, linkResult['message'] as String? ?? AppLocalizations.of(context)!.profileFailedToLink);
-      }
+      _resumeAfterAsync(() {
+        setState(() => _isLinkingOrUnlinking = false);
+        if (linkResult['success'] == true) {
+          setState(() => _linkedProviders = linkResult['providers'] as List<String>? ?? _linkedProviders);
+          AppSnackbar.showSuccess(context, l10n.profileGoogleAccountLinked);
+        } else {
+          AppSnackbar.showError(context, linkResult['message'] as String? ?? l10n.profileFailedToLink);
+        }
+      });
     } catch (e) {
-      if (!mounted) return;
-      setState(() => _isLinkingOrUnlinking = false);
-      AppSnackbar.showError(context, AppLocalizations.of(context)!.profileAccountError(e.toString()));
+      _resumeAfterAsync(() {
+        setState(() => _isLinkingOrUnlinking = false);
+        AppSnackbar.showError(context, l10n.profileAccountError(e.toString()));
+      });
     }
   }
 
-  Future<void> _linkGoogle(BuildContext context) async {
+  Future<void> _linkGoogle() async {
     if (kIsWeb) return;
+    final l10n = AppLocalizations.of(context)!;
     setState(() => _isLinkingOrUnlinking = true);
     try {
       final result = await OAuthSignInService.signInWithGoogle(forceAccountPicker: true);
@@ -297,13 +313,16 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
       if (!mounted) return;
       await _linkGoogleWithToken(result.idToken, result.accessToken);
     } catch (e) {
-      if (!mounted) return;
-      setState(() => _isLinkingOrUnlinking = false);
-      AppSnackbar.showError(context, AppLocalizations.of(context)!.profileAccountError(e.toString()));
+      _resumeAfterAsync(() {
+        setState(() => _isLinkingOrUnlinking = false);
+        AppSnackbar.showError(context, l10n.profileAccountError(e.toString()));
+      });
     }
   }
 
-  Future<void> _linkApple(BuildContext context) async {
+  Future<void> _linkApple() async {
+    if (kIsWeb) return;
+    final l10n = AppLocalizations.of(context)!;
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     setState(() => _isLinkingOrUnlinking = true);
     try {
@@ -318,18 +337,20 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
         email: result.email,
         fullName: result.fullName,
       );
-      if (!mounted) return;
-      setState(() => _isLinkingOrUnlinking = false);
-      if (linkResult['success'] == true) {
-        setState(() => _linkedProviders = linkResult['providers'] as List<String>? ?? _linkedProviders);
-        AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.profileAppleAccountLinked);
-      } else {
-        AppSnackbar.showError(context, linkResult['message'] as String? ?? AppLocalizations.of(context)!.profileFailedToLink);
-      }
+      _resumeAfterAsync(() {
+        setState(() => _isLinkingOrUnlinking = false);
+        if (linkResult['success'] == true) {
+          setState(() => _linkedProviders = linkResult['providers'] as List<String>? ?? _linkedProviders);
+          AppSnackbar.showSuccess(context, l10n.profileAppleAccountLinked);
+        } else {
+          AppSnackbar.showError(context, linkResult['message'] as String? ?? l10n.profileFailedToLink);
+        }
+      });
     } catch (e) {
-      if (!mounted) return;
-      setState(() => _isLinkingOrUnlinking = false);
-      AppSnackbar.showError(context, AppLocalizations.of(context)!.profileAccountError(e.toString()));
+      _resumeAfterAsync(() {
+        setState(() => _isLinkingOrUnlinking = false);
+        AppSnackbar.showError(context, l10n.profileAccountError(e.toString()));
+      });
     }
   }
 
@@ -615,27 +636,33 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
                         nativeLanguageCode: _selectedNativeLanguage,
                         onNativeLanguageChanged: (code) async {
                           setState(() => _selectedNativeLanguage = code);
+                          final l10n = AppLocalizations.of(context)!;
                           final auth = Provider.of<AuthProvider>(context, listen: false);
                           final result = await auth.updateUserLanguages(code, null);
                           if (!mounted) return;
                           if (result['success'] == true) {
-                            AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.settingsSavedSuccessfully);
+                            // ignore: use_build_context_synchronously
+                            AppSnackbar.showSuccess(context, l10n.settingsSavedSuccessfully);
                           } else {
                             setState(() => _selectedNativeLanguage = widget.currentUser.langNative);
-                            AppSnackbar.showError(context, result['message'] as String? ?? AppLocalizations.of(context)!.profileFailedToUpdateLanguages);
+                            // ignore: use_build_context_synchronously
+                            AppSnackbar.showError(context, result['message'] as String? ?? l10n.profileFailedToUpdateLanguages);
                           }
                         },
                         learningLanguageCode: _selectedLearningLanguage,
                         onLearningLanguageChanged: (code) async {
                           setState(() => _selectedLearningLanguage = code);
+                          final l10n = AppLocalizations.of(context)!;
                           final auth = Provider.of<AuthProvider>(context, listen: false);
                           final result = await auth.updateUserLanguages(null, code);
                           if (!mounted) return;
                           if (result['success'] == true) {
-                            AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.settingsSavedSuccessfully);
+                            // ignore: use_build_context_synchronously
+                            AppSnackbar.showSuccess(context, l10n.settingsSavedSuccessfully);
                           } else {
                             setState(() => _selectedLearningLanguage = widget.currentUser.langLearning);
-                            AppSnackbar.showError(context, result['message'] as String? ?? AppLocalizations.of(context)!.profileFailedToUpdateLanguages);
+                            // ignore: use_build_context_synchronously
+                            AppSnackbar.showError(context, result['message'] as String? ?? l10n.profileFailedToUpdateLanguages);
                           }
                         },
                       ),

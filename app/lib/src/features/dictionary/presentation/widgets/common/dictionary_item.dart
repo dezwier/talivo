@@ -158,7 +158,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   static const double _halfTurnRadians = math.pi;
   static const double _fullTurnRadians = 2 * math.pi;
   // >1.0 means less drag distance needed to rotate the same amount.
-  static const double _swipeSensitivity = 1.65;
+  static const double _swipeSensitivity = 2;
 
   bool get _canShowEditCog =>
       widget.onEdit != null && widget.item.conceptId != 0 && widget.showImage;
@@ -227,11 +227,11 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     double targetAngle, {
     double initialAngularVelocity = 0,
   }) {
-    // Tuned to settle around ~700ms with a gentle realistic bounce.
+    // Softer spring: slower flip for tap, swipe release, and cancel (was ~700ms).
     final spring = SpringDescription(
-      mass: 1.0,
-      stiffness: 150,
-      damping: 16,
+      mass: 1.5,
+      stiffness: 100,
+      damping: 12,
     );
     final simulation = SpringSimulation(
       spring,
@@ -266,8 +266,9 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     final projected = _rotationAngle + flingAngleOffset;
     final target = (projected / _halfTurnRadians).roundToDouble() * _halfTurnRadians;
     _lastTapTargetAngle = target;
+    const flingScale = 0.52;
     final initialAngularVelocity =
-        -((vx / width) * _swipeSensitivity) * _halfTurnRadians;
+        -((vx / width) * _swipeSensitivity) * _halfTurnRadians * flingScale;
     _springSnapTo(
       target,
       initialAngularVelocity: initialAngularVelocity,

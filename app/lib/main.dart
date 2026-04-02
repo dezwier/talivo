@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -65,6 +63,7 @@ void main() async {
     child: const TalivoApp(),
   );
 
+  // appRunner must call runApp in the same zone as WidgetsFlutterBinding.ensureInitialized (no extra runZonedGuarded).
   if (sentryDsn.isNotEmpty) {
     await SentryFlutter.init(
       (options) {
@@ -73,14 +72,7 @@ void main() async {
         options.environment = kDebugMode ? 'development' : 'production';
         options.release = 'archipelago@$appVersion';
       },
-      appRunner: () {
-        runZonedGuarded(
-          () => runApp(app),
-          (error, stackTrace) {
-            Sentry.captureException(error, stackTrace: stackTrace);
-          },
-        );
-      },
+      appRunner: () => runApp(app),
     );
   } else {
     runApp(app);

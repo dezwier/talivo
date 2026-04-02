@@ -133,6 +133,22 @@ class AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin 
     );
   }
 
+  Future<void> _handleSignUpWithApple({
+    String? nativeLanguage,
+    String? learningLanguage,
+    bool loginOnly = false,
+  }) async {
+    if (!_signUpLanguagesSelected) {
+      widget.onShowError?.call(_signUpLanguagesError(context));
+      return;
+    }
+    await widget.onSignInWithApple?.call(
+      nativeLanguage: _selectedNativeLanguage!.code,
+      learningLanguage: _selectedLearningLanguage?.code,
+      loginOnly: false,
+    );
+  }
+
   @override
   void dispose() {
     if (widget.googleSignInButton != null) {
@@ -229,6 +245,7 @@ class AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin 
                       onLogin: widget.onLogin,
                       onForgotPassword: widget.onForgotPassword,
                       onSignInWithGoogle: widget.onSignInWithGoogle,
+                      onSignInWithApple: widget.onSignInWithApple,
                       googleSignInButton: widget.googleSignInButton,
                       buildQuickLoginButton: _buildQuickLoginButton,
                       onSwitchToSignUp: switchToSignUpTab,
@@ -243,6 +260,7 @@ class AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin 
                       isLoading: widget.isLoading,
                       onRegister: _handleRegister,
                       onSignInWithGoogle: _handleSignUpWithGoogle,
+                      onSignInWithApple: _handleSignUpWithApple,
                       googleSignInButton: widget.googleSignInButton,
                       onNativeLanguageChanged: (lang) {
                         setState(() {
@@ -275,6 +293,7 @@ class _SignInTab extends StatelessWidget {
   final VoidCallback onLogin;
   final VoidCallback? onForgotPassword;
   final Future<void> Function({String? nativeLanguage, String? learningLanguage, bool loginOnly})? onSignInWithGoogle;
+  final Future<void> Function({String? nativeLanguage, String? learningLanguage, bool loginOnly})? onSignInWithApple;
   final Widget? googleSignInButton;
   final Widget Function(BuildContext context, String username, String password)
       buildQuickLoginButton;
@@ -287,6 +306,7 @@ class _SignInTab extends StatelessWidget {
     required this.onLogin,
     this.onForgotPassword,
     this.onSignInWithGoogle,
+    this.onSignInWithApple,
     this.googleSignInButton,
     required this.buildQuickLoginButton,
     required this.onSwitchToSignUp,
@@ -369,7 +389,9 @@ class _SignInTab extends StatelessWidget {
               if (onSignInWithGoogle != null || googleSignInButton != null) const SizedBox(width: 10),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: null,
+                  onPressed: isLoading || onSignInWithApple == null
+                      ? null
+                      : () async => await onSignInWithApple!(loginOnly: true),
                   icon: Icon(Icons.apple,
                       size: 20,
                       color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5)),
@@ -442,6 +464,7 @@ class _SignUpTab extends StatelessWidget {
   final bool isLoading;
   final Future<void> Function() onRegister;
   final Future<void> Function({String? nativeLanguage, String? learningLanguage, bool loginOnly})? onSignInWithGoogle;
+  final Future<void> Function({String? nativeLanguage, String? learningLanguage, bool loginOnly})? onSignInWithApple;
   final Widget? googleSignInButton;
   final ValueChanged<Language> onNativeLanguageChanged;
   final ValueChanged<Language?> onLearningLanguageChanged;
@@ -457,6 +480,7 @@ class _SignUpTab extends StatelessWidget {
     required this.isLoading,
     required this.onRegister,
     this.onSignInWithGoogle,
+    this.onSignInWithApple,
     this.googleSignInButton,
     required this.onNativeLanguageChanged,
     required this.onLearningLanguageChanged,
@@ -565,7 +589,9 @@ class _SignUpTab extends StatelessWidget {
               if (onSignInWithGoogle != null || googleSignInButton != null) const SizedBox(width: 10),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: null,
+                  onPressed: isLoading || onSignInWithApple == null
+                      ? null
+                      : () async => await onSignInWithApple!(),
                   icon: Icon(Icons.apple,
                       size: 20,
                       color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5)),
