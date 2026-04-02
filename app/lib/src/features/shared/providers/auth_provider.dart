@@ -651,16 +651,24 @@ class AuthProvider extends ChangeNotifier {
     return AuthService.linkGoogle(idToken, accessToken);
   }
 
-  /// Link Apple account (requires current user)
+  /// Link Apple account (requires current user). Pass [rawNonce] and [authorizationCode] from Apple sign-in (same as login).
   Future<Map<String, dynamic>> linkApple({
     required String idToken,
+    required String rawNonce,
+    required String authorizationCode,
     String? email,
     String? fullName,
   }) async {
     if (_currentUser == null) {
       return {'success': false, 'message': 'No user logged in'};
     }
-    return AuthService.linkApple(idToken: idToken, email: email, fullName: fullName);
+    return AuthService.linkApple(
+      idToken: idToken,
+      rawNonce: rawNonce,
+      authorizationCode: authorizationCode,
+      email: email,
+      fullName: fullName,
+    );
   }
 
   /// Unlink an auth provider
