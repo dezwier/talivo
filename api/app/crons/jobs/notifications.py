@@ -2,7 +2,7 @@
 Notification cron logic: cards-due (9→10 transition) and daily reminder.
 Run periodically (e.g. every 15–30 min). When a user's due count crosses from 9 to 10+,
 creates in-app notification and optionally sends push. Each 9→10 crossing gets one notification.
-  python -m app.services.notification_cron
+  python -m app.crons.jobs.notifications
 """
 import logging
 from datetime import datetime

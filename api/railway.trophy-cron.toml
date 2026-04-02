@@ -1,12 +1,10 @@
-# Config for the combined cron Railway service: notifications (9→10 cards-due + daily reminder) and trophies (weekly/monthly/yearly).
-# In Railway dashboard: cron service → Settings → Config file path → api/railway.trophy-cron.toml
-# Runs every 30 min. Notification cron runs each time; trophy cron only awards on Monday 00:05, 1st, Jan 1 (no-op otherwise).
+# Deprecated alias: use api/railway.cron.toml (python -m app.crons.runner).
 
 [build]
 builder = "DOCKERFILE"
 dockerfilePath = "Dockerfile"
 
 [deploy]
-startCommand = "python -m app.services.notification_cron && python -m app.services.trophy_cron"
+startCommand = "python -m app.crons.runner"
 cronSchedule = "*/30 * * * *"
 restartPolicyType = "NEVER"

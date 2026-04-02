@@ -5,20 +5,20 @@ This script is NOT run by FastAPI. It must be run by a scheduler (e.g. system cr
 or Railway cron). If nothing runs it, no weekly/monthly/yearly trophies are awarded.
 
 Run from system cron or Railway cron:
-  Daily 00:05 UTC (recommended):  python -m app.services.trophy_cron
+  Daily 00:05 UTC (recommended):  python -m app.crons.jobs.trophies
     → Awards week if today is Monday, month if 1st, year if Jan 1.
 
 Or run specific period:
-  Monday 00:05 UTC:  python -m app.services.trophy_cron --week
-  1st 00:05 UTC:     python -m app.services.trophy_cron --month
-  Jan 1 00:05 UTC:   python -m app.services.trophy_cron --year
+  Monday 00:05 UTC:  python -m app.crons.jobs.trophies --week
+  1st 00:05 UTC:     python -m app.crons.jobs.trophies --month
+  Jan 1 00:05 UTC:   python -m app.crons.jobs.trophies --year
 
-Backfill from a date:  python -m app.services.trophy_cron --since 2025-01-01
+Backfill from a date:  python -m app.crons.jobs.trophies --since 2025-01-01
   (Backfill mode skips trophy notifications/push for speed.)
-Single period backfill: python -m app.services.trophy_cron --period-start 2025-02-01 --month
+Single period backfill: python -m app.crons.jobs.trophies --period-start 2025-02-01 --month
 
 If the cron didn't run (e.g. no trophies for a new week): award the missed week with
-  python -m app.services.trophy_cron --period-start YYYY-MM-DD --week
+  python -m app.crons.jobs.trophies --period-start YYYY-MM-DD --week
 where YYYY-MM-DD is the Monday that started that week (e.g. 2025-02-24 for the week ending 2025-03-02).
 """
 import os
@@ -94,6 +94,12 @@ def run_all(session: Session) -> None:
     if now.month == 1 and now.day == 1:
         total += run_year(session)
     logger.info("Trophy cron run_all: wrote %s trophy rows", total)
+
+
+def run_scheduled() -> None:
+    """Default scheduled run (calendar-gated week/month/year inside run_all)."""
+    with Session(engine) as session:
+        run_all(session)
 
 
 def run_for_period(session: Session, period_type: str, period_start: datetime) -> int:
