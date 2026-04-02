@@ -6,9 +6,9 @@ For each grammar_catalog feature (language T), the script:
 2) for each N (sorted by number of users), calls Gemini to write an article
 3) stores the result in `grammar_article` (grammar_catalog_id + language_code=N)
 
-Run from repo root or api/:
-  python scripts/generate_grammar_articles.py
+Run from the api/ directory:
   python -m app.crons.jobs.grammar_articles
+  python -m app.crons.runner --job grammar_articles
 
 Options:
   --overwrite  When set, replaces existing `grammar_article` rows for each (feature, N) pair.
