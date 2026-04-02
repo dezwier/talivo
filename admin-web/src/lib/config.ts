@@ -1,0 +1,63 @@
+/**
+ * API origin only (no trailing slash).
+ *
+ * - **Production build:** defaults to Railway; override with `VITE_API_BASE_URL`.
+ * - **`npm run dev`:** uses same-origin URLs (`''`) so Vite can proxy `/api` and `/assets`
+ *   to Railway and avoid browser CORS. Set `VITE_API_BASE_URL=http://localhost:8000`
+ *   to talk to a local API directly (no proxy).
+ */
+const DEFAULT_API_BASE = 'https://archipelago-production.up.railway.app'
+
+function isLocalApiUrl(url: string): boolean {
+  try {
+    const u = new URL(url)
+    return u.hostname === 'localhost' || u.hostname === '127.0.0.1'
+  } catch {
+    return false
+  }
+}
+
+export function getApiBaseUrl(): string {
+  const raw = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim()
+
+  if (import.meta.env.DEV) {
+    if (raw && isLocalApiUrl(raw)) {
+      return raw.replace(/\/$/, '')
+    }
+    return ''
+  }
+
+  if (!raw) {
+    return DEFAULT_API_BASE
+  }
+  return raw.replace(/\/$/, '')
+}
+
+export function apiUrl(path: string): string {
+  const base = getApiBaseUrl()
+  const p = path.startsWith('/') ? path : `/${path}`
+  if (base === '') {
+    return p
+  }
+  return `${base}${p}`
+}
+
+/**
+ * Same value as the mobile app’s `API_CLIENT_KEY` / `X-API-Key` header.
+ * Required when the Railway API has `API_CLIENT_SECRET` set (production).
+ */
+export function getApiClientKey(): string | null {
+  const raw = import.meta.env.VITE_API_CLIENT_KEY as string | undefined
+  if (!raw || !raw.trim()) {
+    return null
+  }
+  return raw.trim()
+}
+
+/** Human-readable API target for the login hint (avoids empty string in dev). */
+export function getApiBaseUrlForDisplay(): string {
+  if (import.meta.env.DEV && getApiBaseUrl() === '') {
+    return `${DEFAULT_API_BASE} (via Vite dev proxy — same origin)`
+  }
+  return getApiBaseUrl() || DEFAULT_API_BASE
+}

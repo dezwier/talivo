@@ -1,0 +1,45 @@
+import { apiUrl, getApiClientKey } from './config'
+import { getStoredToken } from './auth'
+import { messageFromApiError } from './apiErrors'
+
+export class ApiError extends Error {
+  status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
+export async function apiFetch<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
+  const token = getStoredToken()
+  const headers = new Headers(init.headers)
+  const apiKey = getApiClientKey()
+  if (apiKey) {
+    headers.set('X-API-Key', apiKey)
+  }
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`)
+  }
+  if (!headers.has('Content-Type') && init.body && typeof init.body === 'string') {
+    headers.set('Content-Type', 'application/json')
+  }
+  const res = await fetch(apiUrl(path), { ...init, headers })
+  const text = await res.text()
+  let json: T = {} as T
+  if (text) {
+    try {
+      json = JSON.parse(text) as T
+    } catch {
+      json = {} as T
+    }
+  }
+  if (!res.ok) {
+    const msg = messageFromApiError(json, res.status, res.statusText)
+    throw new ApiError(res.status, msg)
+  }
+  return json
+}
