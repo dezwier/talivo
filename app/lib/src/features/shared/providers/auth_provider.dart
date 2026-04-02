@@ -1,9 +1,8 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/profile/data/auth_service.dart';
 import 'package:archipelago/src/core/api/api_client.dart';
+import 'package:archipelago/src/features/shared/data/auth_local_store.dart';
 import 'package:archipelago/src/features/shared/data/token_storage.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 // Using stub so app runs without valid Firebase config (avoids iOS crash on invalid GOOGLE_APP_ID).
@@ -12,6 +11,8 @@ import 'package:archipelago/src/features/shared/services/push_notification_servi
 
 /// Global state provider for authentication and user data
 class AuthProvider extends ChangeNotifier {
+  final AuthLocalStore _localStore = AuthLocalStore();
+
   User? _currentUser;
   bool _isLoading = false;
   bool _isInitializing = true;
@@ -35,23 +36,11 @@ class AuthProvider extends ChangeNotifier {
   /// Load user from SharedPreferences
   Future<void> _loadSavedUser() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final userJson = prefs.getString('current_user');
-      if (userJson != null) {
-        // Verify that a token exists - if not, clear the user
-        final hasToken = await TokenStorage.hasToken();
-        if (hasToken) {
-          final userMap = jsonDecode(userJson) as Map<String, dynamic>;
-          _currentUser = User.fromJson(userMap);
-          syncTimezone(); // refresh timezone on app start (e.g. after travel)
-          push.PushNotificationService.registerTokenIfLoggedIn();
-        } else {
-          // No token found - clear saved user (might be from before JWT was implemented)
-          _currentUser = null;
-          await prefs.remove('current_user');
-        }
-      } else {
-        _currentUser = null;
+      final user = await _localStore.loadUserIfTokenExists();
+      _currentUser = user;
+      if (user != null) {
+        syncTimezone(); // refresh timezone on app start (e.g. after travel)
+        push.PushNotificationService.registerTokenIfLoggedIn();
       }
     } catch (e) {
       _currentUser = null;
@@ -65,8 +54,7 @@ class AuthProvider extends ChangeNotifier {
   Future<void> _saveUser(User user) async {
     _suppressSessionExpiredSnackUntil = null;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('current_user', jsonEncode(user.toJson()));
+      await _localStore.saveUser(user);
       push.PushNotificationService.registerTokenIfLoggedIn();
     } catch (e) {
       // If saving fails, continue anyway
@@ -76,10 +64,7 @@ class AuthProvider extends ChangeNotifier {
   /// Clear saved user from SharedPreferences
   Future<void> _clearSavedUser() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove('current_user');
-      // Also clear JWT token
-      await TokenStorage.clearToken();
+      await _localStore.clearUser();
     } catch (e) {
       // If clearing fails, continue anyway
     }

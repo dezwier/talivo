@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../widgets/create_concept_section.dart';
+import 'package:archipelago/src/features/create/presentation/widgets/create_concept_section.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 

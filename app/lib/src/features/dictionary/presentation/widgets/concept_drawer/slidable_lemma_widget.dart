@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
-import 'package:archipelago/src/common_widgets/concept_drawer/language_lemma_widget.dart';
-import 'package:archipelago/src/common_widgets/concept_drawer/edit_lemma_drawer.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_widget.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/edit_lemma_drawer.dart';
 import 'package:archipelago/src/features/create/data/lemma_service.dart';
 import 'package:archipelago/src/features/create/data/concept_service.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';

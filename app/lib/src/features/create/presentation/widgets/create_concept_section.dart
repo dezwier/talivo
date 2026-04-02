@@ -16,29 +16,12 @@ import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/create/data/image_service.dart';
 import 'package:archipelago/src/features/create/domain/selected_image_data.dart';
-import 'create_concept_title_row.dart';
-import 'create_selection_card.dart';
-import 'create_topic_chips_row.dart';
-import 'drawers/create_drawer.dart';
+import 'package:archipelago/src/features/create/presentation/widgets/create_concept_title_row.dart';
+import 'package:archipelago/src/features/create/presentation/widgets/create_selection_card.dart';
+import 'package:archipelago/src/features/create/presentation/widgets/create_topic_chips_row.dart';
+import 'package:archipelago/src/features/create/presentation/widgets/drawers/create_drawer.dart';
 
-/// Holds text controllers and focus node for one slot.
-class _SlotControllers {
-  final TextEditingController term;
-  final TextEditingController description;
-  final TextEditingController attribution;
-  final FocusNode termFocusNode;
-  _SlotControllers()
-      : term = TextEditingController(),
-        description = TextEditingController(),
-        attribution = TextEditingController(),
-        termFocusNode = FocusNode();
-  void dispose() {
-    term.dispose();
-    description.dispose();
-    attribution.dispose();
-    termFocusNode.dispose();
-  }
-}
+part 'create_concept_section_models.dart';
 
 class CreateConceptSection extends StatefulWidget {
   final void Function()? onNavigateToProfile;

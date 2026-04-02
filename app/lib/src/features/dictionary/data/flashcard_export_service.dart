@@ -12,7 +12,7 @@ import 'dart:io' show File;
 import 'package:share_plus/share_plus.dart';
 
 // Conditional import for web
-import 'web_export_stub.dart'
+import 'package:archipelago/src/features/dictionary/data/web_export_stub.dart'
     if (dart.library.html) 'web_export_web.dart' as web_export;
 
 /// Parse filename from Content-Disposition header (e.g. "attachment; filename=flashcards.html").

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
-import 'oauth_sign_in_service.dart';
+import 'package:archipelago/src/features/profile/data/oauth_sign_in_service.dart';
 
 /// Stub for non-web: no GIS button, no-op pending callback.
 void setPendingWebGoogleSignIn(void Function(GoogleSignInResult)? callback) {}

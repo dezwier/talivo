@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/create/presentation/controllers/create_concept_controller.dart';
-import 'image_selector_widget.dart';
+import 'package:archipelago/src/features/create/presentation/widgets/image_selector_widget.dart';
 
 /// Selection card for multi-card create: image picker, caption, advanced options only.
 /// No topic chips, no create button.

@@ -8,16 +8,16 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/constants/app_version.dart';
-import 'firebase_options.dart';
+import 'package:archipelago/firebase_options.dart';
+import 'package:archipelago/src/app.dart';
 import 'package:archipelago/src/features/shared/providers/app_locale_provider.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
+import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
+import 'package:archipelago/src/features/shared/providers/splash_hold_provider.dart';
 import 'package:archipelago/src/features/shared/providers/theme_mode_provider.dart';
-import 'src/app.dart';
-import 'src/features/shared/providers/auth_provider.dart';
-import 'src/features/shared/providers/topics_provider.dart';
-import 'src/features/shared/providers/languages_provider.dart';
-import 'src/features/shared/providers/card_processing_store.dart';
-import 'src/features/shared/providers/user_notification_store.dart';
-import 'src/features/shared/providers/splash_hold_provider.dart';
+import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
+import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();

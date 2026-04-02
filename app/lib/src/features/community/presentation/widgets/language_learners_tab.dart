@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/data/user_service.dart';
@@ -14,6 +13,7 @@ import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/features/community/presentation/widgets/language_learners_tab_period.dart';
 
 class LanguageLearnersTab extends StatefulWidget {
   /// When provided (e.g. by [DraggableSheetWrapper]), dragging down when at top shrinks the sheet.
@@ -69,29 +69,9 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
   /// Period offset: 0 = current week/month/year, -1 = previous, -2 = two ago, etc.
   int _periodOffset = 0;
 
-  /// Earliest period: 1 December 2025. No "Previous" when that would go before this.
-  static bool _isBeforeEarliest(DateTime start) =>
-      start.year < 2025 || (start.year == 2025 && start.month < 12);
-
   /// Minimum (most negative) period offset that still has period start >= 1 Dec 2025.
-  int get _minPeriodOffset {
-    final now = DateTime.now().toUtc();
-    switch (_timeFrame) {
-      case TimeFrame.week:
-        final daysSinceMonday = now.weekday - 1;
-        final thisMonday = DateTime.utc(now.year, now.month, now.day)
-            .subtract(Duration(days: daysSinceMonday));
-        final daysToEarliest =
-            DateTime.utc(2025, 12, 1).difference(thisMonday).inDays;
-        return (daysToEarliest / 7).ceil();
-      case TimeFrame.month:
-        final monthsFromNow =
-            (now.year - 2025) * 12 + (now.month - 12);
-        return monthsFromNow <= 0 ? 0 : -monthsFromNow;
-      case TimeFrame.year:
-        return 2025 - now.year;
-    }
-  }
+  int get _minPeriodOffset =>
+      languageLearnersMinPeriodOffset(_timeFrame, DateTime.now().toUtc());
 
   /// Period offset clamped so we never request/display before 1 Dec 2025.
   int get _effectivePeriodOffset {
@@ -737,82 +717,6 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
     );
   }
 
-  /// Returns period start (and end for closed periods) in UTC for display.
-  /// Matches backend get_time_frame_range logic (Monday-based week).
-  (DateTime start, DateTime? end) _periodRangeForOffset(int periodOffset) {
-    final now = DateTime.now().toUtc();
-    if (periodOffset > 0) return (now, null);
-    switch (_timeFrame) {
-      case TimeFrame.week:
-        final daysSinceMonday = now.weekday - 1; // Dart: Monday=1
-        final thisMonday = DateTime.utc(
-          now.year,
-          now.month,
-          now.day,
-        ).subtract(Duration(days: daysSinceMonday));
-        if (periodOffset == 0) return (thisMonday, now);
-        final start = thisMonday.add(Duration(days: periodOffset * 7));
-        final end = thisMonday.add(Duration(days: (periodOffset + 1) * 7));
-        return (start, end);
-      case TimeFrame.month:
-        final firstThisMonth = DateTime.utc(now.year, now.month, 1);
-        if (periodOffset == 0) return (firstThisMonth, now);
-        int year = now.year, month = now.month;
-        for (var i = 0; i < periodOffset.abs(); i++) {
-          month--;
-          if (month < 1) {
-            month += 12;
-            year--;
-          }
-        }
-        final start = DateTime.utc(year, month, 1);
-        var endMonth = month + 1, endYear = year;
-        if (endMonth > 12) {
-          endMonth = 1;
-          endYear++;
-        }
-        return (start, DateTime.utc(endYear, endMonth, 1));
-      case TimeFrame.year:
-        final firstThisYear = DateTime.utc(now.year, 1, 1);
-        if (periodOffset == 0) return (firstThisYear, now);
-        final y = now.year + periodOffset;
-        return (DateTime.utc(y, 1, 1), DateTime.utc(y + 1, 1, 1));
-    }
-  }
-
-  /// Period label for center: "16/02–22/02" (week), "January" (month), "2026" (year).
-  String _periodLabel() {
-    final (start, end) = _periodRangeForOffset(_effectivePeriodOffset);
-    final locale = Localizations.localeOf(context);
-    final localeString = locale.countryCode != null && locale.countryCode!.isNotEmpty
-        ? '${locale.languageCode}_${locale.countryCode}'
-        : locale.languageCode;
-    switch (_timeFrame) {
-      case TimeFrame.week:
-        final fmt = DateFormat('dd/MM', localeString);
-        // Always show full week Monday–Sunday (for current week end is "now", but we want 08/03 not today)
-        final sunday = start.add(const Duration(days: 6));
-        return '${fmt.format(start)}–${fmt.format(sunday)}';
-      case TimeFrame.month:
-        return DateFormat('MMMM', localeString).format(start);
-      case TimeFrame.year:
-        return DateFormat('y').format(start);
-    }
-  }
-
-  /// True if "Previous" should be disabled. Week/month: before 1 Dec 2025. Year: before year 2025.
-  bool get _cannotGoEarlier {
-    final (currentStart, _) = _periodRangeForOffset(_periodOffset);
-    final (previousStart, _) = _periodRangeForOffset(_periodOffset - 1);
-    switch (_timeFrame) {
-      case TimeFrame.year:
-        return currentStart.year < 2025 || previousStart.year < 2025;
-      case TimeFrame.week:
-      case TimeFrame.month:
-        return _isBeforeEarliest(currentStart) || _isBeforeEarliest(previousStart);
-    }
-  }
-
   Widget _buildPeriodNavRow() {
     if (_periodOffset < _minPeriodOffset) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -825,7 +729,11 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
     );
     final mutedColor = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7);
     const iconSize = 14.0;
-    final canGoEarlier = !_cannotGoEarlier;
+    final canGoEarlier = !languageLearnersCannotGoEarlier(
+      _timeFrame,
+      _periodOffset,
+      DateTime.now().toUtc(),
+    );
     return Padding(
       padding: const EdgeInsets.only(top: 2.0, bottom: 2.0),
       child: Row(
@@ -882,7 +790,7 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
           Expanded(
             child: Center(
               child: Text(
-                _periodLabel(),
+                languageLearnersPeriodLabel(_timeFrame, _effectivePeriodOffset, context),
                 style: mutedStyle,
               ),
             ),
