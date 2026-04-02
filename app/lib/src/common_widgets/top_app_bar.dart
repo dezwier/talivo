@@ -53,6 +53,7 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
         ],
       ),
       child: AppBar(
+        toolbarHeight: 42,
         leading: onLogoPressed != null
             ? Padding(
                 padding: const EdgeInsets.only(left: 8.0),
@@ -61,7 +62,7 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
                     onTap: onLogoPressed,
                     borderRadius: BorderRadius.circular(8),
                     child: Padding(
-                      padding: const EdgeInsets.all(4.0),
+                      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
                       child: const AppLogo(
                         assetPath: 'assets/images/app_logo_transparant.png',
                         width: 40,
@@ -139,7 +140,7 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
           : null,
       borderRadius: BorderRadius.circular(8),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 0),
         decoration: BoxDecoration(
           color: isSelected
               ? Colors.white.withOpacity(0.2)
@@ -170,6 +171,6 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize => const Size.fromHeight(48);
 }
 

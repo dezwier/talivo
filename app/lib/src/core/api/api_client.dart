@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/core/api/api_client_error_handling.dart';
@@ -12,7 +11,6 @@ import 'package:archipelago/src/features/shared/data/token_storage.dart';
 /// Provides:
 /// - Automatic token management
 /// - Consistent error handling
-/// - Request/response logging (in debug mode)
 /// - Retry logic for transient failures
 /// - Optional global 401 handler: when set, called before throwing [AuthenticationException]
 class ApiClient {
@@ -113,9 +111,6 @@ class ApiClient {
     bool skipAuth = false,
     String? authTokenOverride,
   }) async {
-    if (kDebugMode) {
-      debugPrint('API GET $path');
-    }
     return _withRetry(() => _getOnce(
           path,
           queryParameters: queryParameters,
@@ -187,9 +182,6 @@ class ApiClient {
     bool skipAuth = false,
     String? authTokenOverride,
   }) async {
-    if (kDebugMode) {
-      debugPrint('API POST $path');
-    }
     try {
       final uri = Uri.parse('$baseUrl$path');
       final headers = await _getHeaders(
@@ -249,9 +241,6 @@ class ApiClient {
     bool skipAuth = false,
     String? authTokenOverride,
   }) async {
-    if (kDebugMode) {
-      debugPrint('API PUT $path');
-    }
     try {
       final uri = Uri.parse('$baseUrl$path');
       final headers = await _getHeaders(
@@ -303,9 +292,6 @@ class ApiClient {
     bool skipAuth = false,
     String? authTokenOverride,
   }) async {
-    if (kDebugMode) {
-      debugPrint('API PATCH $path');
-    }
     try {
       final uri = Uri.parse('$baseUrl$path');
       final headers = await _getHeaders(
@@ -355,9 +341,6 @@ class ApiClient {
     bool skipAuth = false,
     String? authTokenOverride,
   }) async {
-    if (kDebugMode) {
-      debugPrint('API DELETE $path');
-    }
     try {
       final uri = Uri.parse('$baseUrl$path');
       final headers = await _getHeaders(
@@ -535,9 +518,6 @@ class ApiClient {
     bool skipAuth = false,
     String? authTokenOverride,
   }) async {
-    if (kDebugMode) {
-      debugPrint('API POST $path (bytes)');
-    }
     try {
       final uri = Uri.parse('$baseUrl$path');
       final requestHeaders = await _getHeaders(
@@ -583,9 +563,6 @@ class ApiClient {
     bool skipAuth = false,
     String? authTokenOverride,
   }) async {
-    if (kDebugMode) {
-      debugPrint('API GET $path (bytes)');
-    }
     try {
       final uri = Uri.parse('$baseUrl$path');
       final headers = await _getHeaders(
@@ -617,9 +594,6 @@ class ApiClient {
     bool skipAuth = false,
     String? authTokenOverride,
   }) async {
-    if (kDebugMode) {
-      debugPrint('API GET $fullUrl (bytes)');
-    }
     try {
       final uri = Uri.parse(fullUrl);
       final headers = await _getHeaders(
