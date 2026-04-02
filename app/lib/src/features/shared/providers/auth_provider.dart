@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/profile/data/auth_service.dart';
+import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/features/shared/data/token_storage.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 // Using stub so app runs without valid Firebase config (avoids iOS crash on invalid GOOGLE_APP_ID).
@@ -19,6 +20,13 @@ class AuthProvider extends ChangeNotifier {
   bool get isLoggedIn => _currentUser != null;
   bool get isLoading => _isLoading;
   bool get isInitializing => _isInitializing;
+
+  /// After account deletion, 401s are expected; do not show "Session expired" (misleading).
+  DateTime? _suppressSessionExpiredSnackUntil;
+
+  bool get shouldSuppressSessionExpiredSnack =>
+      _suppressSessionExpiredSnackUntil != null &&
+      DateTime.now().isBefore(_suppressSessionExpiredSnackUntil!);
 
   AuthProvider() {
     _loadSavedUser();
@@ -55,6 +63,7 @@ class AuthProvider extends ChangeNotifier {
 
   /// Save user to SharedPreferences
   Future<void> _saveUser(User user) async {
+    _suppressSessionExpiredSnackUntil = null;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('current_user', jsonEncode(user.toJson()));
@@ -484,12 +493,22 @@ class AuthProvider extends ChangeNotifier {
     try {
       final result = await AuthService.deleteAccount();
       if (result['success'] == true) {
-        // Defer logout so route/sheet teardown and dependents fully settle (avoids
+        // Drop JWT immediately so in-flight requests stop using a token the server
+        // no longer accepts (avoids a 401 storm and many "Session expired" snackbars).
+        await TokenStorage.clearToken();
+        _suppressSessionExpiredSnackUntil =
+            DateTime.now().add(const Duration(seconds: 8));
+        ApiClient.beginSuppressSessionExpired();
+        // Defer full logout so route/sheet teardown and dependents fully settle (avoids
         // brief red screen / "dependent.EMPTY" when switching profile → auth view).
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          Future<void>.delayed(const Duration(milliseconds: 150), () {
-            _isLoading = false;
-            logout();
+          Future<void>.delayed(const Duration(milliseconds: 150), () async {
+            try {
+              _isLoading = false;
+              await logout();
+            } finally {
+              ApiClient.endSuppressSessionExpired();
+            }
           });
         });
         return result;
