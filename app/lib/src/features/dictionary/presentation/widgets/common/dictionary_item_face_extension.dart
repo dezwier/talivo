@@ -197,6 +197,22 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                               }
                             },
                           ),
+                          const SizedBox(width: 12),
+                          circleAction(
+                            enabled: widget.reportEnabled,
+                            enabledTooltip: l10n.dictionaryLongPressReport,
+                            disabledHint: widget.reportDisabledMessage,
+                            icon: Icons.flag_outlined,
+                            onEnabled: _onReportActionTap,
+                            onDisabled: (ctx) {
+                              if (widget.reportDisabledMessage.isNotEmpty) {
+                                _showNeutralTooltipAbove(
+                                  ctx,
+                                  widget.reportDisabledMessage,
+                                );
+                              }
+                            },
+                          ),
                         ],
                       );
                     },

@@ -1982,4 +1982,57 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get premiumInfoTrophies =>
       'Verdien trofeeën en wedijver met de community.';
+
+  @override
+  String get reportContentTitle => 'Inhoud melden';
+
+  @override
+  String get reportReasonLabel => 'Reden';
+
+  @override
+  String get reportReasonSpam => 'Spam of oplichting';
+
+  @override
+  String get reportReasonHarassment => 'Intimidatie of misbruik';
+
+  @override
+  String get reportReasonIncorrect => 'Onjuist of misleidend';
+
+  @override
+  String get reportReasonCopyright => 'Auteursrecht of intellectueel eigendom';
+
+  @override
+  String get reportReasonDuplicate => 'Duplicaat of lage kwaliteit';
+
+  @override
+  String get reportReasonOther => 'Overig';
+
+  @override
+  String get reportDetailsLabel => 'Details (optioneel)';
+
+  @override
+  String get reportAddScreenshot => 'Screenshot bijvoegen';
+
+  @override
+  String get reportRemoveScreenshot => 'Afbeelding verwijderen';
+
+  @override
+  String get reportSubmit => 'Melding versturen';
+
+  @override
+  String get reportSubmitting => 'Verzenden…';
+
+  @override
+  String get reportSentSuccess => 'Melding verstuurd';
+
+  @override
+  String get reportErrorGeneric =>
+      'Melding kon niet worden verstuurd. Probeer het opnieuw.';
+
+  @override
+  String get dictionaryLongPressReport => 'Inhoud melden';
+
+  @override
+  String get dictionaryLongPressReportDisabled =>
+      'Deze kaart heeft beide talen nodig om te melden.';
 }

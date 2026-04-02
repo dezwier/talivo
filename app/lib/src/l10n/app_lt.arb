@@ -756,5 +756,22 @@
   "premiumInfoCustomizePrinting": "Pritaikykite, kaip kortelės eksportuojamos į PDF: formatas (A4 ar A7) arba antraščių kortelė.",
   "premiumInfoCustomizedLessons": "Pritaikykite pamokas tam tikroms temų saloms arba kortelėms su tam tikra kartojimo būsena.",
   "premiumInfoGrammaticalBreakdowns": "Peržiūrėkite žodyno gramatinę frazių analizę gimtąja kalba.",
-  "premiumInfoTrophies": "Užsidirbkite taurių ir varžykitės su bendruomene."
+  "premiumInfoTrophies": "Užsidirbkite taurių ir varžykitės su bendruomene.",
+  "reportContentTitle": "Pranešti apie turinį",
+  "reportReasonLabel": "Priežastis",
+  "reportReasonSpam": "Šlamštas ar apgaulė",
+  "reportReasonHarassment": "Priekabiavimas ar piktnaudžiavimas",
+  "reportReasonIncorrect": "Neteisinga ar klaidinanti informacija",
+  "reportReasonCopyright": "Autorių teisės ar intelektinė nuosavybė",
+  "reportReasonDuplicate": "Dublikatas ar prasta kokybė",
+  "reportReasonOther": "Kita",
+  "reportDetailsLabel": "Išsami informacija (nebūtina)",
+  "reportAddScreenshot": "Pridėti ekrano kopiją",
+  "reportRemoveScreenshot": "Pašalinti paveikslėlį",
+  "reportSubmit": "Siųsti pranešimą",
+  "reportSubmitting": "Siunčiama…",
+  "reportSentSuccess": "Pranešimas išsiųstas",
+  "reportErrorGeneric": "Nepavyko išsiųsti pranešimo. Bandykite dar kartą.",
+  "dictionaryLongPressReport": "Pranešti apie turinį",
+  "dictionaryLongPressReportDisabled": "Norint pranešti, kortelėje turi būti abi kalbos."
 }

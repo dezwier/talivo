@@ -693,14 +693,17 @@ async def update_lemma(
         
         lemma.term = new_term
         lemma.updated_at = datetime.now(timezone.utc)
+        lemma.updated_by_user_id = current_user.id
     
     if request.description is not None:
         lemma.description = request.description.strip()
         lemma.updated_at = datetime.now(timezone.utc)
+        lemma.updated_by_user_id = current_user.id
     
     if request.ipa is not None:
         lemma.ipa = request.ipa.strip() or None
         lemma.updated_at = datetime.now(timezone.utc)
+        lemma.updated_by_user_id = current_user.id
     
     try:
         session.add(lemma)

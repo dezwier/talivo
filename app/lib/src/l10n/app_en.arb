@@ -776,5 +776,22 @@
   "premiumInfoCustomizePrinting": "Customize the way you want cards to be exported to PDF, such as the format (on A4 or A7) or the title card.",
   "premiumInfoCustomizedLessons": "Tailor your lessons to focus on certain topic islands, or cards with a given review status.",
   "premiumInfoGrammaticalBreakdowns": "See word-by-word grammatical breakdown of phrases in your native language.",
-  "premiumInfoTrophies": "Earn trophies and compete with the community."
+  "premiumInfoTrophies": "Earn trophies and compete with the community.",
+  "reportContentTitle": "Report content",
+  "reportReasonLabel": "Reason",
+  "reportReasonSpam": "Spam or scams",
+  "reportReasonHarassment": "Harassment or abuse",
+  "reportReasonIncorrect": "Incorrect or misleading",
+  "reportReasonCopyright": "Copyright or intellectual property",
+  "reportReasonDuplicate": "Duplicate or low quality",
+  "reportReasonOther": "Other",
+  "reportDetailsLabel": "Details (optional)",
+  "reportAddScreenshot": "Attach screenshot",
+  "reportRemoveScreenshot": "Remove image",
+  "reportSubmit": "Submit report",
+  "reportSubmitting": "Sending…",
+  "reportSentSuccess": "Report sent",
+  "reportErrorGeneric": "Could not send the report. Please try again.",
+  "dictionaryLongPressReport": "Report content",
+  "dictionaryLongPressReportDisabled": "This card needs both language sides to report."
 }

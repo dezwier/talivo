@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from app.core.database import get_session
 from app.core.config import settings
 from app.core.dependencies import get_redis
-from app.core.security import get_current_user, get_current_admin_user
+from app.core.security import get_current_user, get_current_admin_user, get_current_user_optional
 from app.models.models import User
 from app.schemas.concept import GenerateImageRequest, GenerateImagePreviewRequest
 from app.services.llm_service import call_gemini_image_caption
@@ -113,7 +113,8 @@ async def get_image_generation_status(
 async def upload_concept_image(
     file: UploadFile = File(...),
     concept_id: Optional[int] = Form(None),
-    session: Session = Depends(get_session)
+    session: Session = Depends(get_session),
+    current_user: Optional[User] = Depends(get_current_user_optional),
 ):
     """
     Upload an image file to overwrite an existing concept image.
@@ -162,6 +163,8 @@ async def upload_concept_image(
             if photo_created_at is not None:
                 concept.photo_created_at = photo_created_at
                 concept.updated_at = datetime.now(timezone.utc)
+                if current_user is not None:
+                    concept.updated_by_user_id = current_user.id
                 session.add(concept)
                 session.commit()
         else:
@@ -206,7 +209,8 @@ async def upload_concept_image(
 async def upload_concept_image_with_id(
     concept_id: int,
     file: UploadFile = File(...),
-    session: Session = Depends(get_session)
+    session: Session = Depends(get_session),
+    current_user: Optional[User] = Depends(get_current_user_optional),
 ):
     """
     Upload an image file for a specific concept ID (path parameter version).
@@ -245,6 +249,8 @@ async def upload_concept_image_with_id(
     if photo_created_at is not None:
         concept.photo_created_at = photo_created_at
         concept.updated_at = datetime.now(timezone.utc)
+        if current_user is not None:
+            concept.updated_by_user_id = current_user.id
         session.add(concept)
         session.commit()
         session.refresh(concept)

@@ -3615,6 +3615,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Earn trophies and compete with the community.'**
   String get premiumInfoTrophies;
+
+  /// No description provided for @reportContentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report content'**
+  String get reportContentTitle;
+
+  /// No description provided for @reportReasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get reportReasonLabel;
+
+  /// No description provided for @reportReasonSpam.
+  ///
+  /// In en, this message translates to:
+  /// **'Spam or scams'**
+  String get reportReasonSpam;
+
+  /// No description provided for @reportReasonHarassment.
+  ///
+  /// In en, this message translates to:
+  /// **'Harassment or abuse'**
+  String get reportReasonHarassment;
+
+  /// No description provided for @reportReasonIncorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect or misleading'**
+  String get reportReasonIncorrect;
+
+  /// No description provided for @reportReasonCopyright.
+  ///
+  /// In en, this message translates to:
+  /// **'Copyright or intellectual property'**
+  String get reportReasonCopyright;
+
+  /// No description provided for @reportReasonDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate or low quality'**
+  String get reportReasonDuplicate;
+
+  /// No description provided for @reportReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get reportReasonOther;
+
+  /// No description provided for @reportDetailsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Details (optional)'**
+  String get reportDetailsLabel;
+
+  /// No description provided for @reportAddScreenshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach screenshot'**
+  String get reportAddScreenshot;
+
+  /// No description provided for @reportRemoveScreenshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove image'**
+  String get reportRemoveScreenshot;
+
+  /// No description provided for @reportSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit report'**
+  String get reportSubmit;
+
+  /// No description provided for @reportSubmitting.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending…'**
+  String get reportSubmitting;
+
+  /// No description provided for @reportSentSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Report sent'**
+  String get reportSentSuccess;
+
+  /// No description provided for @reportErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send the report. Please try again.'**
+  String get reportErrorGeneric;
+
+  /// No description provided for @dictionaryLongPressReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report content'**
+  String get dictionaryLongPressReport;
+
+  /// No description provided for @dictionaryLongPressReportDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'This card needs both language sides to report.'**
+  String get dictionaryLongPressReportDisabled;
 }
 
 class _AppLocalizationsDelegate

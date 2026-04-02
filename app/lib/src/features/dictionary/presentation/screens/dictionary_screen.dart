@@ -32,6 +32,7 @@ import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/dictionary_screen_body.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/report_content_drawer.dart';
 
 part 'dictionary_screen_state.dart';
 

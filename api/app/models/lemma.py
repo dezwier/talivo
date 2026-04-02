@@ -22,6 +22,7 @@ class Lemma(SQLModel, table=True):
 
     id: Optional[int] = Field(default=None, primary_key=True)
     concept_id: int = Field(foreign_key="concept.id")
+    updated_by_user_id: Optional[int] = Field(default=None, foreign_key="user.id")
     language_code: str = Field(foreign_key="languages.code", max_length=2)
     term: str  # The phrase/translation in the target language
     ipa: Optional[str] = None  # Pronunciation in IPA symbols

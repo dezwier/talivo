@@ -27,6 +27,7 @@ from app.models.models import (
     User,
     UserAuthIdentity,
     Exercise,
+    ContentReport,
 )
 
 # this is the Alembic Config object

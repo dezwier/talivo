@@ -41,6 +41,9 @@ class DictionaryItemWidget extends StatefulWidget {
   final bool learnEnabled;
   final String learnDisabledMessage;
   final VoidCallback onLearnPressed;
+  final bool reportEnabled;
+  final String reportDisabledMessage;
+  final VoidCallback onReportPressed;
   final VoidCallback? onDelete;
   final Function(PairedDictionaryItem)? onItemUpdated;
   final int? currentUserId; // Current logged-in user ID
@@ -69,6 +72,9 @@ class DictionaryItemWidget extends StatefulWidget {
     this.learnEnabled = false,
     this.learnDisabledMessage = '',
     required this.onLearnPressed,
+    this.reportEnabled = false,
+    this.reportDisabledMessage = '',
+    required this.onReportPressed,
     this.onDelete,
     this.onItemUpdated,
     this.currentUserId,

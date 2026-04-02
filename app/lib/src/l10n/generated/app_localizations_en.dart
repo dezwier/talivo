@@ -1971,4 +1971,57 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get premiumInfoTrophies =>
       'Earn trophies and compete with the community.';
+
+  @override
+  String get reportContentTitle => 'Report content';
+
+  @override
+  String get reportReasonLabel => 'Reason';
+
+  @override
+  String get reportReasonSpam => 'Spam or scams';
+
+  @override
+  String get reportReasonHarassment => 'Harassment or abuse';
+
+  @override
+  String get reportReasonIncorrect => 'Incorrect or misleading';
+
+  @override
+  String get reportReasonCopyright => 'Copyright or intellectual property';
+
+  @override
+  String get reportReasonDuplicate => 'Duplicate or low quality';
+
+  @override
+  String get reportReasonOther => 'Other';
+
+  @override
+  String get reportDetailsLabel => 'Details (optional)';
+
+  @override
+  String get reportAddScreenshot => 'Attach screenshot';
+
+  @override
+  String get reportRemoveScreenshot => 'Remove image';
+
+  @override
+  String get reportSubmit => 'Submit report';
+
+  @override
+  String get reportSubmitting => 'Sending…';
+
+  @override
+  String get reportSentSuccess => 'Report sent';
+
+  @override
+  String get reportErrorGeneric =>
+      'Could not send the report. Please try again.';
+
+  @override
+  String get dictionaryLongPressReport => 'Report content';
+
+  @override
+  String get dictionaryLongPressReportDisabled =>
+      'This card needs both language sides to report.';
 }

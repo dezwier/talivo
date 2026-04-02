@@ -16,6 +16,7 @@ class Concept(SQLModel, table=True):
 
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(..., foreign_key="user.id")  # User who created the concept (required)
+    updated_by_user_id: Optional[int] = Field(default=None, foreign_key="user.id")
     term: str  # English translation for the concept (mandatory)
     description: Optional[str] = None
     attribution: Optional[str] = None  # e.g. photo credit; shown below image in PDF

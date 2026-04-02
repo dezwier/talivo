@@ -756,5 +756,22 @@
   "premiumInfoCustomizePrinting": "Pas aan hoe kaarten naar PDF worden geëxporteerd: formaat (A4 of A7) of titelkaart.",
   "premiumInfoCustomizedLessons": "Richt je lessen op bepaalde topic eilanden of kaarten met een bepaalde herhalingsstatus.",
   "premiumInfoGrammaticalBreakdowns": "Bekijk woord-voor-woord grammaticale ontleding van zinnen in je moedertaal.",
-  "premiumInfoTrophies": "Verdien trofeeën en wedijver met de community."
+  "premiumInfoTrophies": "Verdien trofeeën en wedijver met de community.",
+  "reportContentTitle": "Inhoud melden",
+  "reportReasonLabel": "Reden",
+  "reportReasonSpam": "Spam of oplichting",
+  "reportReasonHarassment": "Intimidatie of misbruik",
+  "reportReasonIncorrect": "Onjuist of misleidend",
+  "reportReasonCopyright": "Auteursrecht of intellectueel eigendom",
+  "reportReasonDuplicate": "Duplicaat of lage kwaliteit",
+  "reportReasonOther": "Overig",
+  "reportDetailsLabel": "Details (optioneel)",
+  "reportAddScreenshot": "Screenshot bijvoegen",
+  "reportRemoveScreenshot": "Afbeelding verwijderen",
+  "reportSubmit": "Melding versturen",
+  "reportSubmitting": "Verzenden…",
+  "reportSentSuccess": "Melding verstuurd",
+  "reportErrorGeneric": "Melding kon niet worden verstuurd. Probeer het opnieuw.",
+  "dictionaryLongPressReport": "Inhoud melden",
+  "dictionaryLongPressReportDisabled": "Deze kaart heeft beide talen nodig om te melden."
 }

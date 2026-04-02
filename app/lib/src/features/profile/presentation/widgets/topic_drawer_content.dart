@@ -178,6 +178,9 @@ class TopicDrawerContent extends StatelessWidget {
           learnDisabledMessage: learnCardDisabledMessage(l10n, learnAvail),
           onLearnPressed: () =>
               SingleConceptLessonNotifier().request(item.conceptId),
+          reportEnabled: false,
+          reportDisabledMessage: '',
+          onReportPressed: () {},
           onDelete: () => onDelete(item),
           onItemUpdated: onItemUpdated,
           currentUserId: currentUser.id,

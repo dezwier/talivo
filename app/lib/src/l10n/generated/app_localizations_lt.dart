@@ -1986,4 +1986,57 @@ class AppLocalizationsLt extends AppLocalizations {
   @override
   String get premiumInfoTrophies =>
       'Užsidirbkite taurių ir varžykitės su bendruomene.';
+
+  @override
+  String get reportContentTitle => 'Pranešti apie turinį';
+
+  @override
+  String get reportReasonLabel => 'Priežastis';
+
+  @override
+  String get reportReasonSpam => 'Šlamštas ar apgaulė';
+
+  @override
+  String get reportReasonHarassment => 'Priekabiavimas ar piktnaudžiavimas';
+
+  @override
+  String get reportReasonIncorrect => 'Neteisinga ar klaidinanti informacija';
+
+  @override
+  String get reportReasonCopyright => 'Autorių teisės ar intelektinė nuosavybė';
+
+  @override
+  String get reportReasonDuplicate => 'Dublikatas ar prasta kokybė';
+
+  @override
+  String get reportReasonOther => 'Kita';
+
+  @override
+  String get reportDetailsLabel => 'Išsami informacija (nebūtina)';
+
+  @override
+  String get reportAddScreenshot => 'Pridėti ekrano kopiją';
+
+  @override
+  String get reportRemoveScreenshot => 'Pašalinti paveikslėlį';
+
+  @override
+  String get reportSubmit => 'Siųsti pranešimą';
+
+  @override
+  String get reportSubmitting => 'Siunčiama…';
+
+  @override
+  String get reportSentSuccess => 'Pranešimas išsiųstas';
+
+  @override
+  String get reportErrorGeneric =>
+      'Nepavyko išsiųsti pranešimo. Bandykite dar kartą.';
+
+  @override
+  String get dictionaryLongPressReport => 'Pranešti apie turinį';
+
+  @override
+  String get dictionaryLongPressReportDisabled =>
+      'Norint pranešti, kortelėje turi būti abi kalbos.';
 }

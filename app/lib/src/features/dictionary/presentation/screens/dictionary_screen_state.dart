@@ -778,6 +778,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       learningLanguageCode: _controller.targetLanguageCode,
     );
     final learnEnabled = learnAvail == LearnCardAvailability.available;
+    final reportEnabled =
+        showLongPress && _dictionaryItemCanReport(item);
     return DictionaryItemWidget(
       item: item,
       sourceLanguageCode: _controller.sourceLanguageCode,
@@ -806,6 +808,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       learnDisabledMessage: learnCardDisabledMessage(l10n, learnAvail),
       onLearnPressed: () =>
           SingleConceptLessonNotifier().request(item.conceptId),
+      reportEnabled: reportEnabled,
+      reportDisabledMessage: l10n.dictionaryLongPressReportDisabled,
+      onReportPressed: () => showReportContentDrawer(context, item: item),
       onDelete: isDummyItem ? null : () => _handlersHelper.handleDelete(item),
       onItemUpdated:
           isDummyItem ? null : (updatedItem) => _handleItemUpdated(updatedItem),
@@ -814,6 +819,13 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       tutorialConceptInfoKey: isFirstCard ? _tutorialConceptInfoKey : null,
       tutorialLemmasKey: isFirstCard ? _tutorialLemmasKey : null,
     );
+  }
+
+  bool _dictionaryItemCanReport(PairedDictionaryItem item) {
+    final s = item.sourceCard;
+    final t = item.targetCard;
+    if (s == null || t == null) return false;
+    return s.id > 0 && t.id > 0;
   }
 
   String _buildPhraseCountText() {
