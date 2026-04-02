@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
+import 'package:archipelago/src/features/dictionary/domain/concept_edit_permission.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_long_press.dart';
+import 'package:archipelago/src/features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
 
 /// Content section of the topic drawer: loading, error, empty, or list of dictionary items with load-more.
 class TopicDrawerContent extends StatelessWidget {
@@ -20,6 +23,8 @@ class TopicDrawerContent extends StatelessWidget {
   final void Function(PairedDictionaryItem item, void Function()? onEditDoneWithoutRegen) onEdit;
   final void Function(PairedDictionaryItem item) onDelete;
   final void Function(PairedDictionaryItem item) onItemUpdated;
+  /// User may edit cards in this topic (owner or shared recipient).
+  final bool canEditCardsInTopic;
 
   const TopicDrawerContent({
     super.key,
@@ -37,6 +42,7 @@ class TopicDrawerContent extends StatelessWidget {
     required this.onEdit,
     required this.onDelete,
     required this.onItemUpdated,
+    required this.canEditCardsInTopic,
   });
 
   @override
@@ -142,6 +148,13 @@ class TopicDrawerContent extends StatelessWidget {
         }
 
         final item = items[index];
+        final l10n = AppLocalizations.of(context)!;
+        final learnAvail = learnCardAvailability(
+          item: item,
+          currentUserId: currentUser.id,
+          learningLanguageCode: currentUser.langLearning,
+        );
+        final learnEnabled = learnAvail == LearnCardAvailability.available;
         return DictionaryItemWidget(
           item: item,
           sourceLanguageCode: currentUser.langNative,
@@ -155,9 +168,19 @@ class TopicDrawerContent extends StatelessWidget {
           showActionButtons: true,
           allItems: items,
           onTap: null,
-          onEdit: () => onEdit(item, null),
+          showLongPressActions: true,
+          editEnabled: canEditCardsInTopic,
+          editDisabledMessage: canEditCardsInTopic
+              ? ''
+              : l10n.dictionaryLongPressEditDisabled,
+          onEditPressed: () => onEdit(item, null),
+          learnEnabled: learnEnabled,
+          learnDisabledMessage: learnCardDisabledMessage(l10n, learnAvail),
+          onLearnPressed: () =>
+              SingleConceptLessonNotifier().request(item.conceptId),
           onDelete: () => onDelete(item),
           onItemUpdated: onItemUpdated,
+          currentUserId: currentUser.id,
         );
       },
     );

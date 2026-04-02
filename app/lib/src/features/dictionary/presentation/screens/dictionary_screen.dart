@@ -14,7 +14,10 @@ import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
+import 'package:archipelago/src/features/dictionary/domain/concept_edit_permission.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_long_press.dart';
+import 'package:archipelago/src/features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/shared/data/notifications_service.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
@@ -786,6 +789,17 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
   Widget _buildDictionaryItem(PairedDictionaryItem item, {bool isFirstCard = false}) {
     final isDummyItem = item.conceptId == 0;
+    final uid = _controller.currentUser?.id;
+    final l10n = AppLocalizations.of(context)!;
+    final showLongPress = !isDummyItem && uid != null;
+    final editEnabled =
+        showLongPress && userCanEditConcept(item, uid, _allTopics);
+    final learnAvail = learnCardAvailability(
+      item: item,
+      currentUserId: uid,
+      learningLanguageCode: _controller.targetLanguageCode,
+    );
+    final learnEnabled = learnAvail == LearnCardAvailability.available;
     return DictionaryItemWidget(
       item: item,
       sourceLanguageCode: _controller.sourceLanguageCode,
@@ -805,7 +819,15 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       showActionButtons: _showConceptInfo && !isDummyItem,
       allItems: _controller.filteredItems,
       onTap: null,
-      onEdit: isDummyItem ? null : () => _handlersHelper.handleEdit(item, null),
+      showLongPressActions: showLongPress,
+      editEnabled: editEnabled,
+      editDisabledMessage:
+          editEnabled ? '' : l10n.dictionaryLongPressEditDisabled,
+      onEditPressed: () => _handlersHelper.handleEdit(item, null),
+      learnEnabled: learnEnabled,
+      learnDisabledMessage: learnCardDisabledMessage(l10n, learnAvail),
+      onLearnPressed: () =>
+          SingleConceptLessonNotifier().request(item.conceptId),
       onDelete: isDummyItem ? null : () => _handlersHelper.handleDelete(item),
       onItemUpdated: isDummyItem ? null : (updatedItem) => _handleItemUpdated(updatedItem),
       currentUserId: _controller.currentUser?.id,

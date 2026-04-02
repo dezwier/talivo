@@ -832,6 +832,22 @@ class AppLocalizationsNl extends AppLocalizations {
   String get dictionaryFilteredLabel => 'gefilterd';
 
   @override
+  String get dictionaryLongPressEditDisabled =>
+      'Je kunt alleen kaarten bewerken die je zelf hebt gemaakt of die in met jou gedeelde topic-eilanden staan.';
+
+  @override
+  String get dictionaryLongPressLearnSetLanguage =>
+      'Stel je leertaal in bij Profiel om deze kaart te leren.';
+
+  @override
+  String get dictionaryLongPressLearnNoLemma =>
+      'Voeg eerst een vertaling in je leertaal toe.';
+
+  @override
+  String get dictionaryLongPressLearnAlreadyLearning =>
+      'Deze kaart zit al in je leervoortgang.';
+
+  @override
   String get dictionaryLogInToBrowseCards => 'Log in om je kaarten te bekijken';
 
   @override

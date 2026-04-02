@@ -832,6 +832,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dictionaryFilteredLabel => 'filtered';
 
   @override
+  String get dictionaryLongPressEditDisabled =>
+      'You can only edit cards you created or cards in topics shared with you.';
+
+  @override
+  String get dictionaryLongPressLearnSetLanguage =>
+      'Set your learning language in Profile to learn this card.';
+
+  @override
+  String get dictionaryLongPressLearnNoLemma =>
+      'Add a translation in your learning language first.';
+
+  @override
+  String get dictionaryLongPressLearnAlreadyLearning =>
+      'This card is already in your learning progress.';
+
+  @override
   String get dictionaryLogInToBrowseCards => 'Log in to browse your cards';
 
   @override
