@@ -38,7 +38,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
               top: MediaQuery.of(context).padding.top,
               left: 16.0,
               right: 16.0,
-              bottom: 12.0,
+              bottom: 6.0,
             ),
             decoration: BoxDecoration(
               color: topBarColor,
@@ -59,8 +59,8 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   children: [
                     const AppLogo(
                       assetPath: 'assets/images/app_logo_transparant.png',
-                      width: 45,
-                      height: 45,
+                      width: 40,
+                      height: 40,
                     ),
                     const SizedBox(width: 12),
                     Column(
@@ -87,6 +87,9 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   ],
                 ),
                 IconButton(
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
                   icon: const Icon(Icons.close, color: topBarTextColor),
                   onPressed: () => Navigator.of(context).pop(),
                   tooltip: AppLocalizations.of(context)!.aboutClose,

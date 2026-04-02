@@ -73,6 +73,7 @@ class NotificationIconButton extends StatelessWidget {
       builder: (context, userStore, _) {
         final unread = userStore.unreadCountForBadge;
         return IconButton(
+          visualDensity: VisualDensity.compact,
           icon: Badge(
             isLabelVisible: unread > 0,
             label: Text(
