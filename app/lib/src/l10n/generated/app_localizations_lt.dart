@@ -324,6 +324,17 @@ class AppLocalizationsLt extends AppLocalizations {
       'Jau turite paskyrą? Eikite į Prisijungimą';
 
   @override
+  String get authLanguageOnboardingTitle => 'Jūsų kalbos';
+
+  @override
+  String get authLanguageOnboardingNativeQuestion =>
+      'Kokia yra jūsų gimtoji kalba?';
+
+  @override
+  String get authLanguageOnboardingLearningQuestion =>
+      'Kokios kalbos norite mokytis?';
+
+  @override
   String get commonCancelButton => 'Atšaukti';
 
   @override

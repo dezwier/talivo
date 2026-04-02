@@ -45,7 +45,7 @@ class User {
       username: json['username'] as String,
       email: json['email'] as String,
       langNative: json['lang_native'] as String,
-      langLearning: json['lang_learning'] as String?,
+      langLearning: _parseLangLearning(json['lang_learning']),
       createdAt: json['created_at'] as String,
       fullName: json['full_name'] as String?,
       imageUrl: json['image_url'] as String?,
@@ -60,6 +60,18 @@ class User {
       pushTrophyEnabled: json['push_trophy_enabled'] as bool? ?? false,
       dailyReminderMinutes: json['daily_reminder_minutes'] as int? ?? 480,
     );
+  }
+
+  static String? _parseLangLearning(dynamic raw) {
+    if (raw == null) return null;
+    final s = raw as String;
+    return s.isEmpty ? null : s;
+  }
+
+  /// True when the user has not set a learning language (new account or empty in API).
+  bool get needsLanguageSetup {
+    final l = langLearning;
+    return l == null || l.isEmpty;
   }
 
   Map<String, dynamic> toJson() {

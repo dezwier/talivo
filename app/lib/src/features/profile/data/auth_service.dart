@@ -112,8 +112,6 @@ class AuthService {
     String username,
     String email,
     String password,
-    String nativeLanguage,
-    String? learningLanguage,
   ) async {
     try {
       await _ensureFirebaseInit();
@@ -128,11 +126,7 @@ class AuthService {
       if (idToken == null || idToken.isEmpty) {
         return {'success': false, 'message': 'Could not get sign-in token.'};
       }
-      return _exchangeFirebaseToken(
-        idToken,
-        nativeLanguage: nativeLanguage,
-        learningLanguage: learningLanguage,
-      );
+      return _exchangeFirebaseToken(idToken);
     } on FirebaseAuthException catch (e) {
       String msg = e.message ?? e.code;
       if (e.code == 'email-already-in-use') {

@@ -1,20 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
-import 'package:provider/provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
-import 'package:archipelago/src/features/shared/domain/language.dart';
-import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/profile/data/oauth_web_stub.dart' if (dart.library.html) 'package:archipelago/src/features/profile/data/oauth_web_impl.dart' as oauth_web;
 import 'package:archipelago/src/features/profile/presentation/widgets/auth/login_form.dart';
-import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
-import 'package:archipelago/src/utils/language_display_name.dart';
 
 typedef OnRegisterCallback = Future<void> Function(
   String username,
   String email,
   String password,
-  String nativeLanguage,
-  String? learningLanguage,
 );
 
 class AuthView extends StatefulWidget {
@@ -23,7 +16,7 @@ class AuthView extends StatefulWidget {
   final bool isLoading;
   final VoidCallback onLogin;
   final VoidCallback? onForgotPassword;
-  /// Optional [nativeLanguage] and [learningLanguage] when signing up; [loginOnly] true when from Sign-in tab (do not register).
+  /// [loginOnly] true when from Sign-in tab (do not register).
   final Future<void> Function({String? nativeLanguage, String? learningLanguage, bool loginOnly})? onSignInWithGoogle;
   final Future<void> Function({String? nativeLanguage, String? learningLanguage, bool loginOnly})? onSignInWithApple;
   /// Web only: GIS button to show instead of the regular Google button. When set, [onWebGoogleSignInWithToken] is used.
@@ -54,99 +47,31 @@ class AuthView extends StatefulWidget {
 
 class AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  LanguagesProvider? _languagesProvider;
 
   // Sign-up form state (Option B: self-contained)
   final _registerUsernameController = TextEditingController();
   final _registerEmailController = TextEditingController();
   final _registerPasswordController = TextEditingController();
-  List<Language> _languages = [];
-  Language? _selectedNativeLanguage;
-  Language? _selectedLearningLanguage;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
-    _languagesProvider = Provider.of<LanguagesProvider>(context, listen: false);
-    _loadLanguages(_languagesProvider!);
-    _languagesProvider!.addListener(_onLanguagesChanged);
     if (widget.googleSignInButton != null && widget.onWebGoogleSignInWithToken != null) {
       oauth_web.setPendingWebGoogleSignIn((result) {
         if (!mounted) return;
         if (_tabController.index == 0) {
           widget.onWebGoogleSignInWithToken!(result.idToken, loginOnly: true);
         } else {
-          widget.onWebGoogleSignInWithToken!(
-            result.idToken,
-            nativeLanguage: _selectedNativeLanguage?.code,
-            learningLanguage: _selectedLearningLanguage?.code,
-            loginOnly: false,
-          );
+          widget.onWebGoogleSignInWithToken!(result.idToken, loginOnly: false);
         }
       });
     }
   }
-
-  void _onLanguagesChanged() {
-    final languagesProvider = Provider.of<LanguagesProvider>(context, listen: false);
-    _loadLanguages(languagesProvider);
-  }
-
-  void _loadLanguages(LanguagesProvider provider) {
-    final languages = provider.languages;
-    if (mounted) {
-      setState(() {
-        _languages = languages;
-        if (_selectedNativeLanguage == null && languages.isNotEmpty) {
-          final enList = languages.where((l) => l.code == 'en').toList();
-          _selectedNativeLanguage = enList.isEmpty ? languages.first : enList.first;
-        }
-      });
-    }
-  }
-
-  bool get _signUpLanguagesSelected =>
-      _selectedNativeLanguage != null && _selectedLearningLanguage != null;
-
-  String _signUpLanguagesError(BuildContext context) =>
-      AppLocalizations.of(context)!.authSelectNativeAndLearningLanguage;
 
   /// Switch to the Sign up tab (e.g. when user is told to register from Sign-in tab).
   void switchToSignUpTab() {
     _tabController.animateTo(1);
-  }
-
-  Future<void> _handleSignUpWithGoogle({
-    String? nativeLanguage,
-    String? learningLanguage,
-    bool loginOnly = false,
-  }) async {
-    if (!_signUpLanguagesSelected) {
-      widget.onShowError?.call(_signUpLanguagesError(context));
-      return;
-    }
-    await widget.onSignInWithGoogle?.call(
-      nativeLanguage: _selectedNativeLanguage!.code,
-      learningLanguage: _selectedLearningLanguage?.code,
-      loginOnly: false,
-    );
-  }
-
-  Future<void> _handleSignUpWithApple({
-    String? nativeLanguage,
-    String? learningLanguage,
-    bool loginOnly = false,
-  }) async {
-    if (!_signUpLanguagesSelected) {
-      widget.onShowError?.call(_signUpLanguagesError(context));
-      return;
-    }
-    await widget.onSignInWithApple?.call(
-      nativeLanguage: _selectedNativeLanguage!.code,
-      learningLanguage: _selectedLearningLanguage?.code,
-      loginOnly: false,
-    );
   }
 
   @override
@@ -154,7 +79,6 @@ class AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin 
     if (widget.googleSignInButton != null) {
       oauth_web.setPendingWebGoogleSignIn(null);
     }
-    _languagesProvider?.removeListener(_onLanguagesChanged);
     _tabController.dispose();
     _registerUsernameController.dispose();
     _registerEmailController.dispose();
@@ -188,10 +112,6 @@ class AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin 
   }
 
   Future<void> _handleRegister() async {
-    if (!_signUpLanguagesSelected) {
-      widget.onShowError?.call(_signUpLanguagesError(context));
-      return;
-    }
     final username = _registerUsernameController.text.trim();
     final email = _registerEmailController.text.trim();
     final password = _registerPasswordController.text;
@@ -207,8 +127,6 @@ class AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin 
       username,
       email,
       password,
-      _selectedNativeLanguage!.code,
-      _selectedLearningLanguage?.code,
     );
   }
 
@@ -230,8 +148,8 @@ class AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin 
                   Tab(text: AppLocalizations.of(context)!.authSignUp),
                 ],
                 labelStyle: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+                      fontWeight: FontWeight.w600,
+                    ),
               ),
               const SizedBox(height: 6),
               Expanded(
@@ -254,24 +172,11 @@ class AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin 
                       registerUsernameController: _registerUsernameController,
                       registerEmailController: _registerEmailController,
                       registerPasswordController: _registerPasswordController,
-                      languages: _languages,
-                      selectedNativeLanguage: _selectedNativeLanguage,
-                      selectedLearningLanguage: _selectedLearningLanguage,
                       isLoading: widget.isLoading,
                       onRegister: _handleRegister,
-                      onSignInWithGoogle: _handleSignUpWithGoogle,
-                      onSignInWithApple: _handleSignUpWithApple,
+                      onSignInWithGoogle: widget.onSignInWithGoogle,
+                      onSignInWithApple: widget.onSignInWithApple,
                       googleSignInButton: widget.googleSignInButton,
-                      onNativeLanguageChanged: (lang) {
-                        setState(() {
-                          _selectedNativeLanguage = lang;
-                          if (_selectedLearningLanguage?.code == lang.code) {
-                            _selectedLearningLanguage = null;
-                          }
-                        });
-                      },
-                      onLearningLanguageChanged: (lang) =>
-                        setState(() => _selectedLearningLanguage = lang),
                       onSwitchToSignIn: () => _tabController.animateTo(0),
                     ),
                   ],
@@ -458,32 +363,22 @@ class _SignUpTab extends StatelessWidget {
   final TextEditingController registerUsernameController;
   final TextEditingController registerEmailController;
   final TextEditingController registerPasswordController;
-  final List<Language> languages;
-  final Language? selectedNativeLanguage;
-  final Language? selectedLearningLanguage;
   final bool isLoading;
   final Future<void> Function() onRegister;
   final Future<void> Function({String? nativeLanguage, String? learningLanguage, bool loginOnly})? onSignInWithGoogle;
   final Future<void> Function({String? nativeLanguage, String? learningLanguage, bool loginOnly})? onSignInWithApple;
   final Widget? googleSignInButton;
-  final ValueChanged<Language> onNativeLanguageChanged;
-  final ValueChanged<Language?> onLearningLanguageChanged;
   final VoidCallback onSwitchToSignIn;
 
   const _SignUpTab({
     required this.registerUsernameController,
     required this.registerEmailController,
     required this.registerPasswordController,
-    required this.languages,
-    required this.selectedNativeLanguage,
-    required this.selectedLearningLanguage,
     required this.isLoading,
     required this.onRegister,
     this.onSignInWithGoogle,
     this.onSignInWithApple,
     this.googleSignInButton,
-    required this.onNativeLanguageChanged,
-    required this.onLearningLanguageChanged,
     required this.onSwitchToSignIn,
   });
 
@@ -500,37 +395,6 @@ class _SignUpTab extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                   color: Theme.of(context).colorScheme.onSurface,
                 ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _buildLanguageDropdown(
-                  context,
-                  label: AppLocalizations.of(context)!.settingsNativeLanguage,
-                  hint: AppLocalizations.of(context)!.authSelectNativeLanguage,
-                  value: selectedNativeLanguage,
-                  onChanged: (lang) {
-                    if (lang != null) onNativeLanguageChanged(lang);
-                  },
-                  languages: languages,
-                  isLoading: isLoading,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildLanguageDropdown(
-                  context,
-                  label: AppLocalizations.of(context)!.settingsLearningLanguage,
-                  hint: AppLocalizations.of(context)!.authSelectLearningLanguage,
-                  value: selectedLearningLanguage,
-                  onChanged: (lang) => onLearningLanguageChanged(lang),
-                  languages: languages,
-                  isLoading: isLoading,
-                ),
-              ),
-            ],
           ),
           const SizedBox(height: 12),
           Card(
@@ -631,85 +495,6 @@ class _SignUpTab extends StatelessWidget {
           const SizedBox(height: 16),
         ],
       ),
-    );
-  }
-
-  Widget _buildLanguageDropdown(
-    BuildContext context, {
-    required String label,
-    required String hint,
-    required Language? value,
-    required ValueChanged<Language?> onChanged,
-    required List<Language> languages,
-    required bool isLoading,
-  }) {
-    final scheme = Theme.of(context).colorScheme;
-    final isLight = Theme.of(context).brightness == Brightness.light;
-    final softBorderSide = BorderSide(
-      color: scheme.outline.withValues(alpha: isLight ? 0.3 : 0.5),
-    );
-    final outlineBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
-      borderSide: softBorderSide,
-    );
-    final focusedBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
-      borderSide: BorderSide(color: scheme.primary, width: 2),
-    );
-    final sortedLanguages = [...languages]
-      ..sort((a, b) => getLanguageDisplayName(context, a).compareTo(getLanguageDisplayName(context, b)));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          label,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-          ),
-        ),
-        const SizedBox(height: 6),
-        DropdownButtonFormField<Language?>(
-          value: value,
-          decoration: InputDecoration(
-            border: outlineBorder,
-            enabledBorder: outlineBorder,
-            focusedBorder: focusedBorder,
-            filled: true,
-            fillColor: Theme.of(context).colorScheme.surface,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          ),
-          hint: Text(hint),
-          isExpanded: true,
-          isDense: true,
-          items: [
-            DropdownMenuItem<Language?>(
-              value: null,
-              child: Text(
-                hint,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-                ),
-              ),
-            ),
-            ...sortedLanguages.map(
-              (lang) => DropdownMenuItem<Language?>(
-                value: lang,
-                child: Row(
-                  children: [
-                    LanguageFlagWidget(languageCode: lang.code, size: 20),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(getLanguageDisplayName(context, lang)),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-          onChanged: isLoading ? null : onChanged,
-        ),
-      ],
     );
   }
 
