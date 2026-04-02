@@ -18,6 +18,12 @@ class ConceptsOverTimeResponse(BaseModel):
     buckets: List[DailyCountBucket]
 
 
+class ExercisesOverTimeResponse(BaseModel):
+    """Daily exercise completion counts (by end_time)."""
+
+    buckets: List[DailyCountBucket]
+
+
 class LanguageCountRow(BaseModel):
     """Lemma count for one language code."""
 
