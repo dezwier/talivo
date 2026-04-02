@@ -1,12 +1,78 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
-import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/features/dictionary/data/content_report_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart' show AppSnackbar;
 import 'package:archipelago/src/core/api/api_exceptions.dart';
+
+/// In-memory drafts for the report form, keyed by [conceptId].
+/// Evicted after [_kReportDraftTtl] so reopening the same card soon restores input.
+class _ReportDraft {
+  _ReportDraft({
+    required this.reasonCode,
+    required this.detailsText,
+    required this.savedAt,
+    this.screenshotBytes,
+    this.screenshotFilename,
+  });
+
+  final String reasonCode;
+  final String detailsText;
+  final Uint8List? screenshotBytes;
+  final String? screenshotFilename;
+  final DateTime savedAt;
+}
+
+class _ReportDraftCache {
+  _ReportDraftCache._();
+
+  static final Map<int, _ReportDraft> _byConceptId = {};
+  static const Duration _kReportDraftTtl = Duration(hours: 24);
+
+  static void _evictExpired() {
+    final now = DateTime.now();
+    _byConceptId.removeWhere(
+      (_, d) => now.difference(d.savedAt) > _kReportDraftTtl,
+    );
+  }
+
+  static _ReportDraft? take(int conceptId) {
+    if (conceptId <= 0) return null;
+    _evictExpired();
+    final d = _byConceptId[conceptId];
+    if (d == null) return null;
+    if (DateTime.now().difference(d.savedAt) > _kReportDraftTtl) {
+      _byConceptId.remove(conceptId);
+      return null;
+    }
+    return d;
+  }
+
+  static void put({
+    required int conceptId,
+    required String reasonCode,
+    required String detailsText,
+    Uint8List? screenshotBytes,
+    String? screenshotFilename,
+  }) {
+    if (conceptId <= 0) return;
+    _byConceptId[conceptId] = _ReportDraft(
+      reasonCode: reasonCode,
+      detailsText: detailsText,
+      screenshotBytes: screenshotBytes,
+      screenshotFilename: screenshotFilename,
+      savedAt: DateTime.now(),
+    );
+  }
+
+  static void remove(int conceptId) {
+    _byConceptId.remove(conceptId);
+  }
+}
 
 String _reasonLabel(AppLocalizations l10n, String code) {
   switch (code) {
@@ -47,18 +113,68 @@ class _ReportContentDrawerState extends State<ReportContentDrawer> {
   final ImagePicker _picker = ImagePicker();
   late String _reasonCode;
   XFile? _pickedFile;
+  /// Kept in sync with [_pickedFile] so we can persist on [dispose] without awaiting.
+  Uint8List? _screenshotBytesForDraft;
+  String? _screenshotFilenameForDraft;
   bool _submitting = false;
+  /// When true, skip persisting draft (successful submit already cleared cache).
+  bool _skipDraftPersistence = false;
 
   @override
   void initState() {
     super.initState();
     _reasonCode = kContentReportReasonCodes.first;
+    final draft = _ReportDraftCache.take(widget.item.conceptId);
+    if (draft != null) {
+      if (kContentReportReasonCodes.contains(draft.reasonCode)) {
+        _reasonCode = draft.reasonCode;
+      }
+      _detailsController.text = draft.detailsText;
+      final bytes = draft.screenshotBytes;
+      if (bytes != null && bytes.isNotEmpty) {
+        final name = draft.screenshotFilename ?? 'screenshot.jpg';
+        _screenshotBytesForDraft = bytes;
+        _screenshotFilenameForDraft = name;
+        _pickedFile = XFile.fromData(
+          bytes,
+          name: name,
+          mimeType: 'image/jpeg',
+        );
+      }
+    }
   }
 
   @override
   void dispose() {
+    if (!_skipDraftPersistence) {
+      _persistDraftIfNeeded();
+    }
     _detailsController.dispose();
     super.dispose();
+  }
+
+  void _persistDraftIfNeeded() {
+    final id = widget.item.conceptId;
+    if (id <= 0) return;
+
+    final defaultReason = kContentReportReasonCodes.first;
+    final details = _detailsController.text.trim();
+    final hasScreenshot =
+        _screenshotBytesForDraft != null && _screenshotBytesForDraft!.isNotEmpty;
+
+    final isEmpty = _reasonCode == defaultReason && details.isEmpty && !hasScreenshot;
+    if (isEmpty) {
+      _ReportDraftCache.remove(id);
+      return;
+    }
+
+    _ReportDraftCache.put(
+      conceptId: id,
+      reasonCode: _reasonCode,
+      detailsText: _detailsController.text,
+      screenshotBytes: hasScreenshot ? _screenshotBytesForDraft : null,
+      screenshotFilename: hasScreenshot ? _screenshotFilenameForDraft : null,
+    );
   }
 
   Future<void> _pickImage() async {
@@ -66,8 +182,22 @@ class _ReportContentDrawerState extends State<ReportContentDrawer> {
       source: ImageSource.gallery,
       imageQuality: 85,
     );
+    if (!mounted || x == null) return;
+    final bytes = await x.readAsBytes();
     if (!mounted) return;
-    setState(() => _pickedFile = x);
+    setState(() {
+      _pickedFile = x;
+      _screenshotBytesForDraft = Uint8List.fromList(bytes);
+      _screenshotFilenameForDraft = x.name;
+    });
+  }
+
+  void _clearScreenshot() {
+    setState(() {
+      _pickedFile = null;
+      _screenshotBytesForDraft = null;
+      _screenshotFilenameForDraft = null;
+    });
   }
 
   Future<void> _submit(BuildContext context) async {
@@ -84,7 +214,11 @@ class _ReportContentDrawerState extends State<ReportContentDrawer> {
     try {
       List<int>? bytes;
       String? name;
-      if (_pickedFile != null) {
+      if (_screenshotBytesForDraft != null &&
+          _screenshotBytesForDraft!.isNotEmpty) {
+        bytes = _screenshotBytesForDraft;
+        name = _screenshotFilenameForDraft ?? 'screenshot.jpg';
+      } else if (_pickedFile != null) {
         bytes = await _pickedFile!.readAsBytes();
         name = _pickedFile!.name;
       }
@@ -98,6 +232,8 @@ class _ReportContentDrawerState extends State<ReportContentDrawer> {
         screenshotFilename: name,
       );
       if (!context.mounted) return;
+      _skipDraftPersistence = true;
+      _ReportDraftCache.remove(widget.item.conceptId);
       Navigator.of(context).pop();
       AppSnackbar.showSuccess(context, l10n.reportSentSuccess);
     } on ApiException catch (e) {
@@ -120,30 +256,49 @@ class _ReportContentDrawerState extends State<ReportContentDrawer> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+
+    final mq = MediaQuery.of(context);
+    final bottomSafe = mq.padding.bottom;
+    final surface = theme.colorScheme.surface;
+
+    void unfocusKeyboard() {
+      FocusManager.instance.primaryFocus?.unfocus();
+    }
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? AppColors.darkBackground : AppColors.lightBackground,
+        color: surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
+          Container(
+            margin: const EdgeInsets.only(top: 12),
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+            padding: const EdgeInsets.fromLTRB(16, 12, 8, 0),
             child: Row(
               children: [
                 Expanded(
                   child: Text(
                     l10n.reportContentTitle,
                     style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded),
+                  icon: const Icon(Icons.close),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
                   tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                 ),
               ],
@@ -152,21 +307,22 @@ class _ReportContentDrawerState extends State<ReportContentDrawer> {
           Expanded(
             child: ListView(
               controller: widget.scrollController,
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 24 + bottomSafe),
               children: [
+                const SizedBox(height: 16),
                 Text(
                   l10n.reportReasonLabel,
                   style: theme.textTheme.titleSmall,
                 ),
                 const SizedBox(height: 8),
                 InputDecorator(
-                  decoration: InputDecoration(
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(
                       horizontal: 12,
-                      vertical: 4,
+                      vertical: 8,
                     ),
                   ),
                   child: DropdownButtonHideUnderline(
@@ -202,10 +358,14 @@ class _ReportContentDrawerState extends State<ReportContentDrawer> {
                   enabled: !_submitting,
                   maxLines: 4,
                   minLines: 3,
-                  decoration: InputDecoration(
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                  textCapitalization: TextCapitalization.sentences,
+                  scrollPadding: EdgeInsets.only(
+                    bottom: mq.viewInsets.bottom + 120,
+                  ),
+                  onTapOutside: (_) => unfocusKeyboard(),
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                    isDense: true,
                     alignLabelWithHint: true,
                   ),
                 ),
@@ -220,9 +380,7 @@ class _ReportContentDrawerState extends State<ReportContentDrawer> {
                     if (_pickedFile != null) ...[
                       const SizedBox(width: 8),
                       TextButton(
-                        onPressed: _submitting
-                            ? null
-                            : () => setState(() => _pickedFile = null),
+                        onPressed: _submitting ? null : _clearScreenshot,
                         child: Text(l10n.reportRemoveScreenshot),
                       ),
                     ],
@@ -266,14 +424,20 @@ Future<void> showReportContentDrawer(
     backgroundColor: Colors.transparent,
     isDismissible: true,
     enableDrag: true,
-    builder: (context) => DraggableSheetWrapper(
-      initialChildSize: 0.58,
-      minChildSize: 0.28,
-      maxChildSize: 0.92,
-      childBuilder: (scrollController) => ReportContentDrawer(
-        item: item,
-        scrollController: scrollController,
-      ),
-    ),
+    builder: (sheetContext) {
+      final bottomInset = MediaQuery.viewInsetsOf(sheetContext).bottom;
+      return Padding(
+        padding: EdgeInsets.only(bottom: bottomInset),
+        child: DraggableSheetWrapper(
+          initialChildSize: 0.9,
+          minChildSize: 0.25,
+          maxChildSize: 0.9,
+          childBuilder: (scrollController) => ReportContentDrawer(
+            item: item,
+            scrollController: scrollController,
+          ),
+        ),
+      );
+    },
   );
 }
