@@ -3,13 +3,35 @@ Admin-only endpoints (e.g. trophy award for ad-hoc historical backfill).
 """
 from datetime import datetime, timezone, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from sqlmodel import Session
 
 from app.core.database import get_session
 from app.core.security import get_current_admin_user
 from app.models.models import User
+from app.schemas.admin import (
+    ConceptsOverTimeResponse,
+    ContentReportAdminItem,
+    ContentReportListResponse,
+    ContentReportPatchRequest,
+    ContentReportPatchResponse,
+    ContentReportStatsResponse,
+    ContentReportStatusCount,
+    DailyCountBucket,
+    LanguageCountRow,
+    LemmasByLanguageResponse,
+)
+from app.services.admin_analytics_service import (
+    get_concepts_over_time,
+    get_lemmas_by_language,
+)
+from app.services.content_report_admin_service import (
+    ALLOWED_REPORT_STATUSES,
+    content_report_stats,
+    list_content_reports_admin,
+    patch_content_report,
+)
 from app.services.user_service import award_trophies_for_period
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -57,3 +79,108 @@ async def award_trophies_for_period_admin(
     period_start = _parse_period_start(request.period_type, request.period_start)
     written = award_trophies_for_period(session, request.period_type, period_start)
     return TrophyAwardResponse(trophies_written=written)
+
+
+@router.get("/analytics/concepts-over-time", response_model=ConceptsOverTimeResponse)
+async def admin_concepts_over_time(
+    from_: str | None = Query(None, alias="from", description="Start date YYYY-MM-DD (inclusive)"),
+    to: str | None = Query(None, description="End date YYYY-MM-DD (inclusive)"),
+    _current_user: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_session),
+):
+    """Daily concept creation counts (dashboard line chart: Cards)."""
+    try:
+        pairs = get_concepts_over_time(session, from_s=from_, to_s=to)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+    return ConceptsOverTimeResponse(
+        buckets=[DailyCountBucket(date=d, count=c) for d, c in pairs]
+    )
+
+
+@router.get("/analytics/lemmas-by-language", response_model=LemmasByLanguageResponse)
+async def admin_lemmas_by_language(
+    _current_user: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_session),
+):
+    """Lemma counts per language code (bar chart)."""
+    rows = get_lemmas_by_language(session)
+    return LemmasByLanguageResponse(
+        rows=[LanguageCountRow(language_code=lang, count=c) for lang, c in rows]
+    )
+
+
+@router.get("/content-reports/stats", response_model=ContentReportStatsResponse)
+async def admin_content_reports_stats(
+    _current_user: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_session),
+):
+    """Counts of content reports by status."""
+    rows = content_report_stats(session)
+    return ContentReportStatsResponse(
+        by_status=[ContentReportStatusCount(status=s, count=c) for s, c in rows]
+    )
+
+
+@router.get("/content-reports", response_model=ContentReportListResponse)
+async def admin_content_reports_list(
+    status: str | None = Query(None, description="Filter by status"),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=200),
+    _current_user: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_session),
+):
+    """Moderation queue: priority DESC NULLS LAST, then oldest first."""
+    if status is not None and status not in ALLOWED_REPORT_STATUSES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"status must be one of: {sorted(ALLOWED_REPORT_STATUSES)}",
+        )
+    rows, total = list_content_reports_admin(
+        session, status_filter=status, skip=skip, limit=limit
+    )
+    items: list[ContentReportAdminItem] = []
+    for report, concept_term in rows:
+        items.append(
+            ContentReportAdminItem(
+                id=report.id,
+                concept_id=report.concept_id,
+                concept_term=concept_term,
+                lemma_source_id=report.lemma_source_id,
+                lemma_target_id=report.lemma_target_id,
+                reason_code=report.reason_code,
+                reason_text=report.reason_text,
+                status=report.status,
+                priority=report.priority,
+                created_at=report.created_at,
+                image_url=report.image_url,
+                reported_by_user_id=report.reported_by_user_id,
+                owned_by_user_id=report.owned_by_user_id,
+            )
+        )
+    return ContentReportListResponse(items=items, total=total)
+
+
+@router.patch(
+    "/content-reports/{report_id}",
+    response_model=ContentReportPatchResponse,
+)
+async def admin_content_reports_patch(
+    report_id: int,
+    body: ContentReportPatchRequest,
+    _current_user: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_session),
+):
+    """Update report status and/or priority."""
+    try:
+        row = patch_content_report(
+            session,
+            report_id,
+            status=body.status,
+            priority=body.priority,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report not found")
+    return ContentReportPatchResponse(id=row.id, status=row.status, priority=row.priority)
