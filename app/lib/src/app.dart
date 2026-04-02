@@ -17,6 +17,7 @@ import 'features/learn/presentation/screens/learn_screen.dart';
 import 'features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
 import 'features/cards/cards_screen.dart';
 import 'features/profile/presentation/screens/profile_screen.dart';
+import 'features/profile/presentation/screens/language_onboarding_screen.dart';
 import 'features/shared/providers/auth_provider.dart';
 import 'features/shared/providers/splash_hold_provider.dart';
 import 'features/shared/providers/user_notification_store.dart';
@@ -153,6 +154,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   bool _initialTabScheduled = false;
   bool _didRefreshNotificationsOnColdStart = false;
   bool _didSetSplashReadyForLoggedOut = false;
+  bool _didSetSplashReadyForLanguageGate = false;
   int? _previousUserIdForLogout;
   final GlobalKey<ScaffoldState> _wideScreenScaffoldKey =
       GlobalKey<ScaffoldState>();
@@ -562,6 +564,24 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           });
         }
         final l10n = AppLocalizations.of(context)!;
+        final needsLanguageSetup = !auth.isInitializing &&
+            auth.isLoggedIn &&
+            auth.currentUser != null &&
+            auth.currentUser!.needsLanguageSetup;
+        if (!auth.isInitializing &&
+            needsLanguageSetup &&
+            !_didSetSplashReadyForLanguageGate) {
+          _didSetSplashReadyForLanguageGate = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              Provider.of<SplashHoldProvider>(context, listen: false)
+                  .setInitialPageReady(true);
+            }
+          });
+        }
+        if (!needsLanguageSetup) {
+          _didSetSplashReadyForLanguageGate = false;
+        }
         final List<String> screenTitles = [
           l10n.navCreate,
           l10n.navCards,
@@ -647,7 +667,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                     children:
                         _buildScreens(context, _goToProfileTab, _currentIndex),
                   ),
-                  bottomNavigationBar: auth.isLoggedIn ? bottomNav : null,
+                  bottomNavigationBar:
+                      auth.isLoggedIn && !needsLanguageSetup ? bottomNav : null,
                 );
               }
             },
@@ -658,6 +679,12 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
             content,
             if (!splashHold.isInitialPageReady)
               const Positioned.fill(child: AppSplashScreen()),
+            if (needsLanguageSetup)
+              const Positioned.fill(
+                child: Material(
+                  child: LanguageOnboardingScreen(),
+                ),
+              ),
           ],
         );
       },

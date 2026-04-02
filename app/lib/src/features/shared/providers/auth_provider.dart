@@ -209,13 +209,11 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Register a new user
+  /// Register a new user (languages are set on the first-login screen).
   Future<Map<String, dynamic>> register(
     String username,
     String email,
     String password,
-    String nativeLanguage,
-    String? learningLanguage,
   ) async {
     _isLoading = true;
     notifyListeners();
@@ -225,8 +223,6 @@ class AuthProvider extends ChangeNotifier {
         username,
         email,
         password,
-        nativeLanguage,
-        learningLanguage,
       );
       
       if (result['success'] == true) {

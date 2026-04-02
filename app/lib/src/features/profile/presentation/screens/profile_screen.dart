@@ -113,13 +113,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
 
     if (result['success'] == true) {
-      final message = result['message'] as String;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        _showSuccess(message);
         Future.delayed(const Duration(milliseconds: 600), () {
           if (!mounted) return;
-          final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
           Provider.of<UserNotificationStore>(context, listen: false).refresh();
         });
       });
@@ -147,14 +144,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         loginOnly: loginOnly,
       );
       if (loginResult['success'] == true) {
-        final message = loginResult['message'] as String;
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           setState(() => _isLoading = false);
-          _showSuccess(message);
           Future.delayed(const Duration(milliseconds: 600), () {
             if (!mounted) return;
-            final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
             Provider.of<UserNotificationStore>(context, listen: false).refresh();
           });
         });
@@ -281,14 +275,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         loginOnly: loginOnly,
       );
       if (loginResult['success'] == true) {
-        final message = loginResult['message'] as String;
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           setState(() => _isLoading = false);
-          _showSuccess(message);
           Future.delayed(const Duration(milliseconds: 600), () {
             if (!mounted) return;
-            final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
             Provider.of<UserNotificationStore>(context, listen: false).refresh();
           });
         });
@@ -346,8 +337,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     String username,
     String email,
     String password,
-    String nativeLanguage,
-    String? learningLanguage,
   ) async {
     if (username.isEmpty || email.isEmpty || password.isEmpty) {
       _showError('Please fill in all fields');
@@ -363,13 +352,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       username,
       email,
       password,
-      nativeLanguage,
-      learningLanguage,
     );
     setState(() => _isLoading = false);
-    if (result['success'] == true) {
-      _showSuccess(result['message'] as String);
-    } else {
+    if (result['success'] != true) {
       _showError(result['message'] as String? ?? 'Registration failed.');
     }
   }

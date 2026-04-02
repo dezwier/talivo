@@ -322,6 +322,16 @@ class AppLocalizationsNl extends AppLocalizations {
       'Heb je al een account? Ga naar Inloggen';
 
   @override
+  String get authLanguageOnboardingTitle => 'Je talen';
+
+  @override
+  String get authLanguageOnboardingNativeQuestion => 'Wat is je moedertaal?';
+
+  @override
+  String get authLanguageOnboardingLearningQuestion =>
+      'Welke taal wil je leren?';
+
+  @override
   String get commonCancelButton => 'Annuleren';
 
   @override

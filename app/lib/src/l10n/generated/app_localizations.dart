@@ -652,6 +652,24 @@ abstract class AppLocalizations {
   /// **'Already have an account? Sign in!'**
   String get authAlreadyHaveAccountHeadToSignIn;
 
+  /// No description provided for @authLanguageOnboardingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your languages'**
+  String get authLanguageOnboardingTitle;
+
+  /// No description provided for @authLanguageOnboardingNativeQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'What is your native language?'**
+  String get authLanguageOnboardingNativeQuestion;
+
+  /// No description provided for @authLanguageOnboardingLearningQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Which language do you want to learn?'**
+  String get authLanguageOnboardingLearningQuestion;
+
   /// No description provided for @commonCancelButton.
   ///
   /// In en, this message translates to:

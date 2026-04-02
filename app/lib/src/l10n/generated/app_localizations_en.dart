@@ -323,6 +323,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Already have an account? Sign in!';
 
   @override
+  String get authLanguageOnboardingTitle => 'Your languages';
+
+  @override
+  String get authLanguageOnboardingNativeQuestion =>
+      'What is your native language?';
+
+  @override
+  String get authLanguageOnboardingLearningQuestion =>
+      'Which language do you want to learn?';
+
+  @override
   String get commonCancelButton => 'Cancel';
 
   @override
