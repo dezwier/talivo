@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { apiUrl } from '../../lib/config'
-import { apiFetch } from '../../lib/api'
+import { apiFetch, apiFetchBlob } from '../../lib/api'
 
 const STATUSES = ['new', 'in_review', 'resolved', 'dismissed'] as const
 
@@ -36,6 +35,7 @@ export function ModerationTab() {
   const [patchStatus, setPatchStatus] = useState<string>('in_review')
   const [patchPriority, setPatchPriority] = useState<string>('')
   const [patching, setPatching] = useState(false)
+  const [shotLoading, setShotLoading] = useState(false)
 
   const loadStats = useCallback(async () => {
     try {
@@ -113,10 +113,20 @@ export function ModerationTab() {
     }
   }
 
-  function imageHref(url: string | null): string | null {
-    if (!url) return null
-    if (url.startsWith('http')) return url
-    return apiUrl(url)
+  async function openScreenshot() {
+    if (!selected) return
+    setShotLoading(true)
+    setErr(null)
+    try {
+      const blob = await apiFetchBlob(`/api/v1/admin/content-reports/${selected.id}/screenshot`)
+      const u = URL.createObjectURL(blob)
+      window.open(u, '_blank', 'noopener')
+      window.setTimeout(() => URL.revokeObjectURL(u), 120_000)
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Could not load screenshot')
+    } finally {
+      setShotLoading(false)
+    }
   }
 
   return (
@@ -235,11 +245,11 @@ export function ModerationTab() {
               <strong>Status:</strong> {selected.status} · <strong>Priority:</strong>{' '}
               {selected.priority ?? '—'}
             </p>
-            {imageHref(selected.image_url) && (
+            {selected.image_url && (
               <p>
-                <a href={imageHref(selected.image_url)!} target="_blank" rel="noreferrer">
-                  Screenshot
-                </a>
+                <button type="button" className="btn" onClick={() => void openScreenshot()} disabled={shotLoading}>
+                  {shotLoading ? 'Loading screenshot…' : 'Open screenshot'}
+                </button>
               </p>
             )}
             <div className="form-row">
