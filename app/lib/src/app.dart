@@ -219,13 +219,27 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   }
 
   void _registerSessionExpiredHandler() {
+    DateTime? lastSessionExpiredSnackAt;
     ApiClient.onSessionExpired = () {
       // Defer: 401 during another widget's build would call setState during build.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         final ctx = context;
-        Provider.of<AuthProvider>(ctx, listen: false).logout();
+        final auth = Provider.of<AuthProvider>(ctx, listen: false);
+        final skipSnackBecauseAccountDeleted =
+            auth.shouldSuppressSessionExpiredSnack;
+        auth.logout();
         setState(() => _currentIndex = 3);
+        if (skipSnackBecauseAccountDeleted) {
+          return;
+        }
+        final now = DateTime.now();
+        if (lastSessionExpiredSnackAt != null &&
+            now.difference(lastSessionExpiredSnackAt!) <
+                const Duration(seconds: 2)) {
+          return;
+        }
+        lastSessionExpiredSnackAt = now;
         final message = AppLocalizations.of(ctx)?.authSessionExpired ??
             'Session expired. Please log in again.';
         ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(message)));

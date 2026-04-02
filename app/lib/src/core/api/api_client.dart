@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
@@ -22,6 +23,19 @@ class ApiClient {
   /// When set, invoked on any 401 response before throwing [AuthenticationException].
   /// Register from app (e.g. in [TalivoApp] state) to clear auth, show "Session expired", and navigate to login.
   static void Function()? onSessionExpired;
+
+  /// When > 0, 401 responses do not invoke [onSessionExpired] (e.g. account deletion: JWT invalid while UI tears down).
+  static int _sessionExpiredSuppressCount = 0;
+
+  static void beginSuppressSessionExpired() {
+    _sessionExpiredSuppressCount++;
+  }
+
+  static void endSuppressSessionExpired() {
+    if (_sessionExpiredSuppressCount > 0) {
+      _sessionExpiredSuppressCount--;
+    }
+  }
 
   /// Base URL for API requests
   String get baseUrl => ApiConfig.apiBaseUrl;
@@ -82,7 +96,39 @@ class ApiClient {
 
     switch (response.statusCode) {
       case 401:
-        if (!skipSessionExpiredOn401) onSessionExpired?.call();
+        // #region agent log
+        try {
+          unawaited(
+            http
+                .post(
+                  Uri.parse(
+                      'http://127.0.0.1:7242/ingest/ce538201-1b4e-4653-9c89-8ab4124b3e14'),
+                  headers: {
+                    'Content-Type': 'application/json',
+                    'X-Debug-Session-Id': 'da8bbe',
+                  },
+                  body: jsonEncode({
+                    'sessionId': 'da8bbe',
+                    'location': 'api_client.dart:_handleError',
+                    'message': '401',
+                    'hypothesisId': 'H1',
+                    'data': {
+                      'suppressCount': _sessionExpiredSuppressCount,
+                      'skipSessionExpiredOn401': skipSessionExpiredOn401,
+                      'willInvokeCallback': !skipSessionExpiredOn401 &&
+                          _sessionExpiredSuppressCount == 0,
+                    },
+                    'timestamp': DateTime.now().millisecondsSinceEpoch,
+                  }),
+                )
+                .catchError(
+                    (Object _) => http.Response('', 500)),
+          );
+        } catch (_) {}
+        // #endregion
+        if (!skipSessionExpiredOn401 && _sessionExpiredSuppressCount == 0) {
+          onSessionExpired?.call();
+        }
         throw AuthenticationException(errorMessage);
       case 403:
         try {
