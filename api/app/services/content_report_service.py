@@ -81,9 +81,12 @@ def validate_lemmas_for_concept(
 
 
 def save_content_report_screenshot(file_content: bytes) -> str:
-    """Process image, write under assets/report-screenshots, return public URL path."""
+    """Process image, write under assets/report-screenshots/, return public URL path."""
     image_bytes = process_uploaded_image(file_content)
-    out_dir = ensure_assets_directory(["report-screenshots"])
+    assets_root = ensure_assets_directory(["report-screenshots"])
+    # ensure_assets_directory returns the assets root; subdirs are created but path must include them
+    # (same pattern as audio_service / image_service users/).
+    out_dir = assets_root / "report-screenshots"
     filename = f"{uuid.uuid4().hex}.jpg"
     path = out_dir / filename
     path.write_bytes(image_bytes)

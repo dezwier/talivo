@@ -3,12 +3,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pathlib import Path
 import logging
 import os
 import traceback
 from app.core.config import settings
 from app.core.database import init_db
+from app.utils.assets_utils import get_assets_directory
 import sentry_sdk
 from sentry_sdk.integrations.fastapi import FastApiIntegration
 from app.core.exceptions import (
@@ -219,15 +219,9 @@ async def shutdown_event():
 # Include API router
 app.include_router(api_router, prefix=settings.api_v1_prefix)
 
-# Mount static files for assets
-# Use ASSETS_PATH if configured (Railway volumes), otherwise use api/assets
-if settings.assets_path:
-    assets_dir = Path(settings.assets_path)
-else:
-    api_root = Path(__file__).parent.parent.parent
-    assets_dir = api_root / "assets"
-
+# Mount static files for assets — same directory as get_assets_directory() / uploads
+assets_dir = get_assets_directory()
 assets_dir.mkdir(parents=True, exist_ok=True)
-logger.info(f"Mounting static files from: {assets_dir}")
+logger.info(f"Mounting static files from: {assets_dir.resolve()}")
 app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
 
