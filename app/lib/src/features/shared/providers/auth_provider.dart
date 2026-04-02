@@ -158,10 +158,11 @@ class AuthProvider extends ChangeNotifier {
   }
 
   /// Login with Apple (Firebase: sign in with Apple credential then exchange for app JWT).
-  /// Pass [idToken] and [rawNonce] from OAuthSignInService.signInWithApple().
+  /// Pass [idToken], [rawNonce], and [authorizationCode] from OAuthSignInService.signInWithApple().
   Future<Map<String, dynamic>> loginWithApple({
     required String idToken,
     required String rawNonce,
+    String? authorizationCode,
     String? nativeLanguage,
     String? learningLanguage,
     bool loginOnly = false,
@@ -171,6 +172,7 @@ class AuthProvider extends ChangeNotifier {
       final result = await AuthService.loginWithApple(
         appleIdToken: idToken,
         appleRawNonce: rawNonce,
+        appleAuthorizationCode: authorizationCode,
         nativeLanguage: nativeLanguage,
         learningLanguage: learningLanguage,
         loginOnly: loginOnly,

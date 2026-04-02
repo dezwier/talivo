@@ -220,13 +220,16 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
 
   void _registerSessionExpiredHandler() {
     ApiClient.onSessionExpired = () {
-      if (!mounted) return;
-      final ctx = context;
-      Provider.of<AuthProvider>(ctx, listen: false).logout();
-      setState(() => _currentIndex = 3);
-      final message = AppLocalizations.of(ctx)?.authSessionExpired ??
-          'Session expired. Please log in again.';
-      ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(message)));
+      // Defer: 401 during another widget's build would call setState during build.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final ctx = context;
+        Provider.of<AuthProvider>(ctx, listen: false).logout();
+        setState(() => _currentIndex = 3);
+        final message = AppLocalizations.of(ctx)?.authSessionExpired ??
+            'Session expired. Please log in again.';
+        ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(message)));
+      });
     };
   }
 

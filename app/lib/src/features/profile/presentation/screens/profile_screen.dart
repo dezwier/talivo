@@ -275,6 +275,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final loginResult = await authProvider.loginWithApple(
         idToken: result.idToken,
         rawNonce: result.rawNonce,
+        authorizationCode: result.authorizationCode,
         nativeLanguage: nativeLanguage,
         learningLanguage: learningLanguage,
         loginOnly: loginOnly,
