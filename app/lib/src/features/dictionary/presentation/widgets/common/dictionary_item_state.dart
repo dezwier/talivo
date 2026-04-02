@@ -66,6 +66,13 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     }
   }
 
+  void _onReportActionTap() {
+    if (widget.reportEnabled) {
+      _hideActionOverlay();
+      widget.onReportPressed();
+    }
+  }
+
   /// Small neutral bubble above [anchorContext]'s render box (used for disabled hints).
   void _showNeutralTooltipAbove(BuildContext anchorContext, String message) {
     if (!mounted || message.isEmpty) return;

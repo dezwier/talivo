@@ -610,21 +610,25 @@ def update_concept_logic(
             raise ValueError("Term cannot be empty")
         concept.term = term_stripped
         concept.updated_at = datetime.now(timezone.utc)
+        concept.updated_by_user_id = user_id
         updated = True
     
     if description is not None:
         concept.description = description.strip() if description else None
         concept.updated_at = datetime.now(timezone.utc)
+        concept.updated_by_user_id = user_id
         updated = True
 
     if attribution is not None:
         concept.attribution = attribution.strip() if attribution else None
         concept.updated_at = datetime.now(timezone.utc)
+        concept.updated_by_user_id = user_id
         updated = True
 
     if photo_created_at is not NOT_GIVEN:
         concept.photo_created_at = photo_created_at if photo_created_at is not None else None
         concept.updated_at = datetime.now(timezone.utc)
+        concept.updated_by_user_id = user_id
         updated = True
 
     # Handle topic_ids update
@@ -646,6 +650,7 @@ def update_concept_logic(
                 concept_topic = ConceptTopic(concept_id=concept.id, topic_id=topic_id)
                 session.add(concept_topic)
         concept.updated_at = datetime.now(timezone.utc)
+        concept.updated_by_user_id = user_id
         updated = True
     
     # Only commit if there were actual updates

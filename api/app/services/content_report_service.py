@@ -1,0 +1,143 @@
+"""
+Create content reports and resolve attributed owner (last editor heuristic).
+"""
+import logging
+import uuid
+from datetime import datetime, timezone
+from typing import Optional, Tuple
+
+from sqlmodel import Session
+
+from app.models.models import Concept, Lemma, ContentReport
+from app.services.image_service import process_uploaded_image
+from app.utils.assets_utils import ensure_assets_directory
+
+logger = logging.getLogger(__name__)
+
+ALLOWED_REASON_CODES = frozenset(
+    {
+        "spam",
+        "harassment_or_abuse",
+        "incorrect_or_misleading",
+        "copyright_or_ip",
+        "duplicate_or_low_quality",
+        "other",
+    }
+)
+
+
+def resolve_owned_by_user_id(
+    concept: Concept,
+    lemma_src: Optional[Lemma],
+    lemma_tgt: Optional[Lemma],
+) -> int:
+    """Pick the user to attribute ownership using latest updated_at among concept and lemmas."""
+    z = datetime.min
+    # Naive comparison: DB stores naive UTC for most timestamps
+    def ts(dt: Optional[datetime]) -> datetime:
+        return dt if dt is not None else z
+
+    best_label: str
+    best_time = z
+    best_label = "c"
+    best_time = ts(concept.updated_at)
+
+    st = ts(lemma_src.updated_at) if lemma_src is not None else z
+    if st > best_time:
+        best_time = st
+        best_label = "s"
+    tt = ts(lemma_tgt.updated_at) if lemma_tgt is not None else z
+    if tt > best_time:
+        best_time = tt
+        best_label = "t"
+
+    if best_label == "c":
+        return concept.updated_by_user_id or concept.user_id
+    if best_label == "s" and lemma_src is not None:
+        return lemma_src.updated_by_user_id or concept.user_id
+    if best_label == "t" and lemma_tgt is not None:
+        return lemma_tgt.updated_by_user_id or concept.user_id
+    return concept.user_id
+
+
+def validate_lemmas_for_concept(
+    session: Session,
+    concept_id: int,
+    lemma_source_id: Optional[int],
+    lemma_target_id: Optional[int],
+) -> Tuple[Optional[Lemma], Optional[Lemma]]:
+    """Return lemma rows if IDs are provided and belong to concept; raise ValueError on mismatch."""
+    src: Optional[Lemma] = None
+    tgt: Optional[Lemma] = None
+    if lemma_source_id is not None:
+        src = session.get(Lemma, lemma_source_id)
+        if src is None or src.concept_id != concept_id:
+            raise ValueError("source lemma not found or does not belong to this concept")
+    if lemma_target_id is not None:
+        tgt = session.get(Lemma, lemma_target_id)
+        if tgt is None or tgt.concept_id != concept_id:
+            raise ValueError("target lemma not found or does not belong to this concept")
+    return src, tgt
+
+
+def save_content_report_screenshot(file_content: bytes) -> str:
+    """Process image, write under assets/report-screenshots, return public URL path."""
+    image_bytes = process_uploaded_image(file_content)
+    out_dir = ensure_assets_directory(["report-screenshots"])
+    filename = f"{uuid.uuid4().hex}.jpg"
+    path = out_dir / filename
+    path.write_bytes(image_bytes)
+    return f"/assets/report-screenshots/{filename}"
+
+
+def create_content_report(
+    session: Session,
+    *,
+    concept_id: int,
+    lemma_source_id: Optional[int],
+    lemma_target_id: Optional[int],
+    reported_by_user_id: int,
+    reason_code: str,
+    reason_text: Optional[str],
+    screenshot_bytes: Optional[bytes],
+) -> ContentReport:
+    if reason_code not in ALLOWED_REASON_CODES:
+        raise ValueError("invalid reason_code")
+
+    concept = session.get(Concept, concept_id)
+    if concept is None:
+        raise ValueError("concept not found")
+
+    lemma_src, lemma_tgt = validate_lemmas_for_concept(
+        session, concept_id, lemma_source_id, lemma_target_id
+    )
+    owned_by = resolve_owned_by_user_id(concept, lemma_src, lemma_tgt)
+
+    image_url: Optional[str] = None
+    if screenshot_bytes:
+        image_url = save_content_report_screenshot(screenshot_bytes)
+
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    row = ContentReport(
+        concept_id=concept_id,
+        lemma_source_id=lemma_source_id,
+        lemma_target_id=lemma_target_id,
+        reported_by_user_id=reported_by_user_id,
+        owned_by_user_id=owned_by,
+        reason_text=(reason_text.strip() if reason_text else None) or None,
+        reason_code=reason_code,
+        status="new",
+        priority=None,
+        created_at=now,
+        image_url=image_url,
+    )
+    session.add(row)
+    session.commit()
+    session.refresh(row)
+    logger.info(
+        "content_report id=%s concept=%s by=%s",
+        row.id,
+        concept_id,
+        reported_by_user_id,
+    )
+    return row

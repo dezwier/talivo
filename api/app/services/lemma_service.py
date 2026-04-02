@@ -48,7 +48,8 @@ def create_or_update_lemma_from_llm_data(
     concept_id: int,
     language_code: str,
     llm_data: Dict[str, Any],
-    replace_existing: bool = True
+    replace_existing: bool = True,
+    updated_by_user_id: Optional[int] = None,
 ) -> Lemma:
     """
     Create or update a lemma from LLM-generated data.
@@ -74,6 +75,7 @@ def create_or_update_lemma_from_llm_data(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Concept with id {concept_id} not found"
         )
+    touch_user_id = updated_by_user_id if updated_by_user_id is not None else concept.user_id
     
     # Normalize term (trim dots and whitespace)
     term = llm_data.get('term')
@@ -105,6 +107,7 @@ def create_or_update_lemma_from_llm_data(
             existing_lemma.status = "active"
             existing_lemma.source = "llm"
             existing_lemma.updated_at = datetime.utcnow()
+            existing_lemma.updated_by_user_id = touch_user_id
             
             try:
                 session.add(existing_lemma)
@@ -130,7 +133,8 @@ def create_or_update_lemma_from_llm_data(
                 ipa=llm_data.get('ipa'),
                 description=llm_data.get('description'),
                 status="active",
-                source="llm"
+                source="llm",
+                updated_by_user_id=touch_user_id,
             )
 
             try:
@@ -183,7 +187,8 @@ def create_or_update_lemma_from_llm_data(
         ipa=llm_data.get('ipa'),
         description=llm_data.get('description'),
         status="active",
-        source="llm"
+        source="llm",
+        updated_by_user_id=touch_user_id,
     )
     
     try:
