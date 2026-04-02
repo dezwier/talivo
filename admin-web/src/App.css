@@ -137,13 +137,16 @@
 }
 
 .top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 1rem;
   padding: 1rem 1.5rem;
   border-bottom: 1px solid #252b38;
-  background: rgba(18, 23, 34, 0.72);
+  background: rgba(18, 23, 34, 0.92);
   backdrop-filter: blur(10px);
 }
 
@@ -374,14 +377,72 @@ select {
   overflow-y: auto;
 }
 
+.modal-report {
+  max-width: min(92vw, 520px);
+}
+
+.modal-report--split {
+  max-width: min(96vw, 920px);
+}
+
+.moderation-modal-layout {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 1.25rem;
+}
+
+.moderation-modal-fields {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.moderation-modal-preview {
+  flex: 0 0 min(44%, 380px);
+  max-width: min(44vw, 400px);
+  position: sticky;
+  top: 0;
+}
+
+.moderation-screenshot-block {
+  margin: 0;
+}
+
+.moderation-screenshot {
+  display: block;
+  width: 100%;
+  max-height: min(70vh, 560px);
+  height: auto;
+  object-fit: contain;
+  border-radius: 8px;
+  border: 1px solid #2a3142;
+  background: #0b0e14;
+}
+
+@media (max-width: 720px) {
+  .modal-report--split .moderation-modal-layout {
+    flex-direction: column;
+  }
+
+  .modal-report--split .moderation-modal-preview {
+    flex: 1 1 auto;
+    max-width: none;
+    position: static;
+    width: 100%;
+  }
+}
+
 .modal h3 {
   margin-top: 0;
 }
 
 .modal-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
   margin-top: 1rem;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .modal .form-row input {

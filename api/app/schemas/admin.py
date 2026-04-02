@@ -22,6 +22,7 @@ class LanguageCountRow(BaseModel):
     """Lemma count for one language code."""
 
     language_code: str
+    language_name: str = Field(..., description="Display name from languages.name")
     count: int = Field(..., ge=0)
 
 

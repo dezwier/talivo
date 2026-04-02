@@ -188,14 +188,12 @@ class DictionaryScreenBody extends StatelessWidget {
                         final isWideScreen = screenWidth >= 1024;
                         if (isWideScreen) {
                           final itemCount = items.length;
-                          final rowCount = (itemCount + 1) ~/ 2;
+                          const cols = 4;
+                          final rowCount = (itemCount + cols - 1) ~/ cols;
                           return SliverList(
                             delegate: SliverChildBuilderDelegate(
                               (context, index) {
-                                final firstIndex = index * 2;
-                                final secondIndex = firstIndex + 1;
-                                final hasSecond = secondIndex < itemCount;
-                                final isFirstCard = firstIndex == 0;
+                                final base = index * cols;
                                 return Padding(
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 16.0, vertical: 0),
@@ -203,21 +201,17 @@ class DictionaryScreenBody extends StatelessWidget {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Expanded(
-                                        child: itemBuilder(
-                                          items[firstIndex],
-                                          isFirstCard,
+                                      for (var i = 0; i < cols; i++) ...[
+                                        if (i > 0) const SizedBox(width: 12),
+                                        Expanded(
+                                          child: base + i < itemCount
+                                              ? itemBuilder(
+                                                  items[base + i],
+                                                  base == 0 && i == 0,
+                                                )
+                                              : const SizedBox.shrink(),
                                         ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: hasSecond
-                                            ? itemBuilder(
-                                                items[secondIndex],
-                                                false,
-                                              )
-                                            : const SizedBox.shrink(),
-                                      ),
+                                      ],
                                     ],
                                   ),
                                 );

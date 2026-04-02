@@ -5,6 +5,7 @@ from typing import List, Tuple
 from sqlalchemy import func
 from sqlmodel import Session, select
 
+from app.models.language import Language
 from app.models.models import Concept, Lemma
 
 
@@ -63,12 +64,14 @@ def get_concepts_over_time(
     return out
 
 
-def get_lemmas_by_language(session: Session) -> List[Tuple[str, int]]:
-    """Count lemmas per language_code, ordered by language_code."""
+def get_lemmas_by_language(session: Session) -> List[Tuple[str, str, int]]:
+    """Count lemmas per language; returns (code, name, count) ordered by count descending."""
+    cnt = func.count(Lemma.id).label("cnt")
     stmt = (
-        select(Lemma.language_code, func.count(Lemma.id))
-        .group_by(Lemma.language_code)
-        .order_by(Lemma.language_code)
+        select(Lemma.language_code, Language.name, cnt)
+        .join(Language, Lemma.language_code == Language.code)
+        .group_by(Lemma.language_code, Language.name)
+        .order_by(cnt.desc())
     )
     rows = session.exec(stmt).all()
-    return [(str(lang), int(cnt)) for lang, cnt in rows]
+    return [(str(code), str(name), int(c)) for code, name, c in rows]
