@@ -24,6 +24,9 @@ ChartJS.register(
   Legend,
 )
 
+/** Default start date for “Cards over time” (first day shown / requested). */
+const LINE_CHART_DEFAULT_FROM = '2025-12-01'
+
 type DailyBucket = { date: string; count: number }
 type ConceptsResponse = { buckets: DailyBucket[] }
 type LangRow = { language_code: string; language_name: string; count: number }
@@ -52,13 +55,18 @@ function fillBuckets(fromStr: string, toStr: string, buckets: DailyBucket[]): Da
   return out
 }
 
+/** Running total over the same ordered buckets (cumulative within the selected range). */
+function cumulativeCounts(daily: number[]): number[] {
+  let sum = 0
+  return daily.map((c) => {
+    sum += c
+    return sum
+  })
+}
+
 export function AnalyticsTab() {
   const defaultTo = useMemo(() => formatISODate(new Date()), [])
-  const defaultFrom = useMemo(
-    () => formatISODate(addDays(new Date(), -89)),
-    [],
-  )
-  const [from, setFrom] = useState(defaultFrom)
+  const [from, setFrom] = useState(LINE_CHART_DEFAULT_FROM)
   const [to, setTo] = useState(defaultTo)
   const [lineLoading, setLineLoading] = useState(true)
   const [barLoading, setBarLoading] = useState(true)
@@ -66,6 +74,7 @@ export function AnalyticsTab() {
   const [barErr, setBarErr] = useState<string | null>(null)
   const [concepts, setConcepts] = useState<DailyBucket[]>([])
   const [langs, setLangs] = useState<LangRow[]>([])
+  const [lineCumulative, setLineCumulative] = useState(true)
 
   const loadLine = useCallback(async () => {
     setLineLoading(true)
@@ -106,19 +115,24 @@ export function AnalyticsTab() {
     void loadBar()
   }, [loadBar])
 
-  const lineData = {
-    labels: concepts.map((b) => b.date),
-    datasets: [
-      {
-        label: 'Cards',
-        data: concepts.map((b) => b.count),
-        borderColor: 'rgb(59, 130, 246)',
-        backgroundColor: 'rgba(59, 130, 246, 0.15)',
-        tension: 0.15,
-        fill: true,
-      },
-    ],
-  }
+  const lineData = useMemo(() => {
+    const labels = concepts.map((b) => b.date)
+    const daily = concepts.map((b) => b.count)
+    const data = lineCumulative ? cumulativeCounts(daily) : daily
+    return {
+      labels,
+      datasets: [
+        {
+          label: lineCumulative ? 'Cumulative cards' : 'Cards per day',
+          data,
+          borderColor: 'rgb(59, 130, 246)',
+          backgroundColor: 'rgba(59, 130, 246, 0.15)',
+          tension: 0.15,
+          fill: true,
+        },
+      ],
+    }
+  }, [concepts, lineCumulative])
 
   const barData = {
     labels: langs.map((r) => r.language_name || r.language_code),
@@ -135,7 +149,10 @@ export function AnalyticsTab() {
     <div className="analytics">
       <section className="panel">
         <h2>Cards over time</h2>
-        <p className="muted">Daily new concepts (shown as Cards).</p>
+        <p className="muted">
+          New concepts per day (Cards), or a running total across the dates you pick — not lifetime
+          totals.
+        </p>
         <div className="row">
           <label>
             From{' '}
@@ -148,6 +165,14 @@ export function AnalyticsTab() {
           <label>
             To{' '}
             <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={lineCumulative}
+              onChange={(e) => setLineCumulative(e.target.checked)}
+            />
+            Cumulative
           </label>
           <button type="button" className="btn" onClick={() => void loadLine()}>
             Refresh
@@ -164,8 +189,7 @@ export function AnalyticsTab() {
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                  legend: { display: true },
-                  title: { display: true, text: 'Cards per day' },
+                  legend: { display: false },
                 },
                 scales: { y: { beginAtZero: true } },
               }}
@@ -189,7 +213,6 @@ export function AnalyticsTab() {
                 maintainAspectRatio: false,
                 plugins: {
                   legend: { display: false },
-                  title: { display: true, text: 'Lemmas per language' },
                 },
                 scales: { y: { beginAtZero: true } },
               }}

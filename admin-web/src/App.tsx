@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useId, useLayoutEffect, useState, type FormEvent } from 'react'
 import './App.css'
 import { AnalyticsTab } from './features/analytics/AnalyticsTab'
 import { ModerationTab } from './features/moderation/ModerationTab'
@@ -9,6 +9,12 @@ import {
   setStoredToken,
 } from './lib/auth'
 import { getApiBaseUrlForDisplay } from './lib/config'
+import {
+  applyTheme,
+  getThemePreference,
+  setThemePreference,
+  type ThemePreference,
+} from './lib/theme'
 
 type Tab = 'analytics' | 'moderation'
 
@@ -19,6 +25,20 @@ function App() {
   const [pass, setPass] = useState('')
   const [loginErr, setLoginErr] = useState<string | null>(null)
   const [loginBusy, setLoginBusy] = useState(false)
+  const [themePref, setThemePref] = useState<ThemePreference>(() => getThemePreference())
+
+  useLayoutEffect(() => {
+    applyTheme(themePref)
+  }, [themePref])
+
+  const themeSwitchId = useId()
+  const themeSwitchLabelId = `${themeSwitchId}-label`
+
+  function toggleTheme() {
+    const next: ThemePreference = themePref === 'dark' ? 'light' : 'dark'
+    setThemePref(next)
+    setThemePreference(next)
+  }
 
   async function onLogin(e: FormEvent) {
     e.preventDefault()
@@ -116,9 +136,27 @@ function App() {
             Moderation
           </button>
         </nav>
-        <button type="button" className="btn ghost" onClick={onLogout}>
-          Log out
-        </button>
+        <div className="top-bar-end">
+          <div className="theme-toggle-wrap">
+            <span className="theme-toggle-label" id={themeSwitchLabelId}>
+              Dark
+            </span>
+            <button
+              type="button"
+              id={themeSwitchId}
+              role="switch"
+              aria-checked={themePref === 'dark'}
+              aria-labelledby={themeSwitchLabelId}
+              className="theme-toggle"
+              onClick={toggleTheme}
+            >
+              <span className="theme-toggle-knob" aria-hidden />
+            </button>
+          </div>
+          <button type="button" className="btn ghost" onClick={onLogout}>
+            Log out
+          </button>
+        </div>
       </header>
       <main className="main">{tab === 'analytics' ? <AnalyticsTab /> : <ModerationTab />}</main>
     </div>
