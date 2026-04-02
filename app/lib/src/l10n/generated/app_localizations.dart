@@ -1546,6 +1546,30 @@ abstract class AppLocalizations {
   /// **'filtered'**
   String get dictionaryFilteredLabel;
 
+  /// No description provided for @dictionaryLongPressEditDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'You can only edit cards you created or cards in topics shared with you.'**
+  String get dictionaryLongPressEditDisabled;
+
+  /// No description provided for @dictionaryLongPressLearnSetLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Set your learning language in Profile to learn this card.'**
+  String get dictionaryLongPressLearnSetLanguage;
+
+  /// No description provided for @dictionaryLongPressLearnNoLemma.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a translation in your learning language first.'**
+  String get dictionaryLongPressLearnNoLemma;
+
+  /// No description provided for @dictionaryLongPressLearnAlreadyLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'This card is already in your learning progress.'**
+  String get dictionaryLongPressLearnAlreadyLearning;
+
   /// No description provided for @dictionaryLogInToBrowseCards.
   ///
   /// In en, this message translates to:

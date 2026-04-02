@@ -2,6 +2,8 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/services.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:intl/intl.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
@@ -91,7 +93,14 @@ class DictionaryItemWidget extends StatefulWidget {
   final bool showActionButtons;
   final List<PairedDictionaryItem> allItems;
   final VoidCallback? onTap;
-  final VoidCallback? onEdit;
+  /// When true, long-press opens edit + learn actions (buttons may be disabled).
+  final bool showLongPressActions;
+  final bool editEnabled;
+  final String editDisabledMessage;
+  final VoidCallback onEditPressed;
+  final bool learnEnabled;
+  final String learnDisabledMessage;
+  final VoidCallback onLearnPressed;
   final VoidCallback? onDelete;
   final Function(PairedDictionaryItem)? onItemUpdated;
   final int? currentUserId; // Current logged-in user ID
@@ -113,7 +122,13 @@ class DictionaryItemWidget extends StatefulWidget {
     this.showActionButtons = true,
     required this.allItems,
     this.onTap,
-    this.onEdit,
+    this.showLongPressActions = false,
+    this.editEnabled = false,
+    this.editDisabledMessage = '',
+    required this.onEditPressed,
+    this.learnEnabled = false,
+    this.learnDisabledMessage = '',
+    required this.onLearnPressed,
     this.onDelete,
     this.onItemUpdated,
     this.currentUserId,
@@ -142,7 +157,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     0.9667,
     1.0,
   ];
-  bool _showEditCogOverlay = false;
+  bool _showActionOverlay = false;
   late final AnimationController _flipController;
   double _cardWidth = 1;
   double? _lastMeasuredFaceWidth;
@@ -160,24 +175,113 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   // >1.0 means less drag distance needed to rotate the same amount.
   static const double _swipeSensitivity = 2;
 
-  bool get _canShowEditCog =>
-      widget.onEdit != null && widget.item.conceptId != 0 && widget.showImage;
+  bool get _longPressEnabled =>
+      widget.showLongPressActions &&
+      widget.showImage &&
+      widget.item.conceptId != 0;
 
   double get _rotationAngle => _flipController.value;
 
-  void _showEditOverlay() {
-    if (!_canShowEditCog || _showEditCogOverlay) return;
-    setState(() => _showEditCogOverlay = true);
+  void _onLongPress() {
+    if (!_longPressEnabled || _showActionOverlay) return;
+    HapticFeedback.mediumImpact();
+    setState(() => _showActionOverlay = true);
   }
 
-  void _hideEditOverlay() {
-    if (!_showEditCogOverlay) return;
-    setState(() => _showEditCogOverlay = false);
+  void _hideActionOverlay() {
+    if (!_showActionOverlay) return;
+    setState(() => _showActionOverlay = false);
   }
 
-  void _openEditFromOverlay() {
-    _hideEditOverlay();
-    widget.onEdit?.call();
+  void _onEditActionTap() {
+    if (widget.editEnabled) {
+      _hideActionOverlay();
+      widget.onEditPressed();
+    }
+  }
+
+  void _onLearnActionTap() {
+    if (widget.learnEnabled) {
+      _hideActionOverlay();
+      widget.onLearnPressed();
+    }
+  }
+
+  /// Small neutral bubble above [anchorContext]'s render box (used for disabled hints).
+  void _showNeutralTooltipAbove(BuildContext anchorContext, String message) {
+    if (!mounted || message.isEmpty) return;
+    final overlay = Overlay.maybeOf(anchorContext, rootOverlay: true);
+    if (overlay == null) return;
+    final box = anchorContext.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+
+    final theme = Theme.of(anchorContext);
+    final mq = MediaQuery.of(anchorContext);
+    final screenW = mq.size.width;
+    final maxBubbleW = screenW * 0.85;
+    const horizontalPad = 12.0;
+    const verticalPad = 8.0;
+    final textStyle = theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.onSurface.withValues(alpha: 0.88),
+        ) ??
+        TextStyle(color: theme.colorScheme.onSurface);
+
+    final textPainter = TextPainter(
+      text: TextSpan(text: message, style: textStyle),
+      textDirection: Directionality.of(anchorContext),
+      maxLines: 6,
+    )..layout(maxWidth: maxBubbleW - horizontalPad * 2);
+
+    final bubbleW =
+        (textPainter.width + horizontalPad * 2).clamp(0.0, maxBubbleW);
+    final bubbleH = textPainter.height + verticalPad * 2;
+
+    final pos = box.localToGlobal(Offset.zero);
+    final size = box.size;
+    final left = (pos.dx + size.width / 2 - bubbleW / 2)
+        .clamp(8.0, screenW - bubbleW - 8.0);
+    const gap = 8.0;
+    var top = pos.dy - bubbleH - gap;
+    final minTop = mq.padding.top + 8.0;
+    if (top < minTop) {
+      top = pos.dy + size.height + gap;
+    }
+
+    late OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (ctx) => Stack(
+        children: [
+          Positioned(
+            left: left,
+            top: top,
+            width: bubbleW,
+            child: Material(
+              color: theme.colorScheme.surfaceContainerHighest,
+              elevation: 3,
+              shadowColor: Colors.black.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: horizontalPad,
+                  vertical: verticalPad,
+                ),
+                child: Text(
+                  message,
+                  style: textStyle,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    overlay.insert(entry);
+    Future.delayed(const Duration(seconds: 2), () {
+      if (entry.mounted) {
+        entry.remove();
+      }
+    });
   }
 
   @override
@@ -196,8 +300,8 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   @override
   void didUpdateWidget(covariant DictionaryItemWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.item.conceptId != widget.item.conceptId && _showEditCogOverlay) {
-      _showEditCogOverlay = false;
+    if (oldWidget.item.conceptId != widget.item.conceptId && _showActionOverlay) {
+      _showActionOverlay = false;
     }
     if (oldWidget.item.conceptId != widget.item.conceptId) {
       _flipController.value = 0;
@@ -209,6 +313,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         oldWidget.showConceptInfo != widget.showConceptInfo ||
         oldWidget.showDescription != widget.showDescription ||
         oldWidget.showExtraInfo != widget.showExtraInfo ||
+        oldWidget.showLongPressActions != widget.showLongPressActions ||
         oldWidget.sourceLanguageCode != widget.sourceLanguageCode ||
         oldWidget.targetLanguageCode != widget.targetLanguageCode ||
         !mapEquals(oldWidget.languageVisibility, widget.languageVisibility) ||
@@ -521,7 +626,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     final wrappedCard = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapUp: (details) {
-        _hideEditOverlay();
+        _hideActionOverlay();
         if (widget.onTap != null) {
           widget.onTap?.call();
           return;
@@ -530,7 +635,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         final isLeftHalf = tapX <= (_cardWidth / 2);
         _flipByOneFace(turnLeft: isLeftHalf);
       },
-      onLongPress: _canShowEditCog ? _showEditOverlay : null,
+      onLongPress: _longPressEnabled ? _onLongPress : null,
       onHorizontalDragStart: _onHorizontalDragStart,
       onHorizontalDragUpdate: _onHorizontalDragUpdate,
       onHorizontalDragEnd: _onHorizontalDragEnd,
@@ -641,33 +746,113 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
                 ),
               ),
             ),
-          if (_showEditCogOverlay)
+          if (_showActionOverlay)
             Positioned.fill(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: _hideEditOverlay,
+                onTap: _hideActionOverlay,
                 child: Center(
-                  child: Material(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .surface
-                        .withValues(alpha: 0.94),
-                    shape: const CircleBorder(),
-                    elevation: 8,
-                    shadowColor: Colors.black.withValues(alpha: 0.35),
-                    child: InkWell(
-                      onTap: _openEditFromOverlay,
-                      customBorder: const CircleBorder(),
-                      child: SizedBox(
-                        width: 64,
-                        height: 64,
-                        child: Icon(
-                          Icons.settings_rounded,
-                          size: 30,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                      ),
-                    ),
+                  child: Builder(
+                    builder: (context) {
+                      final l10n = AppLocalizations.of(context)!;
+                      final theme = Theme.of(context);
+
+                      Widget circleAction({
+                        required bool enabled,
+                        required String enabledTooltip,
+                        required String disabledHint,
+                        required IconData icon,
+                        required VoidCallback onEnabled,
+                        required void Function(BuildContext buttonContext)
+                            onDisabled,
+                      }) {
+                        final iconColor = enabled
+                            ? theme.colorScheme.primary
+                            : theme.colorScheme.onSurface
+                                .withValues(alpha: 0.38);
+                        final tip =
+                            enabled ? enabledTooltip : disabledHint;
+                        return Tooltip(
+                          message: tip.isNotEmpty ? tip : enabledTooltip,
+                          child: Semantics(
+                            button: true,
+                            enabled: enabled,
+                            label: tip.isNotEmpty ? tip : enabledTooltip,
+                            child: Builder(
+                              builder: (buttonContext) {
+                                return Material(
+                                  color: theme.colorScheme.surface
+                                      .withValues(alpha: 0.94),
+                                  shape: const CircleBorder(),
+                                  elevation: 8,
+                                  shadowColor:
+                                      Colors.black.withValues(alpha: 0.35),
+                                  child: InkWell(
+                                    onTap: () {
+                                      if (enabled) {
+                                        onEnabled();
+                                      } else {
+                                        onDisabled(buttonContext);
+                                      }
+                                    },
+                                    customBorder: const CircleBorder(),
+                                    child: SizedBox(
+                                      width: 52,
+                                      height: 52,
+                                      child: Opacity(
+                                        opacity: enabled ? 1 : 0.5,
+                                        child: Icon(
+                                          icon,
+                                          size: 24,
+                                          color: iconColor,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        );
+                      }
+
+                      return Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          circleAction(
+                            enabled: widget.editEnabled,
+                            enabledTooltip: l10n.commonEditButton,
+                            disabledHint: widget.editDisabledMessage,
+                            icon: Icons.settings_rounded,
+                            onEnabled: _onEditActionTap,
+                            onDisabled: (ctx) {
+                              if (widget.editDisabledMessage.isNotEmpty) {
+                                _showNeutralTooltipAbove(
+                                  ctx,
+                                  widget.editDisabledMessage,
+                                );
+                              }
+                            },
+                          ),
+                          const SizedBox(width: 12),
+                          circleAction(
+                            enabled: widget.learnEnabled,
+                            enabledTooltip: l10n.learnStartLesson,
+                            disabledHint: widget.learnDisabledMessage,
+                            icon: Icons.school_rounded,
+                            onEnabled: _onLearnActionTap,
+                            onDisabled: (ctx) {
+                              if (widget.learnDisabledMessage.isNotEmpty) {
+                                _showNeutralTooltipAbove(
+                                  ctx,
+                                  widget.learnDisabledMessage,
+                                );
+                              }
+                            },
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ),

@@ -835,6 +835,22 @@ class AppLocalizationsLt extends AppLocalizations {
   String get dictionaryFilteredLabel => 'atfiltruota';
 
   @override
+  String get dictionaryLongPressEditDisabled =>
+      'Redaguoti galite tik savo korteles ar korteles temose, su kuriomis jumis pasidalinta.';
+
+  @override
+  String get dictionaryLongPressLearnSetLanguage =>
+      'Profilyje nustatykite mokomąją kalbą, kad galėtumėte mokytis šios kortelės.';
+
+  @override
+  String get dictionaryLongPressLearnNoLemma =>
+      'Pirmiausia pridėkite vertimą mokomąja kalba.';
+
+  @override
+  String get dictionaryLongPressLearnAlreadyLearning =>
+      'Ši kortelė jau yra jūsų mokymosi progresuose.';
+
+  @override
   String get dictionaryLogInToBrowseCards =>
       'Prisijunkite, kad peržiūrėtumėte savo korteles';
 
