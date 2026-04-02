@@ -4,9 +4,9 @@ Tag lemmas with grammar catalog features using Gemini Pro.
 For each lemma (phrase) in a language that has grammar_catalog rows, calls the model
 to pick up to 5 catalog feature names with confidence scores and writes grammar_tag.
 
-Run from repo root or api/:
-  python scripts/tag_lemmas_grammar_catalog.py
+Run from the api/ directory:
   python -m app.crons.jobs.grammar_tag_lemmas
+  python -m app.crons.runner --job grammar_tag_lemmas
 
 For Railway data, point DATABASE_URL at your Railway Postgres URL (e.g. in api/.env).
 The script prints which DB host/database it is using on startup.

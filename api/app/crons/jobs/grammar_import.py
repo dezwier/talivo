@@ -4,9 +4,9 @@ Import grammar catalog YAML files into the grammar_catalog table.
 Each file assets/yaml/grammar_catalog/{code}.yaml maps to language code {code}
 (rows reference languages.code).
 
-Run from repo root or api/:
-  python scripts/import_grammar_catalog.py
+Run from the api/ directory:
   python -m app.crons.jobs.grammar_import
+  python -m app.crons.runner --job grammar_import
 
 Options:
   --overwrite   If set, delete existing grammar_catalog rows for that language
