@@ -24,9 +24,8 @@ def get_assets_directory() -> Path:
     if settings.assets_path:
         assets_dir = Path(settings.assets_path)
     else:
-        # Fallback to API root/assets for local development
-        # Calculate path relative to this file: utils/assets_utils.py -> api/app/utils/assets_utils.py
-        # Go up 3 levels: utils -> app -> api, then into assets
+        # Repo root /assets (matches Docker: WORKDIR /app + COPY assets -> /app/assets).
+        # Must stay aligned with app.main static mount (uses this same function).
         api_root = Path(__file__).parent.parent.parent.parent
         assets_dir = api_root / "assets"
     
@@ -35,15 +34,16 @@ def get_assets_directory() -> Path:
 
 def ensure_assets_directory(subdirectories: Optional[List[str]] = None) -> Path:
     """
-    Ensure the assets directory exists and return its path.
-    
-    Optionally creates subdirectories within the assets directory.
+    Ensure the assets root exists (and optional subdirs) and return the **assets root** path.
+
+    Callers that write into a subfolder (e.g. ``report-screenshots``, ``audio``) must append
+    that segment: ``ensure_assets_directory(["report-screenshots"]) / "report-screenshots" / file``.
     
     Args:
         subdirectories: Optional list of subdirectory names to create (e.g., ["audio", "images"])
     
     Returns:
-        Path to the assets directory
+        Path to the top-level assets directory (not the subdirectory)
     """
     assets_dir = get_assets_directory()
     
