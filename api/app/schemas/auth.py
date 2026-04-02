@@ -117,6 +117,17 @@ class LinkGoogleRequest(BaseModel):
     firebase_id_token: Optional[str] = Field(None, description="Firebase ID token after linking credential; avoids Google audience check")
 
 
+class LinkAppleRequest(BaseModel):
+    """Request body for linking Apple: Apple id_token and/or Firebase id_token after client links Apple on Firebase."""
+    id_token: Optional[str] = Field(None, description="Apple identity token (if not using firebase_id_token)")
+    firebase_id_token: Optional[str] = Field(
+        None,
+        description="Firebase ID token after linkWithCredential(Apple); required for firebase_uid users so GET linked-accounts matches Firebase",
+    )
+    email: Optional[str] = Field(None, description="Email (first Apple sign-in)")
+    full_name: Optional[str] = Field(None, description="Full name (first Apple sign-in)")
+
+
 class GoogleLoginRequest(BaseModel):
     """Request body for Google OAuth login (legacy; use Firebase when possible)."""
     id_token: str = Field(..., description="Google ID token from the client")

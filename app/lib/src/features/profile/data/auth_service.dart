@@ -330,13 +330,46 @@ class AuthService {
     }
   }
 
+  /// Link Apple to the current user. When signed in with Firebase, links Apple on Firebase first (like Google),
+  /// then sends [firebase_id_token] so GET /linked-accounts matches Firebase.
   static Future<Map<String, dynamic>> linkApple({
     required String idToken,
+    required String rawNonce,
+    required String authorizationCode,
     String? email,
     String? fullName,
   }) async {
     try {
-      final body = <String, dynamic>{'id_token': idToken};
+      await _ensureFirebaseInit();
+      final user = FirebaseAuth.instance.currentUser;
+      final body = <String, dynamic>{};
+      if (user != null) {
+        try {
+          final credential = OAuthProvider('apple.com').credential(
+            idToken: idToken,
+            rawNonce: rawNonce,
+            accessToken: authorizationCode,
+          );
+          await user.linkWithCredential(credential);
+        } on FirebaseAuthException catch (e) {
+          if (e.code == 'credential-already-in-use') {
+            return {'success': false, 'message': 'This Apple account is already linked to another user.'};
+          }
+          if (e.code == 'provider-already-linked') {
+            // Apple already linked on Firebase; still call API to sync DB and providers list.
+          } else {
+            rethrow;
+          }
+        }
+        final firebaseToken = await user.getIdToken(true);
+        if (firebaseToken != null && firebaseToken.isNotEmpty) {
+          body['firebase_id_token'] = firebaseToken;
+        } else {
+          body['id_token'] = idToken;
+        }
+      } else {
+        body['id_token'] = idToken;
+      }
       if (email != null) body['email'] = email;
       if (fullName != null) body['full_name'] = fullName;
       final data = await ApiClient().post(

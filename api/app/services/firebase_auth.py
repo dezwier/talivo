@@ -84,6 +84,26 @@ def verify_firebase_id_token(id_token: str) -> dict[str, Any]:
     }
 
 
+def get_apple_sub_from_firebase_user(uid: str) -> tuple[str | None, str | None]:
+    """
+    Get Apple provider user id (sub) and email from a Firebase user's provider_data.
+    Returns (sub, email) or (None, None) if Apple is not linked or on error.
+    """
+    from firebase_admin import auth
+    _get_firebase_app()
+    try:
+        user_record = auth.get_user(uid)
+    except Exception as e:
+        logger.warning("Firebase get_user failed: %s", e)
+        return None, None
+    for info in getattr(user_record, "provider_data", []) or []:
+        if getattr(info, "provider_id", None) == "apple.com":
+            sub = getattr(info, "uid", None) or getattr(info, "raw_id", None)
+            email = (getattr(info, "email", None) or "").strip().lower() or None
+            return sub, email
+    return None, None
+
+
 def get_google_sub_from_firebase_user(uid: str) -> tuple[str | None, str | None]:
     """
     Get Google provider sub (and email) from a Firebase user's provider_data.

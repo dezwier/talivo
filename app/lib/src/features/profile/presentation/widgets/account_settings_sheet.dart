@@ -334,6 +334,8 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
       if (!mounted) return;
       final linkResult = await authProvider.linkApple(
         idToken: result.idToken,
+        rawNonce: result.rawNonce,
+        authorizationCode: result.authorizationCode,
         email: result.email,
         fullName: result.fullName,
       );
