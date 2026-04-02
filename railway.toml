@@ -7,10 +7,9 @@ root = "api"
 name = "web"
 root = "app"
 
-# Combined cron: notifications (9→10 cards-due + daily reminder) and trophies (weekly/monthly/yearly).
-# Use one Railway cron service. Settings → Config file path → api/railway.trophy-cron.toml
-# That file runs both scripts every 30 min. Trophy cron only awards on Mon/1st/Jan 1 (no-op otherwise).
-# Backfill missed week: railway run python -m app.services.trophy_cron --period-start YYYY-MM-DD --week
+# Cron: all scheduled jobs via app/crons (see api/app/crons/crons.yaml).
+# Settings → Config file path → api/railway.cron.toml
+# Backfill missed week: railway run python -m app.crons.jobs.trophies --period-start YYYY-MM-DD --week
 [[services]]
 name = "trophy-cron"
 root = "api"

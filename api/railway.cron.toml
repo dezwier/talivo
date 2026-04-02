@@ -1,0 +1,14 @@
+# Canonical Railway cron service: all jobs from app/crons/crons.yaml via one runner.
+# In Railway dashboard: cron service → Settings → Config file path → api/railway.cron.toml
+#
+# Platform cronSchedule must be at least as frequent as your finest job (see crons.yaml).
+# Default */30 matches notifications + trophies schedules.
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+startCommand = "python -m app.crons.runner"
+cronSchedule = "*/30 * * * *"
+restartPolicyType = "NEVER"
