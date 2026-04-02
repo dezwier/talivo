@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:archipelago/src/constants/api_config.dart';
+import 'package:archipelago/src/core/api/api_client_error_handling.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/shared/data/token_storage.dart';
 
@@ -67,70 +68,13 @@ class ApiClient {
     return headers;
   }
 
-  /// Parse error response from API
-  String _parseErrorResponse(http.Response response) {
-    try {
-      final error = jsonDecode(response.body) as Map<String, dynamic>;
-      final detail = error['detail'];
-      if (detail is Map<String, dynamic>) {
-        return detail['message'] as String? ??
-            'Request failed with status ${response.statusCode}';
-      }
-      return detail as String? ??
-             error['message'] as String? ??
-             'Request failed with status ${response.statusCode}';
-    } catch (_) {
-      // Response is not JSON
-      if (response.body.length > 200) {
-        return 'Request failed: ${response.statusCode} - ${response.body.substring(0, 200)}...';
-      }
-      return 'Request failed: ${response.statusCode} - ${response.body}';
-    }
-  }
-
-  /// Handle HTTP errors and throw appropriate exceptions.
-  /// [skipSessionExpiredOn401] when true (e.g. login request with skipAuth): do not call onSessionExpired, so 401 shows as login failed not "session expired".
   Never _handleError(http.Response response, {bool skipSessionExpiredOn401 = false}) {
-    final errorMessage = _parseErrorResponse(response);
-
-    switch (response.statusCode) {
-      case 401:
-        if (!skipSessionExpiredOn401 && _sessionExpiredSuppressCount == 0) {
-          onSessionExpired?.call();
-        }
-        throw AuthenticationException(errorMessage);
-      case 403:
-        try {
-          final error = jsonDecode(response.body) as Map<String, dynamic>;
-          final detail = error['detail'];
-          if (detail is Map<String, dynamic>) {
-            throw AuthorizationException(
-              errorMessage,
-              originalError: detail,
-            );
-          }
-        } catch (e) {
-          if (e is AuthorizationException) rethrow;
-        }
-        throw AuthorizationException(errorMessage);
-      case 404:
-        throw NotFoundException(errorMessage);
-      case 422:
-        // Try to parse validation errors
-        try {
-          final error = jsonDecode(response.body) as Map<String, dynamic>;
-          final errors = error['errors'] as Map<String, dynamic>?;
-          throw ValidationException(errorMessage, errors: errors);
-        } catch (_) {
-          throw ValidationException(errorMessage);
-        }
-      case 409:
-        throw HttpException('Conflict: $errorMessage', response.statusCode);
-      case >= 500:
-        throw ServerException(errorMessage, response.statusCode);
-      default:
-        throw HttpException(errorMessage, response.statusCode);
-    }
+    return handleApiHttpError(
+      response,
+      skipSessionExpiredOn401: skipSessionExpiredOn401,
+      onSessionExpired: onSessionExpired,
+      sessionExpiredSuppressCount: _sessionExpiredSuppressCount,
+    );
   }
 
   /// Retry idempotent GET on transient failures (network/socket errors, 5xx). Max [maxAttempts] tries.
@@ -210,7 +154,7 @@ class ApiClient {
       }
       if (response.statusCode >= 500) {
         throw ServerException(
-          _parseErrorResponse(response),
+          parseApiErrorResponse(response),
           response.statusCode,
         );
       }

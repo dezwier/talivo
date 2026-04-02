@@ -4,7 +4,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'dart:convert';
 
-import 'oauth_platform_stub.dart'
+import 'package:archipelago/src/features/profile/data/oauth_platform_stub.dart'
     if (dart.library.io) 'oauth_platform_io.dart' as oauth_platform;
 
 /// Result of Google Sign-In: id_token and access_token (for Firebase Auth).

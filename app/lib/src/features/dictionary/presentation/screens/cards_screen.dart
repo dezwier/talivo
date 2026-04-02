@@ -3,7 +3,10 @@ import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/dictionary_screen.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// Bottom-nav destination combining dictionary cards and topic islands with inner tabs.
+/// Shell for the bottom-nav "Cards" tab: header plus [DictionaryScreen] in compact hub layout.
+///
+/// Lives under the dictionary feature because it is primarily a wrapper around the dictionary
+/// UI (card list / topic islands), not a separate domain area.
 class CardsScreen extends StatefulWidget {
   /// When false, child screens defer heavy loads until this tab is selected.
   final bool isCurrentTab;

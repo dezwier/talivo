@@ -10,7 +10,7 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
-import 'package:archipelago/src/common_widgets/concept_drawer/concept_delete.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_delete.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_share_drawer.dart'

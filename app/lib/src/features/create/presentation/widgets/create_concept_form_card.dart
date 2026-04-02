@@ -3,7 +3,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/create/presentation/controllers/create_concept_controller.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
-import 'image_selector_widget.dart';
+import 'package:archipelago/src/features/create/presentation/widgets/image_selector_widget.dart';
 
 /// Form card for create concept: image selector, topic chips, caption, advanced options,
 /// and when [isWide] also create button and languages message.

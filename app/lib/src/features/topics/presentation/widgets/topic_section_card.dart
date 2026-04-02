@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
-import 'topic_list_item.dart';
+import 'package:archipelago/src/features/topics/presentation/widgets/topic_list_item.dart';
 
 class TopicSectionCard extends StatefulWidget {
   final List<Topic> topics;

@@ -8,7 +8,7 @@ import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
-class TopicDrawer extends StatefulWidget {
+class CreateTopicSelectionDrawer extends StatefulWidget {
   final List<Topic> topics;
   final Topic? initialSelectedTopic; // Deprecated, use initialSelectedTopics
   final List<Topic> initialSelectedTopics;
@@ -17,7 +17,7 @@ class TopicDrawer extends StatefulWidget {
   final Function(List<Topic>)? onTopicsChanged;
   final VoidCallback onTopicCreated;
 
-  const TopicDrawer({
+  const CreateTopicSelectionDrawer({
     super.key,
     required this.topics,
     this.initialSelectedTopic,
@@ -29,10 +29,11 @@ class TopicDrawer extends StatefulWidget {
   });
 
   @override
-  State<TopicDrawer> createState() => _TopicDrawerState();
+  State<CreateTopicSelectionDrawer> createState() =>
+      _CreateTopicSelectionDrawerState();
 }
 
-class _TopicDrawerState extends State<TopicDrawer> {
+class _CreateTopicSelectionDrawerState extends State<CreateTopicSelectionDrawer> {
   late List<Topic> _selectedTopics;
   bool _isCreatingNew = false;
   final _titleController = TextEditingController();

@@ -9,7 +9,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 import 'package:google_sign_in_web/google_sign_in_web.dart';
 
-import 'oauth_sign_in_service.dart';
+import 'package:archipelago/src/features/profile/data/oauth_sign_in_service.dart';
 
 bool _initialized = false;
 void Function(GoogleSignInResult)? _pendingCallback;

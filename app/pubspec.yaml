@@ -39,6 +39,8 @@ dependencies:
   flutter_cache_manager: ^3.4.1
   flutter_markdown: ^0.7.7+1
 
+  image_picker_android: any
+  image_picker_platform_interface: any
 dev_dependencies:
   sentry_dart_plugin: ^3.2.1
   flutter_test:

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:archipelago/src/app.dart';
+import 'package:archipelago/src/app_home.dart';
 import 'package:archipelago/src/features/legal/presentation/delete_account_screen.dart';
 import 'package:archipelago/src/features/legal/presentation/delete_data_screen.dart';
 import 'package:archipelago/src/features/legal/presentation/privacy_policy_screen.dart';

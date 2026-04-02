@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import 'privacy_policy_screen.dart';
+import 'package:archipelago/src/features/legal/presentation/privacy_policy_screen.dart';
 
 /// Full-screen page for requesting data deletion (keep account). Accessible at /delete-data for Play Store "Delete data URL".
 class DeleteDataScreen extends StatelessWidget {

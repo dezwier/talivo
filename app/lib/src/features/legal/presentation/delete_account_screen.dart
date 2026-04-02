@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import 'privacy_policy_screen.dart';
+import 'package:archipelago/src/features/legal/presentation/privacy_policy_screen.dart';
 
 /// Full-screen page for requesting account deletion. Accessible at /delete-account for Play Store "Delete account URL".
 class DeleteAccountScreen extends StatelessWidget {

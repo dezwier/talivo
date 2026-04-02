@@ -1,4 +1,4 @@
-import 'dictionary_card.dart';
+import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 
 class PairedDictionaryItem {
   final int conceptId;

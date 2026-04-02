@@ -13,13 +13,13 @@ import 'package:archipelago/src/features/dictionary/data/flashcard_export_servic
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
-import 'account_settings_result.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/account_settings_result.dart';
 export 'account_settings_result.dart';
-import 'account_settings_delete_dialogs.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/account_settings_delete_dialogs.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
-import 'settings_app_tab.dart';
-import 'settings_profile_tab.dart';
-import 'settings_account_tab.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/settings_app_tab.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/settings_profile_tab.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/settings_account_tab.dart';
 
 class AccountSettingsSheet extends StatefulWidget {
   final User currentUser;

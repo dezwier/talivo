@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'flashcard_service.dart';
+import 'package:archipelago/src/features/create/data/flashcard_service.dart';
 
 /// Service to manage background lemma generation tasks.
 /// Persists state to SharedPreferences so it can survive app backgrounding.
