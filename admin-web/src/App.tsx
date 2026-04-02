@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useState, type FormEvent } from 'react'
 import './App.css'
 import { AnalyticsTab } from './features/analytics/AnalyticsTab'
+import { LearnTab } from './features/learn/LearnTab'
 import { ModerationTab } from './features/moderation/ModerationTab'
 import {
   clearStoredToken,
@@ -16,11 +17,11 @@ import {
   type ThemePreference,
 } from './lib/theme'
 
-type Tab = 'analytics' | 'moderation'
+type Tab = 'cards' | 'learn' | 'moderation'
 
 function App() {
   const [token, setToken] = useState<string | null>(() => getStoredToken())
-  const [tab, setTab] = useState<Tab>('analytics')
+  const [tab, setTab] = useState<Tab>('cards')
   const [user, setUser] = useState('')
   const [pass, setPass] = useState('')
   const [loginErr, setLoginErr] = useState<string | null>(null)
@@ -123,10 +124,17 @@ function App() {
         <nav className="tabs">
           <button
             type="button"
-            className={tab === 'analytics' ? 'tab active' : 'tab'}
-            onClick={() => setTab('analytics')}
+            className={tab === 'cards' ? 'tab active' : 'tab'}
+            onClick={() => setTab('cards')}
           >
-            Analytics
+            Cards
+          </button>
+          <button
+            type="button"
+            className={tab === 'learn' ? 'tab active' : 'tab'}
+            onClick={() => setTab('learn')}
+          >
+            Learn
           </button>
           <button
             type="button"
@@ -158,7 +166,9 @@ function App() {
           </button>
         </div>
       </header>
-      <main className="main">{tab === 'analytics' ? <AnalyticsTab /> : <ModerationTab />}</main>
+      <main className="main">
+        {tab === 'cards' ? <AnalyticsTab /> : tab === 'learn' ? <LearnTab /> : <ModerationTab />}
+      </main>
     </div>
   )
 }

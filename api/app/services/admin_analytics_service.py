@@ -5,6 +5,7 @@ from typing import List, Tuple
 from sqlalchemy import func
 from sqlmodel import Session, select
 
+from app.models.exercise import Exercise
 from app.models.language import Language
 from app.models.models import Concept, Lemma
 
@@ -48,6 +49,38 @@ def get_concepts_over_time(
     stmt = (
         select(day_bucket, func.count(Concept.id))
         .where(Concept.created_at >= start, Concept.created_at < end)
+        .group_by(day_bucket)
+        .order_by(day_bucket)
+    )
+    rows = session.exec(stmt).all()
+    out: List[Tuple[str, int]] = []
+    for day_val, cnt in rows:
+        if day_val is None:
+            continue
+        if isinstance(day_val, datetime):
+            date_str = day_val.strftime("%Y-%m-%d")
+        else:
+            date_str = str(day_val)[:10]
+        out.append((date_str, int(cnt)))
+    return out
+
+
+def get_exercises_over_time(
+    session: Session,
+    *,
+    from_s: str | None,
+    to_s: str | None,
+) -> List[Tuple[str, int]]:
+    """
+    Daily counts of exercises completed (by end_time) in [from, to] (inclusive calendar days).
+
+    Returns list of (date_str YYYY-MM-DD, count).
+    """
+    start, end = _parse_range(from_s, to_s)
+    day_bucket = func.date_trunc("day", Exercise.end_time).label("day")
+    stmt = (
+        select(day_bucket, func.count(Exercise.id))
+        .where(Exercise.end_time >= start, Exercise.end_time < end)
         .group_by(day_bucket)
         .order_by(day_bucket)
     )

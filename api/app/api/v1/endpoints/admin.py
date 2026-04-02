@@ -15,6 +15,7 @@ from app.models.models import User
 from app.utils.assets_utils import resolve_local_asset_path
 from app.schemas.admin import (
     ConceptsOverTimeResponse,
+    ExercisesOverTimeResponse,
     ContentReportAdminItem,
     ContentReportListResponse,
     ContentReportPatchRequest,
@@ -27,6 +28,7 @@ from app.schemas.admin import (
 )
 from app.services.admin_analytics_service import (
     get_concepts_over_time,
+    get_exercises_over_time,
     get_lemmas_by_language,
 )
 from app.services.content_report_admin_service import (
@@ -97,6 +99,23 @@ async def admin_concepts_over_time(
     except ValueError as e:
         raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
     return ConceptsOverTimeResponse(
+        buckets=[DailyCountBucket(date=d, count=c) for d, c in pairs]
+    )
+
+
+@router.get("/analytics/exercises-over-time", response_model=ExercisesOverTimeResponse)
+async def admin_exercises_over_time(
+    from_: str | None = Query(None, alias="from", description="Start date YYYY-MM-DD (inclusive)"),
+    to: str | None = Query(None, description="End date YYYY-MM-DD (inclusive)"),
+    _current_user: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_session),
+):
+    """Daily exercise completion counts (dashboard line chart: Learn)."""
+    try:
+        pairs = get_exercises_over_time(session, from_s=from_, to_s=to)
+    except ValueError as e:
+        raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+    return ExercisesOverTimeResponse(
         buckets=[DailyCountBucket(date=d, count=c) for d, c in pairs]
     )
 
