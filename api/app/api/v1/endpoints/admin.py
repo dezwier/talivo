@@ -109,7 +109,10 @@ async def admin_lemmas_by_language(
     """Lemma counts per language code (bar chart)."""
     rows = get_lemmas_by_language(session)
     return LemmasByLanguageResponse(
-        rows=[LanguageCountRow(language_code=lang, count=c) for lang, c in rows]
+        rows=[
+            LanguageCountRow(language_code=code, language_name=name, count=c)
+            for code, name, c in rows
+        ]
     )
 
 

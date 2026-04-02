@@ -26,7 +26,7 @@ ChartJS.register(
 
 type DailyBucket = { date: string; count: number }
 type ConceptsResponse = { buckets: DailyBucket[] }
-type LangRow = { language_code: string; count: number }
+type LangRow = { language_code: string; language_name: string; count: number }
 type LangResponse = { rows: LangRow[] }
 
 function addDays(d: Date, n: number): Date {
@@ -121,7 +121,7 @@ export function AnalyticsTab() {
   }
 
   const barData = {
-    labels: langs.map((r) => r.language_code),
+    labels: langs.map((r) => r.language_name || r.language_code),
     datasets: [
       {
         label: 'Lemmas',
@@ -176,7 +176,7 @@ export function AnalyticsTab() {
 
       <section className="panel">
         <h2>Lemmas by language</h2>
-        <p className="muted">Count of lemma rows per language code.</p>
+        <p className="muted">Lemma counts per language (highest first).</p>
         {barErr && <p className="error">{barErr}</p>}
         {barLoading ? (
           <p className="muted">Loading…</p>

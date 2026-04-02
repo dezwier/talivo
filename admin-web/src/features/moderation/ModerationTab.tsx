@@ -35,7 +35,9 @@ export function ModerationTab() {
   const [patchStatus, setPatchStatus] = useState<string>('in_review')
   const [patchPriority, setPatchPriority] = useState<string>('')
   const [patching, setPatching] = useState(false)
+  const [screenshotUrl, setScreenshotUrl] = useState<string | null>(null)
   const [shotLoading, setShotLoading] = useState(false)
+  const [shotErr, setShotErr] = useState<string | null>(null)
 
   const loadStats = useCallback(async () => {
     try {
@@ -79,6 +81,37 @@ export function ModerationTab() {
     }
   }, [selected])
 
+  useEffect(() => {
+    if (!selected?.image_url) {
+      setScreenshotUrl(null)
+      setShotErr(null)
+      setShotLoading(false)
+      return
+    }
+    let cancelled = false
+    setShotLoading(true)
+    setShotErr(null)
+    void apiFetchBlob(`/api/v1/admin/content-reports/${selected.id}/screenshot`)
+      .then((blob) => {
+        if (cancelled) return
+        const u = URL.createObjectURL(blob)
+        setScreenshotUrl(u)
+      })
+      .catch((e: unknown) => {
+        if (!cancelled) setShotErr(e instanceof Error ? e.message : 'Could not load screenshot')
+      })
+      .finally(() => {
+        if (!cancelled) setShotLoading(false)
+      })
+    return () => {
+      cancelled = true
+      setScreenshotUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev)
+        return null
+      })
+    }
+  }, [selected?.id, selected?.image_url])
+
   async function applyPatch() {
     if (!selected) return
     setPatching(true)
@@ -110,22 +143,6 @@ export function ModerationTab() {
       setErr(e instanceof Error ? e.message : 'Patch failed')
     } finally {
       setPatching(false)
-    }
-  }
-
-  async function openScreenshot() {
-    if (!selected) return
-    setShotLoading(true)
-    setErr(null)
-    try {
-      const blob = await apiFetchBlob(`/api/v1/admin/content-reports/${selected.id}/screenshot`)
-      const u = URL.createObjectURL(blob)
-      window.open(u, '_blank', 'noopener')
-      window.setTimeout(() => URL.revokeObjectURL(u), 120_000)
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Could not load screenshot')
-    } finally {
-      setShotLoading(false)
     }
   }
 
@@ -232,57 +249,73 @@ export function ModerationTab() {
 
       {selected && (
         <div className="modal-backdrop" role="presentation" onClick={() => setSelected(null)}>
-          <div className="modal" role="dialog" onClick={(e) => e.stopPropagation()}>
-            <h3>Report #{selected.id}</h3>
-            <p>
-              <strong>Concept:</strong> {selected.concept_term} ({selected.concept_id})
-            </p>
-            <p>
-              <strong>Reason:</strong> {selected.reason_code}
-              {selected.reason_text ? ` — ${selected.reason_text}` : ''}
-            </p>
-            <p>
-              <strong>Status:</strong> {selected.status} · <strong>Priority:</strong>{' '}
-              {selected.priority ?? '—'}
-            </p>
-            {selected.image_url && (
-              <p>
-                <button type="button" className="btn" onClick={() => void openScreenshot()} disabled={shotLoading}>
-                  {shotLoading ? 'Loading screenshot…' : 'Open screenshot'}
-                </button>
-              </p>
-            )}
-            <div className="form-row">
-              <label>
-                New status{' '}
-                <select value={patchStatus} onChange={(e) => setPatchStatus(e.target.value)}>
-                  {STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <div className="form-row">
-              <label>
-                Priority (integer){' '}
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="empty = unchanged"
-                  value={patchPriority}
-                  onChange={(e) => setPatchPriority(e.target.value)}
-                />
-              </label>
-            </div>
-            <div className="modal-actions">
-              <button type="button" className="btn" onClick={() => void applyPatch()} disabled={patching}>
-                {patching ? 'Saving…' : 'Save'}
-              </button>
-              <button type="button" className="btn ghost" onClick={() => setSelected(null)}>
-                Cancel
-              </button>
+          <div
+            className={`modal modal-report${selected.image_url ? ' modal-report--split' : ''}`}
+            role="dialog"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="moderation-modal-layout">
+              <div className="moderation-modal-fields">
+                <h3>Report #{selected.id}</h3>
+                <p>
+                  <strong>Concept:</strong> {selected.concept_term} ({selected.concept_id})
+                </p>
+                <p>
+                  <strong>Reason:</strong> {selected.reason_code}
+                  {selected.reason_text ? ` — ${selected.reason_text}` : ''}
+                </p>
+                <p>
+                  <strong>Status:</strong> {selected.status} · <strong>Priority:</strong>{' '}
+                  {selected.priority ?? '—'}
+                </p>
+                <div className="form-row">
+                  <label>
+                    New status{' '}
+                    <select value={patchStatus} onChange={(e) => setPatchStatus(e.target.value)}>
+                      {STATUSES.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <div className="form-row">
+                  <label>
+                    Priority (integer){' '}
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="empty = unchanged"
+                      value={patchPriority}
+                      onChange={(e) => setPatchPriority(e.target.value)}
+                    />
+                  </label>
+                </div>
+                <div className="modal-actions">
+                  <button type="button" className="btn ghost" onClick={() => setSelected(null)}>
+                    Cancel
+                  </button>
+                  <button type="button" className="btn" onClick={() => void applyPatch()} disabled={patching}>
+                    {patching ? 'Saving…' : 'Save'}
+                  </button>
+                </div>
+              </div>
+              {selected.image_url && (
+                <div className="moderation-modal-preview">
+                  <div className="moderation-screenshot-block">
+                    {shotLoading && <p className="muted">Loading screenshot…</p>}
+                    {shotErr && <p className="error">{shotErr}</p>}
+                    {screenshotUrl && (
+                      <img
+                        className="moderation-screenshot"
+                        src={screenshotUrl}
+                        alt="Report screenshot"
+                      />
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
