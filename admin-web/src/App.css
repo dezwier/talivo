@@ -1,9 +1,13 @@
+/* Same stack as behind chart panels / login: base + soft blue + mint glow */
 .app {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   color: #e8eaef;
-  background: #0f1219;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% -20%, rgba(59, 130, 246, 0.18), transparent 55%),
+    radial-gradient(ellipse 60% 50% at 100% 50%, rgba(16, 185, 129, 0.08), transparent 50%),
+    #0b0e14;
 }
 
 /* —— Login (desktop-style centered card) —— */
@@ -139,7 +143,8 @@
   gap: 1rem;
   padding: 1rem 1.5rem;
   border-bottom: 1px solid #252b38;
-  background: #121722;
+  background: rgba(18, 23, 34, 0.72);
+  backdrop-filter: blur(10px);
 }
 
 .top-bar h1 {
@@ -188,7 +193,9 @@
   padding: 1.25rem 1.5rem;
   border-radius: 10px;
   border: 1px solid #252b38;
-  background: rgba(18, 23, 34, 0.6);
+  /* Same family as chart canvas: slightly lifted card on the shared gradient */
+  background: rgba(18, 23, 34, 0.55);
+  backdrop-filter: blur(6px);
 }
 
 @media (min-width: 900px) {

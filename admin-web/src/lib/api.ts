@@ -43,3 +43,29 @@ export async function apiFetch<T>(
   }
   return json
 }
+
+/** Authenticated binary GET (screenshots, exports). */
+export async function apiFetchBlob(path: string): Promise<Blob> {
+  const token = getStoredToken()
+  const headers = new Headers()
+  const apiKey = getApiClientKey()
+  if (apiKey) {
+    headers.set('X-API-Key', apiKey)
+  }
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`)
+  }
+  const res = await fetch(apiUrl(path), { headers })
+  if (!res.ok) {
+    const text = await res.text()
+    let json: unknown = {}
+    try {
+      json = text ? JSON.parse(text) : {}
+    } catch {
+      /* ignore */
+    }
+    const msg = messageFromApiError(json, res.status, res.statusText)
+    throw new ApiError(res.status, msg)
+  }
+  return res.blob()
+}

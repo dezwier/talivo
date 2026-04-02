@@ -61,3 +61,27 @@ export function getApiBaseUrlForDisplay(): string {
   }
   return getApiBaseUrl() || DEFAULT_API_BASE
 }
+
+/**
+ * Absolute URL for **static files on the API** (`/assets/...` — report screenshots, etc.).
+ * Always uses the real API host (Railway), not the Vite dev origin, so links and `img[src]`
+ * load files that exist on the server. In dev with a local API, uses `VITE_API_BASE_URL`.
+ */
+export function assetUrl(path: string): string {
+  const trimmed = path.trim()
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed
+  }
+  const p = trimmed.startsWith('/') ? trimmed : `/${trimmed}`
+  const raw = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim()
+  if (import.meta.env.DEV && raw && isLocalApiUrl(raw)) {
+    return `${raw.replace(/\/$/, '')}${p}`
+  }
+  if (!import.meta.env.DEV && raw) {
+    return `${raw.replace(/\/$/, '')}${p}`
+  }
+  const origin =
+    (import.meta.env.VITE_API_PROXY_TARGET as string | undefined)?.trim() ||
+    DEFAULT_API_BASE
+  return `${origin.replace(/\/$/, '')}${p}`
+}

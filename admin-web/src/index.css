@@ -12,6 +12,11 @@ body {
     -apple-system,
     sans-serif;
   -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% -20%, rgba(59, 130, 246, 0.18), transparent 55%),
+    radial-gradient(ellipse 60% 50% at 100% 50%, rgba(16, 185, 129, 0.08), transparent 50%),
+    #0b0e14;
 }
 
 #root {

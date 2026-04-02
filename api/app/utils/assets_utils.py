@@ -59,3 +59,22 @@ def ensure_assets_directory(subdirectories: Optional[List[str]] = None) -> Path:
     logger.info(f"Using assets directory: {assets_dir}")
     return assets_dir
 
+
+def resolve_local_asset_path(asset_url: str) -> Optional[Path]:
+    """
+    Map a stored URL like /assets/report-screenshots/foo.jpg to an absolute filesystem path.
+    Returns None if the URL is not under /assets or escapes the assets root.
+    """
+    if not asset_url or not asset_url.startswith("/assets/"):
+        return None
+    rel = asset_url[len("/assets/") :]
+    if not rel or ".." in rel or rel.startswith("/"):
+        return None
+    root = get_assets_directory().resolve()
+    full = (root / rel).resolve()
+    try:
+        full.relative_to(root)
+    except ValueError:
+        return None
+    return full
+

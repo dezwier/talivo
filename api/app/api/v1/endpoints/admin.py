@@ -3,13 +3,16 @@ Admin-only endpoints (e.g. trophy award for ad-hoc historical backfill).
 """
 from datetime import datetime, timezone, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status as http_status
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlmodel import Session
 
 from app.core.database import get_session
 from app.core.security import get_current_admin_user
+from app.models.content_report import ContentReport
 from app.models.models import User
+from app.utils.assets_utils import resolve_local_asset_path
 from app.schemas.admin import (
     ConceptsOverTimeResponse,
     ContentReportAdminItem,
@@ -92,7 +95,7 @@ async def admin_concepts_over_time(
     try:
         pairs = get_concepts_over_time(session, from_s=from_, to_s=to)
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+        raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
     return ConceptsOverTimeResponse(
         buckets=[DailyCountBucket(date=d, count=c) for d, c in pairs]
     )
@@ -122,22 +125,47 @@ async def admin_content_reports_stats(
     )
 
 
+@router.get("/content-reports/{report_id}/screenshot")
+async def admin_content_report_screenshot(
+    report_id: int,
+    _current_user: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_session),
+):
+    """
+    Serve the report screenshot from the API filesystem (same path as uploads).
+    Use this instead of public GET /assets/... when static files are missing (e.g. ephemeral disk)
+    or you need admin-only access. Browser opens via fetch + blob URL with Authorization.
+    """
+    report = session.get(ContentReport, report_id)
+    if report is None or not report.image_url:
+        raise HTTPException(status_code=http_status.HTTP_404_NOT_FOUND, detail="Not Found")
+    path = resolve_local_asset_path(report.image_url)
+    if path is None or not path.is_file():
+        raise HTTPException(
+            status_code=http_status.HTTP_404_NOT_FOUND,
+            detail="Screenshot file not found on server (volume / deploy)",
+        )
+    suffix = path.suffix.lower()
+    media = "image/jpeg" if suffix in (".jpg", ".jpeg") else "image/png" if suffix == ".png" else "application/octet-stream"
+    return FileResponse(path, media_type=media, filename=path.name)
+
+
 @router.get("/content-reports", response_model=ContentReportListResponse)
 async def admin_content_reports_list(
-    status: str | None = Query(None, description="Filter by status"),
+    status_filter: str | None = Query(None, alias="status", description="Filter by status"),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
     _current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
     """Moderation queue: priority DESC NULLS LAST, then oldest first."""
-    if status is not None and status not in ALLOWED_REPORT_STATUSES:
+    if status_filter is not None and status_filter not in ALLOWED_REPORT_STATUSES:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
+            status_code=http_status.HTTP_400_BAD_REQUEST,
             detail=f"status must be one of: {sorted(ALLOWED_REPORT_STATUSES)}",
         )
     rows, total = list_content_reports_admin(
-        session, status_filter=status, skip=skip, limit=limit
+        session, status_filter=status_filter, skip=skip, limit=limit
     )
     items: list[ContentReportAdminItem] = []
     for report, concept_term in rows:
@@ -180,7 +208,7 @@ async def admin_content_reports_patch(
             priority=body.priority,
         )
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+        raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
     if row is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report not found")
+        raise HTTPException(status_code=http_status.HTTP_404_NOT_FOUND, detail="Report not found")
     return ContentReportPatchResponse(id=row.id, status=row.status, priority=row.priority)
