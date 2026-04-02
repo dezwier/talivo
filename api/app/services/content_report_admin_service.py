@@ -28,7 +28,9 @@ def list_content_reports_admin(
         count_stmt = count_stmt.where(ContentReport.status == status_filter)
         stmt_base = stmt_base.where(ContentReport.status == status_filter)
 
-    total = session.exec(count_stmt).one()
+    # scalar() returns int; .one() can return a 1-column Row and breaks response validation
+    raw_total = session.scalar(count_stmt)
+    total = int(raw_total) if raw_total is not None else 0
 
     stmt = (
         stmt_base.order_by(
