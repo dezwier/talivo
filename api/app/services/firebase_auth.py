@@ -8,9 +8,32 @@ keep using the existing env (or ADC).
 import json
 import logging
 import os
+import time
 from typing import Any
 
 logger = logging.getLogger(__name__)
+
+# #region agent log
+_AGENT_DEBUG_LOG = "/Users/desiredewaele/git/archipelago/.cursor/debug-da8bbe.log"
+
+
+def _agent_debug_ndjson(location: str, message: str, data: dict, hypothesis_id: str) -> None:
+    try:
+        payload = {
+            "sessionId": "da8bbe",
+            "timestamp": int(time.time() * 1000),
+            "location": location,
+            "message": message,
+            "data": data,
+            "hypothesisId": hypothesis_id,
+        }
+        with open(_AGENT_DEBUG_LOG, "a", encoding="utf-8") as f:
+            f.write(json.dumps(payload) + "\n")
+    except Exception:
+        pass
+
+
+# #endregion
 
 _firebase_app = None
 
@@ -177,3 +200,64 @@ def ensure_firebase_uid_for_email_password(email: str, password: str) -> str:
     except Exception as e:
         logger.warning("Firebase ensure user failed: %s", e)
         raise ValueError(f"Could not create Firebase user: {e}") from e
+
+
+def delete_firebase_user(uid: str) -> None:
+    """
+    Delete the Firebase Auth user for this UID (best-effort).
+    Logs failures but does not raise: app DB deletion has already committed.
+    """
+    # #region agent log
+    _agent_debug_ndjson(
+        "firebase_auth.py:delete_firebase_user",
+        "entry",
+        {"uid_len": len(uid or ""), "empty": not (uid and str(uid).strip())},
+        "H1",
+    )
+    # #endregion
+    if not uid or not str(uid).strip():
+        return
+    uid = str(uid).strip()
+    try:
+        from firebase_admin import auth
+        _get_firebase_app()
+        # #region agent log
+        _agent_debug_ndjson(
+            "firebase_auth.py:delete_firebase_user",
+            "before auth.delete_user",
+            {"uid_len": len(uid)},
+            "H3",
+        )
+        # #endregion
+        auth.delete_user(uid)
+        logger.info("Deleted Firebase Auth user uid=%s", uid)
+        # #region agent log
+        _agent_debug_ndjson(
+            "firebase_auth.py:delete_firebase_user",
+            "delete_user ok",
+            {"result": "deleted"},
+            "H4",
+        )
+        # #endregion
+    except Exception as e:
+        # UserNotFoundError: already deleted — treat as success
+        if type(e).__name__ == "UserNotFoundError":
+            logger.info("Firebase Auth user already absent uid=%s", uid)
+            # #region agent log
+            _agent_debug_ndjson(
+                "firebase_auth.py:delete_firebase_user",
+                "user not found",
+                {"result": "user_not_found"},
+                "H4",
+            )
+            # #endregion
+            return
+        logger.warning("Firebase delete_user failed for uid=%s: %s", uid, e)
+        # #region agent log
+        _agent_debug_ndjson(
+            "firebase_auth.py:delete_firebase_user",
+            "delete_user error",
+            {"exc_type": type(e).__name__},
+            "H2",
+        )
+        # #endregion

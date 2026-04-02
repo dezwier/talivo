@@ -217,6 +217,19 @@ def delete_user_account(session: Session, user_id: int) -> None:
     if not user:
         raise ValueError(f"User with id {user_id} not found")
 
+    firebase_uid = (user.firebase_uid or "").strip() or None
+
+    # #region agent log
+    from app.services.firebase_auth import _agent_debug_ndjson
+
+    _agent_debug_ndjson(
+        "user_service.py:delete_user_account",
+        "after load user",
+        {"has_firebase_uid": firebase_uid is not None},
+        "H1",
+    )
+    # #endregion
+
     # 1. Exercises (via user's user_lemmas)
     user_lemmas = session.exec(
         select(UserLemma).where(UserLemma.user_id == user_id)
@@ -313,6 +326,11 @@ def delete_user_account(session: Session, user_id: int) -> None:
 
     session.commit()
     logger.info(f"Deleted user account and all associated data for user_id={user_id}")
+
+    if firebase_uid:
+        from app.services.firebase_auth import delete_firebase_user
+
+        delete_firebase_user(firebase_uid)
 
 
 def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
