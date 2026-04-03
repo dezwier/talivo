@@ -667,7 +667,9 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
     }
   }
 
-  void _refreshGrammarCatalogAfterRead() {
+  /// Updates [article_read] / [article_favorite] from the server without clearing
+  /// the list or re-running the loading skeleton so expansion state and layout stay stable.
+  Future<void> _refreshGrammarCatalogReadFlagsOnly() async {
     if (!mounted) return;
     final learningCode = widget.learningLanguageCode?.trim();
     final nativeCode = widget.nativeLanguageCode?.trim();
@@ -677,14 +679,83 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
         nativeCode.isEmpty) {
       return;
     }
+    if (_features.isEmpty) return;
+
+    List<GrammarCatalogFeature> fresh;
+    try {
+      fresh = await GrammarCatalogService.getFeatures(
+        learningLanguageCode: learningCode,
+        nativeLanguageCode: nativeCode,
+      );
+    } catch (_) {
+      return;
+    }
+    if (!mounted) return;
+
+    final byId = {for (final f in fresh) f.id: f};
     final cacheKey =
         '${learningCode.toLowerCase()}@${nativeCode.toLowerCase()}';
-    _featuresCacheByLearningAndNativeLang.remove(cacheKey);
+
     setState(() {
-      _hasLoadedOnce = false;
-      _features = const [];
+      _features = _features.map((f) {
+        final u = byId[f.id];
+        if (u == null) return f;
+        if (f.articleRead == u.articleRead &&
+            f.articleFavorite == u.articleFavorite) {
+          return f;
+        }
+        return GrammarCatalogFeature(
+          id: f.id,
+          name: f.name,
+          articleTitle: f.articleTitle,
+          articleDescription: f.articleDescription,
+          cefr: f.cefr,
+          lemmaCount: f.lemmaCount,
+          step: f.step,
+          articleRead: u.articleRead,
+          articleFavorite: u.articleFavorite,
+        );
+      }).toList();
+
+      _featuresCacheByLearningAndNativeLang[cacheKey] = _features;
+
+      final selId = _selectedFeature?.id;
+      if (selId != null) {
+        final u = byId[selId];
+        if (u != null && _selectedFeature != null) {
+          final s = _selectedFeature!;
+          if (s.articleRead != u.articleRead ||
+              s.articleFavorite != u.articleFavorite) {
+            _selectedFeature = GrammarCatalogFeature(
+              id: s.id,
+              name: s.name,
+              articleTitle: s.articleTitle,
+              articleDescription: s.articleDescription,
+              cefr: s.cefr,
+              lemmaCount: s.lemmaCount,
+              step: s.step,
+              articleRead: u.articleRead,
+              articleFavorite: u.articleFavorite,
+            );
+          }
+        }
+      }
+
+      final art = _selectedArticle;
+      if (art != null && selId != null) {
+        final u = byId[selId];
+        if (u != null && art.articleRead != u.articleRead) {
+          _selectedArticle = GrammarArticle(
+            id: art.id,
+            title: art.title,
+            description: art.description,
+            text: art.text,
+            totalReadSeconds: art.totalReadSeconds,
+            articleRead: u.articleRead,
+          );
+        }
+      }
     });
-    _maybeLoadFeatures();
   }
 
   void _showArticleBottomSheet(GrammarArticle article) {
@@ -696,7 +767,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
       isLoadingTaggedLemmas: _isLoadingTaggedLemmas,
       learningLanguageCode: widget.learningLanguageCode,
       nativeLanguageCode: widget.nativeLanguageCode,
-      onReadingStopped: _refreshGrammarCatalogAfterRead,
+      onReadingStopped: _refreshGrammarCatalogReadFlagsOnly,
     );
   }
 
@@ -727,7 +798,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
             learningLanguageCode: widget.learningLanguageCode,
             nativeLanguageCode: widget.nativeLanguageCode,
             grammarNavigator: nestedNav,
-            onReadingStopped: _refreshGrammarCatalogAfterRead,
+            onReadingStopped: _refreshGrammarCatalogReadFlagsOnly,
           );
         },
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
@@ -1152,7 +1223,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
             }
             return GrammarArticleReadHost(
               grammarArticleId: article.id,
-              onReadingStopped: _refreshGrammarCatalogAfterRead,
+              onReadingStopped: _refreshGrammarCatalogReadFlagsOnly,
               child: wideArticleColumn,
             );
           },
