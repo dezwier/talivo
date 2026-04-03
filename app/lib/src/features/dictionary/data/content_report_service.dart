@@ -2,6 +2,15 @@ import 'dart:typed_data';
 
 import 'package:archipelago/src/core/api/api_client.dart';
 
+/// API returns naive UTC ISO strings (same as notifications). Parse as UTC, then local for display.
+DateTime _parseContentReportCreatedAt(String raw) {
+  final s = raw.trim();
+  final hasTz =
+      s.endsWith('Z') || RegExp(r'[+-]\d{2}:?\d{2}$').hasMatch(s);
+  final dt = hasTz ? DateTime.parse(s) : DateTime.parse('${s}Z');
+  return dt.toLocal();
+}
+
 /// Latest report by the current user for a concept (from GET /content-reports/me).
 class ContentReportMe {
   const ContentReportMe({
@@ -17,6 +26,7 @@ class ContentReportMe {
   final String status;
   final String reasonCode;
   final String? reasonText;
+  /// Wall clock in the user's timezone (parsed from API UTC for display).
   final DateTime createdAt;
   final bool hasScreenshot;
 
@@ -28,7 +38,7 @@ class ContentReportMe {
       status: json['status'] as String,
       reasonCode: json['reason_code'] as String,
       reasonText: json['reason_text'] as String?,
-      createdAt: DateTime.parse(json['created_at'] as String),
+      createdAt: _parseContentReportCreatedAt(json['created_at'] as String),
       hasScreenshot: json['has_screenshot'] as bool,
     );
   }
