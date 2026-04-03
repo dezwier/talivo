@@ -75,8 +75,21 @@ function slotLabel(slot: number, granularity: 'hour' | 'half_hour'): string {
     return `${slot}:00`
   }
   const h = Math.floor(slot / 2)
-  const m = (slot % 2) * 30
-  return `${h}:${m === 0 ? '00' : '30'}`
+  const minute = (slot % 2) * 30
+  return `${h}:${minute === 0 ? '00' : '30'}`
+}
+
+function dedupeLanguages(
+  rows: { language_code: string; language_name: string }[],
+): { language_code: string; language_name: string }[] {
+  const seen = new Set<string>()
+  const out: { language_code: string; language_name: string }[] = []
+  for (const r of rows) {
+    if (seen.has(r.language_code)) continue
+    seen.add(r.language_code)
+    out.push(r)
+  }
+  return out
 }
 
 export function LearnTab() {
@@ -156,8 +169,8 @@ export function LearnTab() {
           '/api/v1/admin/analytics/exercise-dimensions',
         )
         if (!cancelled) {
-          setExerciseTypes(d.exercise_types)
-          setLanguages(d.languages)
+          setExerciseTypes([...new Set(d.exercise_types)].sort())
+          setLanguages(dedupeLanguages(d.languages))
         }
       } catch {
         if (!cancelled) {
@@ -198,8 +211,9 @@ export function LearnTab() {
     if (!hourData) {
       return { labels: [] as string[], datasets: [] as { label: string; data: number[]; backgroundColor: string }[] }
     }
-    const { granularity: g, buckets: b } = hourData
-    const labels = b.map((row) => slotLabel(row.slot, g))
+    const { buckets: b } = hourData
+    // Stable unique category keys (Chart.js / react-chartjs-2 use labels as React keys).
+    const labels = b.map((_, i) => `t${i}`)
     return {
       labels,
       datasets: [
@@ -221,6 +235,53 @@ export function LearnTab() {
       ],
     }
   }, [hourData])
+
+  const barOptions = useMemo(() => {
+    if (!hourData) {
+      return {
+        responsive: true as const,
+        maintainAspectRatio: false as const,
+        plugins: { legend: { position: 'top' as const } },
+        scales: {
+          x: {
+            stacked: true as const,
+            grid: { display: false },
+            ticks: {
+              maxRotation: 45,
+              minRotation: 0,
+              autoSkip: true,
+              maxTicksLimit: granularity === 'half_hour' ? 24 : undefined,
+            },
+          },
+          y: { stacked: true as const, beginAtZero: true, grid: { display: false } },
+        },
+      }
+    }
+    const b = hourData.buckets
+    const g = hourData.granularity
+    return {
+      responsive: true as const,
+      maintainAspectRatio: false as const,
+      plugins: { legend: { position: 'top' as const } },
+      scales: {
+        x: {
+          stacked: true as const,
+          grid: { display: false },
+          ticks: {
+            maxRotation: 45,
+            minRotation: 0,
+            autoSkip: true,
+            maxTicksLimit: granularity === 'half_hour' ? 24 : undefined,
+            callback: (_tickVal: string | number, index: number) => {
+              const row = b[index]
+              return row ? slotLabel(row.slot, g) : ''
+            },
+          },
+        },
+        y: { stacked: true as const, beginAtZero: true, grid: { display: false } },
+      },
+    }
+  }, [hourData, granularity])
 
   function toggleType(t: string) {
     setSelectedTypes((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]))
@@ -314,8 +375,8 @@ export function LearnTab() {
               <p className="muted learn-filter-hint">No types in range / data.</p>
             ) : (
               <div className="learn-filter-checkboxes">
-                {exerciseTypes.map((t) => (
-                  <label key={t}>
+                {exerciseTypes.map((t, i) => (
+                  <label key={`ex-${i}-${t}`}>
                     <input
                       type="checkbox"
                       checked={selectedTypes.includes(t)}
@@ -335,8 +396,8 @@ export function LearnTab() {
               <p className="muted learn-filter-hint">No languages in data.</p>
             ) : (
               <div className="learn-filter-checkboxes">
-                {languages.map((lang) => (
-                  <label key={lang.language_code}>
+                {languages.map((lang, i) => (
+                  <label key={`lang-${i}-${lang.language_code}`}>
                     <input
                       type="checkbox"
                       checked={selectedLangs.includes(lang.language_code)}
@@ -355,33 +416,7 @@ export function LearnTab() {
           <p className="muted">Loading…</p>
         ) : hourErr ? null : hourData ? (
           <div className="chart-wrap chart-wrap-tall">
-            <Bar
-              data={barData}
-              options={{
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                  legend: { position: 'top' },
-                },
-                scales: {
-                  x: {
-                    stacked: true,
-                    grid: { display: false },
-                    ticks: {
-                      maxRotation: 45,
-                      minRotation: 0,
-                      autoSkip: true,
-                      maxTicksLimit: granularity === 'half_hour' ? 24 : undefined,
-                    },
-                  },
-                  y: {
-                    stacked: true,
-                    beginAtZero: true,
-                    grid: { display: false },
-                  },
-                },
-              }}
-            />
+            <Bar data={barData} options={barOptions} />
           </div>
         ) : null}
       </section>

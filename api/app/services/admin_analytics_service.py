@@ -1,8 +1,11 @@
 """Admin analytics aggregations (concepts over time, lemmas by language)."""
-from datetime import date, datetime, timedelta
+from collections import defaultdict
+from datetime import date, datetime, timedelta, timezone as dt_timezone
 from typing import List, Tuple
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import Integer, case, func
+from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session, select
 
 from app.models.exercise import Exercise
@@ -113,13 +116,23 @@ def get_lemmas_by_language(session: Session) -> List[Tuple[str, str, int]]:
     return [(str(code), str(name), int(c)) for code, name, c in rows]
 
 
+def _user_zoneinfo(tz_str: str | None) -> ZoneInfo:
+    """IANA zone from user profile; invalid or empty → UTC."""
+    if not tz_str or not str(tz_str).strip():
+        return ZoneInfo("UTC")
+    try:
+        return ZoneInfo(str(tz_str).strip())
+    except Exception:
+        return ZoneInfo("UTC")
+
+
 def get_exercise_filter_dimensions(session: Session) -> Tuple[List[str], List[Tuple[str, str]]]:
     """
     Distinct exercise_type values and (language_code, name) pairs that appear in exercises.
     """
     stmt_types = select(Exercise.exercise_type).distinct().order_by(Exercise.exercise_type)
     type_rows = session.exec(stmt_types).all()
-    exercise_types = [str(r[0]) for r in type_rows if r[0] is not None]
+    exercise_types = sorted({str(r[0]) for r in type_rows if r[0] is not None})
 
     stmt_langs = (
         select(Lesson.learning_language, Language.name)
@@ -130,8 +143,80 @@ def get_exercise_filter_dimensions(session: Session) -> Tuple[List[str], List[Tu
         .order_by(Lesson.learning_language)
     )
     lang_rows = session.exec(stmt_langs).all()
-    languages = [(str(code), str(name)) for code, name in lang_rows]
+    seen_codes: set[str] = set()
+    languages: List[Tuple[str, str]] = []
+    for code, name in lang_rows:
+        c = str(code)
+        if c in seen_codes:
+            continue
+        seen_codes.add(c)
+        languages.append((c, str(name)))
     return exercise_types, languages
+
+
+def _get_exercises_by_hour_of_day_python(
+    session: Session,
+    *,
+    start: datetime,
+    end: datetime,
+    granularity: str,
+    exercise_types: List[str] | None,
+    languages: List[str] | None,
+) -> Tuple[int, List[Tuple[int, int, int, int]]]:
+    """
+    SQLite (and any engine without PG timezone()): bucket in Python using zoneinfo.
+    """
+    slot_count = 48 if granularity == "half_hour" else 24
+    stmt = (
+        select(Exercise.end_time, Exercise.result, User.timezone)
+        .select_from(Exercise)
+        .join(UserLemma, Exercise.user_lemma_id == UserLemma.id)
+        .join(User, UserLemma.user_id == User.id)
+        .join(Lesson, Exercise.lesson_id == Lesson.id)
+        .where(Exercise.end_time >= start, Exercise.end_time < end)
+    )
+    if exercise_types:
+        stmt = stmt.where(Exercise.exercise_type.in_(exercise_types))
+    if languages:
+        stmt = stmt.where(Lesson.learning_language.in_(languages))
+
+    rows = session.exec(stmt).all()
+    counts: dict[int, list[int]] = defaultdict(lambda: [0, 0, 0])
+
+    for end_time, result, tz_str in rows:
+        if result == "success":
+            idx = 0
+        elif result == "hint":
+            idx = 1
+        elif result == "fail":
+            idx = 2
+        else:
+            continue
+
+        if end_time.tzinfo is None:
+            dt_utc = end_time.replace(tzinfo=dt_timezone.utc)
+        else:
+            dt_utc = end_time.astimezone(dt_timezone.utc)
+
+        zone = _user_zoneinfo(tz_str)
+        local = dt_utc.astimezone(zone)
+        h, minute = local.hour, local.minute
+
+        if granularity == "half_hour":
+            slot = h * 2 + (0 if minute < 30 else 1)
+        else:
+            slot = h
+
+        if slot < 0 or slot >= slot_count:
+            continue
+        counts[slot][idx] += 1
+
+    dense: List[Tuple[int, int, int, int]] = []
+    for s in range(slot_count):
+        sc, hc, fc = counts.get(s, [0, 0, 0])
+        dense.append((s, sc, hc, fc))
+
+    return slot_count, dense
 
 
 def get_exercises_by_hour_of_day(
@@ -152,6 +237,19 @@ def get_exercises_by_hour_of_day(
         raise ValueError("granularity must be hour or half_hour")
 
     start, end = _parse_range(from_s, to_s)
+
+    dialect_name = session.get_bind().dialect.name
+    if dialect_name == "sqlite":
+        slot_count, dense = _get_exercises_by_hour_of_day_python(
+            session,
+            start=start,
+            end=end,
+            granularity=granularity,
+            exercise_types=exercise_types,
+            languages=languages,
+        )
+        return granularity, slot_count, dense
+
     slot_count = 48 if granularity == "half_hour" else 24
 
     # end_time is stored as UTC-naive; convert to timestamptz then to user's local wall time.
@@ -185,7 +283,20 @@ def get_exercises_by_hour_of_day(
         stmt = stmt.where(Lesson.learning_language.in_(languages))
     stmt = stmt.group_by(slot_expr).order_by(slot_expr)
 
-    rows = session.exec(stmt).all()
+    try:
+        rows = session.exec(stmt).all()
+    except SQLAlchemyError:
+        session.rollback()
+        slot_count, dense = _get_exercises_by_hour_of_day_python(
+            session,
+            start=start,
+            end=end,
+            granularity=granularity,
+            exercise_types=exercise_types,
+            languages=languages,
+        )
+        return granularity, slot_count, dense
+
     by_slot: dict[int, Tuple[int, int, int]] = {}
     for row in rows:
         slot_val = row[0]
