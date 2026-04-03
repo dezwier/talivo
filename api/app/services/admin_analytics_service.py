@@ -116,6 +116,22 @@ def get_lemmas_by_language(session: Session) -> List[Tuple[str, str, int]]:
     return [(str(code), str(name), int(c)) for code, name, c in rows]
 
 
+def _first_scalar_column(row: object) -> str:
+    """
+    Single-column select rows may be returned as plain str or as Row/tuple.
+    Using row[0] on a str returns only the first character — never do that.
+    """
+    if row is None:
+        return ""
+    if isinstance(row, str):
+        return row
+    if isinstance(row, (tuple, list)):
+        if not row:
+            return ""
+        return str(row[0])
+    return str(row[0])
+
+
 def _user_zoneinfo(tz_str: str | None) -> ZoneInfo:
     """IANA zone from user profile; invalid or empty → UTC."""
     if not tz_str or not str(tz_str).strip():
@@ -132,7 +148,14 @@ def get_exercise_filter_dimensions(session: Session) -> Tuple[List[str], List[Tu
     """
     stmt_types = select(Exercise.exercise_type).distinct().order_by(Exercise.exercise_type)
     type_rows = session.exec(stmt_types).all()
-    exercise_types = sorted({str(r[0]) for r in type_rows if r[0] is not None})
+    _type_set: set[str] = set()
+    for r in type_rows:
+        if r is None:
+            continue
+        v = _first_scalar_column(r)
+        if v:
+            _type_set.add(v)
+    exercise_types = sorted(_type_set)
 
     stmt_langs = (
         select(Lesson.learning_language, Language.name)
