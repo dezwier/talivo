@@ -9,8 +9,36 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/legal/presentation/privacy_policy_screen.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
+/// Stable keys for shell-persisted accordion state (not localized titles).
+abstract final class InfoDrawerSectionId {
+  static const mission = 'mission';
+  static const science = 'science';
+  static const ipa = 'ipa';
+  static const create = 'create';
+  static const dictionary = 'dictionary';
+  static const learn = 'learn';
+  static const topics = 'topics';
+  static const profile = 'profile';
+  static const privacy = 'privacy';
+  static const dataDeletion = 'dataDeletion';
+}
+
 class InfoDrawer extends StatefulWidget {
-  const InfoDrawer({super.key});
+  const InfoDrawer({
+    super.key,
+    required this.scrollController,
+    required this.expandedSectionKeys,
+    required this.onExpandedSectionKeysChanged,
+  });
+
+  /// Owned by a long-lived parent (e.g. app shell) so scroll position survives
+  /// closing and reopening the drawer.
+  final ScrollController scrollController;
+
+  /// Which accordion sections are expanded; owned by the app shell.
+  final Set<String> expandedSectionKeys;
+
+  final ValueChanged<Set<String>> onExpandedSectionKeysChanged;
 
   @override
   State<InfoDrawer> createState() => _InfoDrawerState();
@@ -102,6 +130,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
             child: Container(
               color: surfaceColor,
               child: ListView(
+                controller: widget.scrollController,
                 padding: const EdgeInsets.all(16.0),
                 children: [
                   const SizedBox(height: 8),
@@ -131,18 +160,21 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   const SizedBox(height: 8),
                   _buildExpandableSection(
                     context,
+                    sectionId: InfoDrawerSectionId.mission,
                     title: AppLocalizations.of(context)!.aboutReasonOfExistence,
                     icon: Icons.flag_outlined,
                     child: _buildMissionAndUseCasesContent(context),
                   ),
                   _buildExpandableSection(
                     context,
+                    sectionId: InfoDrawerSectionId.science,
                     title: AppLocalizations.of(context)!.aboutScienceBehindLanguageAcquisition,
                     icon: Icons.psychology_outlined,
                     child: _buildScienceContent(context),
                   ),
                   _buildExpandableSection(
                     context,
+                    sectionId: InfoDrawerSectionId.ipa,
                     title: AppLocalizations.of(context)!.aboutIpaTitle,
                     icon: Icons.record_voice_over_outlined,
                     child: _buildIpaContent(context),
@@ -158,6 +190,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   const SizedBox(height: 8),
                   _buildExpandableSection(
                     context,
+                    sectionId: InfoDrawerSectionId.create,
                     title: AppLocalizations.of(context)!.navCreate,
                     icon: Icons.edit_outlined,
                     child: Text(
@@ -170,18 +203,21 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   ),
                   _buildExpandableSection(
                     context,
+                    sectionId: InfoDrawerSectionId.dictionary,
                     title: AppLocalizations.of(context)!.navDictionary,
                     icon: Icons.menu_book_outlined,
                     child: _buildDictionaryContent(context),
                   ),
                   _buildExpandableSection(
                     context,
+                    sectionId: InfoDrawerSectionId.learn,
                     title: AppLocalizations.of(context)!.navLearn,
                     icon: Icons.school_outlined,
                     child: _buildLearnContent(context, intervalStartHours),
                   ),
                   _buildExpandableSection(
                     context,
+                    sectionId: InfoDrawerSectionId.topics,
                     title: AppLocalizations.of(context)!.navTopicIslands,
                     icon: Icons.folder_special_outlined,
                     child: Text(
@@ -194,6 +230,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   ),
                   _buildExpandableSection(
                     context,
+                    sectionId: InfoDrawerSectionId.profile,
                     title: AppLocalizations.of(context)!.navProfile,
                     icon: Icons.person_outline,
                     child: Text(
@@ -224,12 +261,14 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   const SizedBox(height: 8),
                   _buildExpandableSection(
                     context,
+                    sectionId: InfoDrawerSectionId.privacy,
                     title: AppLocalizations.of(context)!.privacyPolicy,
                     icon: Icons.privacy_tip_outlined,
                     child: _buildPrivacyPolicyContent(context),
                   ),
                   _buildExpandableSection(
                     context,
+                    sectionId: InfoDrawerSectionId.dataDeletion,
                     title: AppLocalizations.of(context)!.aboutDataAndAccountDeletion,
                     icon: Icons.delete_outline,
                     child: _buildDataPolicyContent(context),
@@ -567,10 +606,12 @@ For questions about account or data deletion, contact us at $kPrivacyContactEmai
 
   Widget _buildExpandableSection(
     BuildContext context, {
+    required String sectionId,
     required String title,
     required IconData icon,
     required Widget child,
   }) {
+    final expanded = widget.expandedSectionKeys.contains(sectionId);
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
@@ -584,6 +625,17 @@ For questions about account or data deletion, contact us at $kPrivacyContactEmai
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
+          key: ValueKey<String>('info_accordion_${sectionId}_$expanded'),
+          initiallyExpanded: expanded,
+          onExpansionChanged: (open) {
+            final next = Set<String>.from(widget.expandedSectionKeys);
+            if (open) {
+              next.add(sectionId);
+            } else {
+              next.remove(sectionId);
+            }
+            widget.onExpandedSectionKeysChanged(next);
+          },
           visualDensity: VisualDensity(vertical: -1),
           tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
           leading: Container(
