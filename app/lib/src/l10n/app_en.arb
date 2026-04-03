@@ -792,6 +792,13 @@
   "reportSubmitting": "Sending…",
   "reportSentSuccess": "Report sent",
   "reportErrorGeneric": "Could not send the report. Please try again.",
+  "reportLoadError": "Could not load report status. Please try again.",
+  "reportRetry": "Retry",
+  "reportPendingMessage": "We take your report seriously. Our team is reviewing it.",
+  "reportYourSubmissionSection": "Your report",
+  "reportScreenshotIncluded": "Screenshot included",
+  "reportOutcomeResolved": "We reviewed your report and took appropriate action.",
+  "reportOutcomeDismissed": "We reviewed your report and closed it without a policy violation.",
   "dictionaryLongPressReport": "Report content",
   "dictionaryLongPressReportDisabled": "This card needs both language sides to report."
 }

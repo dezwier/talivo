@@ -3706,6 +3706,48 @@ abstract class AppLocalizations {
   /// **'Could not send the report. Please try again.'**
   String get reportErrorGeneric;
 
+  /// No description provided for @reportLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load report status. Please try again.'**
+  String get reportLoadError;
+
+  /// No description provided for @reportRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get reportRetry;
+
+  /// No description provided for @reportPendingMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'We take your report seriously. Our team is reviewing it.'**
+  String get reportPendingMessage;
+
+  /// No description provided for @reportYourSubmissionSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Your report'**
+  String get reportYourSubmissionSection;
+
+  /// No description provided for @reportScreenshotIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Screenshot included'**
+  String get reportScreenshotIncluded;
+
+  /// No description provided for @reportOutcomeResolved.
+  ///
+  /// In en, this message translates to:
+  /// **'We reviewed your report and took appropriate action.'**
+  String get reportOutcomeResolved;
+
+  /// No description provided for @reportOutcomeDismissed.
+  ///
+  /// In en, this message translates to:
+  /// **'We reviewed your report and closed it without a policy violation.'**
+  String get reportOutcomeDismissed;
+
   /// No description provided for @dictionaryLongPressReport.
   ///
   /// In en, this message translates to:

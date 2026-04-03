@@ -108,6 +108,12 @@ class ReportContentDrawer extends StatefulWidget {
   State<ReportContentDrawer> createState() => _ReportContentDrawerState();
 }
 
+bool _isPendingStatus(String status) =>
+    status == 'new' || status == 'in_review';
+
+bool _isProcessedStatus(String status) =>
+    status == 'resolved' || status == 'dismissed';
+
 class _ReportContentDrawerState extends State<ReportContentDrawer> {
   final TextEditingController _detailsController = TextEditingController();
   final ImagePicker _picker = ImagePicker();
@@ -120,28 +126,73 @@ class _ReportContentDrawerState extends State<ReportContentDrawer> {
   /// When true, skip persisting draft (successful submit already cleared cache).
   bool _skipDraftPersistence = false;
 
+  bool _loading = true;
+  bool _loadError = false;
+  ContentReportMe? _latest;
+
   @override
   void initState() {
     super.initState();
     _reasonCode = kContentReportReasonCodes.first;
-    final draft = _ReportDraftCache.take(widget.item.conceptId);
-    if (draft != null) {
-      if (kContentReportReasonCodes.contains(draft.reasonCode)) {
-        _reasonCode = draft.reasonCode;
+    _bootstrap();
+  }
+
+  Future<void> _bootstrap() async {
+    try {
+      final me = await ContentReportService.fetchMe(
+        conceptId: widget.item.conceptId,
+      );
+      if (!mounted) return;
+      final pending = me != null && _isPendingStatus(me.status);
+      if (!pending) {
+        _applyDraftFromCache();
       }
-      _detailsController.text = draft.detailsText;
-      final bytes = draft.screenshotBytes;
-      if (bytes != null && bytes.isNotEmpty) {
-        final name = draft.screenshotFilename ?? 'screenshot.jpg';
-        _screenshotBytesForDraft = bytes;
-        _screenshotFilenameForDraft = name;
-        _pickedFile = XFile.fromData(
-          bytes,
-          name: name,
-          mimeType: 'image/jpeg',
-        );
-      }
+      setState(() {
+        _latest = me;
+        _loading = false;
+        _loadError = false;
+      });
+    } on ApiException {
+      if (!mounted) return;
+      setState(() {
+        _loadError = true;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loadError = true;
+        _loading = false;
+      });
     }
+  }
+
+  void _applyDraftFromCache() {
+    final draft = _ReportDraftCache.take(widget.item.conceptId);
+    if (draft == null) return;
+    if (kContentReportReasonCodes.contains(draft.reasonCode)) {
+      _reasonCode = draft.reasonCode;
+    }
+    _detailsController.text = draft.detailsText;
+    final bytes = draft.screenshotBytes;
+    if (bytes != null && bytes.isNotEmpty) {
+      final name = draft.screenshotFilename ?? 'screenshot.jpg';
+      _screenshotBytesForDraft = bytes;
+      _screenshotFilenameForDraft = name;
+      _pickedFile = XFile.fromData(
+        bytes,
+        name: name,
+        mimeType: 'image/jpeg',
+      );
+    }
+  }
+
+  Future<void> _retryLoad() async {
+    setState(() {
+      _loadError = false;
+      _loading = true;
+    });
+    await _bootstrap();
   }
 
   @override
@@ -252,6 +303,126 @@ class _ReportContentDrawerState extends State<ReportContentDrawer> {
     }
   }
 
+  List<Widget> _buildOutcomeSummary(
+    AppLocalizations l10n,
+    ThemeData theme,
+    ContentReportMe me,
+  ) {
+    final text = me.status == 'resolved'
+        ? l10n.reportOutcomeResolved
+        : l10n.reportOutcomeDismissed;
+    return [
+      Text(
+        text,
+        style: theme.textTheme.bodyLarge,
+      ),
+      const SizedBox(height: 24),
+    ];
+  }
+
+  List<Widget> _buildFormFields(
+    BuildContext context,
+    AppLocalizations l10n,
+    ThemeData theme,
+    MediaQueryData mq,
+    void Function() unfocusKeyboard,
+  ) {
+    return [
+      Text(
+        l10n.reportReasonLabel,
+        style: theme.textTheme.titleSmall,
+      ),
+      const SizedBox(height: 8),
+      InputDecorator(
+        decoration: const InputDecoration(
+          border: OutlineInputBorder(),
+          isDense: true,
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 8,
+          ),
+        ),
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<String>(
+            value: _reasonCode,
+            isExpanded: true,
+            items: kContentReportReasonCodes
+                .map(
+                  (c) => DropdownMenuItem(
+                    value: c,
+                    child: Text(_reasonLabel(l10n, c)),
+                  ),
+                )
+                .toList(),
+            onChanged: _submitting
+                ? null
+                : (v) {
+                    if (v != null) {
+                      setState(() => _reasonCode = v);
+                    }
+                  },
+          ),
+        ),
+      ),
+      const SizedBox(height: 16),
+      Text(
+        l10n.reportDetailsLabel,
+        style: theme.textTheme.titleSmall,
+      ),
+      const SizedBox(height: 8),
+      TextField(
+        controller: _detailsController,
+        enabled: !_submitting,
+        maxLines: 4,
+        minLines: 3,
+        textCapitalization: TextCapitalization.sentences,
+        scrollPadding: EdgeInsets.only(
+          bottom: mq.viewInsets.bottom + 120,
+        ),
+        onTapOutside: (_) => unfocusKeyboard(),
+        decoration: const InputDecoration(
+          border: OutlineInputBorder(),
+          isDense: true,
+          alignLabelWithHint: true,
+        ),
+      ),
+      const SizedBox(height: 16),
+      Row(
+        children: [
+          OutlinedButton.icon(
+            onPressed: _submitting ? null : _pickImage,
+            icon: const Icon(Icons.image_outlined, size: 20),
+            label: Text(l10n.reportAddScreenshot),
+          ),
+          if (_pickedFile != null) ...[
+            const SizedBox(width: 8),
+            TextButton(
+              onPressed: _submitting ? null : _clearScreenshot,
+              child: Text(l10n.reportRemoveScreenshot),
+            ),
+          ],
+        ],
+      ),
+      if (_pickedFile != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            _pickedFile!.name,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+            ),
+          ),
+        ),
+      const SizedBox(height: 24),
+      FilledButton(
+        onPressed: _submitting ? null : () => _submit(context),
+        child: _submitting
+            ? Text(l10n.reportSubmitting)
+            : Text(l10n.reportSubmit),
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -263,6 +434,93 @@ class _ReportContentDrawerState extends State<ReportContentDrawer> {
 
     void unfocusKeyboard() {
       FocusManager.instance.primaryFocus?.unfocus();
+    }
+
+    final Widget body;
+    if (_loading) {
+      body = const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: CircularProgressIndicator(),
+        ),
+      );
+    } else if (_loadError) {
+      body = ListView(
+        controller: widget.scrollController,
+        padding: EdgeInsets.fromLTRB(16, 0, 16, 24 + bottomSafe),
+        children: [
+          const SizedBox(height: 24),
+          Text(
+            l10n.reportLoadError,
+            style: theme.textTheme.bodyLarge,
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: _retryLoad,
+            child: Text(l10n.reportRetry),
+          ),
+        ],
+      );
+    } else {
+      final me = _latest;
+      if (me != null && _isPendingStatus(me.status)) {
+        body = ListView(
+          controller: widget.scrollController,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: EdgeInsets.fromLTRB(16, 0, 16, 24 + bottomSafe),
+          children: [
+            const SizedBox(height: 16),
+            Text(
+              l10n.reportPendingMessage,
+              style: theme.textTheme.bodyLarge,
+            ),
+            const SizedBox(height: 24),
+            Text(
+              l10n.reportYourSubmissionSection,
+              style: theme.textTheme.titleSmall,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _reasonLabel(l10n, me.reasonCode),
+              style: theme.textTheme.bodyMedium,
+            ),
+            if (me.reasonText != null && me.reasonText!.trim().isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                me.reasonText!,
+                style: theme.textTheme.bodyMedium,
+              ),
+            ],
+            if (me.hasScreenshot) ...[
+              const SizedBox(height: 12),
+              Text(
+                l10n.reportScreenshotIncluded,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
+                ),
+              ),
+            ],
+          ],
+        );
+      } else {
+        body = ListView(
+          controller: widget.scrollController,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: EdgeInsets.fromLTRB(16, 0, 16, 24 + bottomSafe),
+          children: [
+            const SizedBox(height: 16),
+            if (me != null && _isProcessedStatus(me.status))
+              ..._buildOutcomeSummary(l10n, theme, me),
+            ..._buildFormFields(
+              context,
+              l10n,
+              theme,
+              mq,
+              unfocusKeyboard,
+            ),
+          ],
+        );
+      }
     }
 
     return Container(
@@ -304,109 +562,7 @@ class _ReportContentDrawerState extends State<ReportContentDrawer> {
               ],
             ),
           ),
-          Expanded(
-            child: ListView(
-              controller: widget.scrollController,
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 24 + bottomSafe),
-              children: [
-                const SizedBox(height: 16),
-                Text(
-                  l10n.reportReasonLabel,
-                  style: theme.textTheme.titleSmall,
-                ),
-                const SizedBox(height: 8),
-                InputDecorator(
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
-                    isDense: true,
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: _reasonCode,
-                      isExpanded: true,
-                      items: kContentReportReasonCodes
-                          .map(
-                            (c) => DropdownMenuItem(
-                              value: c,
-                              child: Text(_reasonLabel(l10n, c)),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: _submitting
-                          ? null
-                          : (v) {
-                              if (v != null) {
-                                setState(() => _reasonCode = v);
-                              }
-                            },
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  l10n.reportDetailsLabel,
-                  style: theme.textTheme.titleSmall,
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _detailsController,
-                  enabled: !_submitting,
-                  maxLines: 4,
-                  minLines: 3,
-                  textCapitalization: TextCapitalization.sentences,
-                  scrollPadding: EdgeInsets.only(
-                    bottom: mq.viewInsets.bottom + 120,
-                  ),
-                  onTapOutside: (_) => unfocusKeyboard(),
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
-                    isDense: true,
-                    alignLabelWithHint: true,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: _submitting ? null : _pickImage,
-                      icon: const Icon(Icons.image_outlined, size: 20),
-                      label: Text(l10n.reportAddScreenshot),
-                    ),
-                    if (_pickedFile != null) ...[
-                      const SizedBox(width: 8),
-                      TextButton(
-                        onPressed: _submitting ? null : _clearScreenshot,
-                        child: Text(l10n.reportRemoveScreenshot),
-                      ),
-                    ],
-                  ],
-                ),
-                if (_pickedFile != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      _pickedFile!.name,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurface
-                            .withValues(alpha: 0.7),
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 24),
-                FilledButton(
-                  onPressed: _submitting ? null : () => _submit(context),
-                  child: _submitting
-                      ? Text(l10n.reportSubmitting)
-                      : Text(l10n.reportSubmit),
-                ),
-              ],
-            ),
-          ),
+          Expanded(child: body),
         ],
       ),
     );

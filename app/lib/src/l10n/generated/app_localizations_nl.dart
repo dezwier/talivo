@@ -2030,6 +2030,31 @@ class AppLocalizationsNl extends AppLocalizations {
       'Melding kon niet worden verstuurd. Probeer het opnieuw.';
 
   @override
+  String get reportLoadError =>
+      'Kan meldingsstatus niet laden. Probeer het opnieuw.';
+
+  @override
+  String get reportRetry => 'Opnieuw';
+
+  @override
+  String get reportPendingMessage =>
+      'We nemen je melding serieus. Ons team bekijkt het.';
+
+  @override
+  String get reportYourSubmissionSection => 'Jouw melding';
+
+  @override
+  String get reportScreenshotIncluded => 'Screenshot toegevoegd';
+
+  @override
+  String get reportOutcomeResolved =>
+      'We hebben je melding beoordeeld en passende actie ondernomen.';
+
+  @override
+  String get reportOutcomeDismissed =>
+      'We hebben je melding beoordeeld en gesloten zonder schending van de regels.';
+
+  @override
   String get dictionaryLongPressReport => 'Inhoud melden';
 
   @override

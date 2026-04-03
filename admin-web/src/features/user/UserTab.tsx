@@ -76,8 +76,8 @@ export function UserTab() {
         {
           label: cumulative ? 'Cumulative users' : 'New users per day',
           data,
-          borderColor: chartTheme.lineBlue.borderColor,
-          backgroundColor: chartTheme.lineBlue.backgroundColor,
+          borderColor: chartTheme.line.borderColor,
+          backgroundColor: chartTheme.line.backgroundColor,
           tension: 0.15,
           fill: true,
         },
