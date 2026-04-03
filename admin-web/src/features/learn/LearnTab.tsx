@@ -12,6 +12,7 @@ import {
 } from 'chart.js'
 import { Bar, Line } from 'react-chartjs-2'
 import { apiFetch } from '../../lib/api'
+import { MultiSelectDropdown } from '../../components/MultiSelectDropdown'
 import { formatExerciseTypeLabel } from '../../lib/exerciseTypeLabels'
 import { normalizeStringList } from '../../lib/normalizeApiLists'
 
@@ -119,6 +120,12 @@ export function LearnTab() {
     setLineErr(null)
     try {
       const q = new URLSearchParams({ from, to })
+      for (const t of selectedTypes) {
+        q.append('exercise_type', t)
+      }
+      for (const l of selectedLangs) {
+        q.append('language', l)
+      }
       const data = await apiFetch<ExercisesResponse>(
         `/api/v1/admin/analytics/exercises-over-time?${q.toString()}`,
       )
@@ -129,7 +136,7 @@ export function LearnTab() {
     } finally {
       setLineLoading(false)
     }
-  }, [from, to])
+  }, [from, to, selectedTypes, selectedLangs])
 
   const loadHour = useCallback(async () => {
     setHourLoading(true)
@@ -154,6 +161,11 @@ export function LearnTab() {
     }
   }, [from, to, granularity, selectedTypes, selectedLangs])
 
+  const refreshAllCharts = useCallback(() => {
+    void loadLine()
+    void loadHour()
+  }, [loadLine, loadHour])
+
   useEffect(() => {
     void loadLine()
   }, [loadLine])
@@ -172,20 +184,23 @@ export function LearnTab() {
         )
         if (!cancelled) {
           const types = normalizeStringList(d.exercise_types)
-          setExerciseTypes(
-            [...new Set(types)].sort((a, b) =>
-              formatExerciseTypeLabel(a).localeCompare(formatExerciseTypeLabel(b), undefined, {
-                sensitivity: 'base',
-              }),
-            ),
+          const sortedTypes = [...new Set(types)].sort((a, b) =>
+            formatExerciseTypeLabel(a).localeCompare(formatExerciseTypeLabel(b), undefined, {
+              sensitivity: 'base',
+            }),
           )
+          setExerciseTypes(sortedTypes)
+
           const langRows = Array.isArray(d.languages) ? d.languages : []
-          setLanguages(dedupeLanguages(langRows))
+          const langs = dedupeLanguages(langRows)
+          setLanguages(langs)
         }
       } catch {
         if (!cancelled) {
           setExerciseTypes([])
           setLanguages([])
+          setSelectedTypes([])
+          setSelectedLangs([])
         }
       } finally {
         if (!cancelled) {
@@ -293,23 +308,15 @@ export function LearnTab() {
     }
   }, [hourData, granularity])
 
-  function toggleType(t: string) {
-    setSelectedTypes((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]))
-  }
-
-  function toggleLang(code: string) {
-    setSelectedLangs((prev) => (prev.includes(code) ? prev.filter((x) => x !== code) : [...prev, code]))
-  }
-
   return (
     <div className="analytics">
-      <section className="panel">
-        <h2>Exercises over time</h2>
+      <section className="panel learn-filters-card">
+        <h2>Filters</h2>
         <p className="muted">
-          Exercises completed per day (by end time), or a running total across the dates you pick —
-          not lifetime totals.
+          Date range and optional exercise type / language filters apply to both charts. Leave a filter
+          empty (no checkboxes) to include all types or languages.
         </p>
-        <div className="row">
+        <div className="row learn-filters-row">
           <label>
             From{' '}
             <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
@@ -318,6 +325,45 @@ export function LearnTab() {
             To{' '}
             <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
           </label>
+          <button type="button" className="btn" onClick={() => refreshAllCharts()}>
+            Refresh
+          </button>
+        </div>
+        <div className="row learn-filters-row learn-filters-row--narrow">
+          <MultiSelectDropdown
+            title="Exercise types"
+            loading={dimLoading}
+            emptyText="No types"
+            allSummary="All types"
+            options={exerciseTypes.map((t) => ({
+              value: t,
+              label: formatExerciseTypeLabel(t),
+            }))}
+            selected={selectedTypes}
+            onChange={setSelectedTypes}
+          />
+          <MultiSelectDropdown
+            title="Target languages"
+            loading={dimLoading}
+            emptyText="No languages"
+            allSummary="All languages"
+            options={languages.map((lang) => ({
+              value: lang.language_code,
+              label: `${lang.language_name} (${lang.language_code})`,
+            }))}
+            selected={selectedLangs}
+            onChange={setSelectedLangs}
+          />
+        </div>
+      </section>
+
+      <section className="panel">
+        <h2>Exercises over time</h2>
+        <p className="muted">
+          Exercises completed per day (by end time), or a running total across the dates you pick —
+          not lifetime totals. Uses the filters above.
+        </p>
+        <div className="row">
           <label>
             <input
               type="checkbox"
@@ -326,9 +372,6 @@ export function LearnTab() {
             />
             Cumulative
           </label>
-          <button type="button" className="btn" onClick={() => void loadLine()}>
-            Refresh
-          </button>
         </div>
         <div className="chart-wrap">
           {lineLoading ? (
@@ -362,12 +405,11 @@ export function LearnTab() {
         <h2>Exercises by time of day</h2>
         <p className="muted">
           Counts by end time in each learner’s local clock (from their profile timezone; UTC if unset).
-          Stacks show success, hint, and fail. Leave filter checkboxes empty to include all types and
-          languages.
+          Stacks show success, hint, and fail. Uses the filters above.
         </p>
-        <div className="row">
-          <label>
-            Granularity{' '}
+        <div className="row learn-hour-controls">
+          <label className="learn-filter-select-label">
+            <span className="learn-filter-select-title">Granularity</span>
             <select
               value={granularity}
               onChange={(e) => setGranularity(e.target.value as 'hour' | 'half_hour')}
@@ -376,56 +418,6 @@ export function LearnTab() {
               <option value="half_hour">Half hour</option>
             </select>
           </label>
-          <button type="button" className="btn" onClick={() => void loadHour()}>
-            Refresh
-          </button>
-        </div>
-
-        <div className="learn-filter-groups">
-          <div className="learn-filter-group">
-            <div className="learn-filter-heading">Exercise type</div>
-            {dimLoading ? (
-              <p className="muted learn-filter-hint">Loading types…</p>
-            ) : exerciseTypes.length === 0 ? (
-              <p className="muted learn-filter-hint">No types in range / data.</p>
-            ) : (
-              <div className="learn-filter-checkboxes">
-                {exerciseTypes.map((t, i) => (
-                  <label key={`ex-${i}-${t}`}>
-                    <input
-                      type="checkbox"
-                      checked={selectedTypes.includes(t)}
-                      onChange={() => toggleType(t)}
-                    />
-                    <span className="learn-filter-label-text">{formatExerciseTypeLabel(t)}</span>
-                  </label>
-                ))}
-              </div>
-            )}
-          </div>
-          <div className="learn-filter-group">
-            <div className="learn-filter-heading">Target language</div>
-            {dimLoading ? (
-              <p className="muted learn-filter-hint">Loading languages…</p>
-            ) : languages.length === 0 ? (
-              <p className="muted learn-filter-hint">No languages in data.</p>
-            ) : (
-              <div className="learn-filter-checkboxes">
-                {languages.map((lang, i) => (
-                  <label key={`lang-${i}-${lang.language_code}`}>
-                    <input
-                      type="checkbox"
-                      checked={selectedLangs.includes(lang.language_code)}
-                      onChange={() => toggleLang(lang.language_code)}
-                    />
-                    <span className="learn-filter-label-text">
-                      {lang.language_name} ({lang.language_code})
-                    </span>
-                  </label>
-                ))}
-              </div>
-            )}
-          </div>
         </div>
 
         <div className="chart-wrap chart-wrap-tall">
