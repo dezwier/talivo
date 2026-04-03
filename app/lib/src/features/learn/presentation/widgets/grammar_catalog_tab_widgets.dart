@@ -1,35 +1,33 @@
 part of 'grammar_catalog_tab.dart';
 
-class _GrammarCatalogGroupExpansionTile extends StatefulWidget {
+class _GrammarCatalogGroupExpansionTile extends StatelessWidget {
   const _GrammarCatalogGroupExpansionTile({
     required this.theme,
+    required this.groupKey,
+    required this.isExpanded,
+    required this.onExpandedChanged,
     required this.title,
     required this.children,
   });
 
   final ThemeData theme;
+  final String groupKey;
+  final bool isExpanded;
+  final ValueChanged<bool> onExpandedChanged;
   final Widget title;
   final List<Widget> children;
 
   @override
-  State<_GrammarCatalogGroupExpansionTile> createState() =>
-      _GrammarCatalogGroupExpansionTileState();
-}
-
-class _GrammarCatalogGroupExpansionTileState
-    extends State<_GrammarCatalogGroupExpansionTile> {
-  bool _expanded = false;
-
-  @override
   Widget build(BuildContext context) {
-    final onSurface = widget.theme.colorScheme.onSurface;
+    final onSurface = theme.colorScheme.onSurface;
     return Theme(
-      data: widget.theme.copyWith(
+      data: theme.copyWith(
         dividerColor: Colors.transparent,
         unselectedWidgetColor: onSurface.withValues(alpha: 0.6),
       ),
       child: ExpansionTile(
-        initiallyExpanded: false,
+        key: ValueKey<String>('ggc_${groupKey}_$isExpanded'),
+        initiallyExpanded: isExpanded,
         dense: true,
         minTileHeight: 0,
         tilePadding: const EdgeInsets.symmetric(
@@ -37,19 +35,18 @@ class _GrammarCatalogGroupExpansionTileState
           vertical: 5,
         ),
         childrenPadding: EdgeInsets.zero,
-        onExpansionChanged: (expanded) =>
-            setState(() => _expanded = expanded),
-        title: widget.title,
+        onExpansionChanged: onExpandedChanged,
+        title: title,
         trailing: AnimatedRotation(
           duration: const Duration(milliseconds: 200),
-          turns: _expanded ? 0.25 : 0,
+          turns: isExpanded ? 0.25 : 0,
           child: Icon(
             Icons.chevron_right_rounded,
             size: 20,
             color: onSurface.withValues(alpha: 0.6),
           ),
         ),
-        children: widget.children,
+        children: children,
       ),
     );
   }

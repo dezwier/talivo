@@ -18,6 +18,75 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       GlobalKey<CardsScreenState>();
 
   final ScrollController _grammarCatalogScrollController = ScrollController();
+  final ScrollController _infoDrawerScrollController = ScrollController();
+  final GlobalKey<NavigatorState> _grammarDrawerNavigatorKey =
+      GlobalKey<NavigatorState>();
+
+  /// Persisted while the shell lives — drawer subtrees are disposed when closed.
+  double _infoDrawerScrollOffset = 0;
+  double _grammarCatalogScrollOffset = 0;
+  final Set<String> _infoDrawerExpandedSectionKeys = <String>{};
+  GrammarCatalogGroupBy _grammarDrawerGroupBy = GrammarCatalogGroupBy.cefr;
+  final Set<String> _grammarDrawerExpandedGroupKeys = <String>{};
+  int? _grammarDrawerOpenArticleCatalogId;
+  String? _lastGrammarLearningLang;
+  String? _lastGrammarNativeLang;
+
+  void _persistInfoScrollOffset() {
+    final c = _infoDrawerScrollController;
+    if (c.hasClients) {
+      _infoDrawerScrollOffset = c.offset;
+    }
+  }
+
+  void _persistGrammarScrollOffset() {
+    final c = _grammarCatalogScrollController;
+    if (c.hasClients) {
+      _grammarCatalogScrollOffset = c.offset;
+    }
+  }
+
+  void _clampJumpScroll(ScrollController c, double offset) {
+    if (!c.hasClients) return;
+    final max = c.position.maxScrollExtent;
+    c.jumpTo(offset.clamp(0.0, max));
+  }
+
+  void _restoreInfoDrawerScroll() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _clampJumpScroll(_infoDrawerScrollController, _infoDrawerScrollOffset);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _clampJumpScroll(_infoDrawerScrollController, _infoDrawerScrollOffset);
+      });
+    });
+  }
+
+  void _restoreGrammarDrawerScroll() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _clampJumpScroll(
+          _grammarCatalogScrollController, _grammarCatalogScrollOffset);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _clampJumpScroll(
+            _grammarCatalogScrollController, _grammarCatalogScrollOffset);
+      });
+    });
+  }
+
+  void _onStartDrawerChanged(bool isOpened) {
+    if (isOpened) {
+      _restoreInfoDrawerScroll();
+    }
+  }
+
+  void _onEndDrawerChanged(bool isOpened) {
+    if (isOpened) {
+      _restoreGrammarDrawerScroll();
+    }
+  }
 
   /// Opens the shell [Scaffold] end drawer (same mechanism as [InfoDrawer]).
   void _openGrammarCatalogDrawer() {
@@ -36,13 +105,18 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     _registerSessionExpiredHandler();
     _setupPushNotificationOpenHandling();
     SingleConceptLessonNotifier().addListener(_onSingleConceptLessonRequested);
+    _infoDrawerScrollController.addListener(_persistInfoScrollOffset);
+    _grammarCatalogScrollController.addListener(_persistGrammarScrollOffset);
   }
 
   @override
   void dispose() {
     SingleConceptLessonNotifier()
         .removeListener(_onSingleConceptLessonRequested);
+    _infoDrawerScrollController.removeListener(_persistInfoScrollOffset);
+    _grammarCatalogScrollController.removeListener(_persistGrammarScrollOffset);
     _grammarCatalogScrollController.dispose();
+    _infoDrawerScrollController.dispose();
     super.dispose();
   }
 
@@ -336,6 +410,20 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         ];
         final currentTitle = screenTitles[_currentIndex];
 
+        final learning = auth.currentUser?.langLearning;
+        final native = auth.currentUser?.langNative;
+        if (_lastGrammarLearningLang != null &&
+            _lastGrammarNativeLang != null &&
+            (learning != _lastGrammarLearningLang ||
+                native != _lastGrammarNativeLang)) {
+          _grammarDrawerOpenArticleCatalogId = null;
+          _grammarCatalogScrollOffset = 0;
+          _grammarDrawerExpandedGroupKeys.clear();
+          _grammarDrawerGroupBy = GrammarCatalogGroupBy.cefr;
+        }
+        _lastGrammarLearningLang = learning;
+        _lastGrammarNativeLang = native;
+
         final bottomNav = AppHomeBottomNav(
           currentIndex: _currentIndex,
           navPulseTicks: _navPulseTicks,
@@ -356,6 +444,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                 const maxWidth = 1400.0;
                 return Scaffold(
                   key: _wideScreenScaffoldKey,
+                  onDrawerChanged: _onStartDrawerChanged,
+                  onEndDrawerChanged: _onEndDrawerChanged,
                   appBar: TopAppBar(
                     title: currentTitle,
                     currentIndex: _currentIndex,
@@ -375,11 +465,36 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                           ]
                         : const [],
                   ),
-                  drawer: const InfoDrawer(),
+                  drawer: InfoDrawer(
+                    scrollController: _infoDrawerScrollController,
+                    expandedSectionKeys: _infoDrawerExpandedSectionKeys,
+                    onExpandedSectionKeysChanged: (next) {
+                      setState(() {
+                        _infoDrawerExpandedSectionKeys
+                          ..clear()
+                          ..addAll(next);
+                      });
+                    },
+                  ),
                   endDrawer: GrammarCatalogEndDrawer(
                     scrollController: _grammarCatalogScrollController,
+                    navigatorKey: _grammarDrawerNavigatorKey,
                     learningLanguageCode: auth.currentUser?.langLearning,
                     nativeLanguageCode: auth.currentUser?.langNative,
+                    groupBy: _grammarDrawerGroupBy,
+                    onGroupByChanged: (g) =>
+                        setState(() => _grammarDrawerGroupBy = g),
+                    expandedGroupKeys: _grammarDrawerExpandedGroupKeys,
+                    onExpandedGroupKeysChanged: (next) {
+                      setState(() {
+                        _grammarDrawerExpandedGroupKeys
+                          ..clear()
+                          ..addAll(next);
+                      });
+                    },
+                    restoreArticleCatalogId: _grammarDrawerOpenArticleCatalogId,
+                    onOpenArticleCatalogIdChanged: (id) =>
+                        setState(() => _grammarDrawerOpenArticleCatalogId = id),
                   ),
                   body: LayoutBuilder(
                     builder: (context, constraints) {
@@ -402,6 +517,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
               } else {
                 return Scaffold(
                   key: _smallScreenScaffoldKey,
+                  onDrawerChanged: _onStartDrawerChanged,
+                  onEndDrawerChanged: _onEndDrawerChanged,
                   appBar: TopAppBar(
                     title: currentTitle,
                     showNavigation: false,
@@ -417,11 +534,36 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                           ]
                         : const [],
                   ),
-                  drawer: const InfoDrawer(),
+                  drawer: InfoDrawer(
+                    scrollController: _infoDrawerScrollController,
+                    expandedSectionKeys: _infoDrawerExpandedSectionKeys,
+                    onExpandedSectionKeysChanged: (next) {
+                      setState(() {
+                        _infoDrawerExpandedSectionKeys
+                          ..clear()
+                          ..addAll(next);
+                      });
+                    },
+                  ),
                   endDrawer: GrammarCatalogEndDrawer(
                     scrollController: _grammarCatalogScrollController,
+                    navigatorKey: _grammarDrawerNavigatorKey,
                     learningLanguageCode: auth.currentUser?.langLearning,
                     nativeLanguageCode: auth.currentUser?.langNative,
+                    groupBy: _grammarDrawerGroupBy,
+                    onGroupByChanged: (g) =>
+                        setState(() => _grammarDrawerGroupBy = g),
+                    expandedGroupKeys: _grammarDrawerExpandedGroupKeys,
+                    onExpandedGroupKeysChanged: (next) {
+                      setState(() {
+                        _grammarDrawerExpandedGroupKeys
+                          ..clear()
+                          ..addAll(next);
+                      });
+                    },
+                    restoreArticleCatalogId: _grammarDrawerOpenArticleCatalogId,
+                    onOpenArticleCatalogIdChanged: (id) =>
+                        setState(() => _grammarDrawerOpenArticleCatalogId = id),
                   ),
                   body: IndexedStack(
                     index: _currentIndex,

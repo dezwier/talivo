@@ -5,6 +5,28 @@ import 'package:archipelago/src/common_widgets/app_logo.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog_tab.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
+/// Tracks nested grammar article routes so the shell can persist the open article
+/// when the end drawer is torn down.
+class GrammarDrawerArticleRouteObserver extends NavigatorObserver {
+  GrammarDrawerArticleRouteObserver(this.onArticleCatalogId);
+
+  final ValueChanged<int?> onArticleCatalogId;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route.settings.name == 'grammar_article') {
+      onArticleCatalogId(route.settings.arguments as int?);
+    }
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route.settings.name == 'grammar_article') {
+      onArticleCatalogId(null);
+    }
+  }
+}
+
 /// Right-hand [Drawer] for the grammar catalog — same structure as [InfoDrawer],
 /// using the framework’s drawer motion (open/close, drag, scrim).
 class GrammarCatalogEndDrawer extends StatelessWidget {
@@ -13,11 +35,25 @@ class GrammarCatalogEndDrawer extends StatelessWidget {
     required this.learningLanguageCode,
     required this.nativeLanguageCode,
     required this.scrollController,
+    required this.navigatorKey,
+    required this.groupBy,
+    required this.onGroupByChanged,
+    required this.expandedGroupKeys,
+    required this.onExpandedGroupKeysChanged,
+    required this.restoreArticleCatalogId,
+    required this.onOpenArticleCatalogIdChanged,
   });
 
   final String? learningLanguageCode;
   final String? nativeLanguageCode;
   final ScrollController scrollController;
+  final GlobalKey<NavigatorState> navigatorKey;
+  final GrammarCatalogGroupBy groupBy;
+  final ValueChanged<GrammarCatalogGroupBy> onGroupByChanged;
+  final Set<String> expandedGroupKeys;
+  final ValueChanged<Set<String>> onExpandedGroupKeysChanged;
+  final int? restoreArticleCatalogId;
+  final ValueChanged<int?> onOpenArticleCatalogIdChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +69,13 @@ class GrammarCatalogEndDrawer extends StatelessWidget {
         learningLanguageCode: learningLanguageCode,
         nativeLanguageCode: nativeLanguageCode,
         scrollController: scrollController,
+        navigatorKey: navigatorKey,
+        groupBy: groupBy,
+        onGroupByChanged: onGroupByChanged,
+        expandedGroupKeys: expandedGroupKeys,
+        onExpandedGroupKeysChanged: onExpandedGroupKeysChanged,
+        restoreArticleCatalogId: restoreArticleCatalogId,
+        onOpenArticleCatalogIdChanged: onOpenArticleCatalogIdChanged,
         onClose: () => Navigator.of(context).pop(),
       ),
     );
@@ -46,12 +89,26 @@ class GrammarCatalogPanel extends StatefulWidget {
     required this.learningLanguageCode,
     required this.nativeLanguageCode,
     required this.scrollController,
+    required this.navigatorKey,
+    required this.groupBy,
+    required this.onGroupByChanged,
+    required this.expandedGroupKeys,
+    required this.onExpandedGroupKeysChanged,
+    required this.restoreArticleCatalogId,
+    required this.onOpenArticleCatalogIdChanged,
     required this.onClose,
   });
 
   final String? learningLanguageCode;
   final String? nativeLanguageCode;
   final ScrollController scrollController;
+  final GlobalKey<NavigatorState> navigatorKey;
+  final GrammarCatalogGroupBy groupBy;
+  final ValueChanged<GrammarCatalogGroupBy> onGroupByChanged;
+  final Set<String> expandedGroupKeys;
+  final ValueChanged<Set<String>> onExpandedGroupKeysChanged;
+  final int? restoreArticleCatalogId;
+  final ValueChanged<int?> onOpenArticleCatalogIdChanged;
   final VoidCallback onClose;
 
   @override
@@ -59,6 +116,16 @@ class GrammarCatalogPanel extends StatefulWidget {
 }
 
 class _GrammarCatalogPanelState extends State<GrammarCatalogPanel> {
+  late final GrammarDrawerArticleRouteObserver _articleRouteObserver;
+
+  @override
+  void initState() {
+    super.initState();
+    _articleRouteObserver = GrammarDrawerArticleRouteObserver(
+      widget.onOpenArticleCatalogIdChanged,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final topBarColor = Theme.of(context).colorScheme.primary;
@@ -134,6 +201,8 @@ class _GrammarCatalogPanelState extends State<GrammarCatalogPanel> {
               // Do not wrap [Navigator] in a [GestureDetector] that registers
               // horizontal-drag recognizers — it steals taps from the article back chevron.
               child: Navigator(
+                key: widget.navigatorKey,
+                observers: <NavigatorObserver>[_articleRouteObserver],
                 initialRoute: '/',
                 onGenerateInitialRoutes: (navigator, initialRoute) {
                   return [
@@ -148,6 +217,14 @@ class _GrammarCatalogPanelState extends State<GrammarCatalogPanel> {
                         sheetScrollController: widget.scrollController,
                         inlineArticleNavigator: true,
                         grammarNavigator: navigator,
+                        groupBy: widget.groupBy,
+                        onGroupByChanged: widget.onGroupByChanged,
+                        expandedGroupKeys: widget.expandedGroupKeys,
+                        onExpandedGroupKeysChanged:
+                            widget.onExpandedGroupKeysChanged,
+                        restoreArticleCatalogId: widget.restoreArticleCatalogId,
+                        onOpenArticleCatalogIdChanged:
+                            widget.onOpenArticleCatalogIdChanged,
                       ),
                     ),
                   ];

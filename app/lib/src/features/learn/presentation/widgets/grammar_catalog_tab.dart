@@ -28,6 +28,14 @@ class GrammarCatalogTab extends StatefulWidget {
   /// The nested [NavigatorState] from [Navigator.onGenerateInitialRoutes]; push/pop article routes here.
   final NavigatorState? grammarNavigator;
 
+  /// Shell-persisted state when embedded in the grammar end drawer.
+  final GrammarCatalogGroupBy groupBy;
+  final ValueChanged<GrammarCatalogGroupBy>? onGroupByChanged;
+  final Set<String> expandedGroupKeys;
+  final ValueChanged<Set<String>>? onExpandedGroupKeysChanged;
+  final int? restoreArticleCatalogId;
+  final ValueChanged<int?>? onOpenArticleCatalogIdChanged;
+
   const GrammarCatalogTab({
     super.key,
     required this.learningLanguageCode,
@@ -38,6 +46,12 @@ class GrammarCatalogTab extends StatefulWidget {
     this.sheetScrollController,
     this.inlineArticleNavigator = false,
     this.grammarNavigator,
+    this.groupBy = GrammarCatalogGroupBy.cefr,
+    this.onGroupByChanged,
+    this.expandedGroupKeys = const {},
+    this.onExpandedGroupKeysChanged,
+    this.restoreArticleCatalogId,
+    this.onOpenArticleCatalogIdChanged,
   });
 
   @override
@@ -69,7 +83,45 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
   bool _isLoadingTaggedLemmas = false;
   GrammarTaggedLemmasResponse? _selectedTaggedLemmas;
 
-  GrammarCatalogGroupBy _groupBy = GrammarCatalogGroupBy.cefr;
+  GrammarCatalogGroupBy _internalGroupBy = GrammarCatalogGroupBy.cefr;
+  final Set<String> _internalExpandedGroupKeys = <String>{};
+  bool _didRestoreOpenArticle = false;
+
+  GrammarCatalogGroupBy get _effectiveGroupBy =>
+      widget.onGroupByChanged != null ? widget.groupBy : _internalGroupBy;
+
+  Set<String> get _effectiveExpandedGroupKeys =>
+      widget.onExpandedGroupKeysChanged != null
+          ? widget.expandedGroupKeys
+          : _internalExpandedGroupKeys;
+
+  void _handleGroupExpansionChanged(String groupKey, bool expanded) {
+    if (widget.onExpandedGroupKeysChanged != null) {
+      final next = Set<String>.from(widget.expandedGroupKeys);
+      if (expanded) {
+        next.add(groupKey);
+      } else {
+        next.remove(groupKey);
+      }
+      widget.onExpandedGroupKeysChanged!(next);
+    } else {
+      setState(() {
+        if (expanded) {
+          _internalExpandedGroupKeys.add(groupKey);
+        } else {
+          _internalExpandedGroupKeys.remove(groupKey);
+        }
+      });
+    }
+  }
+
+  void _setGroupBy(GrammarCatalogGroupBy next) {
+    if (widget.onGroupByChanged != null) {
+      widget.onGroupByChanged!(next);
+    } else {
+      setState(() => _internalGroupBy = next);
+    }
+  }
 
   OverlayEntry? _tutorialOverlayEntry;
   int _tutorialStep = 0;
@@ -89,6 +141,10 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
   void didUpdateWidget(covariant GrammarCatalogTab oldWidget) {
     super.didUpdateWidget(oldWidget);
 
+    if (widget.restoreArticleCatalogId != oldWidget.restoreArticleCatalogId) {
+      _didRestoreOpenArticle = false;
+    }
+
     if (widget.learningLanguageCode != oldWidget.learningLanguageCode ||
         widget.nativeLanguageCode != oldWidget.nativeLanguageCode) {
       // Reset selection + cached data when languages change.
@@ -99,6 +155,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
       _selectedFeature = null;
       _selectedArticle = null;
       _isLoadingArticle = false;
+      _internalExpandedGroupKeys.clear();
     }
 
     if (widget.tutorialRunId != oldWidget.tutorialRunId) {
@@ -188,6 +245,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
         _hasLoadedOnce = true;
         _isLoadingFeatures = false;
       });
+      _afterFeaturesReady();
       return;
     }
     try {
@@ -203,6 +261,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
       });
 
       _featuresCacheByLearningAndNativeLang[cacheKey] = features;
+      _afterFeaturesReady();
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -212,6 +271,43 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
     } finally {
       _isLoadingFeatures = false;
     }
+  }
+
+  void _afterFeaturesReady() {
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _scheduleRestoreOpenArticle();
+    });
+  }
+
+  /// Re-pushes the article route after the catalog loads (drawer was closed).
+  void _scheduleRestoreOpenArticle() {
+    if (!widget.inlineArticleNavigator) return;
+    if (_didRestoreOpenArticle) return;
+    final id = widget.restoreArticleCatalogId;
+    if (id == null) return;
+    if (_isLoadingFeatures || _features.isEmpty) return;
+
+    GrammarCatalogFeature? found;
+    for (final f in _features) {
+      if (f.id == id) {
+        found = f;
+        break;
+      }
+    }
+
+    _didRestoreOpenArticle = true;
+    if (found == null) {
+      widget.onOpenArticleCatalogIdChanged?.call(null);
+      return;
+    }
+
+    final featureToOpen = found;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _openArticleForFeature(featureToOpen, isWideLayout: false);
+    });
   }
 
   String _categoryFromFeatureName(String featureName) {
@@ -415,7 +511,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
     final List<String> groupOrder = [];
 
     for (final f in features) {
-      final key = _groupBy == GrammarCatalogGroupBy.category
+      final key = _effectiveGroupBy == GrammarCatalogGroupBy.category
           ? _categoryFromFeatureName(f.name)
           : f.cefr;
       map.putIfAbsent(key, () => <GrammarCatalogFeature>[]);
@@ -425,7 +521,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
       }
     }
 
-    if (_groupBy == GrammarCatalogGroupBy.category) {
+    if (_effectiveGroupBy == GrammarCatalogGroupBy.category) {
       const orderedCategories = <String>[
         'phonology',
         'orthography',
@@ -588,7 +684,10 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
       // leading-edge horizontal drag recognizer that can win the gesture arena over
       // the article back control; same slide transition without that listener.
       final route = PageRouteBuilder<void>(
-        settings: const RouteSettings(name: 'grammar_article'),
+        settings: RouteSettings(
+          name: 'grammar_article',
+          arguments: _selectedFeature?.id,
+        ),
         // Let the catalog route paint in the gap while the article is dragged back,
         // same idea as a drawer sliding over the scaffold (see [GrammarArticleRoutePage]).
         opaque: false,
@@ -686,7 +785,8 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                           itemCount: groups.length,
                           itemBuilder: (ctx, groupIndex) {
                             final g = groups[groupIndex];
-                            final groupIsCategory = _groupBy == GrammarCatalogGroupBy.category;
+                            final groupIsCategory =
+                                _effectiveGroupBy == GrammarCatalogGroupBy.category;
 
                             final groupHeaderBg = groupIsCategory
                                 ? _categoryPastelBg(g.key, colorScheme)
@@ -722,6 +822,11 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                                 ),
                                   child: _GrammarCatalogGroupExpansionTile(
                                     theme: theme,
+                                    groupKey: g.key,
+                                    isExpanded: _effectiveExpandedGroupKeys
+                                        .contains(g.key),
+                                    onExpandedChanged: (v) =>
+                                        _handleGroupExpansionChanged(g.key, v),
                                     title: Row(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
@@ -820,7 +925,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                                             ),
                                             cefr: g.items[i].cefr,
                                             showCategoryIcon:
-                                                _groupBy ==
+                                                _effectiveGroupBy ==
                                                     GrammarCatalogGroupBy.cefr,
                                             title: g.items[i].articleTitle,
                                             description:
@@ -838,7 +943,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
     );
 
     Widget buildToggleFab() {
-      final isCefr = _groupBy == GrammarCatalogGroupBy.cefr;
+      final isCefr = _effectiveGroupBy == GrammarCatalogGroupBy.cefr;
       final icon = isCefr ? Icons.category_rounded : Icons.trending_up_rounded;
       final tooltip = isCefr ? 'Switch to Category View' : 'Switch to CEFR View';
       return FloatingActionButton.small(
@@ -846,11 +951,11 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
         backgroundColor: colorScheme.surfaceContainerHighest,
         foregroundColor: colorScheme.onSurface,
         onPressed: () {
-          setState(() {
-            _groupBy = isCefr
+          _setGroupBy(
+            isCefr
                 ? GrammarCatalogGroupBy.category
-                : GrammarCatalogGroupBy.cefr;
-          });
+                : GrammarCatalogGroupBy.cefr,
+          );
         },
         tooltip: tooltip,
         child: Icon(icon),
