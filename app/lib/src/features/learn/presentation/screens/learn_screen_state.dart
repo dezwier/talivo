@@ -83,11 +83,7 @@ class _LearnScreenState extends State<LearnScreen> {
   void _mutateState(VoidCallback fn) => setState(fn);
 
   void _openGrammarCatalogDrawer() {
-    showGrammarCatalogDrawer(
-      context: context,
-      learningLanguageCode: _controller.learningLanguage,
-      nativeLanguageCode: _controller.nativeLanguage,
-    );
+    widget.onOpenGrammarCatalog?.call();
   }
 
   void _onAuthInitialized() {

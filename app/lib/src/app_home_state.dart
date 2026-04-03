@@ -17,6 +17,18 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   final GlobalKey<CardsScreenState> _cardsScreenKey =
       GlobalKey<CardsScreenState>();
 
+  final ScrollController _grammarCatalogScrollController = ScrollController();
+
+  /// Opens the shell [Scaffold] end drawer (same mechanism as [InfoDrawer]).
+  void _openGrammarCatalogDrawer() {
+    final wide = _wideScreenScaffoldKey.currentState;
+    if (wide != null) {
+      wide.openEndDrawer();
+      return;
+    }
+    _smallScreenScaffoldKey.currentState?.openEndDrawer();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -30,6 +42,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   void dispose() {
     SingleConceptLessonNotifier()
         .removeListener(_onSingleConceptLessonRequested);
+    _grammarCatalogScrollController.dispose();
     super.dispose();
   }
 
@@ -124,6 +137,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       LearnScreen(
         isCurrentTab: currentIndex == 2,
         onNavigateToProfile: _goToProfileTab,
+        onOpenGrammarCatalog: _openGrammarCatalogDrawer,
         singleConceptLessonRequestId: _pendingSingleConceptLessonId,
         singleConceptLessonRequestKey: _pendingSingleConceptLessonKey,
         onSingleConceptLessonRequestConsumed:
@@ -362,6 +376,11 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                         : const [],
                   ),
                   drawer: const InfoDrawer(),
+                  endDrawer: GrammarCatalogEndDrawer(
+                    scrollController: _grammarCatalogScrollController,
+                    learningLanguageCode: auth.currentUser?.langLearning,
+                    nativeLanguageCode: auth.currentUser?.langNative,
+                  ),
                   body: LayoutBuilder(
                     builder: (context, constraints) {
                       final availableWidth = constraints.maxWidth;
@@ -399,6 +418,11 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                         : const [],
                   ),
                   drawer: const InfoDrawer(),
+                  endDrawer: GrammarCatalogEndDrawer(
+                    scrollController: _grammarCatalogScrollController,
+                    learningLanguageCode: auth.currentUser?.langLearning,
+                    nativeLanguageCode: auth.currentUser?.langNative,
+                  ),
                   body: IndexedStack(
                     index: _currentIndex,
                     children:

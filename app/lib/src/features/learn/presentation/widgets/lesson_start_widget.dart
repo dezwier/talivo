@@ -25,7 +25,7 @@ class LessonStartWidget extends StatefulWidget {
   final int? tutorialRunId;
   final ValueChanged<int>? onCardsToLearnChanged;
   final VoidCallback? onFilterPressed;
-  /// Opens the grammar catalog bottom sheet.
+  /// Opens the grammar catalog end drawer.
   final VoidCallback? onGrammarPressed;
   final void Function(int cardsToLearn, String cardMode)? onSettingsChanged;
   final Future<void> Function(int cardsToLearn, String cardMode)? onGenerateAndStartLesson;
@@ -179,6 +179,25 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
         ? AppLocalizations.of(context)!.learnStartReview
         : AppLocalizations.of(context)!.learnStartLesson;
 
+    final grammarFill = colorScheme.surfaceContainerHighest;
+    final grammarOnFill = colorScheme.onSurface;
+    // Light theme only: swap the two buttons' fills/foregrounds (dark keeps Learn primary, Grammar muted).
+    final Color learnShellFillResolved;
+    final Color learnForegroundResolved;
+    final Color grammarShellFillResolved;
+    final Color grammarForegroundResolved;
+    if (isDark) {
+      learnShellFillResolved = learnShellFill;
+      learnForegroundResolved = learnForeground;
+      grammarShellFillResolved = grammarFill;
+      grammarForegroundResolved = grammarOnFill;
+    } else {
+      learnShellFillResolved = grammarFill;
+      learnForegroundResolved = grammarOnFill;
+      grammarShellFillResolved = learnShellFill;
+      grammarForegroundResolved = learnForeground;
+    }
+
     Widget buildButtonLabel({
       required IconData icon,
       required String text,
@@ -197,7 +216,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
     final Widget startLessonButton = Container(
       width: double.infinity,
       height: buttonHeight,
-      decoration: learnHubButtonShell(learnShellFill),
+      decoration: learnHubButtonShell(learnShellFillResolved),
       child: isDark
           ? FilledButton(
               onPressed: onStart,
@@ -206,13 +225,13 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 shape: baseShape,
                 backgroundColor: Colors.transparent,
-                foregroundColor: learnForeground,
+                foregroundColor: learnForegroundResolved,
                 surfaceTintColor: Colors.transparent,
               ),
               child: buildButtonLabel(
                 icon: Icons.school_rounded,
                 text: learnButtonLabel,
-                iconColor: learnForeground,
+                iconColor: learnForegroundResolved,
               ),
             )
           : ElevatedButton(
@@ -222,7 +241,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 shape: baseShape,
                 backgroundColor: Colors.transparent,
-                foregroundColor: learnForeground,
+                foregroundColor: learnForegroundResolved,
                 elevation: 0,
                 shadowColor: Colors.transparent,
                 surfaceTintColor: Colors.transparent,
@@ -230,7 +249,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
               child: buildButtonLabel(
                 icon: Icons.school_rounded,
                 text: learnButtonLabel,
-                iconColor: learnForeground,
+                iconColor: learnForegroundResolved,
               ),
             ),
     );
@@ -250,13 +269,11 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
           )
         : null;
     final l10n = AppLocalizations.of(context)!;
-    final grammarFill = colorScheme.surfaceContainerHighest;
-    final grammarOnFill = colorScheme.onSurface;
     final grammarButton = widget.onGrammarPressed != null
         ? Container(
             width: double.infinity,
             height: buttonHeight,
-            decoration: learnHubButtonShell(grammarFill),
+            decoration: learnHubButtonShell(grammarShellFillResolved),
             child: isDark
                 ? FilledButton(
                     onPressed: widget.onGrammarPressed,
@@ -265,13 +282,13 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       shape: baseShape,
                       backgroundColor: Colors.transparent,
-                      foregroundColor: grammarOnFill,
+                      foregroundColor: grammarForegroundResolved,
                       surfaceTintColor: Colors.transparent,
                     ),
                     child: buildButtonLabel(
                       icon: Icons.menu_book_rounded,
                       text: l10n.lemmaActionGrammarLabel,
-                      iconColor: grammarOnFill,
+                      iconColor: grammarForegroundResolved,
                     ),
                   )
                 : ElevatedButton(
@@ -281,7 +298,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       shape: baseShape,
                       backgroundColor: Colors.transparent,
-                      foregroundColor: grammarOnFill,
+                      foregroundColor: grammarForegroundResolved,
                       elevation: 0,
                       shadowColor: Colors.transparent,
                       surfaceTintColor: Colors.transparent,
@@ -289,7 +306,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                     child: buildButtonLabel(
                       icon: Icons.menu_book_rounded,
                       text: l10n.lemmaActionGrammarLabel,
-                      iconColor: grammarOnFill,
+                      iconColor: grammarForegroundResolved,
                     ),
                   ),
           )
@@ -298,12 +315,12 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (grammarButton != null) grammarButton,
-        if (grammarButton != null) const SizedBox(height: 16),
         RepaintBoundary(
           key: _tutorialStartKey,
           child: startLessonButton,
         ),
+        if (grammarButton != null) const SizedBox(height: 16),
+        if (grammarButton != null) grammarButton,
         if (nextReviewText != null) nextReviewText,
       ],
     );
