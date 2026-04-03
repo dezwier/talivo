@@ -1,33 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  BarElement,
-  Title,
-  Tooltip,
-  Legend,
-} from 'chart.js'
+import { useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Bar, Line } from 'react-chartjs-2'
 import { apiFetch } from '../../lib/api'
+import { adminQueryKeys } from '../../lib/adminQueryKeys'
+import {
+  cumulativeCounts,
+  fillBuckets,
+  formatISODate,
+  LINE_CHART_DEFAULT_FROM,
+} from '../../lib/dateBuckets'
+import { chartStackedPastel, chartTheme } from '../../lib/chartTheme'
 import { MultiSelectDropdown } from '../../components/MultiSelectDropdown'
 import { formatExerciseTypeLabel } from '../../lib/exerciseTypeLabels'
 import { normalizeStringList } from '../../lib/normalizeApiLists'
-
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  BarElement,
-  Title,
-  Tooltip,
-  Legend,
-)
-
-const LINE_CHART_DEFAULT_FROM = '2025-12-01'
 
 type DailyBucket = { date: string; count: number }
 type ExercisesResponse = { buckets: DailyBucket[] }
@@ -47,36 +32,6 @@ type ExercisesByHourResponse = {
 }
 
 const WEEKDAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const
-
-function addDays(d: Date, n: number): Date {
-  const x = new Date(d)
-  x.setDate(x.getDate() + n)
-  return x
-}
-
-function formatISODate(d: Date): string {
-  return d.toISOString().slice(0, 10)
-}
-
-function fillBuckets(fromStr: string, toStr: string, buckets: DailyBucket[]): DailyBucket[] {
-  const byDate = new Map(buckets.map((b) => [b.date, b.count]))
-  const start = new Date(fromStr + 'T00:00:00.000Z')
-  const end = new Date(toStr + 'T00:00:00.000Z')
-  const out: DailyBucket[] = []
-  for (let d = new Date(start); d <= end; d = addDays(d, 1)) {
-    const key = formatISODate(d)
-    out.push({ date: key, count: byDate.get(key) ?? 0 })
-  }
-  return out
-}
-
-function cumulativeCounts(daily: number[]): number[] {
-  let sum = 0
-  return daily.map((c) => {
-    sum += c
-    return sum
-  })
-}
 
 function slotLabel(slot: number, granularity: 'hour' | 'half_hour'): string {
   if (granularity === 'hour') {
@@ -117,31 +72,46 @@ function dedupeLanguages(
   return out
 }
 
+function errMessage(e: unknown): string {
+  return e instanceof Error ? e.message : 'Failed to load'
+}
+
 export function LearnTab() {
   const defaultTo = useMemo(() => formatISODate(new Date()), [])
   const [from, setFrom] = useState(LINE_CHART_DEFAULT_FROM)
   const [to, setTo] = useState(defaultTo)
-  const [lineLoading, setLineLoading] = useState(true)
-  const [lineErr, setLineErr] = useState<string | null>(null)
-  const [buckets, setBuckets] = useState<DailyBucket[]>([])
   const [cumulative, setCumulative] = useState(true)
 
   const [breakdown, setBreakdown] = useState<Breakdown>('time_of_day')
   const [granularity, setGranularity] = useState<'hour' | 'half_hour'>('hour')
-  const [hourLoading, setHourLoading] = useState(true)
-  const [hourErr, setHourErr] = useState<string | null>(null)
-  const [hourData, setHourData] = useState<ExercisesByHourResponse | null>(null)
 
-  const [dimLoading, setDimLoading] = useState(true)
-  const [exerciseTypes, setExerciseTypes] = useState<string[]>([])
-  const [languages, setLanguages] = useState<{ language_code: string; language_name: string }[]>([])
   const [selectedTypes, setSelectedTypes] = useState<string[]>([])
   const [selectedLangs, setSelectedLangs] = useState<string[]>([])
 
-  const loadLine = useCallback(async () => {
-    setLineLoading(true)
-    setLineErr(null)
-    try {
+  const typesKey = useMemo(() => [...selectedTypes].sort().join(','), [selectedTypes])
+  const langsKey = useMemo(() => [...selectedLangs].sort().join(','), [selectedLangs])
+
+  const dimQuery = useQuery({
+    queryKey: adminQueryKeys.exerciseDimensions(),
+    queryFn: async () => {
+      const d = await apiFetch<ExerciseDimensionsResponse>(
+        '/api/v1/admin/analytics/exercise-dimensions',
+      )
+      const types = normalizeStringList(d.exercise_types)
+      const sortedTypes = [...new Set(types)].sort((a, b) =>
+        formatExerciseTypeLabel(a).localeCompare(formatExerciseTypeLabel(b), undefined, {
+          sensitivity: 'base',
+        }),
+      )
+      const langRows = Array.isArray(d.languages) ? d.languages : []
+      const langs = dedupeLanguages(langRows)
+      return { exerciseTypes: sortedTypes, languages: langs }
+    },
+  })
+
+  const lineQuery = useQuery({
+    queryKey: adminQueryKeys.exercisesOverTime(from, to, typesKey, langsKey),
+    queryFn: async () => {
       const q = new URLSearchParams({ from, to })
       for (const t of selectedTypes) {
         q.append('exercise_type', t)
@@ -152,19 +122,20 @@ export function LearnTab() {
       const data = await apiFetch<ExercisesResponse>(
         `/api/v1/admin/analytics/exercises-over-time?${q.toString()}`,
       )
-      setBuckets(fillBuckets(from, to, data.buckets))
-    } catch (e) {
-      setLineErr(e instanceof Error ? e.message : 'Failed to load')
-      setBuckets([])
-    } finally {
-      setLineLoading(false)
-    }
-  }, [from, to, selectedTypes, selectedLangs])
+      return fillBuckets(from, to, data.buckets)
+    },
+  })
 
-  const loadHour = useCallback(async () => {
-    setHourLoading(true)
-    setHourErr(null)
-    try {
+  const hourQuery = useQuery({
+    queryKey: adminQueryKeys.exercisesByHour(
+      from,
+      to,
+      breakdown,
+      breakdown === 'time_of_day' ? granularity : '',
+      typesKey,
+      langsKey,
+    ),
+    queryFn: async () => {
       const q = new URLSearchParams({ from, to, breakdown })
       if (breakdown === 'time_of_day') {
         q.set('granularity', granularity)
@@ -175,66 +146,25 @@ export function LearnTab() {
       for (const l of selectedLangs) {
         q.append('language', l)
       }
-      const data = await apiFetch<ExercisesByHourResponse>(
+      return apiFetch<ExercisesByHourResponse>(
         `/api/v1/admin/analytics/exercises-by-hour?${q.toString()}`,
       )
-      setHourData(data)
-    } catch (e) {
-      setHourErr(e instanceof Error ? e.message : 'Failed to load')
-      setHourData(null)
-    } finally {
-      setHourLoading(false)
-    }
-  }, [from, to, breakdown, granularity, selectedTypes, selectedLangs])
+    },
+  })
 
-  useEffect(() => {
-    void loadLine()
-  }, [loadLine])
+  const exerciseTypes = dimQuery.data?.exerciseTypes ?? []
+  const languages = dimQuery.data?.languages ?? []
+  const dimLoading = dimQuery.isPending
 
-  useEffect(() => {
-    void loadHour()
-  }, [loadHour])
+  const lineLoading = lineQuery.isPending
+  const lineErr = lineQuery.isError ? errMessage(lineQuery.error) : null
 
-  useEffect(() => {
-    let cancelled = false
-    void (async () => {
-      setDimLoading(true)
-      try {
-        const d = await apiFetch<ExerciseDimensionsResponse>(
-          '/api/v1/admin/analytics/exercise-dimensions',
-        )
-        if (!cancelled) {
-          const types = normalizeStringList(d.exercise_types)
-          const sortedTypes = [...new Set(types)].sort((a, b) =>
-            formatExerciseTypeLabel(a).localeCompare(formatExerciseTypeLabel(b), undefined, {
-              sensitivity: 'base',
-            }),
-          )
-          setExerciseTypes(sortedTypes)
-
-          const langRows = Array.isArray(d.languages) ? d.languages : []
-          const langs = dedupeLanguages(langRows)
-          setLanguages(langs)
-        }
-      } catch {
-        if (!cancelled) {
-          setExerciseTypes([])
-          setLanguages([])
-          setSelectedTypes([])
-          setSelectedLangs([])
-        }
-      } finally {
-        if (!cancelled) {
-          setDimLoading(false)
-        }
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [])
+  const hourData = hourQuery.data ?? null
+  const hourLoading = hourQuery.isPending
+  const hourErr = hourQuery.isError ? errMessage(hourQuery.error) : null
 
   const lineData = useMemo(() => {
+    const buckets = lineQuery.data ?? []
     const labels = buckets.map((b) => b.date)
     const daily = buckets.map((b) => b.count)
     const data = cumulative ? cumulativeCounts(daily) : daily
@@ -244,21 +174,20 @@ export function LearnTab() {
         {
           label: cumulative ? 'Cumulative exercises' : 'Exercises per day',
           data,
-          borderColor: 'rgb(59, 130, 246)',
-          backgroundColor: 'rgba(59, 130, 246, 0.15)',
+          borderColor: chartTheme.lineBlue.borderColor,
+          backgroundColor: chartTheme.lineBlue.backgroundColor,
           tension: 0.15,
           fill: true,
         },
       ],
     }
-  }, [buckets, cumulative])
+  }, [lineQuery.data, cumulative])
 
   const barData = useMemo(() => {
     if (!hourData) {
       return { labels: [] as string[], datasets: [] as { label: string; data: number[]; backgroundColor: string }[] }
     }
     const { buckets: b } = hourData
-    // Stable unique category keys (Chart.js / react-chartjs-2 use labels as React keys).
     const labels = b.map((_, i) => `t${i}`)
     return {
       labels,
@@ -266,17 +195,17 @@ export function LearnTab() {
         {
           label: 'Success',
           data: b.map((row) => row.success_count),
-          backgroundColor: 'rgba(74, 112, 90, 0.92)',
+          backgroundColor: chartStackedPastel[0],
         },
         {
           label: 'Hint',
           data: b.map((row) => row.hint_count),
-          backgroundColor: 'rgba(168, 143, 92, 0.88)',
+          backgroundColor: chartStackedPastel[1],
         },
         {
           label: 'Fail',
           data: b.map((row) => row.fail_count),
-          backgroundColor: 'rgba(143, 92, 92, 0.92)',
+          backgroundColor: chartStackedPastel[2],
         },
       ],
     }
@@ -382,110 +311,105 @@ export function LearnTab() {
       </aside>
 
       <div className="learn-charts-main">
-      <section className="panel">
-        <div className="chart-panel-header">
-          <div className="chart-panel-header-text">
-            <h2>Exercises over time</h2>
-            <p className="muted">
-              Exercises completed per day (by end time), or a running total.
-            </p>
+        <section className="panel">
+          <div className="chart-panel-header">
+            <div className="chart-panel-header-text">
+              <h2>Exercises over time</h2>
+              <p className="muted">Exercises completed per day (by end time), or a running total.</p>
+            </div>
+            <button type="button" className="btn" onClick={() => void lineQuery.refetch()}>
+              Refresh
+            </button>
           </div>
-          <button type="button" className="btn" onClick={() => void loadLine()}>
-            Refresh
-          </button>
-        </div>
-        <div className="chart-panel-controls">
-          <label>
-            <input
-              type="checkbox"
-              checked={cumulative}
-              onChange={(e) => setCumulative(e.target.checked)}
-            />
-            Cumulative
-          </label>
-        </div>
-        <div className="chart-wrap">
-          {lineLoading ? (
-            <div className="chart-loading">
-              <p className="muted">Loading…</p>
-            </div>
-          ) : lineErr ? (
-            <div className="chart-loading">
-              <p className="error">{lineErr}</p>
-            </div>
-          ) : (
-            <Line
-              data={lineData}
-              options={{
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                  legend: { display: false },
-                },
-                scales: {
-                  x: { grid: { display: false } },
-                  y: { beginAtZero: true, grid: { display: false } },
-                },
-              }}
-            />
-          )}
-        </div>
-      </section>
+          <div className="chart-panel-controls">
+            <label>
+              <input
+                type="checkbox"
+                checked={cumulative}
+                onChange={(e) => setCumulative(e.target.checked)}
+              />
+              Cumulative
+            </label>
+          </div>
+          <div className="chart-wrap">
+            {lineLoading ? (
+              <div className="chart-loading">
+                <p className="muted">Loading…</p>
+              </div>
+            ) : lineErr ? (
+              <div className="chart-loading">
+                <p className="error">{lineErr}</p>
+              </div>
+            ) : (
+              <Line
+                data={lineData}
+                options={{
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  plugins: {
+                    legend: { display: false },
+                  },
+                  scales: {
+                    x: { grid: { display: false } },
+                    y: { beginAtZero: true, grid: { display: false } },
+                  },
+                }}
+              />
+            )}
+          </div>
+        </section>
 
-      <section className="panel learn-hour-panel">
-        <div className="chart-panel-header">
-          <div className="chart-panel-header-text">
-            <h2>Exercises by local pattern</h2>
-            <p className="muted">
-              Buckets use each learner’s profile timezone (UTC if unset). Choose time of day, weekday,
-              calendar day, or day-of-year.
-            </p>
+        <section className="panel learn-hour-panel">
+          <div className="chart-panel-header">
+            <div className="chart-panel-header-text">
+              <h2>Exercises by local pattern</h2>
+              <p className="muted">
+                Buckets use each learner’s profile timezone (UTC if unset). Choose time of day, weekday,
+                calendar day, or day-of-year.
+              </p>
+            </div>
+            <button type="button" className="btn" onClick={() => void hourQuery.refetch()}>
+              Refresh
+            </button>
           </div>
-          <button type="button" className="btn" onClick={() => void loadHour()}>
-            Refresh
-          </button>
-        </div>
-        <div className="chart-panel-controls">
-          <label className="learn-filter-select-label">
-            <span className="learn-filter-select-title">Breakdown</span>
-            <select
-              value={breakdown}
-              onChange={(e) => setBreakdown(e.target.value as Breakdown)}
-            >
-              <option value="time_of_day">Time of day</option>
-              <option value="weekday">Weekday</option>
-              <option value="day_of_month">Day of month</option>
-              <option value="day_of_year">Day of year</option>
-            </select>
-          </label>
-          {breakdown === 'time_of_day' ? (
+          <div className="chart-panel-controls">
             <label className="learn-filter-select-label">
-              <span className="learn-filter-select-title">Granularity</span>
-              <select
-                value={granularity}
-                onChange={(e) => setGranularity(e.target.value as 'hour' | 'half_hour')}
-              >
-                <option value="hour">Hour</option>
-                <option value="half_hour">Half hour</option>
+              <span className="learn-filter-select-title">Breakdown</span>
+              <select value={breakdown} onChange={(e) => setBreakdown(e.target.value as Breakdown)}>
+                <option value="time_of_day">Time of day</option>
+                <option value="weekday">Weekday</option>
+                <option value="day_of_month">Day of month</option>
+                <option value="day_of_year">Day of year</option>
               </select>
             </label>
-          ) : null}
-        </div>
+            {breakdown === 'time_of_day' ? (
+              <label className="learn-filter-select-label">
+                <span className="learn-filter-select-title">Granularity</span>
+                <select
+                  value={granularity}
+                  onChange={(e) => setGranularity(e.target.value as 'hour' | 'half_hour')}
+                >
+                  <option value="hour">Hour</option>
+                  <option value="half_hour">Half hour</option>
+                </select>
+              </label>
+            ) : null}
+          </div>
 
-        <div className="chart-wrap chart-wrap-tall">
-          {hourLoading ? (
-            <div className="chart-loading">
-              <p className="muted">Loading…</p>
-            </div>
-          ) : hourErr ? (
-            <div className="chart-loading">
-              <p className="error">{hourErr}</p>
-            </div>
-          ) : hourData ? (
-            <Bar data={barData} options={barOptions} />
-          ) : null}
-        </div>
-      </section>
+          <div className="chart-wrap chart-wrap-tall">
+            {hourLoading ? (
+              <div className="chart-loading">
+                <p className="muted">Loading…</p>
+              </div>
+            ) : hourErr ? (
+              <div className="chart-loading">
+                <p className="error">{hourErr}</p>
+              </div>
+            ) : hourData ? (
+              <Bar data={barData} options={barOptions} />
+            ) : null}
+          </div>
+        </section>
       </div>
     </div>
   )

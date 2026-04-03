@@ -1,33 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  BarElement,
-  Title,
-  Tooltip,
-  Legend,
-} from 'chart.js'
+import { useEffect, useMemo, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Line } from 'react-chartjs-2'
 import { apiFetch, apiFetchBlob } from '../../lib/api'
+import { adminQueryKeys } from '../../lib/adminQueryKeys'
+import {
+  cumulativeCounts,
+  fillBuckets,
+  formatISODate,
+  LINE_CHART_DEFAULT_FROM,
+} from '../../lib/dateBuckets'
+import { chartTheme } from '../../lib/chartTheme'
 import { MultiSelectDropdown } from '../../components/MultiSelectDropdown'
 
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  BarElement,
-  Title,
-  Tooltip,
-  Legend,
-)
-
 const STATUSES = ['new', 'in_review', 'resolved', 'dismissed'] as const
-
-const LINE_CHART_DEFAULT_FROM = '2025-12-01'
 
 type ReportItem = {
   id: number
@@ -49,38 +34,8 @@ type ListResponse = { items: ReportItem[]; total: number }
 type OverTimeResponse = { buckets: { date: string; count: number }[] }
 type DimensionsResponse = { reason_codes: string[] }
 
-function addDays(d: Date, n: number): Date {
-  const x = new Date(d)
-  x.setDate(x.getDate() + n)
-  return x
-}
-
-function formatISODate(d: Date): string {
-  return d.toISOString().slice(0, 10)
-}
-
-function fillBuckets(
-  fromStr: string,
-  toStr: string,
-  buckets: { date: string; count: number }[],
-): { date: string; count: number }[] {
-  const byDate = new Map(buckets.map((b) => [b.date, b.count]))
-  const start = new Date(fromStr + 'T00:00:00.000Z')
-  const end = new Date(toStr + 'T00:00:00.000Z')
-  const out: { date: string; count: number }[] = []
-  for (let d = new Date(start); d <= end; d = addDays(d, 1)) {
-    const key = formatISODate(d)
-    out.push({ date: key, count: byDate.get(key) ?? 0 })
-  }
-  return out
-}
-
-function cumulativeCounts(daily: number[]): number[] {
-  let sum = 0
-  return daily.map((c) => {
-    sum += c
-    return sum
-  })
+function errMessage(e: unknown): string {
+  return e instanceof Error ? e.message : 'Failed to load'
 }
 
 function appendReportFilters(
@@ -103,6 +58,7 @@ function appendReportFilters(
 }
 
 export function ReportTab() {
+  const queryClient = useQueryClient()
   const defaultTo = useMemo(() => formatISODate(new Date()), [])
   const [from, setFrom] = useState(LINE_CHART_DEFAULT_FROM)
   const [to, setTo] = useState(defaultTo)
@@ -111,94 +67,61 @@ export function ReportTab() {
   const [priorityMin, setPriorityMin] = useState('')
   const [priorityMax, setPriorityMax] = useState('')
 
-  const [reasonOptions, setReasonOptions] = useState<string[]>([])
-  const [dimLoading, setDimLoading] = useState(true)
-
-  const [chartBuckets, setChartBuckets] = useState<{ date: string; count: number }[]>([])
-  const [lineLoading, setLineLoading] = useState(true)
-  const [lineErr, setLineErr] = useState<string | null>(null)
   const [cumulative, setCumulative] = useState(false)
 
-  const [items, setItems] = useState<ReportItem[]>([])
-  const [total, setTotal] = useState(0)
   const [skip, setSkip] = useState(0)
   const limit = 25
-  const [loading, setLoading] = useState(true)
-  const [err, setErr] = useState<string | null>(null)
+
   const [selected, setSelected] = useState<ReportItem | null>(null)
   const [patchStatus, setPatchStatus] = useState<string>('in_review')
   const [patchPriority, setPatchPriority] = useState<string>('')
   const [patching, setPatching] = useState(false)
+  const [patchErr, setPatchErr] = useState<string | null>(null)
   const [screenshotUrl, setScreenshotUrl] = useState<string | null>(null)
   const [shotLoading, setShotLoading] = useState(false)
   const [shotErr, setShotErr] = useState<string | null>(null)
 
-  useEffect(() => {
-    let cancelled = false
-    void (async () => {
-      setDimLoading(true)
-      try {
-        const d = await apiFetch<DimensionsResponse>('/api/v1/admin/content-reports/dimensions')
-        if (!cancelled) {
-          setReasonOptions(Array.isArray(d.reason_codes) ? d.reason_codes : [])
-        }
-      } catch {
-        if (!cancelled) {
-          setReasonOptions([])
-          setSelectedReason([])
-        }
-      } finally {
-        if (!cancelled) setDimLoading(false)
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [])
+  const statusKey = useMemo(() => [...selectedStatus].sort().join(','), [selectedStatus])
+  const reasonKey = useMemo(() => [...selectedReason].sort().join(','), [selectedReason])
+  const pMin = priorityMin.trim()
+  const pMax = priorityMax.trim()
 
-  const loadChart = useCallback(async () => {
-    setLineLoading(true)
-    setLineErr(null)
-    try {
+  const dimQuery = useQuery({
+    queryKey: adminQueryKeys.reportDimensions(),
+    queryFn: () => apiFetch<DimensionsResponse>('/api/v1/admin/content-reports/dimensions'),
+  })
+
+  const chartQuery = useQuery({
+    queryKey: adminQueryKeys.reportOverTime(from, to, statusKey, reasonKey, pMin, pMax),
+    queryFn: async () => {
       const q = new URLSearchParams({ from, to })
       appendReportFilters(q, selectedStatus, selectedReason, priorityMin, priorityMax)
       const data = await apiFetch<OverTimeResponse>(
         `/api/v1/admin/content-reports/over-time?${q.toString()}`,
       )
-      setChartBuckets(fillBuckets(from, to, data.buckets))
-    } catch (e) {
-      setLineErr(e instanceof Error ? e.message : 'Failed to load')
-      setChartBuckets([])
-    } finally {
-      setLineLoading(false)
-    }
-  }, [from, to, selectedStatus, selectedReason, priorityMin, priorityMax])
+      return fillBuckets(from, to, data.buckets)
+    },
+  })
 
-  useEffect(() => {
-    void loadChart()
-  }, [loadChart])
-
-  const loadList = useCallback(async () => {
-    setLoading(true)
-    setErr(null)
-    try {
+  const listQuery = useQuery({
+    queryKey: adminQueryKeys.reportList(from, to, skip, limit, statusKey, reasonKey, pMin, pMax),
+    queryFn: async () => {
       const q = new URLSearchParams({ skip: String(skip), limit: String(limit), from, to })
       appendReportFilters(q, selectedStatus, selectedReason, priorityMin, priorityMax)
-      const data = await apiFetch<ListResponse>(`/api/v1/admin/content-reports?${q}`)
-      setItems(data.items)
-      setTotal(data.total)
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Failed to load queue')
-      setItems([])
-      setTotal(0)
-    } finally {
-      setLoading(false)
-    }
-  }, [skip, from, to, selectedStatus, selectedReason, priorityMin, priorityMax])
+      return apiFetch<ListResponse>(`/api/v1/admin/content-reports?${q}`)
+    },
+  })
 
-  useEffect(() => {
-    void loadList()
-  }, [loadList])
+  const reasonOptions = dimQuery.data?.reason_codes ?? []
+  const dimLoading = dimQuery.isPending
+
+  const lineLoading = chartQuery.isPending
+  const lineErr = chartQuery.isError ? errMessage(chartQuery.error) : null
+
+  const items = listQuery.data?.items ?? []
+  const total = listQuery.data?.total ?? 0
+  const loading = listQuery.isPending
+  const listErr = listQuery.isError ? errMessage(listQuery.error) : null
 
   useEffect(() => {
     if (selected) {
@@ -241,7 +164,7 @@ export function ReportTab() {
   async function applyPatch() {
     if (!selected) return
     setPatching(true)
-    setErr(null)
+    setPatchErr(null)
     try {
       const body: { status?: string; priority?: number } = {}
       if (patchStatus !== selected.status) body.status = patchStatus
@@ -249,13 +172,13 @@ export function ReportTab() {
       if (pr !== '') {
         const n = Math.trunc(Number(pr))
         if (!Number.isFinite(n)) {
-          setErr('Priority must be a number')
+          setPatchErr('Priority must be a number')
           return
         }
         if (n !== selected.priority) body.priority = n
       }
       if (Object.keys(body).length === 0) {
-        setErr('No changes to save')
+        setPatchErr('No changes to save')
         return
       }
       await apiFetch(`/api/v1/admin/content-reports/${selected.id}`, {
@@ -263,16 +186,16 @@ export function ReportTab() {
         body: JSON.stringify(body),
       })
       setSelected(null)
-      await loadList()
-      await loadChart()
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'content-reports'] })
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Patch failed')
+      setPatchErr(e instanceof Error ? e.message : 'Patch failed')
     } finally {
       setPatching(false)
     }
   }
 
   const lineData = useMemo(() => {
+    const chartBuckets = chartQuery.data ?? []
     const labels = chartBuckets.map((b) => b.date)
     const daily = chartBuckets.map((b) => b.count)
     const data = cumulative ? cumulativeCounts(daily) : daily
@@ -282,17 +205,19 @@ export function ReportTab() {
         {
           label: cumulative ? 'Cumulative reports' : 'Reports per day',
           data,
-          borderColor: 'rgb(59, 130, 246)',
-          backgroundColor: 'rgba(59, 130, 246, 0.15)',
+          borderColor: chartTheme.lineBlue.borderColor,
+          backgroundColor: chartTheme.lineBlue.backgroundColor,
           tension: 0.15,
           fill: true,
         },
       ],
     }
-  }, [chartBuckets, cumulative])
+  }, [chartQuery.data, cumulative])
 
   const statusOptions = STATUSES.map((s) => ({ value: s, label: s }))
   const reasonSelectOptions = reasonOptions.map((r) => ({ value: r, label: r }))
+
+  const displayErr = patchErr || listErr
 
   return (
     <div className="analytics learn-layout report-tab">
@@ -381,7 +306,7 @@ export function ReportTab() {
               <h2>Reports over time</h2>
               <p className="muted">New reports per day (UTC), or a running total over the selected range.</p>
             </div>
-            <button type="button" className="btn" onClick={() => void loadChart()}>
+            <button type="button" className="btn" onClick={() => void chartQuery.refetch()}>
               Refresh
             </button>
           </div>
@@ -429,11 +354,11 @@ export function ReportTab() {
               <h2>Queue</h2>
               <p className="muted">Reports matching the filters above.</p>
             </div>
-            <button type="button" className="btn" onClick={() => void loadList()}>
+            <button type="button" className="btn" onClick={() => void listQuery.refetch()}>
               Refresh
             </button>
           </div>
-          {err && <p className="error">{err}</p>}
+          {displayErr && <p className="error">{displayErr}</p>}
           {loading ? (
             <p className="muted">Loading…</p>
           ) : (

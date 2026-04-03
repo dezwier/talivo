@@ -23,6 +23,18 @@ type Tab = 'cards' | 'learn' | 'user' | 'report'
 function App() {
   const [token, setToken] = useState<string | null>(() => getStoredToken())
   const [tab, setTab] = useState<Tab>('cards')
+  const [visited, setVisited] = useState<Record<Tab, boolean>>({
+    cards: true,
+    learn: false,
+    user: false,
+    report: false,
+  })
+
+  function goToTab(next: Tab) {
+    setTab(next)
+    setVisited((v) => ({ ...v, [next]: true }))
+  }
+
   const [user, setUser] = useState('')
   const [pass, setPass] = useState('')
   const [loginErr, setLoginErr] = useState<string | null>(null)
@@ -126,28 +138,28 @@ function App() {
           <button
             type="button"
             className={tab === 'cards' ? 'tab active' : 'tab'}
-            onClick={() => setTab('cards')}
+            onClick={() => goToTab('cards')}
           >
             Cards
           </button>
           <button
             type="button"
             className={tab === 'learn' ? 'tab active' : 'tab'}
-            onClick={() => setTab('learn')}
+            onClick={() => goToTab('learn')}
           >
             Learn
           </button>
           <button
             type="button"
             className={tab === 'user' ? 'tab active' : 'tab'}
-            onClick={() => setTab('user')}
+            onClick={() => goToTab('user')}
           >
             User
           </button>
           <button
             type="button"
             className={tab === 'report' ? 'tab active' : 'tab'}
-            onClick={() => setTab('report')}
+            onClick={() => goToTab('report')}
           >
             Report
           </button>
@@ -175,14 +187,25 @@ function App() {
         </div>
       </header>
       <main className="main">
-        {tab === 'cards' ? (
-          <AnalyticsTab />
-        ) : tab === 'learn' ? (
-          <LearnTab />
-        ) : tab === 'user' ? (
-          <UserTab />
-        ) : (
-          <ReportTab />
+        {visited.cards && (
+          <div className="tab-panel" hidden={tab !== 'cards'}>
+            <AnalyticsTab />
+          </div>
+        )}
+        {visited.learn && (
+          <div className="tab-panel" hidden={tab !== 'learn'}>
+            <LearnTab />
+          </div>
+        )}
+        {visited.user && (
+          <div className="tab-panel" hidden={tab !== 'user'}>
+            <UserTab />
+          </div>
+        )}
+        {visited.report && (
+          <div className="tab-panel" hidden={tab !== 'report'}>
+            <ReportTab />
+          </div>
         )}
       </main>
     </div>
