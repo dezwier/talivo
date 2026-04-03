@@ -2037,14 +2037,35 @@ class AppLocalizationsNl extends AppLocalizations {
   String get reportRetry => 'Opnieuw';
 
   @override
-  String get reportPendingMessage =>
-      'We nemen je melding serieus. Ons team bekijkt het.';
+  String get reportPendingIntroTitle => 'We hebben je melding ontvangen';
 
   @override
-  String get reportYourSubmissionSection => 'Jouw melding';
+  String get reportPendingIntroBody =>
+      'Je hebt al een melding ingediend voor deze inhoud. We nemen je zorgen serieus en ons moderatieteam bekijkt je melding. Je kunt geen nieuwe melding indienen voor deze kaart totdat de beoordeling is afgerond.';
 
   @override
-  String get reportScreenshotIncluded => 'Screenshot toegevoegd';
+  String get reportDetailsSectionTitle => 'Details van je melding';
+
+  @override
+  String get reportSubmittedAtLabel => 'Ingediend';
+
+  @override
+  String get reportStatusLabel => 'Status';
+
+  @override
+  String get reportStatusValueNew => 'In de wachtrij voor beoordeling';
+
+  @override
+  String get reportStatusValueInReview => 'Wordt beoordeeld';
+
+  @override
+  String get reportScreenshotLabel => 'Screenshot';
+
+  @override
+  String get reportScreenshotLoadFailed => 'Afbeelding kon niet worden geladen';
+
+  @override
+  String get reportViewNotesLabel => 'Notities';
 
   @override
   String get reportOutcomeResolved =>

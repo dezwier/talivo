@@ -2041,14 +2041,35 @@ class AppLocalizationsLt extends AppLocalizations {
   String get reportRetry => 'Bandyti dar kartą';
 
   @override
-  String get reportPendingMessage =>
-      'Mes rimtai žiūrime į jūsų pranešimą. Komanda jį peržiūri.';
+  String get reportPendingIntroTitle => 'Gavome jūsų pranešimą';
 
   @override
-  String get reportYourSubmissionSection => 'Jūsų pranešimas';
+  String get reportPendingIntroBody =>
+      'Jūs jau pateikėte pranešimą apie šį turinį. Mes rimtai vertiname jūsų susirūpinimą ir mūsų moderavimo komanda peržiūri jūsų pranešimą. Negalite pateikti kito pranešimo apie šią kortelę, kol peržiūra nebus baigta.';
 
   @override
-  String get reportScreenshotIncluded => 'Pridėta ekrano nuotrauka';
+  String get reportDetailsSectionTitle => 'Pranešimo informacija';
+
+  @override
+  String get reportSubmittedAtLabel => 'Pateikta';
+
+  @override
+  String get reportStatusLabel => 'Būsena';
+
+  @override
+  String get reportStatusValueNew => 'Laukiama peržiūros';
+
+  @override
+  String get reportStatusValueInReview => 'Peržiūrima';
+
+  @override
+  String get reportScreenshotLabel => 'Ekrano nuotrauka';
+
+  @override
+  String get reportScreenshotLoadFailed => 'Nepavyko įkelti vaizdo';
+
+  @override
+  String get reportViewNotesLabel => 'Pastabos';
 
   @override
   String get reportOutcomeResolved =>
