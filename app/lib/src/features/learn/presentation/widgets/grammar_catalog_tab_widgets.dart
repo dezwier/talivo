@@ -1,6 +1,6 @@
 part of 'grammar_catalog_tab.dart';
 
-class _GrammarCatalogGroupExpansionTile extends StatelessWidget {
+class _GrammarCatalogGroupExpansionTile extends StatefulWidget {
   const _GrammarCatalogGroupExpansionTile({
     required this.theme,
     required this.groupKey,
@@ -18,16 +18,47 @@ class _GrammarCatalogGroupExpansionTile extends StatelessWidget {
   final List<Widget> children;
 
   @override
+  State<_GrammarCatalogGroupExpansionTile> createState() =>
+      _GrammarCatalogGroupExpansionTileState();
+}
+
+class _GrammarCatalogGroupExpansionTileState
+    extends State<_GrammarCatalogGroupExpansionTile> {
+  final ExpansionTileController _controller = ExpansionTileController();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.isExpanded) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _controller.expand();
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _GrammarCatalogGroupExpansionTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isExpanded != oldWidget.isExpanded) {
+      if (widget.isExpanded) {
+        _controller.expand();
+      } else {
+        _controller.collapse();
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final onSurface = theme.colorScheme.onSurface;
+    final onSurface = widget.theme.colorScheme.onSurface;
     return Theme(
-      data: theme.copyWith(
+      data: widget.theme.copyWith(
         dividerColor: Colors.transparent,
         unselectedWidgetColor: onSurface.withValues(alpha: 0.6),
       ),
       child: ExpansionTile(
-        key: ValueKey<String>('ggc_${groupKey}_$isExpanded'),
-        initiallyExpanded: isExpanded,
+        key: ValueKey<String>('ggc_${widget.groupKey}'),
+        controller: _controller,
         dense: true,
         minTileHeight: 0,
         tilePadding: const EdgeInsets.symmetric(
@@ -35,18 +66,33 @@ class _GrammarCatalogGroupExpansionTile extends StatelessWidget {
           vertical: 5,
         ),
         childrenPadding: EdgeInsets.zero,
-        onExpansionChanged: onExpandedChanged,
-        title: title,
+        expansionAnimationStyle: AnimationStyle(
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeInOutCubic,
+        ),
+        onExpansionChanged: widget.onExpandedChanged,
+        title: widget.title,
         trailing: AnimatedRotation(
           duration: const Duration(milliseconds: 200),
-          turns: isExpanded ? 0.25 : 0,
+          turns: widget.isExpanded ? 0.25 : 0,
           child: Icon(
             Icons.chevron_right_rounded,
             size: 20,
             color: onSurface.withValues(alpha: 0.6),
           ),
         ),
-        children: children,
+        children: [
+          AnimatedOpacity(
+            opacity: widget.isExpanded ? 1.0 : 0.0,
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeOutCubic,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: widget.children,
+            ),
+          ),
+        ],
       ),
     );
   }
