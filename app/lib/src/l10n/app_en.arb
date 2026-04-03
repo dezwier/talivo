@@ -809,5 +809,12 @@
   "dictionaryLongPressReport": "Report content",
   "dictionaryLongPressReportDisabled": "This card needs both language sides to report.",
   "cardsOrAddFromPublicTopicIslands": "Or add cards from public topic islands",
-  "cardsAddMoreFromPublicTopicIslands": "Add more cards from public topic islands"
+  "cardsAddMoreFromPublicTopicIslands": "Add more cards from public topic islands",
+  "grammarCatalogGroupReadProgress": "{readCount} of {totalCount}",
+  "@grammarCatalogGroupReadProgress": {
+    "placeholders": {
+      "readCount": { "type": "int" },
+      "totalCount": { "type": "int" }
+    }
+  }
 }

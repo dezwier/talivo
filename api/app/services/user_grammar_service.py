@@ -1,0 +1,171 @@
+"""
+Logic for grammar article reading segments and user_grammar row updates.
+"""
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Optional, Tuple
+
+from sqlmodel import Session, select
+
+from app.models.grammar_article import GrammarArticle
+from app.models.user_grammar import UserGrammar
+
+# Total completed read time needed to count as "read" in the catalog.
+GRAMMAR_ARTICLE_READ_SECONDS = 30
+# Cap a single segment (and stale orphan flush) so runaway rows cannot add huge deltas.
+GRAMMAR_READ_SEGMENT_CAP_SECONDS = 900  # 15 minutes
+
+
+def _utc_now() -> datetime:
+    return datetime.utcnow()
+
+
+def _capped_delta_seconds(started_at: datetime, end: datetime, cap: int) -> int:
+    raw = (end - started_at).total_seconds()
+    if raw < 0:
+        return 0
+    return int(min(raw, cap))
+
+
+def article_read_from_row(row: UserGrammar) -> bool:
+    return row.total_read_seconds >= GRAMMAR_ARTICLE_READ_SECONDS
+
+
+def reading_start(
+    session: Session,
+    *,
+    user_id: int,
+    grammar_article_id: int,
+) -> Tuple[UserGrammar, bool]:
+    """
+    Begin or continue a reading segment. Flushes a stale session_started_at if present.
+    Returns (row, created).
+    """
+    article = session.get(GrammarArticle, grammar_article_id)
+    if article is None:
+        raise ValueError("Grammar article not found")
+
+    row = session.exec(
+        select(UserGrammar).where(
+            UserGrammar.user_id == user_id,
+            UserGrammar.grammar_article_id == grammar_article_id,
+        )
+    ).first()
+    now = _utc_now()
+    created = False
+    if row is None:
+        row = UserGrammar(
+            user_id=user_id,
+            grammar_article_id=grammar_article_id,
+            is_favorite=False,
+            total_read_seconds=0,
+            session_started_at=now,
+            created_at=now,
+            updated_at=now,
+        )
+        session.add(row)
+        created = True
+    else:
+        if row.session_started_at is not None:
+            delta = _capped_delta_seconds(
+                row.session_started_at,
+                now,
+                GRAMMAR_READ_SEGMENT_CAP_SECONDS,
+            )
+            row.total_read_seconds += delta
+        row.session_started_at = now
+        row.updated_at = now
+        session.add(row)
+    session.commit()
+    session.refresh(row)
+    return row, created
+
+
+def reading_stop(
+    session: Session,
+    *,
+    user_id: int,
+    grammar_article_id: int,
+) -> Optional[UserGrammar]:
+    """End the current segment; idempotent. Returns None if no user_grammar row exists."""
+    row = session.exec(
+        select(UserGrammar).where(
+            UserGrammar.user_id == user_id,
+            UserGrammar.grammar_article_id == grammar_article_id,
+        )
+    ).first()
+    now = _utc_now()
+    if row is None:
+        return None
+
+    if row.session_started_at is None:
+        return row
+
+    delta = _capped_delta_seconds(
+        row.session_started_at,
+        now,
+        GRAMMAR_READ_SEGMENT_CAP_SECONDS,
+    )
+    row.total_read_seconds += delta
+    row.session_started_at = None
+    row.updated_at = now
+    session.add(row)
+    session.commit()
+    session.refresh(row)
+    return row
+
+
+def set_favorite(
+    session: Session,
+    *,
+    user_id: int,
+    grammar_article_id: int,
+    is_favorite: bool,
+) -> UserGrammar:
+    article = session.get(GrammarArticle, grammar_article_id)
+    if article is None:
+        raise ValueError("Grammar article not found")
+
+    row = session.exec(
+        select(UserGrammar).where(
+            UserGrammar.user_id == user_id,
+            UserGrammar.grammar_article_id == grammar_article_id,
+        )
+    ).first()
+    now = _utc_now()
+    if row is None:
+        row = UserGrammar(
+            user_id=user_id,
+            grammar_article_id=grammar_article_id,
+            is_favorite=is_favorite,
+            total_read_seconds=0,
+            session_started_at=None,
+            created_at=now,
+            updated_at=now,
+        )
+        session.add(row)
+    else:
+        row.is_favorite = is_favorite
+        row.updated_at = now
+        session.add(row)
+    session.commit()
+    session.refresh(row)
+    return row
+
+
+def user_grammar_map_for_articles(
+    session: Session,
+    *,
+    user_id: int,
+    grammar_article_ids: list[int],
+) -> dict[int, UserGrammar]:
+    if not grammar_article_ids:
+        return {}
+    rows = session.exec(
+        select(UserGrammar).where(
+            UserGrammar.user_id == user_id,
+            UserGrammar.grammar_article_id.in_(grammar_article_ids),
+        )
+    ).all()
+    return {int(r.grammar_article_id): r for r in rows}

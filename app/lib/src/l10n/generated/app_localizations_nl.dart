@@ -2089,4 +2089,9 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get cardsAddMoreFromPublicTopicIslands =>
       'Voeg meer kaarten toe van openbare topic-eilanden';
+
+  @override
+  String grammarCatalogGroupReadProgress(int readCount, int totalCount) {
+    return '$readCount van $totalCount';
+  }
 }

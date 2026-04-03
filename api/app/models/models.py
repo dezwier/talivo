@@ -25,6 +25,7 @@ from app.models.user_topic import UserTopic
 from app.models.concept_topic import ConceptTopic
 from app.models.trophy import Trophy
 from app.models.content_report import ContentReport
+from app.models.user_grammar import UserGrammar
 
 __all__ = [
     'CEFRLevel',
@@ -45,4 +46,5 @@ __all__ = [
     'ConceptTopic',
     'Trophy',
     'ContentReport',
+    'UserGrammar',
 ]

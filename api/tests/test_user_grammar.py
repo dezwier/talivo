@@ -1,0 +1,149 @@
+"""user_grammar: reading start/stop, favorite, catalog flags."""
+from __future__ import annotations
+
+from fastapi.testclient import TestClient
+from sqlmodel import Session, select
+
+from app.core.database import engine
+from app.models.models import GrammarArticle, GrammarCatalog, Language, UserGrammar
+from app.services.user_grammar_service import GRAMMAR_ARTICLE_READ_SECONDS
+
+
+def _seed_grammar_article(session: Session) -> tuple[int, int]:
+    """Returns (grammar_catalog_id, grammar_article_id)."""
+    if session.exec(select(Language).where(Language.code == "en")).first() is None:
+        session.add(Language(code="en", name="English (British)"))
+        session.flush()
+    gc = GrammarCatalog(
+        language_code="en",
+        name="g.test.feature",
+        description="d",
+        example="e",
+        cefr="A1",
+        step=1,
+    )
+    session.add(gc)
+    session.flush()
+    ga = GrammarArticle(
+        grammar_catalog_id=int(gc.id),
+        language_code="en",
+        title="T",
+        description="D",
+        text="body",
+    )
+    session.add(ga)
+    session.commit()
+    session.refresh(gc)
+    session.refresh(ga)
+    return int(gc.id), int(ga.id)
+
+
+def test_reading_start_requires_auth(client: TestClient):
+    r = client.post("/api/v1/grammar-catalog/articles/1/reading/start")
+    assert r.status_code == 403
+
+
+def test_reading_start_404(client: TestClient, auth_headers: dict):
+    r = client.post(
+        "/api/v1/grammar-catalog/articles/999999/reading/start",
+        headers=auth_headers,
+    )
+    assert r.status_code == 404
+
+
+def test_reading_start_stop_and_favorite(client: TestClient, test_user: tuple):
+    _, headers = test_user
+    with Session(engine) as session:
+        _cid, aid = _seed_grammar_article(session)
+
+    r = client.post(
+        f"/api/v1/grammar-catalog/articles/{aid}/reading/start",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert data["grammar_article_id"] == aid
+    assert data["total_read_seconds"] == 0
+    assert data["article_read"] is False
+
+    r2 = client.post(
+        f"/api/v1/grammar-catalog/articles/{aid}/reading/stop",
+        headers=headers,
+    )
+    assert r2.status_code == 200
+    assert r2.json()["total_read_seconds"] >= 0
+
+    r3 = client.patch(
+        f"/api/v1/grammar-catalog/articles/{aid}/favorite",
+        headers=headers,
+        json={"is_favorite": True},
+    )
+    assert r3.status_code == 200
+    assert r3.json()["grammar_article_id"] == aid
+
+    cat = client.get(
+        "/api/v1/grammar-catalog",
+        params={
+            "learning_language_code": "en",
+            "native_language_code": "en",
+        },
+        headers=headers,
+    )
+    assert cat.status_code == 200
+    feats = cat.json()["features"]
+    row = next(f for f in feats if f["id"] == _cid)
+    assert row["article_favorite"] is True
+
+
+def test_catalog_article_read_flag_when_threshold_met(client: TestClient, test_user: tuple):
+    user, headers = test_user
+    with Session(engine) as session:
+        cid, aid = _seed_grammar_article(session)
+        ug = session.exec(
+            select(UserGrammar).where(
+                UserGrammar.user_id == user.id,
+                UserGrammar.grammar_article_id == aid,
+            )
+        ).first()
+        if ug is None:
+            ug = UserGrammar(
+                user_id=int(user.id),
+                grammar_article_id=aid,
+                is_favorite=False,
+                total_read_seconds=GRAMMAR_ARTICLE_READ_SECONDS,
+                session_started_at=None,
+            )
+            session.add(ug)
+        else:
+            ug.total_read_seconds = GRAMMAR_ARTICLE_READ_SECONDS
+        session.commit()
+
+    cat = client.get(
+        "/api/v1/grammar-catalog",
+        params={
+            "learning_language_code": "en",
+            "native_language_code": "en",
+        },
+        headers=headers,
+    )
+    assert cat.status_code == 200
+    feats = cat.json()["features"]
+    row = next(f for f in feats if f["id"] == cid)
+    assert row["article_read"] is True
+
+
+def test_get_article_includes_id(client: TestClient, test_user: tuple):
+    _, headers = test_user
+    with Session(engine) as session:
+        cid, aid = _seed_grammar_article(session)
+
+    r = client.get(
+        f"/api/v1/grammar-catalog/{cid}/article",
+        params={"language_code": "en"},
+        headers=headers,
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert data["id"] == aid
+    assert "total_read_seconds" in data
+    assert "article_read" in data

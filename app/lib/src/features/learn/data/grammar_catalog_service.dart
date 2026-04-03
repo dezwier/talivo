@@ -11,6 +11,8 @@ class GrammarCatalogFeature {
     required this.cefr,
     required this.lemmaCount,
     this.step,
+    this.articleRead = false,
+    this.articleFavorite = false,
   });
 
   final int id;
@@ -20,6 +22,8 @@ class GrammarCatalogFeature {
   final String cefr;
   final int lemmaCount;
   final int? step;
+  final bool articleRead;
+  final bool articleFavorite;
 
   factory GrammarCatalogFeature.fromJson(Map<String, dynamic> json) {
     return GrammarCatalogFeature(
@@ -30,6 +34,8 @@ class GrammarCatalogFeature {
       cefr: (json['cefr'] as String? ?? '').trim(),
       lemmaCount: (json['lemma_count'] as int?) ?? 0,
       step: json['step'] as int?,
+      articleRead: json['article_read'] as bool? ?? false,
+      articleFavorite: json['article_favorite'] as bool? ?? false,
     );
   }
 }
@@ -80,20 +86,29 @@ class GrammarTaggedLemmasResponse {
 /// Localized grammar article content, returned from `/grammar-catalog/{id}/article`.
 class GrammarArticle {
   GrammarArticle({
+    required this.id,
     required this.title,
     required this.description,
     required this.text,
+    this.totalReadSeconds = 0,
+    this.articleRead = false,
   });
 
+  final int id;
   final String title;
   final String description;
   final String text;
+  final int totalReadSeconds;
+  final bool articleRead;
 
   factory GrammarArticle.fromJson(Map<String, dynamic> json) {
     return GrammarArticle(
+      id: (json['id'] as int?) ?? 0,
       title: (json['title'] as String? ?? '').trim(),
       description: (json['description'] as String? ?? '').trim(),
       text: (json['text'] as String? ?? '').trim(),
+      totalReadSeconds: (json['total_read_seconds'] as int?) ?? 0,
+      articleRead: json['article_read'] as bool? ?? false,
     );
   }
 }
@@ -164,5 +179,56 @@ class GrammarCatalogService {
       );
     }
   }
-}
 
+  /// Begin or continue a reading segment (authenticated users only; no-op on failure).
+  static Future<void> readingStart({required int grammarArticleId}) async {
+    if (grammarArticleId <= 0) return;
+    try {
+      await ApiClient().post(
+        '/grammar-catalog/articles/$grammarArticleId/reading/start',
+      );
+    } on AuthenticationException {
+      return;
+    } on ApiException {
+      return;
+    } catch (_) {
+      return;
+    }
+  }
+
+  /// End the current reading segment (authenticated users only; no-op on failure).
+  static Future<void> readingStop({required int grammarArticleId}) async {
+    if (grammarArticleId <= 0) return;
+    try {
+      await ApiClient().post(
+        '/grammar-catalog/articles/$grammarArticleId/reading/stop',
+      );
+    } on AuthenticationException {
+      return;
+    } on ApiException {
+      return;
+    } catch (_) {
+      return;
+    }
+  }
+
+  /// Set favorite on a grammar article (authenticated users only; no-op on failure).
+  static Future<void> setArticleFavorite({
+    required int grammarArticleId,
+    required bool isFavorite,
+  }) async {
+    if (grammarArticleId <= 0) return;
+    try {
+      await ApiClient().patch(
+        '/grammar-catalog/articles/$grammarArticleId/favorite',
+        body: {'is_favorite': isFavorite},
+      );
+    } on AuthenticationException {
+      return;
+    } on ApiException {
+      return;
+    } catch (_) {
+      return;
+    }
+  }
+}

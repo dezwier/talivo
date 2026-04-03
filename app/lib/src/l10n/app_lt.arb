@@ -789,5 +789,7 @@
   "dictionaryLongPressReport": "Pranešti apie turinį",
   "dictionaryLongPressReportDisabled": "Norint pranešti, kortelėje turi būti abi kalbos.",
   "cardsOrAddFromPublicTopicIslands": "Arba pridėkite kortelių iš viešų temų salų",
-  "cardsAddMoreFromPublicTopicIslands": "Pridėkite daugiau kortelių iš viešų temų salų"
+  "cardsAddMoreFromPublicTopicIslands": "Pridėkite daugiau kortelių iš viešų temų salų",
+  "@grammarCatalogGroupReadProgress": {"placeholders": {"readCount": { "type": "int" }, "totalCount": { "type": "int" }}},
+  "grammarCatalogGroupReadProgress": "{readCount} iš {totalCount}"
 }

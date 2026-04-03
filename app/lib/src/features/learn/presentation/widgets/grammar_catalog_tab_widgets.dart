@@ -71,6 +71,7 @@ class _FeatureRow extends StatelessWidget {
     required this.showCategoryIcon,
     required this.title,
     required this.description,
+    this.isRead = false,
   });
 
   final VoidCallback onTap;
@@ -82,6 +83,7 @@ class _FeatureRow extends StatelessWidget {
   final bool showCategoryIcon;
   final String title;
   final String description;
+  final bool isRead;
 
   @override
   Widget build(BuildContext context) {
@@ -104,57 +106,60 @@ class _FeatureRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  if (showCategoryIcon)
-                    Icon(
-                      icon,
-                      size: 20,
-                      color: _categoryPastelBgLocal(colorScheme, categoryLabel),
-                    )
-                  else
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: cefrBg,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            _cefrIconLocal(cefr),
-                            size: 13,
-                            color: cefrOnBg,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            cefr,
-                            style: theme.textTheme.labelSmall?.copyWith(
+              Opacity(
+                opacity: isRead ? 0.45 : 1,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    if (showCategoryIcon)
+                      Icon(
+                        icon,
+                        size: 20,
+                        color: _categoryPastelBgLocal(colorScheme, categoryLabel),
+                      )
+                    else
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: cefrBg,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _cefrIconLocal(cefr),
+                              size: 13,
                               color: cefrOnBg,
-                              fontWeight: FontWeight.w900,
-                              height: 1,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 4),
+                            Text(
+                              cefr,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: cefrOnBg,
+                                fontWeight: FontWeight.w900,
+                                height: 1,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               if (description.trim().isNotEmpty)
                 Text(

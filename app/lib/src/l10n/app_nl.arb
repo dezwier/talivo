@@ -789,5 +789,7 @@
   "dictionaryLongPressReport": "Inhoud melden",
   "dictionaryLongPressReportDisabled": "Deze kaart heeft beide talen nodig om te melden.",
   "cardsOrAddFromPublicTopicIslands": "Of voeg kaarten toe van openbare topic-eilanden",
-  "cardsAddMoreFromPublicTopicIslands": "Voeg meer kaarten toe van openbare topic-eilanden"
+  "cardsAddMoreFromPublicTopicIslands": "Voeg meer kaarten toe van openbare topic-eilanden",
+  "@grammarCatalogGroupReadProgress": {"placeholders": {"readCount": { "type": "int" }, "totalCount": { "type": "int" }}},
+  "grammarCatalogGroupReadProgress": "{readCount} van {totalCount}"
 }

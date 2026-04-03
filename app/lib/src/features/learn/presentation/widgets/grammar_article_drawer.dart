@@ -8,6 +8,7 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/concept
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article_read_host.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
 
 Future<void> showGrammarArticleDrawer({
@@ -73,6 +74,7 @@ void showGrammarArticleBottomSheet({
   bool isLoadingTaggedLemmas = false,
   String? learningLanguageCode,
   String? nativeLanguageCode,
+  VoidCallback? onReadingStopped,
 }) {
   showModalBottomSheet<void>(
     context: context,
@@ -81,7 +83,7 @@ void showGrammarArticleBottomSheet({
     isDismissible: true,
     enableDrag: true,
     builder: (ctx) {
-      return DraggableSheetWrapper(
+      final sheet = DraggableSheetWrapper(
         childBuilder: (scrollController) => GrammarArticleDrawerView(
           article: article,
           feature: feature,
@@ -91,6 +93,14 @@ void showGrammarArticleBottomSheet({
           nativeLanguageCode: nativeLanguageCode,
           scrollController: scrollController,
         ),
+      );
+      if (article.id <= 0) {
+        return sheet;
+      }
+      return GrammarArticleReadHost(
+        grammarArticleId: article.id,
+        onReadingStopped: onReadingStopped,
+        child: sheet,
       );
     },
   );
@@ -207,6 +217,7 @@ Widget _grammarMetaChipsWrap(
   ThemeData theme,
   GrammarCatalogFeature? feature, {
   bool compact = false,
+  bool isRead = false,
 }) {
   String? categoryLabel;
   if (feature != null) {
@@ -232,7 +243,7 @@ Widget _grammarMetaChipsWrap(
     fontWeight: FontWeight.w900,
   );
 
-  return Wrap(
+  final wrap = Wrap(
     spacing: compact ? 6 : 8,
     runSpacing: compact ? 4 : 8,
     crossAxisAlignment: WrapCrossAlignment.center,
@@ -287,6 +298,10 @@ Widget _grammarMetaChipsWrap(
         ),
     ],
   );
+  if (isRead) {
+    return Opacity(opacity: 0.45, child: wrap);
+  }
+  return wrap;
 }
 
 /// Pushed inside the grammar [Navigator] (slide from right); back returns to the catalog list.
@@ -300,6 +315,7 @@ class GrammarArticleRoutePage extends StatelessWidget {
     required this.learningLanguageCode,
     required this.nativeLanguageCode,
     this.grammarNavigator,
+    this.onReadingStopped,
   });
 
   final GrammarArticle article;
@@ -310,6 +326,7 @@ class GrammarArticleRoutePage extends StatelessWidget {
   final String? nativeLanguageCode;
   /// Nested grammar stack that pushed this route — [NavigatorState.pop] matches the swipe.
   final NavigatorState? grammarNavigator;
+  final VoidCallback? onReadingStopped;
 
   @override
   Widget build(BuildContext context) {
@@ -324,22 +341,30 @@ class GrammarArticleRoutePage extends StatelessWidget {
 
     final theme = Theme.of(context);
 
+    final body = Material(
+      color: theme.colorScheme.surface,
+      child: GrammarArticleDrawerView(
+        article: article,
+        feature: feature,
+        taggedLemmas: taggedLemmas,
+        isLoadingTaggedLemmas: isLoadingTaggedLemmas,
+        learningLanguageCode: learningLanguageCode,
+        nativeLanguageCode: nativeLanguageCode,
+        isInlineNavigator: true,
+      ),
+    );
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: _InlineDragToPop(
         onPop: popArticle,
-        child: Material(
-          color: theme.colorScheme.surface,
-          child: GrammarArticleDrawerView(
-            article: article,
-            feature: feature,
-            taggedLemmas: taggedLemmas,
-            isLoadingTaggedLemmas: isLoadingTaggedLemmas,
-            learningLanguageCode: learningLanguageCode,
-            nativeLanguageCode: nativeLanguageCode,
-            isInlineNavigator: true,
-          ),
-        ),
+        child: article.id <= 0
+            ? body
+            : GrammarArticleReadHost(
+                grammarArticleId: article.id,
+                onReadingStopped: onReadingStopped,
+                child: body,
+              ),
       ),
     );
   }
@@ -378,7 +403,12 @@ class GrammarArticleDrawerView extends StatelessWidget {
         if (isInlineNavigator) ...[
           Align(
             alignment: Alignment.centerLeft,
-            child: _grammarMetaChipsWrap(context, theme, feature),
+            child: _grammarMetaChipsWrap(
+              context,
+              theme,
+              feature,
+              isRead: article.articleRead,
+            ),
           ),
           const SizedBox(height: 12),
         ],
@@ -437,7 +467,12 @@ class GrammarArticleDrawerView extends StatelessWidget {
           topRight: Radius.circular(20),
         );
 
-        final chipWrap = _grammarMetaChipsWrap(context, theme, feature);
+        final chipWrap = _grammarMetaChipsWrap(
+          context,
+          theme,
+          feature,
+          isRead: article.articleRead,
+        );
 
         final tagsAndChipsRow = Row(
           crossAxisAlignment: CrossAxisAlignment.center,
