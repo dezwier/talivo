@@ -10,7 +10,7 @@ from sqlalchemy import desc
 from sqlmodel import Session, select
 
 from app.models.models import Concept, Lemma, ContentReport
-from app.services.image_service import process_uploaded_image
+from app.services.image_service import process_report_screenshot_image
 from app.utils.assets_utils import ensure_assets_directory
 
 logger = logging.getLogger(__name__)
@@ -89,13 +89,13 @@ def validate_lemmas_for_concept(
 
 
 def save_content_report_screenshot(file_content: bytes) -> str:
-    """Process image, write under assets/report-screenshots/, return public URL path."""
-    image_bytes = process_uploaded_image(file_content)
+    """Preserve aspect ratio and lossless PNG encoding; write under assets/report-screenshots/."""
+    image_bytes = process_report_screenshot_image(file_content)
     assets_root = ensure_assets_directory(["report-screenshots"])
     # ensure_assets_directory returns the assets root; subdirs are created but path must include them
     # (same pattern as audio_service / image_service users/).
     out_dir = assets_root / "report-screenshots"
-    filename = f"{uuid.uuid4().hex}.jpg"
+    filename = f"{uuid.uuid4().hex}.png"
     path = out_dir / filename
     path.write_bytes(image_bytes)
     return f"/assets/report-screenshots/{filename}"

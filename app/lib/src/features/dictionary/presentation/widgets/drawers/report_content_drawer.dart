@@ -126,9 +126,10 @@ String _reportQueueStatusLabel(AppLocalizations l10n, String status) {
   }
 }
 
-String _formatReportSubmittedAt(BuildContext context, DateTime utc) {
+/// [at] is already the user's local wall time (see [ContentReportMe.createdAt] parsing).
+String _formatReportSubmittedAt(BuildContext context, DateTime at) {
   final locale = Localizations.localeOf(context).toString();
-  return DateFormat.yMMMd(locale).add_Hm().format(utc.toLocal());
+  return DateFormat.yMMMd(locale).add_Hm().format(at);
 }
 
 class _ReportContentDrawerState extends State<ReportContentDrawer> {
@@ -560,26 +561,17 @@ class _ReportContentDrawerState extends State<ReportContentDrawer> {
                     if (me.reasonText != null &&
                         me.reasonText!.trim().isNotEmpty) ...[
                       Padding(
-                        padding: const EdgeInsets.only(top: 10),
+                        padding: const EdgeInsets.symmetric(vertical: 8),
                         child: Divider(
                           height: 1,
                           color: theme.colorScheme.outline.withValues(alpha: 0.18),
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        l10n.reportViewNotesLabel,
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.65,
-                          ),
-                          letterSpacing: 0.2,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        me.reasonText!.trim(),
-                        style: theme.textTheme.bodyMedium?.copyWith(height: 1.35),
+                      _PendingDetailRow(
+                        icon: Icons.edit_note_outlined,
+                        label: l10n.reportViewNotesLabel,
+                        value: me.reasonText!.trim(),
+                        theme: theme,
                       ),
                     ],
                     if (me.hasScreenshot) ...[
@@ -788,21 +780,28 @@ class _PendingReportScreenshotState extends State<_PendingReportScreenshot> {
             ),
           );
         }
+        // Full width, height from aspect ratio (portrait screenshots scale to full width and show full height).
         return ClipRRect(
           borderRadius: BorderRadius.circular(8),
           child: ColoredBox(
             color: theme.colorScheme.surfaceContainerHighest.withValues(
               alpha: 0.4,
             ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 260),
-              child: Image.memory(
-                bytes,
-                width: double.infinity,
-                fit: BoxFit.contain,
-                alignment: Alignment.topCenter,
-                gaplessPlayback: true,
-              ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final w = constraints.maxWidth;
+                if (w <= 0) {
+                  return const SizedBox.shrink();
+                }
+                return Image.memory(
+                  bytes,
+                  width: w,
+                  fit: BoxFit.fitWidth,
+                  alignment: Alignment.topCenter,
+                  gaplessPlayback: true,
+                  filterQuality: FilterQuality.medium,
+                );
+              },
             ),
           ),
         );
