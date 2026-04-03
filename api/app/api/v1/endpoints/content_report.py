@@ -1,5 +1,5 @@
 """
-User reports on concepts / lemmas (UGC moderation intake).
+User reports on concepts / lemmas (UGC report intake).
 """
 import logging
 from typing import Optional

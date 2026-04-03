@@ -95,7 +95,7 @@ class LemmasByLanguageResponse(BaseModel):
 
 
 class ContentReportAdminItem(BaseModel):
-    """One content report row for the moderation queue."""
+    """One content report row for the report queue."""
 
     id: int
     concept_id: int
@@ -117,13 +117,10 @@ class ContentReportListResponse(BaseModel):
     total: int
 
 
-class ContentReportStatusCount(BaseModel):
-    status: str
-    count: int = Field(..., ge=0)
+class ContentReportDimensionsResponse(BaseModel):
+    """Distinct reason codes for report filters (DB + allowed submission codes)."""
 
-
-class ContentReportStatsResponse(BaseModel):
-    by_status: List[ContentReportStatusCount]
+    reason_codes: List[str]
 
 
 class ContentReportPatchRequest(BaseModel):

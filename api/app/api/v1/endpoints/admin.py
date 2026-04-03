@@ -18,11 +18,10 @@ from app.schemas.admin import (
     ConceptsOverTimeResponse,
     ExercisesOverTimeResponse,
     ContentReportAdminItem,
+    ContentReportDimensionsResponse,
     ContentReportListResponse,
     ContentReportPatchRequest,
     ContentReportPatchResponse,
-    ContentReportStatsResponse,
-    ContentReportStatusCount,
     DailyCountBucket,
     ExerciseDimensionsLanguageRow,
     ExerciseDimensionsResponse,
@@ -44,13 +43,42 @@ from app.services.admin_analytics_service import (
 )
 from app.services.content_report_admin_service import (
     ALLOWED_REPORT_STATUSES,
-    content_report_stats,
+    get_content_reports_over_time,
     list_content_reports_admin,
+    list_distinct_reason_codes,
     patch_content_report,
 )
+from app.services.content_report_service import ALLOWED_REASON_CODES
 from app.services.user_service import award_trophies_for_period
 
 router = APIRouter(prefix="/admin", tags=["admin"])
+
+
+def _validate_content_report_filters(
+    status_list: list[str] | None,
+    reason_list: list[str] | None,
+    priority_min: int | None,
+    priority_max: int | None,
+) -> None:
+    if status_list:
+        for s in status_list:
+            if s not in ALLOWED_REPORT_STATUSES:
+                raise HTTPException(
+                    status_code=http_status.HTTP_400_BAD_REQUEST,
+                    detail=f"invalid status: {s}; allowed: {sorted(ALLOWED_REPORT_STATUSES)}",
+                )
+    if reason_list:
+        for r in reason_list:
+            if r not in ALLOWED_REASON_CODES:
+                raise HTTPException(
+                    status_code=http_status.HTTP_400_BAD_REQUEST,
+                    detail=f"invalid reason_code: {r}; allowed: {sorted(ALLOWED_REASON_CODES)}",
+                )
+    if priority_min is not None and priority_max is not None and priority_min > priority_max:
+        raise HTTPException(
+            status_code=http_status.HTTP_400_BAD_REQUEST,
+            detail="priority_min must be <= priority_max",
+        )
 
 
 class TrophyAwardRequest(BaseModel):
@@ -273,16 +301,44 @@ async def admin_exercises_by_hour(
     )
 
 
-@router.get("/content-reports/stats", response_model=ContentReportStatsResponse)
-async def admin_content_reports_stats(
+@router.get("/content-reports/over-time", response_model=ConceptsOverTimeResponse)
+async def admin_content_reports_over_time(
+    from_: str | None = Query(None, alias="from", description="Start date YYYY-MM-DD (inclusive)"),
+    to: str | None = Query(None, description="End date YYYY-MM-DD (inclusive)"),
+    status: list[str] | None = Query(None, description="Repeat for each status; omit = all"),
+    reason_code: list[str] | None = Query(None, description="Repeat for each reason; omit = all"),
+    priority_min: int | None = Query(None),
+    priority_max: int | None = Query(None),
     _current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
-    """Counts of content reports by status."""
-    rows = content_report_stats(session)
-    return ContentReportStatsResponse(
-        by_status=[ContentReportStatusCount(status=s, count=c) for s, c in rows]
+    """Daily content report counts (UTC day buckets), with optional filters."""
+    _validate_content_report_filters(status, reason_code, priority_min, priority_max)
+    try:
+        pairs = get_content_reports_over_time(
+            session,
+            from_s=from_,
+            to_s=to,
+            statuses=status,
+            reason_codes=reason_code,
+            priority_min=priority_min,
+            priority_max=priority_max,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+    return ConceptsOverTimeResponse(
+        buckets=[DailyCountBucket(date=d, count=c) for d, c in pairs]
     )
+
+
+@router.get("/content-reports/dimensions", response_model=ContentReportDimensionsResponse)
+async def admin_content_reports_dimensions(
+    _current_user: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_session),
+):
+    """Reason codes for filter UI (distinct in DB plus allowed submission codes)."""
+    codes = list_distinct_reason_codes(session)
+    return ContentReportDimensionsResponse(reason_codes=codes)
 
 
 @router.get("/content-reports/{report_id}/screenshot")
@@ -312,21 +368,33 @@ async def admin_content_report_screenshot(
 
 @router.get("/content-reports", response_model=ContentReportListResponse)
 async def admin_content_reports_list(
-    status_filter: str | None = Query(None, alias="status", description="Filter by status"),
+    from_: str | None = Query(None, alias="from", description="Start date YYYY-MM-DD (inclusive)"),
+    to: str | None = Query(None, description="End date YYYY-MM-DD (inclusive)"),
+    status: list[str] | None = Query(None, description="Repeat for each status; omit = all"),
+    reason_code: list[str] | None = Query(None, description="Repeat for each reason; omit = all"),
+    priority_min: int | None = Query(None),
+    priority_max: int | None = Query(None),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
     _current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
-    """Moderation queue: priority DESC NULLS LAST, then oldest first."""
-    if status_filter is not None and status_filter not in ALLOWED_REPORT_STATUSES:
-        raise HTTPException(
-            status_code=http_status.HTTP_400_BAD_REQUEST,
-            detail=f"status must be one of: {sorted(ALLOWED_REPORT_STATUSES)}",
+    """Report queue: priority DESC NULLS LAST, then oldest first; optional date and facet filters."""
+    _validate_content_report_filters(status, reason_code, priority_min, priority_max)
+    try:
+        rows, total = list_content_reports_admin(
+            session,
+            from_s=from_,
+            to_s=to,
+            statuses=status,
+            reason_codes=reason_code,
+            priority_min=priority_min,
+            priority_max=priority_max,
+            skip=skip,
+            limit=limit,
         )
-    rows, total = list_content_reports_admin(
-        session, status_filter=status_filter, skip=skip, limit=limit
-    )
+    except ValueError as e:
+        raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
     items: list[ContentReportAdminItem] = []
     for report, concept_term in rows:
         items.append(

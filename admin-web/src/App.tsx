@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useState, type FormEvent } from 'react'
 import './App.css'
 import { AnalyticsTab } from './features/analytics/AnalyticsTab'
 import { LearnTab } from './features/learn/LearnTab'
-import { ModerationTab } from './features/moderation/ModerationTab'
+import { ReportTab } from './features/report/ReportTab'
 import { UserTab } from './features/user/UserTab'
 import {
   clearStoredToken,
@@ -18,7 +18,7 @@ import {
   type ThemePreference,
 } from './lib/theme'
 
-type Tab = 'cards' | 'learn' | 'user' | 'moderation'
+type Tab = 'cards' | 'learn' | 'user' | 'report'
 
 function App() {
   const [token, setToken] = useState<string | null>(() => getStoredToken())
@@ -75,7 +75,7 @@ function App() {
               <div className="login-brand-mark" aria-hidden="true" />
               <div className="login-brand-text">
                 <h1>Talivo admin</h1>
-                <p className="login-subtitle">Moderation and analytics</p>
+                <p className="login-subtitle">Reports and analytics</p>
               </div>
             </div>
             <p className="login-lead">Sign in with an admin account.</p>
@@ -146,10 +146,10 @@ function App() {
           </button>
           <button
             type="button"
-            className={tab === 'moderation' ? 'tab active' : 'tab'}
-            onClick={() => setTab('moderation')}
+            className={tab === 'report' ? 'tab active' : 'tab'}
+            onClick={() => setTab('report')}
           >
-            Moderation
+            Report
           </button>
         </nav>
         <div className="top-bar-end">
@@ -182,7 +182,7 @@ function App() {
         ) : tab === 'user' ? (
           <UserTab />
         ) : (
-          <ModerationTab />
+          <ReportTab />
         )}
       </main>
     </div>

@@ -21,7 +21,7 @@ export function messageFromApiError(
     if (status === 404 && (o.detail === 'Not Found' || o.detail === 'Not found')) {
       return (
         'Admin API not found (404). The server you are calling does not expose /api/v1/admin/… yet. ' +
-        'Deploy the latest `api/` code to Railway (includes admin analytics & moderation), then retry. ' +
+        'Deploy the latest `api/` code to Railway (includes admin analytics & reports), then retry. ' +
         'Check GET /api/v1/admin/analytics/concepts-over-time in /docs on the same host.'
       )
     }
