@@ -791,5 +791,19 @@
   "cardsOrAddFromPublicTopicIslands": "Arba pridėkite kortelių iš viešų temų salų",
   "cardsAddMoreFromPublicTopicIslands": "Pridėkite daugiau kortelių iš viešų temų salų",
   "@grammarCatalogGroupReadProgress": {"placeholders": {"readCount": { "type": "int" }, "totalCount": { "type": "int" }}},
-  "grammarCatalogGroupReadProgress": "{readCount} iš {totalCount}"
+  "grammarCatalogGroupReadProgress": "{readCount} iš {totalCount}",
+  "grammarCatalogFavoritesSectionTitle": "Mėgstami",
+  "grammarArticleFavoriteStarTooltip": "Mėgstamas",
+  "grammarArticleFavoriteFabShowFavorites": "Tik mėgstami",
+  "grammarArticleFavoriteFabShowAll": "Rodyti viską",
+  "grammarArticleButtonsAddToFavorites": "Į mėgstamus",
+  "grammarArticleButtonsRemoveFromFavorites": "Pašalinti iš mėgstamų",
+  "grammarArticleButtonsNextArticle": "Kitas straipsnis",
+  "grammarArticleButtonsNextArticleCaption": "{title}",
+  "@grammarArticleButtonsNextArticleCaption": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "grammarArticleFavoritesEmpty": "Dar nėra mėgstamų gramatikos straipsnių."
 }

@@ -791,5 +791,19 @@
   "cardsOrAddFromPublicTopicIslands": "Of voeg kaarten toe van openbare topic-eilanden",
   "cardsAddMoreFromPublicTopicIslands": "Voeg meer kaarten toe van openbare topic-eilanden",
   "@grammarCatalogGroupReadProgress": {"placeholders": {"readCount": { "type": "int" }, "totalCount": { "type": "int" }}},
-  "grammarCatalogGroupReadProgress": "{readCount} van {totalCount}"
+  "grammarCatalogGroupReadProgress": "{readCount} van {totalCount}",
+  "grammarCatalogFavoritesSectionTitle": "Favorieten",
+  "grammarArticleFavoriteStarTooltip": "Favoriet",
+  "grammarArticleFavoriteFabShowFavorites": "Alleen favorieten",
+  "grammarArticleFavoriteFabShowAll": "Alles tonen",
+  "grammarArticleFavoritesEmpty": "Nog geen favoriete grammaticale artikelen.",
+  "grammarArticleButtonsAddToFavorites": "Toevoegen aan favorieten",
+  "grammarArticleButtonsRemoveFromFavorites": "Verwijderen uit favorieten",
+  "grammarArticleButtonsNextArticle": "Volgend artikel",
+  "grammarArticleButtonsNextArticleCaption": "{title}",
+  "@grammarArticleButtonsNextArticleCaption": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  }
 }

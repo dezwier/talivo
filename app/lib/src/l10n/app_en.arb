@@ -816,5 +816,19 @@
       "readCount": { "type": "int" },
       "totalCount": { "type": "int" }
     }
+  },
+  "grammarCatalogFavoritesSectionTitle": "Favorites",
+  "grammarArticleFavoriteStarTooltip": "Favorite",
+  "grammarArticleFavoriteFabShowFavorites": "Favorites only",
+  "grammarArticleFavoriteFabShowAll": "All features",
+  "grammarArticleFavoritesEmpty": "No favorite grammar articles yet.",
+  "grammarArticleButtonsAddToFavorites": "Add to favorites",
+  "grammarArticleButtonsRemoveFromFavorites": "Remove from favorites",
+  "grammarArticleButtonsNextArticle": "Next article",
+  "grammarArticleButtonsNextArticleCaption": "{title}",
+  "@grammarArticleButtonsNextArticleCaption": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
   }
 }

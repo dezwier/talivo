@@ -2094,4 +2094,35 @@ class AppLocalizationsNl extends AppLocalizations {
   String grammarCatalogGroupReadProgress(int readCount, int totalCount) {
     return '$readCount van $totalCount';
   }
+
+  @override
+  String get grammarCatalogFavoritesSectionTitle => 'Favorieten';
+
+  @override
+  String get grammarArticleFavoriteStarTooltip => 'Favoriet';
+
+  @override
+  String get grammarArticleFavoriteFabShowFavorites => 'Alleen favorieten';
+
+  @override
+  String get grammarArticleFavoriteFabShowAll => 'Alles tonen';
+
+  @override
+  String get grammarArticleFavoritesEmpty =>
+      'Nog geen favoriete grammaticale artikelen.';
+
+  @override
+  String get grammarArticleButtonsAddToFavorites => 'Toevoegen aan favorieten';
+
+  @override
+  String get grammarArticleButtonsRemoveFromFavorites =>
+      'Verwijderen uit favorieten';
+
+  @override
+  String get grammarArticleButtonsNextArticle => 'Volgend artikel';
+
+  @override
+  String grammarArticleButtonsNextArticleCaption(String title) {
+    return '$title';
+  }
 }

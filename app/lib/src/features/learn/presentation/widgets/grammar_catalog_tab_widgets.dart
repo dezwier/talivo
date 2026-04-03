@@ -72,6 +72,7 @@ class _FeatureRow extends StatelessWidget {
     required this.title,
     required this.description,
     this.isRead = false,
+    this.dimWhenRead = true,
   });
 
   final VoidCallback onTap;
@@ -84,6 +85,8 @@ class _FeatureRow extends StatelessWidget {
   final String title;
   final String description;
   final bool isRead;
+  /// When false, read articles stay full opacity (e.g. favorites card).
+  final bool dimWhenRead;
 
   @override
   Widget build(BuildContext context) {
@@ -107,7 +110,7 @@ class _FeatureRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Opacity(
-                opacity: isRead ? 0.45 : 1,
+                opacity: (dimWhenRead && isRead) ? 0.45 : 1,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
