@@ -67,6 +67,19 @@ class ExerciseDimensionsResponse(BaseModel):
     languages: List[ExerciseDimensionsLanguageRow]
 
 
+class UserDimensionsResponse(BaseModel):
+    """Distinct native and learning languages on user profiles (User tab filters)."""
+
+    native_languages: List[ExerciseDimensionsLanguageRow]
+    learning_languages: List[ExerciseDimensionsLanguageRow]
+
+
+class UsersOverTimeResponse(BaseModel):
+    """Daily new user counts (by created_at)."""
+
+    buckets: List[DailyCountBucket]
+
+
 class LanguageCountRow(BaseModel):
     """Lemma count for one language code."""
 

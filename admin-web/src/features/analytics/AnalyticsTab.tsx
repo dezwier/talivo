@@ -149,10 +149,6 @@ export function AnalyticsTab() {
     <div className="analytics learn-layout">
       <aside className="panel learn-filters-sidebar">
         <h2>Filters</h2>
-        <p className="muted">
-          Date range applies to Cards over time only. Lemmas by language is a current snapshot and
-          does not use this range.
-        </p>
         <div className="learn-filters-stack">
           <div className="learn-filter-field">
             <span>From</span>

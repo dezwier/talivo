@@ -3,6 +3,7 @@ import './App.css'
 import { AnalyticsTab } from './features/analytics/AnalyticsTab'
 import { LearnTab } from './features/learn/LearnTab'
 import { ModerationTab } from './features/moderation/ModerationTab'
+import { UserTab } from './features/user/UserTab'
 import {
   clearStoredToken,
   getStoredToken,
@@ -17,7 +18,7 @@ import {
   type ThemePreference,
 } from './lib/theme'
 
-type Tab = 'cards' | 'learn' | 'moderation'
+type Tab = 'cards' | 'learn' | 'user' | 'moderation'
 
 function App() {
   const [token, setToken] = useState<string | null>(() => getStoredToken())
@@ -138,6 +139,13 @@ function App() {
           </button>
           <button
             type="button"
+            className={tab === 'user' ? 'tab active' : 'tab'}
+            onClick={() => setTab('user')}
+          >
+            User
+          </button>
+          <button
+            type="button"
             className={tab === 'moderation' ? 'tab active' : 'tab'}
             onClick={() => setTab('moderation')}
           >
@@ -167,7 +175,15 @@ function App() {
         </div>
       </header>
       <main className="main">
-        {tab === 'cards' ? <AnalyticsTab /> : tab === 'learn' ? <LearnTab /> : <ModerationTab />}
+        {tab === 'cards' ? (
+          <AnalyticsTab />
+        ) : tab === 'learn' ? (
+          <LearnTab />
+        ) : tab === 'user' ? (
+          <UserTab />
+        ) : (
+          <ModerationTab />
+        )}
       </main>
     </div>
   )

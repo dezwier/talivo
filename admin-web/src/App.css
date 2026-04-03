@@ -381,8 +381,6 @@ select {
   align-items: flex-start;
   gap: 1.25rem;
   width: 100%;
-  container-type: inline-size;
-  container-name: learn-layout;
 }
 
 .learn-filters-sidebar {
@@ -440,22 +438,14 @@ select {
 .learn-charts-main {
   flex: 1 1 0;
   min-width: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-direction: column;
   gap: 1.25rem;
-  align-items: stretch;
 }
 
 .learn-charts-main > .panel {
   margin-bottom: 0;
   min-width: 0;
-}
-
-/* Stack charts when the whole analytics row is too narrow (sidebar + charts). */
-@container learn-layout (max-width: 52rem) {
-  .learn-charts-main {
-    grid-template-columns: 1fr;
-  }
 }
 
 @media (max-width: 800px) {

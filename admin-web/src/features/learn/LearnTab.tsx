@@ -345,10 +345,6 @@ export function LearnTab() {
     <div className="analytics learn-layout">
       <aside className="panel learn-filters-sidebar">
         <h2>Filters</h2>
-        <p className="muted">
-          Date range and optional exercise type / language filters apply to both charts. Leave a filter
-          empty (no checkboxes) to include all types or languages.
-        </p>
         <div className="learn-filters-stack">
           <div className="learn-filter-field">
             <span>From</span>

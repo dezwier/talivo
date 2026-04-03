@@ -30,6 +30,8 @@ from app.schemas.admin import (
     ExercisesByHourResponse,
     LanguageCountRow,
     LemmasByLanguageResponse,
+    UserDimensionsResponse,
+    UsersOverTimeResponse,
 )
 from app.services.admin_analytics_service import (
     get_concepts_over_time,
@@ -37,6 +39,8 @@ from app.services.admin_analytics_service import (
     get_exercises_by_local_breakdown,
     get_exercises_over_time,
     get_lemmas_by_language,
+    get_user_filter_dimensions,
+    get_users_over_time,
 )
 from app.services.content_report_admin_service import (
     ALLOWED_REPORT_STATUSES,
@@ -138,6 +142,56 @@ async def admin_exercises_over_time(
         raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
     return ExercisesOverTimeResponse(
         buckets=[DailyCountBucket(date=d, count=c) for d, c in pairs]
+    )
+
+
+@router.get("/analytics/users-over-time", response_model=UsersOverTimeResponse)
+async def admin_users_over_time(
+    from_: str | None = Query(None, alias="from", description="Start date YYYY-MM-DD (inclusive)"),
+    to: str | None = Query(None, description="End date YYYY-MM-DD (inclusive)"),
+    native_language: list[str] | None = Query(
+        None,
+        description="Native language code(s); omit = all",
+    ),
+    learning_language: list[str] | None = Query(
+        None,
+        description="Learning language code(s); omit = all",
+    ),
+    _current_user: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_session),
+):
+    """Daily new user counts (dashboard line chart: User)."""
+    try:
+        pairs = get_users_over_time(
+            session,
+            from_s=from_,
+            to_s=to,
+            native_languages=native_language,
+            learning_languages=learning_language,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+    return UsersOverTimeResponse(
+        buckets=[DailyCountBucket(date=d, count=c) for d, c in pairs]
+    )
+
+
+@router.get("/analytics/user-dimensions", response_model=UserDimensionsResponse)
+async def admin_user_dimensions(
+    _current_user: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_session),
+):
+    """Distinct native and learning languages on users (User tab filters)."""
+    native_pairs, learning_pairs = get_user_filter_dimensions(session)
+    return UserDimensionsResponse(
+        native_languages=[
+            ExerciseDimensionsLanguageRow(language_code=code, language_name=name)
+            for code, name in native_pairs
+        ],
+        learning_languages=[
+            ExerciseDimensionsLanguageRow(language_code=code, language_name=name)
+            for code, name in learning_pairs
+        ],
     )
 
 
