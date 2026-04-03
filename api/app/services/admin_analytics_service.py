@@ -1,7 +1,7 @@
 """Admin analytics aggregations (concepts over time, lemmas by language)."""
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone as dt_timezone
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import Integer, case, func
@@ -186,11 +186,45 @@ def get_exercise_filter_dimensions(session: Session) -> Tuple[List[str], List[Tu
     return exercise_types, languages
 
 
-def _get_exercises_by_hour_of_day_python(
+def _slot_count_for_breakdown(breakdown: str, granularity: str) -> int:
+    if breakdown == "time_of_day":
+        return 48 if granularity == "half_hour" else 24
+    if breakdown == "weekday":
+        return 7
+    if breakdown == "day_of_month":
+        return 31
+    if breakdown == "day_of_year":
+        return 366
+    raise ValueError(f"unknown breakdown: {breakdown}")
+
+
+def _local_slot_index(local: datetime, breakdown: str, granularity: str) -> int | None:
+    """Map local wall time to dense bucket index, or None if out of range."""
+    if breakdown == "time_of_day":
+        h, minute = local.hour, local.minute
+        if granularity == "half_hour":
+            slot = h * 2 + (0 if minute < 30 else 1)
+        else:
+            slot = h
+        sc = _slot_count_for_breakdown(breakdown, granularity)
+        if slot < 0 or slot >= sc:
+            return None
+        return slot
+    if breakdown == "weekday":
+        return int(local.weekday())
+    if breakdown == "day_of_month":
+        return int(local.day) - 1
+    if breakdown == "day_of_year":
+        return int(local.timetuple().tm_yday) - 1
+    return None
+
+
+def _aggregate_exercises_python(
     session: Session,
     *,
     start: datetime,
     end: datetime,
+    breakdown: str,
     granularity: str,
     exercise_types: List[str] | None,
     languages: List[str] | None,
@@ -198,7 +232,7 @@ def _get_exercises_by_hour_of_day_python(
     """
     SQLite (and any engine without PG timezone()): bucket in Python using zoneinfo.
     """
-    slot_count = 48 if granularity == "half_hour" else 24
+    slot_count = _slot_count_for_breakdown(breakdown, granularity)
     stmt = (
         select(Exercise.end_time, Exercise.result, User.timezone)
         .select_from(Exercise)
@@ -232,14 +266,8 @@ def _get_exercises_by_hour_of_day_python(
 
         zone = _user_zoneinfo(tz_str)
         local = dt_utc.astimezone(zone)
-        h, minute = local.hour, local.minute
-
-        if granularity == "half_hour":
-            slot = h * 2 + (0 if minute < 30 else 1)
-        else:
-            slot = h
-
-        if slot < 0 or slot >= slot_count:
+        slot = _local_slot_index(local, breakdown, granularity)
+        if slot is None or slot < 0 or slot >= slot_count:
             continue
         counts[slot][idx] += 1
 
@@ -251,51 +279,68 @@ def _get_exercises_by_hour_of_day_python(
     return slot_count, dense
 
 
-def get_exercises_by_hour_of_day(
+def get_exercises_by_local_breakdown(
     session: Session,
     *,
     from_s: str | None,
     to_s: str | None,
+    breakdown: str,
     granularity: str,
     exercise_types: List[str] | None,
     languages: List[str] | None,
-) -> Tuple[str, int, List[Tuple[int, int, int, int]]]:
+) -> Tuple[str, Optional[str], int, List[Tuple[int, int, int, int]]]:
     """
     Bucket exercises by end_time in each learner's local wall clock (User.timezone; UTC if null).
 
-    Returns (granularity, slot_count, [(slot, success, hint, fail), ...]) with dense slots.
+    breakdown: time_of_day | weekday | day_of_month | day_of_year
+    granularity: only used when breakdown is time_of_day (hour | half_hour).
+
+    Returns (breakdown, granularity or None, slot_count, dense buckets).
     """
-    if granularity not in ("hour", "half_hour"):
-        raise ValueError("granularity must be hour or half_hour")
+    valid = ("time_of_day", "weekday", "day_of_month", "day_of_year")
+    if breakdown not in valid:
+        raise ValueError(f"breakdown must be one of {valid}")
+    if breakdown == "time_of_day":
+        if granularity not in ("hour", "half_hour"):
+            raise ValueError("granularity must be hour or half_hour when breakdown is time_of_day")
+    else:
+        granularity = ""
 
     start, end = _parse_range(from_s, to_s)
+    slot_count = _slot_count_for_breakdown(breakdown, granularity or "hour")
+    gran_out: Optional[str] = granularity if breakdown == "time_of_day" else None
 
     dialect_name = session.get_bind().dialect.name
     if dialect_name == "sqlite":
-        slot_count, dense = _get_exercises_by_hour_of_day_python(
+        sc, dense = _aggregate_exercises_python(
             session,
             start=start,
             end=end,
-            granularity=granularity,
+            breakdown=breakdown,
+            granularity=granularity or "hour",
             exercise_types=exercise_types,
             languages=languages,
         )
-        return granularity, slot_count, dense
+        return breakdown, gran_out, sc, dense
 
-    slot_count = 48 if granularity == "half_hour" else 24
-
-    # end_time is stored as UTC-naive; convert to timestamptz then to user's local wall time.
     local_wall = func.timezone(
         func.coalesce(User.timezone, "UTC"),
         func.timezone("UTC", Exercise.end_time),
     )
 
-    if granularity == "half_hour":
-        hour_part = func.extract("hour", local_wall)
-        minute_part = func.extract("minute", local_wall)
-        slot_expr = hour_part * 2 + func.floor(minute_part / 30)
+    if breakdown == "time_of_day":
+        if granularity == "half_hour":
+            hour_part = func.extract("hour", local_wall)
+            minute_part = func.extract("minute", local_wall)
+            slot_expr = hour_part * 2 + func.floor(minute_part / 30)
+        else:
+            slot_expr = func.cast(func.extract("hour", local_wall), Integer)
+    elif breakdown == "weekday":
+        slot_expr = func.cast(func.extract("isodow", local_wall), Integer) - 1
+    elif breakdown == "day_of_month":
+        slot_expr = func.cast(func.extract("day", local_wall), Integer) - 1
     else:
-        slot_expr = func.cast(func.extract("hour", local_wall), Integer)
+        slot_expr = func.cast(func.extract("doy", local_wall), Integer) - 1
 
     success_sum = func.sum(case((Exercise.result == "success", 1), else_=0)).label("success_count")
     hint_sum = func.sum(case((Exercise.result == "hint", 1), else_=0)).label("hint_count")
@@ -319,15 +364,16 @@ def get_exercises_by_hour_of_day(
         rows = session.exec(stmt).all()
     except SQLAlchemyError:
         session.rollback()
-        slot_count, dense = _get_exercises_by_hour_of_day_python(
+        sc, dense = _aggregate_exercises_python(
             session,
             start=start,
             end=end,
-            granularity=granularity,
+            breakdown=breakdown,
+            granularity=granularity or "hour",
             exercise_types=exercise_types,
             languages=languages,
         )
-        return granularity, slot_count, dense
+        return breakdown, gran_out, sc, dense
 
     by_slot: dict[int, Tuple[int, int, int]] = {}
     for row in rows:
@@ -344,4 +390,4 @@ def get_exercises_by_hour_of_day(
         sc, hc, fc = by_slot.get(s, (0, 0, 0))
         dense.append((s, sc, hc, fc))
 
-    return granularity, slot_count, dense
+    return breakdown, gran_out, slot_count, dense
