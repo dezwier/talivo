@@ -1,31 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  BarElement,
-  Title,
-  Tooltip,
-  Legend,
-} from 'chart.js'
+import { useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Line } from 'react-chartjs-2'
 import { apiFetch } from '../../lib/api'
+import { adminQueryKeys } from '../../lib/adminQueryKeys'
+import {
+  cumulativeCounts,
+  fillBuckets,
+  formatISODate,
+  LINE_CHART_DEFAULT_FROM,
+} from '../../lib/dateBuckets'
+import { chartTheme } from '../../lib/chartTheme'
 import { MultiSelectDropdown } from '../../components/MultiSelectDropdown'
-
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  BarElement,
-  Title,
-  Tooltip,
-  Legend,
-)
-
-const LINE_CHART_DEFAULT_FROM = '2025-12-01'
 
 type DailyBucket = { date: string; count: number }
 type UsersOverTimeResponse = { buckets: DailyBucket[] }
@@ -35,59 +20,30 @@ type UserDimensionsResponse = {
   learning_languages: { language_code: string; language_name: string }[]
 }
 
-function addDays(d: Date, n: number): Date {
-  const x = new Date(d)
-  x.setDate(x.getDate() + n)
-  return x
-}
-
-function formatISODate(d: Date): string {
-  return d.toISOString().slice(0, 10)
-}
-
-function fillBuckets(fromStr: string, toStr: string, buckets: DailyBucket[]): DailyBucket[] {
-  const byDate = new Map(buckets.map((b) => [b.date, b.count]))
-  const start = new Date(fromStr + 'T00:00:00.000Z')
-  const end = new Date(toStr + 'T00:00:00.000Z')
-  const out: DailyBucket[] = []
-  for (let d = new Date(start); d <= end; d = addDays(d, 1)) {
-    const key = formatISODate(d)
-    out.push({ date: key, count: byDate.get(key) ?? 0 })
-  }
-  return out
-}
-
-function cumulativeCounts(daily: number[]): number[] {
-  let sum = 0
-  return daily.map((c) => {
-    sum += c
-    return sum
-  })
+function errMessage(e: unknown): string {
+  return e instanceof Error ? e.message : 'Failed to load'
 }
 
 export function UserTab() {
   const defaultTo = useMemo(() => formatISODate(new Date()), [])
   const [from, setFrom] = useState(LINE_CHART_DEFAULT_FROM)
   const [to, setTo] = useState(defaultTo)
-  const [lineLoading, setLineLoading] = useState(true)
-  const [lineErr, setLineErr] = useState<string | null>(null)
-  const [buckets, setBuckets] = useState<DailyBucket[]>([])
   const [cumulative, setCumulative] = useState(true)
 
-  const [dimLoading, setDimLoading] = useState(true)
-  const [nativeLangs, setNativeLangs] = useState<{ language_code: string; language_name: string }[]>(
-    [],
-  )
-  const [learningLangs, setLearningLangs] = useState<
-    { language_code: string; language_name: string }[]
-  >([])
   const [selectedNative, setSelectedNative] = useState<string[]>([])
   const [selectedLearning, setSelectedLearning] = useState<string[]>([])
 
-  const loadLine = useCallback(async () => {
-    setLineLoading(true)
-    setLineErr(null)
-    try {
+  const nativeKey = useMemo(() => [...selectedNative].sort().join(','), [selectedNative])
+  const learningKey = useMemo(() => [...selectedLearning].sort().join(','), [selectedLearning])
+
+  const dimQuery = useQuery({
+    queryKey: adminQueryKeys.userDimensions(),
+    queryFn: () => apiFetch<UserDimensionsResponse>('/api/v1/admin/analytics/user-dimensions'),
+  })
+
+  const lineQuery = useQuery({
+    queryKey: adminQueryKeys.usersOverTime(from, to, nativeKey, learningKey),
+    queryFn: async () => {
       const q = new URLSearchParams({ from, to })
       for (const c of selectedNative) {
         q.append('native_language', c)
@@ -98,48 +54,19 @@ export function UserTab() {
       const data = await apiFetch<UsersOverTimeResponse>(
         `/api/v1/admin/analytics/users-over-time?${q.toString()}`,
       )
-      setBuckets(fillBuckets(from, to, data.buckets))
-    } catch (e) {
-      setLineErr(e instanceof Error ? e.message : 'Failed to load')
-      setBuckets([])
-    } finally {
-      setLineLoading(false)
-    }
-  }, [from, to, selectedNative, selectedLearning])
+      return fillBuckets(from, to, data.buckets)
+    },
+  })
 
-  useEffect(() => {
-    void loadLine()
-  }, [loadLine])
+  const nativeLangs = dimQuery.data?.native_languages ?? []
+  const learningLangs = dimQuery.data?.learning_languages ?? []
+  const dimLoading = dimQuery.isPending
 
-  useEffect(() => {
-    let cancelled = false
-    void (async () => {
-      setDimLoading(true)
-      try {
-        const d = await apiFetch<UserDimensionsResponse>('/api/v1/admin/analytics/user-dimensions')
-        if (!cancelled) {
-          setNativeLangs(Array.isArray(d.native_languages) ? d.native_languages : [])
-          setLearningLangs(Array.isArray(d.learning_languages) ? d.learning_languages : [])
-        }
-      } catch {
-        if (!cancelled) {
-          setNativeLangs([])
-          setLearningLangs([])
-          setSelectedNative([])
-          setSelectedLearning([])
-        }
-      } finally {
-        if (!cancelled) {
-          setDimLoading(false)
-        }
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [])
+  const lineLoading = lineQuery.isPending
+  const lineErr = lineQuery.isError ? errMessage(lineQuery.error) : null
 
   const lineData = useMemo(() => {
+    const buckets = lineQuery.data ?? []
     const labels = buckets.map((b) => b.date)
     const daily = buckets.map((b) => b.count)
     const data = cumulative ? cumulativeCounts(daily) : daily
@@ -149,14 +76,14 @@ export function UserTab() {
         {
           label: cumulative ? 'Cumulative users' : 'New users per day',
           data,
-          borderColor: 'rgb(59, 130, 246)',
-          backgroundColor: 'rgba(59, 130, 246, 0.15)',
+          borderColor: chartTheme.lineBlue.borderColor,
+          backgroundColor: chartTheme.lineBlue.backgroundColor,
           tension: 0.15,
           fill: true,
         },
       ],
     }
-  }, [buckets, cumulative])
+  }, [lineQuery.data, cumulative])
 
   return (
     <div className="analytics learn-layout">
@@ -208,7 +135,7 @@ export function UserTab() {
                 selected range.
               </p>
             </div>
-            <button type="button" className="btn" onClick={() => void loadLine()}>
+            <button type="button" className="btn" onClick={() => void lineQuery.refetch()}>
               Refresh
             </button>
           </div>
