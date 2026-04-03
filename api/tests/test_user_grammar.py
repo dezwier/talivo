@@ -39,8 +39,9 @@ def _seed_grammar_article(session: Session) -> tuple[int, int]:
 
 
 def test_reading_start_requires_auth(client: TestClient):
+    """POST reading/start without token returns 401 or 403 (depends on HTTPBearer)."""
     r = client.post("/api/v1/grammar-catalog/articles/1/reading/start")
-    assert r.status_code == 403
+    assert r.status_code in (401, 403)
 
 
 def test_reading_start_404(client: TestClient, auth_headers: dict):
