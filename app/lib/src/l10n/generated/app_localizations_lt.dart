@@ -2085,4 +2085,12 @@ class AppLocalizationsLt extends AppLocalizations {
   @override
   String get dictionaryLongPressReportDisabled =>
       'Norint pranešti, kortelėje turi būti abi kalbos.';
+
+  @override
+  String get cardsOrAddFromPublicTopicIslands =>
+      'Arba pridėkite kortelių iš viešų temų salų';
+
+  @override
+  String get cardsAddMoreFromPublicTopicIslands =>
+      'Pridėkite daugiau kortelių iš viešų temų salų';
 }

@@ -2070,4 +2070,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get dictionaryLongPressReportDisabled =>
       'This card needs both language sides to report.';
+
+  @override
+  String get cardsOrAddFromPublicTopicIslands =>
+      'Or add cards from public topic islands';
+
+  @override
+  String get cardsAddMoreFromPublicTopicIslands =>
+      'Add more cards from public topic islands';
 }

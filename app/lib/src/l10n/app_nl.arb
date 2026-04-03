@@ -787,5 +787,7 @@
   "reportOutcomeResolved": "We hebben je melding beoordeeld en passende actie ondernomen.",
   "reportOutcomeDismissed": "We hebben je melding beoordeeld en gesloten zonder schending van de regels.",
   "dictionaryLongPressReport": "Inhoud melden",
-  "dictionaryLongPressReportDisabled": "Deze kaart heeft beide talen nodig om te melden."
+  "dictionaryLongPressReportDisabled": "Deze kaart heeft beide talen nodig om te melden.",
+  "cardsOrAddFromPublicTopicIslands": "Of voeg kaarten toe van openbare topic-eilanden",
+  "cardsAddMoreFromPublicTopicIslands": "Voeg meer kaarten toe van openbare topic-eilanden"
 }

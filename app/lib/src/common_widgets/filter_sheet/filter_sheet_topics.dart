@@ -86,6 +86,7 @@ extension _FilterSheetStateTopics on _FilterSheetState {
         });
         _afterPendingChanged();
       }
+
       final topicRows = <Widget>[
         ...userTopics.map((topic) {
           final isSelected = currentTopicIds.contains(topic.id);
@@ -124,8 +125,11 @@ extension _FilterSheetStateTopics on _FilterSheetState {
                 (topic.visibility == 'public' ? topic.subscribedCount : null),
             description: topic.description,
             isSelected: isSelected,
-            trailingActions:
-                _buildTopicOwnerActions(topic: topic, currentUser: currentUser),
+            trailingActions: _buildBorrowedPublicSubscribeTrailing(
+              topic: topic,
+              currentUser: currentUser,
+              setMenuState: setMenuState,
+            ),
             onTap: () {
               setMenuState(() {
                 final newSet = Set<int>.from(currentTopicIds);
@@ -275,6 +279,26 @@ extension _FilterSheetStateTopics on _FilterSheetState {
           }
         });
         _afterPendingChanged();
+      },
+    );
+  }
+
+  /// +/− for following public topic islands (borrowed list); not for own topics.
+  Widget? _buildBorrowedPublicSubscribeTrailing({
+    required Topic topic,
+    required User? currentUser,
+    required void Function(void Function()) setMenuState,
+  }) {
+    if (currentUser == null) return null;
+    if (topic.visibility != 'public' ||
+        topic.createdByUserId == currentUser.id) {
+      return null;
+    }
+    return _FilterTopicSubscribeButton(
+      topic: topic,
+      onUpdated: (updated) {
+        _onTopicUpdatedFromAction(updated);
+        setMenuState(() {});
       },
     );
   }
@@ -527,7 +551,10 @@ extension _FilterSheetStateTopics on _FilterSheetState {
         _topicsOverride = base;
       });
     }
-    unawaited(_refreshTopicsFromProvider());
+    unawaited(_refreshTopicsFromProvider().then((_) {
+      if (!mounted) return;
+      _schedulePreview();
+    }));
   }
 
   Future<void> _refreshTopicsFromProvider() async {
@@ -537,5 +564,83 @@ extension _FilterSheetStateTopics on _FilterSheetState {
     _mutateFilterState(() {
       _topicsOverride = List<Topic>.from(topicsProvider.topics);
     });
+  }
+}
+
+class _FilterTopicSubscribeButton extends StatefulWidget {
+  final Topic topic;
+  final void Function(Topic updated) onUpdated;
+
+  const _FilterTopicSubscribeButton({
+    required this.topic,
+    required this.onUpdated,
+  });
+
+  @override
+  State<_FilterTopicSubscribeButton> createState() =>
+      _FilterTopicSubscribeButtonState();
+}
+
+class _FilterTopicSubscribeButtonState
+    extends State<_FilterTopicSubscribeButton> {
+  late Topic _topic;
+  bool _isSubscribing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _topic = widget.topic;
+  }
+
+  @override
+  void didUpdateWidget(covariant _FilterTopicSubscribeButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.topic.id != widget.topic.id ||
+        oldWidget.topic.userSubscribed != widget.topic.userSubscribed ||
+        oldWidget.topic.subscribedCount != widget.topic.subscribedCount) {
+      _topic = widget.topic;
+    }
+  }
+
+  Future<void> _handleSubscribe() async {
+    if (_isSubscribing) return;
+    setState(() => _isSubscribing = true);
+    try {
+      final result = await TopicService.subscribeTopic(_topic.id);
+      if (!mounted) return;
+      if (result['success'] == true) {
+        final updatedTopic = result['topic'] as Topic;
+        final topicsProvider =
+            Provider.of<TopicsProvider>(context, listen: false);
+        await topicsProvider.refresh();
+        if (!mounted) return;
+        setState(() {
+          _topic = updatedTopic;
+          _isSubscribing = false;
+        });
+        widget.onUpdated(updatedTopic);
+      } else {
+        setState(() => _isSubscribing = false);
+        AppSnackbar.showError(
+          context,
+          result['error'] as String? ??
+              AppLocalizations.of(context)!.topicsFollowUpdateFailed,
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isSubscribing = false);
+        AppSnackbar.showError(context, 'Error: ${e.toString()}');
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TopicSubscribeIconButton(
+      userSubscribed: _topic.userSubscribed == true,
+      isSubscribing: _isSubscribing,
+      onPressed: _handleSubscribe,
+    );
   }
 }

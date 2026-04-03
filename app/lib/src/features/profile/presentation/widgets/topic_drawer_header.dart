@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
+import 'package:archipelago/src/features/topics/presentation/widgets/topic_subscribe_icon_button.dart';
 
 /// Header section of the topic drawer: handle bar, icon, title, count, creator avatar,
 /// visibility + count, share/settings (owner) or follow button (public).
@@ -105,7 +106,8 @@ class TopicDrawerHeader extends StatelessWidget {
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
                     onPressed: onShare,
-                    tooltip: AppLocalizations.of(context)!.topicsShareTopicTooltip,
+                    tooltip:
+                        AppLocalizations.of(context)!.topicsShareTopicTooltip,
                   ),
                 ],
                 IconButton(
@@ -118,13 +120,11 @@ class TopicDrawerHeader extends StatelessWidget {
                 ),
               ] else if (topic.visibility == 'public') ...[
                 const SizedBox(width: 8),
-                TextButton(
-                  onPressed: isSubscribing ? null : onFollowUnfollow,
-                  child: Text(
-                    topic.userSubscribed == true
-                        ? AppLocalizations.of(context)!.topicsUnfollowLabel
-                        : AppLocalizations.of(context)!.topicsFollowLabel,
-                  ),
+                TopicSubscribeIconButton(
+                  compact: false,
+                  userSubscribed: topic.userSubscribed == true,
+                  isSubscribing: isSubscribing,
+                  onPressed: onFollowUnfollow,
                 ),
               ],
             ],
@@ -153,9 +153,8 @@ class TopicDrawerHeader extends StatelessWidget {
       child: CircleAvatar(
         radius: 10,
         backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-        backgroundImage: creatorImageUrl != null
-            ? NetworkImage(creatorImageUrl!)
-            : null,
+        backgroundImage:
+            creatorImageUrl != null ? NetworkImage(creatorImageUrl!) : null,
         child: creatorImageUrl != null
             ? null
             : Text(

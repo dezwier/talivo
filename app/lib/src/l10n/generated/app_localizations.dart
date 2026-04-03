@@ -3801,6 +3801,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This card needs both language sides to report.'**
   String get dictionaryLongPressReportDisabled;
+
+  /// No description provided for @cardsOrAddFromPublicTopicIslands.
+  ///
+  /// In en, this message translates to:
+  /// **'Or add cards from public topic islands'**
+  String get cardsOrAddFromPublicTopicIslands;
+
+  /// No description provided for @cardsAddMoreFromPublicTopicIslands.
+  ///
+  /// In en, this message translates to:
+  /// **'Add more cards from public topic islands'**
+  String get cardsAddMoreFromPublicTopicIslands;
 }
 
 class _AppLocalizationsDelegate

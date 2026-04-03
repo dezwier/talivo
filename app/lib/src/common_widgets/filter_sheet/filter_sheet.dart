@@ -15,6 +15,7 @@ import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_share_drawer.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_edit_sheet.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
+import 'package:archipelago/src/features/topics/presentation/widgets/topic_subscribe_icon_button.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/constants/app_typography.dart';

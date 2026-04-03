@@ -10,6 +10,7 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 import 'package:archipelago/src/features/dictionary/domain/dictionary_logged_out_dummy.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
+import 'package:archipelago/src/features/topics/presentation/widgets/public_topic_islands_drawer.dart';
 
 /// Body of the dictionary screen: Scaffold with RefreshIndicator, CustomScrollView (header, title row, list, empty, loading more), and FAB.
 class DictionaryScreenBody extends StatelessWidget {
@@ -37,11 +38,15 @@ class DictionaryScreenBody extends StatelessWidget {
   final VoidCallback? onExportPressed;
   final VoidCallback onStartTutorial;
   final VoidCallback? onNavigateToProfile;
-  final Widget Function(PairedDictionaryItem item, bool isFirstCard) itemBuilder;
+  final Widget Function(PairedDictionaryItem item, bool isFirstCard)
+      itemBuilder;
+
   /// When true (Cards hub), omits [ScreenHeader] and title/counter/info row; parent supplies chrome.
   final bool compactHubLayout;
+
   /// Opacity used to fade FABs while list is scrolling.
   final double fabOpacity;
+
   /// Notifies parent when user starts/stops scrolling.
   final ValueChanged<bool>? onScrollActivityChanged;
 
@@ -84,6 +89,13 @@ class DictionaryScreenBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final showPublicIslandsTail = compactHubLayout &&
+        isLoggedIn &&
+        _displayItems(controller).isNotEmpty &&
+        !controller.hasNextPage &&
+        !controller.isLoadingMore;
+
     return Scaffold(
       key: scaffoldKey,
       body: GestureDetector(
@@ -108,166 +120,201 @@ class DictionaryScreenBody extends StatelessWidget {
                 child: CustomScrollView(
                   controller: scrollController,
                   slivers: [
-                  if (!compactHubLayout) ...[
-                    SliverToBoxAdapter(
-                      child: ScreenHeader(
-                        title: AppLocalizations.of(context)!.navDictionary,
-                        description:
-                            AppLocalizations.of(context)!.dictionaryScreenDescription,
-                        icon: Icons.book_rounded,
+                    if (!compactHubLayout) ...[
+                      SliverToBoxAdapter(
+                        child: ScreenHeader(
+                          title: AppLocalizations.of(context)!.navDictionary,
+                          description: AppLocalizations.of(context)!
+                              .dictionaryScreenDescription,
+                          icon: Icons.book_rounded,
+                        ),
                       ),
-                    ),
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 4.0),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.book_rounded,
-                              size: 20,
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              AppLocalizations.of(context)!.navDictionary,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleMedium
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                            ),
-                            if (phraseCountText.isNotEmpty) ...[
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding:
+                              const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 4.0),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.book_rounded,
+                                size: 20,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
                               const SizedBox(width: 8),
                               Text(
-                                phraseCountText,
+                                AppLocalizations.of(context)!.navDictionary,
                                 style: Theme.of(context)
                                     .textTheme
-                                    .bodySmall
+                                    .titleMedium
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                              ),
+                              if (phraseCountText.isNotEmpty) ...[
+                                const SizedBox(width: 8),
+                                Text(
+                                  phraseCountText,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface
+                                            .withValues(alpha: 0.6),
+                                      ),
+                                ),
+                              ],
+                              const Spacer(),
+                              IconButton(
+                                icon: Icon(
+                                  Icons.info_outline,
+                                  size: 20,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withValues(alpha: 0.6),
+                                ),
+                                onPressed: onStartTutorial,
+                                style: IconButton.styleFrom(
+                                  padding: const EdgeInsets.all(4),
+                                  minimumSize: const Size(32, 32),
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                tooltip: AppLocalizations.of(context)!
+                                    .dictionaryHowToUseDictionary,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (compactHubLayout)
+                      const SliverToBoxAdapter(
+                        child: SizedBox(height: 12),
+                      ),
+                    if (_displayItems(controller).isNotEmpty)
+                      SliverLayoutBuilder(
+                        builder: (context, constraints) {
+                          final items = _displayItems(controller);
+                          final screenWidth = MediaQuery.of(context).size.width;
+                          final isWideScreen = screenWidth >= 1024;
+                          if (isWideScreen) {
+                            final itemCount = items.length;
+                            const cols = 4;
+                            final rowCount = (itemCount + cols - 1) ~/ cols;
+                            return SliverList(
+                              delegate: SliverChildBuilderDelegate(
+                                (context, index) {
+                                  final base = index * cols;
+                                  return Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 16.0, vertical: 0),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        for (var i = 0; i < cols; i++) ...[
+                                          if (i > 0) const SizedBox(width: 12),
+                                          Expanded(
+                                            child: base + i < itemCount
+                                                ? itemBuilder(
+                                                    items[base + i],
+                                                    base == 0 && i == 0,
+                                                  )
+                                                : const SizedBox.shrink(),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  );
+                                },
+                                childCount: rowCount,
+                              ),
+                            );
+                          } else {
+                            return SliverList(
+                              delegate: SliverChildBuilderDelegate(
+                                (context, index) {
+                                  final item = items[index];
+                                  return Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 16.0),
+                                    child: itemBuilder(item, index == 0),
+                                  );
+                                },
+                                childCount: items.length,
+                              ),
+                            );
+                          }
+                        },
+                      ),
+                    if (_displayItems(controller).isEmpty)
+                      SliverFillRemaining(
+                        hasScrollBody: true,
+                        child: controller.searchQuery.isNotEmpty
+                            ? const DictionaryEmptySearchState()
+                            : DictionaryEmptyState(
+                                extraBottomSpacing: compactHubLayout ? 90 : 0,
+                              ),
+                      ),
+                    if (isLoggedIn && controller.isLoadingMore)
+                      const SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.all(16.0),
+                          child: Center(
+                            child: CircularProgressIndicator(),
+                          ),
+                        ),
+                      ),
+                    if (showPublicIslandsTail)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 54, 16, 0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                AppLocalizations.of(context)!
+                                    .cardsAddMoreFromPublicTopicIslands,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
                                     ?.copyWith(
                                       color: Theme.of(context)
                                           .colorScheme
                                           .onSurface
-                                          .withValues(alpha: 0.6),
+                                          .withValues(alpha: 0.72),
                                     ),
+                                textAlign: TextAlign.center,
                               ),
+                              const SizedBox(height: 12),
+                              const PublicTopicIslandsCardSection(),
                             ],
-                            const Spacer(),
-                            IconButton(
-                              icon: Icon(
-                                Icons.info_outline,
-                                size: 20,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurface
-                                    .withValues(alpha: 0.6),
-                              ),
-                              onPressed: onStartTutorial,
-                              style: IconButton.styleFrom(
-                                padding: const EdgeInsets.all(4),
-                                minimumSize: const Size(32, 32),
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              ),
-                              tooltip: AppLocalizations.of(context)!
-                                  .dictionaryHowToUseDictionary,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                  if (compactHubLayout)
-                    const SliverToBoxAdapter(
-                      child: SizedBox(height: 12),
-                    ),
-                  if (_displayItems(controller).isNotEmpty)
-                    SliverLayoutBuilder(
-                      builder: (context, constraints) {
-                        final items = _displayItems(controller);
-                        final screenWidth = MediaQuery.of(context).size.width;
-                        final isWideScreen = screenWidth >= 1024;
-                        if (isWideScreen) {
-                          final itemCount = items.length;
-                          const cols = 4;
-                          final rowCount = (itemCount + cols - 1) ~/ cols;
-                          return SliverList(
-                            delegate: SliverChildBuilderDelegate(
-                              (context, index) {
-                                final base = index * cols;
-                                return Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 16.0, vertical: 0),
-                                  child: Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      for (var i = 0; i < cols; i++) ...[
-                                        if (i > 0) const SizedBox(width: 12),
-                                        Expanded(
-                                          child: base + i < itemCount
-                                              ? itemBuilder(
-                                                  items[base + i],
-                                                  base == 0 && i == 0,
-                                                )
-                                              : const SizedBox.shrink(),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                );
-                              },
-                              childCount: rowCount,
-                            ),
-                          );
-                        } else {
-                          return SliverList(
-                            delegate: SliverChildBuilderDelegate(
-                              (context, index) {
-                                final item = items[index];
-                                return Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 16.0),
-                                  child: itemBuilder(item, index == 0),
-                                );
-                              },
-                              childCount: items.length,
-                            ),
-                          );
-                        }
-                      },
-                    ),
-                  if (_displayItems(controller).isEmpty)
-                    SliverFillRemaining(
-                      hasScrollBody: true,
-                      child: controller.searchQuery.isNotEmpty
-                          ? const DictionaryEmptySearchState()
-                          : const DictionaryEmptyState(),
-                    ),
-                  if (isLoggedIn && controller.isLoadingMore)
-                    const SliverToBoxAdapter(
-                      child: Padding(
-                        padding: EdgeInsets.all(16.0),
-                        child: Center(
-                          child: CircularProgressIndicator(),
-                        ),
-                      ),
-                    ),
-                  if (!isLoggedIn && _displayItems(controller).isNotEmpty)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 0),
-                        child: Center(
-                          child: LoginPromptBanner(
-                            message: AppLocalizations.of(context)!.dictionaryLogInToBrowseCards,
-                            onTap: onNavigateToProfile,
                           ),
                         ),
                       ),
+                    if (!isLoggedIn && _displayItems(controller).isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding:
+                              const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 0),
+                          child: Center(
+                            child: LoginPromptBanner(
+                              message: AppLocalizations.of(context)!
+                                  .dictionaryLogInToBrowseCards,
+                              onTap: onNavigateToProfile,
+                            ),
+                          ),
+                        ),
+                      ),
+                    SliverToBoxAdapter(
+                      child: SizedBox(
+                        height:
+                            (showPublicIslandsTail ? 120 : 16) + bottomInset,
+                      ),
                     ),
-                  SliverToBoxAdapter(
-                    child: SizedBox(
-                        height: 16 + MediaQuery.of(context).padding.bottom),
-                  ),
                   ],
                 ),
               ),
