@@ -1,13 +1,13 @@
 """Index for latest content report lookup by reporter and concept.
 
-Revision ID: 103_content_report_user_concept_idx
+Revision ID: 103_cr_user_concept_idx (must be <= 32 chars for alembic_version.version_num)
 Revises: 102_content_report_audit
 Create Date: 2026-04-03
 
 """
 from alembic import op
 
-revision = "103_content_report_user_concept_idx"
+revision = "103_cr_user_concept_idx"
 down_revision = "102_content_report_audit"
 branch_labels = None
 depends_on = None
