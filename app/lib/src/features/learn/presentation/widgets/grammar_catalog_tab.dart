@@ -23,6 +23,10 @@ class GrammarCatalogTab extends StatefulWidget {
   final bool embedInSheet;
   /// For [DraggableSheetWrapper]: attach to the primary [ListView].
   final ScrollController? sheetScrollController;
+  /// When true (grammar end drawer), open articles via nested [Navigator] instead of a bottom sheet.
+  final bool inlineArticleNavigator;
+  /// The nested [NavigatorState] from [Navigator.onGenerateInitialRoutes]; push/pop article routes here.
+  final NavigatorState? grammarNavigator;
 
   const GrammarCatalogTab({
     super.key,
@@ -32,6 +36,8 @@ class GrammarCatalogTab extends StatefulWidget {
     required this.tutorialRunId,
     this.embedInSheet = false,
     this.sheetScrollController,
+    this.inlineArticleNavigator = false,
+    this.grammarNavigator,
   });
 
   @override
@@ -528,7 +534,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
           });
           if (!mounted) return;
           if (!isWideLayout) {
-            _showArticleBottomSheet(cached);
+            _presentArticleNarrow(cached);
           }
           return;
         }
@@ -552,7 +558,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
       if (!isWideLayout) {
         final article = _selectedArticle;
         if (article == null) return;
-        _showArticleBottomSheet(article);
+        _presentArticleNarrow(article);
       }
     } catch (e) {
       if (!mounted) return;
@@ -573,6 +579,57 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
       learningLanguageCode: widget.learningLanguageCode,
       nativeLanguageCode: widget.nativeLanguageCode,
     );
+  }
+
+  void _presentArticleNarrow(GrammarArticle article) {
+    if (widget.inlineArticleNavigator) {
+      final nestedNav = widget.grammarNavigator;
+      // [PageRouteBuilder] instead of [CupertinoPageRoute]: Cupertino installs a
+      // leading-edge horizontal drag recognizer that can win the gesture arena over
+      // the article back control; same slide transition without that listener.
+      final route = PageRouteBuilder<void>(
+        settings: const RouteSettings(name: 'grammar_article'),
+        // Let the catalog route paint in the gap while the article is dragged back,
+        // same idea as a drawer sliding over the scaffold (see [GrammarArticleRoutePage]).
+        opaque: false,
+        barrierColor: Colors.transparent,
+        barrierDismissible: false,
+        transitionDuration: const Duration(milliseconds: 280),
+        reverseTransitionDuration: const Duration(milliseconds: 260),
+        pageBuilder: (context, animation, secondaryAnimation) {
+          return GrammarArticleRoutePage(
+            article: article,
+            feature: _selectedFeature,
+            taggedLemmas: _selectedTaggedLemmas?.lemmas ?? const [],
+            isLoadingTaggedLemmas: _isLoadingTaggedLemmas,
+            learningLanguageCode: widget.learningLanguageCode,
+            nativeLanguageCode: widget.nativeLanguageCode,
+            grammarNavigator: nestedNav,
+          );
+        },
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeInCubic,
+          );
+          return SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(1, 0),
+              end: Offset.zero,
+            ).animate(curved),
+            child: child,
+          );
+        },
+      );
+      if (nestedNav != null) {
+        nestedNav.push<void>(route);
+      } else {
+        Navigator.of(context).push<void>(route);
+      }
+      return;
+    }
+    _showArticleBottomSheet(article);
   }
 
   @override

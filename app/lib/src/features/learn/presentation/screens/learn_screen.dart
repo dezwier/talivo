@@ -6,7 +6,6 @@ import 'package:archipelago/src/features/learn/presentation/controllers/learn_co
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_start_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_carousel_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_report_card_widget.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog_drawer.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet.dart';
 import 'package:archipelago/src/common_widgets/pending_filter_snapshot.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
@@ -30,6 +29,8 @@ class LearnScreen extends StatefulWidget {
   /// When false, initial data load is deferred until the tab is first shown (reduces API calls on app start).
   final bool isCurrentTab;
   final void Function()? onNavigateToProfile;
+  /// Opens the root full-screen grammar overlay (see [TalivoAppHome]).
+  final VoidCallback? onOpenGrammarCatalog;
   final int? singleConceptLessonRequestId;
   final int singleConceptLessonRequestKey;
   final VoidCallback? onSingleConceptLessonRequestConsumed;
@@ -38,6 +39,7 @@ class LearnScreen extends StatefulWidget {
     super.key,
     this.isCurrentTab = true,
     this.onNavigateToProfile,
+    this.onOpenGrammarCatalog,
     this.singleConceptLessonRequestId,
     this.singleConceptLessonRequestKey = 0,
     this.onSingleConceptLessonRequestConsumed,

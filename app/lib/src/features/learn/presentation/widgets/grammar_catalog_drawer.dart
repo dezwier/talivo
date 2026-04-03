@@ -1,128 +1,162 @@
 import 'package:flutter/material.dart';
 
-import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/common_widgets/app_logo.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog_tab.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// Bottom sheet hosting the grammar catalog (same stack as other drawers).
-void showGrammarCatalogDrawer({
-  required BuildContext context,
-  required String? learningLanguageCode,
-  required String? nativeLanguageCode,
-}) {
-  showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    isDismissible: true,
-    enableDrag: true,
-    builder: (ctx) {
-      return DraggableSheetWrapper(
-        childBuilder: (scrollController) => _GrammarCatalogDrawerBody(
-          scrollController: scrollController,
-          learningLanguageCode: learningLanguageCode,
-          nativeLanguageCode: nativeLanguageCode,
-        ),
-      );
-    },
-  );
-}
-
-class _GrammarCatalogDrawerBody extends StatefulWidget {
-  const _GrammarCatalogDrawerBody({
-    required this.scrollController,
+/// Right-hand [Drawer] for the grammar catalog — same structure as [InfoDrawer],
+/// using the framework’s drawer motion (open/close, drag, scrim).
+class GrammarCatalogEndDrawer extends StatelessWidget {
+  const GrammarCatalogEndDrawer({
+    super.key,
     required this.learningLanguageCode,
     required this.nativeLanguageCode,
+    required this.scrollController,
   });
 
-  final ScrollController scrollController;
   final String? learningLanguageCode;
   final String? nativeLanguageCode;
-
-  @override
-  State<_GrammarCatalogDrawerBody> createState() =>
-      _GrammarCatalogDrawerBodyState();
-}
-
-class _GrammarCatalogDrawerBodyState extends State<_GrammarCatalogDrawerBody> {
-  int _tutorialRunId = 0;
+  final ScrollController scrollController;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final l10n = AppLocalizations.of(context)!;
+    final drawerWidth = MediaQuery.sizeOf(context).width;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return SizedBox(
-          height: constraints.maxHeight,
-          child: Material(
-            color: colorScheme.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    margin: const EdgeInsets.only(top: 12),
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: colorScheme.onSurface.withValues(alpha: 0.3),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
+    return Drawer(
+      width: drawerWidth,
+      backgroundColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.zero,
+      ),
+      child: GrammarCatalogPanel(
+        learningLanguageCode: learningLanguageCode,
+        nativeLanguageCode: nativeLanguageCode,
+        scrollController: scrollController,
+        onClose: () => Navigator.of(context).pop(),
+      ),
+    );
+  }
+}
+
+/// Header + catalog body (shared chrome with [InfoDrawer]).
+class GrammarCatalogPanel extends StatefulWidget {
+  const GrammarCatalogPanel({
+    super.key,
+    required this.learningLanguageCode,
+    required this.nativeLanguageCode,
+    required this.scrollController,
+    required this.onClose,
+  });
+
+  final String? learningLanguageCode;
+  final String? nativeLanguageCode;
+  final ScrollController scrollController;
+  final VoidCallback onClose;
+
+  @override
+  State<GrammarCatalogPanel> createState() => _GrammarCatalogPanelState();
+}
+
+class _GrammarCatalogPanelState extends State<GrammarCatalogPanel> {
+  @override
+  Widget build(BuildContext context) {
+    final topBarColor = Theme.of(context).colorScheme.primary;
+    const topBarTextColor = Colors.white;
+    final surfaceColor = Theme.of(context).colorScheme.surface;
+    final l10n = AppLocalizations.of(context)!;
+    final onClose = widget.onClose;
+
+    return Material(
+      color: Colors.transparent,
+      child: Column(
+        children: [
+          Container(
+            padding: EdgeInsets.only(
+              top: MediaQuery.of(context).padding.top,
+              left: 16.0,
+              right: 16.0,
+              bottom: 6.0,
+            ),
+            decoration: BoxDecoration(
+              color: topBarColor,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.1),
+                  blurRadius: 2,
+                  offset: const Offset(0, 2),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 10, 8, 14),
-                  child: Row(
-                    children: [
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
+              ],
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    const AppLogo(
+                      assetPath: 'assets/images/app_logo_transparant.png',
+                      width: 40,
+                      height: 40,
+                    ),
+                    const SizedBox(width: 12),
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
                           l10n.lemmaActionGrammarLabel,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: AppTypography.scaleFontSize(24),
+                            color: topBarTextColor,
                           ),
                         ),
-                      ),
-                      IconButton(
-                        icon: Icon(
-                          Icons.info_outline,
-                          size: 22,
-                          color: colorScheme.onSurface.withValues(alpha: 0.6),
-                        ),
-                        onPressed: () {
-                          setState(() => _tutorialRunId++);
-                        },
-                        style: IconButton.styleFrom(
-                          padding: const EdgeInsets.all(4),
-                          minimumSize: const Size(36, 36),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        tooltip: l10n.learnHowToUseGrammarCatalog,
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
+                  ],
                 ),
-                const Divider(height: 1),
-                Expanded(
-                  child: GrammarCatalogTab(
-                    learningLanguageCode: widget.learningLanguageCode,
-                    nativeLanguageCode: widget.nativeLanguageCode,
-                    isCurrentTab: true,
-                    tutorialRunId: _tutorialRunId,
-                    embedInSheet: true,
-                    sheetScrollController: widget.scrollController,
-                  ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                  icon: const Icon(Icons.close, color: topBarTextColor),
+                  onPressed: onClose,
+                  tooltip: l10n.aboutClose,
                 ),
               ],
             ),
           ),
-        );
-      },
+          Expanded(
+            child: Container(
+              color: surfaceColor,
+              // Do not wrap [Navigator] in a [GestureDetector] that registers
+              // horizontal-drag recognizers — it steals taps from the article back chevron.
+              child: Navigator(
+                initialRoute: '/',
+                onGenerateInitialRoutes: (navigator, initialRoute) {
+                  return [
+                    MaterialPageRoute<void>(
+                      settings: const RouteSettings(name: '/'),
+                      builder: (context) => GrammarCatalogTab(
+                        learningLanguageCode: widget.learningLanguageCode,
+                        nativeLanguageCode: widget.nativeLanguageCode,
+                        isCurrentTab: true,
+                        tutorialRunId: 0,
+                        embedInSheet: true,
+                        sheetScrollController: widget.scrollController,
+                        inlineArticleNavigator: true,
+                        grammarNavigator: navigator,
+                      ),
+                    ),
+                  ];
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

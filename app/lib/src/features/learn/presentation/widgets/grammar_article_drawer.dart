@@ -1,3 +1,6 @@
+import 'dart:ui' show lerpDouble;
+
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 
@@ -93,6 +96,255 @@ void showGrammarArticleBottomSheet({
   );
 }
 
+// --- Shared chip styling (used by sheet body + nested-route AppBar) ---
+
+String _grammarToTitleCase(String input) {
+  final normalized = input.trim().replaceAll(RegExp(r'\s+'), ' ');
+  if (normalized.isEmpty) return normalized;
+  return normalized
+      .split(' ')
+      .map((word) {
+        if (word.isEmpty) return word;
+        if (word.length <= 2) return word.toUpperCase();
+        final lower = word.toLowerCase();
+        return '${lower[0].toUpperCase()}${lower.substring(1)}';
+      })
+      .join(' ');
+}
+
+IconData _grammarCategoryIcon(String categoryLabel) {
+  if (categoryLabel.trim().isEmpty) return Icons.book_rounded;
+  final normalized = categoryLabel.trim().toLowerCase().replaceAll('_', ' ');
+
+  switch (normalized) {
+    case 'phonology':
+      return Icons.hearing_rounded;
+    case 'lexicon semantics':
+    case 'lexonsementix':
+      return Icons.library_books_rounded;
+    case 'pragmatics':
+      return Icons.chat_bubble_rounded;
+    default:
+      break;
+  }
+
+  const icons = <IconData>[
+    Icons.translate_rounded,
+    Icons.rule_rounded,
+    Icons.format_list_bulleted_rounded,
+    Icons.g_translate_rounded,
+    Icons.spellcheck_rounded,
+    Icons.subtitles_rounded,
+    Icons.filter_alt_rounded,
+    Icons.format_quote_rounded,
+    Icons.auto_awesome_rounded,
+    Icons.change_history_rounded,
+    Icons.tonality_rounded,
+    Icons.grid_view_rounded,
+  ];
+
+  var hash = 0;
+  for (final codeUnit in normalized.codeUnits) {
+    hash = (hash * 31 + codeUnit) & 0x7fffffff;
+  }
+  final idx = hash % icons.length;
+  return icons[idx];
+}
+
+Color _grammarCefrPastelBg(ColorScheme colorScheme, String cefr) {
+  final normalized = cefr.trim().toUpperCase();
+  final isDarkTheme = colorScheme.brightness == Brightness.dark;
+  switch (normalized) {
+    case 'A1':
+      return isDarkTheme ? const Color(0xFF81C784) : const Color(0xFFC8E6C9);
+    case 'A2':
+      return isDarkTheme ? const Color(0xFF66BB6A) : const Color(0xFFA5D6A7);
+    case 'B1':
+      return isDarkTheme ? const Color(0xFF64B5F6) : const Color(0xFFBBDEFB);
+    case 'B2':
+      return isDarkTheme ? const Color(0xFF42A5F5) : const Color(0xFF90CAF9);
+    case 'C1':
+      return isDarkTheme ? const Color(0xFFFFD54F) : const Color(0xFFFFECB3);
+    case 'C2':
+      return isDarkTheme ? const Color(0xFFFFCA28) : const Color(0xFFFFE082);
+    default:
+      return colorScheme.surfaceContainerHighest;
+  }
+}
+
+Color _grammarCategoryPastelBg(ColorScheme colorScheme, String categoryLabel) {
+  final normalized = categoryLabel.trim().toLowerCase().replaceAll('_', ' ');
+  if (normalized.isEmpty) return colorScheme.surfaceContainerHighest;
+  final isDarkTheme = colorScheme.brightness == Brightness.dark;
+  switch (normalized) {
+    case 'phonology':
+    case 'orthography':
+    case 'ortography':
+      return isDarkTheme ? const Color(0xFF66BB6A) : const Color(0xFFB7DCB8);
+    case 'morphology':
+    case 'morfology':
+    case 'syntax':
+    case 'lexicon semantics':
+    case 'lexonsementix':
+    case 'semantix':
+      return isDarkTheme ? const Color(0xFF42A5F5) : const Color(0xFFA8CFF3);
+    case 'pragmatics':
+    case 'discourse':
+    case 'discours':
+      return isDarkTheme ? const Color(0xFFFFCA28) : const Color(0xFFFFE7A0);
+    default:
+      return colorScheme.surfaceContainerHighest;
+  }
+}
+
+Color _grammarOnPastelBg(Color bg, ColorScheme colorScheme) {
+  return bg.computeLuminance() < 0.4 ? Colors.white : colorScheme.onSurface;
+}
+
+/// Category + CEFR chips for grammar article chrome.
+Widget _grammarMetaChipsWrap(
+  BuildContext context,
+  ThemeData theme,
+  GrammarCatalogFeature? feature, {
+  bool compact = false,
+}) {
+  String? categoryLabel;
+  if (feature != null) {
+    final parts = feature.name.split('.');
+    categoryLabel = parts.isNotEmpty
+        ? _grammarToTitleCase(parts.first.replaceAll('_', ' '))
+        : null;
+  }
+
+  final cefrBg = feature != null
+      ? _grammarCefrPastelBg(theme.colorScheme, feature.cefr)
+      : theme.colorScheme.surfaceContainerHighest;
+  final cefrOnBg = _grammarOnPastelBg(cefrBg, theme.colorScheme);
+  final categoryBg = categoryLabel != null
+      ? _grammarCategoryPastelBg(theme.colorScheme, categoryLabel)
+      : theme.colorScheme.surfaceContainerHighest;
+  final categoryOnBg = _grammarOnPastelBg(categoryBg, theme.colorScheme);
+
+  final labelStyle = theme.textTheme.labelSmall?.copyWith(
+    fontWeight: FontWeight.w800,
+  );
+  final cefrLabelStyle = theme.textTheme.labelSmall?.copyWith(
+    fontWeight: FontWeight.w900,
+  );
+
+  return Wrap(
+    spacing: compact ? 6 : 8,
+    runSpacing: compact ? 4 : 8,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      if (categoryLabel != null)
+        Chip(
+          visualDensity:
+              compact ? VisualDensity.compact : VisualDensity.standard,
+          materialTapTargetSize: compact
+              ? MaterialTapTargetSize.shrinkWrap
+              : MaterialTapTargetSize.padded,
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 4 : 4,
+            vertical: compact ? 0 : 0,
+          ),
+          backgroundColor: categoryBg,
+          avatar: Icon(
+            _grammarCategoryIcon(categoryLabel),
+            size: compact ? 16 : 18,
+          ),
+          label: Text(
+            categoryLabel,
+            style: labelStyle?.copyWith(
+              color: categoryOnBg,
+              fontSize: compact ? 11.5 : null,
+              height: compact ? 1.1 : null,
+            ),
+          ),
+          side: BorderSide.none,
+        ),
+      if (feature != null)
+        Chip(
+          visualDensity:
+              compact ? VisualDensity.compact : VisualDensity.standard,
+          materialTapTargetSize: compact
+              ? MaterialTapTargetSize.shrinkWrap
+              : MaterialTapTargetSize.padded,
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 5 : 6,
+            vertical: compact ? 0 : 0,
+          ),
+          backgroundColor: cefrBg,
+          label: Text(
+            feature.cefr,
+            style: cefrLabelStyle?.copyWith(
+              color: cefrOnBg,
+              fontSize: compact ? 11.5 : null,
+              height: compact ? 1.1 : null,
+            ),
+          ),
+          side: BorderSide.none,
+        ),
+    ],
+  );
+}
+
+/// Pushed inside the grammar [Navigator] (slide from right); back returns to the catalog list.
+class GrammarArticleRoutePage extends StatelessWidget {
+  const GrammarArticleRoutePage({
+    super.key,
+    required this.article,
+    required this.feature,
+    required this.taggedLemmas,
+    required this.isLoadingTaggedLemmas,
+    required this.learningLanguageCode,
+    required this.nativeLanguageCode,
+    this.grammarNavigator,
+  });
+
+  final GrammarArticle article;
+  final GrammarCatalogFeature? feature;
+  final List<GrammarTaggedLemma> taggedLemmas;
+  final bool isLoadingTaggedLemmas;
+  final String? learningLanguageCode;
+  final String? nativeLanguageCode;
+  /// Nested grammar stack that pushed this route — [NavigatorState.pop] matches the swipe.
+  final NavigatorState? grammarNavigator;
+
+  @override
+  Widget build(BuildContext context) {
+    void popArticle() {
+      final nav = grammarNavigator;
+      if (nav != null) {
+        nav.pop();
+        return;
+      }
+      Navigator.of(context, rootNavigator: false).pop();
+    }
+
+    final theme = Theme.of(context);
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: _InlineDragToPop(
+        onPop: popArticle,
+        child: Material(
+          color: theme.colorScheme.surface,
+          child: GrammarArticleDrawerView(
+            article: article,
+            feature: feature,
+            taggedLemmas: taggedLemmas,
+            isLoadingTaggedLemmas: isLoadingTaggedLemmas,
+            learningLanguageCode: learningLanguageCode,
+            nativeLanguageCode: nativeLanguageCode,
+            isInlineNavigator: true,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class GrammarArticleDrawerView extends StatelessWidget {
   const GrammarArticleDrawerView({
     super.key,
@@ -103,6 +355,7 @@ class GrammarArticleDrawerView extends StatelessWidget {
     required this.learningLanguageCode,
     required this.nativeLanguageCode,
     this.scrollController,
+    this.isInlineNavigator = false,
   });
 
   final GrammarArticle article;
@@ -112,27 +365,64 @@ class GrammarArticleDrawerView extends StatelessWidget {
   final String? learningLanguageCode;
   final String? nativeLanguageCode;
   final ScrollController? scrollController;
+  /// Sheet chrome (handle, top radius) vs full-page scroll in nested [Navigator] route.
+  final bool isInlineNavigator;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    String? categoryLabel;
-    if (feature != null) {
-      final parts = feature!.name.split('.');
-      categoryLabel = parts.isNotEmpty
-          ? _toTitleCase(parts.first.replaceAll('_', ' '))
-          : null;
-    }
+    final scrollableArticleContent = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (isInlineNavigator) ...[
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _grammarMetaChipsWrap(context, theme, feature),
+          ),
+          const SizedBox(height: 12),
+        ],
+        GrammarLemmaCarousel(
+          lemmas: taggedLemmas,
+          isLoading: isLoadingTaggedLemmas,
+          learningLanguageCode: learningLanguageCode,
+          nativeLanguageCode: nativeLanguageCode,
+        ),
+        const SizedBox(height: 22),
+        Text(
+          article.title,
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          article.description,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 10),
+        MarkdownBody(
+          data: article.text,
+          selectable: true,
+          styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
+            p: theme.textTheme.bodyMedium?.copyWith(
+              height: 1.7,
+            ),
+          ),
+        ),
+        const SizedBox(height: 48),
+      ],
+    );
 
-    final cefrBg = feature != null
-        ? _cefrPastelBgLocal(theme.colorScheme, feature!.cefr)
-        : theme.colorScheme.surfaceContainerHighest;
-    final cefrOnBg = _onPastelBg(cefrBg, theme.colorScheme);
-    final categoryBg = categoryLabel != null
-        ? _categoryPastelBgLocal(theme.colorScheme, categoryLabel)
-        : theme.colorScheme.surfaceContainerHighest;
-    final categoryOnBg = _onPastelBg(categoryBg, theme.colorScheme);
+    if (isInlineNavigator) {
+      return SingleChildScrollView(
+        controller: scrollController,
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        child: scrollableArticleContent,
+      );
+    }
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -140,206 +430,195 @@ class GrammarArticleDrawerView extends StatelessWidget {
             ? constraints.maxHeight
             : MediaQuery.of(context).size.height * 0.9;
 
-        return Container(
+        const sheetPadding = EdgeInsets.fromLTRB(16, 8, 16, 16);
+
+        const borderRadius = BorderRadius.only(
+          topLeft: Radius.circular(20),
+          topRight: Radius.circular(20),
+        );
+
+        final chipWrap = _grammarMetaChipsWrap(context, theme, feature);
+
+        final tagsAndChipsRow = Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(child: chipWrap),
+          ],
+        );
+
+        final articleBody = Container(
           height: height,
           decoration: BoxDecoration(
             color: theme.colorScheme.surface,
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(20),
-              topRight: Radius.circular(20),
-            ),
+            borderRadius: borderRadius,
           ),
           child: SingleChildScrollView(
             controller: scrollController,
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            padding: sheetPadding,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Center(
-                  child: Container(
-                    margin: const EdgeInsets.only(top: 8),
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
-                      borderRadius: BorderRadius.circular(2),
+                if (!isInlineNavigator) ...[
+                  Center(
+                    child: Container(
+                      margin: const EdgeInsets.only(top: 8),
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.onSurface
+                            .withValues(alpha: 0.3),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    if (categoryLabel != null) ...[
-                      Chip(
-                        backgroundColor: categoryBg,
-                        avatar: Icon(_categoryIconLocal(categoryLabel)),
-                        label: Text(
-                          categoryLabel,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: categoryOnBg,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        side: BorderSide.none,
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                    if (feature != null)
-                      Chip(
-                        backgroundColor: cefrBg,
-                        label: Text(
-                          feature!.cefr,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: cefrOnBg,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        side: BorderSide.none,
-                      ),
-                  ],
-                ),
+                  const SizedBox(height: 20),
+                ],
+                tagsAndChipsRow,
                 const SizedBox(height: 10),
-                GrammarLemmaCarousel(
-                  lemmas: taggedLemmas,
-                  isLoading: isLoadingTaggedLemmas,
-                  learningLanguageCode: learningLanguageCode,
-                  nativeLanguageCode: nativeLanguageCode,
-                ),
-                const SizedBox(height: 22),
-                Text(
-                  article.title,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  article.description,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                MarkdownBody(
-                  data: article.text,
-                  selectable: true,
-                  styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
-                    p: theme.textTheme.bodyMedium?.copyWith(
-                      height: 1.7,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 48),
+                scrollableArticleContent,
               ],
             ),
           ),
         );
+        return articleBody;
       },
     );
   }
+}
 
-  IconData _categoryIconLocal(String categoryLabel) {
-    if (categoryLabel.trim().isEmpty) return Icons.book_rounded;
-    final normalized = categoryLabel.trim().toLowerCase().replaceAll('_', ' ');
+/// Horizontal swipe toward “back” pops the nested route; drag offset follows the finger and
+/// eases back if the threshold is not met. The whole [child] (tags + article) translates
+/// together; horizontal drag works from the edge or anywhere on the page.
+class _InlineDragToPop extends StatefulWidget {
+  const _InlineDragToPop({
+    required this.onPop,
+    required this.child,
+  });
 
-    switch (normalized) {
-      case 'phonology':
-        return Icons.hearing_rounded;
-      case 'lexicon semantics':
-      case 'lexonsementix':
-        return Icons.library_books_rounded;
-      case 'pragmatics':
-        return Icons.chat_bubble_rounded;
-      default:
-        break;
-    }
+  final VoidCallback onPop;
+  final Widget child;
 
-    const icons = <IconData>[
-      Icons.translate_rounded,
-      Icons.rule_rounded,
-      Icons.format_list_bulleted_rounded,
-      Icons.g_translate_rounded,
-      Icons.spellcheck_rounded,
-      Icons.subtitles_rounded,
-      Icons.filter_alt_rounded,
-      Icons.format_quote_rounded,
-      Icons.auto_awesome_rounded,
-      Icons.change_history_rounded,
-      Icons.tonality_rounded,
-      Icons.grid_view_rounded,
-    ];
+  @override
+  State<_InlineDragToPop> createState() => _InlineDragToPopState();
+}
 
-    var hash = 0;
-    for (final codeUnit in normalized.codeUnits) {
-      hash = (hash * 31 + codeUnit) & 0x7fffffff;
-    }
-    final idx = hash % icons.length;
-    return icons[idx];
+class _InlineDragToPopState extends State<_InlineDragToPop>
+    with SingleTickerProviderStateMixin {
+  double _dragTowardBack = 0;
+  double _visualDx = 0;
+  double _snapFrom = 0;
+  late AnimationController _snapController;
+
+  @override
+  void initState() {
+    super.initState();
+    _snapController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 200),
+    );
+    _snapController.addListener(_onSnapTick);
   }
 
-  Color _cefrPastelBgLocal(ColorScheme colorScheme, String cefr) {
-    final normalized = cefr.trim().toUpperCase();
-    final isDarkTheme = colorScheme.brightness == Brightness.dark;
-    switch (normalized) {
-      case 'A1':
-        return isDarkTheme ? const Color(0xFF81C784) : const Color(0xFFC8E6C9);
-      case 'A2':
-        return isDarkTheme ? const Color(0xFF66BB6A) : const Color(0xFFA5D6A7);
-      case 'B1':
-        return isDarkTheme ? const Color(0xFF64B5F6) : const Color(0xFFBBDEFB);
-      case 'B2':
-        return isDarkTheme ? const Color(0xFF42A5F5) : const Color(0xFF90CAF9);
-      case 'C1':
-        return isDarkTheme ? const Color(0xFFFFD54F) : const Color(0xFFFFECB3);
-      case 'C2':
-        return isDarkTheme ? const Color(0xFFFFCA28) : const Color(0xFFFFE082);
-      default:
-        return colorScheme.surfaceContainerHighest;
+  void _onSnapTick() {
+    if (!mounted) return;
+    setState(() {
+      final t = Curves.easeOutCubic.transform(_snapController.value);
+      _visualDx = lerpDouble(_snapFrom, 0, t) ?? 0;
+    });
+  }
+
+  @override
+  void dispose() {
+    _snapController.removeListener(_onSnapTick);
+    _snapController.dispose();
+    super.dispose();
+  }
+
+  double _maxDx(BuildContext context) => MediaQuery.sizeOf(context).width;
+
+  void _stopSnap() {
+    if (_snapController.isAnimating) {
+      _snapController.stop();
     }
   }
 
-  Color _categoryPastelBgLocal(ColorScheme colorScheme, String categoryLabel) {
-    final normalized = categoryLabel.trim().toLowerCase().replaceAll('_', ' ');
-    if (normalized.isEmpty) return colorScheme.surfaceContainerHighest;
-    final isDarkTheme = colorScheme.brightness == Brightness.dark;
-    switch (normalized) {
-      case 'phonology':
-      case 'orthography':
-      case 'ortography':
-        return isDarkTheme ? const Color(0xFF66BB6A) : const Color(0xFFB7DCB8);
-      case 'morphology':
-      case 'morfology':
-      case 'syntax':
-      case 'lexicon semantics':
-      case 'lexonsementix':
-      case 'semantix':
-        return isDarkTheme ? const Color(0xFF42A5F5) : const Color(0xFFA8CFF3);
-      case 'pragmatics':
-      case 'discourse':
-      case 'discours':
-        return isDarkTheme ? const Color(0xFFFFCA28) : const Color(0xFFFFE7A0);
-      default:
-        return colorScheme.surfaceContainerHighest;
+  void _snapBack() {
+    _snapFrom = _visualDx;
+    if (_snapFrom <= 0) return;
+    final w = MediaQuery.sizeOf(context).width;
+    final ms = (220 * _snapFrom / w).round().clamp(120, 360);
+    _snapController.duration = Duration(milliseconds: ms);
+    _snapController
+      ..reset()
+      ..forward();
+  }
+
+  void _handleEnd(DragEndDetails details) {
+    final width = MediaQuery.sizeOf(context).width;
+    final v = details.primaryVelocity ?? 0;
+    const velThreshold = 400.0;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final fastEnough = rtl ? v < -velThreshold : v > velThreshold;
+    // Drawer-like: dismiss if flung back or dragged past ~22% of screen width.
+    final farEnough =
+        _visualDx > width * 0.22 || _dragTowardBack > width * 0.18;
+    if (fastEnough || farEnough) {
+      widget.onPop();
+    } else {
+      _snapBack();
+    }
+    _dragTowardBack = 0;
+  }
+
+  void _handleCancel() {
+    _dragTowardBack = 0;
+    if (_visualDx > 0) {
+      _snapBack();
     }
   }
 
-  Color _onPastelBg(Color bg, ColorScheme colorScheme) {
-    return bg.computeLuminance() < 0.4 ? Colors.white : colorScheme.onSurface;
+  double _offsetSign() {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    return rtl ? -1.0 : 1.0;
   }
 
-  String _toTitleCase(String input) {
-    final normalized = input.trim().replaceAll(RegExp(r'\s+'), ' ');
-    if (normalized.isEmpty) return normalized;
-    return normalized
-        .split(' ')
-        .map((word) {
-          if (word.isEmpty) return word;
-          if (word.length <= 2) return word.toUpperCase();
-          final lower = word.toLowerCase();
-          return '${lower[0].toUpperCase()}${lower.substring(1)}';
-        })
-        .join(' ');
+  @override
+  Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final maxDx = _maxDx(context);
+    return Transform.translate(
+      offset: Offset(_offsetSign() * _visualDx, 0),
+      child: GestureDetector(
+        dragStartBehavior: DragStartBehavior.start,
+        onHorizontalDragStart: (_) {
+          _stopSnap();
+          _dragTowardBack = 0;
+        },
+        onHorizontalDragUpdate: (details) {
+          _stopSnap();
+          final d = details.primaryDelta ?? 0;
+          if (rtl) {
+            if (d < 0) {
+              _dragTowardBack += -d;
+              setState(() {
+                _visualDx = (_visualDx - d).clamp(0.0, maxDx);
+              });
+            }
+          } else {
+            if (d > 0) {
+              _dragTowardBack += d;
+              setState(() {
+                _visualDx = (_visualDx + d).clamp(0.0, maxDx);
+              });
+            }
+          }
+        },
+        onHorizontalDragEnd: _handleEnd,
+        onHorizontalDragCancel: _handleCancel,
+        behavior: HitTestBehavior.deferToChild,
+        child: widget.child,
+      ),
+    );
   }
 }
 
