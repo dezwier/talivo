@@ -191,7 +191,10 @@ export function AnalyticsTab() {
                 plugins: {
                   legend: { display: false },
                 },
-                scales: { y: { beginAtZero: true } },
+                scales: {
+                  x: { grid: { display: false } },
+                  y: { beginAtZero: true, grid: { display: false } },
+                },
               }}
             />
           </div>
@@ -214,7 +217,10 @@ export function AnalyticsTab() {
                 plugins: {
                   legend: { display: false },
                 },
-                scales: { y: { beginAtZero: true } },
+                scales: {
+                  x: { grid: { display: false } },
+                  y: { beginAtZero: true, grid: { display: false } },
+                },
               }}
             />
           </div>

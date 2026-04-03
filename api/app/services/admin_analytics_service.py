@@ -2,12 +2,15 @@
 from datetime import date, datetime, timedelta
 from typing import List, Tuple
 
-from sqlalchemy import func
+from sqlalchemy import Integer, case, func
 from sqlmodel import Session, select
 
 from app.models.exercise import Exercise
 from app.models.language import Language
+from app.models.lesson import Lesson
 from app.models.models import Concept, Lemma
+from app.models.user import User
+from app.models.user_lemma import UserLemma
 
 
 def _parse_range(
@@ -108,3 +111,94 @@ def get_lemmas_by_language(session: Session) -> List[Tuple[str, str, int]]:
     )
     rows = session.exec(stmt).all()
     return [(str(code), str(name), int(c)) for code, name, c in rows]
+
+
+def get_exercise_filter_dimensions(session: Session) -> Tuple[List[str], List[Tuple[str, str]]]:
+    """
+    Distinct exercise_type values and (language_code, name) pairs that appear in exercises.
+    """
+    stmt_types = select(Exercise.exercise_type).distinct().order_by(Exercise.exercise_type)
+    type_rows = session.exec(stmt_types).all()
+    exercise_types = [str(r[0]) for r in type_rows if r[0] is not None]
+
+    stmt_langs = (
+        select(Lesson.learning_language, Language.name)
+        .select_from(Exercise)
+        .join(Lesson, Exercise.lesson_id == Lesson.id)
+        .join(Language, Lesson.learning_language == Language.code)
+        .distinct()
+        .order_by(Lesson.learning_language)
+    )
+    lang_rows = session.exec(stmt_langs).all()
+    languages = [(str(code), str(name)) for code, name in lang_rows]
+    return exercise_types, languages
+
+
+def get_exercises_by_hour_of_day(
+    session: Session,
+    *,
+    from_s: str | None,
+    to_s: str | None,
+    granularity: str,
+    exercise_types: List[str] | None,
+    languages: List[str] | None,
+) -> Tuple[str, int, List[Tuple[int, int, int, int]]]:
+    """
+    Bucket exercises by end_time in each learner's local wall clock (User.timezone; UTC if null).
+
+    Returns (granularity, slot_count, [(slot, success, hint, fail), ...]) with dense slots.
+    """
+    if granularity not in ("hour", "half_hour"):
+        raise ValueError("granularity must be hour or half_hour")
+
+    start, end = _parse_range(from_s, to_s)
+    slot_count = 48 if granularity == "half_hour" else 24
+
+    # end_time is stored as UTC-naive; convert to timestamptz then to user's local wall time.
+    local_wall = func.timezone(
+        func.coalesce(User.timezone, "UTC"),
+        func.timezone("UTC", Exercise.end_time),
+    )
+
+    if granularity == "half_hour":
+        hour_part = func.extract("hour", local_wall)
+        minute_part = func.extract("minute", local_wall)
+        slot_expr = hour_part * 2 + func.floor(minute_part / 30)
+    else:
+        slot_expr = func.cast(func.extract("hour", local_wall), Integer)
+
+    success_sum = func.sum(case((Exercise.result == "success", 1), else_=0)).label("success_count")
+    hint_sum = func.sum(case((Exercise.result == "hint", 1), else_=0)).label("hint_count")
+    fail_sum = func.sum(case((Exercise.result == "fail", 1), else_=0)).label("fail_count")
+
+    stmt = (
+        select(slot_expr.label("slot"), success_sum, hint_sum, fail_sum)
+        .select_from(Exercise)
+        .join(UserLemma, Exercise.user_lemma_id == UserLemma.id)
+        .join(User, UserLemma.user_id == User.id)
+        .join(Lesson, Exercise.lesson_id == Lesson.id)
+        .where(Exercise.end_time >= start, Exercise.end_time < end)
+    )
+    if exercise_types:
+        stmt = stmt.where(Exercise.exercise_type.in_(exercise_types))
+    if languages:
+        stmt = stmt.where(Lesson.learning_language.in_(languages))
+    stmt = stmt.group_by(slot_expr).order_by(slot_expr)
+
+    rows = session.exec(stmt).all()
+    by_slot: dict[int, Tuple[int, int, int]] = {}
+    for row in rows:
+        slot_val = row[0]
+        if slot_val is None:
+            continue
+        slot_i = int(slot_val)
+        if slot_i < 0 or slot_i >= slot_count:
+            continue
+        by_slot[slot_i] = (int(row[1] or 0), int(row[2] or 0), int(row[3] or 0))
+
+    dense: List[Tuple[int, int, int, int]] = []
+    for s in range(slot_count):
+        sc, hc, fc = by_slot.get(s, (0, 0, 0))
+        dense.append((s, sc, hc, fc))
+
+    return granularity, slot_count, dense

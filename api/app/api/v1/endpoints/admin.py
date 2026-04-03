@@ -2,6 +2,7 @@
 Admin-only endpoints (e.g. trophy award for ad-hoc historical backfill).
 """
 from datetime import datetime, timezone, timedelta
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status as http_status
 from fastapi.responses import FileResponse
@@ -23,11 +24,17 @@ from app.schemas.admin import (
     ContentReportStatsResponse,
     ContentReportStatusCount,
     DailyCountBucket,
+    ExerciseDimensionsLanguageRow,
+    ExerciseDimensionsResponse,
+    ExercisesByHourBucket,
+    ExercisesByHourResponse,
     LanguageCountRow,
     LemmasByLanguageResponse,
 )
 from app.services.admin_analytics_service import (
     get_concepts_over_time,
+    get_exercise_filter_dimensions,
+    get_exercises_by_hour_of_day,
     get_exercises_over_time,
     get_lemmas_by_language,
 )
@@ -132,6 +139,63 @@ async def admin_lemmas_by_language(
             LanguageCountRow(language_code=code, language_name=name, count=c)
             for code, name, c in rows
         ]
+    )
+
+
+@router.get("/analytics/exercise-dimensions", response_model=ExerciseDimensionsResponse)
+async def admin_exercise_dimensions(
+    _current_user: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_session),
+):
+    """Distinct exercise types and target languages (Learn tab hour-chart filters)."""
+    exercise_types, lang_pairs = get_exercise_filter_dimensions(session)
+    return ExerciseDimensionsResponse(
+        exercise_types=exercise_types,
+        languages=[
+            ExerciseDimensionsLanguageRow(language_code=code, language_name=name)
+            for code, name in lang_pairs
+        ],
+    )
+
+
+@router.get("/analytics/exercises-by-hour", response_model=ExercisesByHourResponse)
+async def admin_exercises_by_hour(
+    from_: str | None = Query(None, alias="from", description="Start date YYYY-MM-DD (inclusive)"),
+    to: str | None = Query(None, description="End date YYYY-MM-DD (inclusive)"),
+    granularity: Literal["hour", "half_hour"] = Query(
+        "hour",
+        description="Bucket size in each user's local time",
+    ),
+    exercise_type: list[str] | None = Query(
+        None,
+        description="Repeat for each selected type; omit = all types",
+    ),
+    language: list[str] | None = Query(
+        None,
+        description="Target language code(s); omit = all languages",
+    ),
+    _current_user: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_session),
+):
+    """Exercises per local hour or half-hour (stacked success / hint / fail)."""
+    try:
+        _, slot_count, dense = get_exercises_by_hour_of_day(
+            session,
+            from_s=from_,
+            to_s=to,
+            granularity=granularity,
+            exercise_types=exercise_type,
+            languages=language,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+    return ExercisesByHourResponse(
+        granularity=granularity,
+        slot_count=slot_count,
+        buckets=[
+            ExercisesByHourBucket(slot=s, success_count=su, hint_count=hi, fail_count=fa)
+            for s, su, hi, fa in dense
+        ],
     )
 
 
