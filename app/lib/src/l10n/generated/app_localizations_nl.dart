@@ -2081,4 +2081,12 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get dictionaryLongPressReportDisabled =>
       'Deze kaart heeft beide talen nodig om te melden.';
+
+  @override
+  String get cardsOrAddFromPublicTopicIslands =>
+      'Of voeg kaarten toe van openbare topic-eilanden';
+
+  @override
+  String get cardsAddMoreFromPublicTopicIslands =>
+      'Voeg meer kaarten toe van openbare topic-eilanden';
 }

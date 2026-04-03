@@ -807,5 +807,7 @@
   "reportOutcomeResolved": "We reviewed your report and took appropriate action.",
   "reportOutcomeDismissed": "We reviewed your report and closed it without a policy violation.",
   "dictionaryLongPressReport": "Report content",
-  "dictionaryLongPressReportDisabled": "This card needs both language sides to report."
+  "dictionaryLongPressReportDisabled": "This card needs both language sides to report.",
+  "cardsOrAddFromPublicTopicIslands": "Or add cards from public topic islands",
+  "cardsAddMoreFromPublicTopicIslands": "Add more cards from public topic islands"
 }

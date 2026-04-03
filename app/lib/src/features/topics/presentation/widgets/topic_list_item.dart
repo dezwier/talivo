@@ -1,14 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/constants/api_config.dart';
+import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
+import 'package:archipelago/src/features/topics/presentation/widgets/topic_subscribe_icon_button.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 class TopicListItem extends StatefulWidget {
   final Topic topic;
   final int? cardCount;
   final VoidCallback onTap;
   final ValueChanged<Topic> onTopicUpdated;
+
   /// When true (own topics section): show visibility icon at end of row.
   /// When false (public topics section): hide visibility icon.
   final bool isOwnTopicsSection;
@@ -28,6 +34,7 @@ class TopicListItem extends StatefulWidget {
 
 class _TopicListItemState extends State<TopicListItem> {
   late Topic _currentTopic;
+  bool _isSubscribing = false;
 
   @override
   void initState() {
@@ -52,7 +59,8 @@ class _TopicListItemState extends State<TopicListItem> {
     if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
       return imageUrl;
     }
-    final cleanUrl = imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
+    final cleanUrl =
+        imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
     return '${ApiConfig.baseUrl}/$cleanUrl';
   }
 
@@ -81,17 +89,59 @@ class _TopicListItemState extends State<TopicListItem> {
     );
   }
 
+  Future<void> _handleSubscribe() async {
+    if (_isSubscribing) return;
+    setState(() => _isSubscribing = true);
+    try {
+      final result = await TopicService.subscribeTopic(_currentTopic.id);
+      if (!mounted) return;
+      if (result['success'] == true) {
+        final updatedTopic = result['topic'] as Topic;
+        final topicsProvider =
+            Provider.of<TopicsProvider>(context, listen: false);
+        await topicsProvider.refresh();
+        if (!mounted) return;
+        setState(() {
+          _currentTopic = updatedTopic;
+          _isSubscribing = false;
+        });
+        widget.onTopicUpdated(updatedTopic);
+      } else {
+        setState(() => _isSubscribing = false);
+        AppSnackbar.showError(
+          context,
+          result['error'] as String? ??
+              AppLocalizations.of(context)!.topicsFollowUpdateFailed,
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isSubscribing = false);
+        AppSnackbar.showError(context, 'Error: ${e.toString()}');
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final currentUser = authProvider.currentUser;
     final isOwnTopic =
         currentUser != null && _currentTopic.createdByUserId == currentUser.id;
+    final showPublicSubscribe = !widget.isOwnTopicsSection &&
+        _currentTopic.visibility == 'public' &&
+        currentUser != null &&
+        !isOwnTopic;
 
     return InkWell(
       onTap: widget.onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+        padding: EdgeInsets.fromLTRB(
+          16.0,
+          12.0,
+          showPublicSubscribe ? 6.0 : 16.0,
+          12.0,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -110,9 +160,10 @@ class _TopicListItemState extends State<TopicListItem> {
                       Flexible(
                         child: Text(
                           _currentTopic.name,
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
+                          style:
+                              Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -156,15 +207,23 @@ class _TopicListItemState extends State<TopicListItem> {
                       Text(
                         _currentTopic.subscribedCount.toString(),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              fontSize: 12,
-                              color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface
-                                      .withValues(alpha: 0.5)
-                            ),
+                            fontSize: 12,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.5)),
                       ),
                     ],
                   ),
+                  if (showPublicSubscribe) ...[
+                    const SizedBox(width: 4),
+                    TopicSubscribeIconButton(
+                      compact: false,
+                      userSubscribed: _currentTopic.userSubscribed == true,
+                      isSubscribing: _isSubscribing,
+                      onPressed: _handleSubscribe,
+                    ),
+                  ],
                 ],
               ],
             ),
@@ -188,4 +247,3 @@ class _TopicListItemState extends State<TopicListItem> {
     );
   }
 }
-

@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/public_topic_islands_drawer.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 class DictionaryEmptyState extends StatelessWidget {
-  const DictionaryEmptyState({super.key});
+  /// Extra space below the public topic islands (e.g. Cards hub) for longer scroll.
+  final double extraBottomSpacing;
+
+  const DictionaryEmptyState({
+    super.key,
+    this.extraBottomSpacing = 0,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -13,7 +20,8 @@ class DictionaryEmptyState extends StatelessWidget {
           Icon(
             Icons.view_carousel_outlined,
             size: 64,
-            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
+            color:
+                Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
           ),
           const SizedBox(height: 16),
           Text(
@@ -24,24 +32,29 @@ class DictionaryEmptyState extends StatelessWidget {
           Text(
             'Create new cards or remove your filters',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-            ),
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.6),
+                ),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 70),
+          const SizedBox(height: 40),
           Text(
-            'Or add cards from public topic islands',
+            AppLocalizations.of(context)!.cardsOrAddFromPublicTopicIslands,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72),
-              fontWeight: FontWeight.w600,
-            ),
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.6),
+                ),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 12),
           const PublicTopicIslandsCardSection(),
+          if (extraBottomSpacing > 0) SizedBox(height: extraBottomSpacing),
         ],
       ),
     );
   }
 }
-
