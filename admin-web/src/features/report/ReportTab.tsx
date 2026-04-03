@@ -205,8 +205,8 @@ export function ReportTab() {
         {
           label: cumulative ? 'Cumulative reports' : 'Reports per day',
           data,
-          borderColor: chartTheme.lineBlue.borderColor,
-          backgroundColor: chartTheme.lineBlue.backgroundColor,
+          borderColor: chartTheme.line.borderColor,
+          backgroundColor: chartTheme.line.backgroundColor,
           tension: 0.15,
           fill: true,
         },
@@ -270,31 +270,39 @@ export function ReportTab() {
               setSelectedReason(next)
             }}
           />
-          <div className="learn-filter-field">
-            <span>Priority min</span>
-            <input
-              type="text"
-              inputMode="numeric"
-              placeholder="Any"
-              value={priorityMin}
-              onChange={(e) => {
-                setSkip(0)
-                setPriorityMin(e.target.value)
-              }}
-            />
-          </div>
-          <div className="learn-filter-field">
-            <span>Priority max</span>
-            <input
-              type="text"
-              inputMode="numeric"
-              placeholder="Any"
-              value={priorityMax}
-              onChange={(e) => {
-                setSkip(0)
-                setPriorityMax(e.target.value)
-              }}
-            />
+          <div className="learn-filter-field learn-filter-priority">
+            <span className="learn-filter-select-title">Priority</span>
+            <div className="learn-filter-priority-row">
+              <input
+                type="text"
+                inputMode="numeric"
+                className="learn-filter-input"
+                placeholder="Min"
+                aria-label="Minimum priority"
+                autoComplete="off"
+                value={priorityMin}
+                onChange={(e) => {
+                  setSkip(0)
+                  setPriorityMin(e.target.value)
+                }}
+              />
+              <span className="learn-filter-priority-sep" aria-hidden>
+                –
+              </span>
+              <input
+                type="text"
+                inputMode="numeric"
+                className="learn-filter-input"
+                placeholder="Max"
+                aria-label="Maximum priority"
+                autoComplete="off"
+                value={priorityMax}
+                onChange={(e) => {
+                  setSkip(0)
+                  setPriorityMax(e.target.value)
+                }}
+              />
+            </div>
           </div>
         </div>
       </aside>

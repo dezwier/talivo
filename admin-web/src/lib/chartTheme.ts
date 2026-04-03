@@ -1,26 +1,26 @@
 /**
  * Central palette for Chart.js in the admin app.
- * Order: pastel blue → pastel green → pastel gold.
+ * Line charts: dark pastel green. Stacked bars: success / hint / fail (green, orange, red pastels).
  */
 export const chartTheme = {
-  /** Line / area charts: stroke + area fill */
-  lineBlue: {
-    borderColor: '#7eb3d9',
-    backgroundColor: 'rgba(126, 179, 217, 0.22)',
+  /** Line / area charts: dark pastel green stroke + soft fill (all admin line charts use this). */
+  line: {
+    borderColor: '#4d7a62',
+    backgroundColor: 'rgba(77, 122, 98, 0.24)',
   },
   /** Single-series vertical bar (e.g. lemmas by language) */
-  barGreen: 'rgba(84, 178, 106, 0.88)',
-  /** Stacked / multi-series bars: blue, green, gold (1st → 3rd) */
+  barGreen: 'rgba(43, 126, 43, 0.92)',
+  /** Stacked exercise outcomes: Success → Hint → Fail */
   stacked: {
-    blue: 'rgba(91, 164, 216, 0.92)',
-    green: 'rgba(133, 218, 170, 0.92)',
-    gold: 'rgba(233, 176, 31, 0.95)',
+    success: 'rgba(43, 126, 43, 0.92)',
+    hint: 'rgba(245, 185, 130, 0.92)',
+    fail: 'rgba(183, 53, 53, 0.92)',
   },
 } as const
 
-/** Ordered tuple for three stacked datasets (Success, Hint, Fail, etc.). */
+/** Ordered for Chart.js datasets: Success, Hint, Fail. */
 export const chartStackedPastel = [
-  chartTheme.stacked.blue,
-  chartTheme.stacked.green,
-  chartTheme.stacked.gold,
+  chartTheme.stacked.success,
+  chartTheme.stacked.hint,
+  chartTheme.stacked.fail,
 ] as const

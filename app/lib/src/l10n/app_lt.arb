@@ -772,6 +772,13 @@
   "reportSubmitting": "Siunčiama…",
   "reportSentSuccess": "Pranešimas išsiųstas",
   "reportErrorGeneric": "Nepavyko išsiųsti pranešimo. Bandykite dar kartą.",
+  "reportLoadError": "Nepavyko įkelti pranešimo būsenos. Bandykite dar kartą.",
+  "reportRetry": "Bandyti dar kartą",
+  "reportPendingMessage": "Mes rimtai žiūrime į jūsų pranešimą. Komanda jį peržiūri.",
+  "reportYourSubmissionSection": "Jūsų pranešimas",
+  "reportScreenshotIncluded": "Pridėta ekrano nuotrauka",
+  "reportOutcomeResolved": "Peržiūrėjome jūsų pranešimą ir ėmėmės veiksmų.",
+  "reportOutcomeDismissed": "Peržiūrėjome jūsų pranešimą ir uždarėme be taisyklių pažeidimo.",
   "dictionaryLongPressReport": "Pranešti apie turinį",
   "dictionaryLongPressReportDisabled": "Norint pranešti, kortelėje turi būti abi kalbos."
 }

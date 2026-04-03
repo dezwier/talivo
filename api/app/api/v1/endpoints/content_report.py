@@ -4,18 +4,48 @@ User reports on concepts / lemmas (UGC report intake).
 import logging
 from typing import Optional
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from sqlmodel import Session
 
 from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.models import User
-from app.schemas.content_report import ContentReportCreatedResponse
-from app.services.content_report_service import create_content_report
+from app.schemas.content_report import ContentReportCreatedResponse, ContentReportMeResponse
+from app.services.content_report_service import (
+    ERR_PENDING_REPORT_EXISTS,
+    create_content_report,
+    get_latest_content_report_for_user_concept,
+)
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/content-reports", tags=["content-reports"])
+
+
+@router.get("/me", response_model=Optional[ContentReportMeResponse])
+async def get_my_content_report_for_concept(
+    concept_id: int = Query(..., ge=1, description="Concept id"),
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """
+    Latest content report by the current user for this concept, or null if none.
+    """
+    row = get_latest_content_report_for_user_concept(
+        session,
+        reported_by_user_id=current_user.id,
+        concept_id=concept_id,
+    )
+    if row is None:
+        return None
+    return ContentReportMeResponse(
+        id=row.id,
+        status=row.status,
+        reason_code=row.reason_code,
+        reason_text=row.reason_text,
+        created_at=row.created_at,
+        has_screenshot=bool(row.image_url),
+    )
 
 
 @router.post("", response_model=ContentReportCreatedResponse, status_code=status.HTTP_201_CREATED)
@@ -59,13 +89,19 @@ async def submit_content_report(
         )
         return ContentReportCreatedResponse(id=row.id)
     except ValueError as e:
-        msg = str(e).lower()
+        detail = str(e)
+        if detail == ERR_PENDING_REPORT_EXISTS:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=detail,
+            ) from e
+        msg = detail.lower()
         if "not found" in msg:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail=str(e),
+                detail=detail,
             ) from e
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e),
+            detail=detail,
         ) from e

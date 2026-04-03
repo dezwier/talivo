@@ -6,7 +6,8 @@ import uuid
 from datetime import datetime, timezone
 from typing import Optional, Tuple
 
-from sqlmodel import Session
+from sqlalchemy import desc
+from sqlmodel import Session, select
 
 from app.models.models import Concept, Lemma, ContentReport
 from app.services.image_service import process_uploaded_image
@@ -23,6 +24,13 @@ ALLOWED_REASON_CODES = frozenset(
         "duplicate_or_low_quality",
         "other",
     }
+)
+
+# Matches admin queue: new/in_review block a second report from the same user for the same concept.
+PENDING_REPORT_STATUSES = frozenset({"new", "in_review"})
+
+ERR_PENDING_REPORT_EXISTS = (
+    "A report for this content is already being reviewed."
 )
 
 
@@ -93,6 +101,25 @@ def save_content_report_screenshot(file_content: bytes) -> str:
     return f"/assets/report-screenshots/{filename}"
 
 
+def get_latest_content_report_for_user_concept(
+    session: Session,
+    *,
+    reported_by_user_id: int,
+    concept_id: int,
+) -> Optional[ContentReport]:
+    """Latest report by this user for this concept, or None."""
+    stmt = (
+        select(ContentReport)
+        .where(
+            ContentReport.reported_by_user_id == reported_by_user_id,
+            ContentReport.concept_id == concept_id,
+        )
+        .order_by(desc(ContentReport.created_at))
+        .limit(1)
+    )
+    return session.exec(stmt).first()
+
+
 def create_content_report(
     session: Session,
     *,
@@ -110,6 +137,14 @@ def create_content_report(
     concept = session.get(Concept, concept_id)
     if concept is None:
         raise ValueError("concept not found")
+
+    latest = get_latest_content_report_for_user_concept(
+        session,
+        reported_by_user_id=reported_by_user_id,
+        concept_id=concept_id,
+    )
+    if latest is not None and latest.status in PENDING_REPORT_STATUSES:
+        raise ValueError(ERR_PENDING_REPORT_EXISTS)
 
     lemma_src, lemma_tgt = validate_lemmas_for_concept(
         session, concept_id, lemma_source_id, lemma_target_id

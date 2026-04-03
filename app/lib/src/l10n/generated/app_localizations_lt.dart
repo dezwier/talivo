@@ -2034,6 +2034,31 @@ class AppLocalizationsLt extends AppLocalizations {
       'Nepavyko išsiųsti pranešimo. Bandykite dar kartą.';
 
   @override
+  String get reportLoadError =>
+      'Nepavyko įkelti pranešimo būsenos. Bandykite dar kartą.';
+
+  @override
+  String get reportRetry => 'Bandyti dar kartą';
+
+  @override
+  String get reportPendingMessage =>
+      'Mes rimtai žiūrime į jūsų pranešimą. Komanda jį peržiūri.';
+
+  @override
+  String get reportYourSubmissionSection => 'Jūsų pranešimas';
+
+  @override
+  String get reportScreenshotIncluded => 'Pridėta ekrano nuotrauka';
+
+  @override
+  String get reportOutcomeResolved =>
+      'Peržiūrėjome jūsų pranešimą ir ėmėmės veiksmų.';
+
+  @override
+  String get reportOutcomeDismissed =>
+      'Peržiūrėjome jūsų pranešimą ir uždarėme be taisyklių pažeidimo.';
+
+  @override
   String get dictionaryLongPressReport => 'Pranešti apie turinį';
 
   @override

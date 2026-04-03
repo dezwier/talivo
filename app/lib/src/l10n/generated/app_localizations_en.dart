@@ -2019,6 +2019,31 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not send the report. Please try again.';
 
   @override
+  String get reportLoadError =>
+      'Could not load report status. Please try again.';
+
+  @override
+  String get reportRetry => 'Retry';
+
+  @override
+  String get reportPendingMessage =>
+      'We take your report seriously. Our team is reviewing it.';
+
+  @override
+  String get reportYourSubmissionSection => 'Your report';
+
+  @override
+  String get reportScreenshotIncluded => 'Screenshot included';
+
+  @override
+  String get reportOutcomeResolved =>
+      'We reviewed your report and took appropriate action.';
+
+  @override
+  String get reportOutcomeDismissed =>
+      'We reviewed your report and closed it without a policy violation.';
+
+  @override
   String get dictionaryLongPressReport => 'Report content';
 
   @override
