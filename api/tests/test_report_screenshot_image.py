@@ -21,7 +21,7 @@ def test_process_report_screenshot_preserves_non_square_dimensions():
 
 
 def test_process_report_screenshot_not_concept_square_size():
-    """Output is not forced to concept image size (400x400)."""
+    """Output is not forced to concept image size (800x800)."""
     buf = BytesIO()
     PILImage.new("RGB", (600, 800), color=(0, 0, 0)).save(buf, format="JPEG", quality=90)
     raw = buf.getvalue()

@@ -72,7 +72,7 @@ def build_image_prompt(term: str, description: Optional[str] = None, topic_descr
     Returns:
         The formatted prompt string
     """
-    prompt = "Create a realistic square 400px image in the context of a language learning app. It should convey the meaning of this term as good as possible.\n\n"
+    prompt = "Create a realistic square 800px image in the context of a language learning app. It should convey the meaning of this term as good as possible.\n\n"
     prompt += f"Term or phrase: {term}\n"
     
     if description:
@@ -276,7 +276,7 @@ def extract_exif_photo_date(file_content: bytes) -> Optional[datetime]:
 CAPTION_IMAGE_SIZE = 200
 
 # Size for concept/card images when saved (upload or generated)
-CONCEPT_IMAGE_SIZE = 400
+CONCEPT_IMAGE_SIZE = 800
 
 
 def resize_image_for_caption(image_bytes: bytes) -> bytes:
