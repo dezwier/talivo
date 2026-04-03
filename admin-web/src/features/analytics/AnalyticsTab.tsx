@@ -178,11 +178,16 @@ export function AnalyticsTab() {
             Refresh
           </button>
         </div>
-        {lineErr && <p className="error">{lineErr}</p>}
-        {lineLoading ? (
-          <p className="muted">Loading…</p>
-        ) : lineErr ? null : (
-          <div className="chart-wrap">
+        <div className="chart-wrap">
+          {lineLoading ? (
+            <div className="chart-loading">
+              <p className="muted">Loading…</p>
+            </div>
+          ) : lineErr ? (
+            <div className="chart-loading">
+              <p className="error">{lineErr}</p>
+            </div>
+          ) : (
             <Line
               data={lineData}
               options={{
@@ -197,18 +202,23 @@ export function AnalyticsTab() {
                 },
               }}
             />
-          </div>
-        )}
+          )}
+        </div>
       </section>
 
       <section className="panel">
         <h2>Lemmas by language</h2>
         <p className="muted">Lemma counts per language (highest first).</p>
-        {barErr && <p className="error">{barErr}</p>}
-        {barLoading ? (
-          <p className="muted">Loading…</p>
-        ) : barErr ? null : (
-          <div className="chart-wrap">
+        <div className="chart-wrap">
+          {barLoading ? (
+            <div className="chart-loading">
+              <p className="muted">Loading…</p>
+            </div>
+          ) : barErr ? (
+            <div className="chart-loading">
+              <p className="error">{barErr}</p>
+            </div>
+          ) : (
             <Bar
               data={barData}
               options={{
@@ -223,8 +233,8 @@ export function AnalyticsTab() {
                 },
               }}
             />
-          </div>
-        )}
+          )}
+        </div>
       </section>
     </div>
   )

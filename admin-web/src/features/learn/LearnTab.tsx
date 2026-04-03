@@ -12,6 +12,8 @@ import {
 } from 'chart.js'
 import { Bar, Line } from 'react-chartjs-2'
 import { apiFetch } from '../../lib/api'
+import { formatExerciseTypeLabel } from '../../lib/exerciseTypeLabels'
+import { normalizeStringList } from '../../lib/normalizeApiLists'
 
 ChartJS.register(
   CategoryScale,
@@ -169,8 +171,16 @@ export function LearnTab() {
           '/api/v1/admin/analytics/exercise-dimensions',
         )
         if (!cancelled) {
-          setExerciseTypes([...new Set(d.exercise_types)].sort())
-          setLanguages(dedupeLanguages(d.languages))
+          const types = normalizeStringList(d.exercise_types)
+          setExerciseTypes(
+            [...new Set(types)].sort((a, b) =>
+              formatExerciseTypeLabel(a).localeCompare(formatExerciseTypeLabel(b), undefined, {
+                sensitivity: 'base',
+              }),
+            ),
+          )
+          const langRows = Array.isArray(d.languages) ? d.languages : []
+          setLanguages(dedupeLanguages(langRows))
         }
       } catch {
         if (!cancelled) {
@@ -320,11 +330,16 @@ export function LearnTab() {
             Refresh
           </button>
         </div>
-        {lineErr && <p className="error">{lineErr}</p>}
-        {lineLoading ? (
-          <p className="muted">Loading…</p>
-        ) : lineErr ? null : (
-          <div className="chart-wrap">
+        <div className="chart-wrap">
+          {lineLoading ? (
+            <div className="chart-loading">
+              <p className="muted">Loading…</p>
+            </div>
+          ) : lineErr ? (
+            <div className="chart-loading">
+              <p className="error">{lineErr}</p>
+            </div>
+          ) : (
             <Line
               data={lineData}
               options={{
@@ -339,8 +354,8 @@ export function LearnTab() {
                 },
               }}
             />
-          </div>
-        )}
+          )}
+        </div>
       </section>
 
       <section className="panel learn-hour-panel">
@@ -382,7 +397,7 @@ export function LearnTab() {
                       checked={selectedTypes.includes(t)}
                       onChange={() => toggleType(t)}
                     />
-                    {t}
+                    <span className="learn-filter-label-text">{formatExerciseTypeLabel(t)}</span>
                   </label>
                 ))}
               </div>
@@ -403,7 +418,9 @@ export function LearnTab() {
                       checked={selectedLangs.includes(lang.language_code)}
                       onChange={() => toggleLang(lang.language_code)}
                     />
-                    {lang.language_name} ({lang.language_code})
+                    <span className="learn-filter-label-text">
+                      {lang.language_name} ({lang.language_code})
+                    </span>
                   </label>
                 ))}
               </div>
@@ -411,14 +428,19 @@ export function LearnTab() {
           </div>
         </div>
 
-        {hourErr && <p className="error">{hourErr}</p>}
-        {hourLoading ? (
-          <p className="muted">Loading…</p>
-        ) : hourErr ? null : hourData ? (
-          <div className="chart-wrap chart-wrap-tall">
+        <div className="chart-wrap chart-wrap-tall">
+          {hourLoading ? (
+            <div className="chart-loading">
+              <p className="muted">Loading…</p>
+            </div>
+          ) : hourErr ? (
+            <div className="chart-loading">
+              <p className="error">{hourErr}</p>
+            </div>
+          ) : hourData ? (
             <Bar data={barData} options={barOptions} />
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </section>
     </div>
   )
