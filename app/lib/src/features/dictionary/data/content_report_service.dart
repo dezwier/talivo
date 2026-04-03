@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:archipelago/src/core/api/api_client.dart';
 
 /// Latest report by the current user for a concept (from GET /content-reports/me).
@@ -46,6 +48,14 @@ class ContentReportService {
       return null;
     }
     return ContentReportMe.fromJson(Map<String, dynamic>.from(decoded as Map));
+  }
+
+  /// Screenshot bytes for a report filed by the current user ([reportId] from [ContentReportMe.id]).
+  static Future<Uint8List> fetchScreenshotBytes({required int reportId}) async {
+    final bytes = await ApiClient().getBytes(
+      '/content-reports/me/screenshot?report_id=$reportId',
+    );
+    return Uint8List.fromList(bytes);
   }
 
   static Future<void> submit({

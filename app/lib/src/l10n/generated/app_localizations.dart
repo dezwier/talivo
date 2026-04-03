@@ -3718,23 +3718,65 @@ abstract class AppLocalizations {
   /// **'Retry'**
   String get reportRetry;
 
-  /// No description provided for @reportPendingMessage.
+  /// No description provided for @reportPendingIntroTitle.
   ///
   /// In en, this message translates to:
-  /// **'We take your report seriously. Our team is reviewing it.'**
-  String get reportPendingMessage;
+  /// **'We have received your report'**
+  String get reportPendingIntroTitle;
 
-  /// No description provided for @reportYourSubmissionSection.
+  /// No description provided for @reportPendingIntroBody.
   ///
   /// In en, this message translates to:
-  /// **'Your report'**
-  String get reportYourSubmissionSection;
+  /// **'You have already submitted a report for this content. We take your concerns seriously and our moderation team is reviewing your submission. You cannot submit another report for this card until the review is complete.'**
+  String get reportPendingIntroBody;
 
-  /// No description provided for @reportScreenshotIncluded.
+  /// No description provided for @reportDetailsSectionTitle.
   ///
   /// In en, this message translates to:
-  /// **'Screenshot included'**
-  String get reportScreenshotIncluded;
+  /// **'Report details'**
+  String get reportDetailsSectionTitle;
+
+  /// No description provided for @reportSubmittedAtLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted'**
+  String get reportSubmittedAtLabel;
+
+  /// No description provided for @reportStatusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get reportStatusLabel;
+
+  /// No description provided for @reportStatusValueNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued for review'**
+  String get reportStatusValueNew;
+
+  /// No description provided for @reportStatusValueInReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Under review'**
+  String get reportStatusValueInReview;
+
+  /// No description provided for @reportScreenshotLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Screenshot'**
+  String get reportScreenshotLabel;
+
+  /// No description provided for @reportScreenshotLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load image'**
+  String get reportScreenshotLoadFailed;
+
+  /// No description provided for @reportViewNotesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get reportViewNotesLabel;
 
   /// No description provided for @reportOutcomeResolved.
   ///

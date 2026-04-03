@@ -116,3 +116,45 @@ def test_get_me_and_post_duplicate(client: TestClient, test_user: tuple):
     body2 = r_get2.json()
     assert body2["status"] == "new"
     assert body2["reason_code"] == "other"
+
+
+def test_get_me_screenshot_without_image_returns_404(
+    client: TestClient, test_user: tuple
+):
+    """GET /content-reports/me/screenshot returns 404 when the report has no image."""
+    user, headers = test_user
+
+    with Session(engine) as session:
+        _ensure_en_language(session)
+        concept = Concept(user_id=user.id, term="report_no_shot")
+        session.add(concept)
+        session.flush()
+        src = Lemma(concept_id=concept.id, language_code="en", term="x")
+        tgt = Lemma(concept_id=concept.id, language_code="nl", term="y")
+        session.add(src)
+        session.add(tgt)
+        session.commit()
+        session.refresh(concept)
+        session.refresh(src)
+        session.refresh(tgt)
+        cid, sid, tid = concept.id, src.id, tgt.id
+
+    r1 = client.post(
+        "/api/v1/content-reports",
+        data={
+            "concept_id": str(cid),
+            "lemma_source_id": str(sid),
+            "lemma_target_id": str(tid),
+            "reason_code": "spam",
+        },
+        headers=headers,
+    )
+    assert r1.status_code == 201
+    report_id = r1.json()["id"]
+
+    r_shot = client.get(
+        "/api/v1/content-reports/me/screenshot",
+        params={"report_id": report_id},
+        headers=headers,
+    )
+    assert r_shot.status_code == 404

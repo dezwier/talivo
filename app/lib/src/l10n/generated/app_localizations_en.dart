@@ -2026,14 +2026,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportRetry => 'Retry';
 
   @override
-  String get reportPendingMessage =>
-      'We take your report seriously. Our team is reviewing it.';
+  String get reportPendingIntroTitle => 'We have received your report';
 
   @override
-  String get reportYourSubmissionSection => 'Your report';
+  String get reportPendingIntroBody =>
+      'You have already submitted a report for this content. We take your concerns seriously and our moderation team is reviewing your submission. You cannot submit another report for this card until the review is complete.';
 
   @override
-  String get reportScreenshotIncluded => 'Screenshot included';
+  String get reportDetailsSectionTitle => 'Report details';
+
+  @override
+  String get reportSubmittedAtLabel => 'Submitted';
+
+  @override
+  String get reportStatusLabel => 'Status';
+
+  @override
+  String get reportStatusValueNew => 'Queued for review';
+
+  @override
+  String get reportStatusValueInReview => 'Under review';
+
+  @override
+  String get reportScreenshotLabel => 'Screenshot';
+
+  @override
+  String get reportScreenshotLoadFailed => 'Could not load image';
+
+  @override
+  String get reportViewNotesLabel => 'Notes';
 
   @override
   String get reportOutcomeResolved =>

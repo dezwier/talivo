@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/dictionary/data/content_report_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
@@ -113,6 +114,22 @@ bool _isPendingStatus(String status) =>
 
 bool _isProcessedStatus(String status) =>
     status == 'resolved' || status == 'dismissed';
+
+String _reportQueueStatusLabel(AppLocalizations l10n, String status) {
+  switch (status) {
+    case 'new':
+      return l10n.reportStatusValueNew;
+    case 'in_review':
+      return l10n.reportStatusValueInReview;
+    default:
+      return status;
+  }
+}
+
+String _formatReportSubmittedAt(BuildContext context, DateTime utc) {
+  final locale = Localizations.localeOf(context).toString();
+  return DateFormat.yMMMd(locale).add_Hm().format(utc.toLocal());
+}
 
 class _ReportContentDrawerState extends State<ReportContentDrawer> {
   final TextEditingController _detailsController = TextEditingController();
@@ -469,37 +486,134 @@ class _ReportContentDrawerState extends State<ReportContentDrawer> {
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: EdgeInsets.fromLTRB(16, 0, 16, 24 + bottomSafe),
           children: [
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Text(
-              l10n.reportPendingMessage,
-              style: theme.textTheme.bodyLarge,
+              l10n.reportPendingIntroTitle,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 10),
             Text(
-              l10n.reportYourSubmissionSection,
-              style: theme.textTheme.titleSmall,
+              l10n.reportPendingIntroBody,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                height: 1.45,
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.92),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              l10n.reportDetailsSectionTitle,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 8),
-            Text(
-              _reasonLabel(l10n, me.reasonCode),
-              style: theme.textTheme.bodyMedium,
-            ),
-            if (me.reasonText != null && me.reasonText!.trim().isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text(
-                me.reasonText!,
-                style: theme.textTheme.bodyMedium,
+            Card(
+              elevation: 0,
+              color: theme.colorScheme.surfaceContainerHighest.withValues(
+                alpha: 0.55,
               ),
-            ],
-            if (me.hasScreenshot) ...[
-              const SizedBox(height: 12),
-              Text(
-                l10n.reportScreenshotIncluded,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(
+                  color: theme.colorScheme.outline.withValues(alpha: 0.22),
                 ),
               ),
-            ],
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _PendingDetailRow(
+                      icon: Icons.schedule_outlined,
+                      label: l10n.reportSubmittedAtLabel,
+                      value: _formatReportSubmittedAt(context, me.createdAt),
+                      theme: theme,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Divider(
+                        height: 1,
+                        color: theme.colorScheme.outline.withValues(alpha: 0.18),
+                      ),
+                    ),
+                    _PendingDetailRow(
+                      icon: Icons.flag_outlined,
+                      label: l10n.reportStatusLabel,
+                      value: _reportQueueStatusLabel(l10n, me.status),
+                      theme: theme,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Divider(
+                        height: 1,
+                        color: theme.colorScheme.outline.withValues(alpha: 0.18),
+                      ),
+                    ),
+                    _PendingDetailRow(
+                      icon: Icons.label_outline,
+                      label: l10n.reportReasonLabel,
+                      value: _reasonLabel(l10n, me.reasonCode),
+                      theme: theme,
+                    ),
+                    if (me.reasonText != null &&
+                        me.reasonText!.trim().isNotEmpty) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Divider(
+                          height: 1,
+                          color: theme.colorScheme.outline.withValues(alpha: 0.18),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        l10n.reportViewNotesLabel,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.65,
+                          ),
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        me.reasonText!.trim(),
+                        style: theme.textTheme.bodyMedium?.copyWith(height: 1.35),
+                      ),
+                    ],
+                    if (me.hasScreenshot) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Divider(
+                          height: 1,
+                          color: theme.colorScheme.outline.withValues(alpha: 0.18),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.image_outlined,
+                            size: 18,
+                            color: theme.colorScheme.primary,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            l10n.reportScreenshotLabel,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      _PendingReportScreenshot(reportId: me.id),
+                    ],
+                  ],
+                ),
+              ),
+            ),
           ],
         );
       } else {
@@ -565,6 +679,134 @@ class _ReportContentDrawerState extends State<ReportContentDrawer> {
           Expanded(child: body),
         ],
       ),
+    );
+  }
+}
+
+class _PendingDetailRow extends StatelessWidget {
+  const _PendingDetailRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.theme,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final ThemeData theme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: Icon(
+            icon,
+            size: 18,
+            color: theme.colorScheme.primary.withValues(alpha: 0.88),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.58),
+                  letterSpacing: 0.12,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                value,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w500,
+                  height: 1.25,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PendingReportScreenshot extends StatefulWidget {
+  const _PendingReportScreenshot({required this.reportId});
+
+  final int reportId;
+
+  @override
+  State<_PendingReportScreenshot> createState() =>
+      _PendingReportScreenshotState();
+}
+
+class _PendingReportScreenshotState extends State<_PendingReportScreenshot> {
+  late final Future<Uint8List?> _future = _load();
+
+  Future<Uint8List?> _load() async {
+    try {
+      return await ContentReportService.fetchScreenshotBytes(
+        reportId: widget.reportId,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    return FutureBuilder<Uint8List?>(
+      future: _future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
+          );
+        }
+        final bytes = snapshot.data;
+        if (bytes == null || bytes.isEmpty) {
+          return Text(
+            l10n.reportScreenshotLoadFailed,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.error,
+            ),
+          );
+        }
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: ColoredBox(
+            color: theme.colorScheme.surfaceContainerHighest.withValues(
+              alpha: 0.4,
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 260),
+              child: Image.memory(
+                bytes,
+                width: double.infinity,
+                fit: BoxFit.contain,
+                alignment: Alignment.topCenter,
+                gaplessPlayback: true,
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

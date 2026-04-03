@@ -5,11 +5,13 @@ import logging
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi.responses import FileResponse
 from sqlmodel import Session
 
 from app.core.database import get_session
 from app.core.security import get_current_user
-from app.models.models import User
+from app.models.models import ContentReport, User
+from app.utils.assets_utils import resolve_local_asset_path
 from app.schemas.content_report import ContentReportCreatedResponse, ContentReportMeResponse
 from app.services.content_report_service import (
     ERR_PENDING_REPORT_EXISTS,
@@ -46,6 +48,39 @@ async def get_my_content_report_for_concept(
         created_at=row.created_at,
         has_screenshot=bool(row.image_url),
     )
+
+
+@router.get("/me/screenshot")
+async def get_my_content_report_screenshot(
+    report_id: int = Query(..., ge=1, description="Report id (must belong to the current user)"),
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """
+    Serve the screenshot for a report filed by the current user (same file as admin view).
+    """
+    report = session.get(ContentReport, report_id)
+    if (
+        report is None
+        or report.reported_by_user_id != current_user.id
+        or not report.image_url
+    ):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not Found")
+    path = resolve_local_asset_path(report.image_url)
+    if path is None or not path.is_file():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Screenshot file not found on server",
+        )
+    suffix = path.suffix.lower()
+    media = (
+        "image/jpeg"
+        if suffix in (".jpg", ".jpeg")
+        else "image/png"
+        if suffix == ".png"
+        else "application/octet-stream"
+    )
+    return FileResponse(path, media_type=media, filename=path.name)
 
 
 @router.post("", response_model=ContentReportCreatedResponse, status_code=status.HTTP_201_CREATED)
