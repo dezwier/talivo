@@ -795,7 +795,7 @@
   "reportLoadError": "Could not load report status. Please try again.",
   "reportRetry": "Retry",
   "reportPendingIntroTitle": "We have received your report",
-  "reportPendingIntroBody": "You have already submitted a report for this content. We take your concerns seriously and our moderation team is reviewing your submission. You cannot submit another report for this card until the review is complete.",
+  "reportPendingIntroBody": "You submitted a report for this content. We take your concerns seriously and our moderation team is reviewing your submission. You can submit another report for this card once the review is complete.",
   "reportDetailsSectionTitle": "Report details",
   "reportSubmittedAtLabel": "Submitted",
   "reportStatusLabel": "Status",

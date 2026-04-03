@@ -2030,7 +2030,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportPendingIntroBody =>
-      'You have already submitted a report for this content. We take your concerns seriously and our moderation team is reviewing your submission. You cannot submit another report for this card until the review is complete.';
+      'You submitted a report for this content. We take your concerns seriously and our moderation team is reviewing your submission. You can submit another report for this card once the review is complete.';
 
   @override
   String get reportDetailsSectionTitle => 'Report details';
