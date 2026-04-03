@@ -3727,7 +3727,7 @@ abstract class AppLocalizations {
   /// No description provided for @reportPendingIntroBody.
   ///
   /// In en, this message translates to:
-  /// **'You have already submitted a report for this content. We take your concerns seriously and our moderation team is reviewing your submission. You cannot submit another report for this card until the review is complete.'**
+  /// **'You submitted a report for this content. We take your concerns seriously and our moderation team is reviewing your submission. You can submit another report for this card once the review is complete.'**
   String get reportPendingIntroBody;
 
   /// No description provided for @reportDetailsSectionTitle.
