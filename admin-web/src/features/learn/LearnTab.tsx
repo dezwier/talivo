@@ -37,11 +37,16 @@ type ExerciseDimensionsResponse = {
   languages: { language_code: string; language_name: string }[]
 }
 
+type Breakdown = 'time_of_day' | 'weekday' | 'day_of_month' | 'day_of_year'
+
 type ExercisesByHourResponse = {
-  granularity: 'hour' | 'half_hour'
+  breakdown: Breakdown
+  granularity: 'hour' | 'half_hour' | null
   slot_count: number
   buckets: { slot: number; success_count: number; hint_count: number; fail_count: number }[]
 }
+
+const WEEKDAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const
 
 function addDays(d: Date, n: number): Date {
   const x = new Date(d)
@@ -82,6 +87,23 @@ function slotLabel(slot: number, granularity: 'hour' | 'half_hour'): string {
   return `${h}:${minute === 0 ? '00' : '30'}`
 }
 
+function bucketAxisLabel(
+  breakdown: Breakdown,
+  granularity: 'hour' | 'half_hour' | null,
+  slot: number,
+): string {
+  if (breakdown === 'time_of_day') {
+    return slotLabel(slot, granularity ?? 'hour')
+  }
+  if (breakdown === 'weekday') {
+    return WEEKDAY_LABELS[slot] ?? ''
+  }
+  if (breakdown === 'day_of_month') {
+    return String(slot + 1)
+  }
+  return String(slot + 1)
+}
+
 function dedupeLanguages(
   rows: { language_code: string; language_name: string }[],
 ): { language_code: string; language_name: string }[] {
@@ -104,6 +126,7 @@ export function LearnTab() {
   const [buckets, setBuckets] = useState<DailyBucket[]>([])
   const [cumulative, setCumulative] = useState(true)
 
+  const [breakdown, setBreakdown] = useState<Breakdown>('time_of_day')
   const [granularity, setGranularity] = useState<'hour' | 'half_hour'>('hour')
   const [hourLoading, setHourLoading] = useState(true)
   const [hourErr, setHourErr] = useState<string | null>(null)
@@ -142,7 +165,10 @@ export function LearnTab() {
     setHourLoading(true)
     setHourErr(null)
     try {
-      const q = new URLSearchParams({ from, to, granularity })
+      const q = new URLSearchParams({ from, to, breakdown })
+      if (breakdown === 'time_of_day') {
+        q.set('granularity', granularity)
+      }
       for (const t of selectedTypes) {
         q.append('exercise_type', t)
       }
@@ -159,7 +185,7 @@ export function LearnTab() {
     } finally {
       setHourLoading(false)
     }
-  }, [from, to, granularity, selectedTypes, selectedLangs])
+  }, [from, to, breakdown, granularity, selectedTypes, selectedLangs])
 
   useEffect(() => {
     void loadLine()
@@ -270,7 +296,7 @@ export function LearnTab() {
               maxRotation: 45,
               minRotation: 0,
               autoSkip: true,
-              maxTicksLimit: granularity === 'half_hour' ? 24 : undefined,
+              maxTicksLimit: undefined as number | undefined,
             },
           },
           y: { stacked: true as const, beginAtZero: true, grid: { display: false } },
@@ -278,7 +304,19 @@ export function LearnTab() {
       }
     }
     const b = hourData.buckets
+    const bd = hourData.breakdown
     const g = hourData.granularity
+    const maxTicks =
+      bd === 'time_of_day'
+        ? g === 'half_hour'
+          ? 24
+          : undefined
+        : bd === 'day_of_year'
+          ? 18
+          : bd === 'day_of_month'
+            ? 16
+            : undefined
+    const tickRotation = bd === 'day_of_year' ? 65 : 45
     return {
       responsive: true as const,
       maintainAspectRatio: false as const,
@@ -288,20 +326,20 @@ export function LearnTab() {
           stacked: true as const,
           grid: { display: false },
           ticks: {
-            maxRotation: 45,
+            maxRotation: tickRotation,
             minRotation: 0,
             autoSkip: true,
-            maxTicksLimit: granularity === 'half_hour' ? 24 : undefined,
+            maxTicksLimit: maxTicks,
             callback: (_tickVal: string | number, index: number) => {
               const row = b[index]
-              return row ? slotLabel(row.slot, g) : ''
+              return row ? bucketAxisLabel(bd, g, row.slot) : ''
             },
           },
         },
         y: { stacked: true as const, beginAtZero: true, grid: { display: false } },
       },
     }
-  }, [hourData, granularity])
+  }, [hourData])
 
   return (
     <div className="analytics learn-layout">
@@ -401,9 +439,10 @@ export function LearnTab() {
       <section className="panel learn-hour-panel">
         <div className="chart-panel-header">
           <div className="chart-panel-header-text">
-            <h2>Exercises by time of day</h2>
+            <h2>Exercises by local pattern</h2>
             <p className="muted">
-              Counts by end time in each learner’s local clock.
+              Buckets use each learner’s profile timezone (UTC if unset). Choose time of day, weekday,
+              calendar day, or day-of-year.
             </p>
           </div>
           <button type="button" className="btn" onClick={() => void loadHour()}>
@@ -412,15 +451,29 @@ export function LearnTab() {
         </div>
         <div className="chart-panel-controls">
           <label className="learn-filter-select-label">
-            <span className="learn-filter-select-title">Granularity</span>
+            <span className="learn-filter-select-title">Breakdown</span>
             <select
-              value={granularity}
-              onChange={(e) => setGranularity(e.target.value as 'hour' | 'half_hour')}
+              value={breakdown}
+              onChange={(e) => setBreakdown(e.target.value as Breakdown)}
             >
-              <option value="hour">Hour</option>
-              <option value="half_hour">Half hour</option>
+              <option value="time_of_day">Time of day</option>
+              <option value="weekday">Weekday</option>
+              <option value="day_of_month">Day of month</option>
+              <option value="day_of_year">Day of year</option>
             </select>
           </label>
+          {breakdown === 'time_of_day' ? (
+            <label className="learn-filter-select-label">
+              <span className="learn-filter-select-title">Granularity</span>
+              <select
+                value={granularity}
+                onChange={(e) => setGranularity(e.target.value as 'hour' | 'half_hour')}
+              >
+                <option value="hour">Hour</option>
+                <option value="half_hour">Half hour</option>
+              </select>
+            </label>
+          ) : null}
         </div>
 
         <div className="chart-wrap chart-wrap-tall">

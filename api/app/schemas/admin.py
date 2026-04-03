@@ -25,19 +25,33 @@ class ExercisesOverTimeResponse(BaseModel):
 
 
 class ExercisesByHourBucket(BaseModel):
-    """One time-of-day slot for exercise counts (learner-local clock)."""
+    """One bucket for exercise counts (learner-local clock)."""
 
-    slot: int = Field(..., ge=0, description="Hour 0–23 or half-hour index 0–47")
+    slot: int = Field(
+        ...,
+        ge=0,
+        description=(
+            "Bucket index: hour 0–23 / half-hour 0–47; weekday 0–6 (Mon–Sun); "
+            "day of month 0–30 (day 1–31); day of year 0–365 (DOY 1–366)"
+        ),
+    )
     success_count: int = Field(..., ge=0)
     hint_count: int = Field(..., ge=0)
     fail_count: int = Field(..., ge=0)
 
 
 class ExercisesByHourResponse(BaseModel):
-    """Stacked bar data: exercises by local hour or half-hour per user timezone."""
+    """Stacked bar data: exercises grouped in each learner's local timezone."""
 
-    granularity: Literal["hour", "half_hour"]
-    slot_count: int = Field(..., description="24 for hour, 48 for half-hour")
+    breakdown: Literal["time_of_day", "weekday", "day_of_month", "day_of_year"] = Field(
+        ...,
+        description="How end_time is bucketed in local wall time",
+    )
+    granularity: Optional[Literal["hour", "half_hour"]] = Field(
+        None,
+        description="Only set when breakdown is time_of_day",
+    )
+    slot_count: int = Field(..., description="Number of buckets (dense series)")
     buckets: List[ExercisesByHourBucket]
 
 

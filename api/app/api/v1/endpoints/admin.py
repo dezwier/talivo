@@ -34,7 +34,7 @@ from app.schemas.admin import (
 from app.services.admin_analytics_service import (
     get_concepts_over_time,
     get_exercise_filter_dimensions,
-    get_exercises_by_hour_of_day,
+    get_exercises_by_local_breakdown,
     get_exercises_over_time,
     get_lemmas_by_language,
 )
@@ -176,9 +176,13 @@ async def admin_exercise_dimensions(
 async def admin_exercises_by_hour(
     from_: str | None = Query(None, alias="from", description="Start date YYYY-MM-DD (inclusive)"),
     to: str | None = Query(None, description="End date YYYY-MM-DD (inclusive)"),
+    breakdown: Literal["time_of_day", "weekday", "day_of_month", "day_of_year"] = Query(
+        "time_of_day",
+        description="Bucket exercises in each user's local wall time",
+    ),
     granularity: Literal["hour", "half_hour"] = Query(
         "hour",
-        description="Bucket size in each user's local time",
+        description="Only used when breakdown is time_of_day",
     ),
     exercise_type: list[str] | None = Query(
         None,
@@ -191,12 +195,13 @@ async def admin_exercises_by_hour(
     _current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
-    """Exercises per local hour or half-hour (stacked success / hint / fail)."""
+    """Exercises per local time-of-day, weekday, day-of-month, or day-of-year (stacked success / hint / fail)."""
     try:
-        _, slot_count, dense = get_exercises_by_hour_of_day(
+        bd, gran_out, slot_count, dense = get_exercises_by_local_breakdown(
             session,
             from_s=from_,
             to_s=to,
+            breakdown=breakdown,
             granularity=granularity,
             exercise_types=exercise_type,
             languages=language,
@@ -204,7 +209,8 @@ async def admin_exercises_by_hour(
     except ValueError as e:
         raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
     return ExercisesByHourResponse(
-        granularity=granularity,
+        breakdown=bd,
+        granularity=gran_out,
         slot_count=slot_count,
         buckets=[
             ExercisesByHourBucket(slot=s, success_count=su, hint_count=hi, fail_count=fa)
