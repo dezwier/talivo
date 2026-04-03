@@ -945,7 +945,23 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
           theme: theme,
           colorScheme: colorScheme,
         ),
-        if (groups.isNotEmpty)
+        if (groups.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 6, bottom: 6),
+            child: Center(
+              child: SizedBox(
+                width: 52,
+                height: 1,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colorScheme.outline.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(0.5),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
         ...groupWidgets,
       ],
     );
