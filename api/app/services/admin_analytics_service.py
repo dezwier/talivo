@@ -76,9 +76,13 @@ def get_exercises_over_time(
     *,
     from_s: str | None,
     to_s: str | None,
+    exercise_types: List[str] | None = None,
+    languages: List[str] | None = None,
 ) -> List[Tuple[str, int]]:
     """
     Daily counts of exercises completed (by end_time) in [from, to] (inclusive calendar days).
+
+    Optional filters match exercises-by-hour: non-empty exercise_types / languages restrict rows.
 
     Returns list of (date_str YYYY-MM-DD, count).
     """
@@ -86,10 +90,15 @@ def get_exercises_over_time(
     day_bucket = func.date_trunc("day", Exercise.end_time).label("day")
     stmt = (
         select(day_bucket, func.count(Exercise.id))
+        .select_from(Exercise)
+        .join(Lesson, Exercise.lesson_id == Lesson.id)
         .where(Exercise.end_time >= start, Exercise.end_time < end)
-        .group_by(day_bucket)
-        .order_by(day_bucket)
     )
+    if exercise_types:
+        stmt = stmt.where(Exercise.exercise_type.in_(exercise_types))
+    if languages:
+        stmt = stmt.where(Lesson.learning_language.in_(languages))
+    stmt = stmt.group_by(day_bucket).order_by(day_bucket)
     rows = session.exec(stmt).all()
     out: List[Tuple[str, int]] = []
     for day_val, cnt in rows:

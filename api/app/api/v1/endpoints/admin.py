@@ -114,12 +114,26 @@ async def admin_concepts_over_time(
 async def admin_exercises_over_time(
     from_: str | None = Query(None, alias="from", description="Start date YYYY-MM-DD (inclusive)"),
     to: str | None = Query(None, description="End date YYYY-MM-DD (inclusive)"),
+    exercise_type: list[str] | None = Query(
+        None,
+        description="Repeat for each selected type; omit = all types",
+    ),
+    language: list[str] | None = Query(
+        None,
+        description="Target language code(s); omit = all languages",
+    ),
     _current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
     """Daily exercise completion counts (dashboard line chart: Learn)."""
     try:
-        pairs = get_exercises_over_time(session, from_s=from_, to_s=to)
+        pairs = get_exercises_over_time(
+            session,
+            from_s=from_,
+            to_s=to,
+            exercise_types=exercise_type,
+            languages=language,
+        )
     except ValueError as e:
         raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
     return ExercisesOverTimeResponse(
@@ -147,7 +161,7 @@ async def admin_exercise_dimensions(
     _current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
-    """Distinct exercise types and target languages (Learn tab hour-chart filters)."""
+    """Distinct exercise types and target languages (Learn tab chart filters)."""
     exercise_types, lang_pairs = get_exercise_filter_dimensions(session)
     return ExerciseDimensionsResponse(
         exercise_types=exercise_types,

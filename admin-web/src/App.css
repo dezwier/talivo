@@ -374,61 +374,145 @@ select {
   text-align: center;
 }
 
+.learn-filters-card {
+  margin-bottom: 0.25rem;
+}
+
+.learn-filters-row {
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.learn-filters-row--narrow {
+  gap: 1rem 1.5rem;
+}
+
 .learn-hour-panel {
   margin-top: 1.5rem;
 }
 
-.learn-filter-groups {
-  display: grid;
-  gap: 1rem;
-  margin-bottom: 1rem;
+.learn-hour-controls {
+  align-items: flex-end;
+  flex-wrap: wrap;
 }
 
-@media (min-width: 900px) {
-  .learn-filter-groups {
-    grid-template-columns: 1fr 1fr;
-  }
+/* Same visual height / padding as global `select` (granularity + multi-select trigger). */
+.learn-hour-controls .learn-filter-select-label > select {
+  width: 100%;
+  min-width: 10rem;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.9rem;
+  line-height: 1.25;
+  box-sizing: border-box;
 }
 
-.learn-filter-heading {
+.learn-filter-select-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  font-size: 0.85rem;
+}
+
+.learn-filter-select-title {
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--muted);
-  margin-bottom: 0.5rem;
 }
 
-.learn-filter-hint {
-  margin: 0;
-  font-size: 0.85rem;
+/* Multi-select dropdown (checkbox list panel) — Learn tab */
+.multi-select-dd {
+  position: relative;
+  min-width: 12rem;
+  max-width: min(20rem, 100%);
 }
 
-.learn-filter-checkboxes {
+.multi-select-dd-trigger {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
   align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: inherit;
+  font-size: 0.9rem;
+  line-height: 1.25;
+  box-sizing: border-box;
+  text-align: left;
+  cursor: pointer;
 }
 
-.learn-filter-checkboxes label {
+.multi-select-dd-trigger:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.multi-select-dd-summary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.multi-select-dd-caret {
+  flex-shrink: 0;
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid var(--muted);
+}
+
+.multi-select-dd-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 40;
+  max-height: 220px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 0.35rem 0;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-card);
+}
+
+.multi-select-dd-option {
   display: flex;
   align-items: flex-start;
-  gap: 0.35rem;
+  gap: 0.45rem;
+  padding: 0.4rem 0.65rem;
   font-size: 0.85rem;
   cursor: pointer;
-  max-width: 100%;
+  color: var(--app-text);
 }
 
-.learn-filter-label-text {
-  flex: 1 1 auto;
-  min-width: min-content;
-  max-width: 100%;
+.multi-select-dd-option:hover {
+  background: var(--surface-hover);
+}
+
+.multi-select-dd-option input {
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+}
+
+.multi-select-dd-option-text {
+  flex: 1;
+  min-width: 0;
   line-height: 1.35;
   word-break: break-word;
 }
 
-.learn-filter-checkboxes input[type='checkbox'] {
-  flex-shrink: 0;
-  margin-top: 0.15rem;
+.learn-hour-controls .btn {
+  align-self: flex-end;
 }
 
 .stats-row {
