@@ -3813,6 +3813,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add more cards from public topic islands'**
   String get cardsAddMoreFromPublicTopicIslands;
+
+  /// No description provided for @grammarCatalogGroupReadProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{readCount} of {totalCount}'**
+  String grammarCatalogGroupReadProgress(int readCount, int totalCount);
 }
 
 class _AppLocalizationsDelegate

@@ -6,6 +6,8 @@ import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article_drawer.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article_read_host.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 part 'grammar_catalog_tab_widgets.dart';
 
@@ -665,6 +667,26 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
     }
   }
 
+  void _refreshGrammarCatalogAfterRead() {
+    if (!mounted) return;
+    final learningCode = widget.learningLanguageCode?.trim();
+    final nativeCode = widget.nativeLanguageCode?.trim();
+    if (learningCode == null ||
+        learningCode.isEmpty ||
+        nativeCode == null ||
+        nativeCode.isEmpty) {
+      return;
+    }
+    final cacheKey =
+        '${learningCode.toLowerCase()}@${nativeCode.toLowerCase()}';
+    _featuresCacheByLearningAndNativeLang.remove(cacheKey);
+    setState(() {
+      _hasLoadedOnce = false;
+      _features = const [];
+    });
+    _maybeLoadFeatures();
+  }
+
   void _showArticleBottomSheet(GrammarArticle article) {
     showGrammarArticleBottomSheet(
       context: context,
@@ -674,6 +696,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
       isLoadingTaggedLemmas: _isLoadingTaggedLemmas,
       learningLanguageCode: widget.learningLanguageCode,
       nativeLanguageCode: widget.nativeLanguageCode,
+      onReadingStopped: _refreshGrammarCatalogAfterRead,
     );
   }
 
@@ -704,6 +727,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
             learningLanguageCode: widget.learningLanguageCode,
             nativeLanguageCode: widget.nativeLanguageCode,
             grammarNavigator: nestedNav,
+            onReadingStopped: _refreshGrammarCatalogAfterRead,
           );
         },
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
@@ -800,6 +824,10 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                             final groupHeaderDescription = groupIsCategory
                                 ? _categoryShortExplanation(g.key)
                                 : _cefrShortExplanation(g.key);
+                            final readCountInGroup = g.items
+                                .where((f) => f.articleRead)
+                                .length;
+                            final l10n = AppLocalizations.of(context)!;
 
                             return Padding(
                               padding: const EdgeInsets.symmetric(vertical: 6),
@@ -870,7 +898,10 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                                                   ),
                                                   const SizedBox(width: 6),
                                                   Text(
-                                                    '${g.items.length}',
+                                                    l10n.grammarCatalogGroupReadProgress(
+                                                      readCountInGroup,
+                                                      g.items.length,
+                                                    ),
                                                     style: theme
                                                         .textTheme.bodySmall
                                                         ?.copyWith(
@@ -930,6 +961,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                                             title: g.items[i].articleTitle,
                                             description:
                                                 g.items[i].articleDescription,
+                                            isRead: g.items[i].articleRead,
                                           ),
                                         ],
                                     ],
@@ -1032,7 +1064,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                 ? _onPastelBg(cefrBg, colorScheme)
                 : colorScheme.onSurface;
 
-            return Column(
+            final wideArticleColumn = Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
@@ -1040,34 +1072,39 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Row(
-                          children: [
-                            if (categoryLabel != null) ...[
+                        Opacity(
+                          opacity: article.articleRead ? 0.45 : 1,
+                          child: Row(
+                            children: [
+                              if (categoryLabel != null) ...[
+                                Chip(
+                                  avatar: Icon(
+                                    _categoryIcon(categoryLabel),
+                                    size: 18,
+                                  ),
+                                  label: Text(categoryLabel),
+                                ),
+                                const SizedBox(width: 8),
+                              ],
                               Chip(
                                 avatar: Icon(
-                                  _categoryIcon(categoryLabel),
-                                  size: 18,
+                                  _cefrIcon(feature?.cefr ?? ''),
+                                  size: 16,
+                                  color: cefrOnBg,
                                 ),
-                                label: Text(categoryLabel),
+                                label: Text(feature?.cefr ?? ''),
+                                backgroundColor: cefrBg,
+                                labelStyle:
+                                    theme.textTheme.labelSmall?.copyWith(
+                                  color: cefrOnBg,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                ),
                               ),
-                              const SizedBox(width: 8),
                             ],
-                            Chip(
-                              avatar: Icon(
-                                _cefrIcon(feature?.cefr ?? ''),
-                                size: 16,
-                                color: cefrOnBg,
-                              ),
-                              label: Text(feature?.cefr ?? ''),
-                              backgroundColor: cefrBg,
-                              labelStyle: theme.textTheme.labelSmall?.copyWith(
-                                color: cefrOnBg,
-                                fontWeight: FontWeight.w800,
-                              ),
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 6),
-                            ),
-                          ],
+                          ),
                         ),
                         const SizedBox(height: 10),
                         GrammarLemmaCarousel(
@@ -1094,7 +1131,8 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                         MarkdownBody(
                           data: article.text,
                           selectable: true,
-                          styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
+                          styleSheet:
+                              MarkdownStyleSheet.fromTheme(theme).copyWith(
                             p: theme.textTheme.bodyMedium?.copyWith(
                               height: 1.7,
                             ),
@@ -1108,6 +1146,14 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                   ),
                 ),
               ],
+            );
+            if (article.id <= 0) {
+              return wideArticleColumn;
+            }
+            return GrammarArticleReadHost(
+              grammarArticleId: article.id,
+              onReadingStopped: _refreshGrammarCatalogAfterRead,
+              child: wideArticleColumn,
             );
           },
         ),

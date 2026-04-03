@@ -2093,4 +2093,9 @@ class AppLocalizationsLt extends AppLocalizations {
   @override
   String get cardsAddMoreFromPublicTopicIslands =>
       'Pridėkite daugiau kortelių iš viešų temų salų';
+
+  @override
+  String grammarCatalogGroupReadProgress(int readCount, int totalCount) {
+    return '$readCount iš $totalCount';
+  }
 }

@@ -4,7 +4,7 @@ Schemas for grammar catalog endpoints.
 
 from typing import List, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class GrammarCatalogFeatureResponse(BaseModel):
@@ -18,6 +18,10 @@ class GrammarCatalogFeatureResponse(BaseModel):
     article_description: str = ''
     # Number of tagged lemmas the current user has access to for this feature.
     lemma_count: int = 0
+    # When authenticated: total completed read time reached threshold (see GRAMMAR_ARTICLE_READ_SECONDS).
+    article_read: bool = False
+    # When authenticated: user marked this article as favorite.
+    article_favorite: bool = False
 
 
 class GrammarCatalogListResponse(BaseModel):
@@ -25,9 +29,22 @@ class GrammarCatalogListResponse(BaseModel):
 
 
 class GrammarArticleResponse(BaseModel):
+    id: int
     title: str
     description: str
     text: str
+    total_read_seconds: int = 0
+    article_read: bool = False
+
+
+class GrammarArticleFavoriteBody(BaseModel):
+    is_favorite: bool = Field(..., description="Whether this article is a favorite for the user.")
+
+
+class GrammarReadingProgressResponse(BaseModel):
+    grammar_article_id: int
+    total_read_seconds: int
+    article_read: bool
 
 
 class GrammarTaggedLemmaResponse(BaseModel):
@@ -40,4 +57,3 @@ class GrammarTaggedLemmaResponse(BaseModel):
 class GrammarTaggedLemmasResponse(BaseModel):
     count: int
     lemmas: List[GrammarTaggedLemmaResponse]
-
