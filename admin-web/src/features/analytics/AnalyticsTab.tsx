@@ -146,26 +146,39 @@ export function AnalyticsTab() {
   }
 
   return (
-    <div className="analytics">
-      <section className="panel">
-        <h2>Cards over time</h2>
+    <div className="analytics learn-layout">
+      <aside className="panel learn-filters-sidebar">
+        <h2>Filters</h2>
         <p className="muted">
-          New concepts per day (Cards), or a running total across the dates you pick — not lifetime
-          totals.
+          Date range applies to Cards over time only. Lemmas by language is a current snapshot and
+          does not use this range.
         </p>
-        <div className="row">
-          <label>
-            From{' '}
-            <input
-              type="date"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-            />
-          </label>
-          <label>
-            To{' '}
+        <div className="learn-filters-stack">
+          <div className="learn-filter-field">
+            <span>From</span>
+            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+          </div>
+          <div className="learn-filter-field">
+            <span>To</span>
             <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-          </label>
+          </div>
+        </div>
+      </aside>
+
+      <div className="learn-charts-main">
+      <section className="panel">
+        <div className="chart-panel-header">
+          <div className="chart-panel-header-text">
+            <h2>Cards over time</h2>
+            <p className="muted">
+              New cards per day, or a running total.
+            </p>
+          </div>
+          <button type="button" className="btn" onClick={() => void loadLine()}>
+            Refresh
+          </button>
+        </div>
+        <div className="chart-panel-controls">
           <label>
             <input
               type="checkbox"
@@ -174,9 +187,6 @@ export function AnalyticsTab() {
             />
             Cumulative
           </label>
-          <button type="button" className="btn" onClick={() => void loadLine()}>
-            Refresh
-          </button>
         </div>
         <div className="chart-wrap">
           {lineLoading ? (
@@ -207,8 +217,15 @@ export function AnalyticsTab() {
       </section>
 
       <section className="panel">
-        <h2>Lemmas by language</h2>
-        <p className="muted">Lemma counts per language (highest first).</p>
+        <div className="chart-panel-header">
+          <div className="chart-panel-header-text">
+            <h2>Lemmas by language</h2>
+            <p className="muted">Lemma counts per language.</p>
+          </div>
+          <button type="button" className="btn" onClick={() => void loadBar()}>
+            Refresh
+          </button>
+        </div>
         <div className="chart-wrap">
           {barLoading ? (
             <div className="chart-loading">
@@ -236,6 +253,7 @@ export function AnalyticsTab() {
           )}
         </div>
       </section>
+      </div>
     </div>
   )
 }

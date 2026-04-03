@@ -161,11 +161,6 @@ export function LearnTab() {
     }
   }, [from, to, granularity, selectedTypes, selectedLangs])
 
-  const refreshAllCharts = useCallback(() => {
-    void loadLine()
-    void loadHour()
-  }, [loadLine, loadHour])
-
   useEffect(() => {
     void loadLine()
   }, [loadLine])
@@ -309,27 +304,22 @@ export function LearnTab() {
   }, [hourData, granularity])
 
   return (
-    <div className="analytics">
-      <section className="panel learn-filters-card">
+    <div className="analytics learn-layout">
+      <aside className="panel learn-filters-sidebar">
         <h2>Filters</h2>
         <p className="muted">
           Date range and optional exercise type / language filters apply to both charts. Leave a filter
           empty (no checkboxes) to include all types or languages.
         </p>
-        <div className="row learn-filters-row">
-          <label>
-            From{' '}
+        <div className="learn-filters-stack">
+          <div className="learn-filter-field">
+            <span>From</span>
             <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-          </label>
-          <label>
-            To{' '}
+          </div>
+          <div className="learn-filter-field">
+            <span>To</span>
             <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-          </label>
-          <button type="button" className="btn" onClick={() => refreshAllCharts()}>
-            Refresh
-          </button>
-        </div>
-        <div className="row learn-filters-row learn-filters-row--narrow">
+          </div>
           <MultiSelectDropdown
             title="Exercise types"
             loading={dimLoading}
@@ -355,15 +345,22 @@ export function LearnTab() {
             onChange={setSelectedLangs}
           />
         </div>
-      </section>
+      </aside>
 
+      <div className="learn-charts-main">
       <section className="panel">
-        <h2>Exercises over time</h2>
-        <p className="muted">
-          Exercises completed per day (by end time), or a running total across the dates you pick —
-          not lifetime totals. Uses the filters above.
-        </p>
-        <div className="row">
+        <div className="chart-panel-header">
+          <div className="chart-panel-header-text">
+            <h2>Exercises over time</h2>
+            <p className="muted">
+              Exercises completed per day (by end time), or a running total.
+            </p>
+          </div>
+          <button type="button" className="btn" onClick={() => void loadLine()}>
+            Refresh
+          </button>
+        </div>
+        <div className="chart-panel-controls">
           <label>
             <input
               type="checkbox"
@@ -402,12 +399,18 @@ export function LearnTab() {
       </section>
 
       <section className="panel learn-hour-panel">
-        <h2>Exercises by time of day</h2>
-        <p className="muted">
-          Counts by end time in each learner’s local clock (from their profile timezone; UTC if unset).
-          Stacks show success, hint, and fail. Uses the filters above.
-        </p>
-        <div className="row learn-hour-controls">
+        <div className="chart-panel-header">
+          <div className="chart-panel-header-text">
+            <h2>Exercises by time of day</h2>
+            <p className="muted">
+              Counts by end time in each learner’s local clock.
+            </p>
+          </div>
+          <button type="button" className="btn" onClick={() => void loadHour()}>
+            Refresh
+          </button>
+        </div>
+        <div className="chart-panel-controls">
           <label className="learn-filter-select-label">
             <span className="learn-filter-select-title">Granularity</span>
             <select
@@ -434,6 +437,7 @@ export function LearnTab() {
           ) : null}
         </div>
       </section>
+      </div>
     </div>
   )
 }
