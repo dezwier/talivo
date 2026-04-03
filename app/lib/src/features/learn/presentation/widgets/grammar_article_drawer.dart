@@ -7,8 +7,12 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_image_widget.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:provider/provider.dart';
+
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article_read_host.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
 
 Future<void> showGrammarArticleDrawer({
@@ -75,6 +79,9 @@ void showGrammarArticleBottomSheet({
   String? learningLanguageCode,
   String? nativeLanguageCode,
   VoidCallback? onReadingStopped,
+  ValueChanged<bool>? onFavoriteChanged,
+  GrammarCatalogFeature? nextFeature,
+  VoidCallback? onGoToNextArticle,
 }) {
   showModalBottomSheet<void>(
     context: context,
@@ -92,6 +99,9 @@ void showGrammarArticleBottomSheet({
           learningLanguageCode: learningLanguageCode,
           nativeLanguageCode: nativeLanguageCode,
           scrollController: scrollController,
+          nextFeature: nextFeature,
+          onGoToNextArticle: onGoToNextArticle,
+          onFavoriteChanged: onFavoriteChanged,
         ),
       );
       if (article.id <= 0) {
@@ -304,6 +314,158 @@ Widget _grammarMetaChipsWrap(
   return wrap;
 }
 
+/// Actions below the article: favorites toggle and optional next catalog item (API step order).
+class GrammarArticleActionsBar extends StatefulWidget {
+  const GrammarArticleActionsBar({
+    super.key,
+    required this.article,
+    required this.feature,
+    this.nextFeature,
+    this.onGoToNextArticle,
+    this.onFavoriteChanged,
+  });
+
+  final GrammarArticle article;
+  final GrammarCatalogFeature? feature;
+  final GrammarCatalogFeature? nextFeature;
+  final VoidCallback? onGoToNextArticle;
+  final ValueChanged<bool>? onFavoriteChanged;
+
+  @override
+  State<GrammarArticleActionsBar> createState() =>
+      _GrammarArticleActionsBarState();
+}
+
+class _GrammarArticleActionsBarState extends State<GrammarArticleActionsBar> {
+  late bool _favorite;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _favorite = widget.feature?.articleFavorite ?? false;
+  }
+
+  @override
+  void didUpdateWidget(covariant GrammarArticleActionsBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.article.id != widget.article.id ||
+        oldWidget.feature?.id != widget.feature?.id ||
+        oldWidget.feature?.articleFavorite !=
+            widget.feature?.articleFavorite) {
+      setState(() {
+        _favorite = widget.feature?.articleFavorite ?? false;
+      });
+    }
+  }
+
+  Future<void> _onToggleFavorite() async {
+    if (_busy || widget.article.id <= 0 || widget.feature == null) return;
+    final next = !_favorite;
+    setState(() {
+      _busy = true;
+      _favorite = next;
+    });
+    await GrammarCatalogService.setArticleFavorite(
+      grammarArticleId: widget.article.id,
+      isFavorite: next,
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    widget.onFavoriteChanged?.call(next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final showFavorite = auth.isLoggedIn &&
+        widget.article.id > 0 &&
+        widget.feature != null;
+    final showNext =
+        widget.nextFeature != null && widget.onGoToNextArticle != null;
+
+    if (!showFavorite && !showNext) {
+      return const SizedBox.shrink();
+    }
+
+    final actionShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(8),
+    );
+    final onSurface = theme.colorScheme.onSurface;
+
+    Widget bar = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (showFavorite) ...[
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              shape: actionShape,
+              foregroundColor: onSurface,
+            ),
+            onPressed: _busy ? null : _onToggleFavorite,
+            icon: Icon(
+              _favorite ? Icons.star_rounded : Icons.star_outline_rounded,
+              color: _favorite ? const Color(0xFFFFC107) : null,
+            ),
+            label: Text(
+              _favorite
+                  ? l10n.grammarArticleButtonsRemoveFromFavorites
+                  : l10n.grammarArticleButtonsAddToFavorites,
+            ),
+          ),
+        ],
+        if (showFavorite && showNext) const SizedBox(height: 10),
+        if (showNext)
+          FilledButton.tonal(
+            style: FilledButton.styleFrom(
+              shape: actionShape,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              foregroundColor: onSurface,
+            ),
+            onPressed: widget.onGoToNextArticle,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(l10n.grammarArticleButtonsNextArticle),
+                    const SizedBox(width: 4),
+                    const Icon(Icons.arrow_forward_rounded, size: 18),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.grammarArticleButtonsNextArticleCaption(
+                    widget.nextFeature!.articleTitle.isEmpty
+                        ? widget.nextFeature!.name
+                        : widget.nextFeature!.articleTitle,
+                  ),
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: onSurface,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 24),
+      child: bar,
+    );
+  }
+}
+
 /// Pushed inside the grammar [Navigator] (slide from right); back returns to the catalog list.
 class GrammarArticleRoutePage extends StatelessWidget {
   const GrammarArticleRoutePage({
@@ -316,6 +478,9 @@ class GrammarArticleRoutePage extends StatelessWidget {
     required this.nativeLanguageCode,
     this.grammarNavigator,
     this.onReadingStopped,
+    this.onFavoriteChanged,
+    this.nextFeature,
+    this.onGoToNextArticle,
   });
 
   final GrammarArticle article;
@@ -327,6 +492,9 @@ class GrammarArticleRoutePage extends StatelessWidget {
   /// Nested grammar stack that pushed this route — [NavigatorState.pop] matches the swipe.
   final NavigatorState? grammarNavigator;
   final VoidCallback? onReadingStopped;
+  final ValueChanged<bool>? onFavoriteChanged;
+  final GrammarCatalogFeature? nextFeature;
+  final VoidCallback? onGoToNextArticle;
 
   @override
   Widget build(BuildContext context) {
@@ -351,6 +519,9 @@ class GrammarArticleRoutePage extends StatelessWidget {
         learningLanguageCode: learningLanguageCode,
         nativeLanguageCode: nativeLanguageCode,
         isInlineNavigator: true,
+        nextFeature: nextFeature,
+        onGoToNextArticle: onGoToNextArticle,
+        onFavoriteChanged: onFavoriteChanged,
       ),
     );
 
@@ -381,6 +552,9 @@ class GrammarArticleDrawerView extends StatelessWidget {
     required this.nativeLanguageCode,
     this.scrollController,
     this.isInlineNavigator = false,
+    this.nextFeature,
+    this.onGoToNextArticle,
+    this.onFavoriteChanged,
   });
 
   final GrammarArticle article;
@@ -392,6 +566,9 @@ class GrammarArticleDrawerView extends StatelessWidget {
   final ScrollController? scrollController;
   /// Sheet chrome (handle, top radius) vs full-page scroll in nested [Navigator] route.
   final bool isInlineNavigator;
+  final GrammarCatalogFeature? nextFeature;
+  final VoidCallback? onGoToNextArticle;
+  final ValueChanged<bool>? onFavoriteChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -441,6 +618,13 @@ class GrammarArticleDrawerView extends StatelessWidget {
               height: 1.7,
             ),
           ),
+        ),
+        GrammarArticleActionsBar(
+          article: article,
+          feature: feature,
+          nextFeature: nextFeature,
+          onGoToNextArticle: onGoToNextArticle,
+          onFavoriteChanged: onFavoriteChanged,
         ),
         const SizedBox(height: 48),
       ],

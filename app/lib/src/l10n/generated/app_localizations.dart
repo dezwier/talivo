@@ -3819,6 +3819,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{readCount} of {totalCount}'**
   String grammarCatalogGroupReadProgress(int readCount, int totalCount);
+
+  /// No description provided for @grammarCatalogFavoritesSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites'**
+  String get grammarCatalogFavoritesSectionTitle;
+
+  /// No description provided for @grammarArticleFavoriteStarTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite'**
+  String get grammarArticleFavoriteStarTooltip;
+
+  /// No description provided for @grammarArticleFavoriteFabShowFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites only'**
+  String get grammarArticleFavoriteFabShowFavorites;
+
+  /// No description provided for @grammarArticleFavoriteFabShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All features'**
+  String get grammarArticleFavoriteFabShowAll;
+
+  /// No description provided for @grammarArticleFavoritesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No favorite grammar articles yet.'**
+  String get grammarArticleFavoritesEmpty;
+
+  /// No description provided for @grammarArticleButtonsAddToFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to favorites'**
+  String get grammarArticleButtonsAddToFavorites;
+
+  /// No description provided for @grammarArticleButtonsRemoveFromFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favorites'**
+  String get grammarArticleButtonsRemoveFromFavorites;
+
+  /// No description provided for @grammarArticleButtonsNextArticle.
+  ///
+  /// In en, this message translates to:
+  /// **'Next article'**
+  String get grammarArticleButtonsNextArticle;
+
+  /// No description provided for @grammarArticleButtonsNextArticleCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}'**
+  String grammarArticleButtonsNextArticleCaption(String title);
 }
 
 class _AppLocalizationsDelegate

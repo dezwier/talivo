@@ -2083,4 +2083,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String grammarCatalogGroupReadProgress(int readCount, int totalCount) {
     return '$readCount of $totalCount';
   }
+
+  @override
+  String get grammarCatalogFavoritesSectionTitle => 'Favorites';
+
+  @override
+  String get grammarArticleFavoriteStarTooltip => 'Favorite';
+
+  @override
+  String get grammarArticleFavoriteFabShowFavorites => 'Favorites only';
+
+  @override
+  String get grammarArticleFavoriteFabShowAll => 'All features';
+
+  @override
+  String get grammarArticleFavoritesEmpty =>
+      'No favorite grammar articles yet.';
+
+  @override
+  String get grammarArticleButtonsAddToFavorites => 'Add to favorites';
+
+  @override
+  String get grammarArticleButtonsRemoveFromFavorites =>
+      'Remove from favorites';
+
+  @override
+  String get grammarArticleButtonsNextArticle => 'Next article';
+
+  @override
+  String grammarArticleButtonsNextArticleCaption(String title) {
+    return '$title';
+  }
 }

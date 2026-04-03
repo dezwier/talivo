@@ -26,7 +26,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   double _infoDrawerScrollOffset = 0;
   double _grammarCatalogScrollOffset = 0;
   final Set<String> _infoDrawerExpandedSectionKeys = <String>{};
-  GrammarCatalogGroupBy _grammarDrawerGroupBy = GrammarCatalogGroupBy.cefr;
+  GrammarCatalogGroupBy _grammarDrawerGroupBy = GrammarCatalogGroupBy.category;
   final Set<String> _grammarDrawerExpandedGroupKeys = <String>{};
   int? _grammarDrawerOpenArticleCatalogId;
   String? _lastGrammarLearningLang;
@@ -419,7 +419,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           _grammarDrawerOpenArticleCatalogId = null;
           _grammarCatalogScrollOffset = 0;
           _grammarDrawerExpandedGroupKeys.clear();
-          _grammarDrawerGroupBy = GrammarCatalogGroupBy.cefr;
+          _grammarDrawerGroupBy = GrammarCatalogGroupBy.category;
         }
         _lastGrammarLearningLang = learning;
         _lastGrammarNativeLang = native;

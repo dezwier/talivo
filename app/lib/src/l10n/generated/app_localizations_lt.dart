@@ -2098,4 +2098,35 @@ class AppLocalizationsLt extends AppLocalizations {
   String grammarCatalogGroupReadProgress(int readCount, int totalCount) {
     return '$readCount iš $totalCount';
   }
+
+  @override
+  String get grammarCatalogFavoritesSectionTitle => 'Mėgstami';
+
+  @override
+  String get grammarArticleFavoriteStarTooltip => 'Mėgstamas';
+
+  @override
+  String get grammarArticleFavoriteFabShowFavorites => 'Tik mėgstami';
+
+  @override
+  String get grammarArticleFavoriteFabShowAll => 'Rodyti viską';
+
+  @override
+  String get grammarArticleFavoritesEmpty =>
+      'Dar nėra mėgstamų gramatikos straipsnių.';
+
+  @override
+  String get grammarArticleButtonsAddToFavorites => 'Į mėgstamus';
+
+  @override
+  String get grammarArticleButtonsRemoveFromFavorites =>
+      'Pašalinti iš mėgstamų';
+
+  @override
+  String get grammarArticleButtonsNextArticle => 'Kitas straipsnis';
+
+  @override
+  String grammarArticleButtonsNextArticleCaption(String title) {
+    return '$title';
+  }
 }

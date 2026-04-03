@@ -48,7 +48,7 @@ class GrammarCatalogTab extends StatefulWidget {
     this.sheetScrollController,
     this.inlineArticleNavigator = false,
     this.grammarNavigator,
-    this.groupBy = GrammarCatalogGroupBy.cefr,
+    this.groupBy = GrammarCatalogGroupBy.category,
     this.onGroupByChanged,
     this.expandedGroupKeys = const {},
     this.onExpandedGroupKeysChanged,
@@ -85,9 +85,13 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
   bool _isLoadingTaggedLemmas = false;
   GrammarTaggedLemmasResponse? _selectedTaggedLemmas;
 
-  GrammarCatalogGroupBy _internalGroupBy = GrammarCatalogGroupBy.cefr;
+  GrammarCatalogGroupBy _internalGroupBy = GrammarCatalogGroupBy.category;
   final Set<String> _internalExpandedGroupKeys = <String>{};
   bool _didRestoreOpenArticle = false;
+
+  /// Reserved [expandedGroupKeys] / [_internalExpandedGroupKeys] entry for the
+  /// collapsible favorites block (must not collide with category/CEFR keys).
+  static const String _kGrammarFavoritesGroupKey = 'grammar_favorites';
 
   GrammarCatalogGroupBy get _effectiveGroupBy =>
       widget.onGroupByChanged != null ? widget.groupBy : _internalGroupBy;
@@ -530,8 +534,8 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
         'morphology',
         'syntax',
         'lexicon semantics',
-        'pragmatics',
         'discourse',
+        'pragmatics',
       ];
 
       String normalizeCategory(String value) {
@@ -573,9 +577,392 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
     ];
   }
 
+  /// Favorites ordered like walking [_buildGroups] and taking favorites in order.
+  List<GrammarCatalogFeature> _favoriteFeaturesInGroupOrder() {
+    final out = <GrammarCatalogFeature>[];
+    for (final g in _buildGroups(_features)) {
+      for (final f in g.items) {
+        if (f.articleFavorite) {
+          out.add(f);
+        }
+      }
+    }
+    return out;
+  }
+
+  void _patchFeatureFavorite(int grammarCatalogFeatureId, bool isFavorite) {
+    final learningCode = widget.learningLanguageCode?.trim();
+    final nativeCode = widget.nativeLanguageCode?.trim();
+    if (learningCode == null || nativeCode == null) {
+      return;
+    }
+    final cacheKey =
+        '${learningCode.toLowerCase()}@${nativeCode.toLowerCase()}';
+
+    setState(() {
+      GrammarCatalogFeature patch(GrammarCatalogFeature f) {
+        if (f.id != grammarCatalogFeatureId) {
+          return f;
+        }
+        if (f.articleFavorite == isFavorite) {
+          return f;
+        }
+        return GrammarCatalogFeature(
+          id: f.id,
+          name: f.name,
+          articleTitle: f.articleTitle,
+          articleDescription: f.articleDescription,
+          cefr: f.cefr,
+          lemmaCount: f.lemmaCount,
+          step: f.step,
+          articleRead: f.articleRead,
+          articleFavorite: isFavorite,
+        );
+      }
+
+      _features = _features.map(patch).toList();
+      _featuresCacheByLearningAndNativeLang[cacheKey] = _features;
+      final sel = _selectedFeature;
+      if (sel != null && sel.id == grammarCatalogFeatureId) {
+        _selectedFeature = patch(sel);
+      }
+    });
+  }
+
+  Widget _buildFavoritesSectionCard({
+    required List<GrammarCatalogFeature> favs,
+    required bool isWideLayout,
+    required ThemeData theme,
+    required ColorScheme colorScheme,
+  }) {
+    final l10n = AppLocalizations.of(context)!;
+    final c2Pastel = _cefrPastelBg('C2', colorScheme);
+    // Same amber as C2 in [_cefrPastelBg] (dark theme branch).
+    const c2GoldIcon = Color(0xFFFFCA28);
+
+    final favoritesTitleRow = Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Flexible(
+          child: Text(
+            l10n.grammarCatalogFavoritesSectionTitle,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          '${favs.length}',
+          style: theme.textTheme.bodySmall?.copyWith(
+            fontSize: 12,
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+          ),
+        ),
+      ],
+    );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Container(
+        decoration: BoxDecoration(
+          color: colorScheme.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: colorScheme.outline.withValues(alpha: 0.2),
+            width: 1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 4,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: _GrammarCatalogGroupExpansionTile(
+          theme: theme,
+          groupKey: _kGrammarFavoritesGroupKey,
+          isExpanded: _effectiveExpandedGroupKeys
+              .contains(_kGrammarFavoritesGroupKey),
+          onExpandedChanged: (v) =>
+              _handleGroupExpansionChanged(_kGrammarFavoritesGroupKey, v),
+          title: Row(
+            crossAxisAlignment: favs.isEmpty
+                ? CrossAxisAlignment.start
+                : CrossAxisAlignment.center,
+            children: [
+              Container(
+                decoration: BoxDecoration(
+                  color: c2Pastel.withValues(alpha: 0.42),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                padding: const EdgeInsets.all(8),
+                child: const Icon(
+                  Icons.star_rounded,
+                  size: 20,
+                  color: c2GoldIcon,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: favs.isEmpty
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          favoritesTitleRow,
+                          const SizedBox(height: 2),
+                          Text(
+                            l10n.grammarArticleFavoritesEmpty,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurface.withValues(alpha: 0.7),
+                            ),
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      )
+                    : favoritesTitleRow,
+              ),
+            ],
+          ),
+          children: [
+            if (favs.isNotEmpty)
+              for (int i = 0; i < favs.length; i++) ...[
+                if (i > 0)
+                  Divider(
+                    height: 1,
+                    thickness: 1,
+                    indent: 16,
+                    endIndent: 16,
+                  ),
+                _FeatureRow(
+                  onTap: () => _openArticleForFeature(
+                    favs[i],
+                    isWideLayout: isWideLayout,
+                  ),
+                  isSelected: _selectedFeature?.id == favs[i].id,
+                  categoryLabel: _categoryFromFeatureName(favs[i].name),
+                  cefr: favs[i].cefr,
+                  showCategoryIcon:
+                      _effectiveGroupBy == GrammarCatalogGroupBy.cefr,
+                  title: favs[i].articleTitle,
+                  description: favs[i].articleDescription,
+                  isRead: favs[i].articleRead,
+                  dimWhenRead: false,
+                ),
+              ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGrammarGroupExpansionCard({
+    required _FeatureGroup g,
+    required bool isWideLayout,
+    required ThemeData theme,
+    required ColorScheme colorScheme,
+  }) {
+    final l10n = AppLocalizations.of(context)!;
+    final groupIsCategory =
+        _effectiveGroupBy == GrammarCatalogGroupBy.category;
+
+    final groupHeaderBg = groupIsCategory
+        ? _categoryPastelBg(g.key, colorScheme)
+        : _cefrPastelBg(g.key, colorScheme);
+
+    final groupHeaderOnBg = _onPastelBg(groupHeaderBg, colorScheme);
+
+    final groupHeaderLabel =
+        groupIsCategory ? g.key : '${g.key} Level CEFR';
+    final groupHeaderDescription = groupIsCategory
+        ? _categoryShortExplanation(g.key)
+        : _cefrShortExplanation(g.key);
+    final readCountInGroup = g.items.where((f) => f.articleRead).length;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Container(
+        decoration: BoxDecoration(
+          color: colorScheme.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: colorScheme.outline.withValues(alpha: 0.2),
+            width: 1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 4,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: _GrammarCatalogGroupExpansionTile(
+          theme: theme,
+          groupKey: g.key,
+          isExpanded: _effectiveExpandedGroupKeys.contains(g.key),
+          onExpandedChanged: (v) => _handleGroupExpansionChanged(g.key, v),
+          title: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                decoration: BoxDecoration(
+                  color: groupHeaderBg,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                padding: const EdgeInsets.all(8),
+                child: Icon(
+                  groupIsCategory ? _categoryIcon(g.key) : _cefrIcon(g.key),
+                  size: 20,
+                  color: groupHeaderOnBg,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            groupHeaderLabel,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          l10n.grammarCatalogGroupReadProgress(
+                            readCountInGroup,
+                            g.items.length,
+                          ),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontSize: 12,
+                            color: theme.colorScheme.onSurface
+                                .withValues(alpha: 0.55),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      groupHeaderDescription,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurface.withValues(alpha: 0.7),
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          children: [
+            for (int i = 0; i < g.items.length; i++) ...[
+              if (i > 0)
+                Divider(
+                  height: 1,
+                  thickness: 1,
+                  indent: 16,
+                  endIndent: 16,
+                ),
+              _FeatureRow(
+                onTap: () => _openArticleForFeature(
+                  g.items[i],
+                  isWideLayout: isWideLayout,
+                ),
+                isSelected: _selectedFeature?.id == g.items[i].id,
+                categoryLabel: _categoryFromFeatureName(g.items[i].name),
+                cefr: g.items[i].cefr,
+                showCategoryIcon:
+                    _effectiveGroupBy == GrammarCatalogGroupBy.cefr,
+                title: g.items[i].articleTitle,
+                description: g.items[i].articleDescription,
+                isRead: g.items[i].articleRead,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFeatureListPrimaryContent({
+    required List<_FeatureGroup> groups,
+    required bool isWideLayout,
+    required ThemeData theme,
+    required ColorScheme colorScheme,
+  }) {
+    if (_featuresError != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            'Failed to load grammar catalog.\n$_featuresError',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+
+    if (_isLoadingFeatures && _features.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_features.isEmpty) {
+      return const Center(child: Text('No grammar features found.'));
+    }
+
+    final favs = _favoriteFeaturesInGroupOrder();
+
+    final groupWidgets = <Widget>[
+      for (final g in groups)
+        _buildGrammarGroupExpansionCard(
+          g: g,
+          isWideLayout: isWideLayout,
+          theme: theme,
+          colorScheme: colorScheme,
+        ),
+    ];
+
+    return ListView(
+      controller: widget.sheetScrollController,
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 78),
+      children: [
+        _buildFavoritesSectionCard(
+          favs: favs,
+          isWideLayout: isWideLayout,
+          theme: theme,
+          colorScheme: colorScheme,
+        ),
+        if (groups.isNotEmpty)
+        ...groupWidgets,
+      ],
+    );
+  }
+
+  /// Next feature in [_features] list order (same as API `step` / YAML order).
+  GrammarCatalogFeature? _nextFeatureInStepOrder(GrammarCatalogFeature? current) {
+    if (current == null || _features.isEmpty) return null;
+    final i = _features.indexWhere((f) => f.id == current.id);
+    if (i < 0 || i + 1 >= _features.length) return null;
+    return _features[i + 1];
+  }
+
   Future<void> _openArticleForFeature(
     GrammarCatalogFeature feature, {
     required bool isWideLayout,
+    bool replaceArticleRoute = false,
   }) async {
     final nativeCode = widget.nativeLanguageCode?.trim();
     if (nativeCode == null || nativeCode.isEmpty) return;
@@ -632,7 +1019,11 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
           });
           if (!mounted) return;
           if (!isWideLayout) {
-            _presentArticleNarrow(cached);
+            _presentArticleNarrow(
+              cached,
+              replace: replaceArticleRoute,
+              isWideLayout: isWideLayout,
+            );
           }
           return;
         }
@@ -656,7 +1047,11 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
       if (!isWideLayout) {
         final article = _selectedArticle;
         if (article == null) return;
-        _presentArticleNarrow(article);
+        _presentArticleNarrow(
+          article,
+          replace: replaceArticleRoute,
+          isWideLayout: isWideLayout,
+        );
       }
     } catch (e) {
       if (!mounted) return;
@@ -759,6 +1154,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
   }
 
   void _showArticleBottomSheet(GrammarArticle article) {
+    final next = _nextFeatureInStepOrder(_selectedFeature);
     showGrammarArticleBottomSheet(
       context: context,
       article: article,
@@ -768,10 +1164,30 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
       learningLanguageCode: widget.learningLanguageCode,
       nativeLanguageCode: widget.nativeLanguageCode,
       onReadingStopped: _refreshGrammarCatalogReadFlagsOnly,
+      onFavoriteChanged: (isFavorite) {
+        final id = _selectedFeature?.id;
+        if (id != null) {
+          _patchFeatureFavorite(id, isFavorite);
+        }
+      },
+      nextFeature: next,
+      onGoToNextArticle: next != null
+          ? () {
+              Navigator.of(context).pop();
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!mounted) return;
+                _openArticleForFeature(next, isWideLayout: false);
+              });
+            }
+          : null,
     );
   }
 
-  void _presentArticleNarrow(GrammarArticle article) {
+  void _presentArticleNarrow(
+    GrammarArticle article, {
+    bool replace = false,
+    required bool isWideLayout,
+  }) {
     if (widget.inlineArticleNavigator) {
       final nestedNav = widget.grammarNavigator;
       // [PageRouteBuilder] instead of [CupertinoPageRoute]: Cupertino installs a
@@ -799,6 +1215,23 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
             nativeLanguageCode: widget.nativeLanguageCode,
             grammarNavigator: nestedNav,
             onReadingStopped: _refreshGrammarCatalogReadFlagsOnly,
+            nextFeature: _nextFeatureInStepOrder(_selectedFeature),
+            onGoToNextArticle: () {
+              final next = _nextFeatureInStepOrder(_selectedFeature);
+              if (next != null) {
+                _openArticleForFeature(
+                  next,
+                  isWideLayout: isWideLayout,
+                  replaceArticleRoute: true,
+                );
+              }
+            },
+            onFavoriteChanged: (isFavorite) {
+              final id = _selectedFeature?.id;
+              if (id != null) {
+                _patchFeatureFavorite(id, isFavorite);
+              }
+            },
           );
         },
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
@@ -817,9 +1250,17 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
         },
       );
       if (nestedNav != null) {
-        nestedNav.push<void>(route);
+        if (replace) {
+          nestedNav.pushReplacement(route);
+        } else {
+          nestedNav.push(route);
+        }
       } else {
-        Navigator.of(context).push<void>(route);
+        if (replace) {
+          Navigator.of(context).pushReplacement(route);
+        } else {
+          Navigator.of(context).push(route);
+        }
       }
       return;
     }
@@ -859,188 +1300,12 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: _featuresError != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      'Failed to load grammar catalog.\n$_featuresError',
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                )
-              : _isLoadingFeatures && _features.isEmpty
-                  ? const Center(child: CircularProgressIndicator())
-                  : groups.isEmpty
-                      ? const Center(child: Text('No grammar features found.'))
-                      : ListView.builder(
-                          controller: widget.sheetScrollController,
-                          padding:
-                              const EdgeInsets.fromLTRB(12, 12, 12, 78),
-                          itemCount: groups.length,
-                          itemBuilder: (ctx, groupIndex) {
-                            final g = groups[groupIndex];
-                            final groupIsCategory =
-                                _effectiveGroupBy == GrammarCatalogGroupBy.category;
-
-                            final groupHeaderBg = groupIsCategory
-                                ? _categoryPastelBg(g.key, colorScheme)
-                                : _cefrPastelBg(g.key, colorScheme);
-
-                            final groupHeaderOnBg = _onPastelBg(groupHeaderBg, colorScheme);
-
-                            final groupHeaderLabel = groupIsCategory
-                                ? g.key
-                                : '${g.key} Level CEFR';
-                            final groupHeaderDescription = groupIsCategory
-                                ? _categoryShortExplanation(g.key)
-                                : _cefrShortExplanation(g.key);
-                            final readCountInGroup = g.items
-                                .where((f) => f.articleRead)
-                                .length;
-                            final l10n = AppLocalizations.of(context)!;
-
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 6),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: colorScheme.surface,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: colorScheme.outline
-                                        .withValues(alpha: 0.2),
-                                    width: 1,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.05),
-                                      blurRadius: 4,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                  child: _GrammarCatalogGroupExpansionTile(
-                                    theme: theme,
-                                    groupKey: g.key,
-                                    isExpanded: _effectiveExpandedGroupKeys
-                                        .contains(g.key),
-                                    onExpandedChanged: (v) =>
-                                        _handleGroupExpansionChanged(g.key, v),
-                                    title: Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Container(
-                                          decoration: BoxDecoration(
-                                            color: groupHeaderBg,
-                                            borderRadius:
-                                                BorderRadius.circular(12),
-                                          ),
-                                          padding: const EdgeInsets.all(8),
-                                          child: Icon(
-                                            groupIsCategory
-                                                ? _categoryIcon(g.key)
-                                                : _cefrIcon(g.key),
-                                            size: 20,
-                                            color: groupHeaderOnBg,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Row(
-                                                children: [
-                                                  Flexible(
-                                                    child: Text(
-                                                      groupHeaderLabel,
-                                                      style: theme
-                                                          .textTheme.titleMedium
-                                                          ?.copyWith(
-                                                        fontWeight:
-                                                            FontWeight.w800,
-                                                      ),
-                                                      maxLines: 1,
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
-                                                    ),
-                                                  ),
-                                                  const SizedBox(width: 6),
-                                                  Text(
-                                                    l10n.grammarCatalogGroupReadProgress(
-                                                      readCountInGroup,
-                                                      g.items.length,
-                                                    ),
-                                                    style: theme
-                                                        .textTheme.bodySmall
-                                                        ?.copyWith(
-                                                      fontSize: 12,
-                                                      color: theme.colorScheme
-                                                          .onSurface
-                                                          .withValues(
-                                                            alpha: 0.55,
-                                                          ),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                              const SizedBox(height: 2),
-                                              Text(
-                                                groupHeaderDescription,
-                                                style: theme.textTheme.bodySmall
-                                                    ?.copyWith(
-                                                  color: colorScheme.onSurface
-                                                      .withValues(alpha: 0.7),
-                                                ),
-                                                maxLines: 2,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    children: [
-                                      for (int i = 0; i < g.items.length; i++)
-                                        ...[
-                                          if (i > 0)
-                                            Divider(
-                                              height: 1,
-                                              thickness: 1,
-                                              indent: 16,
-                                              endIndent: 16,
-                                            ),
-                                          _FeatureRow(
-                                            onTap: () =>
-                                                _openArticleForFeature(
-                                                  g.items[i],
-                                                  isWideLayout: isWideLayout,
-                                                ),
-                                            isSelected:
-                                                _selectedFeature?.id ==
-                                                    g.items[i].id,
-                                            categoryLabel:
-                                                _categoryFromFeatureName(
-                                              g.items[i].name,
-                                            ),
-                                            cefr: g.items[i].cefr,
-                                            showCategoryIcon:
-                                                _effectiveGroupBy ==
-                                                    GrammarCatalogGroupBy.cefr,
-                                            title: g.items[i].articleTitle,
-                                            description:
-                                                g.items[i].articleDescription,
-                                            isRead: g.items[i].articleRead,
-                                          ),
-                                        ],
-                                    ],
-                                  ),
-                              ),
-                            );
-                          },
-                        ),
+          child: _buildFeatureListPrimaryContent(
+            groups: groups,
+            isWideLayout: isWideLayout,
+            theme: theme,
+            colorScheme: colorScheme,
+          ),
         ),
       ],
     );
@@ -1135,6 +1400,8 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                 ? _onPastelBg(cefrBg, colorScheme)
                 : colorScheme.onSurface;
 
+            final nextInStep = _nextFeatureInStepOrder(feature);
+
             final wideArticleColumn = Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -1145,7 +1412,10 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                       children: [
                         Opacity(
                           opacity: article.articleRead ? 0.45 : 1,
-                          child: Row(
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               if (categoryLabel != null) ...[
                                 Chip(
@@ -1155,7 +1425,6 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                                   ),
                                   label: Text(categoryLabel),
                                 ),
-                                const SizedBox(width: 8),
                               ],
                               Chip(
                                 avatar: Icon(
@@ -1165,8 +1434,8 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                                 ),
                                 label: Text(feature?.cefr ?? ''),
                                 backgroundColor: cefrBg,
-                                labelStyle:
-                                    theme.textTheme.labelSmall?.copyWith(
+                                labelStyle: theme.textTheme.labelSmall
+                                    ?.copyWith(
                                   color: cefrOnBg,
                                   fontWeight: FontWeight.w800,
                                 ),
@@ -1211,6 +1480,20 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                               color: theme.colorScheme.primary,
                             ),
                           ),
+                        ),
+                        GrammarArticleActionsBar(
+                          article: article,
+                          feature: feature,
+                          nextFeature: nextInStep,
+                          onGoToNextArticle: nextInStep != null
+                              ? () => _openArticleForFeature(
+                                    nextInStep,
+                                    isWideLayout: true,
+                                  )
+                              : null,
+                          onFavoriteChanged: feature != null
+                              ? (v) => _patchFeatureFavorite(feature.id, v)
+                              : null,
                         ),
                       ],
                     ),
