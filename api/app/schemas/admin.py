@@ -1,6 +1,6 @@
 """Admin API request/response schemas."""
 from datetime import datetime
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -22,6 +22,35 @@ class ExercisesOverTimeResponse(BaseModel):
     """Daily exercise completion counts (by end_time)."""
 
     buckets: List[DailyCountBucket]
+
+
+class ExercisesByHourBucket(BaseModel):
+    """One time-of-day slot for exercise counts (learner-local clock)."""
+
+    slot: int = Field(..., ge=0, description="Hour 0–23 or half-hour index 0–47")
+    success_count: int = Field(..., ge=0)
+    hint_count: int = Field(..., ge=0)
+    fail_count: int = Field(..., ge=0)
+
+
+class ExercisesByHourResponse(BaseModel):
+    """Stacked bar data: exercises by local hour or half-hour per user timezone."""
+
+    granularity: Literal["hour", "half_hour"]
+    slot_count: int = Field(..., description="24 for hour, 48 for half-hour")
+    buckets: List[ExercisesByHourBucket]
+
+
+class ExerciseDimensionsLanguageRow(BaseModel):
+    language_code: str
+    language_name: str
+
+
+class ExerciseDimensionsResponse(BaseModel):
+    """Distinct exercise types and languages (for Learn tab filters)."""
+
+    exercise_types: List[str]
+    languages: List[ExerciseDimensionsLanguageRow]
 
 
 class LanguageCountRow(BaseModel):

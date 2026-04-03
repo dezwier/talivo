@@ -355,6 +355,53 @@ select {
   position: relative;
 }
 
+.chart-wrap-tall {
+  height: 380px;
+}
+
+.learn-hour-panel {
+  margin-top: 1.5rem;
+}
+
+.learn-filter-groups {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+@media (min-width: 900px) {
+  .learn-filter-groups {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.learn-filter-heading {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 0.5rem;
+}
+
+.learn-filter-hint {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.learn-filter-checkboxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+}
+
+.learn-filter-checkboxes label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
 .stats-row {
   display: flex;
   flex-wrap: wrap;

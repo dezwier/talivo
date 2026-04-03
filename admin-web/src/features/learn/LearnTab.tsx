@@ -5,11 +5,12 @@ import {
   LinearScale,
   PointElement,
   LineElement,
+  BarElement,
   Title,
   Tooltip,
   Legend,
 } from 'chart.js'
-import { Line } from 'react-chartjs-2'
+import { Bar, Line } from 'react-chartjs-2'
 import { apiFetch } from '../../lib/api'
 
 ChartJS.register(
@@ -17,6 +18,7 @@ ChartJS.register(
   LinearScale,
   PointElement,
   LineElement,
+  BarElement,
   Title,
   Tooltip,
   Legend,
@@ -26,6 +28,17 @@ const LINE_CHART_DEFAULT_FROM = '2025-12-01'
 
 type DailyBucket = { date: string; count: number }
 type ExercisesResponse = { buckets: DailyBucket[] }
+
+type ExerciseDimensionsResponse = {
+  exercise_types: string[]
+  languages: { language_code: string; language_name: string }[]
+}
+
+type ExercisesByHourResponse = {
+  granularity: 'hour' | 'half_hour'
+  slot_count: number
+  buckets: { slot: number; success_count: number; hint_count: number; fail_count: number }[]
+}
 
 function addDays(d: Date, n: number): Date {
   const x = new Date(d)
@@ -57,18 +70,38 @@ function cumulativeCounts(daily: number[]): number[] {
   })
 }
 
+function slotLabel(slot: number, granularity: 'hour' | 'half_hour'): string {
+  if (granularity === 'hour') {
+    return `${slot}:00`
+  }
+  const h = Math.floor(slot / 2)
+  const m = (slot % 2) * 30
+  return `${h}:${m === 0 ? '00' : '30'}`
+}
+
 export function LearnTab() {
   const defaultTo = useMemo(() => formatISODate(new Date()), [])
   const [from, setFrom] = useState(LINE_CHART_DEFAULT_FROM)
   const [to, setTo] = useState(defaultTo)
-  const [loading, setLoading] = useState(true)
-  const [err, setErr] = useState<string | null>(null)
+  const [lineLoading, setLineLoading] = useState(true)
+  const [lineErr, setLineErr] = useState<string | null>(null)
   const [buckets, setBuckets] = useState<DailyBucket[]>([])
   const [cumulative, setCumulative] = useState(true)
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setErr(null)
+  const [granularity, setGranularity] = useState<'hour' | 'half_hour'>('hour')
+  const [hourLoading, setHourLoading] = useState(true)
+  const [hourErr, setHourErr] = useState<string | null>(null)
+  const [hourData, setHourData] = useState<ExercisesByHourResponse | null>(null)
+
+  const [dimLoading, setDimLoading] = useState(true)
+  const [exerciseTypes, setExerciseTypes] = useState<string[]>([])
+  const [languages, setLanguages] = useState<{ language_code: string; language_name: string }[]>([])
+  const [selectedTypes, setSelectedTypes] = useState<string[]>([])
+  const [selectedLangs, setSelectedLangs] = useState<string[]>([])
+
+  const loadLine = useCallback(async () => {
+    setLineLoading(true)
+    setLineErr(null)
     try {
       const q = new URLSearchParams({ from, to })
       const data = await apiFetch<ExercisesResponse>(
@@ -76,16 +109,71 @@ export function LearnTab() {
       )
       setBuckets(fillBuckets(from, to, data.buckets))
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Failed to load')
+      setLineErr(e instanceof Error ? e.message : 'Failed to load')
       setBuckets([])
     } finally {
-      setLoading(false)
+      setLineLoading(false)
     }
   }, [from, to])
 
+  const loadHour = useCallback(async () => {
+    setHourLoading(true)
+    setHourErr(null)
+    try {
+      const q = new URLSearchParams({ from, to, granularity })
+      for (const t of selectedTypes) {
+        q.append('exercise_type', t)
+      }
+      for (const l of selectedLangs) {
+        q.append('language', l)
+      }
+      const data = await apiFetch<ExercisesByHourResponse>(
+        `/api/v1/admin/analytics/exercises-by-hour?${q.toString()}`,
+      )
+      setHourData(data)
+    } catch (e) {
+      setHourErr(e instanceof Error ? e.message : 'Failed to load')
+      setHourData(null)
+    } finally {
+      setHourLoading(false)
+    }
+  }, [from, to, granularity, selectedTypes, selectedLangs])
+
   useEffect(() => {
-    void load()
-  }, [load])
+    void loadLine()
+  }, [loadLine])
+
+  useEffect(() => {
+    void loadHour()
+  }, [loadHour])
+
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      setDimLoading(true)
+      try {
+        const d = await apiFetch<ExerciseDimensionsResponse>(
+          '/api/v1/admin/analytics/exercise-dimensions',
+        )
+        if (!cancelled) {
+          setExerciseTypes(d.exercise_types)
+          setLanguages(d.languages)
+        }
+      } catch {
+        if (!cancelled) {
+          setExerciseTypes([])
+          setLanguages([])
+        }
+      } finally {
+        if (!cancelled) {
+          setDimLoading(false)
+        }
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const lineData = useMemo(() => {
     const labels = buckets.map((b) => b.date)
@@ -105,6 +193,42 @@ export function LearnTab() {
       ],
     }
   }, [buckets, cumulative])
+
+  const barData = useMemo(() => {
+    if (!hourData) {
+      return { labels: [] as string[], datasets: [] as { label: string; data: number[]; backgroundColor: string }[] }
+    }
+    const { granularity: g, buckets: b } = hourData
+    const labels = b.map((row) => slotLabel(row.slot, g))
+    return {
+      labels,
+      datasets: [
+        {
+          label: 'Success',
+          data: b.map((row) => row.success_count),
+          backgroundColor: 'rgba(74, 112, 90, 0.92)',
+        },
+        {
+          label: 'Hint',
+          data: b.map((row) => row.hint_count),
+          backgroundColor: 'rgba(168, 143, 92, 0.88)',
+        },
+        {
+          label: 'Fail',
+          data: b.map((row) => row.fail_count),
+          backgroundColor: 'rgba(143, 92, 92, 0.92)',
+        },
+      ],
+    }
+  }, [hourData])
+
+  function toggleType(t: string) {
+    setSelectedTypes((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]))
+  }
+
+  function toggleLang(code: string) {
+    setSelectedLangs((prev) => (prev.includes(code) ? prev.filter((x) => x !== code) : [...prev, code]))
+  }
 
   return (
     <div className="analytics">
@@ -131,14 +255,14 @@ export function LearnTab() {
             />
             Cumulative
           </label>
-          <button type="button" className="btn" onClick={() => void load()}>
+          <button type="button" className="btn" onClick={() => void loadLine()}>
             Refresh
           </button>
         </div>
-        {err && <p className="error">{err}</p>}
-        {loading ? (
+        {lineErr && <p className="error">{lineErr}</p>}
+        {lineLoading ? (
           <p className="muted">Loading…</p>
-        ) : err ? null : (
+        ) : lineErr ? null : (
           <div className="chart-wrap">
             <Line
               data={lineData}
@@ -148,11 +272,118 @@ export function LearnTab() {
                 plugins: {
                   legend: { display: false },
                 },
-                scales: { y: { beginAtZero: true } },
+                scales: {
+                  x: { grid: { display: false } },
+                  y: { beginAtZero: true, grid: { display: false } },
+                },
               }}
             />
           </div>
         )}
+      </section>
+
+      <section className="panel learn-hour-panel">
+        <h2>Exercises by time of day</h2>
+        <p className="muted">
+          Counts by end time in each learner’s local clock (from their profile timezone; UTC if unset).
+          Stacks show success, hint, and fail. Leave filter checkboxes empty to include all types and
+          languages.
+        </p>
+        <div className="row">
+          <label>
+            Granularity{' '}
+            <select
+              value={granularity}
+              onChange={(e) => setGranularity(e.target.value as 'hour' | 'half_hour')}
+            >
+              <option value="hour">Hour</option>
+              <option value="half_hour">Half hour</option>
+            </select>
+          </label>
+          <button type="button" className="btn" onClick={() => void loadHour()}>
+            Refresh
+          </button>
+        </div>
+
+        <div className="learn-filter-groups">
+          <div className="learn-filter-group">
+            <div className="learn-filter-heading">Exercise type</div>
+            {dimLoading ? (
+              <p className="muted learn-filter-hint">Loading types…</p>
+            ) : exerciseTypes.length === 0 ? (
+              <p className="muted learn-filter-hint">No types in range / data.</p>
+            ) : (
+              <div className="learn-filter-checkboxes">
+                {exerciseTypes.map((t) => (
+                  <label key={t}>
+                    <input
+                      type="checkbox"
+                      checked={selectedTypes.includes(t)}
+                      onChange={() => toggleType(t)}
+                    />
+                    {t}
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="learn-filter-group">
+            <div className="learn-filter-heading">Target language</div>
+            {dimLoading ? (
+              <p className="muted learn-filter-hint">Loading languages…</p>
+            ) : languages.length === 0 ? (
+              <p className="muted learn-filter-hint">No languages in data.</p>
+            ) : (
+              <div className="learn-filter-checkboxes">
+                {languages.map((lang) => (
+                  <label key={lang.language_code}>
+                    <input
+                      type="checkbox"
+                      checked={selectedLangs.includes(lang.language_code)}
+                      onChange={() => toggleLang(lang.language_code)}
+                    />
+                    {lang.language_name} ({lang.language_code})
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {hourErr && <p className="error">{hourErr}</p>}
+        {hourLoading ? (
+          <p className="muted">Loading…</p>
+        ) : hourErr ? null : hourData ? (
+          <div className="chart-wrap chart-wrap-tall">
+            <Bar
+              data={barData}
+              options={{
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                  legend: { position: 'top' },
+                },
+                scales: {
+                  x: {
+                    stacked: true,
+                    grid: { display: false },
+                    ticks: {
+                      maxRotation: 45,
+                      minRotation: 0,
+                      autoSkip: true,
+                      maxTicksLimit: granularity === 'half_hour' ? 24 : undefined,
+                    },
+                  },
+                  y: {
+                    stacked: true,
+                    beginAtZero: true,
+                    grid: { display: false },
+                  },
+                },
+              }}
+            />
+          </div>
+        ) : null}
       </section>
     </div>
   )
