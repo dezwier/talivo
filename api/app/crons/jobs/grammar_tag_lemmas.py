@@ -106,20 +106,24 @@ def _print_run_report(stats: GrammarTagRunStats) -> None:
 #   gemini-3-flash-preview
 # (See pricing notes in app.services.llm_service.)
 
-_TAGGER_INSTRUCTION = """You are a language tagger. For each phrase I send, output a single JSON object with exactly two top-level keys:
+# Base output budget; call_gemini_api doubles this on each JSON-parse retry (up to API cap).
+_GRAMMAR_TAG_MAX_OUTPUT_TOKENS = 8192
+_GRAMMAR_TAG_REQUEST_TIMEOUT = 120
 
-1) "features": an object whose keys are feature names from the list below and whose values are confidence scores (numbers from 0 to 1).
-2) "primary": a string equal to exactly one key in "features".
+_TAGGER_INSTRUCTION = """You are a language tagger. For each phrase I send, output a single JSON object with exactly two top-level keys (in this order):
+
+1) "primary": a string equal to exactly one key you will also list under "features". Put this key first in the JSON so it is never cut off.
+2) "features": an object whose keys are feature names from the list below and whose values are confidence scores (numbers from 0 to 1). Use one decimal place at most (e.g. 0.9).
 
 Rules:
 - Include every feature for which the phrase is a clear, illustrative example of that grammar point. Omit features that are only weakly or tangentially related. There is no maximum number of features.
 - Pick exactly one "primary": it must still be fully canonical for the phrase—the best single teaching anchor among the features you listed. Do not choose a weaker fit just to manipulate counts.
 - When more than one feature is an equally strong canonical primary, prefer the one with the lower "existing_tagged_lemmas" count in the list below (spread example phrases across the catalog). If still tied, prefer the one with the higher curriculum step (higher step = more advanced / specific in the list).
 - Use only keys from the feature list. Keys must match exactly (including dots).
-- Output only the JSON object, no markdown or explanation.
+- Output only valid JSON: no markdown fences, no comments, no text before or after the object. Keep the JSON compact (minimal spaces).
 
 Example shape:
-{"features": {"syntax.example": 0.85, "morphology.other": 0.72}, "primary": "syntax.example"}"""
+{"primary":"syntax.example","features":{"syntax.example":0.85,"morphology.other":0.72}}"""
 
 
 def _resolve_tagging_model_name(explicit: str | None) -> str:
@@ -465,6 +469,10 @@ def run(
                     phrase,
                     system_instruction=system_instruction,
                     model_name=model_name,
+                    max_output_tokens=_GRAMMAR_TAG_MAX_OUTPUT_TOKENS,
+                    response_mime_type_json=True,
+                    temperature=0.2,
+                    timeout_seconds=_GRAMMAR_TAG_REQUEST_TIMEOUT,
                 )
             except Exception as e:
                 logger.error("lemma id=%s phrase=%r: Gemini failed: %s", lem.id, phrase, e)

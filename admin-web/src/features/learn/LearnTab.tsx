@@ -17,6 +17,7 @@ import {
 import { MultiSelectDropdown } from "../../components/MultiSelectDropdown";
 import { formatExerciseTypeLabel } from "../../lib/exerciseTypeLabels";
 import { normalizeStringList } from "../../lib/normalizeApiLists";
+import { useResolvedCssVar } from "../../lib/theme";
 
 type GrammarLemmaDimensionsResponse = {
   languages: { language_code: string; language_name: string }[];
@@ -122,6 +123,9 @@ function compareGrammarStep(
 }
 
 export function LearnTab() {
+  /** Chart.js canvas ignores inherited CSS; match panel text for legend and ticks. */
+  const chartForegroundColor = useResolvedCssVar("--app-text", "#e8eaef");
+
   const defaultTo = useMemo(() => formatISODate(new Date()), []);
   const [from, setFrom] = useState(LINE_CHART_DEFAULT_FROM);
   const [to, setTo] = useState(defaultTo);
@@ -137,7 +141,9 @@ export function LearnTab() {
   const [grammarPrimaryOnly, setGrammarPrimaryOnly] = useState(false);
   const [grammarCefr, setGrammarCefr] = useState("");
   const [grammarCategory, setGrammarCategory] = useState("");
-  const [grammarXSort, setGrammarXSort] = useState<"cefr" | "category">("cefr");
+  const [grammarXSort, setGrammarXSort] = useState<
+    "cefr" | "category" | "count"
+  >("cefr");
 
   const typesKey = useMemo(
     () => [...selectedTypes].sort().join(","),
@@ -287,7 +293,14 @@ export function LearnTab() {
       cefr: r.cefr ?? "",
       category_key: r.category_key ?? "",
     }));
-    if (grammarXSort === "cefr") {
+    if (grammarXSort === "count") {
+      rows.sort((a, b) => {
+        if (b.lemma_count !== a.lemma_count) {
+          return b.lemma_count - a.lemma_count;
+        }
+        return a.feature_name.localeCompare(b.feature_name);
+      });
+    } else if (grammarXSort === "cefr") {
       rows.sort((a, b) => {
         const c = a.cefr.localeCompare(b.cefr, undefined, {
           sensitivity: "base",
@@ -310,11 +323,20 @@ export function LearnTab() {
     }
 
     const groupLabel = (r: (typeof rows)[0]) =>
-      grammarXSort === "cefr" ? (r.cefr.trim() || "—") : r.category_key.trim() || "—";
+      grammarXSort === "cefr"
+        ? r.cefr.trim() || "—"
+        : grammarXSort === "category"
+          ? r.category_key.trim() || "—"
+          : "";
 
-    const uniqueGroups = [
-      ...new Set(rows.map((r) => groupLabel(r))),
-    ].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+    const uniqueGroups =
+      grammarXSort === "count"
+        ? []
+        : [
+            ...new Set(rows.map((r) => groupLabel(r))),
+          ].sort((a, b) =>
+            a.localeCompare(b, undefined, { sensitivity: "base" }),
+          );
 
     const colorByGroup = new Map<string, string>();
     uniqueGroups.forEach((g, i) => {
@@ -324,7 +346,10 @@ export function LearnTab() {
       );
     });
 
-    const backgroundColor = rows.map((r) => colorByGroup.get(groupLabel(r))!);
+    const backgroundColor =
+      grammarXSort === "count"
+        ? rows.map(() => chartTheme.barGreen)
+        : rows.map((r) => colorByGroup.get(groupLabel(r))!);
 
     const data = {
       labels: rows.map((r) => r.feature_name),
@@ -340,16 +365,22 @@ export function LearnTab() {
     const options = {
       responsive: true as const,
       maintainAspectRatio: false as const,
+      /** Default text color; custom legend items still need `fontColor` each. */
+      color: chartForegroundColor,
+      /** Features on Y, lemma counts on X (horizontal bars). */
+      indexAxis: "y" as const,
       plugins: {
         legend: {
           display: uniqueGroups.length > 0,
           position: "top" as const,
           labels: {
+            color: chartForegroundColor,
             generateLabels: () =>
               uniqueGroups.map((g) => ({
                 text: g,
                 fillStyle: colorByGroup.get(g),
                 strokeStyle: colorByGroup.get(g),
+                fontColor: chartForegroundColor,
                 lineWidth: 0,
                 hidden: false,
                 datasetIndex: 0,
@@ -359,19 +390,24 @@ export function LearnTab() {
       },
       scales: {
         x: {
+          beginAtZero: true,
+          grid: { display: false },
+          ticks: { color: chartForegroundColor },
+        },
+        y: {
           grid: { display: false },
           ticks: {
-            maxRotation: 55,
-            minRotation: 0,
-            autoSkip: true,
+            color: chartForegroundColor,
+            autoSkip: false,
+            /** Left y-axis: 'far' = left-align label text (default 'near' is right-aligned). */
+            crossAlign: "far" as const,
           },
         },
-        y: { beginAtZero: true, grid: { display: false } },
       },
     };
 
     return { grammarBarData: data, grammarBarOptions: options };
-  }, [grammarRows, grammarXSort]);
+  }, [grammarRows, grammarXSort, chartForegroundColor]);
 
   const lineData = useMemo(() => {
     const buckets = lineQuery.data ?? [];
@@ -735,7 +771,7 @@ export function LearnTab() {
                       checked={grammarXSort === "cefr"}
                       onChange={() => setGrammarXSort("cefr")}
                     />
-                    CEFR (then step)
+                    CEFR
                   </label>
                   <label className="learn-grammar-primary-label">
                     <input
@@ -744,15 +780,24 @@ export function LearnTab() {
                       checked={grammarXSort === "category"}
                       onChange={() => setGrammarXSort("category")}
                     />
-                    Category (then step)
+                    Category
+                  </label>
+                  <label className="learn-grammar-primary-label">
+                    <input
+                      type="radio"
+                      name="grammar-x-sort"
+                      checked={grammarXSort === "count"}
+                      onChange={() => setGrammarXSort("count")}
+                    />
+                    Count (high → low)
                   </label>
                 </div>
               </fieldset>
             </div>
           </aside>
 
-          <div className="learn-charts-main">
-            <section className="panel">
+          <div className="learn-charts-main learn-grammar-charts-main">
+            <section className="panel learn-grammar-chart-panel">
               <div className="chart-panel-header">
                 <div className="chart-panel-header-text">
                   <h2>Lemmas per grammar feature</h2>
@@ -769,7 +814,14 @@ export function LearnTab() {
                   Refresh
                 </button>
               </div>
-              <div className="chart-wrap chart-wrap-tall">
+              <div
+                className="chart-wrap learn-grammar-bar-chart-wrap"
+                style={{
+                  height: grammarCountsLoading
+                    ? 380
+                    : Math.max(380, Math.min(2400, grammarRows.length * 26 + 120)),
+                }}
+              >
                 {grammarCountsLoading ? (
                   <div className="chart-loading">
                     <p className="muted">Loading…</p>
