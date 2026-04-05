@@ -424,7 +424,12 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     required bool centered,
   }) {
     final sortedTags = [...widget.card.grammarTags]
-      ..sort((a, b) => b.confidenceScore.compareTo(a.confidenceScore));
+      ..sort((a, b) {
+        if (a.isPrimary != b.isPrimary) {
+          return a.isPrimary ? -1 : 1;
+        }
+        return b.confidenceScore.compareTo(a.confidenceScore);
+      });
     return _FadingLanguageTagsRow(
       sortedTags: sortedTags,
       learningLanguageCode: widget.languageCode,

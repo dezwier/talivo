@@ -2,20 +2,27 @@ class DictionaryCardGrammarTag {
   final int grammarCatalogId;
   final String title;
   final double confidenceScore;
+  final bool isPrimary;
 
   DictionaryCardGrammarTag({
     required this.grammarCatalogId,
     required this.title,
     required this.confidenceScore,
+    this.isPrimary = false,
   });
 
   factory DictionaryCardGrammarTag.fromJson(Map<String, dynamic> json) {
     final rawConfidence = json['confidence_score'];
     final confidence = rawConfidence is num ? rawConfidence.toDouble() : 0.0;
+    final rawPrimary = json['is_primary'];
+    final primary = rawPrimary is bool
+        ? rawPrimary
+        : rawPrimary?.toString().toLowerCase() == 'true';
     return DictionaryCardGrammarTag(
       grammarCatalogId: json['grammar_catalog_id'] as int,
       title: (json['title'] as String? ?? '').trim(),
       confidenceScore: confidence,
+      isPrimary: primary,
     );
   }
 }

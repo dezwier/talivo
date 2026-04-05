@@ -13,4 +13,5 @@ class GrammarCatalogLemma(SQLModel, table=True):
     grammar_catalog_id: int = Field(foreign_key="grammar_catalog.id", primary_key=True)
     lemma_id: int = Field(foreign_key="lemma.id", primary_key=True)
     confidence_score: float
+    is_primary: bool = Field(default=False)
     created_at: datetime = Field(default_factory=datetime.utcnow)

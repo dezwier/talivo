@@ -156,10 +156,12 @@ async def get_lemmas_by_concept_id(
                 GrammarCatalogLemma.lemma_id,
                 GrammarCatalogLemma.grammar_catalog_id,
                 GrammarCatalogLemma.confidence_score,
+                GrammarCatalogLemma.is_primary,
             )
             .where(GrammarCatalogLemma.lemma_id.in_(lemma_ids))  # type: ignore[arg-type]
             .order_by(
                 GrammarCatalogLemma.lemma_id.asc(),
+                GrammarCatalogLemma.is_primary.desc(),
                 GrammarCatalogLemma.confidence_score.desc(),
             )
         ).all()
@@ -193,6 +195,7 @@ async def get_lemmas_by_concept_id(
                     grammar_catalog_id=grammar_catalog_id,
                     title=title,
                     confidence_score=float(row.confidence_score),
+                    is_primary=bool(row.is_primary),
                 )
             )
     
