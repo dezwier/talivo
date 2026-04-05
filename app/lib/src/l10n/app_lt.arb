@@ -793,6 +793,9 @@
   "@grammarCatalogGroupReadProgress": {"placeholders": {"readCount": { "type": "int" }, "totalCount": { "type": "int" }}},
   "grammarCatalogGroupReadProgress": "{readCount} iš {totalCount}",
   "grammarCatalogFavoritesSectionTitle": "Mėgstami",
+  "grammarCatalogFavoritesSectionSubtitle": "Čia rinkite mėgstamus straipsnius",
+  "grammarCatalogResumeLearningSectionTitle": "Tęsti mokymąsi",
+  "grammarCatalogStartLearningSectionTitle": "Pradėti mokytis",
   "grammarArticleFavoriteStarTooltip": "Mėgstamas",
   "grammarArticleFavoriteFabShowFavorites": "Tik mėgstami",
   "grammarArticleFavoriteFabShowAll": "Rodyti viską",
@@ -804,6 +807,5 @@
     "placeholders": {
       "title": { "type": "String" }
     }
-  },
-  "grammarArticleFavoritesEmpty": "Dar nėra mėgstamų gramatikos straipsnių."
+  }
 }

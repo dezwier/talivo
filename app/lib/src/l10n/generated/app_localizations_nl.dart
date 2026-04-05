@@ -2099,6 +2099,16 @@ class AppLocalizationsNl extends AppLocalizations {
   String get grammarCatalogFavoritesSectionTitle => 'Favorieten';
 
   @override
+  String get grammarCatalogFavoritesSectionSubtitle =>
+      'Verzamel hier je favoriete artikelen';
+
+  @override
+  String get grammarCatalogResumeLearningSectionTitle => 'Verder leren';
+
+  @override
+  String get grammarCatalogStartLearningSectionTitle => 'Begin met leren';
+
+  @override
   String get grammarArticleFavoriteStarTooltip => 'Favoriet';
 
   @override
@@ -2106,10 +2116,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get grammarArticleFavoriteFabShowAll => 'Alles tonen';
-
-  @override
-  String get grammarArticleFavoritesEmpty =>
-      'Nog geen favoriete grammaticale artikelen.';
 
   @override
   String get grammarArticleButtonsAddToFavorites => 'Toevoegen aan favorieten';

@@ -590,6 +590,35 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
     return out;
   }
 
+  /// Unread feature with the lowest [step]; null if every article is read.
+  /// Features with null [step] rank after all numbered steps (same as API sort).
+  GrammarCatalogFeature? _resumeLearningTrackFeature() {
+    if (_features.isEmpty) return null;
+
+    GrammarCatalogFeature? best;
+    for (final f in _features) {
+      if (f.articleRead) continue;
+      if (best == null) {
+        best = f;
+        continue;
+      }
+      final fs = f.step;
+      final bs = best.step;
+      final bool fIsLower;
+      if (fs != null && bs != null) {
+        fIsLower = fs < bs;
+      } else if (fs != null && bs == null) {
+        fIsLower = true;
+      } else if (fs == null && bs != null) {
+        fIsLower = false;
+      } else {
+        fIsLower = false;
+      }
+      if (fIsLower) best = f;
+    }
+    return best;
+  }
+
   void _patchFeatureFavorite(int grammarCatalogFeatureId, bool isFavorite) {
     final learningCode = widget.learningLanguageCode?.trim();
     final nativeCode = widget.nativeLanguageCode?.trim();
@@ -690,9 +719,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
           onExpandedChanged: (v) =>
               _handleGroupExpansionChanged(_kGrammarFavoritesGroupKey, v),
           title: Row(
-            crossAxisAlignment: favs.isEmpty
-                ? CrossAxisAlignment.start
-                : CrossAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
                 decoration: BoxDecoration(
@@ -708,24 +735,22 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: favs.isEmpty
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          favoritesTitleRow,
-                          const SizedBox(height: 2),
-                          Text(
-                            l10n.grammarArticleFavoritesEmpty,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurface.withValues(alpha: 0.7),
-                            ),
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      )
-                    : favoritesTitleRow,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    favoritesTitleRow,
+                    const SizedBox(height: 2),
+                    Text(
+                      l10n.grammarCatalogFavoritesSectionSubtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurface.withValues(alpha: 0.7),
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -748,7 +773,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                   categoryLabel: _categoryFromFeatureName(favs[i].name),
                   cefr: favs[i].cefr,
                   showCategoryIcon:
-                      _effectiveGroupBy == GrammarCatalogGroupBy.cefr,
+                      _effectiveGroupBy == GrammarCatalogGroupBy.category,
                   title: favs[i].articleTitle,
                   description: favs[i].articleDescription,
                   isRead: favs[i].articleRead,
@@ -756,6 +781,84 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                 ),
               ],
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildResumeLearningSectionCard({
+    required GrammarCatalogFeature feature,
+    required bool isWideLayout,
+    required ThemeData theme,
+    required ColorScheme colorScheme,
+  }) {
+    final l10n = AppLocalizations.of(context)!;
+
+    final noReads = !_features.any((f) => f.articleRead);
+    final titleText = (noReads && feature.step == 1)
+        ? l10n.grammarCatalogStartLearningSectionTitle
+        : l10n.grammarCatalogResumeLearningSectionTitle;
+    final titleRow = Text(
+      titleText,
+      style: theme.textTheme.titleMedium?.copyWith(
+        fontWeight: FontWeight.w800,
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+
+    const resumeCardRadius = 12.0;
+    final outlineSoft =
+        colorScheme.outline.withValues(alpha: 0.2);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(resumeCardRadius),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 4,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Material(
+          color: colorScheme.surface,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(resumeCardRadius),
+            side: BorderSide(color: outlineSoft, width: 1),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: titleRow,
+                ),
+              ),
+              _FeatureRow(
+                onTap: () => _openArticleForFeature(
+                  feature,
+                  isWideLayout: isWideLayout,
+                ),
+                isSelected: _selectedFeature?.id == feature.id,
+                categoryLabel: _categoryFromFeatureName(feature.name),
+                cefr: feature.cefr,
+                showCategoryIcon:
+                    _effectiveGroupBy == GrammarCatalogGroupBy.category,
+                title: feature.articleTitle,
+                description: feature.articleDescription,
+                isRead: feature.articleRead,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -924,6 +1027,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
     }
 
     final favs = _favoriteFeaturesInGroupOrder();
+    final resumeFeature = _resumeLearningTrackFeature();
 
     final groupWidgets = <Widget>[
       for (final g in groups)
@@ -939,6 +1043,13 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
       controller: widget.sheetScrollController,
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 78),
       children: [
+        if (resumeFeature != null)
+          _buildResumeLearningSectionCard(
+            feature: resumeFeature,
+            isWideLayout: isWideLayout,
+            theme: theme,
+            colorScheme: colorScheme,
+          ),
         _buildFavoritesSectionCard(
           favs: favs,
           isWideLayout: isWideLayout,
