@@ -113,7 +113,8 @@ _TAGGER_INSTRUCTION = """You are a language tagger. For each phrase I send, outp
 
 Rules:
 - Include every feature for which the phrase is a clear, illustrative example of that grammar point. Omit features that are only weakly or tangentially related. There is no maximum number of features.
-- Pick exactly one "primary": the single most canonical grammar point for this phrase—the best anchor for teaching this example. When several features fit well, prefer the one with the highest curriculum step among those you selected (higher step = more advanced / specific in the list).
+- Pick exactly one "primary": it must still be fully canonical for the phrase—the best single teaching anchor among the features you listed. Do not choose a weaker fit just to manipulate counts.
+- When more than one feature is an equally strong canonical primary, prefer the one with the lower "existing_tagged_lemmas" count in the list below (spread example phrases across the catalog). If still tied, prefer the one with the higher curriculum step (higher step = more advanced / specific in the list).
 - Use only keys from the feature list. Keys must match exactly (including dots).
 - Output only the JSON object, no markdown or explanation.
 
@@ -169,9 +170,32 @@ def _language_codes_with_catalog(session: Session) -> list[str]:
     return sorted(out)
 
 
+def _tagged_lemma_counts_by_catalog_id(session: Session, language_code: str) -> dict[int, int]:
+    """How many lemmas (in this learning language) already have a grammar_tag link per catalog feature."""
+    lc = (language_code or "").strip().lower()
+    if not lc:
+        return {}
+    stmt = (
+        select(
+            GrammarCatalogLemma.grammar_catalog_id,
+            func.count(GrammarCatalogLemma.lemma_id),
+        )
+        .join(Lemma, Lemma.id == GrammarCatalogLemma.lemma_id)
+        .where(Lemma.language_code == lc)
+        .group_by(GrammarCatalogLemma.grammar_catalog_id)
+    )
+    out: dict[int, int] = {}
+    for row in session.exec(stmt).all():
+        cid = row[0]
+        if cid is None:
+            continue
+        out[int(cid)] = int(row[1] or 0)
+    return out
+
+
 def _load_catalog_maps(
     session: Session, language_code: str
-) -> tuple[dict[str, int], list[str], dict[int, int]]:
+) -> tuple[dict[str, int], list[str], dict[int, int], dict[int, int]]:
     stmt = select(GrammarCatalog).where(GrammarCatalog.language_code == language_code)
     rows = list(session.scalars(stmt))
     name_to_id: dict[str, int] = {}
@@ -181,13 +205,18 @@ def _load_catalog_maps(
             continue
         name_to_id[row.name] = row.id
         id_to_step[row.id] = int(row.step) if row.step is not None else -1
+    id_to_tagged = _tagged_lemma_counts_by_catalog_id(session, language_code)
     # Stable order: curriculum step ascending, then name (aligns prompt with "higher step = more advanced").
     names_sorted = sorted(
         name_to_id.keys(),
         key=lambda n: (id_to_step.get(name_to_id[n], -1), n),
     )
-    feature_lines = [f"{n} (step={id_to_step.get(name_to_id[n], -1)})" for n in names_sorted]
-    return name_to_id, feature_lines, id_to_step
+    feature_lines = [
+        f"{n} (step={id_to_step.get(name_to_id[n], -1)}, "
+        f"existing_tagged_lemmas={id_to_tagged.get(name_to_id[n], 0)})"
+        for n in names_sorted
+    ]
+    return name_to_id, feature_lines, id_to_step, id_to_tagged
 
 
 def _build_system_instruction(language_name: str, feature_lines: list[str]) -> str:
@@ -195,7 +224,9 @@ def _build_system_instruction(language_name: str, feature_lines: list[str]) -> s
     return (
         f"{_TAGGER_INSTRUCTION}\n\n"
         f"Language (full name): {language_name}\n\n"
-        f"Complete feature list (use the feature name before ' (step=' as JSON keys only):\n{lines}"
+        "Complete feature list: each line is `FEATURE_KEY (step=…, existing_tagged_lemmas=…)`. "
+        "Use only FEATURE_KEY (the exact text before the first ' (') as JSON keys.\n"
+        f"{lines}"
     )
 
 
@@ -203,6 +234,7 @@ def _parse_tag_response(
     raw: object,
     name_to_id: dict[str, int],
     id_to_step: dict[int, int],
+    id_to_tagged: dict[int, int],
     language_code: str,
 ) -> tuple[list[tuple[int, float]], int, bool]:
     """
@@ -264,10 +296,16 @@ def _parse_tag_response(
     used_fallback = candidate_primary is None or candidate_primary not in accepted
 
     if used_fallback:
-        best_step = max(id_to_step.get(gid, -1) for gid in accepted)
-        candidates = [gid for gid in accepted if id_to_step.get(gid, -1) == best_step]
         conf_by_id = dict(scored)
-        primary_id = max(candidates, key=lambda g: conf_by_id.get(g, 0.0))
+        # Align with prompt: highest step, then fewest existing tags, then highest confidence.
+        primary_id = max(
+            accepted,
+            key=lambda g: (
+                id_to_step.get(g, -1),
+                -id_to_tagged.get(g, 0),
+                conf_by_id.get(g, 0.0),
+            ),
+        )
     else:
         assert candidate_primary is not None
         primary_id = candidate_primary
@@ -408,7 +446,7 @@ def run(
         )
         lang = session.get(Language, lang_code)
         language_name = lang.name if lang else lang_code
-        name_to_id, feature_lines, id_to_step = _load_catalog_maps(session, lang_code)
+        name_to_id, feature_lines, id_to_step, id_to_tagged = _load_catalog_maps(session, lang_code)
         if not name_to_id:
             logger.warning("no grammar_catalog rows for %s", lang_code)
             continue
@@ -436,7 +474,7 @@ def run(
             stats.add_usage(usage)
 
             scored, primary_id, primary_fallback = _parse_tag_response(
-                llm_data, name_to_id, id_to_step, lang_code
+                llm_data, name_to_id, id_to_step, id_to_tagged, lang_code
             )
             if not scored:
                 logger.warning("lemma id=%s: no valid scores from model", lem.id)
@@ -461,7 +499,7 @@ def run(
             print(f"  phrase: {phrase!r}", flush=True)
             print(f"  language: {lang_code} ({language_name})  |  lemma_id={lem.id}", flush=True)
             primary_label = id_to_name.get(primary_id, f"<id {primary_id}>")
-            fb = " (fallback: max step / confidence)" if primary_fallback else ""
+            fb = " (fallback: step, then fewest tagged lemmas, then confidence)" if primary_fallback else ""
             print(f"  primary: {primary_label}{fb}", flush=True)
             print("  tags:", flush=True)
             for gid, conf in scored:
