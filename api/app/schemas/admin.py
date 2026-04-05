@@ -94,6 +94,34 @@ class LemmasByLanguageResponse(BaseModel):
     rows: List[LanguageCountRow]
 
 
+class GrammarLemmaDimensionsLanguageRow(BaseModel):
+    """Learning language present in grammar_catalog (for admin Grammar chart filters)."""
+
+    language_code: str
+    language_name: str
+
+
+class GrammarLemmaDimensionsResponse(BaseModel):
+    """Filter dimensions for grammar feature / lemma counts."""
+
+    languages: List[GrammarLemmaDimensionsLanguageRow]
+    cefr_levels: List[str]
+    categories: List[str] = Field(
+        ...,
+        description="First segment of grammar_catalog.name before '.', sorted (matches mobile app)",
+    )
+
+
+class GrammarFeatureLemmaCountRow(BaseModel):
+    grammar_catalog_id: int
+    feature_name: str
+    lemma_count: int = Field(..., ge=0)
+
+
+class GrammarFeatureLemmaCountsResponse(BaseModel):
+    rows: List[GrammarFeatureLemmaCountRow]
+
+
 class ContentReportAdminItem(BaseModel):
     """One content report row for the report queue."""
 
