@@ -3826,6 +3826,24 @@ abstract class AppLocalizations {
   /// **'Favorites'**
   String get grammarCatalogFavoritesSectionTitle;
 
+  /// No description provided for @grammarCatalogFavoritesSectionSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect your favorite articles here'**
+  String get grammarCatalogFavoritesSectionSubtitle;
+
+  /// No description provided for @grammarCatalogResumeLearningSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue learning'**
+  String get grammarCatalogResumeLearningSectionTitle;
+
+  /// No description provided for @grammarCatalogStartLearningSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start learning'**
+  String get grammarCatalogStartLearningSectionTitle;
+
   /// No description provided for @grammarArticleFavoriteStarTooltip.
   ///
   /// In en, this message translates to:
@@ -3843,12 +3861,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All features'**
   String get grammarArticleFavoriteFabShowAll;
-
-  /// No description provided for @grammarArticleFavoritesEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No favorite grammar articles yet.'**
-  String get grammarArticleFavoritesEmpty;
 
   /// No description provided for @grammarArticleButtonsAddToFavorites.
   ///

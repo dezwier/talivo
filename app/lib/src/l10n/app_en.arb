@@ -818,10 +818,12 @@
     }
   },
   "grammarCatalogFavoritesSectionTitle": "Favorites",
+  "grammarCatalogFavoritesSectionSubtitle": "Collect your favorite articles here",
+  "grammarCatalogResumeLearningSectionTitle": "Continue learning",
+  "grammarCatalogStartLearningSectionTitle": "Start learning",
   "grammarArticleFavoriteStarTooltip": "Favorite",
   "grammarArticleFavoriteFabShowFavorites": "Favorites only",
   "grammarArticleFavoriteFabShowAll": "All features",
-  "grammarArticleFavoritesEmpty": "No favorite grammar articles yet.",
   "grammarArticleButtonsAddToFavorites": "Add to favorites",
   "grammarArticleButtonsRemoveFromFavorites": "Remove from favorites",
   "grammarArticleButtonsNextArticle": "Next article",

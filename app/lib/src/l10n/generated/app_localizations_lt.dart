@@ -2103,6 +2103,16 @@ class AppLocalizationsLt extends AppLocalizations {
   String get grammarCatalogFavoritesSectionTitle => 'Mėgstami';
 
   @override
+  String get grammarCatalogFavoritesSectionSubtitle =>
+      'Čia rinkite mėgstamus straipsnius';
+
+  @override
+  String get grammarCatalogResumeLearningSectionTitle => 'Tęsti mokymąsi';
+
+  @override
+  String get grammarCatalogStartLearningSectionTitle => 'Pradėti mokytis';
+
+  @override
   String get grammarArticleFavoriteStarTooltip => 'Mėgstamas';
 
   @override
@@ -2110,10 +2120,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get grammarArticleFavoriteFabShowAll => 'Rodyti viską';
-
-  @override
-  String get grammarArticleFavoritesEmpty =>
-      'Dar nėra mėgstamų gramatikos straipsnių.';
 
   @override
   String get grammarArticleButtonsAddToFavorites => 'Į mėgstamus';
