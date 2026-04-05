@@ -30,6 +30,7 @@ class LemmaGrammarTagResponse(BaseModel):
     title: str
     confidence_score: float
     is_primary: bool = False
+    cefr: Optional[str] = None
 
 
 class LemmaWithUserDataResponse(LemmaResponse):

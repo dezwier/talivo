@@ -20,6 +20,8 @@ Options:
 Model: GEMINI_GRAMMAR_TAG_MODEL env overrides; otherwise settings.gemini_model (see app.core.config).
 
 Progress: section headers and each successful match go to stdout (phrase, language, feature names, confidence, token/cost). Warnings and errors use logging.
+
+On normal exit, KeyboardInterrupt, or an uncaught exception, a summary report is printed (tags committed, error counts, aggregated tokens and cost).
 """
 from __future__ import annotations
 
@@ -28,6 +30,7 @@ import logging
 import os
 import sys
 from collections import defaultdict
+from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlparse
 
@@ -44,6 +47,55 @@ from app.models.user_lemma import UserLemma
 from app.services.llm_service import call_gemini_api
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass
+class GrammarTagRunStats:
+    """Aggregates for end-of-run report (including after KeyboardInterrupt)."""
+
+    lemmas_tagged: int = 0
+    errors_gemini: int = 0
+    errors_no_valid_tags: int = 0
+    skipped_empty_phrase: int = 0
+    total_prompt_tokens: int = 0
+    total_output_tokens: int = 0
+    total_tokens: int = 0
+    total_cost_usd: float = 0.0
+    interrupted: bool = False
+    other_exception: str | None = None
+
+    def add_usage(self, usage: dict[str, Any]) -> None:
+        self.total_prompt_tokens += int(usage.get("prompt_tokens", 0) or 0)
+        self.total_output_tokens += int(usage.get("output_tokens", 0) or 0)
+        self.total_tokens += int(usage.get("total_tokens", 0) or 0)
+        self.total_cost_usd += float(usage.get("cost_usd", 0) or 0.0)
+
+
+def _print_run_report(stats: GrammarTagRunStats) -> None:
+    err_total = stats.errors_gemini + stats.errors_no_valid_tags
+    if stats.interrupted:
+        status = "interrupted (KeyboardInterrupt)"
+    elif stats.other_exception:
+        status = f"ended with exception: {stats.other_exception}"
+    else:
+        status = "complete"
+    lines = [
+        "",
+        "========== grammar_tag_lemmas report ==========",
+        f"Status: {status}",
+        f"Lemmas tagged (committed): {stats.lemmas_tagged}",
+        f"Errors — Gemini API failures: {stats.errors_gemini}",
+        f"Errors — no valid tags after API response: {stats.errors_no_valid_tags}",
+        f"Errors — total: {err_total}",
+        f"Skipped — empty phrase: {stats.skipped_empty_phrase}",
+        f"Tokens — prompt: {stats.total_prompt_tokens:,}  output: {stats.total_output_tokens:,}  "
+        f"total: {stats.total_tokens:,}",
+        f"Total cost (USD): ${stats.total_cost_usd:.6f}",
+        "===============================================",
+        "",
+    ]
+    print("\n".join(lines), flush=True)
+
 
 # Default tagging model: same as app-wide text generation (GEMINI_MODEL / settings.gemini_model).
 # Override per job with GEMINI_GRAMMAR_TAG_MODEL.
@@ -291,6 +343,7 @@ def run(
     overwrite: bool,
     language_filter: set[str] | None,
     model_name: str,
+    stats: GrammarTagRunStats,
 ) -> None:
     with_catalog = _language_codes_with_catalog(session)
     if language_filter is not None:
@@ -306,6 +359,7 @@ def run(
         logger.info("No languages with grammar_catalog rows (after filter). Nothing to do.")
         return
 
+    total_tagged = 0
     total_lemmas = _count_lemmas_in_languages(session, codes)
     untagged = _count_lemmas_without_catalog_links(session, codes)
     print(f"Using model: {model_name}", flush=True)
@@ -339,7 +393,6 @@ def run(
     for lem in lemmas:
         by_lang[lem.language_code].append(lem)
 
-    total_tagged = 0
     for lang_code in sorted(by_lang.keys()):
         lang_rows = by_lang[lang_code]
         priority_map = _lemma_priority_by_id(
@@ -367,6 +420,7 @@ def run(
             phrase = (lem.term or "").strip()
             if not phrase:
                 logger.warning("skip lemma id=%s: empty term", lem.id)
+                stats.skipped_empty_phrase += 1
                 continue
             try:
                 llm_data, usage = call_gemini_api(
@@ -376,13 +430,17 @@ def run(
                 )
             except Exception as e:
                 logger.error("lemma id=%s phrase=%r: Gemini failed: %s", lem.id, phrase, e)
+                stats.errors_gemini += 1
                 continue
+
+            stats.add_usage(usage)
 
             scored, primary_id, primary_fallback = _parse_tag_response(
                 llm_data, name_to_id, id_to_step, lang_code
             )
             if not scored:
                 logger.warning("lemma id=%s: no valid scores from model", lem.id)
+                stats.errors_no_valid_tags += 1
                 continue
 
             if overwrite:
@@ -399,6 +457,7 @@ def run(
                 )
             session.commit()
             total_tagged += 1
+            stats.lemmas_tagged += 1
             print(f"  phrase: {phrase!r}", flush=True)
             print(f"  language: {lang_code} ({language_name})  |  lemma_id={lem.id}", flush=True)
             primary_label = id_to_name.get(primary_id, f"<id {primary_id}>")
@@ -433,9 +492,22 @@ def run_tag_job(
         filter_set = {c.lower() for c in languages}
     m = _resolve_tagging_model_name(model_name)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-    with Session(engine) as session:
-        run(session, overwrite=overwrite, language_filter=filter_set, model_name=m)
-    return 0
+    stats = GrammarTagRunStats()
+    exit_code = 0
+    try:
+        with Session(engine) as session:
+            run(session, overwrite=overwrite, language_filter=filter_set, model_name=m, stats=stats)
+    except KeyboardInterrupt:
+        stats.interrupted = True
+        logger.warning("Interrupted by user (KeyboardInterrupt)")
+        exit_code = 130
+    except Exception as e:
+        stats.other_exception = f"{type(e).__name__}: {e}"
+        logger.exception("grammar_tag_lemmas job failed")
+        exit_code = 1
+    finally:
+        _print_run_report(stats)
+    return exit_code
 
 
 def main() -> int:

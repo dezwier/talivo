@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article_drawer.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_visuals.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 
 /// Horizontally scrollable grammar tags with edge fades when the list overflows.
@@ -80,9 +81,24 @@ class _DictionaryItemFadingTagsRowState
                 final nativeCode =
                     context.read<AuthProvider>().currentUser?.langNative;
                 final canOpen = nativeCode != null && nativeCode.trim().isNotEmpty;
-                final bg = Theme.of(context).colorScheme.onSurface.withValues(
-                      alpha: widget.badgeOpacityFromConfidence(tag.confidenceScore),
-                    );
+                final colorScheme = Theme.of(context).colorScheme;
+                final cefrLabel = tag.cefr?.trim();
+                final useCefrPrimary = tag.isPrimary &&
+                    cefrLabel != null &&
+                    cefrLabel.isNotEmpty;
+                late final Color bg;
+                late final Color fg;
+                if (useCefrPrimary) {
+                  bg = grammarCatalogCefrPastelBg(cefrLabel, colorScheme);
+                  fg = bg.computeLuminance() < 0.4
+                      ? Colors.white
+                      : colorScheme.onSurface;
+                } else {
+                  bg = colorScheme.onSurface.withValues(
+                    alpha: widget.badgeOpacityFromConfidence(tag.confidenceScore),
+                  );
+                  fg = colorScheme.onSurface;
+                }
                 return InkWell(
                   onTap: canOpen
                       ? () => showGrammarArticleDrawer(
@@ -102,7 +118,7 @@ class _DictionaryItemFadingTagsRowState
                     child: Text(
                       widget.badgeTitleWithEllipsis(tag.title),
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurface,
+                            color: fg,
                             fontWeight: FontWeight.w600,
                             height: 1.05,
                           ),
