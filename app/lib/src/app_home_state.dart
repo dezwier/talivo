@@ -64,16 +64,23 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   }
 
   void _restoreGrammarDrawerScroll() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    void jump() {
       if (!mounted) return;
       _clampJumpScroll(
           _grammarCatalogScrollController, _grammarCatalogScrollOffset);
+    }
+
+    // Drawer content is rebuilt from scratch when opened; accordions and list
+    // extents settle over a frame or two — repeat jump so the offset is not
+    // clamped to a too-small extent.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      jump();
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        _clampJumpScroll(
-            _grammarCatalogScrollController, _grammarCatalogScrollOffset);
+        jump();
+        WidgetsBinding.instance.addPostFrameCallback((_) => jump());
       });
     });
+    Future<void>.delayed(const Duration(milliseconds: 48), jump);
   }
 
   void _onStartDrawerChanged(bool isOpened) {

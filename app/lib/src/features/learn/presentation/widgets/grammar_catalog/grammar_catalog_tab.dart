@@ -16,6 +16,11 @@ import 'package:archipelago/src/features/learn/presentation/widgets/grammar_cata
 
 export 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_group_by.dart';
 
+/// Wait after the feature list has painted before auto-opening a restored article
+/// (drawer reopened with [GrammarCatalogTab.restoreArticleCatalogId] set). Tune for
+/// drawer motion vs snappiness.
+const Duration kGrammarCatalogRestoreArticleDelay = Duration(milliseconds: 320);
+
 class GrammarCatalogTab extends StatefulWidget {
   const GrammarCatalogTab({
     super.key,
@@ -33,6 +38,7 @@ class GrammarCatalogTab extends StatefulWidget {
     this.onExpandedGroupKeysChanged,
     this.restoreArticleCatalogId,
     this.onOpenArticleCatalogIdChanged,
+    this.restoreOpenArticleDelay = kGrammarCatalogRestoreArticleDelay,
   });
 
   final String? learningLanguageCode;
@@ -55,6 +61,8 @@ class GrammarCatalogTab extends StatefulWidget {
   final ValueChanged<Set<String>>? onExpandedGroupKeysChanged;
   final int? restoreArticleCatalogId;
   final ValueChanged<int?>? onOpenArticleCatalogIdChanged;
+  /// Applied only when [inlineArticleNavigator] and [restoreArticleCatalogId] reopen an article.
+  final Duration restoreOpenArticleDelay;
 
   @override
   State<GrammarCatalogTab> createState() => _GrammarCatalogTabState();
@@ -298,9 +306,19 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
     }
 
     final featureToOpen = found;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    void openRestoredArticle() {
       if (!mounted) return;
       _openArticleForFeature(featureToOpen, isWideLayout: false);
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final delay = widget.restoreOpenArticleDelay;
+      if (delay <= Duration.zero) {
+        openRestoredArticle();
+      } else {
+        Future<void>.delayed(delay, openRestoredArticle);
+      }
     });
   }
 
