@@ -44,9 +44,17 @@ def test_generate_ipa_from_phrase_returns_200(client: TestClient, monkeypatch):
                 "output_tokens": 5,
                 "total_tokens": 15,
                 "cost_usd": 0.0001,
+                "cost_breakdown_usd": {
+                    "input_fresh_usd": 0.00005,
+                    "cache_read_usd": 0.0,
+                    "output_visible_usd": 0.00005,
+                    "thoughts_usd": 0.0,
+                    "total_usd": 0.0001,
+                },
                 "model_name": "mock-model",
                 "cached_content_token_count": 0,
                 "cache_tokens_details": [],
+                "thoughts_token_count": 0,
             },
         )
 
@@ -81,9 +89,17 @@ def test_generate_description_from_phrase_returns_200(client: TestClient, monkey
                 "output_tokens": 6,
                 "total_tokens": 18,
                 "cost_usd": 0.0001,
+                "cost_breakdown_usd": {
+                    "input_fresh_usd": 0.00005,
+                    "cache_read_usd": 0.0,
+                    "output_visible_usd": 0.00005,
+                    "thoughts_usd": 0.0,
+                    "total_usd": 0.0001,
+                },
                 "model_name": "mock-model",
                 "cached_content_token_count": 0,
                 "cache_tokens_details": [],
+                "thoughts_token_count": 0,
             },
         )
 

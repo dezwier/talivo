@@ -12,40 +12,109 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
+# Paid tier, Standard, text (and text cache read) — snapshot from:
+# https://ai.google.dev/gemini-api/docs/pricing
+# Values are USD per 1,000,000 tokens. Output rate applies to both visible output and
+# thinking/reasoning tokens ("Output price (including thinking tokens)" on that page).
+_GEMINI_LONG_CONTEXT_THRESHOLD = 200_000
+
+
+def _gemini_standard_text_rates_usd_per_million(
+    model_name: str, context_token_estimate: int
+) -> tuple[float, float, float, str]:
+    """
+    Returns (input_rate, output_rate, cache_read_rate, label).
+    cache_read_rate is 0 when the published table has no context-caching row for that model.
+    context_token_estimate: promptTokenCount + cachedContentTokenCount (approx. request context).
+    """
+    m = (model_name or settings.gemini_model or "").strip().lower()
+    long_ctx = context_token_estimate > _GEMINI_LONG_CONTEXT_THRESHOLD
+
+    if "2.5-flash-lite" in m or "flash-lite-preview-09" in m:
+        return (0.10, 0.40, 0.01, "gemini-2.5-flash-lite standard text")
+    if "2.5-flash" in m:
+        return (0.30, 2.50, 0.03, "gemini-2.5-flash standard text")
+    if "2.5-pro" in m:
+        if long_ctx:
+            return (2.50, 15.00, 0.25, "gemini-2.5-pro standard text (>200k context)")
+        return (1.25, 10.00, 0.125, "gemini-2.5-pro standard text (<=200k context)")
+    if "3.1-pro" in m:
+        if long_ctx:
+            return (4.00, 18.00, 0.40, "gemini-3.1-pro standard text (>200k context)")
+        return (2.00, 12.00, 0.20, "gemini-3.1-pro standard text (<=200k context)")
+    if "3.1-flash-lite" in m:
+        return (0.25, 1.50, 0.025, "gemini-3.1-flash-lite standard text")
+    if "3-flash-preview" in m or "3.1-flash" in m:
+        return (0.50, 3.00, 0.05, "gemini-3-flash family standard text")
+    if "2.0-flash-lite" in m:
+        return (0.075, 0.30, 0.0, "gemini-2.0-flash-lite standard text (no cache row)")
+    if "2.0-flash" in m:
+        return (0.10, 0.40, 0.025, "gemini-2.0-flash standard text")
+    if "pro" in m:
+        if long_ctx:
+            return (2.50, 15.00, 0.25, "fallback pro-tier standard text (>200k context)")
+        return (1.25, 10.00, 0.125, "fallback pro-tier standard text (<=200k context)")
+    if "flash" in m:
+        return (0.50, 3.00, 0.05, "fallback flash-tier standard text")
+    return (0.50, 3.00, 0.05, "default gemini-3-flash-preview standard text")
+
+
+def calculate_gemini_usage_cost_usd(
+    *,
+    prompt_tokens: int,
+    output_tokens: int,
+    cached_content_tokens: int = 0,
+    thoughts_tokens: int = 0,
+    model_name: Optional[str] = None,
+) -> tuple[float, dict[str, Any]]:
+    """
+    Estimate USD cost from usageMetadata-style counts.
+
+    - Fresh prompt tokens (promptTokenCount when using implicit cache: non-cached portion) at input rate.
+    - Cached prompt tokens (cachedContentTokenCount) at context cache *read* rate.
+    - candidatesTokenCount at output rate.
+    - thoughtsTokenCount at the same output rate (per Google pricing: output includes thinking).
+    """
+    pt = int(prompt_tokens or 0)
+    ot = int(output_tokens or 0)
+    ct = int(cached_content_tokens or 0)
+    tt = int(thoughts_tokens or 0)
+    ctx = pt + ct
+    mid = (model_name or settings.gemini_model or "gemini-3-flash-preview").strip()
+    inp_r, out_r, cache_r, tier_label = _gemini_standard_text_rates_usd_per_million(mid, ctx)
+    scale = 1.0 / 1_000_000
+    usd_in = pt * scale * inp_r
+    usd_cache = ct * scale * cache_r
+    usd_out_vis = ot * scale * out_r
+    usd_thoughts = tt * scale * out_r
+    total = usd_in + usd_cache + usd_out_vis + usd_thoughts
+    breakdown: dict[str, Any] = {
+        "input_fresh_usd": usd_in,
+        "cache_read_usd": usd_cache,
+        "output_visible_usd": usd_out_vis,
+        "thoughts_usd": usd_thoughts,
+        "total_usd": total,
+        "usd_per_million": {
+            "input": inp_r,
+            "output": out_r,
+            "cache_read": cache_r,
+        },
+        "pricing_tier": tier_label,
+        "pricing_reference": "https://ai.google.dev/gemini-api/docs/pricing",
+    }
+    return total, breakdown
+
 
 def calculate_gemini_cost(prompt_tokens: int, output_tokens: int, model_name: Optional[str] = None) -> float:
-    """
-    Calculate cost for Gemini API call based on token usage.
-    
-    Pricing (as of 2024):
-    - gemini-2.5-flash: $0.075 per 1M input tokens, $0.30 per 1M output tokens
-    - gemini-2.5-pro: $0.125 per 1M input tokens, $0.50 per 1M output tokens
-    
-    Args:
-        prompt_tokens: Number of input tokens
-        output_tokens: Number of output tokens
-        model_name: Name of the model used
-        
-    Returns:
-        Cost in USD
-    """
-    model = model_name or settings.gemini_model
-    # Pricing per million tokens
-    if "flash" in model.lower():
-        input_price_per_million = 0.5
-        output_price_per_million = 30
-    elif "pro" in model.lower():
-        input_price_per_million = 2
-        output_price_per_million = 12
-    else:
-        # Default to flash pricing
-        input_price_per_million = 0.075
-        output_price_per_million = 0.30
-    
-    input_cost = (prompt_tokens / 1_000_000) * input_price_per_million
-    output_cost = (output_tokens / 1_000_000) * output_price_per_million
-    
-    return input_cost + output_cost
+    """Legacy: same as full usage with no cache hits and no thinking tokens."""
+    total, _ = calculate_gemini_usage_cost_usd(
+        prompt_tokens=prompt_tokens,
+        output_tokens=output_tokens,
+        cached_content_tokens=0,
+        thoughts_tokens=0,
+        model_name=model_name,
+    )
+    return total
 
 
 GEMINI_REQUEST_TIMEOUT_SECONDS = 60
@@ -96,7 +165,9 @@ def call_gemini_api(
         Tuple of (parsed JSON response from the LLM, token usage dict with keys:
                   'prompt_tokens', 'output_tokens', 'total_tokens', 'cost_usd', 'model_name',
                   'cached_content_token_count' (implicit/explicit cache hits; 0 if absent),
-                  'cache_tokens_details' (optional list of {modality, token_count}))
+                  'cache_tokens_details' (optional list of {modality, token_count}),
+                  'thoughts_token_count' (thinking models; 0 if absent),
+                  'cost_breakdown_usd' (dict from calculate_gemini_usage_cost_usd))
 
     Raises:
         Exception: If API call fails or response is invalid (including after retries)
@@ -158,15 +229,24 @@ def call_gemini_api(
             usage_metadata = data.get('usageMetadata', {})
             prompt_tokens = usage_metadata.get('promptTokenCount', 0)
             output_tokens = usage_metadata.get('candidatesTokenCount', 0)
+            thoughts_tokens = int(usage_metadata.get('thoughtsTokenCount', 0) or 0)
             total_tokens = usage_metadata.get('totalTokenCount', prompt_tokens + output_tokens)
             cached_content_tokens = int(usage_metadata.get('cachedContentTokenCount', 0) or 0)
             cache_details = _normalize_cache_tokens_details(usage_metadata.get('cacheTokensDetails'))
-            cost_usd = calculate_gemini_cost(prompt_tokens, output_tokens, resolved_model)
+            cost_usd, cost_breakdown = calculate_gemini_usage_cost_usd(
+                prompt_tokens=int(prompt_tokens or 0),
+                output_tokens=int(output_tokens or 0),
+                cached_content_tokens=cached_content_tokens,
+                thoughts_tokens=thoughts_tokens,
+                model_name=resolved_model,
+            )
             token_usage = {
                 'prompt_tokens': prompt_tokens,
                 'output_tokens': output_tokens,
+                'thoughts_token_count': thoughts_tokens,
                 'total_tokens': total_tokens,
                 'cost_usd': cost_usd,
+                'cost_breakdown_usd': cost_breakdown,
                 'model_name': resolved_model,
                 'cached_content_token_count': cached_content_tokens,
                 'cache_tokens_details': cache_details,

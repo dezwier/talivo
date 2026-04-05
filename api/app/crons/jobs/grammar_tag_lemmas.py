@@ -64,8 +64,13 @@ class GrammarTagRunStats:
     total_output_tokens: int = 0
     total_tokens: int = 0
     total_cached_content_tokens: int = 0
+    total_thoughts_tokens: int = 0
     gemini_api_successes: int = 0
     total_cost_usd: float = 0.0
+    total_cost_input_fresh_usd: float = 0.0
+    total_cost_cache_read_usd: float = 0.0
+    total_cost_output_visible_usd: float = 0.0
+    total_cost_thoughts_usd: float = 0.0
     interrupted: bool = False
     other_exception: str | None = None
 
@@ -74,8 +79,15 @@ class GrammarTagRunStats:
         self.total_output_tokens += int(usage.get("output_tokens", 0) or 0)
         self.total_tokens += int(usage.get("total_tokens", 0) or 0)
         self.total_cached_content_tokens += int(usage.get("cached_content_token_count", 0) or 0)
+        self.total_thoughts_tokens += int(usage.get("thoughts_token_count", 0) or 0)
         self.gemini_api_successes += 1
         self.total_cost_usd += float(usage.get("cost_usd", 0) or 0.0)
+        bd = usage.get("cost_breakdown_usd")
+        if isinstance(bd, dict):
+            self.total_cost_input_fresh_usd += float(bd.get("input_fresh_usd", 0) or 0)
+            self.total_cost_cache_read_usd += float(bd.get("cache_read_usd", 0) or 0)
+            self.total_cost_output_visible_usd += float(bd.get("output_visible_usd", 0) or 0)
+            self.total_cost_thoughts_usd += float(bd.get("thoughts_usd", 0) or 0)
 
 
 def _print_run_report(stats: GrammarTagRunStats) -> None:
@@ -95,8 +107,9 @@ def _print_run_report(stats: GrammarTagRunStats) -> None:
         f"Errors — no valid tags after API response: {stats.errors_no_valid_tags}",
         f"Errors — total: {err_total}",
         f"Skipped — empty phrase: {stats.skipped_empty_phrase}",
-        f"Tokens — prompt: {stats.total_prompt_tokens:,}  output: {stats.total_output_tokens:,}  "
-        f"total: {stats.total_tokens:,}",
+        f"Tokens — prompt (non-cached): {stats.total_prompt_tokens:,}  "
+        f"output: {stats.total_output_tokens:,}  thoughts: {stats.total_thoughts_tokens:,}  "
+        f"total (API): {stats.total_tokens:,}",
         (
             f"Implicit cache — prompt tokens read from cache (API): "
             f"{stats.total_cached_content_tokens:,}"
@@ -106,7 +119,12 @@ def _print_run_report(stats: GrammarTagRunStats) -> None:
                 else ""
             )
         ),
-        f"Total cost (USD): ${stats.total_cost_usd:.6f}",
+        f"Total cost (USD, estimated from published rates): ${stats.total_cost_usd:.6f}",
+        "Cost breakdown (USD) — input (non-cached): "
+        f"${stats.total_cost_input_fresh_usd:.6f}  cache read: ${stats.total_cost_cache_read_usd:.6f}  "
+        f"output (visible): ${stats.total_cost_output_visible_usd:.6f}  "
+        f"thoughts (billed as output): ${stats.total_cost_thoughts_usd:.6f}",
+        "Pricing reference: https://ai.google.dev/gemini-api/docs/pricing (Standard paid, text)",
         "===============================================",
         "",
     ]
@@ -539,10 +557,28 @@ def run(
                 star = " *" if gid == primary_id else ""
                 print(f"    • {feat}  →  confidence {conf:.2f}{star}", flush=True)
             cache_n = int(usage.get("cached_content_token_count", 0) or 0)
+            in_tok = int(usage.get("prompt_tokens", 0) or 0)
+            out_tok = int(usage.get("output_tokens", 0) or 0)
+            think_tok = int(usage.get("thoughts_token_count", 0) or 0)
+            tot_tok = int(usage.get("total_tokens", 0) or 0)
+            accounted = in_tok + cache_n + out_tok + think_tok
+            think_seg = f" + thoughts {think_tok}" if think_tok else ""
+            delta = tot_tok - accounted
+            mismatch = f", Δ {delta} not itemized" if tot_tok and delta != 0 else ""
+            bd = usage.get("cost_breakdown_usd")
+            bd_line = ""
+            if isinstance(bd, dict):
+                bd_line = (
+                    f" | cost (est): input ${float(bd.get('input_fresh_usd', 0) or 0):.6f}, "
+                    f"cache ${float(bd.get('cache_read_usd', 0) or 0):.6f}, "
+                    f"output ${float(bd.get('output_visible_usd', 0) or 0):.6f}, "
+                    f"thoughts ${float(bd.get('thoughts_usd', 0) or 0):.6f}"
+                )
             print(
-                f"  usage: {usage.get('total_tokens', 0)} tokens, "
-                f"cache read: {cache_n}, "
-                f"${usage.get('cost_usd', 0):.6f}",
+                f"  usage: prompt {in_tok} (non-cached) + implicit cache {cache_n}"
+                f" + output {out_tok}{think_seg} = {accounted} accounted, "
+                f"total {tot_tok} (API){mismatch}, "
+                f"${float(usage.get('cost_usd', 0) or 0):.6f}{bd_line}",
                 flush=True,
             )
             print("", flush=True)
