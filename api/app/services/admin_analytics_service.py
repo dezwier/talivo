@@ -255,10 +255,12 @@ def get_grammar_feature_lemma_counts(
     primary_only: bool = False,
     cefr: str | None = None,
     category: str | None = None,
-) -> List[Tuple[int, str, int]]:
+) -> List[Tuple[int, str, int, str, int | None, str]]:
     """
     Per grammar_catalog row: distinct lemma count (global, no user visibility filter).
     Lemmas must match catalog language_code and have non-empty trimmed term.
+
+    Returns tuples: id, name, lemma_count, cefr, step, category_key.
     """
     langs_f = [str(x).strip().lower() for x in (languages or []) if str(x).strip()]
     cefr_f = str(cefr).strip() if cefr is not None else ""
@@ -293,26 +295,46 @@ def get_grammar_feature_lemma_counts(
 
     cnt = func.count(func.distinct(Lemma.id)).label("lemma_count")
     stmt = (
-        select(GrammarCatalog.id, GrammarCatalog.name, cnt)
+        select(
+            GrammarCatalog.id,
+            GrammarCatalog.name,
+            GrammarCatalog.cefr,
+            GrammarCatalog.step,
+            cnt,
+        )
         .select_from(GrammarCatalog)
         .outerjoin(GrammarCatalogLemma, tag_on)
         .outerjoin(Lemma, lemma_on)
     )
     if conditions:
         stmt = stmt.where(and_(*conditions))
-    stmt = stmt.group_by(GrammarCatalog.id, GrammarCatalog.name).order_by(
-        cnt.desc(),
+    stmt = stmt.group_by(
+        GrammarCatalog.id,
         GrammarCatalog.name,
-    )
+        GrammarCatalog.cefr,
+        GrammarCatalog.step,
+    ).order_by(GrammarCatalog.language_code, GrammarCatalog.name)
     rows = session.exec(stmt).all()
-    out: List[Tuple[int, str, int]] = []
+    out: List[Tuple[int, str, int, str, int | None, str]] = []
     for row in rows:
         gid = row[0]
         nm = row[1]
-        c = row[2]
+        cefr_v = row[2]
+        step_v = row[3]
+        c = row[4]
         if gid is None:
             continue
-        out.append((int(gid), str(nm or ""), int(c or 0)))
+        name_s = str(nm or "")
+        out.append(
+            (
+                int(gid),
+                name_s,
+                int(c or 0),
+                str(cefr_v or "").strip(),
+                int(step_v) if step_v is not None else None,
+                grammar_category_key(name_s),
+            )
+        )
     return out
 
 

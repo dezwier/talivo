@@ -116,6 +116,12 @@ class GrammarFeatureLemmaCountRow(BaseModel):
     grammar_catalog_id: int
     feature_name: str
     lemma_count: int = Field(..., ge=0)
+    cefr: str = Field(..., description="grammar_catalog.cefr")
+    step: Optional[int] = Field(None, description="YAML order within language; nulls sort last in admin UI")
+    category_key: str = Field(
+        ...,
+        description="First segment of feature_name before '.' (matches mobile grammar category)",
+    )
 
 
 class GrammarFeatureLemmaCountsResponse(BaseModel):

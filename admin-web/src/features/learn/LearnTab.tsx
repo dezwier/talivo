@@ -9,7 +9,14 @@ import {
   formatISODate,
   LINE_CHART_DEFAULT_FROM,
 } from "../../lib/dateBuckets";
-import { chartStackedPastel, chartTheme } from "../../lib/chartTheme";
+import {
+  chartGrammarGroupColors,
+  chartStackedPastel,
+  chartTheme,
+} from "../../lib/chartTheme";
+import { MultiSelectDropdown } from "../../components/MultiSelectDropdown";
+import { formatExerciseTypeLabel } from "../../lib/exerciseTypeLabels";
+import { normalizeStringList } from "../../lib/normalizeApiLists";
 
 type GrammarLemmaDimensionsResponse = {
   languages: { language_code: string; language_name: string }[];
@@ -17,16 +24,18 @@ type GrammarLemmaDimensionsResponse = {
   categories: string[];
 };
 
-type GrammarFeatureLemmaCountsResponse = {
-  rows: {
-    grammar_catalog_id: number;
-    feature_name: string;
-    lemma_count: number;
-  }[];
+type GrammarFeatureRow = {
+  grammar_catalog_id: number;
+  feature_name: string;
+  lemma_count: number;
+  cefr: string;
+  step: number | null;
+  category_key: string;
 };
-import { MultiSelectDropdown } from "../../components/MultiSelectDropdown";
-import { formatExerciseTypeLabel } from "../../lib/exerciseTypeLabels";
-import { normalizeStringList } from "../../lib/normalizeApiLists";
+
+type GrammarFeatureLemmaCountsResponse = {
+  rows: GrammarFeatureRow[];
+};
 
 type DailyBucket = { date: string; count: number };
 type ExercisesResponse = { buckets: DailyBucket[] };
@@ -103,6 +112,15 @@ function errMessage(e: unknown): string {
   return e instanceof Error ? e.message : "Failed to load";
 }
 
+function compareGrammarStep(
+  a: number | null | undefined,
+  b: number | null | undefined,
+): number {
+  const sa = a ?? 1_000_000_000;
+  const sb = b ?? 1_000_000_000;
+  return sa - sb;
+}
+
 export function LearnTab() {
   const defaultTo = useMemo(() => formatISODate(new Date()), []);
   const [from, setFrom] = useState(LINE_CHART_DEFAULT_FROM);
@@ -119,6 +137,7 @@ export function LearnTab() {
   const [grammarPrimaryOnly, setGrammarPrimaryOnly] = useState(false);
   const [grammarCefr, setGrammarCefr] = useState("");
   const [grammarCategory, setGrammarCategory] = useState("");
+  const [grammarXSort, setGrammarXSort] = useState<"cefr" | "category">("cefr");
 
   const typesKey = useMemo(
     () => [...selectedTypes].sort().join(","),
@@ -261,18 +280,98 @@ export function LearnTab() {
     ? errMessage(grammarCountsQuery.error)
     : null;
 
-  const grammarBarData = useMemo(() => {
-    return {
-      labels: grammarRows.map((r) => r.feature_name),
+  const { grammarBarData, grammarBarOptions } = useMemo(() => {
+    const rows = grammarRows.map((r) => ({
+      ...r,
+      step: r.step ?? null,
+      cefr: r.cefr ?? "",
+      category_key: r.category_key ?? "",
+    }));
+    if (grammarXSort === "cefr") {
+      rows.sort((a, b) => {
+        const c = a.cefr.localeCompare(b.cefr, undefined, {
+          sensitivity: "base",
+        });
+        if (c !== 0) return c;
+        const s = compareGrammarStep(a.step, b.step);
+        if (s !== 0) return s;
+        return a.feature_name.localeCompare(b.feature_name);
+      });
+    } else {
+      rows.sort((a, b) => {
+        const c = a.category_key.localeCompare(b.category_key, undefined, {
+          sensitivity: "base",
+        });
+        if (c !== 0) return c;
+        const s = compareGrammarStep(a.step, b.step);
+        if (s !== 0) return s;
+        return a.feature_name.localeCompare(b.feature_name);
+      });
+    }
+
+    const groupLabel = (r: (typeof rows)[0]) =>
+      grammarXSort === "cefr" ? (r.cefr.trim() || "—") : r.category_key.trim() || "—";
+
+    const uniqueGroups = [
+      ...new Set(rows.map((r) => groupLabel(r))),
+    ].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+
+    const colorByGroup = new Map<string, string>();
+    uniqueGroups.forEach((g, i) => {
+      colorByGroup.set(
+        g,
+        chartGrammarGroupColors[i % chartGrammarGroupColors.length],
+      );
+    });
+
+    const backgroundColor = rows.map((r) => colorByGroup.get(groupLabel(r))!);
+
+    const data = {
+      labels: rows.map((r) => r.feature_name),
       datasets: [
         {
           label: "Lemmas",
-          data: grammarRows.map((r) => r.lemma_count),
-          backgroundColor: chartTheme.barGreen,
+          data: rows.map((r) => r.lemma_count),
+          backgroundColor,
         },
       ],
     };
-  }, [grammarRows]);
+
+    const options = {
+      responsive: true as const,
+      maintainAspectRatio: false as const,
+      plugins: {
+        legend: {
+          display: uniqueGroups.length > 0,
+          position: "top" as const,
+          labels: {
+            generateLabels: () =>
+              uniqueGroups.map((g) => ({
+                text: g,
+                fillStyle: colorByGroup.get(g),
+                strokeStyle: colorByGroup.get(g),
+                lineWidth: 0,
+                hidden: false,
+                datasetIndex: 0,
+              })),
+          },
+        },
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: {
+            maxRotation: 55,
+            minRotation: 0,
+            autoSkip: true,
+          },
+        },
+        y: { beginAtZero: true, grid: { display: false } },
+      },
+    };
+
+    return { grammarBarData: data, grammarBarOptions: options };
+  }, [grammarRows, grammarXSort]);
 
   const lineData = useMemo(() => {
     const buckets = lineQuery.data ?? [];
@@ -626,6 +725,29 @@ export function LearnTab() {
                   ))}
                 </select>
               </label>
+              <fieldset className="learn-filter-field learn-grammar-sort-fieldset">
+                <legend className="learn-filter-select-title">Sort bars by</legend>
+                <div className="learn-grammar-sort-radios">
+                  <label className="learn-grammar-primary-label">
+                    <input
+                      type="radio"
+                      name="grammar-x-sort"
+                      checked={grammarXSort === "cefr"}
+                      onChange={() => setGrammarXSort("cefr")}
+                    />
+                    CEFR (then step)
+                  </label>
+                  <label className="learn-grammar-primary-label">
+                    <input
+                      type="radio"
+                      name="grammar-x-sort"
+                      checked={grammarXSort === "category"}
+                      onChange={() => setGrammarXSort("category")}
+                    />
+                    Category (then step)
+                  </label>
+                </div>
+              </fieldset>
             </div>
           </aside>
 
@@ -657,27 +779,7 @@ export function LearnTab() {
                     <p className="error">{grammarCountsErr}</p>
                   </div>
                 ) : (
-                  <Bar
-                    data={grammarBarData}
-                    options={{
-                      responsive: true,
-                      maintainAspectRatio: false,
-                      plugins: {
-                        legend: { display: false },
-                      },
-                      scales: {
-                        x: {
-                          grid: { display: false },
-                          ticks: {
-                            maxRotation: 55,
-                            minRotation: 0,
-                            autoSkip: true,
-                          },
-                        },
-                        y: { beginAtZero: true, grid: { display: false } },
-                      },
-                    }}
-                  />
+                  <Bar data={grammarBarData} options={grammarBarOptions} />
                 )}
               </div>
             </section>
