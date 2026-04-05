@@ -422,6 +422,32 @@ select {
   gap: 0.5rem;
 }
 
+/* Grammar chapter: chart card uses half of the row next to filters */
+.learn-chapter--grammar .learn-grammar-charts-main {
+  flex: 0 0 50%;
+  max-width: 50%;
+  min-width: 0;
+}
+
+.learn-grammar-chart-panel {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.learn-grammar-bar-chart-wrap {
+  position: relative;
+  min-height: 380px;
+}
+
+@media (max-width: 800px) {
+  .learn-chapter--grammar .learn-grammar-charts-main {
+    flex: 1 1 auto;
+    max-width: 100%;
+    width: 100%;
+  }
+}
+
 /* Learn tab: filters in a left column, charts on the right */
 .learn-layout {
   display: flex;
