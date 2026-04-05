@@ -71,6 +71,7 @@ void showGrammarArticleBottomSheet({
   VoidCallback? onReadingStopped,
   ValueChanged<bool>? onFavoriteChanged,
   ValueChanged<bool>? onReadChanged,
+  VoidCallback? onReadMutationApplied,
   GrammarCatalogFeature? nextFeature,
   VoidCallback? onGoToNextArticle,
 }) {
@@ -94,6 +95,7 @@ void showGrammarArticleBottomSheet({
           onGoToNextArticle: onGoToNextArticle,
           onFavoriteChanged: onFavoriteChanged,
           onReadChanged: onReadChanged,
+          onReadMutationApplied: onReadMutationApplied,
         ),
       );
       if (article.id <= 0) {

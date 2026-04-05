@@ -22,6 +22,7 @@ class GrammarArticleDrawerView extends StatefulWidget {
     this.onGoToNextArticle,
     this.onFavoriteChanged,
     this.onReadChanged,
+    this.onReadMutationApplied,
   });
 
   final GrammarArticle article;
@@ -37,6 +38,7 @@ class GrammarArticleDrawerView extends StatefulWidget {
   final VoidCallback? onGoToNextArticle;
   final ValueChanged<bool>? onFavoriteChanged;
   final ValueChanged<bool>? onReadChanged;
+  final VoidCallback? onReadMutationApplied;
 
   @override
   State<GrammarArticleDrawerView> createState() =>
@@ -122,6 +124,7 @@ class _GrammarArticleDrawerViewState extends State<GrammarArticleDrawerView> {
           onGoToNextArticle: widget.onGoToNextArticle,
           onFavoriteChanged: widget.onFavoriteChanged,
           onReadChanged: _handleReadChanged,
+          onReadMutationApplied: widget.onReadMutationApplied,
         ),
         const SizedBox(height: 48),
       ],

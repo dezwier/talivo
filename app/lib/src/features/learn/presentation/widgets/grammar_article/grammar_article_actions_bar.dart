@@ -15,6 +15,7 @@ class GrammarArticleActionsBar extends StatefulWidget {
     this.onGoToNextArticle,
     this.onFavoriteChanged,
     this.onReadChanged,
+    this.onReadMutationApplied,
   });
 
   final GrammarArticle article;
@@ -23,6 +24,8 @@ class GrammarArticleActionsBar extends StatefulWidget {
   final VoidCallback? onGoToNextArticle;
   final ValueChanged<bool>? onFavoriteChanged;
   final ValueChanged<bool>? onReadChanged;
+  /// Called after [GrammarCatalogService.setArticleRead] completes (catalog can re-fetch flags).
+  final VoidCallback? onReadMutationApplied;
 
   @override
   State<GrammarArticleActionsBar> createState() =>
@@ -91,6 +94,7 @@ class _GrammarArticleActionsBarState extends State<GrammarArticleActionsBar> {
     );
     if (!mounted) return;
     setState(() => _busy = false);
+    widget.onReadMutationApplied?.call();
   }
 
   @override
