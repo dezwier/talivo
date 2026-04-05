@@ -52,6 +52,23 @@ GEMINI_REQUEST_TIMEOUT_SECONDS = 60
 MAX_JSON_PARSE_ATTEMPTS = 3
 
 
+def _normalize_cache_tokens_details(raw: Any) -> list[dict[str, Any]]:
+    """Map Gemini usageMetadata.cacheTokensDetails to plain dicts (camelCase in, snake_case out)."""
+    if not isinstance(raw, list):
+        return []
+    out: list[dict[str, Any]] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        out.append(
+            {
+                "modality": item.get("modality"),
+                "token_count": int(item.get("tokenCount", 0) or 0),
+            }
+        )
+    return out
+
+
 def call_gemini_api(
     prompt: str,
     system_instruction: Optional[str] = None,
@@ -77,7 +94,9 @@ def call_gemini_api(
 
     Returns:
         Tuple of (parsed JSON response from the LLM, token usage dict with keys:
-                  'prompt_tokens', 'output_tokens', 'total_tokens', 'cost_usd', 'model_name')
+                  'prompt_tokens', 'output_tokens', 'total_tokens', 'cost_usd', 'model_name',
+                  'cached_content_token_count' (implicit/explicit cache hits; 0 if absent),
+                  'cache_tokens_details' (optional list of {modality, token_count}))
 
     Raises:
         Exception: If API call fails or response is invalid (including after retries)
@@ -140,6 +159,8 @@ def call_gemini_api(
             prompt_tokens = usage_metadata.get('promptTokenCount', 0)
             output_tokens = usage_metadata.get('candidatesTokenCount', 0)
             total_tokens = usage_metadata.get('totalTokenCount', prompt_tokens + output_tokens)
+            cached_content_tokens = int(usage_metadata.get('cachedContentTokenCount', 0) or 0)
+            cache_details = _normalize_cache_tokens_details(usage_metadata.get('cacheTokensDetails'))
             cost_usd = calculate_gemini_cost(prompt_tokens, output_tokens, resolved_model)
             token_usage = {
                 'prompt_tokens': prompt_tokens,
@@ -147,6 +168,8 @@ def call_gemini_api(
                 'total_tokens': total_tokens,
                 'cost_usd': cost_usd,
                 'model_name': resolved_model,
+                'cached_content_token_count': cached_content_tokens,
+                'cache_tokens_details': cache_details,
             }
 
             if 'candidates' not in data or len(data['candidates']) == 0:

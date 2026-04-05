@@ -19,9 +19,12 @@ Options:
 
 Model: GEMINI_GRAMMAR_TAG_MODEL env overrides; otherwise settings.gemini_model (see app.core.config).
 
-Progress: section headers and each successful match go to stdout (phrase, language, feature names, confidence, token/cost). Warnings and errors use logging.
+Progress: section headers and each successful match go to stdout (phrase, language, feature names,
+confidence, token/cost, and API-reported cache-read tokens for implicit context caching). Warnings
+and errors use logging.
 
-On normal exit, KeyboardInterrupt, or an uncaught exception, a summary report is printed (tags committed, error counts, aggregated tokens and cost).
+On normal exit, KeyboardInterrupt, or an uncaught exception, a summary report is printed (tags
+committed, error counts, aggregated tokens, cache-read totals, and cost).
 """
 from __future__ import annotations
 
@@ -60,6 +63,8 @@ class GrammarTagRunStats:
     total_prompt_tokens: int = 0
     total_output_tokens: int = 0
     total_tokens: int = 0
+    total_cached_content_tokens: int = 0
+    gemini_api_successes: int = 0
     total_cost_usd: float = 0.0
     interrupted: bool = False
     other_exception: str | None = None
@@ -68,6 +73,8 @@ class GrammarTagRunStats:
         self.total_prompt_tokens += int(usage.get("prompt_tokens", 0) or 0)
         self.total_output_tokens += int(usage.get("output_tokens", 0) or 0)
         self.total_tokens += int(usage.get("total_tokens", 0) or 0)
+        self.total_cached_content_tokens += int(usage.get("cached_content_token_count", 0) or 0)
+        self.gemini_api_successes += 1
         self.total_cost_usd += float(usage.get("cost_usd", 0) or 0.0)
 
 
@@ -90,6 +97,15 @@ def _print_run_report(stats: GrammarTagRunStats) -> None:
         f"Skipped — empty phrase: {stats.skipped_empty_phrase}",
         f"Tokens — prompt: {stats.total_prompt_tokens:,}  output: {stats.total_output_tokens:,}  "
         f"total: {stats.total_tokens:,}",
+        (
+            f"Implicit cache — prompt tokens read from cache (API): "
+            f"{stats.total_cached_content_tokens:,}"
+            + (
+                f"  (avg {stats.total_cached_content_tokens / stats.gemini_api_successes:,.1f} / Gemini call)"
+                if stats.gemini_api_successes
+                else ""
+            )
+        ),
         f"Total cost (USD): ${stats.total_cost_usd:.6f}",
         "===============================================",
         "",
@@ -109,8 +125,10 @@ def _print_run_report(stats: GrammarTagRunStats) -> None:
 # Base output budget; call_gemini_api doubles this on each JSON-parse retry (up to API cap).
 _GRAMMAR_TAG_MAX_OUTPUT_TOKENS = 8192
 _GRAMMAR_TAG_REQUEST_TIMEOUT = 120
+# Fixed suffix so the lemma is the only varying tail (helps Gemini implicit prefix caching).
+_GRAMMAR_TAG_PHRASE_DELIM = "\n\nPhrase to tag:\n"
 
-_TAGGER_INSTRUCTION = """You are a language tagger. For each phrase I send, output a single JSON object with exactly two top-level keys (in this order):
+_TAGGER_INSTRUCTION = """You are a language tagger. The phrase to tag appears after the line "Phrase to tag:" at the end of this message. For that phrase, output a single JSON object with exactly two top-level keys (in this order):
 
 1) "primary": a string equal to exactly one key you will also list under "features". Put this key first in the JSON so it is never cut off.
 2) "features": an object whose keys are feature names from the list below and whose values are confidence scores (numbers from 0 to 1). Use one decimal place at most (e.g. 0.9).
@@ -223,7 +241,8 @@ def _load_catalog_maps(
     return name_to_id, feature_lines, id_to_step, id_to_tagged
 
 
-def _build_system_instruction(language_name: str, feature_lines: list[str]) -> str:
+def _build_static_tagging_prefix(language_name: str, feature_lines: list[str]) -> str:
+    """Shared prompt prefix for all lemmas in this language (identical bytes for implicit caching)."""
     lines = "\n".join(feature_lines)
     return (
         f"{_TAGGER_INSTRUCTION}\n\n"
@@ -232,6 +251,10 @@ def _build_system_instruction(language_name: str, feature_lines: list[str]) -> s
         "Use only FEATURE_KEY (the exact text before the first ' (') as JSON keys.\n"
         f"{lines}"
     )
+
+
+def _build_grammar_tag_user_prompt(static_prefix: str, phrase: str) -> str:
+    return f"{static_prefix}{_GRAMMAR_TAG_PHRASE_DELIM}{phrase}"
 
 
 def _parse_tag_response(
@@ -455,7 +478,7 @@ def run(
             logger.warning("no grammar_catalog rows for %s", lang_code)
             continue
         id_to_name = {i: n for n, i in name_to_id.items()}
-        system_instruction = _build_system_instruction(language_name, feature_lines)
+        static_prefix = _build_static_tagging_prefix(language_name, feature_lines)
         print(f"\n── {lang_code} ({language_name}) — {len(lang_rows)} lemma(s) ──\n", flush=True)
 
         for lem in lang_rows:
@@ -464,10 +487,11 @@ def run(
                 logger.warning("skip lemma id=%s: empty term", lem.id)
                 stats.skipped_empty_phrase += 1
                 continue
+            user_prompt = _build_grammar_tag_user_prompt(static_prefix, phrase)
             try:
                 llm_data, usage = call_gemini_api(
-                    phrase,
-                    system_instruction=system_instruction,
+                    user_prompt,
+                    system_instruction=None,
                     model_name=model_name,
                     max_output_tokens=_GRAMMAR_TAG_MAX_OUTPUT_TOKENS,
                     response_mime_type_json=True,
@@ -514,8 +538,10 @@ def run(
                 feat = id_to_name.get(gid, f"<id {gid}>")
                 star = " *" if gid == primary_id else ""
                 print(f"    • {feat}  →  confidence {conf:.2f}{star}", flush=True)
+            cache_n = int(usage.get("cached_content_token_count", 0) or 0)
             print(
                 f"  usage: {usage.get('total_tokens', 0)} tokens, "
+                f"cache read: {cache_n}, "
                 f"${usage.get('cost_usd', 0):.6f}",
                 flush=True,
             )

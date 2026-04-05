@@ -45,6 +45,8 @@ def test_generate_ipa_from_phrase_returns_200(client: TestClient, monkeypatch):
                 "total_tokens": 15,
                 "cost_usd": 0.0001,
                 "model_name": "mock-model",
+                "cached_content_token_count": 0,
+                "cache_tokens_details": [],
             },
         )
 
@@ -80,6 +82,8 @@ def test_generate_description_from_phrase_returns_200(client: TestClient, monkey
                 "total_tokens": 18,
                 "cost_usd": 0.0001,
                 "model_name": "mock-model",
+                "cached_content_token_count": 0,
+                "cache_tokens_details": [],
             },
         )
 
