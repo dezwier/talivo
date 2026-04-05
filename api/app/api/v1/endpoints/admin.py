@@ -292,9 +292,12 @@ async def admin_grammar_feature_lemma_counts(
             GrammarFeatureLemmaCountRow(
                 grammar_catalog_id=gid,
                 feature_name=nm,
-                lemma_count=c,
+                lemma_count=lc,
+                cefr=cefr_v,
+                step=step_v,
+                category_key=cat_k,
             )
-            for gid, nm, c in rows
+            for gid, nm, lc, cefr_v, step_v, cat_k in rows
         ]
     )
 
