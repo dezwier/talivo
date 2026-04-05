@@ -42,6 +42,9 @@ from app.services.lemma_service import validate_language_codes
 
 router = APIRouter(prefix="/grammar-catalog", tags=["grammar-catalog"])
 
+# Grammar article example carousel: at most this many lemmas (primary first, then confidence).
+_TAGGED_LEMMAS_ARTICLE_MAX = 10
+
 
 def _feature_article_read(
     feature_id: int | None,
@@ -371,7 +374,9 @@ async def get_tagged_lemmas_for_grammar_feature(
     current_user: User | None = Depends(get_current_user_optional),
 ):
     """
-    Return the list of tagged lemmas the current user has access to for a grammar feature.
+    Return tagged lemmas for the grammar article example carousel (at most ten).
+
+    Sorted by primary tag first, then confidence descending, then lemma id for ties.
 
     "Access" matches Dictionary-style concept visibility (own concepts + subscribed/shared topics).
     """
@@ -399,6 +404,8 @@ async def get_tagged_lemmas_for_grammar_feature(
             Lemma.concept_id.label("concept_id"),
             Lemma.term.label("term"),
             Lemma.language_code.label("language_code"),
+            GrammarCatalogLemma.confidence_score.label("confidence_score"),
+            GrammarCatalogLemma.is_primary.label("is_primary"),
         )
         .select_from(GrammarCatalogLemma)
         .join(Lemma, Lemma.id == GrammarCatalogLemma.lemma_id)
@@ -407,11 +414,16 @@ async def get_tagged_lemmas_for_grammar_feature(
         .where(Lemma.language_code == learning_code)
         .where(Lemma.term.isnot(None))
         .where(func.length(func.trim(Lemma.term)) > 0)
-        .order_by(
-            GrammarCatalogLemma.confidence_score.desc(),
-            Lemma.id.asc(),
-        )
     ).all()
+
+    def _row_key(r: object) -> tuple[int, float, int]:
+        primary = bool(getattr(r, "is_primary", False))
+        conf = float(getattr(r, "confidence_score", 0.0) or 0.0)
+        lid = int(getattr(r, "lemma_id", 0) or 0)
+        # Primary first (0 before 1), then confidence descending, then stable lemma id.
+        return (0 if primary else 1, -conf, lid)
+
+    ordered_rows = sorted(rows, key=_row_key)[:_TAGGED_LEMMAS_ARTICLE_MAX]
 
     lemmas = [
         GrammarTaggedLemmaResponse(
@@ -420,7 +432,7 @@ async def get_tagged_lemmas_for_grammar_feature(
             term=str(r.term or ""),
             language_code=str(r.language_code or ""),
         )
-        for r in rows
+        for r in ordered_rows
     ]
     return GrammarTaggedLemmasResponse(count=len(lemmas), lemmas=lemmas)
 
