@@ -352,7 +352,9 @@ export function LearnTab() {
         : rows.map((r) => colorByGroup.get(groupLabel(r))!);
 
     const data = {
-      labels: rows.map((r) => r.feature_name),
+      labels: rows.map((r) =>
+        r.step != null ? `${r.step}. ${r.feature_name}` : `—. ${r.feature_name}`,
+      ),
       datasets: [
         {
           label: "Lemmas",
