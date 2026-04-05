@@ -312,10 +312,12 @@ def preload_grammar_tags_for_lemmas(
             GrammarCatalogLemma.lemma_id,
             GrammarCatalogLemma.grammar_catalog_id,
             GrammarCatalogLemma.confidence_score,
+            GrammarCatalogLemma.is_primary,
         )
         .where(GrammarCatalogLemma.lemma_id.in_(lemma_ids))  # type: ignore[arg-type]
         .order_by(
             GrammarCatalogLemma.lemma_id.asc(),
+            GrammarCatalogLemma.is_primary.desc(),
             GrammarCatalogLemma.confidence_score.desc(),
         )
     ).all()
@@ -353,6 +355,7 @@ def preload_grammar_tags_for_lemmas(
                 grammar_catalog_id=grammar_catalog_id,
                 title=title,
                 confidence_score=float(row.confidence_score),
+                is_primary=bool(row.is_primary),
             )
         )
     return grammar_tags_by_lemma_id

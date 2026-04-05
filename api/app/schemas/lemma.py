@@ -29,6 +29,7 @@ class LemmaGrammarTagResponse(BaseModel):
     grammar_catalog_id: int
     title: str
     confidence_score: float
+    is_primary: bool = False
 
 
 class LemmaWithUserDataResponse(LemmaResponse):

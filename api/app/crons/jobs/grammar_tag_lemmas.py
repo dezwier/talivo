@@ -1,8 +1,9 @@
 """
-Tag lemmas with grammar catalog features using Gemini Pro.
+Tag lemmas with grammar catalog features using Gemini (app-default Flash model).
 
 For each lemma (phrase) in a language that has grammar_catalog rows, calls the model
-to pick up to 5 catalog feature names with confidence scores and writes grammar_tag.
+to list all clearly relevant catalog features with confidence scores, designate one
+primary (most canonical / best teaching anchor), and writes grammar_tag.
 
 Run from the api/ directory:
   python -m app.crons.jobs.grammar_tag_lemmas
@@ -16,7 +17,7 @@ Options:
                 Default: only lemmas with no grammar_tag rows (already-tagged lemmas are skipped).
   --languages   Only these ISO-like codes (e.g. en it). Default: all languages that have catalog rows.
 
-Model: GEMINI_GRAMMAR_TAG_MODEL env (default gemini-2.5-pro).
+Model: GEMINI_GRAMMAR_TAG_MODEL env overrides; otherwise settings.gemini_model (see app.core.config).
 
 Progress: section headers and each successful match go to stdout (phrase, language, feature names, confidence, token/cost). Warnings and errors use logging.
 """
@@ -44,13 +45,37 @@ from app.services.llm_service import call_gemini_api
 
 logger = logging.getLogger(__name__)
 
-_DEFAULT_TAG_MODEL = "gemini-2.5-pro"
-_MAX_FEATURES = 5
+# Default tagging model: same as app-wide text generation (GEMINI_MODEL / settings.gemini_model).
+# Override per job with GEMINI_GRAMMAR_TAG_MODEL.
+# Other Google AI model ids you may set via env include:
+#   gemini-2.5-flash
+#   gemini-2.5-flash-lite
+#   gemini-2.5-pro
+#   gemini-3-flash-preview
+# (See pricing notes in app.services.llm_service.)
 
-_TAGGER_INSTRUCTION = """You are a language tagger. Per phrase you will get from me, I want you to list me up to 5 features of the following language feature list that are relevant to the phrase. All should be relevant, if it's less than 5 so be it. Also give me a confidence score. Output should be json, for example:
-{"syntax.si_passivante_and_agreement": 0.80, "pragmatics.expressing_preferences_and_tastes": 0.62, "discourse.rhetorical_devices.stylistic_effects": 0.30}
+_TAGGER_INSTRUCTION = """You are a language tagger. For each phrase I send, output a single JSON object with exactly two top-level keys:
 
-Use only keys from the feature list below. Keys must match exactly. Confidence must be a number between 0 and 1. Output a single JSON object and nothing else."""
+1) "features": an object whose keys are feature names from the list below and whose values are confidence scores (numbers from 0 to 1).
+2) "primary": a string equal to exactly one key in "features".
+
+Rules:
+- Include every feature for which the phrase is a clear, illustrative example of that grammar point. Omit features that are only weakly or tangentially related. There is no maximum number of features.
+- Pick exactly one "primary": the single most canonical grammar point for this phrase—the best anchor for teaching this example. When several features fit well, prefer the one with the highest curriculum step among those you selected (higher step = more advanced / specific in the list).
+- Use only keys from the feature list. Keys must match exactly (including dots).
+- Output only the JSON object, no markdown or explanation.
+
+Example shape:
+{"features": {"syntax.example": 0.85, "morphology.other": 0.72}, "primary": "syntax.example"}"""
+
+
+def _resolve_tagging_model_name(explicit: str | None) -> str:
+    if explicit is not None and str(explicit).strip():
+        return str(explicit).strip()
+    env = os.environ.get("GEMINI_GRAMMAR_TAG_MODEL", "").strip()
+    if env:
+        return env
+    return (settings.gemini_model or "").strip() or "gemini-3-flash-preview"
 
 
 def _first_cell(row: Any) -> str | None:
@@ -92,32 +117,70 @@ def _language_codes_with_catalog(session: Session) -> list[str]:
     return sorted(out)
 
 
-def _load_catalog_maps(session: Session, language_code: str) -> tuple[dict[str, int], list[str]]:
+def _load_catalog_maps(
+    session: Session, language_code: str
+) -> tuple[dict[str, int], list[str], dict[int, int]]:
     stmt = select(GrammarCatalog).where(GrammarCatalog.language_code == language_code)
     rows = list(session.scalars(stmt))
     name_to_id: dict[str, int] = {}
+    id_to_step: dict[int, int] = {}
     for row in rows:
-        if row.id is not None:
-            name_to_id[row.name] = row.id
-    names_sorted = sorted(name_to_id.keys())
-    return name_to_id, names_sorted
+        if row.id is None:
+            continue
+        name_to_id[row.name] = row.id
+        id_to_step[row.id] = int(row.step) if row.step is not None else -1
+    # Stable order: curriculum step ascending, then name (aligns prompt with "higher step = more advanced").
+    names_sorted = sorted(
+        name_to_id.keys(),
+        key=lambda n: (id_to_step.get(name_to_id[n], -1), n),
+    )
+    feature_lines = [f"{n} (step={id_to_step.get(name_to_id[n], -1)})" for n in names_sorted]
+    return name_to_id, feature_lines, id_to_step
 
 
-def _build_system_instruction(language_name: str, feature_names: list[str]) -> str:
-    lines = "\n".join(feature_names)
+def _build_system_instruction(language_name: str, feature_lines: list[str]) -> str:
+    lines = "\n".join(feature_lines)
     return (
         f"{_TAGGER_INSTRUCTION}\n\n"
         f"Language (full name): {language_name}\n\n"
-        f"Complete feature list (use these strings as JSON keys only):\n{lines}"
+        f"Complete feature list (use the feature name before ' (step=' as JSON keys only):\n{lines}"
     )
 
 
-def _parse_scores(raw: object, name_to_id: dict[str, int], language_code: str) -> list[tuple[int, float]]:
+def _parse_tag_response(
+    raw: object,
+    name_to_id: dict[str, int],
+    id_to_step: dict[int, int],
+    language_code: str,
+) -> tuple[list[tuple[int, float]], int, bool]:
+    """
+    Returns (scored_pairs_sorted_by_conf_desc, primary_catalog_id, primary_was_fallback).
+    scored_pairs may be empty.
+    """
     if not isinstance(raw, dict):
         logger.warning("language %s: expected JSON object, got %s", language_code, type(raw).__name__)
-        return []
+        return [], 0, True
+
+    primary_name: str | None = None
+    feat_obj: dict[Any, Any] | None = None
+    features_val = raw.get("features")
+    if isinstance(features_val, dict):
+        feat_obj = features_val
+        p = raw.get("primary")
+        if isinstance(p, str) and p.strip():
+            primary_name = p.strip()
+    else:
+        feat_obj = {}
+        for key, val in raw.items():
+            if key == "primary":
+                if isinstance(val, str) and val.strip():
+                    primary_name = val.strip()
+                continue
+            if isinstance(key, str):
+                feat_obj[key] = val
+
     pairs: list[tuple[str, float]] = []
-    for key, val in raw.items():
+    for key, val in feat_obj.items():
         if not isinstance(key, str):
             continue
         try:
@@ -127,16 +190,37 @@ def _parse_scores(raw: object, name_to_id: dict[str, int], language_code: str) -
             continue
         conf = max(0.0, min(1.0, conf))
         pairs.append((key, conf))
+
     pairs.sort(key=lambda x: -x[1])
-    pairs = pairs[:_MAX_FEATURES]
-    out: list[tuple[int, float]] = []
+    scored: list[tuple[int, float]] = []
+    seen_ids: set[int] = set()
     for name, conf in pairs:
         gid = name_to_id.get(name)
         if gid is None:
             logger.warning("unknown catalog name for %s: %r", language_code, name)
             continue
-        out.append((gid, conf))
-    return out
+        if gid in seen_ids:
+            continue
+        seen_ids.add(gid)
+        scored.append((gid, conf))
+
+    if not scored:
+        return [], 0, True
+
+    accepted = {gid for gid, _ in scored}
+    candidate_primary = name_to_id.get(primary_name) if primary_name else None
+    used_fallback = candidate_primary is None or candidate_primary not in accepted
+
+    if used_fallback:
+        best_step = max(id_to_step.get(gid, -1) for gid in accepted)
+        candidates = [gid for gid in accepted if id_to_step.get(gid, -1) == best_step]
+        conf_by_id = dict(scored)
+        primary_id = max(candidates, key=lambda g: conf_by_id.get(g, 0.0))
+    else:
+        assert candidate_primary is not None
+        primary_id = candidate_primary
+
+    return scored, primary_id, used_fallback
 
 
 def _fetch_lemmas(
@@ -271,12 +355,12 @@ def run(
         )
         lang = session.get(Language, lang_code)
         language_name = lang.name if lang else lang_code
-        name_to_id, feature_names = _load_catalog_maps(session, lang_code)
+        name_to_id, feature_lines, id_to_step = _load_catalog_maps(session, lang_code)
         if not name_to_id:
             logger.warning("no grammar_catalog rows for %s", lang_code)
             continue
         id_to_name = {i: n for n, i in name_to_id.items()}
-        system_instruction = _build_system_instruction(language_name, feature_names)
+        system_instruction = _build_system_instruction(language_name, feature_lines)
         print(f"\n── {lang_code} ({language_name}) — {len(lang_rows)} lemma(s) ──\n", flush=True)
 
         for lem in lang_rows:
@@ -294,7 +378,9 @@ def run(
                 logger.error("lemma id=%s phrase=%r: Gemini failed: %s", lem.id, phrase, e)
                 continue
 
-            scored = _parse_scores(llm_data, name_to_id, lang_code)
+            scored, primary_id, primary_fallback = _parse_tag_response(
+                llm_data, name_to_id, id_to_step, lang_code
+            )
             if not scored:
                 logger.warning("lemma id=%s: no valid scores from model", lem.id)
                 continue
@@ -308,16 +394,21 @@ def run(
                         grammar_catalog_id=gid,
                         lemma_id=lem.id,
                         confidence_score=conf,
+                        is_primary=(gid == primary_id),
                     )
                 )
             session.commit()
             total_tagged += 1
             print(f"  phrase: {phrase!r}", flush=True)
             print(f"  language: {lang_code} ({language_name})  |  lemma_id={lem.id}", flush=True)
+            primary_label = id_to_name.get(primary_id, f"<id {primary_id}>")
+            fb = " (fallback: max step / confidence)" if primary_fallback else ""
+            print(f"  primary: {primary_label}{fb}", flush=True)
             print("  tags:", flush=True)
             for gid, conf in scored:
                 feat = id_to_name.get(gid, f"<id {gid}>")
-                print(f"    • {feat}  →  confidence {conf:.2f}", flush=True)
+                star = " *" if gid == primary_id else ""
+                print(f"    • {feat}  →  confidence {conf:.2f}{star}", flush=True)
             print(
                 f"  usage: {usage.get('total_tokens', 0)} tokens, "
                 f"${usage.get('cost_usd', 0):.6f}",
@@ -340,9 +431,7 @@ def run_tag_job(
     filter_set = None
     if languages is not None:
         filter_set = {c.lower() for c in languages}
-    m = model_name
-    if m is None or not str(m).strip():
-        m = os.environ.get("GEMINI_GRAMMAR_TAG_MODEL", _DEFAULT_TAG_MODEL).strip() or _DEFAULT_TAG_MODEL
+    m = _resolve_tagging_model_name(model_name)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     with Session(engine) as session:
         run(session, overwrite=overwrite, language_filter=filter_set, model_name=m)
@@ -351,7 +440,7 @@ def run_tag_job(
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Tag lemmas with grammar_catalog features via Gemini Pro",
+        description="Tag lemmas with grammar_catalog features via Gemini",
     )
     parser.add_argument(
         "--overwrite",
@@ -370,7 +459,7 @@ def main() -> int:
         print("ERROR: --languages requires at least one code (e.g. --languages it en)", file=sys.stderr)
         return 1
 
-    model_name = os.environ.get("GEMINI_GRAMMAR_TAG_MODEL", _DEFAULT_TAG_MODEL).strip() or _DEFAULT_TAG_MODEL
+    model_name = _resolve_tagging_model_name(None)
     return run_tag_job(overwrite=args.overwrite, languages=args.languages, model_name=model_name)
 
 
