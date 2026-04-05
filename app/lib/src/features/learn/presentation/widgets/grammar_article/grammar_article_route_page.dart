@@ -19,6 +19,7 @@ class GrammarArticleRoutePage extends StatelessWidget {
     this.onReadingStopped,
     this.onFavoriteChanged,
     this.onReadChanged,
+    this.onReadMutationApplied,
     this.nextFeature,
     this.onGoToNextArticle,
   });
@@ -34,6 +35,7 @@ class GrammarArticleRoutePage extends StatelessWidget {
   final VoidCallback? onReadingStopped;
   final ValueChanged<bool>? onFavoriteChanged;
   final ValueChanged<bool>? onReadChanged;
+  final VoidCallback? onReadMutationApplied;
   final GrammarCatalogFeature? nextFeature;
   final VoidCallback? onGoToNextArticle;
 
@@ -64,6 +66,7 @@ class GrammarArticleRoutePage extends StatelessWidget {
         onGoToNextArticle: onGoToNextArticle,
         onFavoriteChanged: onFavoriteChanged,
         onReadChanged: onReadChanged,
+        onReadMutationApplied: onReadMutationApplied,
       ),
     );
 

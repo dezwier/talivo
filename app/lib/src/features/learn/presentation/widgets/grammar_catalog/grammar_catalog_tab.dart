@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
@@ -497,6 +499,37 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
           );
         }
       }
+
+      if (selId != null) {
+        final u = byId[selId];
+        final cached = _articleCache[selId];
+        if (u != null &&
+            cached != null &&
+            cached.articleRead != u.articleRead) {
+          _articleCache[selId] = GrammarArticle(
+            id: cached.id,
+            title: cached.title,
+            description: cached.description,
+            text: cached.text,
+            totalReadSeconds: cached.totalReadSeconds,
+            articleRead: u.articleRead,
+          );
+        }
+        final nk = '$selId@${nativeCode.toLowerCase()}';
+        final globalCached = _articleCacheByNativeAndFeatureId[nk];
+        if (u != null &&
+            globalCached != null &&
+            globalCached.articleRead != u.articleRead) {
+          _articleCacheByNativeAndFeatureId[nk] = GrammarArticle(
+            id: globalCached.id,
+            title: globalCached.title,
+            description: globalCached.description,
+            text: globalCached.text,
+            totalReadSeconds: globalCached.totalReadSeconds,
+            articleRead: u.articleRead,
+          );
+        }
+      }
     });
   }
 
@@ -542,11 +575,16 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
   void _patchFeatureRead(int grammarCatalogFeatureId, bool articleRead) {
     final learningCode = widget.learningLanguageCode?.trim();
     final nativeCode = widget.nativeLanguageCode?.trim();
-    if (learningCode == null || nativeCode == null) {
+    if (learningCode == null ||
+        learningCode.isEmpty ||
+        nativeCode == null ||
+        nativeCode.isEmpty) {
       return;
     }
     final cacheKey =
         '${learningCode.toLowerCase()}@${nativeCode.toLowerCase()}';
+    final nativeLower = nativeCode.toLowerCase();
+    final articleByFeatureCacheKey = '$grammarCatalogFeatureId@$nativeLower';
 
     setState(() {
       GrammarCatalogFeature patch(GrammarCatalogFeature f) {
@@ -587,11 +625,42 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
           title: art.title,
           description: art.description,
           text: art.text,
-          totalReadSeconds: art.totalReadSeconds,
+          totalReadSeconds:
+              articleRead ? art.totalReadSeconds : 0,
+          articleRead: articleRead,
+        );
+      }
+
+      final cachedArt = _articleCache[grammarCatalogFeatureId];
+      if (cachedArt != null && cachedArt.articleRead != articleRead) {
+        _articleCache[grammarCatalogFeatureId] = GrammarArticle(
+          id: cachedArt.id,
+          title: cachedArt.title,
+          description: cachedArt.description,
+          text: cachedArt.text,
+          totalReadSeconds:
+              articleRead ? cachedArt.totalReadSeconds : 0,
+          articleRead: articleRead,
+        );
+      }
+      final globalArt = _articleCacheByNativeAndFeatureId[articleByFeatureCacheKey];
+      if (globalArt != null && globalArt.articleRead != articleRead) {
+        _articleCacheByNativeAndFeatureId[articleByFeatureCacheKey] =
+            GrammarArticle(
+          id: globalArt.id,
+          title: globalArt.title,
+          description: globalArt.description,
+          text: globalArt.text,
+          totalReadSeconds:
+              articleRead ? globalArt.totalReadSeconds : 0,
           articleRead: articleRead,
         );
       }
     });
+  }
+
+  void _onGrammarArticleReadMutationApplied() {
+    unawaited(_refreshGrammarCatalogReadFlagsOnly());
   }
 
   void _showArticleBottomSheet(GrammarArticle article) {
@@ -617,6 +686,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
           _patchFeatureRead(id, read);
         }
       },
+      onReadMutationApplied: _onGrammarArticleReadMutationApplied,
       nextFeature: next,
       onGoToNextArticle: next != null
           ? () {
@@ -680,6 +750,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                 _patchFeatureRead(id, read);
               }
             },
+            onReadMutationApplied: _onGrammarArticleReadMutationApplied,
           );
         },
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
@@ -813,6 +884,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
       onPatchFavorite: _patchFeatureFavorite,
       onPatchRead: _patchFeatureRead,
       onReadingStopped: _refreshGrammarCatalogReadFlagsOnly,
+      onReadMutationApplied: _onGrammarArticleReadMutationApplied,
     );
 
     return Stack(

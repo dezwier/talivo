@@ -24,6 +24,7 @@ class GrammarCatalogWideArticlePanel extends StatelessWidget {
     required this.onPatchFavorite,
     required this.onPatchRead,
     required this.onReadingStopped,
+    this.onReadMutationApplied,
   });
 
   final ThemeData theme;
@@ -40,6 +41,7 @@ class GrammarCatalogWideArticlePanel extends StatelessWidget {
   final void Function(int featureId, bool isFavorite) onPatchFavorite;
   final void Function(int featureId, bool read) onPatchRead;
   final Future<void> Function() onReadingStopped;
+  final VoidCallback? onReadMutationApplied;
 
   @override
   Widget build(BuildContext context) {
@@ -183,6 +185,7 @@ class GrammarCatalogWideArticlePanel extends StatelessWidget {
                           onReadChanged: feat != null
                               ? (v) => onPatchRead(feat.id, v)
                               : null,
+                          onReadMutationApplied: onReadMutationApplied,
                         ),
                       ],
                     ),
