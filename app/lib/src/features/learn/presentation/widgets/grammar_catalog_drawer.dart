@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/app_logo.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog_tab.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_tab.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Tracks nested grammar article routes so the shell can persist the open article

@@ -231,4 +231,24 @@ class GrammarCatalogService {
       return;
     }
   }
+
+  /// Mark grammar article read or unread (authenticated users only; no-op on failure).
+  static Future<void> setArticleRead({
+    required int grammarArticleId,
+    required bool isRead,
+  }) async {
+    if (grammarArticleId <= 0) return;
+    try {
+      await ApiClient().patch(
+        '/grammar-catalog/articles/$grammarArticleId/read',
+        body: {'is_read': isRead},
+      );
+    } on AuthenticationException {
+      return;
+    } on ApiException {
+      return;
+    } catch (_) {
+      return;
+    }
+  }
 }

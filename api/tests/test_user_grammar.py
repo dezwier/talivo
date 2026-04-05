@@ -148,3 +148,53 @@ def test_get_article_includes_id(client: TestClient, test_user: tuple):
     assert data["id"] == aid
     assert "total_read_seconds" in data
     assert "article_read" in data
+
+
+def test_patch_grammar_article_read(client: TestClient, test_user: tuple):
+    _, headers = test_user
+    with Session(engine) as session:
+        cid, aid = _seed_grammar_article(session)
+
+    r = client.patch(
+        f"/api/v1/grammar-catalog/articles/{aid}/read",
+        headers=headers,
+        json={"is_read": True},
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert data["grammar_article_id"] == aid
+    assert data["article_read"] is True
+    assert data["total_read_seconds"] >= GRAMMAR_ARTICLE_READ_SECONDS
+
+    cat = client.get(
+        "/api/v1/grammar-catalog",
+        params={
+            "learning_language_code": "en",
+            "native_language_code": "en",
+        },
+        headers=headers,
+    )
+    assert cat.status_code == 200
+    feats = cat.json()["features"]
+    row = next(f for f in feats if f["id"] == cid)
+    assert row["article_read"] is True
+
+    r2 = client.patch(
+        f"/api/v1/grammar-catalog/articles/{aid}/read",
+        headers=headers,
+        json={"is_read": False},
+    )
+    assert r2.status_code == 200
+    assert r2.json()["article_read"] is False
+    assert r2.json()["total_read_seconds"] == 0
+
+    cat2 = client.get(
+        "/api/v1/grammar-catalog",
+        params={
+            "learning_language_code": "en",
+            "native_language_code": "en",
+        },
+        headers=headers,
+    )
+    row2 = next(f for f in cat2.json()["features"] if f["id"] == cid)
+    assert row2["article_read"] is False

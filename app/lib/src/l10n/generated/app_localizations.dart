@@ -3874,6 +3874,18 @@ abstract class AppLocalizations {
   /// **'Remove from favorites'**
   String get grammarArticleButtonsRemoveFromFavorites;
 
+  /// No description provided for @grammarArticleButtonsMarkAsRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as read'**
+  String get grammarArticleButtonsMarkAsRead;
+
+  /// No description provided for @grammarArticleButtonsMarkAsUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as unread'**
+  String get grammarArticleButtonsMarkAsUnread;
+
   /// No description provided for @grammarArticleButtonsNextArticle.
   ///
   /// In en, this message translates to:

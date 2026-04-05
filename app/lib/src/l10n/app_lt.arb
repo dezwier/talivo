@@ -801,6 +801,8 @@
   "grammarArticleFavoriteFabShowAll": "Rodyti viską",
   "grammarArticleButtonsAddToFavorites": "Į mėgstamus",
   "grammarArticleButtonsRemoveFromFavorites": "Pašalinti iš mėgstamų",
+  "grammarArticleButtonsMarkAsRead": "Pažymėti kaip perskaitytą",
+  "grammarArticleButtonsMarkAsUnread": "Pažymėti kaip neperskaitytą",
   "grammarArticleButtonsNextArticle": "Kitas straipsnis",
   "grammarArticleButtonsNextArticleCaption": "{title}",
   "@grammarArticleButtonsNextArticleCaption": {
