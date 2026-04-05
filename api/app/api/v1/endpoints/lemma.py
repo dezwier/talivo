@@ -15,6 +15,7 @@ from app.core.security import get_current_user, get_current_user_optional
 from app.models.models import Lemma, Concept, UserLemma, User
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.grammar_article import GrammarArticle
+from app.services.dictionary_service import fetch_cefr_by_grammar_catalog_ids
 from app.schemas.lemma import (
     LemmaResponse,
     LemmaWithUserDataResponse,
@@ -183,6 +184,10 @@ async def get_lemmas_by_concept_id(
                 for row in articles
             }
 
+        cefr_by_catalog_id = fetch_cefr_by_grammar_catalog_ids(
+            session, catalog_ids
+        )
+
         for row in tag_rows:
             grammar_catalog_id = int(row.grammar_catalog_id)
             title = article_title_by_catalog_id.get(grammar_catalog_id, "").strip()
@@ -190,12 +195,14 @@ async def get_lemmas_by_concept_id(
                 # Skip unlabeled badges when no localized grammar article exists.
                 continue
             lemma_id = int(row.lemma_id)
+            cefr_val = cefr_by_catalog_id.get(grammar_catalog_id, "").strip()
             grammar_tags_by_lemma_id.setdefault(lemma_id, []).append(
                 LemmaGrammarTagResponse(
                     grammar_catalog_id=grammar_catalog_id,
                     title=title,
                     confidence_score=float(row.confidence_score),
                     is_primary=bool(row.is_primary),
+                    cefr=cefr_val or None,
                 )
             )
     

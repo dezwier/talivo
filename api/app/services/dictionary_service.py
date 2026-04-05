@@ -9,6 +9,7 @@ from typing import Optional, List
 from app.models.models import Concept, Lemma, Topic
 from app.models.concept_topic import ConceptTopic
 from app.models.user_lemma import UserLemma
+from app.models.grammar_catalog import GrammarCatalog
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.grammar_article import GrammarArticle
 from app.schemas.lemma import LemmaWithUserDataResponse, LemmaGrammarTagResponse
@@ -296,6 +297,27 @@ def build_visible_lemmas_list(
     return visible_lemmas_list
 
 
+def fetch_cefr_by_grammar_catalog_ids(
+    session,
+    catalog_ids: List[int],
+) -> dict[int, str]:
+    """Map grammar_catalog.id -> CEFR label (e.g. B1) for tag badge coloring."""
+    if not catalog_ids:
+        return {}
+    rows = session.exec(
+        select(GrammarCatalog.id, GrammarCatalog.cefr).where(
+            GrammarCatalog.id.in_(catalog_ids)  # type: ignore[arg-type]
+        )
+    ).all()
+    out: dict[int, str] = {}
+    for row in rows:
+        gid = row.id
+        if gid is None:
+            continue
+        out[int(gid)] = str(row.cefr or "").strip()
+    return out
+
+
 def preload_grammar_tags_for_lemmas(
     session,
     lemmas: List[Lemma],
@@ -343,6 +365,8 @@ def preload_grammar_tags_for_lemmas(
             for row in articles
         }
 
+    cefr_by_catalog_id = fetch_cefr_by_grammar_catalog_ids(session, catalog_ids)
+
     grammar_tags_by_lemma_id: dict[int, List[LemmaGrammarTagResponse]] = {}
     for row in tag_rows:
         grammar_catalog_id = int(row.grammar_catalog_id)
@@ -350,12 +374,14 @@ def preload_grammar_tags_for_lemmas(
         if not title:
             continue
         lemma_id = int(row.lemma_id)
+        cefr_val = cefr_by_catalog_id.get(grammar_catalog_id, "").strip()
         grammar_tags_by_lemma_id.setdefault(lemma_id, []).append(
             LemmaGrammarTagResponse(
                 grammar_catalog_id=grammar_catalog_id,
                 title=title,
                 confidence_score=float(row.confidence_score),
                 is_primary=bool(row.is_primary),
+                cefr=cefr_val or None,
             )
         )
     return grammar_tags_by_lemma_id

@@ -3,12 +3,14 @@ class DictionaryCardGrammarTag {
   final String title;
   final double confidenceScore;
   final bool isPrimary;
+  final String? cefr;
 
   DictionaryCardGrammarTag({
     required this.grammarCatalogId,
     required this.title,
     required this.confidenceScore,
     this.isPrimary = false,
+    this.cefr,
   });
 
   factory DictionaryCardGrammarTag.fromJson(Map<String, dynamic> json) {
@@ -18,13 +20,30 @@ class DictionaryCardGrammarTag {
     final primary = rawPrimary is bool
         ? rawPrimary
         : rawPrimary?.toString().toLowerCase() == 'true';
+    final rawCefr = json['cefr'];
+    final cefrStr = rawCefr is String ? rawCefr.trim() : null;
     return DictionaryCardGrammarTag(
       grammarCatalogId: json['grammar_catalog_id'] as int,
       title: (json['title'] as String? ?? '').trim(),
       confidenceScore: confidence,
       isPrimary: primary,
+      cefr: (cefrStr == null || cefrStr.isEmpty) ? null : cefrStr,
     );
   }
+}
+
+/// Primary tag first, then other tags by confidence (highest first).
+List<DictionaryCardGrammarTag> grammarTagsSortedForDisplay(
+  List<DictionaryCardGrammarTag> tags,
+) {
+  final sorted = List<DictionaryCardGrammarTag>.from(tags);
+  sorted.sort((a, b) {
+    if (a.isPrimary != b.isPrimary) {
+      return a.isPrimary ? -1 : 1;
+    }
+    return b.confidenceScore.compareTo(a.confidenceScore);
+  });
+  return sorted;
 }
 
 class DictionaryCard {

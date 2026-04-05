@@ -362,13 +362,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     required List<DictionaryCardGrammarTag> grammarTags,
     required String learningLanguageCode,
   }) {
-    final sortedTags = [...grammarTags]
-      ..sort((a, b) {
-        if (a.isPrimary != b.isPrimary) {
-          return a.isPrimary ? -1 : 1;
-        }
-        return b.confidenceScore.compareTo(a.confidenceScore);
-      });
+    final sortedTags = grammarTagsSortedForDisplay(grammarTags);
     return DictionaryItemFadingTagsRow(
       sortedTags: sortedTags,
       learningLanguageCode: learningLanguageCode,
