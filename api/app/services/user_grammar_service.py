@@ -116,6 +116,70 @@ def reading_stop(
     return row
 
 
+def set_article_read(
+    session: Session,
+    *,
+    user_id: int,
+    grammar_article_id: int,
+    is_read: bool,
+) -> Optional[UserGrammar]:
+    """
+    Force read/unread for catalog UI. Read means total_read_seconds >= threshold.
+    When marking unread, clears accumulated time and any open segment.
+    Returns None if marking unread and no user_grammar row existed.
+    """
+    article = session.get(GrammarArticle, grammar_article_id)
+    if article is None:
+        raise ValueError("Grammar article not found")
+
+    row = session.exec(
+        select(UserGrammar).where(
+            UserGrammar.user_id == user_id,
+            UserGrammar.grammar_article_id == grammar_article_id,
+        )
+    ).first()
+    now = _utc_now()
+
+    if not is_read:
+        if row is None:
+            return None
+        row.total_read_seconds = 0
+        row.session_started_at = None
+        row.updated_at = now
+        session.add(row)
+        session.commit()
+        session.refresh(row)
+        return row
+
+    if row is None:
+        row = UserGrammar(
+            user_id=user_id,
+            grammar_article_id=grammar_article_id,
+            is_favorite=False,
+            total_read_seconds=GRAMMAR_ARTICLE_READ_SECONDS,
+            session_started_at=None,
+            created_at=now,
+            updated_at=now,
+        )
+        session.add(row)
+    else:
+        if row.session_started_at is not None:
+            delta = _capped_delta_seconds(
+                row.session_started_at,
+                now,
+                GRAMMAR_READ_SEGMENT_CAP_SECONDS,
+            )
+            row.total_read_seconds += delta
+            row.session_started_at = None
+        if row.total_read_seconds < GRAMMAR_ARTICLE_READ_SECONDS:
+            row.total_read_seconds = GRAMMAR_ARTICLE_READ_SECONDS
+        row.updated_at = now
+        session.add(row)
+    session.commit()
+    session.refresh(row)
+    return row
+
+
 def set_favorite(
     session: Session,
     *,

@@ -801,6 +801,8 @@
   "grammarArticleFavoriteFabShowAll": "Alles tonen",
   "grammarArticleButtonsAddToFavorites": "Toevoegen aan favorieten",
   "grammarArticleButtonsRemoveFromFavorites": "Verwijderen uit favorieten",
+  "grammarArticleButtonsMarkAsRead": "Markeren als gelezen",
+  "grammarArticleButtonsMarkAsUnread": "Markeren als ongelezen",
   "grammarArticleButtonsNextArticle": "Volgend artikel",
   "grammarArticleButtonsNextArticleCaption": "{title}",
   "@grammarArticleButtonsNextArticleCaption": {

@@ -2114,6 +2114,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Remove from favorites';
 
   @override
+  String get grammarArticleButtonsMarkAsRead => 'Mark as read';
+
+  @override
+  String get grammarArticleButtonsMarkAsUnread => 'Mark as unread';
+
+  @override
   String get grammarArticleButtonsNextArticle => 'Next article';
 
   @override

@@ -22,6 +22,7 @@ from app.models.user_grammar import UserGrammar
 from app.services.filter_service import apply_user_id_filter
 from app.schemas.grammar_catalog import (
     GrammarArticleFavoriteBody,
+    GrammarArticleReadBody,
     GrammarArticleResponse,
     GrammarCatalogFeatureResponse,
     GrammarCatalogListResponse,
@@ -33,6 +34,7 @@ from app.services.user_grammar_service import (
     article_read_from_row,
     reading_start,
     reading_stop,
+    set_article_read,
     set_favorite,
     user_grammar_map_for_articles,
 )
@@ -270,6 +272,39 @@ async def patch_grammar_article_favorite(
         )
     except ValueError:
         raise HTTPException(status_code=404, detail="Grammar article not found") from None
+    return GrammarReadingProgressResponse(
+        grammar_article_id=grammar_article_id,
+        total_read_seconds=row.total_read_seconds,
+        article_read=article_read_from_row(row),
+    )
+
+
+@router.patch("/articles/{grammar_article_id}/read", response_model=GrammarReadingProgressResponse)
+async def patch_grammar_article_read(
+    grammar_article_id: int,
+    body: GrammarArticleReadBody,
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Mark grammar article read or unread (authenticated)."""
+    uid = int(current_user.id) if current_user.id is not None else None
+    if uid is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
+    try:
+        row = set_article_read(
+            session,
+            user_id=uid,
+            grammar_article_id=grammar_article_id,
+            is_read=body.is_read,
+        )
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Grammar article not found") from None
+    if row is None:
+        return GrammarReadingProgressResponse(
+            grammar_article_id=grammar_article_id,
+            total_read_seconds=0,
+            article_read=False,
+        )
     return GrammarReadingProgressResponse(
         grammar_article_id=grammar_article_id,
         total_read_seconds=row.total_read_seconds,

@@ -2125,6 +2125,12 @@ class AppLocalizationsNl extends AppLocalizations {
       'Verwijderen uit favorieten';
 
   @override
+  String get grammarArticleButtonsMarkAsRead => 'Markeren als gelezen';
+
+  @override
+  String get grammarArticleButtonsMarkAsUnread => 'Markeren als ongelezen';
+
+  @override
   String get grammarArticleButtonsNextArticle => 'Volgend artikel';
 
   @override

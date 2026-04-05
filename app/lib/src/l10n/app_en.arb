@@ -826,6 +826,8 @@
   "grammarArticleFavoriteFabShowAll": "All features",
   "grammarArticleButtonsAddToFavorites": "Add to favorites",
   "grammarArticleButtonsRemoveFromFavorites": "Remove from favorites",
+  "grammarArticleButtonsMarkAsRead": "Mark as read",
+  "grammarArticleButtonsMarkAsUnread": "Mark as unread",
   "grammarArticleButtonsNextArticle": "Next article",
   "grammarArticleButtonsNextArticleCaption": "{title}",
   "@grammarArticleButtonsNextArticleCaption": {

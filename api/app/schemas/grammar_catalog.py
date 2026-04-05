@@ -41,6 +41,10 @@ class GrammarArticleFavoriteBody(BaseModel):
     is_favorite: bool = Field(..., description="Whether this article is a favorite for the user.")
 
 
+class GrammarArticleReadBody(BaseModel):
+    is_read: bool = Field(..., description="Whether to mark the article as read in the catalog.")
+
+
 class GrammarReadingProgressResponse(BaseModel):
     grammar_article_id: int
     total_read_seconds: int

@@ -2129,6 +2129,12 @@ class AppLocalizationsLt extends AppLocalizations {
       'Pašalinti iš mėgstamų';
 
   @override
+  String get grammarArticleButtonsMarkAsRead => 'Pažymėti kaip perskaitytą';
+
+  @override
+  String get grammarArticleButtonsMarkAsUnread => 'Pažymėti kaip neperskaitytą';
+
+  @override
   String get grammarArticleButtonsNextArticle => 'Kitas straipsnis';
 
   @override
