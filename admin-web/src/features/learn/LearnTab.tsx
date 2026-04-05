@@ -1,178 +1,289 @@
-import { useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { Bar, Line } from 'react-chartjs-2'
-import { apiFetch } from '../../lib/api'
-import { adminQueryKeys } from '../../lib/adminQueryKeys'
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Bar, Line } from "react-chartjs-2";
+import { apiFetch } from "../../lib/api";
+import { adminQueryKeys } from "../../lib/adminQueryKeys";
 import {
   cumulativeCounts,
   fillBuckets,
   formatISODate,
   LINE_CHART_DEFAULT_FROM,
-} from '../../lib/dateBuckets'
-import { chartStackedPastel, chartTheme } from '../../lib/chartTheme'
-import { MultiSelectDropdown } from '../../components/MultiSelectDropdown'
-import { formatExerciseTypeLabel } from '../../lib/exerciseTypeLabels'
-import { normalizeStringList } from '../../lib/normalizeApiLists'
+} from "../../lib/dateBuckets";
+import { chartStackedPastel, chartTheme } from "../../lib/chartTheme";
 
-type DailyBucket = { date: string; count: number }
-type ExercisesResponse = { buckets: DailyBucket[] }
+type GrammarLemmaDimensionsResponse = {
+  languages: { language_code: string; language_name: string }[];
+  cefr_levels: string[];
+  categories: string[];
+};
+
+type GrammarFeatureLemmaCountsResponse = {
+  rows: {
+    grammar_catalog_id: number;
+    feature_name: string;
+    lemma_count: number;
+  }[];
+};
+import { MultiSelectDropdown } from "../../components/MultiSelectDropdown";
+import { formatExerciseTypeLabel } from "../../lib/exerciseTypeLabels";
+import { normalizeStringList } from "../../lib/normalizeApiLists";
+
+type DailyBucket = { date: string; count: number };
+type ExercisesResponse = { buckets: DailyBucket[] };
 
 type ExerciseDimensionsResponse = {
-  exercise_types: string[]
-  languages: { language_code: string; language_name: string }[]
-}
+  exercise_types: string[];
+  languages: { language_code: string; language_name: string }[];
+};
 
-type Breakdown = 'time_of_day' | 'weekday' | 'day_of_month' | 'day_of_year'
+type Breakdown = "time_of_day" | "weekday" | "day_of_month" | "day_of_year";
 
 type ExercisesByHourResponse = {
-  breakdown: Breakdown
-  granularity: 'hour' | 'half_hour' | null
-  slot_count: number
-  buckets: { slot: number; success_count: number; hint_count: number; fail_count: number }[]
-}
+  breakdown: Breakdown;
+  granularity: "hour" | "half_hour" | null;
+  slot_count: number;
+  buckets: {
+    slot: number;
+    success_count: number;
+    hint_count: number;
+    fail_count: number;
+  }[];
+};
 
-const WEEKDAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const
+const WEEKDAY_LABELS = [
+  "Mon",
+  "Tue",
+  "Wed",
+  "Thu",
+  "Fri",
+  "Sat",
+  "Sun",
+] as const;
 
-function slotLabel(slot: number, granularity: 'hour' | 'half_hour'): string {
-  if (granularity === 'hour') {
-    return `${slot}:00`
+function slotLabel(slot: number, granularity: "hour" | "half_hour"): string {
+  if (granularity === "hour") {
+    return `${slot}:00`;
   }
-  const h = Math.floor(slot / 2)
-  const minute = (slot % 2) * 30
-  return `${h}:${minute === 0 ? '00' : '30'}`
+  const h = Math.floor(slot / 2);
+  const minute = (slot % 2) * 30;
+  return `${h}:${minute === 0 ? "00" : "30"}`;
 }
 
 function bucketAxisLabel(
   breakdown: Breakdown,
-  granularity: 'hour' | 'half_hour' | null,
+  granularity: "hour" | "half_hour" | null,
   slot: number,
 ): string {
-  if (breakdown === 'time_of_day') {
-    return slotLabel(slot, granularity ?? 'hour')
+  if (breakdown === "time_of_day") {
+    return slotLabel(slot, granularity ?? "hour");
   }
-  if (breakdown === 'weekday') {
-    return WEEKDAY_LABELS[slot] ?? ''
+  if (breakdown === "weekday") {
+    return WEEKDAY_LABELS[slot] ?? "";
   }
-  if (breakdown === 'day_of_month') {
-    return String(slot + 1)
+  if (breakdown === "day_of_month") {
+    return String(slot + 1);
   }
-  return String(slot + 1)
+  return String(slot + 1);
 }
 
 function dedupeLanguages(
   rows: { language_code: string; language_name: string }[],
 ): { language_code: string; language_name: string }[] {
-  const seen = new Set<string>()
-  const out: { language_code: string; language_name: string }[] = []
+  const seen = new Set<string>();
+  const out: { language_code: string; language_name: string }[] = [];
   for (const r of rows) {
-    if (seen.has(r.language_code)) continue
-    seen.add(r.language_code)
-    out.push(r)
+    if (seen.has(r.language_code)) continue;
+    seen.add(r.language_code);
+    out.push(r);
   }
-  return out
+  return out;
 }
 
 function errMessage(e: unknown): string {
-  return e instanceof Error ? e.message : 'Failed to load'
+  return e instanceof Error ? e.message : "Failed to load";
 }
 
 export function LearnTab() {
-  const defaultTo = useMemo(() => formatISODate(new Date()), [])
-  const [from, setFrom] = useState(LINE_CHART_DEFAULT_FROM)
-  const [to, setTo] = useState(defaultTo)
-  const [cumulative, setCumulative] = useState(true)
+  const defaultTo = useMemo(() => formatISODate(new Date()), []);
+  const [from, setFrom] = useState(LINE_CHART_DEFAULT_FROM);
+  const [to, setTo] = useState(defaultTo);
+  const [cumulative, setCumulative] = useState(true);
 
-  const [breakdown, setBreakdown] = useState<Breakdown>('time_of_day')
-  const [granularity, setGranularity] = useState<'hour' | 'half_hour'>('hour')
+  const [breakdown, setBreakdown] = useState<Breakdown>("time_of_day");
+  const [granularity, setGranularity] = useState<"hour" | "half_hour">("hour");
 
-  const [selectedTypes, setSelectedTypes] = useState<string[]>([])
-  const [selectedLangs, setSelectedLangs] = useState<string[]>([])
+  const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
+  const [selectedLangs, setSelectedLangs] = useState<string[]>([]);
 
-  const typesKey = useMemo(() => [...selectedTypes].sort().join(','), [selectedTypes])
-  const langsKey = useMemo(() => [...selectedLangs].sort().join(','), [selectedLangs])
+  const [grammarLangs, setGrammarLangs] = useState<string[]>([]);
+  const [grammarPrimaryOnly, setGrammarPrimaryOnly] = useState(false);
+  const [grammarCefr, setGrammarCefr] = useState("");
+  const [grammarCategory, setGrammarCategory] = useState("");
+
+  const typesKey = useMemo(
+    () => [...selectedTypes].sort().join(","),
+    [selectedTypes],
+  );
+  const langsKey = useMemo(
+    () => [...selectedLangs].sort().join(","),
+    [selectedLangs],
+  );
+  const grammarLangsKey = useMemo(
+    () => [...grammarLangs].sort().join(","),
+    [grammarLangs],
+  );
 
   const dimQuery = useQuery({
     queryKey: adminQueryKeys.exerciseDimensions(),
     queryFn: async () => {
       const d = await apiFetch<ExerciseDimensionsResponse>(
-        '/api/v1/admin/analytics/exercise-dimensions',
-      )
-      const types = normalizeStringList(d.exercise_types)
+        "/api/v1/admin/analytics/exercise-dimensions",
+      );
+      const types = normalizeStringList(d.exercise_types);
       const sortedTypes = [...new Set(types)].sort((a, b) =>
-        formatExerciseTypeLabel(a).localeCompare(formatExerciseTypeLabel(b), undefined, {
-          sensitivity: 'base',
-        }),
-      )
-      const langRows = Array.isArray(d.languages) ? d.languages : []
-      const langs = dedupeLanguages(langRows)
-      return { exerciseTypes: sortedTypes, languages: langs }
+        formatExerciseTypeLabel(a).localeCompare(
+          formatExerciseTypeLabel(b),
+          undefined,
+          {
+            sensitivity: "base",
+          },
+        ),
+      );
+      const langRows = Array.isArray(d.languages) ? d.languages : [];
+      const langs = dedupeLanguages(langRows);
+      return { exerciseTypes: sortedTypes, languages: langs };
     },
-  })
+  });
 
   const lineQuery = useQuery({
     queryKey: adminQueryKeys.exercisesOverTime(from, to, typesKey, langsKey),
     queryFn: async () => {
-      const q = new URLSearchParams({ from, to })
+      const q = new URLSearchParams({ from, to });
       for (const t of selectedTypes) {
-        q.append('exercise_type', t)
+        q.append("exercise_type", t);
       }
       for (const l of selectedLangs) {
-        q.append('language', l)
+        q.append("language", l);
       }
       const data = await apiFetch<ExercisesResponse>(
         `/api/v1/admin/analytics/exercises-over-time?${q.toString()}`,
-      )
-      return fillBuckets(from, to, data.buckets)
+      );
+      return fillBuckets(from, to, data.buckets);
     },
-  })
+  });
 
   const hourQuery = useQuery({
     queryKey: adminQueryKeys.exercisesByHour(
       from,
       to,
       breakdown,
-      breakdown === 'time_of_day' ? granularity : '',
+      breakdown === "time_of_day" ? granularity : "",
       typesKey,
       langsKey,
     ),
     queryFn: async () => {
-      const q = new URLSearchParams({ from, to, breakdown })
-      if (breakdown === 'time_of_day') {
-        q.set('granularity', granularity)
+      const q = new URLSearchParams({ from, to, breakdown });
+      if (breakdown === "time_of_day") {
+        q.set("granularity", granularity);
       }
       for (const t of selectedTypes) {
-        q.append('exercise_type', t)
+        q.append("exercise_type", t);
       }
       for (const l of selectedLangs) {
-        q.append('language', l)
+        q.append("language", l);
       }
       return apiFetch<ExercisesByHourResponse>(
         `/api/v1/admin/analytics/exercises-by-hour?${q.toString()}`,
-      )
+      );
     },
-  })
+  });
 
-  const exerciseTypes = dimQuery.data?.exerciseTypes ?? []
-  const languages = dimQuery.data?.languages ?? []
-  const dimLoading = dimQuery.isPending
+  const grammarDimQuery = useQuery({
+    queryKey: adminQueryKeys.grammarLemmaDimensions(),
+    queryFn: async () =>
+      apiFetch<GrammarLemmaDimensionsResponse>(
+        "/api/v1/admin/analytics/grammar-lemma-dimensions",
+      ),
+  });
 
-  const lineLoading = lineQuery.isPending
-  const lineErr = lineQuery.isError ? errMessage(lineQuery.error) : null
+  const grammarCountsQuery = useQuery({
+    queryKey: adminQueryKeys.grammarFeatureLemmaCounts(
+      grammarLangsKey,
+      grammarPrimaryOnly,
+      grammarCefr,
+      grammarCategory,
+    ),
+    queryFn: async () => {
+      const q = new URLSearchParams();
+      for (const code of grammarLangs) {
+        q.append("language", code);
+      }
+      if (grammarPrimaryOnly) {
+        q.set("is_primary", "true");
+      }
+      const cefrTrim = grammarCefr.trim();
+      if (cefrTrim) {
+        q.set("cefr", cefrTrim);
+      }
+      const catTrim = grammarCategory.trim();
+      if (catTrim) {
+        q.set("category", catTrim);
+      }
+      const qs = q.toString();
+      const url = qs
+        ? `/api/v1/admin/analytics/grammar-feature-lemma-counts?${qs}`
+        : "/api/v1/admin/analytics/grammar-feature-lemma-counts";
+      return apiFetch<GrammarFeatureLemmaCountsResponse>(url);
+    },
+  });
 
-  const hourData = hourQuery.data ?? null
-  const hourLoading = hourQuery.isPending
-  const hourErr = hourQuery.isError ? errMessage(hourQuery.error) : null
+  const exerciseTypes = dimQuery.data?.exerciseTypes ?? [];
+  const languages = dimQuery.data?.languages ?? [];
+  const dimLoading = dimQuery.isPending;
+
+  const lineLoading = lineQuery.isPending;
+  const lineErr = lineQuery.isError ? errMessage(lineQuery.error) : null;
+
+  const hourData = hourQuery.data ?? null;
+  const hourLoading = hourQuery.isPending;
+  const hourErr = hourQuery.isError ? errMessage(hourQuery.error) : null;
+
+  const grammarLanguages = useMemo(() => {
+    const rows = grammarDimQuery.data?.languages ?? [];
+    return dedupeLanguages(rows);
+  }, [grammarDimQuery.data?.languages]);
+  const grammarCefrLevels = grammarDimQuery.data?.cefr_levels ?? [];
+  const grammarCategories = grammarDimQuery.data?.categories ?? [];
+  const grammarDimLoading = grammarDimQuery.isPending;
+  const grammarRows = grammarCountsQuery.data?.rows ?? [];
+  const grammarCountsLoading = grammarCountsQuery.isPending;
+  const grammarCountsErr = grammarCountsQuery.isError
+    ? errMessage(grammarCountsQuery.error)
+    : null;
+
+  const grammarBarData = useMemo(() => {
+    return {
+      labels: grammarRows.map((r) => r.feature_name),
+      datasets: [
+        {
+          label: "Lemmas",
+          data: grammarRows.map((r) => r.lemma_count),
+          backgroundColor: chartTheme.barGreen,
+        },
+      ],
+    };
+  }, [grammarRows]);
 
   const lineData = useMemo(() => {
-    const buckets = lineQuery.data ?? []
-    const labels = buckets.map((b) => b.date)
-    const daily = buckets.map((b) => b.count)
-    const data = cumulative ? cumulativeCounts(daily) : daily
+    const buckets = lineQuery.data ?? [];
+    const labels = buckets.map((b) => b.date);
+    const daily = buckets.map((b) => b.count);
+    const data = cumulative ? cumulativeCounts(daily) : daily;
     return {
       labels,
       datasets: [
         {
-          label: cumulative ? 'Cumulative exercises' : 'Exercises per day',
+          label: cumulative ? "Cumulative exercises" : "Exercises per day",
           data,
           borderColor: chartTheme.line.borderColor,
           backgroundColor: chartTheme.line.backgroundColor,
@@ -180,43 +291,50 @@ export function LearnTab() {
           fill: true,
         },
       ],
-    }
-  }, [lineQuery.data, cumulative])
+    };
+  }, [lineQuery.data, cumulative]);
 
   const barData = useMemo(() => {
     if (!hourData) {
-      return { labels: [] as string[], datasets: [] as { label: string; data: number[]; backgroundColor: string }[] }
+      return {
+        labels: [] as string[],
+        datasets: [] as {
+          label: string;
+          data: number[];
+          backgroundColor: string;
+        }[],
+      };
     }
-    const { buckets: b } = hourData
-    const labels = b.map((_, i) => `t${i}`)
+    const { buckets: b } = hourData;
+    const labels = b.map((_, i) => `t${i}`);
     return {
       labels,
       datasets: [
         {
-          label: 'Success',
+          label: "Success",
           data: b.map((row) => row.success_count),
           backgroundColor: chartStackedPastel[0],
         },
         {
-          label: 'Hint',
+          label: "Hint",
           data: b.map((row) => row.hint_count),
           backgroundColor: chartStackedPastel[1],
         },
         {
-          label: 'Fail',
+          label: "Fail",
           data: b.map((row) => row.fail_count),
           backgroundColor: chartStackedPastel[2],
         },
       ],
-    }
-  }, [hourData])
+    };
+  }, [hourData]);
 
   const barOptions = useMemo(() => {
     if (!hourData) {
       return {
         responsive: true as const,
         maintainAspectRatio: false as const,
-        plugins: { legend: { position: 'top' as const } },
+        plugins: { legend: { position: "top" as const } },
         scales: {
           x: {
             stacked: true as const,
@@ -228,28 +346,32 @@ export function LearnTab() {
               maxTicksLimit: undefined as number | undefined,
             },
           },
-          y: { stacked: true as const, beginAtZero: true, grid: { display: false } },
+          y: {
+            stacked: true as const,
+            beginAtZero: true,
+            grid: { display: false },
+          },
         },
-      }
+      };
     }
-    const b = hourData.buckets
-    const bd = hourData.breakdown
-    const g = hourData.granularity
+    const b = hourData.buckets;
+    const bd = hourData.breakdown;
+    const g = hourData.granularity;
     const maxTicks =
-      bd === 'time_of_day'
-        ? g === 'half_hour'
+      bd === "time_of_day"
+        ? g === "half_hour"
           ? 24
           : undefined
-        : bd === 'day_of_year'
+        : bd === "day_of_year"
           ? 18
-          : bd === 'day_of_month'
+          : bd === "day_of_month"
             ? 16
-            : undefined
-    const tickRotation = bd === 'day_of_year' ? 65 : 45
+            : undefined;
+    const tickRotation = bd === "day_of_year" ? 65 : 45;
     return {
       responsive: true as const,
       maintainAspectRatio: false as const,
-      plugins: { legend: { position: 'top' as const } },
+      plugins: { legend: { position: "top" as const } },
       scales: {
         x: {
           stacked: true as const,
@@ -260,157 +382,308 @@ export function LearnTab() {
             autoSkip: true,
             maxTicksLimit: maxTicks,
             callback: (_tickVal: string | number, index: number) => {
-              const row = b[index]
-              return row ? bucketAxisLabel(bd, g, row.slot) : ''
+              const row = b[index];
+              return row ? bucketAxisLabel(bd, g, row.slot) : "";
             },
           },
         },
-        y: { stacked: true as const, beginAtZero: true, grid: { display: false } },
+        y: {
+          stacked: true as const,
+          beginAtZero: true,
+          grid: { display: false },
+        },
       },
-    }
-  }, [hourData])
+    };
+  }, [hourData]);
 
   return (
-    <div className="analytics learn-layout">
-      <aside className="panel learn-filters-sidebar">
-        <h2>Filters</h2>
-        <div className="learn-filters-stack">
-          <div className="learn-filter-field">
-            <span>From</span>
-            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-          </div>
-          <div className="learn-filter-field">
-            <span>To</span>
-            <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-          </div>
-          <MultiSelectDropdown
-            title="Exercise types"
-            loading={dimLoading}
-            emptyText="No types"
-            allSummary="All types"
-            options={exerciseTypes.map((t) => ({
-              value: t,
-              label: formatExerciseTypeLabel(t),
-            }))}
-            selected={selectedTypes}
-            onChange={setSelectedTypes}
-          />
-          <MultiSelectDropdown
-            title="Target languages"
-            loading={dimLoading}
-            emptyText="No languages"
-            allSummary="All languages"
-            options={languages.map((lang) => ({
-              value: lang.language_code,
-              label: `${lang.language_name} (${lang.language_code})`,
-            }))}
-            selected={selectedLangs}
-            onChange={setSelectedLangs}
-          />
-        </div>
-      </aside>
-
-      <div className="learn-charts-main">
-        <section className="panel">
-          <div className="chart-panel-header">
-            <div className="chart-panel-header-text">
-              <h2>Exercises over time</h2>
-              <p className="muted">Exercises completed per day (by end time), or a running total.</p>
-            </div>
-            <button type="button" className="btn" onClick={() => void lineQuery.refetch()}>
-              Refresh
-            </button>
-          </div>
-          <div className="chart-panel-controls">
-            <label>
-              <input
-                type="checkbox"
-                checked={cumulative}
-                onChange={(e) => setCumulative(e.target.checked)}
-              />
-              Cumulative
-            </label>
-          </div>
-          <div className="chart-wrap">
-            {lineLoading ? (
-              <div className="chart-loading">
-                <p className="muted">Loading…</p>
+    <div className="learn-tab-sections">
+      <section className="learn-chapter learn-chapter--exercises">
+        <div className="analytics learn-layout">
+          <aside className="panel learn-filters-sidebar">
+            <h2>Filters</h2>
+            <div className="learn-filters-stack">
+              <div className="learn-filter-field">
+                <span>From</span>
+                <input
+                  type="date"
+                  value={from}
+                  onChange={(e) => setFrom(e.target.value)}
+                />
               </div>
-            ) : lineErr ? (
-              <div className="chart-loading">
-                <p className="error">{lineErr}</p>
+              <div className="learn-filter-field">
+                <span>To</span>
+                <input
+                  type="date"
+                  value={to}
+                  onChange={(e) => setTo(e.target.value)}
+                />
               </div>
-            ) : (
-              <Line
-                data={lineData}
-                options={{
-                  responsive: true,
-                  maintainAspectRatio: false,
-                  plugins: {
-                    legend: { display: false },
-                  },
-                  scales: {
-                    x: { grid: { display: false } },
-                    y: { beginAtZero: true, grid: { display: false } },
-                  },
-                }}
+              <MultiSelectDropdown
+                title="Exercise types"
+                loading={dimLoading}
+                emptyText="No types"
+                allSummary="All types"
+                options={exerciseTypes.map((t) => ({
+                  value: t,
+                  label: formatExerciseTypeLabel(t),
+                }))}
+                selected={selectedTypes}
+                onChange={setSelectedTypes}
               />
-            )}
-          </div>
-        </section>
-
-        <section className="panel learn-hour-panel">
-          <div className="chart-panel-header">
-            <div className="chart-panel-header-text">
-              <h2>Exercises by local pattern</h2>
-              <p className="muted">
-                Buckets use each learner’s profile timezone (UTC if unset). Choose time of day, weekday,
-                calendar day, or day-of-year.
-              </p>
+              <MultiSelectDropdown
+                title="Target languages"
+                loading={dimLoading}
+                emptyText="No languages"
+                allSummary="All languages"
+                options={languages.map((lang) => ({
+                  value: lang.language_code,
+                  label: `${lang.language_name} (${lang.language_code})`,
+                }))}
+                selected={selectedLangs}
+                onChange={setSelectedLangs}
+              />
             </div>
-            <button type="button" className="btn" onClick={() => void hourQuery.refetch()}>
-              Refresh
-            </button>
-          </div>
-          <div className="chart-panel-controls">
-            <label className="learn-filter-select-label">
-              <span className="learn-filter-select-title">Breakdown</span>
-              <select value={breakdown} onChange={(e) => setBreakdown(e.target.value as Breakdown)}>
-                <option value="time_of_day">Time of day</option>
-                <option value="weekday">Weekday</option>
-                <option value="day_of_month">Day of month</option>
-                <option value="day_of_year">Day of year</option>
-              </select>
-            </label>
-            {breakdown === 'time_of_day' ? (
-              <label className="learn-filter-select-label">
-                <span className="learn-filter-select-title">Granularity</span>
-                <select
-                  value={granularity}
-                  onChange={(e) => setGranularity(e.target.value as 'hour' | 'half_hour')}
+          </aside>
+
+          <div className="learn-charts-main">
+            <section className="panel">
+              <div className="chart-panel-header">
+                <div className="chart-panel-header-text">
+                  <h2>Exercises over time</h2>
+                  <p className="muted">
+                    Exercises completed per day (by end time), or a running
+                    total.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => void lineQuery.refetch()}
                 >
-                  <option value="hour">Hour</option>
-                  <option value="half_hour">Half hour</option>
+                  Refresh
+                </button>
+              </div>
+              <div className="chart-panel-controls">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={cumulative}
+                    onChange={(e) => setCumulative(e.target.checked)}
+                  />
+                  Cumulative
+                </label>
+              </div>
+              <div className="chart-wrap">
+                {lineLoading ? (
+                  <div className="chart-loading">
+                    <p className="muted">Loading…</p>
+                  </div>
+                ) : lineErr ? (
+                  <div className="chart-loading">
+                    <p className="error">{lineErr}</p>
+                  </div>
+                ) : (
+                  <Line
+                    data={lineData}
+                    options={{
+                      responsive: true,
+                      maintainAspectRatio: false,
+                      plugins: {
+                        legend: { display: false },
+                      },
+                      scales: {
+                        x: { grid: { display: false } },
+                        y: { beginAtZero: true, grid: { display: false } },
+                      },
+                    }}
+                  />
+                )}
+              </div>
+            </section>
+
+            <section className="panel learn-hour-panel">
+              <div className="chart-panel-header">
+                <div className="chart-panel-header-text">
+                  <h2>Exercises by local pattern</h2>
+                  <p className="muted">
+                    Buckets use each learner’s profile timezone (UTC if unset).
+                    Choose time of day, weekday, calendar day, or day-of-year.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => void hourQuery.refetch()}
+                >
+                  Refresh
+                </button>
+              </div>
+              <div className="chart-panel-controls">
+                <label className="learn-filter-select-label">
+                  <span className="learn-filter-select-title">Breakdown</span>
+                  <select
+                    value={breakdown}
+                    onChange={(e) => setBreakdown(e.target.value as Breakdown)}
+                  >
+                    <option value="time_of_day">Time of day</option>
+                    <option value="weekday">Weekday</option>
+                    <option value="day_of_month">Day of month</option>
+                    <option value="day_of_year">Day of year</option>
+                  </select>
+                </label>
+                {breakdown === "time_of_day" ? (
+                  <label className="learn-filter-select-label">
+                    <span className="learn-filter-select-title">
+                      Granularity
+                    </span>
+                    <select
+                      value={granularity}
+                      onChange={(e) =>
+                        setGranularity(e.target.value as "hour" | "half_hour")
+                      }
+                    >
+                      <option value="hour">Hour</option>
+                      <option value="half_hour">Half hour</option>
+                    </select>
+                  </label>
+                ) : null}
+              </div>
+
+              <div className="chart-wrap chart-wrap-tall">
+                {hourLoading ? (
+                  <div className="chart-loading">
+                    <p className="muted">Loading…</p>
+                  </div>
+                ) : hourErr ? (
+                  <div className="chart-loading">
+                    <p className="error">{hourErr}</p>
+                  </div>
+                ) : hourData ? (
+                  <Bar data={barData} options={barOptions} />
+                ) : null}
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section className="learn-chapter learn-chapter--grammar">
+        <h2 className="learn-chapter-title">Grammar</h2>
+        <div className="analytics learn-layout">
+          <aside className="panel learn-filters-sidebar">
+            <h2>Filters</h2>
+            <div className="learn-filters-stack">
+              <MultiSelectDropdown
+                title="Learning languages"
+                loading={grammarDimLoading}
+                emptyText="No languages"
+                allSummary="All languages"
+                options={grammarLanguages.map((lang) => ({
+                  value: lang.language_code,
+                  label: `${lang.language_name} (${lang.language_code})`,
+                }))}
+                selected={grammarLangs}
+                onChange={setGrammarLangs}
+              />
+              <div className="learn-filter-field">
+                <label className="learn-grammar-primary-label">
+                  <input
+                    type="checkbox"
+                    checked={grammarPrimaryOnly}
+                    onChange={(e) => setGrammarPrimaryOnly(e.target.checked)}
+                  />
+                  Primary tags only
+                </label>
+              </div>
+              <label className="learn-filter-field learn-filter-select-label">
+                <span className="learn-filter-select-title">CEFR</span>
+                <select
+                  value={grammarCefr}
+                  onChange={(e) => setGrammarCefr(e.target.value)}
+                  disabled={grammarDimLoading}
+                >
+                  <option value="">All</option>
+                  {grammarCefrLevels.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
                 </select>
               </label>
-            ) : null}
-          </div>
+              <label className="learn-filter-field learn-filter-select-label">
+                <span className="learn-filter-select-title">Category</span>
+                <select
+                  value={grammarCategory}
+                  onChange={(e) => setGrammarCategory(e.target.value)}
+                  disabled={grammarDimLoading}
+                >
+                  <option value="">All</option>
+                  {grammarCategories.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </aside>
 
-          <div className="chart-wrap chart-wrap-tall">
-            {hourLoading ? (
-              <div className="chart-loading">
-                <p className="muted">Loading…</p>
+          <div className="learn-charts-main">
+            <section className="panel">
+              <div className="chart-panel-header">
+                <div className="chart-panel-header-text">
+                  <h2>Lemmas per grammar feature</h2>
+                  <p className="muted">
+                    Distinct tagged lemmas per catalog feature (learning
+                    language, non-empty term).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => void grammarCountsQuery.refetch()}
+                >
+                  Refresh
+                </button>
               </div>
-            ) : hourErr ? (
-              <div className="chart-loading">
-                <p className="error">{hourErr}</p>
+              <div className="chart-wrap chart-wrap-tall">
+                {grammarCountsLoading ? (
+                  <div className="chart-loading">
+                    <p className="muted">Loading…</p>
+                  </div>
+                ) : grammarCountsErr ? (
+                  <div className="chart-loading">
+                    <p className="error">{grammarCountsErr}</p>
+                  </div>
+                ) : (
+                  <Bar
+                    data={grammarBarData}
+                    options={{
+                      responsive: true,
+                      maintainAspectRatio: false,
+                      plugins: {
+                        legend: { display: false },
+                      },
+                      scales: {
+                        x: {
+                          grid: { display: false },
+                          ticks: {
+                            maxRotation: 55,
+                            minRotation: 0,
+                            autoSkip: true,
+                          },
+                        },
+                        y: { beginAtZero: true, grid: { display: false } },
+                      },
+                    }}
+                  />
+                )}
               </div>
-            ) : hourData ? (
-              <Bar data={barData} options={barOptions} />
-            ) : null}
+            </section>
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
     </div>
-  )
+  );
 }

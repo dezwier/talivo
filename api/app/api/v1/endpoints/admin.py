@@ -27,6 +27,10 @@ from app.schemas.admin import (
     ExerciseDimensionsResponse,
     ExercisesByHourBucket,
     ExercisesByHourResponse,
+    GrammarFeatureLemmaCountRow,
+    GrammarFeatureLemmaCountsResponse,
+    GrammarLemmaDimensionsLanguageRow,
+    GrammarLemmaDimensionsResponse,
     LanguageCountRow,
     LemmasByLanguageResponse,
     UserDimensionsResponse,
@@ -37,6 +41,8 @@ from app.services.admin_analytics_service import (
     get_exercise_filter_dimensions,
     get_exercises_by_local_breakdown,
     get_exercises_over_time,
+    get_grammar_feature_lemma_counts,
+    get_grammar_lemma_dimensions,
     get_lemmas_by_language,
     get_user_filter_dimensions,
     get_users_over_time,
@@ -234,6 +240,61 @@ async def admin_lemmas_by_language(
         rows=[
             LanguageCountRow(language_code=code, language_name=name, count=c)
             for code, name, c in rows
+        ]
+    )
+
+
+@router.get("/analytics/grammar-lemma-dimensions", response_model=GrammarLemmaDimensionsResponse)
+async def admin_grammar_lemma_dimensions(
+    _current_user: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_session),
+):
+    """Learning languages, CEFR levels, and category keys for Learn tab Grammar chart filters."""
+    langs, cefr_levels, categories = get_grammar_lemma_dimensions(session)
+    return GrammarLemmaDimensionsResponse(
+        languages=[
+            GrammarLemmaDimensionsLanguageRow(language_code=code, language_name=name)
+            for code, name in langs
+        ],
+        cefr_levels=cefr_levels,
+        categories=categories,
+    )
+
+
+@router.get("/analytics/grammar-feature-lemma-counts", response_model=GrammarFeatureLemmaCountsResponse)
+async def admin_grammar_feature_lemma_counts(
+    language: list[str] | None = Query(
+        None,
+        description="Repeat per selected learning language; omit = all",
+    ),
+    is_primary: bool = Query(
+        False,
+        description="If true, count only grammar_tag rows with is_primary",
+    ),
+    cefr: str | None = Query(None, description="Filter by grammar_catalog.cefr; omit = all"),
+    category: str | None = Query(
+        None,
+        description="First segment of feature name before '.'; omit = all",
+    ),
+    _current_user: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_session),
+):
+    """Per grammar catalog feature: distinct tagged lemma count (admin global, non-empty term)."""
+    rows = get_grammar_feature_lemma_counts(
+        session,
+        languages=language,
+        primary_only=is_primary,
+        cefr=cefr,
+        category=category,
+    )
+    return GrammarFeatureLemmaCountsResponse(
+        rows=[
+            GrammarFeatureLemmaCountRow(
+                grammar_catalog_id=gid,
+                feature_name=nm,
+                lemma_count=c,
+            )
+            for gid, nm, c in rows
         ]
     )
 

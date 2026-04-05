@@ -36,6 +36,24 @@ export const adminQueryKeys = {
       langsSorted,
     ] as const,
 
+  grammarLemmaDimensions: () => ['admin', 'analytics', 'grammar-lemma-dimensions'] as const,
+
+  grammarFeatureLemmaCounts: (
+    langsSorted: string,
+    primaryOnly: boolean,
+    cefr: string,
+    category: string,
+  ) =>
+    [
+      'admin',
+      'analytics',
+      'grammar-feature-lemma-counts',
+      langsSorted,
+      String(primaryOnly),
+      cefr,
+      category,
+    ] as const,
+
   reportDimensions: () => ['admin', 'content-reports', 'dimensions'] as const,
 
   reportOverTime: (

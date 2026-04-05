@@ -374,6 +374,36 @@ select {
   text-align: center;
 }
 
+/* Learn tab: stacked chapters (exercises, then grammar) */
+.learn-tab-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+}
+
+.learn-chapter--grammar {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border-strong);
+}
+
+.learn-chapter-title {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.learn-grammar-primary-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+  user-select: none;
+}
+
 /* Learn tab: filters in a left column, charts on the right */
 .learn-layout {
   display: flex;
