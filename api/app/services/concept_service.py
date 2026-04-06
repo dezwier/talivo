@@ -427,12 +427,12 @@ def log_grammar_breakdown_for_quota(session: Session, user_id: int) -> None:
 
 
 def user_can_edit_topic(session: Session, topic_id: int, user_id: int) -> bool:
-    """True if user has owner or shared access to the topic (can edit / assign concepts)."""
+    """True if user has UserTopic.owner for the topic (can edit / assign concepts)."""
     return session.exec(
         select(1).where(
             UserTopic.topic_id == topic_id,
             UserTopic.user_id == user_id,
-            (UserTopic.owner == True) | (UserTopic.shared == True),  # noqa: E712
+            UserTopic.owner == True,  # noqa: E712
         )
     ).first() is not None
 

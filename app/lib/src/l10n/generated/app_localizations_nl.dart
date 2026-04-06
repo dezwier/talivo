@@ -833,7 +833,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get dictionaryLongPressEditDisabled =>
-      'Je kunt alleen kaarten bewerken die je zelf hebt gemaakt of die in met jou gedeelde topic-eilanden staan.';
+      'Je kunt alleen kaarten bewerken die je zelf hebt gemaakt of kaarten van topic-eilanden die met jou zijn gedeeld als mede-eigenaar.';
 
   @override
   String get dictionaryLongPressLearnSetLanguage =>
@@ -1746,6 +1746,31 @@ class AppLocalizationsNl extends AppLocalizations {
   String topicsSharedWithUser(Object username) {
     return 'Gedeeld met $username';
   }
+
+  @override
+  String get topicsShareConfirmTitle => 'Onderwerpeiland delen';
+
+  @override
+  String topicsShareConfirmSubtitle(String displayName) {
+    return 'Delen met $displayName';
+  }
+
+  @override
+  String get topicsShareCoOwnerLabel => 'Mede-eigenaar';
+
+  @override
+  String get topicsShareCoOwnerDescription =>
+      'Ze kunnen kaarten in dit topic eiland toevoegen, bewerken en verwijderen.';
+
+  @override
+  String get topicsShareViewerDescription =>
+      'Ze kunnen kaarten bekijken en leren, maar niet toevoegen, bewerken of verwijderen.';
+
+  @override
+  String get topicsShareCoOwnerIconTooltip => 'Mede-eigenaar';
+
+  @override
+  String get topicsShareConfirmButton => 'Delen';
 
   @override
   String get topicsShowAll => 'Alles tonen';

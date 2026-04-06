@@ -833,7 +833,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dictionaryLongPressEditDisabled =>
-      'You can only edit cards you created or cards in topics shared with you.';
+      'You can only edit cards you created or cards of topics shared with you as co-owner.';
 
   @override
   String get dictionaryLongPressLearnSetLanguage =>
@@ -1737,6 +1737,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String topicsSharedWithUser(Object username) {
     return 'Shared with $username';
   }
+
+  @override
+  String get topicsShareConfirmTitle => 'Share topic island';
+
+  @override
+  String topicsShareConfirmSubtitle(String displayName) {
+    return 'Share with $displayName';
+  }
+
+  @override
+  String get topicsShareCoOwnerLabel => 'Co-owner';
+
+  @override
+  String get topicsShareCoOwnerDescription =>
+      'They can add, edit and delete cards in this topic island.';
+
+  @override
+  String get topicsShareViewerDescription =>
+      'They can view and learn cards, but not add, edit or delete them.';
+
+  @override
+  String get topicsShareCoOwnerIconTooltip => 'Co-owner';
+
+  @override
+  String get topicsShareConfirmButton => 'Share';
 
   @override
   String get topicsShowAll => 'Show all';

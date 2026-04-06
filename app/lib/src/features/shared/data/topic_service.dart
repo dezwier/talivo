@@ -30,12 +30,14 @@ class SharedWithUser {
   final String username;
   final String? fullName;
   final String? imageUrl;
+  final bool isCoOwner;
 
   const SharedWithUser({
     required this.id,
     required this.username,
     this.fullName,
     this.imageUrl,
+    this.isCoOwner = false,
   });
 
   factory SharedWithUser.fromJson(Map<String, dynamic> json) {
@@ -44,6 +46,7 @@ class SharedWithUser {
       username: json['username'] as String,
       fullName: json['full_name'] as String?,
       imageUrl: json['image_url'] as String?,
+      isCoOwner: json['is_co_owner'] as bool? ?? false,
     );
   }
 }
@@ -386,10 +389,15 @@ class TopicService {
 
   /// Share a topic with a specific user (one-way action).
   /// Returns a map with 'success' boolean and either 'topic' or 'error' message.
-  static Future<Map<String, dynamic>> shareTopic(int topicId, {required int targetUserId}) async {
+  static Future<Map<String, dynamic>> shareTopic(
+    int topicId, {
+    required int targetUserId,
+    bool isCoOwner = false,
+  }) async {
     try {
       final body = {
         'target_user_id': targetUserId,
+        'is_co_owner': isCoOwner,
       };
       
       final data = await ApiClient().post('/topics/$topicId/share', body: body) as Map<String, dynamic>;

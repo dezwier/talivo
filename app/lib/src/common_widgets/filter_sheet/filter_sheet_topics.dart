@@ -290,7 +290,10 @@ extension _FilterSheetStateTopics on _FilterSheetState {
     required void Function(void Function()) setMenuState,
   }) {
     if (currentUser == null) return null;
-    if (topic.createdByUserId == currentUser.id) return null;
+    if (topic.createdByUserId == currentUser.id ||
+        topic.userTopicOwner == true) {
+      return null;
+    }
 
     if (topic.visibility == 'public') {
       return _FilterTopicSubscribeButton(
@@ -301,7 +304,9 @@ extension _FilterSheetStateTopics on _FilterSheetState {
         },
       );
     }
-    if (topic.visibility == 'private' && topic.userShared == true) {
+    if (topic.visibility == 'private' &&
+        topic.userShared == true &&
+        topic.userTopicOwner != true) {
       return _FilterLeaveSharedButton(
         topic: topic,
         onUpdated: (updated) {
@@ -317,7 +322,9 @@ extension _FilterSheetStateTopics on _FilterSheetState {
     required Topic topic,
     required User? currentUser,
   }) {
-    if (currentUser == null || topic.createdByUserId != currentUser.id) {
+    if (currentUser == null ||
+        (topic.userTopicOwner != true &&
+            topic.createdByUserId != currentUser.id)) {
       return null;
     }
     final iconColor = Theme.of(context).colorScheme.onSurface.withValues(
@@ -326,7 +333,9 @@ extension _FilterSheetStateTopics on _FilterSheetState {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (topic.visibility == 'private' && currentUser.isAdmin)
+        if (topic.visibility == 'private' &&
+            currentUser.isAdmin &&
+            topic.createdByUserId == currentUser.id)
           _buildCompactActionIcon(
             icon: Icons.share,
             color: iconColor,

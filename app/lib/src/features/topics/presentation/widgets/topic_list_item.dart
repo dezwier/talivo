@@ -132,8 +132,9 @@ class _TopicListItemState extends State<TopicListItem> {
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final currentUser = authProvider.currentUser;
-    final isOwnTopic =
-        currentUser != null && _currentTopic.createdByUserId == currentUser.id;
+    final isOwnTopic = currentUser != null &&
+        (_currentTopic.userTopicOwner == true ||
+            _currentTopic.createdByUserId == currentUser.id);
     final showPublicSubscribe = !widget.isOwnTopicsSection &&
         _currentTopic.visibility == 'public' &&
         currentUser != null &&

@@ -31,6 +31,7 @@ class TopicResponse(BaseModel):
     user_liked: Optional[bool] = None
     user_subscribed: Optional[bool] = None
     user_shared: Optional[bool] = None
+    user_topic_owner: Optional[bool] = None
     created_at: Optional[datetime] = None
 
     class Config:
@@ -57,6 +58,7 @@ class UpdateTopicRequest(BaseModel):
 class ShareTopicRequest(BaseModel):
     """Request schema for sharing a topic with a user."""
     target_user_id: int
+    is_co_owner: bool = False
 
 
 class TopicsResponse(BaseModel):
@@ -71,6 +73,7 @@ class SharedWithUserResponse(BaseModel):
     username: str
     full_name: Optional[str] = None
     image_url: Optional[str] = None
+    is_co_owner: bool = False
 
     class Config:
         from_attributes = True

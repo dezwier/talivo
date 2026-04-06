@@ -680,9 +680,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
                   onEdit: _handleEdit,
                   onDelete: _handleDelete,
                   onItemUpdated: _handleItemUpdated,
-                  canEditCardsInTopic:
-                      topic.createdByUserId == widget.currentUser.id ||
-                      topic.userShared == true,
+                  canEditCardsInTopic: topic.userTopicOwner == true ||
+                      topic.createdByUserId == widget.currentUser.id,
                 ),
               ),
             ],

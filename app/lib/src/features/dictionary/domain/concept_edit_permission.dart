@@ -2,7 +2,7 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 
 /// Mirrors backend [user_can_edit_concept] / [user_can_edit_topic]: creator or topic
-/// owner / shared recipient (see [Topic.createdByUserId], [Topic.userShared]).
+/// owner (including co-owner via [Topic.userTopicOwner]).
 bool userCanEditConcept(
   PairedDictionaryItem item,
   int? currentUserId,
@@ -17,8 +17,8 @@ bool userCanEditConcept(
     if (id is! int) continue;
     final topic = byId[id];
     if (topic == null) continue;
+    if (topic.userTopicOwner == true) return true;
     if (topic.createdByUserId == currentUserId) return true;
-    if (topic.userShared == true) return true;
   }
   return false;
 }

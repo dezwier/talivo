@@ -45,11 +45,17 @@ def _user_owns_topic(session: Session, topic_id: int, user_id: int) -> bool:
     ).first() is not None
 
 
+def _user_is_first_owner(session: Session, topic_id: int, user_id: int) -> bool:
+    """True iff user_id is the first owner (min user_id among UserTopic.owner=True for topic)."""
+    first = _get_first_owner_id_for_topic(session, topic_id)
+    return first is not None and first == user_id
+
+
 @dataclass
 class TopicListPrecomputed:
     """Precomputed data for building topic list responses without N+1 queries."""
     counts_map: dict  # topic_id -> (liked_count, subscribed_count)
-    user_state_map: dict  # topic_id -> (user_liked, user_subscribed, user_shared)
+    user_state_map: dict  # topic_id -> (user_liked, user_subscribed, user_shared, user_topic_owner)
     topic_to_creator_id: dict  # topic_id -> first owner user_id (min user_id among owners)
     creators_map: dict  # user_id -> AuthUserResponse
 
@@ -106,10 +112,15 @@ def _precompute_topic_list_data(
             )
         ).all()
         for ut in user_topic_rows:
-            user_state_map[ut.topic_id] = (ut.liked, ut.subscribed, ut.shared)
+            user_state_map[ut.topic_id] = (
+                ut.liked,
+                ut.subscribed,
+                ut.shared,
+                ut.owner,
+            )
         for tid in topic_ids:
             if tid not in user_state_map:
-                user_state_map[tid] = (False, False, False)
+                user_state_map[tid] = (False, False, False, False)
 
     # First owner per topic (min user_id among UserTopic.owner=True)
     owner_rows = session.exec(
@@ -176,6 +187,7 @@ def build_topic_response(
         user_liked = user_state[0] if user_state else None
         user_subscribed = user_state[1] if user_state else None
         user_shared = user_state[2] if user_state else None
+        user_topic_owner = user_state[3] if user_state else None
         created_by_user_id = precomputed.topic_to_creator_id.get(topic.id)
         creator_resp = precomputed.creators_map.get(created_by_user_id) if created_by_user_id else None
         created_by_username = creator_resp.username if creator_resp else None
@@ -202,6 +214,7 @@ def build_topic_response(
         user_liked = None
         user_subscribed = None
         user_shared = None
+        user_topic_owner = None
 
         if current_user:
             user_topic = session.exec(
@@ -215,10 +228,12 @@ def build_topic_response(
                 user_liked = user_topic.liked
                 user_subscribed = user_topic.subscribed
                 user_shared = user_topic.shared
+                user_topic_owner = user_topic.owner
             else:
                 user_liked = False
                 user_subscribed = False
                 user_shared = False
+                user_topic_owner = False
 
         created_by_user_id = _get_first_owner_id_for_topic(session, topic.id)
         creator = session.get(User, created_by_user_id) if created_by_user_id else None
@@ -257,6 +272,7 @@ def build_topic_response(
         user_liked=user_liked,
         user_subscribed=user_subscribed,
         user_shared=user_shared,
+        user_topic_owner=user_topic_owner,
         created_at=topic.created_at
     )
 
@@ -789,7 +805,7 @@ async def update_topic(
     if not topic:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
     
-    # Verify user owns the topic
+    # First owner or co-owner (any UserTopic.owner) may update topic metadata
     if not _user_owns_topic(session, topic_id, current_user.id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -838,6 +854,7 @@ async def update_topic(
         for ut in user_topics:
             if new_visibility == TopicVisibility.PUBLIC and ut.shared:
                 ut.shared = False
+                ut.owner = False
             if new_visibility == TopicVisibility.PRIVATE and ut.subscribed:
                 ut.subscribed = False
     
@@ -982,8 +999,8 @@ async def share_topic(
             detail="Topic not found"
         )
     
-    # Verify user owns the topic
-    if not _user_owns_topic(session, topic_id, current_user.id):
+    # Only the first owner may share
+    if not _user_is_first_owner(session, topic_id, current_user.id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only the topic owner can share a topic"
@@ -1020,17 +1037,17 @@ async def share_topic(
     ).first()
     
     if user_topic:
-        # Set shared to True (one-way, doesn't toggle)
         user_topic.shared = True
+        user_topic.owner = request.is_co_owner
         session.add(user_topic)
     else:
-        # Create new UserTopic with shared=True
         user_topic = UserTopic(
             user_id=request.target_user_id,
             topic_id=topic_id,
             liked=False,
             subscribed=False,
-            shared=True
+            shared=True,
+            owner=request.is_co_owner,
         )
         session.add(user_topic)
     
@@ -1062,7 +1079,7 @@ async def get_topic_shared_with(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Topic not found",
         )
-    if not _user_owns_topic(session, topic_id, current_user.id):
+    if not _user_is_first_owner(session, topic_id, current_user.id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only the topic owner can list shared-with users",
@@ -1084,6 +1101,7 @@ async def get_topic_shared_with(
         return SharedWithResponse(users=[])
 
     users = session.exec(select(User).where(User.id.in_(user_ids))).all()
+    owner_by_uid = {ut.user_id: ut.owner for ut in shared_user_topics}
     return SharedWithResponse(
         users=[
             SharedWithUserResponse(
@@ -1091,6 +1109,7 @@ async def get_topic_shared_with(
                 username=u.username,
                 full_name=getattr(u, "full_name", None),
                 image_url=getattr(u, "image_url", None),
+                is_co_owner=bool(owner_by_uid.get(u.id)),
             )
             for u in users
         ]
@@ -1119,7 +1138,7 @@ async def unshare_topic(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Topic not found",
         )
-    if not _user_owns_topic(session, topic_id, current_user.id):
+    if not _user_is_first_owner(session, topic_id, current_user.id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only the topic owner can unshare",
@@ -1142,6 +1161,7 @@ async def unshare_topic(
             detail="Topic is not shared with this user",
         )
     user_topic.shared = False
+    user_topic.owner = False
     session.add(user_topic)
     session.commit()
     session.refresh(topic)
@@ -1168,7 +1188,7 @@ async def leave_shared_topic(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Only privately shared topics can be left this way",
         )
-    if _user_owns_topic(session, topic_id, current_user.id):
+    if _user_is_first_owner(session, topic_id, current_user.id):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Topic owners should manage sharing from topic settings",
@@ -1187,6 +1207,7 @@ async def leave_shared_topic(
         )
 
     user_topic.shared = False
+    user_topic.owner = False
     session.add(user_topic)
     session.commit()
     session.refresh(topic)
@@ -1215,8 +1236,8 @@ async def delete_topic(
             detail="Topic not found"
         )
     
-    # Verify user owns the topic
-    if not _user_owns_topic(session, topic_id, current_user.id):
+    # Only the first owner may delete the topic
+    if not _user_is_first_owner(session, topic_id, current_user.id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Cannot delete another user's topic"

@@ -176,6 +176,11 @@
       "username": { "type": "Object" }
     }
   },
+  "@topicsShareConfirmSubtitle": {
+    "placeholders": {
+      "displayName": { "type": "String" }
+    }
+  },
   "aboutAfterInterval": "After {interval}",
   "aboutBinLabel": "Bin {number}",
   "aboutClose": "Close",
@@ -418,7 +423,7 @@
   "dictionaryExportAddTitleCardNeedSix": "Need at least 6 cards",
   "dictionaryFailedToExportFlashcards": "Failed to export flashcards",
   "dictionaryFilteredLabel": "filtered",
-  "dictionaryLongPressEditDisabled": "You can only edit cards you created or cards in topics shared with you.",
+  "dictionaryLongPressEditDisabled": "You can only edit cards you created or cards of topics shared with you as co-owner.",
   "dictionaryLongPressLearnSetLanguage": "Set your learning language in Profile to learn this card.",
   "dictionaryLongPressLearnNoLemma": "Add a translation in your learning language first.",
   "dictionaryLongPressLearnAlreadyLearning": "This card is already in your learning progress.",
@@ -717,6 +722,13 @@
   "topicsShareWith": "Share with",
   "topicsSharedWith": "Shared with",
   "topicsSharedWithUser": "Shared with {username}",
+  "topicsShareConfirmTitle": "Share topic island",
+  "topicsShareConfirmSubtitle": "Share with {displayName}",
+  "topicsShareCoOwnerLabel": "Co-owner",
+  "topicsShareCoOwnerDescription": "They can add, edit and delete cards in this topic island.",
+  "topicsShareViewerDescription": "They can view and learn cards, but not add, edit or delete them.",
+  "topicsShareCoOwnerIconTooltip": "Co-owner",
+  "topicsShareConfirmButton": "Share",
   "topicsShowAll": "Show all",
   "topicsShowLess": "Show less",
   "topicsShowMore": "Show more",
