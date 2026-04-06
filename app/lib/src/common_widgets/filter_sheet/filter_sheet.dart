@@ -101,6 +101,11 @@ class _FilterSheetState extends State<FilterSheet> {
   int? _previewTotal;
   bool _isAdvancedExpanded = false;
 
+  /// True while the topic-island edit modal is open (nested over this sheet).
+  /// Prevents [_runPreview] from calling [setState] while that route is active,
+  /// which can trigger "wrong build scope" / framework assertions.
+  bool _topicIslandEditRouteOpen = false;
+
   bool get _showSearchSection {
     return widget.searchQuery != null && widget.onSearchQueryChanged != null;
   }
@@ -135,6 +140,7 @@ class _FilterSheetState extends State<FilterSheet> {
   Future<void> _runPreview() async {
     if (!mounted) return;
     if (widget.fetchCountPreview == null) return;
+    if (_topicIslandEditRouteOpen) return;
     final pending = PendingFilterSnapshot(
       topicIds: Set<int>.from(
           _pendingTopicIds ?? widget.filterState.selectedTopicIds),
@@ -152,7 +158,9 @@ class _FilterSheetState extends State<FilterSheet> {
       pair = null;
     }
 
-    if (!mounted || req != _previewRequestId) return;
+    if (!mounted || req != _previewRequestId || _topicIslandEditRouteOpen) {
+      return;
+    }
     setState(() {
       if (pair != null) {
         _previewFiltered = pair.filtered;

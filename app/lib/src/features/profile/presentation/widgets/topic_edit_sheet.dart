@@ -15,6 +15,7 @@ class TopicEditSheet extends StatelessWidget {
   final void Function(BuildContext sheetContext, String? newVisibility) onSave;
   final void Function(BuildContext sheetContext) onDelete;
   final VoidCallback onClose;
+
   /// When false, visibility row is hidden and topic is always saved as private (e.g. non-admin).
   final bool canSetPublic;
 
@@ -48,117 +49,128 @@ class TopicEditSheet extends StatelessWidget {
               : AppColors.lightBackground,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         ),
-        child: ValueListenableBuilder<String?>(
-          valueListenable: visibilityNotifier,
-          builder: (_, visibilityValue, __) {
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  child: Row(
-                    children: [
-                      Text(
-                        AppLocalizations.of(context)!.topicsEditTopicIslandTitle,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                      ),
-                      const Spacer(),
-                      IconButton(
-                        icon: const Icon(Icons.close),
-                        onPressed: onClose,
-                      ),
-                    ],
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Row(
+                children: [
+                  Text(
+                    AppLocalizations.of(context)!.topicsEditTopicIslandTitle,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                   ),
-                ),
-                Flexible(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        ValueListenableBuilder<TextEditingValue>(
-                          valueListenable: titleController,
-                          builder: (context, value, _) {
-                            const maxTitle = 100;
-                            final len = value.text.length;
-                            return TextField(
-                              controller: titleController,
-                              textInputAction: TextInputAction.done,
-                              maxLength: maxTitle,
-                              decoration: InputDecoration(
-                                labelText: AppLocalizations.of(context)!.topicsTopicTitleLabel,
-                                hintText: AppLocalizations.of(context)!.topicsTopicTitleHint,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 16, vertical: 14),
-                                counterText: len >= maxTitle ? '$len / $maxTitle' : '',
-                              ),
-                              textCapitalization: TextCapitalization.sentences,
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 12),
-                        ValueListenableBuilder<TextEditingValue>(
-                          valueListenable: iconController,
-                          builder: (context, value, _) {
-                            const maxIcon = 1;
-                            return TextField(
-                              controller: iconController,
-                              textInputAction: TextInputAction.done,
-                              maxLength: maxIcon,
-                              decoration: InputDecoration(
-                                labelText: AppLocalizations.of(context)!.topicsTopicIconLabel,
-                                hintText: AppLocalizations.of(context)!.topicsTopicIconHint,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 16, vertical: 14),
-                                counterText: '',
-                              ),
-                              textCapitalization: TextCapitalization.sentences,
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 12),
-                        ValueListenableBuilder<TextEditingValue>(
-                          valueListenable: descriptionController,
-                          builder: (context, value, _) {
-                            const maxDescription = 300;
-                            final len = value.text.length;
-                            return TextField(
-                              controller: descriptionController,
-                              textInputAction: TextInputAction.done,
-                              maxLength: maxDescription,
-                              decoration: InputDecoration(
-                                labelText: AppLocalizations.of(context)!.topicsTopicDescriptionLabel,
-                                hintText: AppLocalizations.of(context)!.topicsTopicDescriptionHint,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 16, vertical: 14),
-                                counterText: len >= maxDescription
-                                    ? '$len / $maxDescription'
-                                    : '',
-                              ),
-                              textCapitalization: TextCapitalization.sentences,
-                              minLines: 2,
-                              maxLines: 4,
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 12),
-                        if (canSetPublic) ...[
-                          DropdownButtonFormField<String>(
-                            value: (visibilityValue ?? initialVisibility) ?? 'private',
+                  const Spacer(),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: onClose,
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: titleController,
+                      builder: (context, value, _) {
+                        const maxTitle = 100;
+                        final len = value.text.length;
+                        return TextField(
+                          controller: titleController,
+                          textInputAction: TextInputAction.done,
+                          maxLength: maxTitle,
+                          decoration: InputDecoration(
+                            labelText: AppLocalizations.of(context)!
+                                .topicsTopicTitleLabel,
+                            hintText: AppLocalizations.of(context)!
+                                .topicsTopicTitleHint,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 14),
+                            counterText:
+                                len >= maxTitle ? '$len / $maxTitle' : '',
+                          ),
+                          textCapitalization: TextCapitalization.sentences,
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: iconController,
+                      builder: (context, value, _) {
+                        const maxIcon = 1;
+                        return TextField(
+                          controller: iconController,
+                          textInputAction: TextInputAction.done,
+                          maxLength: maxIcon,
+                          decoration: InputDecoration(
+                            labelText: AppLocalizations.of(context)!
+                                .topicsTopicIconLabel,
+                            hintText: AppLocalizations.of(context)!
+                                .topicsTopicIconHint,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 14),
+                            counterText: '',
+                          ),
+                          textCapitalization: TextCapitalization.sentences,
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: descriptionController,
+                      builder: (context, value, _) {
+                        const maxDescription = 300;
+                        final len = value.text.length;
+                        return TextField(
+                          controller: descriptionController,
+                          textInputAction: TextInputAction.done,
+                          maxLength: maxDescription,
+                          decoration: InputDecoration(
+                            labelText: AppLocalizations.of(context)!
+                                .topicsTopicDescriptionLabel,
+                            hintText: AppLocalizations.of(context)!
+                                .topicsTopicDescriptionHint,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 14),
+                            counterText: len >= maxDescription
+                                ? '$len / $maxDescription'
+                                : '',
+                          ),
+                          textCapitalization: TextCapitalization.sentences,
+                          minLines: 2,
+                          maxLines: 4,
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    if (canSetPublic) ...[
+                      ValueListenableBuilder<String?>(
+                        valueListenable: visibilityNotifier,
+                        builder: (context, visibilityValue, _) {
+                          final v = (visibilityValue ?? initialVisibility) ??
+                              'private';
+                          return DropdownButtonFormField<String>(
+                            key: const ValueKey('topic_edit_visibility'),
+                            value: v,
                             decoration: InputDecoration(
-                              labelText: AppLocalizations.of(context)!.dictionaryVisibilityLabel,
+                              labelText: AppLocalizations.of(context)!
+                                  .dictionaryVisibilityLabel,
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(10),
                               ),
@@ -168,87 +180,87 @@ class TopicEditSheet extends StatelessWidget {
                             items: [
                               DropdownMenuItem(
                                 value: 'private',
-                                child: Text(
-                                    AppLocalizations.of(context)!.topicsPrivateLabel),
+                                child: Text(AppLocalizations.of(context)!
+                                    .topicsPrivateLabel),
                               ),
                               DropdownMenuItem(
                                 value: 'public',
-                                child: Text(
-                                    AppLocalizations.of(context)!.topicsPublicLabel),
+                                child: Text(AppLocalizations.of(context)!
+                                    .topicsPublicLabel),
                               ),
                             ],
                             onChanged: (value) {
                               if (value == null) return;
                               visibilityNotifier.value = value;
                             },
+                          );
+                        },
+                      ),
+                    ],
+                    const SizedBox(height: 24),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        TextButton(
+                          onPressed: (isUpdating || isDeleting)
+                              ? null
+                              : () => onDelete(context),
+                          style: TextButton.styleFrom(
+                            foregroundColor:
+                                Theme.of(context).colorScheme.error,
                           ),
-                        ],
-                        const SizedBox(height: 24),
+                          child: isDeleting
+                              ? const SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : Text(AppLocalizations.of(context)!
+                                  .topicsDeleteTopicButton),
+                        ),
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             TextButton(
+                              onPressed:
+                                  (isUpdating || isDeleting) ? null : onClose,
+                              child: Text(AppLocalizations.of(context)!
+                                  .commonCancelButton),
+                            ),
+                            const SizedBox(width: 8),
+                            ElevatedButton(
                               onPressed: (isUpdating || isDeleting)
                                   ? null
-                                  : () => onDelete(context),
-                              style: TextButton.styleFrom(
-                                foregroundColor:
-                                    Theme.of(context).colorScheme.error,
-                              ),
-                              child: isDeleting
+                                  : () => onSave(
+                                      context,
+                                      canSetPublic
+                                          ? visibilityNotifier.value
+                                          : 'private'),
+                              child: isUpdating
                                   ? const SizedBox(
                                       height: 20,
                                       width: 20,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                                Colors.white),
                                       ),
                                     )
                                   : Text(AppLocalizations.of(context)!
-                                      .topicsDeleteTopicButton),
-                            ),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                TextButton(
-                                  onPressed: (isUpdating || isDeleting)
-                                      ? null
-                                      : onClose,
-                                  child: Text(AppLocalizations.of(context)!
-                                      .commonCancelButton),
-                                ),
-                                const SizedBox(width: 8),
-                                ElevatedButton(
-                                  onPressed: (isUpdating || isDeleting)
-                                      ? null
-                                      : () => onSave(
-                                          context,
-                                          canSetPublic
-                                              ? visibilityNotifier.value
-                                              : 'private'),
-                                  child: isUpdating
-                                      ? const SizedBox(
-                                          height: 20,
-                                          width: 20,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            valueColor: AlwaysStoppedAnimation<
-                                                Color>(Colors.white),
-                                          ),
-                                        )
-                                      : Text(AppLocalizations.of(context)!
-                                          .commonSaveButton),
-                                ),
-                              ],
+                                      .commonSaveButton),
                             ),
                           ],
                         ),
                       ],
                     ),
-                  ),
+                  ],
                 ),
-              ],
-            );
-          },
+              ),
+            ),
+          ],
         ),
       ),
     );
