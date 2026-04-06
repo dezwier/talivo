@@ -191,20 +191,24 @@ class _TopicListItemState extends State<TopicListItem> {
                     ],
                   ),
                 ),
-                // Private topic you own/co-own: share icon — filled when at least one user has access.
+                // Private topic you own/co-own: share hint — rounded (filled-style) when ≥1 recipient.
                 if (widget.isOwnTopicsSection &&
                     isOwnTopic &&
                     _currentTopic.visibility == 'private') ...[
                   const SizedBox(width: 4),
                   Icon(
                     _currentTopic.sharedWithUsersCount > 0
-                        ? Icons.share
+                        ? Icons.share_rounded
                         : Icons.share_outlined,
-                    size: 14,
+                    size: 16,
                     color: Theme.of(context)
                         .colorScheme
                         .onSurface
-                        .withValues(alpha: 0.6),
+                        .withValues(
+                          alpha: _currentTopic.sharedWithUsersCount > 0
+                              ? 0.82
+                              : 0.42,
+                        ),
                   ),
                 ],
                 // Your Topic Islands: show avatar only for topics from another user. Public section: no avatar (admin-only).

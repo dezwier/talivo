@@ -21,6 +21,35 @@ extension _FilterSheetStateTopics on _FilterSheetState {
     return out;
   }
 
+  /// Display order: private with ≥1 share recipient, then private with none, then public.
+  static int _topicIslandDisplayGroup(Topic t) {
+    if (t.visibility == 'public') return 2;
+    if (t.sharedWithUsersCount > 0) return 0;
+    return 1;
+  }
+
+  /// Same notion as the count chip in the row: cards when provided, else public = subscribers,
+  /// private shared = share-recipient count, else 0.
+  int _topicRowSortCount(Topic t) {
+    final cards = widget.topicCounts?[t.id];
+    if (cards != null) return cards;
+    if (t.visibility == 'public') return t.subscribedCount;
+    if (t.sharedWithUsersCount > 0) return t.sharedWithUsersCount;
+    return 0;
+  }
+
+  void _sortTopicsIslandDisplayOrder(List<Topic> list) {
+    list.sort((a, b) {
+      final ga = _topicIslandDisplayGroup(a);
+      final gb = _topicIslandDisplayGroup(b);
+      if (ga != gb) return ga.compareTo(gb);
+      final ca = _topicRowSortCount(a);
+      final cb = _topicRowSortCount(b);
+      if (ca != cb) return cb.compareTo(ca);
+      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
+  }
+
   Widget _buildTopicsFilter() {
     final topics = _dedupeTopicsById(_effectiveTopics);
     final userTopics = topics.where((topic) {
@@ -28,12 +57,14 @@ extension _FilterSheetStateTopics on _FilterSheetState {
       return topic.createdByUserId == widget.userId ||
           topic.userTopicOwner == true;
     }).toList();
+    _sortTopicsIslandDisplayOrder(userTopics);
     final borrowedTopics = topics.where((topic) {
       if (widget.userId == null) return false;
       if (topic.userTopicOwner == true) return false;
       return topic.createdByUserId != widget.userId &&
           (topic.userSubscribed == true || topic.userShared == true);
     }).toList();
+    _sortTopicsIslandDisplayOrder(borrowedTopics);
     final allTopicIds = topics.map((t) => t.id).toSet();
 
     if (widget.isLoadingTopics) {
@@ -334,27 +365,38 @@ extension _FilterSheetStateTopics on _FilterSheetState {
             topic.createdByUserId != currentUser.id)) {
       return null;
     }
-    final iconColor = Theme.of(context).colorScheme.onSurface.withValues(
-          alpha: Theme.of(context).brightness == Brightness.light ? 0.58 : 0.75,
-        );
+    final theme = Theme.of(context);
+    final iconColor = theme.colorScheme.onSurface.withValues(
+      alpha: theme.brightness == Brightness.light ? 0.58 : 0.75,
+    );
+    final hasShareRecipients = topic.sharedWithUsersCount > 0;
+    final shareIconColor = theme.colorScheme.onSurface.withValues(
+      alpha: theme.brightness == Brightness.light
+          ? (hasShareRecipients ? 0.78 : 0.48)
+          : (hasShareRecipients ? 0.9 : 0.58),
+    );
+    final showLeave = topic.visibility == 'private' &&
+        topic.userShared == true &&
+        topic.userTopicOwner == true;
+    final showShare = topic.visibility == 'private' &&
+        currentUser.isAdmin &&
+        topic.createdByUserId == currentUser.id;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (topic.visibility == 'private' &&
-            topic.userShared == true &&
-            topic.userTopicOwner == true) ...[
+        if (showLeave) ...[
           _FilterLeaveSharedButton(
             topic: topic,
             onUpdated: _onTopicUpdatedFromAction,
           ),
-          const SizedBox(width: 5),
+          if (showShare) const SizedBox(width: 5),
         ],
-        if (topic.visibility == 'private' &&
-            currentUser.isAdmin &&
-            topic.createdByUserId == currentUser.id)
+        if (showShare)
           _buildCompactActionIcon(
-            icon: Icons.share,
-            color: iconColor,
+            icon: hasShareRecipients
+                ? Icons.share_rounded
+                : Icons.share_outlined,
+            color: shareIconColor,
             tooltip: AppLocalizations.of(context)!.topicsShareTopicTooltip,
             onTap: () {
               showTopicShareDrawer(
@@ -365,7 +407,8 @@ extension _FilterSheetStateTopics on _FilterSheetState {
               );
             },
           ),
-        const SizedBox(width: 5),
+        if (showLeave && !showShare) const SizedBox(width: 3),
+        if (showShare) const SizedBox(width: 5),
         _buildCompactActionIcon(
           icon: Icons.settings,
           color: iconColor,
