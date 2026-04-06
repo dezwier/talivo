@@ -113,11 +113,12 @@ class EditConceptController extends ChangeNotifier {
     final userId = authProvider.currentUser?.id;
     if (userId == null) return [];
     return topicsProvider.topics
-        .where((topic) => topic.createdByUserId == userId)
+        .where((topic) =>
+            topic.userTopicOwner == true || topic.createdByUserId == userId)
         .toList();
   }
 
-  // Only show topics created by the current user
+  /// Topics the user can assign concepts to (first owner or co-owner).
   List<Topic> get topics => _getUserTopics();
   bool get isLoadingTopics => topicsProvider.isLoading;
 

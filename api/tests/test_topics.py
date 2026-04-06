@@ -5,6 +5,8 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.security import create_access_token
+from app.models.enums import TopicVisibility
+from app.models.models import Concept, ConceptTopic, Topic, UserTopic
 from conftest import _create_user, engine
 
 
@@ -153,3 +155,224 @@ def test_post_leave_shared_without_share_returns_404(
         headers=headers_b,
     )
     assert response.status_code == 404
+
+
+def test_post_share_viewer_put_concept_forbidden(client: TestClient):
+    """Shared as viewer (not co-owner): cannot update another user's concept on that topic."""
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        owner = _create_user(session, f"own_{suffix}", f"own_{suffix}@example.com")
+        owner.is_admin = True
+        session.add(owner)
+        session.commit()
+        session.refresh(owner)
+        viewer = _create_user(session, f"view_{suffix}", f"view_{suffix}@example.com")
+        session.commit()
+        session.refresh(viewer)
+
+        topic = Topic(name="ShareView", visibility=TopicVisibility.PRIVATE)
+        session.add(topic)
+        session.flush()
+        session.add(
+            UserTopic(
+                user_id=owner.id,
+                topic_id=topic.id,
+                owner=True,
+                liked=False,
+                subscribed=False,
+                shared=False,
+            )
+        )
+        concept = Concept(user_id=owner.id, term="alpha")
+        session.add(concept)
+        session.flush()
+        session.add(ConceptTopic(concept_id=concept.id, topic_id=topic.id))
+        session.commit()
+        session.refresh(topic)
+        session.refresh(concept)
+        topic_id = topic.id
+        concept_id = concept.id
+        owner_id = owner.id
+        viewer_id = viewer.id
+
+    token_o = create_access_token(data={"sub": str(owner_id)})
+    token_v = create_access_token(data={"sub": str(viewer_id)})
+    headers_o = {"Authorization": f"Bearer {token_o}"}
+    headers_v = {"Authorization": f"Bearer {token_v}"}
+
+    share = client.post(
+        f"/api/v1/topics/{topic_id}/share",
+        json={"target_user_id": viewer_id, "is_co_owner": False},
+        headers=headers_o,
+    )
+    assert share.status_code == 200
+
+    upd = client.put(
+        f"/api/v1/concepts/{concept_id}",
+        json={"term": "beta"},
+        headers=headers_v,
+    )
+    assert upd.status_code == 403
+
+
+def test_post_share_co_owner_put_concept_ok(client: TestClient):
+    """Shared as co-owner: can update another user's concept on that topic."""
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        owner = _create_user(session, f"own2_{suffix}", f"own2_{suffix}@example.com")
+        owner.is_admin = True
+        session.add(owner)
+        session.commit()
+        session.refresh(owner)
+        co_owner = _create_user(session, f"co_{suffix}", f"co_{suffix}@example.com")
+        session.commit()
+        session.refresh(co_owner)
+
+        topic = Topic(name="ShareCo", visibility=TopicVisibility.PRIVATE)
+        session.add(topic)
+        session.flush()
+        session.add(
+            UserTopic(
+                user_id=owner.id,
+                topic_id=topic.id,
+                owner=True,
+                liked=False,
+                subscribed=False,
+                shared=False,
+            )
+        )
+        concept = Concept(user_id=owner.id, term="gamma")
+        session.add(concept)
+        session.flush()
+        session.add(ConceptTopic(concept_id=concept.id, topic_id=topic.id))
+        session.commit()
+        session.refresh(topic)
+        session.refresh(concept)
+        topic_id = topic.id
+        concept_id = concept.id
+        owner_id = owner.id
+        co_id = co_owner.id
+
+    token_o = create_access_token(data={"sub": str(owner_id)})
+    token_c = create_access_token(data={"sub": str(co_id)})
+    headers_o = {"Authorization": f"Bearer {token_o}"}
+    headers_c = {"Authorization": f"Bearer {token_c}"}
+
+    share = client.post(
+        f"/api/v1/topics/{topic_id}/share",
+        json={"target_user_id": co_id, "is_co_owner": True},
+        headers=headers_o,
+    )
+    assert share.status_code == 200
+
+    upd = client.put(
+        f"/api/v1/concepts/{concept_id}",
+        json={"term": "delta"},
+        headers=headers_c,
+    )
+    assert upd.status_code == 200
+    assert upd.json()["term"] == "delta"
+
+
+def test_post_leave_shared_as_co_owner_returns_200(client: TestClient):
+    """Co-owner (not first owner) can leave a shared private topic."""
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        owner = _create_user(session, f"own3_{suffix}", f"own3_{suffix}@example.com")
+        owner.is_admin = True
+        session.add(owner)
+        session.commit()
+        session.refresh(owner)
+        co_owner = _create_user(session, f"co2_{suffix}", f"co2_{suffix}@example.com")
+        session.commit()
+        session.refresh(co_owner)
+
+        topic = Topic(name="LeaveCo", visibility=TopicVisibility.PRIVATE)
+        session.add(topic)
+        session.flush()
+        session.add(
+            UserTopic(
+                user_id=owner.id,
+                topic_id=topic.id,
+                owner=True,
+                liked=False,
+                subscribed=False,
+                shared=False,
+            )
+        )
+        session.commit()
+        session.refresh(topic)
+        topic_id = topic.id
+        owner_id = owner.id
+        co_id = co_owner.id
+
+    token_o = create_access_token(data={"sub": str(owner_id)})
+    token_c = create_access_token(data={"sub": str(co_id)})
+    headers_o = {"Authorization": f"Bearer {token_o}"}
+    headers_c = {"Authorization": f"Bearer {token_c}"}
+
+    share = client.post(
+        f"/api/v1/topics/{topic_id}/share",
+        json={"target_user_id": co_id, "is_co_owner": True},
+        headers=headers_o,
+    )
+    assert share.status_code == 200
+
+    leave = client.post(
+        f"/api/v1/topics/{topic_id}/leave-shared",
+        headers=headers_c,
+    )
+    assert leave.status_code == 200
+
+
+def test_put_topic_as_co_owner_updates_name(client: TestClient):
+    """Co-owner may update topic settings (PUT)."""
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        owner = _create_user(session, f"own4_{suffix}", f"own4_{suffix}@example.com")
+        owner.is_admin = True
+        session.add(owner)
+        session.commit()
+        session.refresh(owner)
+        co_owner = _create_user(session, f"co3_{suffix}", f"co3_{suffix}@example.com")
+        session.commit()
+        session.refresh(co_owner)
+
+        topic = Topic(name="CoEdit", visibility=TopicVisibility.PRIVATE)
+        session.add(topic)
+        session.flush()
+        session.add(
+            UserTopic(
+                user_id=owner.id,
+                topic_id=topic.id,
+                owner=True,
+                liked=False,
+                subscribed=False,
+                shared=False,
+            )
+        )
+        session.commit()
+        session.refresh(topic)
+        topic_id = topic.id
+        owner_id = owner.id
+        co_id = co_owner.id
+
+    token_o = create_access_token(data={"sub": str(owner_id)})
+    token_c = create_access_token(data={"sub": str(co_id)})
+    headers_o = {"Authorization": f"Bearer {token_o}"}
+    headers_c = {"Authorization": f"Bearer {token_c}"}
+
+    share = client.post(
+        f"/api/v1/topics/{topic_id}/share",
+        json={"target_user_id": co_id, "is_co_owner": True},
+        headers=headers_o,
+    )
+    assert share.status_code == 200
+
+    upd = client.put(
+        f"/api/v1/topics/{topic_id}",
+        json={"name": "CoEditedName"},
+        headers=headers_c,
+    )
+    assert upd.status_code == 200
+    assert upd.json()["name"] == "CoEditedName"

@@ -74,7 +74,11 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   }
 
   /// Small neutral bubble above [anchorContext]'s render box (used for disabled hints).
-  void _showNeutralTooltipAbove(BuildContext anchorContext, String message) {
+  void _showNeutralTooltipAbove(
+    BuildContext anchorContext,
+    String message, {
+    Duration duration = const Duration(seconds: 2),
+  }) {
     if (!mounted || message.isEmpty) return;
     final overlay = Overlay.maybeOf(anchorContext, rootOverlay: true);
     if (overlay == null) return;
@@ -95,7 +99,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     final textPainter = TextPainter(
       text: TextSpan(text: message, style: textStyle),
       textDirection: Directionality.of(anchorContext),
-      maxLines: 6,
+      maxLines: 8,
     )..layout(maxWidth: maxBubbleW - horizontalPad * 2);
 
     final bubbleW =
@@ -143,7 +147,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
       ),
     );
     overlay.insert(entry);
-    Future.delayed(const Duration(seconds: 2), () {
+    Future.delayed(duration, () {
       if (entry.mounted) {
         entry.remove();
       }

@@ -156,6 +156,11 @@
       "username": { "type": "Object" }
     }
   },
+  "@topicsShareConfirmSubtitle": {
+    "placeholders": {
+      "displayName": { "type": "String" }
+    }
+  },
   "aboutAfterInterval": "Na {interval}",
   "aboutBinLabel": "Bak {number}",
   "aboutClose": "Sluiten",
@@ -398,7 +403,7 @@
   "dictionaryExportAddTitleCardNeedSix": "Minimaal 6 kaarten nodig",
   "dictionaryFailedToExportFlashcards": "Flashcards exporteren mislukt",
   "dictionaryFilteredLabel": "gefilterd",
-  "dictionaryLongPressEditDisabled": "Je kunt alleen kaarten bewerken die je zelf hebt gemaakt of die in met jou gedeelde topic-eilanden staan.",
+  "dictionaryLongPressEditDisabled": "Je kunt alleen kaarten bewerken die je zelf hebt gemaakt of kaarten van topic-eilanden die met jou zijn gedeeld als mede-eigenaar.",
   "dictionaryLongPressLearnSetLanguage": "Stel je leertaal in bij Profiel om deze kaart te leren.",
   "dictionaryLongPressLearnNoLemma": "Voeg eerst een vertaling in je leertaal toe.",
   "dictionaryLongPressLearnAlreadyLearning": "Deze kaart zit al in je leervoortgang.",
@@ -697,6 +702,13 @@
   "topicsShareWith": "Delen met",
   "topicsSharedWith": "Gedeeld met",
   "topicsSharedWithUser": "Gedeeld met {username}",
+  "topicsShareConfirmTitle": "Onderwerpeiland delen",
+  "topicsShareConfirmSubtitle": "Delen met {displayName}",
+  "topicsShareCoOwnerLabel": "Mede-eigenaar",
+  "topicsShareCoOwnerDescription": "Ze kunnen kaarten in dit topic eiland toevoegen, bewerken en verwijderen.",
+  "topicsShareViewerDescription": "Ze kunnen kaarten bekijken en leren, maar niet toevoegen, bewerken of verwijderen.",
+  "topicsShareCoOwnerIconTooltip": "Mede-eigenaar",
+  "topicsShareConfirmButton": "Delen",
   "topicsShowAll": "Alles tonen",
   "topicsShowLess": "Minder tonen",
   "topicsShowMore": "Meer tonen",

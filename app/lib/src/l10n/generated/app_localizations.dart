@@ -1549,7 +1549,7 @@ abstract class AppLocalizations {
   /// No description provided for @dictionaryLongPressEditDisabled.
   ///
   /// In en, this message translates to:
-  /// **'You can only edit cards you created or cards in topics shared with you.'**
+  /// **'You can only edit cards you created or cards of topics shared with you as co-owner.'**
   String get dictionaryLongPressEditDisabled;
 
   /// No description provided for @dictionaryLongPressLearnSetLanguage.
@@ -3171,6 +3171,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Shared with {username}'**
   String topicsSharedWithUser(Object username);
+
+  /// No description provided for @topicsShareConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share topic island'**
+  String get topicsShareConfirmTitle;
+
+  /// No description provided for @topicsShareConfirmSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share with {displayName}'**
+  String topicsShareConfirmSubtitle(String displayName);
+
+  /// No description provided for @topicsShareCoOwnerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Co-owner'**
+  String get topicsShareCoOwnerLabel;
+
+  /// No description provided for @topicsShareCoOwnerDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'They can add, edit and delete cards in this topic island.'**
+  String get topicsShareCoOwnerDescription;
+
+  /// No description provided for @topicsShareViewerDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'They can view and learn cards, but not add, edit or delete them.'**
+  String get topicsShareViewerDescription;
+
+  /// No description provided for @topicsShareCoOwnerIconTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Co-owner'**
+  String get topicsShareCoOwnerIconTooltip;
+
+  /// No description provided for @topicsShareConfirmButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get topicsShareConfirmButton;
 
   /// No description provided for @topicsShowAll.
   ///

@@ -156,6 +156,11 @@
       "username": { "type": "Object" }
     }
   },
+  "@topicsShareConfirmSubtitle": {
+    "placeholders": {
+      "displayName": { "type": "String" }
+    }
+  },
   "aboutAfterInterval": "Po {interval}",
   "aboutBinLabel": "Dėžutė {number}",
   "aboutClose": "Uždaryti",
@@ -398,7 +403,7 @@
   "dictionaryExportAddTitleCardNeedSix": "Reikia bent 6 kortelių",
   "dictionaryFailedToExportFlashcards": "Nepavyko eksportuoti kortelių",
   "dictionaryFilteredLabel": "atfiltruota",
-  "dictionaryLongPressEditDisabled": "Redaguoti galite tik savo korteles ar korteles temose, su kuriomis jumis pasidalinta.",
+  "dictionaryLongPressEditDisabled": "Redaguoti galite tik savo korteles ar korteles temų salų, su kuriomis jumis pasidalinta kaip bendrasavininkui.",
   "dictionaryLongPressLearnSetLanguage": "Profilyje nustatykite mokomąją kalbą, kad galėtumėte mokytis šios kortelės.",
   "dictionaryLongPressLearnNoLemma": "Pirmiausia pridėkite vertimą mokomąja kalba.",
   "dictionaryLongPressLearnAlreadyLearning": "Ši kortelė jau yra jūsų mokymosi progresuose.",
@@ -697,6 +702,13 @@
   "topicsShareWith": "Bendrinti su",
   "topicsSharedWith": "Bendrinama su",
   "topicsSharedWithUser": "Bendrinama su {username}",
+  "topicsShareConfirmTitle": "Bendrinti temų salą",
+  "topicsShareConfirmSubtitle": "Bendrinti su {displayName}",
+  "topicsShareCoOwnerLabel": "Bendrasavininkas",
+  "topicsShareCoOwnerDescription": "Jie gali pridėti, redaguoti ir trinti korteles šioje temų saloje.",
+  "topicsShareViewerDescription": "Jie gali peržiūrėti ir mokytis korteles, bet ne pridėti, redaguoti ar trinti.",
+  "topicsShareCoOwnerIconTooltip": "Bendrasavininkas",
+  "topicsShareConfirmButton": "Bendrinti",
   "topicsShowAll": "Rodyti viską",
   "topicsShowLess": "Rodyti mažiau",
   "topicsShowMore": "Rodyti daugiau",

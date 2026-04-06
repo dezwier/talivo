@@ -84,6 +84,7 @@ class TopicDrawerHeader extends StatelessWidget {
               if (topic.visibility == 'public') ...[
                 Icon(
                   topic.userSubscribed == true ||
+                          topic.userTopicOwner == true ||
                           topic.createdByUserId == currentUser.id
                       ? Icons.people
                       : Icons.people_outline,
@@ -101,9 +102,12 @@ class TopicDrawerHeader extends StatelessWidget {
                       ),
                 ),
               ],
-              if (topic.createdByUserId == currentUser.id) ...[
+              if (topic.userTopicOwner == true ||
+                  topic.createdByUserId == currentUser.id) ...[
                 const SizedBox(width: 12),
-                if (topic.visibility == 'private' && currentUser.isAdmin) ...[
+                if (topic.visibility == 'private' &&
+                    currentUser.isAdmin &&
+                    topic.createdByUserId == currentUser.id) ...[
                   IconButton(
                     icon: const Icon(Icons.share, size: 18),
                     padding: EdgeInsets.zero,
@@ -131,6 +135,7 @@ class TopicDrawerHeader extends StatelessWidget {
                 ),
               ] else if (topic.visibility == 'private' &&
                   topic.userShared == true &&
+                  topic.userTopicOwner != true &&
                   topic.createdByUserId != currentUser.id &&
                   onRemoveSharedTopic != null) ...[
                 const SizedBox(width: 8),

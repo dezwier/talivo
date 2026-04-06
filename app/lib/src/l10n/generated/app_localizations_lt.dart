@@ -836,7 +836,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get dictionaryLongPressEditDisabled =>
-      'Redaguoti galite tik savo korteles ar korteles temose, su kuriomis jumis pasidalinta.';
+      'Redaguoti galite tik savo korteles ar korteles temų salų, su kuriomis jumis pasidalinta kaip bendrasavininkui.';
 
   @override
   String get dictionaryLongPressLearnSetLanguage =>
@@ -1754,6 +1754,31 @@ class AppLocalizationsLt extends AppLocalizations {
   String topicsSharedWithUser(Object username) {
     return 'Bendrinama su $username';
   }
+
+  @override
+  String get topicsShareConfirmTitle => 'Bendrinti temų salą';
+
+  @override
+  String topicsShareConfirmSubtitle(String displayName) {
+    return 'Bendrinti su $displayName';
+  }
+
+  @override
+  String get topicsShareCoOwnerLabel => 'Bendrasavininkas';
+
+  @override
+  String get topicsShareCoOwnerDescription =>
+      'Jie gali pridėti, redaguoti ir trinti korteles šioje temų saloje.';
+
+  @override
+  String get topicsShareViewerDescription =>
+      'Jie gali peržiūrėti ir mokytis korteles, bet ne pridėti, redaguoti ar trinti.';
+
+  @override
+  String get topicsShareCoOwnerIconTooltip => 'Bendrasavininkas';
+
+  @override
+  String get topicsShareConfirmButton => 'Bendrinti';
 
   @override
   String get topicsShowAll => 'Rodyti viską';

@@ -177,6 +177,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                                 _showNeutralTooltipAbove(
                                   ctx,
                                   widget.editDisabledMessage,
+                                  duration: const Duration(seconds: 5),
                                 );
                               }
                             },

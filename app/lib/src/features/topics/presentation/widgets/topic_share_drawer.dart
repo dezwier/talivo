@@ -161,10 +161,18 @@ class _TopicShareContentState extends State<TopicShareContent> {
   }
 
   Future<void> _shareWith(UserWithStats userWithStats) async {
+    final displayName = _displayNameForUser(userWithStats.user);
+    final role = await showTopicShareRoleConfirm(
+      context,
+      displayName: displayName,
+    );
+    if (!mounted || role == null) return;
+
     setState(() => _sharingUserId = userWithStats.user.id);
     final result = await TopicService.shareTopic(
       _currentTopic.id,
       targetUserId: userWithStats.user.id,
+      isCoOwner: role,
     );
     if (!mounted) return;
     setState(() => _sharingUserId = null);
@@ -237,13 +245,32 @@ class _TopicShareContentState extends State<TopicShareContent> {
                 style: Theme.of(context).textTheme.bodyMedium,
                 overflow: TextOverflow.ellipsis,
               ),
-              trailing: IconButton(
-                icon: const Icon(Icons.person_remove_outlined, size: 20),
-                onPressed: isUnsharing ? null : () => _unshare(u),
-                tooltip: AppLocalizations.of(context)!.topicsRemoveAccessTooltip,
-                padding: EdgeInsets.zero,
-                constraints:
-                    const BoxConstraints(minWidth: 36, minHeight: 36),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (u.isCoOwner)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: Tooltip(
+                        message: AppLocalizations.of(context)!
+                            .topicsShareCoOwnerIconTooltip,
+                        child: Icon(
+                          Icons.group_work_outlined,
+                          size: 18,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                  IconButton(
+                    icon: const Icon(Icons.person_remove_outlined, size: 20),
+                    onPressed: isUnsharing ? null : () => _unshare(u),
+                    tooltip:
+                        AppLocalizations.of(context)!.topicsRemoveAccessTooltip,
+                    padding: EdgeInsets.zero,
+                    constraints:
+                        const BoxConstraints(minWidth: 36, minHeight: 36),
+                  ),
+                ],
               ),
             );
           }),
