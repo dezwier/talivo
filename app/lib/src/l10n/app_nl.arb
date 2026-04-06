@@ -647,6 +647,26 @@
   "topicsDeleteTopicButton": "Verwijderen",
   "topicsDeleteTopicConfirmMessage": "Weet je zeker dat je dit topic eiland wilt verwijderen? Dit kan niet ongedaan worden gemaakt.",
   "topicsDeleteTopicConfirmTitle": "Topic verwijderen",
+  "topicsRemoveFromCardsConfirmButton": "Verwijderen",
+  "topicsRemovePublicTopicConfirmMessage": "You are about to remove this public topic island from your cards, just as any learning progress in those cards. Follow it again to get back the cards and your learning progress.",
+  "topicsRemoveSharedTopicConfirmMessage": "You are about to remove this topic island from {userName} from your cards, just as any learning progress in those cards.",
+  "@topicsRemoveSharedTopicConfirmMessage": {
+    "placeholders": {
+      "userName": {
+        "type": "String"
+      }
+    }
+  },
+  "topicsRemoveTopicIslandConfirmTitle": "Remove topic island?",
+  "topicsUnshareUserConfirmMessage": "You are about to revoke {userName}'s access to this topic island. They will lose these cards and their learning progress for this topic in their deck.",
+  "@topicsUnshareUserConfirmMessage": {
+    "placeholders": {
+      "userName": {
+        "type": "String"
+      }
+    }
+  },
+  "topicsUnshareUserConfirmTitle": "Remove access?",
   "topicsEditTopicIslandTitle": "Topic eiland bewerken",
   "topicsErrorLoadingItems": "Fout bij laden van items",
   "topicsFailedToShare": "Delen mislukt",

@@ -667,6 +667,26 @@
   "topicsDeleteTopicButton": "Delete Topic",
   "topicsDeleteTopicConfirmMessage": "Are you sure you want to delete this topic? This action cannot be undone.",
   "topicsDeleteTopicConfirmTitle": "Delete Topic",
+  "topicsRemoveFromCardsConfirmButton": "Remove",
+  "topicsRemovePublicTopicConfirmMessage": "You are about to remove this public topic island from your cards, just as any learning progress in those cards. Follow it again to get back the cards and your learning progress.",
+  "topicsRemoveSharedTopicConfirmMessage": "You are about to remove this topic island from {userName} from your cards, just as any learning progress in those cards.",
+  "@topicsRemoveSharedTopicConfirmMessage": {
+    "placeholders": {
+      "userName": {
+        "type": "String"
+      }
+    }
+  },
+  "topicsRemoveTopicIslandConfirmTitle": "Remove topic island?",
+  "topicsUnshareUserConfirmMessage": "You are about to revoke {userName}'s access to this topic island. They will lose these cards and their learning progress for this topic in their deck.",
+  "@topicsUnshareUserConfirmMessage": {
+    "placeholders": {
+      "userName": {
+        "type": "String"
+      }
+    }
+  },
+  "topicsUnshareUserConfirmTitle": "Remove access?",
   "topicsEditTopicIslandTitle": "Edit Topic Island",
   "topicsErrorLoadingItems": "Error loading items",
   "topicsFailedToShare": "Failed to share",
