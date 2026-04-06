@@ -13,6 +13,8 @@ class Topic {
   final String visibility; // 'public' or 'private'
   final int likedCount;
   final int subscribedCount;
+  /// Number of users with [UserTopic.shared] for this topic (recipients).
+  final int sharedWithUsersCount;
   final bool? userLiked;
   final bool? userSubscribed;
   final bool? userShared;
@@ -32,6 +34,7 @@ class Topic {
     this.visibility = 'private',
     this.likedCount = 0,
     this.subscribedCount = 0,
+    this.sharedWithUsersCount = 0,
     this.userLiked,
     this.userSubscribed,
     this.userShared,
@@ -53,6 +56,7 @@ class Topic {
       visibility: json['visibility'] as String? ?? 'private',
       likedCount: json['liked_count'] as int? ?? 0,
       subscribedCount: json['subscribed_count'] as int? ?? 0,
+      sharedWithUsersCount: json['shared_with_users_count'] as int? ?? 0,
       userLiked: json['user_liked'] as bool?,
       userSubscribed: json['user_subscribed'] as bool?,
       userShared: json['user_shared'] as bool?,
@@ -76,6 +80,7 @@ class Topic {
       'visibility': visibility,
       'liked_count': likedCount,
       'subscribed_count': subscribedCount,
+      'shared_with_users_count': sharedWithUsersCount,
       'user_liked': userLiked,
       'user_subscribed': userSubscribed,
       'user_shared': userShared,
