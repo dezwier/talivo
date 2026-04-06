@@ -48,7 +48,9 @@ class _TopicListItemState extends State<TopicListItem> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.topic.id != widget.topic.id ||
         oldWidget.topic.userSubscribed != widget.topic.userSubscribed ||
-        oldWidget.topic.subscribedCount != widget.topic.subscribedCount) {
+        oldWidget.topic.subscribedCount != widget.topic.subscribedCount ||
+        oldWidget.topic.sharedWithUsersCount !=
+            widget.topic.sharedWithUsersCount) {
       _currentTopic = widget.topic;
     }
   }
@@ -189,6 +191,22 @@ class _TopicListItemState extends State<TopicListItem> {
                     ],
                   ),
                 ),
+                // Private topic you own/co-own: share icon — filled when at least one user has access.
+                if (widget.isOwnTopicsSection &&
+                    isOwnTopic &&
+                    _currentTopic.visibility == 'private') ...[
+                  const SizedBox(width: 4),
+                  Icon(
+                    _currentTopic.sharedWithUsersCount > 0
+                        ? Icons.share
+                        : Icons.share_outlined,
+                    size: 14,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.6),
+                  ),
+                ],
                 // Your Topic Islands: show avatar only for topics from another user. Public section: no avatar (admin-only).
                 if (widget.isOwnTopicsSection && !isOwnTopic) ...[
                   _buildCreatorAvatar(context),

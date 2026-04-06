@@ -13,12 +13,14 @@ extension _FilterSheetStateTopics on _FilterSheetState {
 
   Widget _buildTopicsFilter() {
     final topics = _effectiveTopics;
-    final userTopics = topics
-        .where((topic) =>
-            widget.userId != null && topic.createdByUserId == widget.userId)
-        .toList();
+    final userTopics = topics.where((topic) {
+      if (widget.userId == null) return false;
+      return topic.createdByUserId == widget.userId ||
+          topic.userTopicOwner == true;
+    }).toList();
     final borrowedTopics = topics.where((topic) {
       if (widget.userId == null) return false;
+      if (topic.userTopicOwner == true) return false;
       return topic.createdByUserId != widget.userId &&
           (topic.userSubscribed == true || topic.userShared == true);
     }).toList();
@@ -98,8 +100,11 @@ extension _FilterSheetStateTopics on _FilterSheetState {
                 (topic.visibility == 'public' ? topic.subscribedCount : null),
             description: topic.description,
             isSelected: isSelected,
-            trailingActions:
-                _buildTopicOwnerActions(topic: topic, currentUser: currentUser),
+            trailingActions: _buildTopicOwnerActions(
+              topic: topic,
+              currentUser: currentUser,
+              setMenuState: setMenuState,
+            ),
             onTap: () {
               setMenuState(() {
                 final newSet = Set<int>.from(currentTopicIds);
@@ -321,6 +326,7 @@ extension _FilterSheetStateTopics on _FilterSheetState {
   Widget? _buildTopicOwnerActions({
     required Topic topic,
     required User? currentUser,
+    required void Function(void Function()) setMenuState,
   }) {
     if (currentUser == null ||
         (topic.userTopicOwner != true &&
@@ -333,6 +339,18 @@ extension _FilterSheetStateTopics on _FilterSheetState {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (topic.visibility == 'private' &&
+            topic.userShared == true &&
+            topic.userTopicOwner == true) ...[
+          _FilterLeaveSharedButton(
+            topic: topic,
+            onUpdated: (updated) {
+              _onTopicUpdatedFromAction(updated);
+              setMenuState(() {});
+            },
+          ),
+          const SizedBox(width: 5),
+        ],
         if (topic.visibility == 'private' &&
             currentUser.isAdmin &&
             topic.createdByUserId == currentUser.id)
@@ -443,7 +461,8 @@ extension _FilterSheetStateTopics on _FilterSheetState {
       final topicsProvider =
           Provider.of<TopicsProvider>(context, listen: false);
       final ownTopics = topicsProvider.topics
-          .where((t) => t.createdByUserId == currentUser.id)
+          .where((t) =>
+              t.createdByUserId == currentUser.id || t.userTopicOwner == true)
           .toList();
       if (iconTrimmed.isNotEmpty &&
           topicIconAlreadyUsed(ownTopics, iconTrimmed,

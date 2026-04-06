@@ -55,6 +55,7 @@ def _user_is_first_owner(session: Session, topic_id: int, user_id: int) -> bool:
 class TopicListPrecomputed:
     """Precomputed data for building topic list responses without N+1 queries."""
     counts_map: dict  # topic_id -> (liked_count, subscribed_count)
+    shared_with_count_map: dict  # topic_id -> count of UserTopic.shared=True for that topic
     user_state_map: dict  # topic_id -> (user_liked, user_subscribed, user_shared, user_topic_owner)
     topic_to_creator_id: dict  # topic_id -> first owner user_id (min user_id among owners)
     creators_map: dict  # user_id -> AuthUserResponse
@@ -68,7 +69,11 @@ def _precompute_topic_list_data(
     """Bulk-load counts, current user state, first-owner per topic, and creator user data."""
     if not topic_ids:
         return TopicListPrecomputed(
-            counts_map={}, user_state_map={}, topic_to_creator_id={}, creators_map={}
+            counts_map={},
+            shared_with_count_map={},
+            user_state_map={},
+            topic_to_creator_id={},
+            creators_map={},
         )
 
     # Counts: one query per metric, grouped by topic_id
@@ -101,6 +106,21 @@ def _precompute_topic_list_data(
         tid, cnt = row[0], row[1]
         prev = counts_by_id.get(tid, (0, 0))
         counts_by_id[tid] = (prev[0], cnt)
+
+    shared_with_rows = (
+        session.exec(
+            select(UserTopic.topic_id, func.count().label("cnt"))
+            .where(
+                UserTopic.topic_id.in_(topic_ids),
+                UserTopic.shared == True,  # noqa: E712
+            )
+            .group_by(UserTopic.topic_id)
+        )
+    ).all()
+    shared_with_count_map = {tid: 0 for tid in topic_ids}
+    for row in shared_with_rows:
+        tid, cnt = row[0], row[1]
+        shared_with_count_map[tid] = int(cnt or 0)
 
     # Current user's UserTopic rows for these topics
     user_state_map = {}
@@ -156,6 +176,7 @@ def _precompute_topic_list_data(
 
     return TopicListPrecomputed(
         counts_map=counts_by_id,
+        shared_with_count_map=shared_with_count_map,
         user_state_map=user_state_map,
         topic_to_creator_id=topic_to_creator_id,
         creators_map=creators_map,
@@ -183,6 +204,7 @@ def build_topic_response(
     if precomputed is not None:
         counts = precomputed.counts_map.get(topic.id, (0, 0))
         liked_count, subscribed_count = counts
+        shared_with_users_count = precomputed.shared_with_count_map.get(topic.id, 0)
         user_state = precomputed.user_state_map.get(topic.id)
         user_liked = user_state[0] if user_state else None
         user_subscribed = user_state[1] if user_state else None
@@ -194,6 +216,13 @@ def build_topic_response(
         created_by_image_url = creator_resp.image_url if creator_resp else None
         created_by_user = creator_resp
     else:
+        _swc = session.exec(
+            select(func.count()).where(
+                UserTopic.topic_id == topic.id,
+                UserTopic.shared == True,  # noqa: E712
+            )
+        ).first()
+        shared_with_users_count = int(_swc) if _swc is not None else 0
         # Per-topic queries (single-topic endpoints)
         liked_user_topics = session.exec(
             select(UserTopic).where(
@@ -269,6 +298,7 @@ def build_topic_response(
         visibility=topic.visibility,
         liked_count=liked_count,
         subscribed_count=subscribed_count,
+        shared_with_users_count=shared_with_users_count,
         user_liked=user_liked,
         user_subscribed=user_subscribed,
         user_shared=user_shared,
