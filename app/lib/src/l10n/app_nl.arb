@@ -708,6 +708,7 @@
   "topicsShareCoOwnerDescription": "Ze kunnen kaarten in dit topic eiland toevoegen, bewerken en verwijderen.",
   "topicsShareViewerDescription": "Ze kunnen kaarten bekijken en leren, maar niet toevoegen, bewerken of verwijderen.",
   "topicsShareCoOwnerIconTooltip": "Mede-eigenaar",
+  "topicsShareChangeRoleIconTooltip": "Toegang wijzigen",
   "topicsShareConfirmButton": "Delen",
   "topicsShowAll": "Alles tonen",
   "topicsShowLess": "Minder tonen",

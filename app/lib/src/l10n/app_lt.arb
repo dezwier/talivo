@@ -708,6 +708,7 @@
   "topicsShareCoOwnerDescription": "Jie gali pridėti, redaguoti ir trinti korteles šioje temų saloje.",
   "topicsShareViewerDescription": "Jie gali peržiūrėti ir mokytis korteles, bet ne pridėti, redaguoti ar trinti.",
   "topicsShareCoOwnerIconTooltip": "Bendrasavininkas",
+  "topicsShareChangeRoleIconTooltip": "Keisti prieigą",
   "topicsShareConfirmButton": "Bendrinti",
   "topicsShowAll": "Rodyti viską",
   "topicsShowLess": "Rodyti mažiau",

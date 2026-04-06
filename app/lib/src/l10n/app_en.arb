@@ -728,6 +728,7 @@
   "topicsShareCoOwnerDescription": "They can add, edit and delete cards in this topic island.",
   "topicsShareViewerDescription": "They can view and learn cards, but not add, edit or delete them.",
   "topicsShareCoOwnerIconTooltip": "Co-owner",
+  "topicsShareChangeRoleIconTooltip": "Change access",
   "topicsShareConfirmButton": "Share",
   "topicsShowAll": "Show all",
   "topicsShowLess": "Show less",

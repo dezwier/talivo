@@ -1770,6 +1770,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get topicsShareCoOwnerIconTooltip => 'Mede-eigenaar';
 
   @override
+  String get topicsShareChangeRoleIconTooltip => 'Toegang wijzigen';
+
+  @override
   String get topicsShareConfirmButton => 'Delen';
 
   @override

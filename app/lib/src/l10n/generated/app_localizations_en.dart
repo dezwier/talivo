@@ -1761,6 +1761,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get topicsShareCoOwnerIconTooltip => 'Co-owner';
 
   @override
+  String get topicsShareChangeRoleIconTooltip => 'Change access';
+
+  @override
   String get topicsShareConfirmButton => 'Share';
 
   @override
