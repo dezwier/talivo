@@ -2956,6 +2956,42 @@ abstract class AppLocalizations {
   /// **'Delete Topic'**
   String get topicsDeleteTopicConfirmTitle;
 
+  /// No description provided for @topicsRemoveFromCardsConfirmButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get topicsRemoveFromCardsConfirmButton;
+
+  /// No description provided for @topicsRemovePublicTopicConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You are about to remove this public topic island from your cards, just as any learning progress in those cards. Follow it again to get back the cards and your learning progress.'**
+  String get topicsRemovePublicTopicConfirmMessage;
+
+  /// No description provided for @topicsRemoveSharedTopicConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You are about to remove this topic island from {userName} from your cards, just as any learning progress in those cards.'**
+  String topicsRemoveSharedTopicConfirmMessage(String userName);
+
+  /// No description provided for @topicsRemoveTopicIslandConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove topic island?'**
+  String get topicsRemoveTopicIslandConfirmTitle;
+
+  /// No description provided for @topicsUnshareUserConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You are about to revoke {userName}\'s access to this topic island. They will lose these cards and their learning progress for this topic in their deck.'**
+  String topicsUnshareUserConfirmMessage(String userName);
+
+  /// No description provided for @topicsUnshareUserConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove access?'**
+  String get topicsUnshareUserConfirmTitle;
+
   /// No description provided for @topicsEditTopicIslandTitle.
   ///
   /// In en, this message translates to:

@@ -20,6 +20,7 @@ import 'package:archipelago/src/features/community/presentation/widgets/user_pro
     show showUserProfileDrawer;
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_edit_sheet.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer_header.dart';
+import 'package:archipelago/src/features/topics/presentation/widgets/topic_island_remove_confirm_dialog.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer_content.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
@@ -533,6 +534,10 @@ class _TopicDrawerState extends State<TopicDrawer> {
 
   Future<void> _handleFollowUnfollow() async {
     if (_currentTopic == null) return;
+    if (_currentTopic!.userSubscribed == true) {
+      final ok = await showTopicIslandRemovePublicConfirm(context);
+      if (!ok || !mounted) return;
+    }
     setState(() => _isSubscribing = true);
     try {
       final result = await TopicService.subscribeTopic(_currentTopic!.id);
@@ -554,6 +559,53 @@ class _TopicDrawerState extends State<TopicDrawer> {
             context,
             result['error'] as String? ??
                 AppLocalizations.of(context)!.topicsFollowUpdateFailed);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isSubscribing = false);
+        AppSnackbar.showError(context, 'Error: ${e.toString()}');
+      }
+    }
+  }
+
+  String _creatorDisplayNameForSharedConfirm(Topic topic) {
+    final u = topic.createdByUser;
+    if (u?.fullName != null && u!.fullName!.trim().isNotEmpty) {
+      return u.fullName!.trim();
+    }
+    return topic.createdByUsername ?? '?';
+  }
+
+  Future<void> _handleRemoveSharedTopic() async {
+    if (_currentTopic == null) return;
+    final ok = await showTopicIslandRemoveSharedConfirm(
+      context,
+      creatorDisplayName: _creatorDisplayNameForSharedConfirm(_currentTopic!),
+    );
+    if (!ok || !mounted) return;
+    setState(() => _isSubscribing = true);
+    try {
+      final result = await TopicService.leaveSharedTopic(_currentTopic!.id);
+      if (!mounted) return;
+      if (result['success'] == true) {
+        final updatedTopic = result['topic'] as Topic;
+        final topicsProvider =
+            Provider.of<TopicsProvider>(context, listen: false);
+        await topicsProvider.refresh();
+        if (!mounted) return;
+        setState(() {
+          _currentTopic = updatedTopic;
+          _isSubscribing = false;
+        });
+        widget.onTopicUpdated?.call(updatedTopic);
+        if (mounted) Navigator.of(context).pop();
+      } else {
+        setState(() => _isSubscribing = false);
+        AppSnackbar.showError(
+          context,
+          result['error'] as String? ??
+              AppLocalizations.of(context)!.topicsFollowUpdateFailed,
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -604,6 +656,10 @@ class _TopicDrawerState extends State<TopicDrawer> {
                 onShare: _handleShareTap,
                 onSettings: _handleSettingsTap,
                 onFollowUnfollow: _handleFollowUnfollow,
+                onRemoveSharedTopic:
+                    topic.visibility == 'private' && topic.userShared == true
+                        ? _handleRemoveSharedTopic
+                        : null,
                 onCreatorTap: _onCreatorAvatarTap,
               ),
               const SizedBox(height: 16),

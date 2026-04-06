@@ -16,6 +16,8 @@ class TopicDrawerHeader extends StatelessWidget {
   final VoidCallback onShare;
   final VoidCallback onSettings;
   final VoidCallback onFollowUnfollow;
+  /// Private topic shared with the current user: remove from deck (minus only).
+  final VoidCallback? onRemoveSharedTopic;
   final VoidCallback onCreatorTap;
 
   const TopicDrawerHeader({
@@ -29,6 +31,7 @@ class TopicDrawerHeader extends StatelessWidget {
     required this.onShare,
     required this.onSettings,
     required this.onFollowUnfollow,
+    this.onRemoveSharedTopic,
     required this.onCreatorTap,
   });
 
@@ -125,6 +128,17 @@ class TopicDrawerHeader extends StatelessWidget {
                   userSubscribed: topic.userSubscribed == true,
                   isSubscribing: isSubscribing,
                   onPressed: onFollowUnfollow,
+                ),
+              ] else if (topic.visibility == 'private' &&
+                  topic.userShared == true &&
+                  topic.createdByUserId != currentUser.id &&
+                  onRemoveSharedTopic != null) ...[
+                const SizedBox(width: 8),
+                TopicSubscribeIconButton(
+                  compact: false,
+                  userSubscribed: true,
+                  isSubscribing: isSubscribing,
+                  onPressed: onRemoveSharedTopic!,
                 ),
               ],
             ],

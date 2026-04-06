@@ -1616,6 +1616,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get topicsDeleteTopicConfirmTitle => 'Delete Topic';
 
   @override
+  String get topicsRemoveFromCardsConfirmButton => 'Remove';
+
+  @override
+  String get topicsRemovePublicTopicConfirmMessage =>
+      'You are about to remove this public topic island from your cards, just as any learning progress in those cards. Follow it again to get back the cards and your learning progress.';
+
+  @override
+  String topicsRemoveSharedTopicConfirmMessage(String userName) {
+    return 'You are about to remove this topic island from $userName from your cards, just as any learning progress in those cards.';
+  }
+
+  @override
+  String get topicsRemoveTopicIslandConfirmTitle => 'Remove topic island?';
+
+  @override
+  String topicsUnshareUserConfirmMessage(String userName) {
+    return 'You are about to revoke $userName\'s access to this topic island. They will lose these cards and their learning progress for this topic in their deck.';
+  }
+
+  @override
+  String get topicsUnshareUserConfirmTitle => 'Remove access?';
+
+  @override
   String get topicsEditTopicIslandTitle => 'Edit Topic Island';
 
   @override

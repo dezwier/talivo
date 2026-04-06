@@ -1,5 +1,11 @@
 """Topics endpoints: list, get by id, create (auth)."""
+import uuid
+
 from fastapi.testclient import TestClient
+from sqlmodel import Session
+
+from app.core.security import create_access_token
+from conftest import _create_user, engine
 
 
 def test_get_topics_public_returns_200(client: TestClient):
@@ -85,3 +91,65 @@ def test_get_topic_by_id_returns_200(client: TestClient, test_user, auth_headers
     assert response.status_code == 200
     assert response.json()["id"] == topic_id
     assert response.json()["name"] == "Get By Id Topic"
+
+
+def test_post_leave_shared_as_owner_returns_400(
+    client: TestClient, test_user, auth_headers: dict
+):
+    """Recipient-only endpoint: owner gets 400."""
+    user, _ = test_user
+    create = client.post(
+        "/api/v1/topics",
+        json={
+            "name": "Private For Leave",
+            "description": "",
+            "icon": None,
+            "user_id": user.id,
+            "visibility": "private",
+        },
+        headers=auth_headers,
+    )
+    assert create.status_code == 201
+    topic_id = create.json()["id"]
+    response = client.post(
+        f"/api/v1/topics/{topic_id}/leave-shared",
+        headers=auth_headers,
+    )
+    assert response.status_code == 400
+    assert "owner" in response.json()["detail"].lower()
+
+
+def test_post_leave_shared_without_share_returns_404(
+    client: TestClient, test_user, auth_headers: dict
+):
+    """Another user's private topic: not shared with caller -> 404."""
+    user_a, headers_a = test_user
+    create = client.post(
+        "/api/v1/topics",
+        json={
+            "name": "Not Shared With B",
+            "description": "",
+            "icon": None,
+            "user_id": user_a.id,
+            "visibility": "private",
+        },
+        headers=headers_a,
+    )
+    assert create.status_code == 201
+    topic_id = create.json()["id"]
+
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        user_b = _create_user(
+            session,
+            username=f"other_{suffix}",
+            email=f"other_{suffix}@example.com",
+        )
+    token_b = create_access_token(data={"sub": str(user_b.id)})
+    headers_b = {"Authorization": f"Bearer {token_b}"}
+
+    response = client.post(
+        f"/api/v1/topics/{topic_id}/leave-shared",
+        headers=headers_b,
+    )
+    assert response.status_code == 404

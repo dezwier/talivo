@@ -363,6 +363,27 @@ class TopicService {
     }
   }
 
+  /// Stop having a private topic shared with the current user (recipient only).
+  static Future<Map<String, dynamic>> leaveSharedTopic(int topicId) async {
+    try {
+      final data = await ApiClient().post('/topics/$topicId/leave-shared') as Map<String, dynamic>;
+      return {
+        'success': true,
+        'topic': Topic.fromJson(data),
+      };
+    } on ApiException catch (e) {
+      return {
+        'success': false,
+        'error': e.message,
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'error': 'Network error: ${e.toString()}',
+      };
+    }
+  }
+
   /// Share a topic with a specific user (one-way action).
   /// Returns a map with 'success' boolean and either 'topic' or 'error' message.
   static Future<Map<String, dynamic>> shareTopic(int topicId, {required int targetUserId}) async {

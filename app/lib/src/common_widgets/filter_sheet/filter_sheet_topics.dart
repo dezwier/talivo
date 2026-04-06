@@ -125,7 +125,7 @@ extension _FilterSheetStateTopics on _FilterSheetState {
                 (topic.visibility == 'public' ? topic.subscribedCount : null),
             description: topic.description,
             isSelected: isSelected,
-            trailingActions: _buildBorrowedPublicSubscribeTrailing(
+            trailingActions: _buildBorrowedTopicTrailing(
               topic: topic,
               currentUser: currentUser,
               setMenuState: setMenuState,
@@ -283,24 +283,34 @@ extension _FilterSheetStateTopics on _FilterSheetState {
     );
   }
 
-  /// +/− for following public topic islands (borrowed list); not for own topics.
-  Widget? _buildBorrowedPublicSubscribeTrailing({
+  /// +/− for borrowed topic islands: public follow/unfollow or private shared leave.
+  Widget? _buildBorrowedTopicTrailing({
     required Topic topic,
     required User? currentUser,
     required void Function(void Function()) setMenuState,
   }) {
     if (currentUser == null) return null;
-    if (topic.visibility != 'public' ||
-        topic.createdByUserId == currentUser.id) {
-      return null;
+    if (topic.createdByUserId == currentUser.id) return null;
+
+    if (topic.visibility == 'public') {
+      return _FilterTopicSubscribeButton(
+        topic: topic,
+        onUpdated: (updated) {
+          _onTopicUpdatedFromAction(updated);
+          setMenuState(() {});
+        },
+      );
     }
-    return _FilterTopicSubscribeButton(
-      topic: topic,
-      onUpdated: (updated) {
-        _onTopicUpdatedFromAction(updated);
-        setMenuState(() {});
-      },
-    );
+    if (topic.visibility == 'private' && topic.userShared == true) {
+      return _FilterLeaveSharedButton(
+        topic: topic,
+        onUpdated: (updated) {
+          _onTopicUpdatedFromAction(updated);
+          setMenuState(() {});
+        },
+      );
+    }
+    return null;
   }
 
   Widget? _buildTopicOwnerActions({
@@ -604,6 +614,11 @@ class _FilterTopicSubscribeButtonState
 
   Future<void> _handleSubscribe() async {
     if (_isSubscribing) return;
+    final unsubscribing = _topic.userSubscribed == true;
+    if (unsubscribing) {
+      final ok = await showTopicIslandRemovePublicConfirm(context);
+      if (!ok || !mounted) return;
+    }
     setState(() => _isSubscribing = true);
     try {
       final result = await TopicService.subscribeTopic(_topic.id);
@@ -641,6 +656,96 @@ class _FilterTopicSubscribeButtonState
       userSubscribed: _topic.userSubscribed == true,
       isSubscribing: _isSubscribing,
       onPressed: _handleSubscribe,
+    );
+  }
+}
+
+String _topicCreatorDisplayNameForConfirm(Topic topic) {
+  final u = topic.createdByUser;
+  if (u?.fullName != null && u!.fullName!.trim().isNotEmpty) {
+    return u.fullName!.trim();
+  }
+  return topic.createdByUsername ?? '?';
+}
+
+class _FilterLeaveSharedButton extends StatefulWidget {
+  final Topic topic;
+  final void Function(Topic updated) onUpdated;
+
+  const _FilterLeaveSharedButton({
+    required this.topic,
+    required this.onUpdated,
+  });
+
+  @override
+  State<_FilterLeaveSharedButton> createState() =>
+      _FilterLeaveSharedButtonState();
+}
+
+class _FilterLeaveSharedButtonState extends State<_FilterLeaveSharedButton> {
+  late Topic _topic;
+  bool _isLeaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _topic = widget.topic;
+  }
+
+  @override
+  void didUpdateWidget(covariant _FilterLeaveSharedButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.topic.id != widget.topic.id ||
+        oldWidget.topic.userShared != widget.topic.userShared) {
+      _topic = widget.topic;
+    }
+  }
+
+  Future<void> _handleLeave() async {
+    if (_isLeaving) return;
+    final displayName = _topicCreatorDisplayNameForConfirm(_topic);
+    final ok = await showTopicIslandRemoveSharedConfirm(
+      context,
+      creatorDisplayName: displayName,
+    );
+    if (!ok || !mounted) return;
+    setState(() => _isLeaving = true);
+    try {
+      final result = await TopicService.leaveSharedTopic(_topic.id);
+      if (!mounted) return;
+      if (result['success'] == true) {
+        final updatedTopic = result['topic'] as Topic;
+        final topicsProvider =
+            Provider.of<TopicsProvider>(context, listen: false);
+        await topicsProvider.refresh();
+        if (!mounted) return;
+        setState(() {
+          _topic = updatedTopic;
+          _isLeaving = false;
+        });
+        widget.onUpdated(updatedTopic);
+      } else {
+        setState(() => _isLeaving = false);
+        AppSnackbar.showError(
+          context,
+          result['error'] as String? ??
+              AppLocalizations.of(context)!.topicsFollowUpdateFailed,
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLeaving = false);
+        AppSnackbar.showError(context, 'Error: ${e.toString()}');
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TopicSubscribeIconButton(
+      userSubscribed: true,
+      isSubscribing: _isLeaving,
+      onPressed: _handleLeave,
     );
   }
 }

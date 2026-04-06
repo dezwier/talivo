@@ -7,6 +7,7 @@ import 'package:archipelago/src/features/shared/data/user_service.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/features/topics/presentation/widgets/topic_island_remove_confirm_dialog.dart';
 
 /// Inline share section: "Shared with" list + "Share with" search and user list.
 /// Can be embedded in the edit-topic sheet or used inside [TopicShareDrawer].
@@ -135,6 +136,11 @@ class _TopicShareContentState extends State<TopicShareContent> {
   }
 
   Future<void> _unshare(SharedWithUser user) async {
+    final ok = await showTopicUnshareUserConfirm(
+      context,
+      userDisplayName: _displayName(user),
+    );
+    if (!ok || !mounted) return;
     setState(() => _unsharingUserId = user.id);
     final result = await TopicService.unshareTopic(_currentTopic.id, user.id);
     if (!mounted) return;

@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
+import 'package:archipelago/src/features/topics/presentation/widgets/topic_island_remove_confirm_dialog.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_subscribe_icon_button.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
@@ -91,6 +92,11 @@ class _TopicListItemState extends State<TopicListItem> {
 
   Future<void> _handleSubscribe() async {
     if (_isSubscribing) return;
+    final unsubscribing = _currentTopic.userSubscribed == true;
+    if (unsubscribing) {
+      final ok = await showTopicIslandRemovePublicConfirm(context);
+      if (!ok || !mounted) return;
+    }
     setState(() => _isSubscribing = true);
     try {
       final result = await TopicService.subscribeTopic(_currentTopic.id);

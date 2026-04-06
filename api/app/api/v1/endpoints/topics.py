@@ -1148,6 +1148,51 @@ async def unshare_topic(
     return build_topic_response(topic, session, current_user)
 
 
+@router.post("/{topic_id}/leave-shared", response_model=TopicResponse)
+async def leave_shared_topic(
+    topic_id: int,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Recipient stops having a private topic shared with them (sets UserTopic.shared=False for self)."""
+    from app.models.enums import TopicVisibility
+
+    topic = session.get(Topic, topic_id)
+    if not topic:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Topic not found",
+        )
+    if topic.visibility != TopicVisibility.PRIVATE:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only privately shared topics can be left this way",
+        )
+    if _user_owns_topic(session, topic_id, current_user.id):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Topic owners should manage sharing from topic settings",
+        )
+
+    user_topic = session.exec(
+        select(UserTopic).where(
+            UserTopic.topic_id == topic_id,
+            UserTopic.user_id == current_user.id,
+        )
+    ).first()
+    if not user_topic or not user_topic.shared:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="This topic is not shared with you",
+        )
+
+    user_topic.shared = False
+    session.add(user_topic)
+    session.commit()
+    session.refresh(topic)
+    return build_topic_response(topic, session, current_user)
+
+
 @router.delete("/{topic_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_topic(
     topic_id: int,
