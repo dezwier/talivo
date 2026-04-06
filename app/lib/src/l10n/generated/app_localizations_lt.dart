@@ -1778,6 +1778,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get topicsShareCoOwnerIconTooltip => 'Bendrasavininkas';
 
   @override
+  String get topicsShareChangeRoleIconTooltip => 'Keisti prieigą';
+
+  @override
   String get topicsShareConfirmButton => 'Bendrinti';
 
   @override

@@ -160,6 +160,21 @@ class _TopicShareContentState extends State<TopicShareContent> {
     }
   }
 
+  Future<void> _openChangeRole(SharedWithUser user) async {
+    final displayName = _displayName(user);
+    final changed = await showTopicShareChangeRole(
+      context,
+      displayName: displayName,
+      topicId: _currentTopic.id,
+      targetUserId: user.id,
+      initialIsCoOwner: user.isCoOwner,
+      onTopicUpdated: widget.onTopicUpdated,
+    );
+    if (mounted && changed == true) {
+      await _loadSharedWith(showLoadingState: false);
+    }
+  }
+
   Future<void> _shareWith(UserWithStats userWithStats) async {
     final displayName = _displayNameForUser(userWithStats.user);
     final role = await showTopicShareRoleConfirm(
@@ -248,19 +263,24 @@ class _TopicShareContentState extends State<TopicShareContent> {
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (u.isCoOwner)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 4),
-                      child: Tooltip(
-                        message: AppLocalizations.of(context)!
-                            .topicsShareCoOwnerIconTooltip,
-                        child: Icon(
-                          Icons.group_work_outlined,
-                          size: 18,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                      ),
+                  IconButton(
+                    icon: Icon(
+                      u.isCoOwner
+                          ? Icons.manage_accounts_outlined
+                          : Icons.visibility_outlined,
+                      size: 18,
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withValues(alpha: 0.55),
                     ),
+                    tooltip: AppLocalizations.of(context)!
+                        .topicsShareChangeRoleIconTooltip,
+                    onPressed: isUnsharing ? null : () => _openChangeRole(u),
+                    padding: EdgeInsets.zero,
+                    constraints:
+                        const BoxConstraints(minWidth: 36, minHeight: 36),
+                  ),
                   IconButton(
                     icon: const Icon(Icons.person_remove_outlined, size: 20),
                     onPressed: isUnsharing ? null : () => _unshare(u),

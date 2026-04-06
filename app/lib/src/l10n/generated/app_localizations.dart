@@ -3208,6 +3208,12 @@ abstract class AppLocalizations {
   /// **'Co-owner'**
   String get topicsShareCoOwnerIconTooltip;
 
+  /// No description provided for @topicsShareChangeRoleIconTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Change access'**
+  String get topicsShareChangeRoleIconTooltip;
+
   /// No description provided for @topicsShareConfirmButton.
   ///
   /// In en, this message translates to:
