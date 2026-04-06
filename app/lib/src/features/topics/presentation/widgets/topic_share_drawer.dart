@@ -68,8 +68,10 @@ class _TopicShareContentState extends State<TopicShareContent> {
     super.dispose();
   }
 
-  Future<void> _loadSharedWith() async {
-    setState(() => _loadingSharedWith = true);
+  Future<void> _loadSharedWith({bool showLoadingState = true}) async {
+    if (showLoadingState && mounted) {
+      setState(() => _loadingSharedWith = true);
+    }
     final list = await TopicService.getTopicSharedWith(_currentTopic.id);
     if (mounted) {
       setState(() {
@@ -80,7 +82,6 @@ class _TopicShareContentState extends State<TopicShareContent> {
   }
 
   Future<void> _loadUsers() async {
-    setState(() => _loadingUsers = true);
     final result = await UserService.getAllUsers();
     if (mounted) {
       if (result['success'] == true && result['users'] != null) {
@@ -150,7 +151,7 @@ class _TopicShareContentState extends State<TopicShareContent> {
         _currentTopic = result['topic'] as Topic;
         widget.onTopicUpdated?.call(_currentTopic);
       }
-      await _loadSharedWith();
+      await _loadSharedWith(showLoadingState: false);
       if (mounted) {
         AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.topicsAccessRemovedFor(_displayName(user)));
       }
@@ -172,7 +173,7 @@ class _TopicShareContentState extends State<TopicShareContent> {
         _currentTopic = result['topic'] as Topic;
         widget.onTopicUpdated?.call(_currentTopic);
       }
-      await _loadSharedWith();
+      await _loadSharedWith(showLoadingState: false);
       if (mounted) {
         AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.topicsSharedWithUser(userWithStats.user.username));
       }
@@ -195,18 +196,7 @@ class _TopicShareContentState extends State<TopicShareContent> {
               ),
         ),
         const SizedBox(height: 6),
-        if (_loadingSharedWith)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12.0),
-            child: Center(
-              child: SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            ),
-          )
-        else if (_sharedWith.isEmpty)
+        if (!_loadingSharedWith && _sharedWith.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8.0),
             child: Text(
@@ -219,7 +209,7 @@ class _TopicShareContentState extends State<TopicShareContent> {
                   ),
             ),
           )
-        else
+        else if (!_loadingSharedWith)
           ..._sharedWith.map((u) {
             final isUnsharing = _unsharingUserId == u.id;
             return ListTile(
@@ -285,18 +275,7 @@ class _TopicShareContentState extends State<TopicShareContent> {
           autocorrect: false,
         ),
         const SizedBox(height: 8),
-        if (_loadingUsers)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 6.0),
-            child: Center(
-              child: SizedBox(
-                width: 24,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            ),
-          )
-        else
+        if (!_loadingUsers)
           ..._shareableUsers.map((u) {
             final isSharing = _sharingUserId == u.user.id;
             final displayName = _displayNameForUser(u.user);
@@ -390,17 +369,18 @@ class TopicShareDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final maxContentHeight = MediaQuery.of(context).size.height * 0.6;
     return Column(
-      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          margin: const EdgeInsets.only(top: 12),
-          width: 40,
-          height: 4,
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-            borderRadius: BorderRadius.circular(2),
+        Center(
+          child: Container(
+            margin: const EdgeInsets.only(top: 12),
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+              borderRadius: BorderRadius.circular(2),
+            ),
           ),
         ),
         Padding(
@@ -423,8 +403,7 @@ class TopicShareDrawer extends StatelessWidget {
             ],
           ),
         ),
-        ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: maxContentHeight),
+        Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16.0, 16, 16.0, 24.0),
             child: TopicShareContent(
@@ -456,9 +435,7 @@ void showTopicShareDrawer({
       return Padding(
         padding: EdgeInsets.only(bottom: bottomInset),
         child: Container(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(sheetContext).size.height * 0.9,
-          ),
+          height: MediaQuery.of(sheetContext).size.height * 0.9,
           decoration: BoxDecoration(
             color: Theme.of(sheetContext).brightness == Brightness.dark
                 ? AppColors.darkBackground
