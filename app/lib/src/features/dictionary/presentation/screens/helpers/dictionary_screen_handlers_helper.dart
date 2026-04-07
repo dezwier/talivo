@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
@@ -97,9 +98,9 @@ class DictionaryScreenHandlersHelper {
             showLemmasWithoutTopic ?? controller.showLemmasWithoutTopic;
         final nextLearningStatus =
             learningStatus ?? controller.selectedLearningStatus;
-        final hasChanges = nextTopicIds != controller.selectedTopicIds ||
+        final hasChanges = !setEquals(nextTopicIds, controller.selectedTopicIds) ||
             nextShowWithoutTopic != controller.showLemmasWithoutTopic ||
-            nextLearningStatus != controller.selectedLearningStatus;
+            !setEquals(nextLearningStatus, controller.selectedLearningStatus);
         if (!hasChanges) return;
         controller.batchUpdateFilters(
           topicIds: topicIds,
