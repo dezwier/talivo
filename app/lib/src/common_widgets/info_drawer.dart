@@ -50,7 +50,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
     const topBarTextColor = Colors.white;
     final surfaceColor = Theme.of(context).colorScheme.surface;
     final currentUser = Provider.of<AuthProvider>(context, listen: false).currentUser;
-    final intervalStartHours = currentUser?.leitnerIntervalStart ?? 23;
+    final intervalStartHours = currentUser?.leitnerIntervalStart ?? 5;
 
     final drawerWidth = MediaQuery.of(context).size.width;
 
@@ -705,7 +705,7 @@ For questions about account or data deletion, contact us at $kPrivacyContactEmai
           ),
         ),
         const SizedBox(height: 8),
-        ...List.generate(10, (index) {
+        ...List.generate(15, (index) {
           final binNumber = index + 1;
           final intervalHours = _calculateFibonacciInterval(binNumber, intervalStartHours);
           final l10n = AppLocalizations.of(context)!;

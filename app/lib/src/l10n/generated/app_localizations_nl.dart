@@ -130,7 +130,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get aboutReasonOfExistence => 'Bestaansreden';
 
   @override
-  String get aboutReviewIntervalsBins => 'Herhalingsintervallen (bakken 1–10)';
+  String get aboutReviewIntervalsBins => 'Herhalingsintervallen (bakken 1–15)';
 
   @override
   String get aboutScienceBehindLanguageAcquisition =>

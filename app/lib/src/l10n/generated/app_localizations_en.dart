@@ -130,7 +130,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutReasonOfExistence => 'Reason of existence';
 
   @override
-  String get aboutReviewIntervalsBins => 'Review Intervals (bins 1–10)';
+  String get aboutReviewIntervalsBins => 'Review Intervals (bins 1–15)';
 
   @override
   String get aboutScienceBehindLanguageAcquisition =>
