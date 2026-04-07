@@ -151,6 +151,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     authProvider.addListener(_onAuthChanged);
     topicsProvider.addListener(_onTopicsChanged);
     languagesProvider.addListener(_onLanguagesChanged);
+    UserCardsDataRefreshNotifier().addListener(_onUserCardsDataRefresh);
 
     // Listen to controller changes to update language visibility when user loads
     _controller.addListener(_onControllerChanged);
@@ -378,6 +379,13 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     _dataHelper.loadLanguages();
   }
 
+  void _onUserCardsDataRefresh() {
+    if (!mounted) return;
+    if (_controller.currentUser == null) return;
+    if (!_initialLoadCompleted) return;
+    unawaited(_controller.refresh());
+  }
+
   @override
   void dispose() {
     _removeTutorialOverlay();
@@ -391,6 +399,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     authProvider.removeListener(_onAuthChanged);
     topicsProvider.removeListener(_onTopicsChanged);
     languagesProvider.removeListener(_onLanguagesChanged);
+    UserCardsDataRefreshNotifier().removeListener(_onUserCardsDataRefresh);
     _controller.removeListener(_onControllerChanged);
     _controller.removeListener(_onControllerChangedForGenerateCount);
     _cardGenerationState.dispose();

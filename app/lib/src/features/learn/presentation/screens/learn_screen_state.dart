@@ -45,6 +45,7 @@ class _LearnScreenState extends State<LearnScreen> {
     topicsProvider.addListener(_onTopicsChanged);
     languagesProvider.addListener(_onLanguagesChanged);
     authProvider.addListener(_onAuthChanged);
+    UserCardsDataRefreshNotifier().addListener(_onUserCardsDataRefresh);
 
     final user = authProvider.currentUser;
     _previousUserId = user?.id;
@@ -65,6 +66,7 @@ class _LearnScreenState extends State<LearnScreen> {
         Provider.of<LanguagesProvider>(context, listen: false);
     authProvider.removeListener(_onAuthInitialized);
     authProvider.removeListener(_onAuthChanged);
+    UserCardsDataRefreshNotifier().removeListener(_onUserCardsDataRefresh);
     topicsProvider.removeListener(_onTopicsChanged);
     languagesProvider.removeListener(_onLanguagesChanged);
     _controller.removeListener(_onControllerChanged);
@@ -77,6 +79,12 @@ class _LearnScreenState extends State<LearnScreen> {
     if (mounted) {
       setState(() {});
     }
+  }
+
+  void _onUserCardsDataRefresh() {
+    if (!mounted) return;
+    if (_controller.currentUser == null) return;
+    unawaited(_handleRefresh());
   }
 
   /// Used by [learn_screen_leitner_extension] (extensions cannot call [setState]).
