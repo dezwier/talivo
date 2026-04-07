@@ -44,11 +44,26 @@ def get_device_tokens(session: Session, user_id: int) -> List[str]:
     return list(rows) if rows else []
 
 
+def _get_unread_notification_badge_count(session: Session, user_id: int) -> int:
+    """
+    Count unread in-app notifications for icon badge usage.
+    Daily reminder is push-only and is therefore not part of this count.
+    """
+    from app.models.user_notification import UserNotification
+    rows = session.exec(
+        select(UserNotification.id)
+        .where(UserNotification.user_id == user_id)
+        .where(UserNotification.read == False)  # noqa: E712
+    ).all()
+    return len(rows)
+
+
 def send_push_to_tokens(
     tokens: List[str],
     title: str,
     body: str,
     data: Optional[dict] = None,
+    badge_count: Optional[int] = None,
 ) -> List[str]:
     """
     Send FCM notification to the given tokens.
@@ -62,10 +77,28 @@ def send_push_to_tokens(
         invalid_tokens = []
         for token in tokens:
             try:
+                apns_config = None
+                android_config = None
+                if badge_count is not None:
+                    apns_config = messaging.APNSConfig(
+                        payload=messaging.APNSPayload(
+                            aps=messaging.Aps(
+                                badge=badge_count,
+                                sound="default",
+                            )
+                        )
+                    )
+                    android_config = messaging.AndroidConfig(
+                        notification=messaging.AndroidNotification(
+                            notification_count=badge_count,
+                        )
+                    )
                 msg = messaging.Message(
                     notification=messaging.Notification(title=title, body=body),
                     data=data or {},
                     token=token,
+                    apns=apns_config,
+                    android=android_config,
                 )
                 message_id = messaging.send(msg)
                 logger.info(
@@ -151,11 +184,13 @@ def send_card_ready_push(session: Session, concept_id: int, term: str) -> None:
         return
     title = "Talivo"
     body = f"Your card '{term}' is ready"
+    badge_count = _get_unread_notification_badge_count(session, user.id)
     invalid = send_push_to_tokens(
         tokens,
         title=title,
         body=body,
         data={"type": "card_ready", "concept_id": str(concept_id)},
+        badge_count=badge_count,
     )
     if invalid:
         remove_tokens(session, invalid)
@@ -204,11 +239,13 @@ def send_card_edit_push(session: Session, concept_id: int, term: str) -> None:
         return
     title = "Talivo"
     body = f"Your card '{term}' has been updated"
+    badge_count = _get_unread_notification_badge_count(session, user.id)
     invalid = send_push_to_tokens(
         tokens,
         title=title,
         body=body,
         data={"type": "card_edit", "concept_id": str(concept_id)},
+        badge_count=badge_count,
     )
     if invalid:
         remove_tokens(session, invalid)
@@ -256,11 +293,13 @@ def send_batch_ready_push(session: Session, user_id: int, count: int) -> None:
         return
     title = "Talivo"
     body = f"Your batch of {count} card{'s' if count != 1 else ''} is ready"
+    badge_count = _get_unread_notification_badge_count(session, user_id)
     invalid = send_push_to_tokens(
         tokens,
         title=title,
         body=body,
         data={"type": "batch_ready", "count": str(count)},
+        badge_count=badge_count,
     )
     if invalid:
         remove_tokens(session, invalid)
@@ -275,11 +314,13 @@ def send_cards_due_push(session: Session, user_id: int, message: str = "A review
     tokens = get_device_tokens(session, user_id)
     if not tokens:
         return
+    badge_count = _get_unread_notification_badge_count(session, user_id)
     invalid = send_push_to_tokens(
         tokens,
         title="Talivo",
         body=message,
         data={"type": "cards_due"},
+        badge_count=badge_count,
     )
     if invalid:
         remove_tokens(session, invalid)
@@ -344,11 +385,13 @@ def send_trophy_awarded_push(
     category_label = category.capitalize() if category else "Trophy"
     period_label = period_type.capitalize() if period_type else ""
     body = f"You earned a trophy! ({category_label}, {period_label})" if period_label else f"You earned a trophy! ({category_label})"
+    badge_count = _get_unread_notification_badge_count(session, user_id)
     invalid = send_push_to_tokens(
         tokens,
         title="Talivo",
         body=body,
         data={"type": "trophy_awarded", "trophy_id": str(trophy_id)},
+        badge_count=badge_count,
     )
     if invalid:
         remove_tokens(session, invalid)

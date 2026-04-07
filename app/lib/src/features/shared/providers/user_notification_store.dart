@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:archipelago/src/features/shared/domain/user_notification.dart';
 import 'package:archipelago/src/features/shared/data/notifications_service.dart';
+import 'package:archipelago/src/features/shared/services/app_icon_badge_service.dart';
 
 /// Store for server-backed user notifications (topic followed, topic shared, cards_due, card_ready).
 /// Holds live cards_due_count from API so the bell can show "cards due" when >= 10.
@@ -27,7 +28,10 @@ class UserNotificationStore extends ChangeNotifier {
     for (final e in _items) {
       if (_seenForBadgeIds.add(e.id)) changed = true;
     }
-    if (changed) notifyListeners();
+    if (changed) {
+      notifyListeners();
+      AppIconBadgeService.update(unreadCountForBadge);
+    }
   }
 
   /// Fetch notifications from API. Call when user is logged in (e.g. after login, when opening panel).
@@ -44,6 +48,7 @@ class UserNotificationStore extends ChangeNotifier {
     } finally {
       _isLoading = false;
       notifyListeners();
+      AppIconBadgeService.update(unreadCountForBadge);
     }
   }
 
@@ -53,6 +58,7 @@ class UserNotificationStore extends ChangeNotifier {
     _cardsDueCount = 0;
     _seenForBadgeIds.clear();
     notifyListeners();
+    AppIconBadgeService.clear();
   }
 
   /// Mark all unread notifications as read (API + local update). Skips synthetic ids (e.g. id <= 0).
@@ -90,6 +96,7 @@ class UserNotificationStore extends ChangeNotifier {
         createdAt: prev.createdAt,
       );
       notifyListeners();
+      AppIconBadgeService.update(unreadCountForBadge);
     }
   }
 }
