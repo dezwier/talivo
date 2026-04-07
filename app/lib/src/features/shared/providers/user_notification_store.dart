@@ -30,7 +30,7 @@ class UserNotificationStore extends ChangeNotifier {
     }
     if (changed) {
       notifyListeners();
-      AppIconBadgeService.update(unreadCountForBadge);
+      AppIconBadgeService.update(unreadCount);
     }
   }
 
@@ -48,7 +48,7 @@ class UserNotificationStore extends ChangeNotifier {
     } finally {
       _isLoading = false;
       notifyListeners();
-      AppIconBadgeService.update(unreadCountForBadge);
+      AppIconBadgeService.update(unreadCount);
     }
   }
 
@@ -96,7 +96,7 @@ class UserNotificationStore extends ChangeNotifier {
         createdAt: prev.createdAt,
       );
       notifyListeners();
-      AppIconBadgeService.update(unreadCountForBadge);
+      AppIconBadgeService.update(unreadCount);
     }
   }
 }
