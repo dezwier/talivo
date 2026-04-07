@@ -92,6 +92,15 @@ class DictionaryScreenHandlersHelper {
         bool? showLemmasWithoutTopic,
         Set<String>? learningStatus,
       }) {
+        final nextTopicIds = topicIds ?? controller.selectedTopicIds;
+        final nextShowWithoutTopic =
+            showLemmasWithoutTopic ?? controller.showLemmasWithoutTopic;
+        final nextLearningStatus =
+            learningStatus ?? controller.selectedLearningStatus;
+        final hasChanges = nextTopicIds != controller.selectedTopicIds ||
+            nextShowWithoutTopic != controller.showLemmasWithoutTopic ||
+            nextLearningStatus != controller.selectedLearningStatus;
+        if (!hasChanges) return;
         controller.batchUpdateFilters(
           topicIds: topicIds,
           showLemmasWithoutTopic: showLemmasWithoutTopic,
