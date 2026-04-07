@@ -53,6 +53,8 @@ class User(SQLModel, table=True):
     push_trophy_enabled: bool = Field(default=True)
     # Daily reminder time as minutes since midnight (0-1439). Default 480 = 8:00.
     daily_reminder_minutes: int = Field(default=480)
+    # Last time a daily reminder push was sent (UTC naive). Used to avoid duplicate sends in one local day.
+    last_daily_reminder_sent_at: Optional[datetime] = Field(default=None)
     # When we last sent a "cards due" push/in-app (to avoid spamming; one per ~24h).
     last_due_notification_sent_at: Optional[datetime] = Field(default=None)
     # Last due-cards count we observed (for 9→10 transition detection in notification cron).

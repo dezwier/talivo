@@ -24,11 +24,13 @@ class SettingsDrawer extends StatefulWidget {
 }
 
 class _SettingsDrawerState extends State<SettingsDrawer> {
+  static const int _minuteStep = 15;
   static String _formatDailyReminderMinutes(int minutes) {
     final h = minutes ~/ 60;
     final m = minutes % 60;
     return '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}';
   }
+  static int _snapToStep(int minute) => (minute ~/ _minuteStep) * _minuteStep;
 
   Future<void> _handleLogout(AuthProvider authProvider) async {
     // Clear user notifications; switch task notifications to no user (so they reappear for that user on next login)
@@ -239,8 +241,13 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                                                 initialTime: initial,
                                               );
                                               if (picked != null && context.mounted) {
+                                                final snapped = TimeOfDay(
+                                                  hour: picked.hour,
+                                                  minute: _snapToStep(picked.minute),
+                                                );
                                                 await auth.updatePushPreferences(
-                                                  dailyReminderMinutes: picked.hour * 60 + picked.minute,
+                                                  dailyReminderMinutes:
+                                                      snapped.hour * 60 + snapped.minute,
                                                 );
                                               }
                                             },

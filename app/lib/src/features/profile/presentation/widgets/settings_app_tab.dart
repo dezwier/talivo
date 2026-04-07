@@ -30,12 +30,14 @@ class SettingsAppTab extends StatelessWidget {
   final Future<void> Function(String?) onNativeLanguageChanged;
   final String? learningLanguageCode;
   final Future<void> Function(String?) onLearningLanguageChanged;
+  static const int _minuteStep = 15;
 
   static String formatDailyReminderMinutes(int minutes) {
     final h = minutes ~/ 60;
     final m = minutes % 60;
     return '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}';
   }
+  static int _snapToStep(int minute) => (minute ~/ _minuteStep) * _minuteStep;
 
   @override
   Widget build(BuildContext context) {
@@ -459,8 +461,12 @@ class SettingsAppTab extends StatelessWidget {
                             );
                             final picked = await showTimePicker(context: context, initialTime: initial);
                             if (picked != null && context.mounted) {
+                              final snapped = TimeOfDay(
+                                hour: picked.hour,
+                                minute: _snapToStep(picked.minute),
+                              );
                               await auth.updatePushPreferences(
-                                dailyReminderMinutes: picked.hour * 60 + picked.minute,
+                                dailyReminderMinutes: snapped.hour * 60 + snapped.minute,
                               );
                             }
                           },

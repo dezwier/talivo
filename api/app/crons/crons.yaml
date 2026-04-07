@@ -2,13 +2,13 @@
 #
 # Railway (or any platform) `cronSchedule` must fire at least as often as your finest
 # job granularity. For */30 jobs below, use cronSchedule = "*/30 * * * *" on the platform.
-# If you add jobs that need specific minutes, use e.g. "* * * * *" on the platform and
-# rely on the schedules here to filter.
+# If you add jobs that need specific minutes, use a platform cron that runs at least
+# as often as the finest schedule below (currently every 15 minutes).
 
 jobs:
   - id: notifications
     enabled: true
-    schedule: "*/30 * * * *"
+    schedule: "*/15 * * * *"
     params: {}
 
   - id: trophies
