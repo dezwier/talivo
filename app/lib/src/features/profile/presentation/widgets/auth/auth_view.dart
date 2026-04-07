@@ -132,58 +132,67 @@ class AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin 
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 500),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 12),
-              TabBar(
-                controller: _tabController,
-                tabs: [
-                  Tab(text: AppLocalizations.of(context)!.authSignIn),
-                  Tab(text: AppLocalizations.of(context)!.authSignUp),
-                ],
-                labelStyle: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-              ),
-              const SizedBox(height: 6),
-              Expanded(
-                child: TabBarView(
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: () {
+        final focusScope = FocusScope.of(context);
+        if (!focusScope.hasPrimaryFocus) {
+          focusScope.unfocus();
+        }
+      },
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 500),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 12),
+                TabBar(
                   controller: _tabController,
-                  children: [
-                    _SignInTab(
-                      usernameController: widget.usernameController,
-                      passwordController: widget.passwordController,
-                      isLoading: widget.isLoading,
-                      onLogin: widget.onLogin,
-                      onForgotPassword: widget.onForgotPassword,
-                      onSignInWithGoogle: widget.onSignInWithGoogle,
-                      onSignInWithApple: widget.onSignInWithApple,
-                      googleSignInButton: widget.googleSignInButton,
-                      buildQuickLoginButton: _buildQuickLoginButton,
-                      onSwitchToSignUp: switchToSignUpTab,
-                    ),
-                    _SignUpTab(
-                      registerUsernameController: _registerUsernameController,
-                      registerEmailController: _registerEmailController,
-                      registerPasswordController: _registerPasswordController,
-                      isLoading: widget.isLoading,
-                      onRegister: _handleRegister,
-                      onSignInWithGoogle: widget.onSignInWithGoogle,
-                      onSignInWithApple: widget.onSignInWithApple,
-                      googleSignInButton: widget.googleSignInButton,
-                      onSwitchToSignIn: () => _tabController.animateTo(0),
-                    ),
+                  tabs: [
+                    Tab(text: AppLocalizations.of(context)!.authSignIn),
+                    Tab(text: AppLocalizations.of(context)!.authSignUp),
                   ],
+                  labelStyle: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                 ),
-              ),
-              const SizedBox(height: 24),
-            ],
+                const SizedBox(height: 6),
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      _SignInTab(
+                        usernameController: widget.usernameController,
+                        passwordController: widget.passwordController,
+                        isLoading: widget.isLoading,
+                        onLogin: widget.onLogin,
+                        onForgotPassword: widget.onForgotPassword,
+                        onSignInWithGoogle: widget.onSignInWithGoogle,
+                        onSignInWithApple: widget.onSignInWithApple,
+                        googleSignInButton: widget.googleSignInButton,
+                        buildQuickLoginButton: _buildQuickLoginButton,
+                        onSwitchToSignUp: switchToSignUpTab,
+                      ),
+                      _SignUpTab(
+                        registerUsernameController: _registerUsernameController,
+                        registerEmailController: _registerEmailController,
+                        registerPasswordController: _registerPasswordController,
+                        isLoading: widget.isLoading,
+                        onRegister: _handleRegister,
+                        onSignInWithGoogle: widget.onSignInWithGoogle,
+                        onSignInWithApple: widget.onSignInWithApple,
+                        googleSignInButton: widget.googleSignInButton,
+                        onSwitchToSignIn: () => _tabController.animateTo(0),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+              ],
+            ),
           ),
         ),
       ),

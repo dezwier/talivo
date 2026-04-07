@@ -71,6 +71,7 @@ class _GoogleSignInButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const double height = 44;
+    final colorScheme = Theme.of(context).colorScheme;
     return SizedBox(
       height: height,
       child: Stack(
@@ -97,18 +98,30 @@ class _GoogleSignInButton extends StatelessWidget {
             child: IgnorePointer(
               child: OutlinedButton.icon(
                 onPressed: null,
-                icon: Icon(
-                  Icons.g_mobiledata,
-                  size: 20,
-                  color: Theme.of(context).colorScheme.onSurface,
+                icon: Image.network(
+                  'https://img.icons8.com/color/96/google-logo.png',
+                  width: 18,
+                  height: 18,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const Icon(
+                    Icons.g_mobiledata,
+                    size: 18,
+                    color: Color(0xFF4285F4),
+                  ),
                 ),
                 label: const Text('Google'),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(height),
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  side: BorderSide(
-                    color: Theme.of(context).colorScheme.outline.withOpacity(0.5),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  side: BorderSide(color: colorScheme.outline.withOpacity(0.5)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
                   ),
+                  foregroundColor: colorScheme.onSurface,
+                  textStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                 ),
               ),
             ),
