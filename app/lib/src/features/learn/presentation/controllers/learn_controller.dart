@@ -24,6 +24,8 @@ class LearnController extends ChangeNotifier implements FilterState {
   Timer? _searchDebounceTimer;
   
   int? _previousUserId;
+  int? _initializedUserId;
+  Future<void>? _initializeInFlight;
 
   LearnController(this._authProvider) 
     : _stateController = LearnStateController(),
@@ -286,20 +288,39 @@ class LearnController extends ChangeNotifier implements FilterState {
   // ============================================================================
   
   Future<void> initialize() async {
-    _updateUserDependentState();
-    // Use learningLanguage which is set by _updateUserDependentState()
-    // This ensures we're using the correct value even if user data loads asynchronously
-    if (_authProvider.currentUser != null && _stateController.learningLanguage != null && _stateController.learningLanguage!.isNotEmpty) {
-      await loadNewCards(cardMode: 'auto'); // Use auto mode to pick due cards first
-    } else {
-      _stateController.setLoading(false);
-      // Only set error message if user is logged in but missing language
-      // When logged out, allow UI to render with empty state
-      if (_authProvider.currentUser != null) {
-        _stateController.setErrorMessage('Please set your learning language in Profile settings');
+    final userId = _authProvider.currentUser?.id;
+    if (_initializeInFlight != null) {
+      await _initializeInFlight;
+      return;
+    }
+    if (userId != null &&
+        _initializedUserId == userId &&
+        (_stateController.concepts.isNotEmpty ||
+            _stateController.totalConceptsCount > 0)) {
+      return;
+    }
+    final completer = Completer<void>();
+    _initializeInFlight = completer.future;
+    try {
+      _updateUserDependentState();
+      // Use learningLanguage which is set by _updateUserDependentState()
+      // This ensures we're using the correct value even if user data loads asynchronously
+      if (_authProvider.currentUser != null && _stateController.learningLanguage != null && _stateController.learningLanguage!.isNotEmpty) {
+        await loadNewCards(cardMode: 'auto'); // Use auto mode to pick due cards first
+        _initializedUserId = userId;
       } else {
-        _stateController.setErrorMessage(null);
+        _stateController.setLoading(false);
+        // Only set error message if user is logged in but missing language
+        // When logged out, allow UI to render with empty state
+        if (_authProvider.currentUser != null) {
+          _stateController.setErrorMessage('Please set your learning language in Profile settings');
+        } else {
+          _stateController.setErrorMessage(null);
+        }
       }
+    } finally {
+      completer.complete();
+      _initializeInFlight = null;
     }
   }
   

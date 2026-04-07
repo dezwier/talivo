@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:archipelago/src/features/profile/data/statistics_service.dart';
@@ -31,6 +32,8 @@ class ProfileController extends ChangeNotifier {
   final ProfileFilterState _filterState = ProfileFilterState();
   List<Trophy> _trophies = [];
   bool _isLoadingTrophies = false;
+  int? _lastTrophiesLoadedUserId;
+  Future<void>? _trophiesInFlight;
 
   // Languages
   List<Language> _languages = [];
@@ -45,6 +48,7 @@ class ProfileController extends ChangeNotifier {
   // Coalesce stats loading to a single run (avoid duplicate loads on login/reopen)
   bool _isLoadingStatistics = false;
   bool _loadStatisticsScheduled = false;
+  bool _hasStartedInitialLoad = false;
   /// When the last stats load completed; used to skip redundant schedule from _onTopicsChanged.
   DateTime? _lastStatisticsLoadCompletedAt;
 
@@ -64,17 +68,17 @@ class ProfileController extends ChangeNotifier {
     // Load initial data
     _loadLanguages(_languagesProvider);
     _syncFilterStateFromTopics();
-    _loadTrophies();
 
     // Stats load is deferred until the profile tab is first shown (screen calls startInitialLoadIfNeeded).
   }
 
   /// Call when the profile tab becomes current for the first time to load statistics. Idempotent.
   void startInitialLoadIfNeeded() {
-    if (_loadStatisticsScheduled) return;
-    if (_authProvider.isLoggedIn) {
-      _scheduleLoadStatistics();
-    }
+    if (_hasStartedInitialLoad) return;
+    if (!_authProvider.isLoggedIn) return;
+    _hasStartedInitialLoad = true;
+    _loadTrophies();
+    _scheduleLoadStatistics();
   }
 
   @override
@@ -111,14 +115,14 @@ class ProfileController extends ChangeNotifier {
       }
       
       _syncFilterStateFromTopics();
-      _loadTrophies();
-      // Single scheduled load after topics are ready (coalesces with constructor/reopen)
-      _scheduleLoadStatistics();
     } else {
       // Clear statistics when logged out
       _summaryStats = null;
       _leitnerDistribution = null;
       _practiceDaily = null;
+      _trophies = [];
+      _lastTrophiesLoadedUserId = null;
+      _hasStartedInitialLoad = false;
       notifyListeners();
     }
     
@@ -170,18 +174,29 @@ class ProfileController extends ChangeNotifier {
     }
   }
 
-  Future<void> _loadTrophies() async {
+  Future<void> _loadTrophies({bool force = false}) async {
     final currentUser = _authProvider.currentUser;
     if (currentUser == null) return;
+    if (!force && _lastTrophiesLoadedUserId == currentUser.id) return;
+    if (_trophiesInFlight != null) {
+      await _trophiesInFlight;
+      return;
+    }
+    final completer = Completer<void>();
+    _trophiesInFlight = completer.future;
     _isLoadingTrophies = true;
     notifyListeners();
     try {
       _trophies = await TrophyService.getMyTrophies();
+      _lastTrophiesLoadedUserId = currentUser.id;
     } catch (_) {
       _trophies = [];
+    } finally {
+      completer.complete();
+      _trophiesInFlight = null;
+      _isLoadingTrophies = false;
+      notifyListeners();
     }
-    _isLoadingTrophies = false;
-    notifyListeners();
   }
 
   void _loadLanguages(LanguagesProvider languagesProvider) {
@@ -204,7 +219,7 @@ class ProfileController extends ChangeNotifier {
   /// User data (updateUserLanguages) and topics are not needed here; Leitner is shown on the learn page.
   Future<void> refreshProfile() async {
     await loadStatistics(isRefresh: true, loadLeitner: false);
-    await _loadTrophies();
+    await _loadTrophies(force: true);
   }
 
   Future<void> loadStatistics({bool isRefresh = false, bool loadLeitner = true}) async {

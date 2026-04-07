@@ -340,7 +340,10 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     _previousLangNative = currentUser?.langNative;
     _previousLangLearning = currentUser?.langLearning;
     _dataHelper.loadTopics();
-    _controller.refresh();
+    final shouldRefreshNow = widget.isCurrentTab || widget.forceInitialLoad;
+    if (shouldRefreshNow) {
+      _controller.refresh();
+    }
     if (mounted) {
       setState(() {});
     }
@@ -666,7 +669,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.isCurrentTab && !_hasPerformedInitialLoad) {
+    if ((widget.isCurrentTab || widget.forceInitialLoad) &&
+        !_hasPerformedInitialLoad) {
       _hasPerformedInitialLoad = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _performInitialLoad();

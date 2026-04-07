@@ -89,6 +89,8 @@ class CreateConceptController extends ChangeNotifier {
   bool _isCreatingConcept = false;
   /// True while lemma generation jobs are in progress (polling).
   bool _isLemmaGenerationInProgress = false;
+  int? _initializedQuotaUserId;
+  Future<void>? _initializeInFlight;
 
   /// Remaining concept creations allowed today (from daily quota API). Null until loaded.
   int? _cardsRemainingToday;
@@ -759,26 +761,42 @@ class CreateConceptController extends ChangeNotifier {
   /// Initialize the controller - sync from providers. Do not trigger provider
   /// refresh when they are still loading (avoids duplicate loads on app open).
   Future<void> initialize() async {
-    if (!_topicsProvider.isLoading && _topicsProvider.topics.isEmpty) {
-      await loadTopics();
-    } else if (!_languagesProvider.isLoading && !_languagesProvider.isInitialized) {
-      await loadLanguages();
+    if (_initializeInFlight != null) {
+      await _initializeInFlight;
+      return;
     }
-    _updateTopics();
-    _updateLanguages();
-    if (_authProvider.isLoggedIn) {
-      final result = await ConceptService.getDailyQuota();
-      if (result['success'] == true) {
-        final data = result['data'] as Map<String, dynamic>?;
-        final remaining = data?['remaining_today'] as int?;
-        if (remaining != null) {
-          final user = _authProvider.currentUser!;
-          final tierCap = user.isSubscriber ? 100 : 5;
-          _cardsRemainingToday = min(remaining, tierCap);
-        }
+    final completer = Completer<void>();
+    _initializeInFlight = completer.future;
+    try {
+      if (!_topicsProvider.isLoading && _topicsProvider.topics.isEmpty) {
+        await loadTopics();
+      } else if (!_languagesProvider.isLoading &&
+          !_languagesProvider.isInitialized) {
+        await loadLanguages();
       }
+      _updateTopics();
+      _updateLanguages();
+      final userId = _authProvider.currentUser?.id;
+      if (_authProvider.isLoggedIn &&
+          userId != null &&
+          _initializedQuotaUserId != userId) {
+        final result = await ConceptService.getDailyQuota();
+        if (result['success'] == true) {
+          final data = result['data'] as Map<String, dynamic>?;
+          final remaining = data?['remaining_today'] as int?;
+          if (remaining != null) {
+            final user = _authProvider.currentUser!;
+            final tierCap = user.isSubscriber ? 100 : 5;
+            _cardsRemainingToday = min(remaining, tierCap);
+          }
+        }
+        _initializedQuotaUserId = userId;
+      }
+      notifyListeners();
+    } finally {
+      completer.complete();
+      _initializeInFlight = null;
     }
-    notifyListeners();
   }
 }
 

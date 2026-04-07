@@ -28,6 +28,7 @@ part 'learn_screen_leitner_extension.dart';
 class LearnScreen extends StatefulWidget {
   /// When false, initial data load is deferred until the tab is first shown (reduces API calls on app start).
   final bool isCurrentTab;
+  final bool forceInitialLoad;
   final void Function()? onNavigateToProfile;
   /// Opens the root full-screen grammar overlay (see [TalivoAppHome]).
   final VoidCallback? onOpenGrammarCatalog;
@@ -38,6 +39,7 @@ class LearnScreen extends StatefulWidget {
   const LearnScreen({
     super.key,
     this.isCurrentTab = true,
+    this.forceInitialLoad = false,
     this.onNavigateToProfile,
     this.onOpenGrammarCatalog,
     this.singleConceptLessonRequestId,

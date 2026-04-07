@@ -23,6 +23,7 @@ from croniter import croniter
 
 from app.crons.config import CronJobDef, load_cron_config
 from app.crons.jobs import grammar_articles, grammar_import, grammar_tag_lemmas, notifications, trophies
+from app.core.firebase_bootstrap import configure_firebase_credentials_from_env
 
 logger = logging.getLogger(__name__)
 
@@ -131,6 +132,8 @@ def run_scheduled_pass(now: datetime | None = None) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    # Ensure Firebase Admin credentials are available in cron process too.
+    configure_firebase_credentials_from_env()
     parser = argparse.ArgumentParser(description="Run scheduled jobs from app/crons/crons.yaml")
     parser.add_argument(
         "--job",

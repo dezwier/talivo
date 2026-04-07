@@ -5,10 +5,10 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 import logging
 import os
-import json
 import traceback
 from app.core.config import settings
 from app.core.database import init_db
+from app.core.firebase_bootstrap import configure_firebase_credentials_from_env
 from app.utils.assets_utils import get_assets_directory
 import sentry_sdk
 from sentry_sdk.integrations.fastapi import FastApiIntegration
@@ -140,23 +140,8 @@ app.add_middleware(APIKeyMiddleware)
 @app.on_event("startup")
 async def startup_event():
     """Initialize database on startup."""
-    # Railway-friendly Firebase Admin setup:
-    # If FIREBASE_SERVICE_ACCOUNT_JSON is provided, persist it to a file and point
-    # GOOGLE_APPLICATION_CREDENTIALS to that file.
-    firebase_service_account_json = os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON", "").strip()
-    if firebase_service_account_json:
-        try:
-            # Validate JSON first to fail early on malformed secrets.
-            parsed = json.loads(firebase_service_account_json)
-            secrets_dir = "/app/secrets"
-            os.makedirs(secrets_dir, exist_ok=True)
-            credentials_path = os.path.join(secrets_dir, "firebase-admin.json")
-            with open(credentials_path, "w", encoding="utf-8") as f:
-                json.dump(parsed, f)
-            os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = credentials_path
-            logger.info("Configured GOOGLE_APPLICATION_CREDENTIALS from FIREBASE_SERVICE_ACCOUNT_JSON")
-        except Exception as e:
-            logger.warning("Failed to parse/write FIREBASE_SERVICE_ACCOUNT_JSON: %s", e)
+    # Ensure Firebase Admin credentials are available (API process).
+    configure_firebase_credentials_from_env()
 
     init_db()
     # When REDIS_URL is set, use Redis/ARQ (worker runs in separate process). Otherwise use in-process lemma queue.

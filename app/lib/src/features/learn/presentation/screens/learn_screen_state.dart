@@ -594,7 +594,8 @@ class _LearnScreenState extends State<LearnScreen> {
         }
       });
     }
-    if (widget.isCurrentTab && !_hasPerformedInitialLoad) {
+    if ((widget.isCurrentTab || widget.forceInitialLoad) &&
+        !_hasPerformedInitialLoad) {
       _hasPerformedInitialLoad = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;

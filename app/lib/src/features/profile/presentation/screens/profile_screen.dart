@@ -23,12 +23,14 @@ import 'package:archipelago/src/constants/app_colors.dart';
 class ProfileScreen extends StatefulWidget {
   /// When false, initial stats load is deferred until the tab is first shown (reduces API calls on app start).
   final bool isCurrentTab;
+  final bool forceInitialLoad;
   final ThemeMode themeMode;
   final void Function(ThemeMode) onThemeModeChanged;
 
   const ProfileScreen({
     super.key,
     this.isCurrentTab = true,
+    this.forceInitialLoad = false,
     required this.themeMode,
     required this.onThemeModeChanged,
   });
@@ -40,7 +42,6 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   late final ValueNotifier<bool> _isProfileCurrentTabNotifier;
   late final ProfileController _controller;
-  bool _hasPerformedInitialLoad = false;
 
   // Login form controllers
   final _loginUsernameController = TextEditingController();
@@ -539,8 +540,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     _isProfileCurrentTabNotifier.value = widget.isCurrentTab;
-    if (widget.isCurrentTab && !_hasPerformedInitialLoad) {
-      _hasPerformedInitialLoad = true;
+    if (widget.isCurrentTab || widget.forceInitialLoad) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _controller.startInitialLoadIfNeeded();
       });

@@ -69,10 +69,12 @@ class DictionaryScreenHandlersHelper {
         .map((topic) => MapEntry(topic.id, topic.createdByUserId))
         .toList();
     if (topicUserPairs.isNotEmpty) {
-      final countsResult = await DictionaryService.instance.getTopicCounts(
-        topicUserPairs: topicUserPairs,
-        visibleLanguageCodes: controller.visibleLanguageCodes,
-      );
+      final countsResult = await DictionaryService.instance
+          .getTopicCounts(
+            topicUserPairs: topicUserPairs,
+            visibleLanguageCodes: controller.visibleLanguageCodes,
+          )
+          .timeout(const Duration(milliseconds: 250), onTimeout: () => null);
       final counts = countsResult?['counts'] as Map<String, int>?;
       if (counts != null) {
         topicCounts = Map<int, int>.fromEntries(

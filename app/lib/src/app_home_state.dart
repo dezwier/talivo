@@ -10,6 +10,12 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   bool _didSetSplashReadyForLoggedOut = false;
   bool _didSetSplashReadyForLanguageGate = false;
   int? _previousUserIdForLogout;
+  int? _previousUserIdForStartup;
+  bool _forceInitialProfileLoad = false;
+  bool _forceInitialLearnLoad = false;
+  bool _forceInitialCardsLoad = false;
+  bool _didRunColdRestartCycle = false;
+  bool _wasAuthInitializing = true;
   final GlobalKey<ScaffoldState> _wideScreenScaffoldKey =
       GlobalKey<ScaffoldState>();
   final GlobalKey<ScaffoldState> _smallScreenScaffoldKey =
@@ -204,6 +210,24 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     setState(() => _currentIndex = 3);
   }
 
+  void _startStartupLoadingCycle({required bool coldRestart}) {
+    if (!mounted) return;
+    setState(() {
+      _forceInitialProfileLoad = coldRestart ? false : true;
+      _forceInitialLearnLoad = coldRestart ? true : false;
+      _forceInitialCardsLoad = false;
+      _currentIndex = coldRestart ? 2 : 3;
+    });
+    Future<void>.delayed(const Duration(milliseconds: 120), () {
+      if (!mounted) return;
+      setState(() {
+        _forceInitialProfileLoad = true;
+        _forceInitialLearnLoad = true;
+        _forceInitialCardsLoad = true;
+      });
+    });
+  }
+
   List<Widget> _buildScreens(BuildContext scaffoldContext,
       void Function() onNavigateToProfile, int currentIndex) {
     final themeModeProvider =
@@ -215,10 +239,12 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       CardsScreen(
         key: _cardsScreenKey,
         isCurrentTab: currentIndex == 1,
+        forceInitialLoad: _forceInitialCardsLoad,
         onNavigateToProfile: onNavigateToProfile,
       ),
       LearnScreen(
         isCurrentTab: currentIndex == 2,
+        forceInitialLoad: _forceInitialLearnLoad,
         onNavigateToProfile: _goToProfileTab,
         onOpenGrammarCatalog: _openGrammarCatalogDrawer,
         singleConceptLessonRequestId: _pendingSingleConceptLessonId,
@@ -229,6 +255,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       ProfileScreen(
         key: const ValueKey('profile_screen'),
         isCurrentTab: currentIndex == 3,
+        forceInitialLoad: _forceInitialProfileLoad,
         themeMode: themeModeProvider.themeMode,
         onThemeModeChanged: _setThemeMode,
       ),
@@ -370,8 +397,25 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         }
         // On any logout, reset splash state and move to Profile/Auth tab.
         final currentUserId = auth.currentUser?.id;
+        final justLoggedIn =
+            _previousUserIdForStartup == null && currentUserId != null;
+        if (justLoggedIn) {
+          final isColdRestartLogin =
+              !_didRunColdRestartCycle && _wasAuthInitializing;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _startStartupLoadingCycle(coldRestart: isColdRestartLogin);
+          });
+          _didRunColdRestartCycle = true;
+        }
+        _previousUserIdForStartup = currentUserId;
+        _wasAuthInitializing = auth.isInitializing;
         if (_previousUserIdForLogout != null && currentUserId == null) {
           _previousUserIdForLogout = null;
+          _previousUserIdForStartup = null;
+          _didRunColdRestartCycle = false;
+          _forceInitialProfileLoad = false;
+          _forceInitialLearnLoad = false;
+          _forceInitialCardsLoad = false;
           _didSetSplashReadyForLoggedOut = false;
           _currentIndex = 3;
           Provider.of<SplashHoldProvider>(context, listen: false).reset();
