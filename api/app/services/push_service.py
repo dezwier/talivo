@@ -307,6 +307,25 @@ def send_daily_reminder_push(session: Session, user_id: int) -> bool:
     return True
 
 
+def can_send_daily_reminder_push(session: Session, user_id: int) -> tuple[bool, str]:
+    """
+    Check if daily reminder push can be sent for user and return reason.
+    Reasons:
+      - ok
+      - user_missing_or_disabled
+      - no_device_tokens
+    """
+    from app.models.user import User
+
+    user = session.get(User, user_id)
+    if not user or not getattr(user, "push_daily_reminder_enabled", False):
+        return False, "user_missing_or_disabled"
+    tokens = get_device_tokens(session, user_id)
+    if not tokens:
+        return False, "no_device_tokens"
+    return True, "ok"
+
+
 def send_trophy_awarded_push(
     session: Session,
     user_id: int,
