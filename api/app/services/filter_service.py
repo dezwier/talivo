@@ -9,6 +9,7 @@ from datetime import datetime
 from app.models.models import Concept, Lemma, ConceptTopic, Topic, UserTopic
 from app.models.user_lemma import UserLemma
 from app.models.enums import TopicVisibility
+from app.models.enums import TopicShareStatus
 from app.schemas.filter import FilterConfig
 from app.services.image_service import get_concept_ids_with_images
 from app.services.audio_service import get_lemma_ids_with_audio
@@ -153,8 +154,17 @@ def apply_user_id_filter(query, user_id: Optional[int], only_own_concepts: bool 
             UserTopic.topic_id == Topic.id,
             UserTopic.user_id == user_id,
             or_(
-                UserTopic.owner == True,  # noqa: E712
-                UserTopic.shared == True,  # type: ignore
+                and_(
+                    UserTopic.owner == True,  # noqa: E712
+                    or_(
+                        UserTopic.share_requested_by_user_id.is_(None),
+                        UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
+                    ),
+                ),
+                and_(
+                    UserTopic.shared == True,  # type: ignore
+                    UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
+                ),
             ),
         ))
         .distinct()

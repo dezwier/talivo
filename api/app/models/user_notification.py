@@ -22,6 +22,10 @@ class UserNotificationType:
     CARD_EDIT = "card_edit"
     BATCH_READY = "batch_ready"
     TROPHY_AWARDED = "trophy_awarded"
+    TOPIC_SHARE_REQUEST_RECEIVED = "topic_share_request_received"
+    TOPIC_SHARE_REQUEST_ACCEPTED = "topic_share_request_accepted"
+    TOPIC_SHARE_REQUEST_DECLINED = "topic_share_request_declined"
+    TOPIC_SHARE_REQUEST_CANCELLED = "topic_share_request_cancelled"
 
 
 class UserNotification(SQLModel, table=True):

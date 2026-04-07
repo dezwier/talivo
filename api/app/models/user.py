@@ -51,6 +51,7 @@ class User(SQLModel, table=True):
     push_cards_due_enabled: bool = Field(default=True)
     push_daily_reminder_enabled: bool = Field(default=True)
     push_trophy_enabled: bool = Field(default=True)
+    push_sharing_enabled: bool = Field(default=True)
     # Daily reminder time as minutes since midnight (0-1439). Default 480 = 8:00.
     daily_reminder_minutes: int = Field(default=480)
     # Last time a daily reminder push was sent (UTC naive). Used to avoid duplicate sends in one local day.
@@ -64,7 +65,10 @@ class User(SQLModel, table=True):
     user_lemmas: List["UserLemma"] = Relationship(back_populates="user")
     trophies: List["Trophy"] = Relationship(back_populates="user")
     lessons: List["Lesson"] = Relationship(back_populates="user")
-    user_topics: List["UserTopic"] = Relationship(back_populates="user")
+    user_topics: List["UserTopic"] = Relationship(
+        back_populates="user",
+        sa_relationship_kwargs={"foreign_keys": "[UserTopic.user_id]"},
+    )
     auth_identities: List["UserAuthIdentity"] = Relationship(back_populates="user")
     device_tokens: List["UserDeviceToken"] = Relationship(back_populates="user")
     subscriptions: List["Subscription"] = Relationship(back_populates="user")

@@ -104,11 +104,14 @@ class _TopicShareContentState extends State<TopicShareContent> {
   }
 
   List<UserWithStats> get _shareableUsers {
-    final sharedIds = _sharedWith.map((u) => u.id).toSet();
+    final activeShareIds = _sharedWith
+        .where((u) => u.shareStatus == 'pending' || u.shareStatus == 'accepted')
+        .map((u) => u.id)
+        .toSet();
     return _allUsers
         .where((u) =>
             u.user.id != widget.currentUser.id &&
-            !sharedIds.contains(u.user.id) &&
+            !activeShareIds.contains(u.user.id) &&
             _userMatchesSearch(u))
         .toList();
   }
@@ -157,6 +160,25 @@ class _TopicShareContentState extends State<TopicShareContent> {
       }
     } else {
       AppSnackbar.showError(context, result['error'] as String? ?? AppLocalizations.of(context)!.topicsFailedToUnshare);
+    }
+  }
+
+  Future<void> _cancelRequest(SharedWithUser user) async {
+    setState(() => _unsharingUserId = user.id);
+    final result = await TopicService.cancelShareRequest(_currentTopic.id, user.id);
+    if (!mounted) return;
+    setState(() => _unsharingUserId = null);
+    if (result['success'] == true) {
+      if (result['topic'] != null) {
+        _currentTopic = result['topic'] as Topic;
+        widget.onTopicUpdated?.call(_currentTopic);
+      }
+      await _loadSharedWith(showLoadingState: false);
+      if (mounted) {
+        AppSnackbar.showSuccess(context, 'Sharing request cancelled');
+      }
+    } else {
+      AppSnackbar.showError(context, result['error'] as String? ?? 'Failed to cancel request');
     }
   }
 
@@ -265,7 +287,9 @@ class _TopicShareContentState extends State<TopicShareContent> {
                 children: [
                   IconButton(
                     icon: Icon(
-                      u.isCoOwner
+                      u.shareStatus == 'pending'
+                          ? Icons.schedule
+                          : u.isCoOwner
                           ? Icons.manage_accounts_outlined
                           : Icons.visibility_outlined,
                       size: 18,
@@ -276,16 +300,30 @@ class _TopicShareContentState extends State<TopicShareContent> {
                     ),
                     tooltip: AppLocalizations.of(context)!
                         .topicsShareChangeRoleIconTooltip,
-                    onPressed: isUnsharing ? null : () => _openChangeRole(u),
+                    onPressed: isUnsharing || u.shareStatus == 'pending'
+                        ? null
+                        : () => _openChangeRole(u),
                     padding: EdgeInsets.zero,
                     constraints:
                         const BoxConstraints(minWidth: 36, minHeight: 36),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.person_remove_outlined, size: 20),
-                    onPressed: isUnsharing ? null : () => _unshare(u),
-                    tooltip:
-                        AppLocalizations.of(context)!.topicsRemoveAccessTooltip,
+                    icon: Icon(
+                      u.shareStatus == 'pending'
+                          ? Icons.cancel_outlined
+                          : Icons.person_remove_outlined,
+                      size: 20,
+                    ),
+                    onPressed: isUnsharing
+                        ? null
+                        : () => (u.shareStatus == 'pending'
+                            ? _cancelRequest(u)
+                            : (u.shareStatus == 'accepted'
+                                ? _unshare(u)
+                                : null)),
+                    tooltip: u.shareStatus == 'pending'
+                        ? 'Cancel request'
+                        : AppLocalizations.of(context)!.topicsRemoveAccessTooltip,
                     padding: EdgeInsets.zero,
                     constraints:
                         const BoxConstraints(minWidth: 36, minHeight: 36),

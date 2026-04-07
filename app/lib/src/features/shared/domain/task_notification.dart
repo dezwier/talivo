@@ -5,4 +5,5 @@ enum HeavyTaskType {
   generateLemmas,
   cardsDue,
   trophyAwarded,
+  topicShare,
 }

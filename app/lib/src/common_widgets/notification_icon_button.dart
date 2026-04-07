@@ -54,6 +54,15 @@ class _ServerTrophyEntry extends _MergedEntry {
   bool get read => item.read;
 }
 
+class _ServerTopicShareEntry extends _MergedEntry {
+  final UserNotificationItem item;
+  _ServerTopicShareEntry(this.item);
+  @override
+  DateTime get createdAt => item.createdAt;
+  @override
+  bool get read => item.read;
+}
+
 /// Notification icon for the app bar with red badge count.
 /// Tap opens server notifications; tap triggers [onTapItem].
 class NotificationIconButton extends StatelessWidget {
@@ -179,6 +188,17 @@ class NotificationIconButton extends StatelessWidget {
                           onTapItem(HeavyTaskType.trophyAwarded, {'trophyId': item.trophyId});
                         });
                       },
+                      onTapTopicShareServer: (item) async {
+                        if (_notificationTapScheduled) return;
+                        _notificationTapScheduled = true;
+                        await userStore.markRead(item.id);
+                        if (!context.mounted) return;
+                        remove();
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          _notificationTapScheduled = false;
+                          onTapItem(HeavyTaskType.topicShare, {'topicId': item.topicId});
+                        });
+                      },
                       onMarkAllRead: () => userStore.markAllRead(),
                     )
                   ),
@@ -199,6 +219,7 @@ class _NotificationListContent extends StatelessWidget {
   final void Function(UserNotificationItem item) onTapCardReadyServer;
   final void Function(UserNotificationItem item) onTapBatchReadyServer;
   final void Function(UserNotificationItem item) onTapTrophyServer;
+  final void Function(UserNotificationItem item) onTapTopicShareServer;
   final VoidCallback onMarkAllRead;
 
   const _NotificationListContent({
@@ -207,6 +228,7 @@ class _NotificationListContent extends StatelessWidget {
     required this.onTapCardReadyServer,
     required this.onTapBatchReadyServer,
     required this.onTapTrophyServer,
+    required this.onTapTopicShareServer,
     required this.onMarkAllRead,
   });
 
@@ -220,6 +242,7 @@ class _NotificationListContent extends StatelessWidget {
       ...userStore.items.where((e) => e.isCardRelated).map((e) => _ServerCardReadyEntry(e)),
       ...userStore.items.where((e) => e.isBatchReady).map((e) => _ServerBatchReadyEntry(e)),
       ...userStore.items.where((e) => e.isTrophyAwarded).map((e) => _ServerTrophyEntry(e)),
+      ...userStore.items.where((e) => e.isTopicShareRelated).map((e) => _ServerTopicShareEntry(e)),
     ];
     list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return list;
@@ -310,6 +333,11 @@ class _NotificationListContent extends StatelessWidget {
                         e.item,
                         onTapTrophyServer,
                         l10n,
+                      ),
+                  _ServerTopicShareEntry e => _buildTopicShareServerTile(
+                        context,
+                        e.item,
+                        onTapTopicShareServer,
                       ),
                 };
               },
@@ -571,5 +599,63 @@ class _NotificationListContent extends StatelessWidget {
     parts.add(langLabel);
     final detail = parts.join(' · ');
     return '$detail. ${l10n.notificationTapToView}';
+  }
+
+  Widget _buildTopicShareServerTile(
+    BuildContext context,
+    UserNotificationItem item,
+    void Function(UserNotificationItem) onTap,
+  ) {
+    final timeText = DateFormat.Hm().format(item.createdAt.toLocal());
+    final title = switch (item.type) {
+      'topic_share_request_received' => 'Topic sharing request',
+      'topic_share_request_accepted' => 'Topic sharing accepted',
+      'topic_share_request_declined' => 'Topic sharing declined',
+      _ => 'Topic sharing updated',
+    };
+    final subtitle = switch (item.type) {
+      'topic_share_request_received' => item.actorUsername.isNotEmpty
+          ? 'From ${item.actorUsername} · ${item.topicName}'
+          : (item.topicName.isNotEmpty ? item.topicName : 'Tap to open topic'),
+      _ => item.topicName.isNotEmpty ? item.topicName : 'Tap to open topic',
+    };
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+      leading: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.share_outlined,
+            color: item.read
+                ? Theme.of(context).colorScheme.onSurfaceVariant
+                : Theme.of(context).colorScheme.primary,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            timeText,
+            style: TextStyle(
+              fontSize: AppTypography.scaleFontSize(11),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+      title: Text(
+        title,
+        style: TextStyle(
+          fontWeight: item.read ? FontWeight.normal : FontWeight.w600,
+          fontSize: AppTypography.scaleFontSize(15),
+        ),
+      ),
+      subtitle: Text(
+        subtitle,
+        style: TextStyle(
+          fontSize: AppTypography.scaleFontSize(12),
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+      onTap: () => onTap(item),
+    );
   }
 }

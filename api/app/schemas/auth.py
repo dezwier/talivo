@@ -41,6 +41,7 @@ class UserResponse(BaseModel):
     push_cards_due_enabled: bool = True
     push_daily_reminder_enabled: bool = True
     push_trophy_enabled: bool = True
+    push_sharing_enabled: bool = True
     daily_reminder_minutes: int = 480  # 0-1439; default 480 = 8:00
 
     class Config:
@@ -53,6 +54,7 @@ class PushPreferencesResponse(BaseModel):
     push_cards_due_enabled: bool = True
     push_daily_reminder_enabled: bool = True
     push_trophy_enabled: bool = True
+    push_sharing_enabled: bool = True
     daily_reminder_minutes: int = 480
 
 
@@ -62,6 +64,7 @@ class UpdatePushPreferencesRequest(BaseModel):
     push_cards_due_enabled: Optional[bool] = None
     push_daily_reminder_enabled: Optional[bool] = None
     push_trophy_enabled: Optional[bool] = None
+    push_sharing_enabled: Optional[bool] = None
     daily_reminder_minutes: Optional[int] = Field(None, ge=0, le=1439, description="Minutes since midnight (0-1439); 480 = 8:00")
 
 

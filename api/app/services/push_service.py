@@ -395,3 +395,49 @@ def send_trophy_awarded_push(
     )
     if invalid:
         remove_tokens(session, invalid)
+
+
+def send_topic_sharing_notification(
+    session: Session,
+    *,
+    recipient_user_id: int,
+    notification_type: str,
+    topic_id: int,
+    actor_user_id: Optional[int],
+    title: str,
+    body: str,
+    data_type: str,
+) -> None:
+    """Create in-app sharing notification and optionally send push (per user setting)."""
+    from app.models.user import User
+    from app.models.user_notification import UserNotification
+
+    recipient = session.get(User, recipient_user_id)
+    if not recipient:
+        return
+
+    session.add(
+        UserNotification(
+            user_id=recipient_user_id,
+            type=notification_type,
+            topic_id=topic_id,
+            actor_user_id=actor_user_id,
+        )
+    )
+    session.commit()
+
+    if not getattr(recipient, "push_sharing_enabled", False):
+        return
+    tokens = get_device_tokens(session, recipient_user_id)
+    if not tokens:
+        return
+    badge_count = _get_unread_notification_badge_count(session, recipient_user_id)
+    invalid = send_push_to_tokens(
+        tokens,
+        title=title,
+        body=body,
+        data={"type": data_type, "topic_id": str(topic_id)},
+        badge_count=badge_count,
+    )
+    if invalid:
+        remove_tokens(session, invalid)

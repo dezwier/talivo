@@ -20,6 +20,7 @@ class Topic {
   final bool? userShared;
   /// True when the current user has [UserTopic.owner] for this topic (primary or co-owner).
   final bool? userTopicOwner;
+  final String? userShareStatus;
   final DateTime? createdAt;
 
   Topic({
@@ -39,6 +40,7 @@ class Topic {
     this.userSubscribed,
     this.userShared,
     this.userTopicOwner,
+    this.userShareStatus,
     this.createdAt,
   });
 
@@ -61,6 +63,7 @@ class Topic {
       userSubscribed: json['user_subscribed'] as bool?,
       userShared: json['user_shared'] as bool?,
       userTopicOwner: json['user_topic_owner'] as bool?,
+      userShareStatus: json['user_share_status'] as String?,
       createdAt: json['created_at'] != null
           ? DateTime.parse(json['created_at'] as String)
           : null,
@@ -85,6 +88,7 @@ class Topic {
       'user_subscribed': userSubscribed,
       'user_shared': userShared,
       'user_topic_owner': userTopicOwner,
+      'user_share_status': userShareStatus,
       'created_at': createdAt?.toIso8601String(),
     };
   }
