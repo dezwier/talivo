@@ -8,8 +8,6 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/profile/data/oauth_sign_in_service.dart';
 import 'package:archipelago/src/features/profile/data/oauth_web_stub.dart' if (dart.library.html) 'package:archipelago/src/features/profile/data/oauth_web_impl.dart' as oauth_web;
-import 'package:archipelago/src/features/create/data/concept_service.dart';
-import 'package:archipelago/src/features/dictionary/data/flashcard_export_service.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
@@ -67,16 +65,6 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
   bool _isLoadingLinked = false;
   String? _activeLinkedProviderAction;
 
-  int? _dailyLimit;
-  int? _remainingToday;
-  bool _quotaLoading = true;
-  bool _quotaRefetchedSinceVisible = false;
-
-  bool _exportQuotaLoading = true;
-  int? _exportLimit;
-  int? _exportRemainingThisWeek;
-  String? _exportResetsAt;
-
   @override
   void initState() {
     super.initState();
@@ -93,9 +81,6 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
 
     _usernameController.addListener(_onUsernameChanged);
     _loadLinkedAccounts();
-    _loadDailyQuota();
-    _loadExportQuota();
-    _quotaRefetchedSinceVisible = true;
     if (kIsWeb) {
       oauth_web.setPendingWebGoogleSignIn(_onWebGoogleSignInResult);
     }
@@ -117,51 +102,6 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
         fn();
       });
     });
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final route = ModalRoute.of(context);
-    final isCurrent = route?.isCurrent ?? false;
-    if (isCurrent && !_quotaRefetchedSinceVisible) {
-      _quotaRefetchedSinceVisible = true;
-      _loadDailyQuota();
-      _loadExportQuota();
-    } else if (!isCurrent) {
-      _quotaRefetchedSinceVisible = false;
-    }
-  }
-
-  Future<void> _loadDailyQuota() async {
-    setState(() => _quotaLoading = true);
-    final result = await ConceptService.getDailyQuota();
-    if (mounted) {
-      setState(() {
-        _quotaLoading = false;
-        if (result['success'] == true) {
-          final data = result['data'] as Map<String, dynamic>?;
-          _dailyLimit = data?['limit'] as int? ?? 5;
-          _remainingToday = data?['remaining_today'] as int? ?? 0;
-        }
-      });
-    }
-  }
-
-  Future<void> _loadExportQuota() async {
-    setState(() => _exportQuotaLoading = true);
-    final result = await FlashcardExportService.getExportQuota();
-    if (mounted) {
-      setState(() {
-        _exportQuotaLoading = false;
-        if (result['success'] == true) {
-          final data = result['data'] as Map<String, dynamic>?;
-          _exportLimit = data?['limit'] as int?;
-          _exportRemainingThisWeek = data?['remaining_this_week'] as int?;
-          _exportResetsAt = data?['resets_at'] as String?;
-        }
-      });
-    }
   }
 
   Future<void> _loadLinkedAccounts() async {
@@ -253,16 +193,19 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
             ),
           ),
           const SizedBox(width: 8),
-          FilledButton.tonalIcon(
-            onPressed: isLoading ? null : onAction,
-            icon: Icon(isLinked ? Icons.link_off : Icons.link),
-            label: Text(buttonLabel),
-            style: FilledButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              foregroundColor: isLinked ? colorScheme.error : colorScheme.primary,
-              backgroundColor: isLinked
-                  ? colorScheme.errorContainer.withValues(alpha: 0.45)
-                  : colorScheme.primaryContainer.withValues(alpha: 0.5),
+          IgnorePointer(
+            ignoring: isLoading,
+            child: FilledButton.tonalIcon(
+              onPressed: onAction,
+              icon: Icon(isLinked ? Icons.link_off : Icons.link),
+              label: Text(buttonLabel),
+              style: FilledButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                foregroundColor: isLinked ? colorScheme.error : colorScheme.primary,
+                backgroundColor: isLinked
+                    ? colorScheme.errorContainer.withValues(alpha: 0.45)
+                    : colorScheme.primaryContainer.withValues(alpha: 0.5),
+              ),
             ),
           ),
         ],
@@ -671,13 +614,6 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
                       SettingsAccountTab(
                         currentUser: widget.currentUser,
                         scrollController: widget.scrollController,
-                        quotaLoading: _quotaLoading,
-                        dailyLimit: _dailyLimit,
-                        remainingToday: _remainingToday,
-                        exportQuotaLoading: _exportQuotaLoading,
-                        exportLimit: _exportLimit,
-                        exportRemainingThisWeek: _exportRemainingThisWeek,
-                        exportResetsAt: _exportResetsAt,
                         emailController: _emailController,
                         currentPasswordController: _currentPasswordController,
                         newPasswordController: _newPasswordController,

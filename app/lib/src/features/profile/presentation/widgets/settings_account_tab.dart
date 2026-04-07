@@ -1,16 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
-
-String _formatResetsAt(String isoDate) {
-  try {
-    final dt = DateTime.parse(isoDate);
-    return DateFormat.MMMd().format(dt);
-  } catch (_) {
-    return isoDate;
-  }
-}
 
 /// Account tab: subscription, quota, email/password, sign-in methods, delete actions.
 class SettingsAccountTab extends StatelessWidget {
@@ -18,13 +8,6 @@ class SettingsAccountTab extends StatelessWidget {
     super.key,
     required this.currentUser,
     required this.scrollController,
-    required this.quotaLoading,
-    required this.dailyLimit,
-    required this.remainingToday,
-    required this.exportQuotaLoading,
-    required this.exportLimit,
-    required this.exportRemainingThisWeek,
-    required this.exportResetsAt,
     required this.emailController,
     required this.currentPasswordController,
     required this.newPasswordController,
@@ -45,13 +28,6 @@ class SettingsAccountTab extends StatelessWidget {
 
   final User currentUser;
   final ScrollController? scrollController;
-  final bool quotaLoading;
-  final int? dailyLimit;
-  final int? remainingToday;
-  final bool exportQuotaLoading;
-  final int? exportLimit;
-  final int? exportRemainingThisWeek;
-  final String? exportResetsAt;
   final TextEditingController emailController;
   final TextEditingController currentPasswordController;
   final TextEditingController newPasswordController;
@@ -108,74 +84,6 @@ class SettingsAccountTab extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          if (quotaLoading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 8),
-              child: SizedBox(
-                height: 24,
-                width: 24,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            )
-          else
-            Text(
-              remainingToday != null && dailyLimit != null
-                  ? l10n.profileCardsTodayQuota(remainingToday.toString(), dailyLimit.toString())
-                  : l10n.profileCardsPerDayLimit((currentUser.isSubscriber ? 20 : 5).toString()),
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
-              ),
-            ),
-          const SizedBox(height: 8),
-          if (exportQuotaLoading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 4),
-              child: SizedBox(
-                height: 24,
-                width: 24,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            )
-          else if (currentUser.isSubscriber)
-            Text(
-              l10n.profileExportQuotaUnlimited,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
-              ),
-            )
-          else if (exportRemainingThisWeek != null && exportLimit != null)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  l10n.profileExportsThisWeekQuota(
-                    exportRemainingThisWeek.toString(),
-                    exportLimit.toString(),
-                  ),
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
-                  ),
-                ),
-                if (exportResetsAt != null && exportResetsAt!.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    l10n.profileExportQuotaResetsOn(_formatResetsAt(exportResetsAt!)),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                    ),
-                  ),
-                ],
-              ],
-            )
-          else
-            Text(
-              l10n.profileExportsPerWeekLimit('1'),
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
-              ),
-            ),
           const SizedBox(height: 22),
           Text(
             l10n.profileEmailAndPassword,

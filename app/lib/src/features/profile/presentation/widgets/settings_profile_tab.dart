@@ -44,11 +44,14 @@ class SettingsProfileTab extends StatelessWidget {
     final finePrintStyle = theme.textTheme.bodySmall?.copyWith(
       color: scheme.onSurface.withValues(alpha: 0.7),
     );
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
           const SizedBox(height: 24),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -172,8 +175,9 @@ class SettingsProfileTab extends StatelessWidget {
             textCapitalization: TextCapitalization.words,
             maxLength: 200,
           ),
-          SizedBox(height: MediaQuery.of(context).padding.bottom + 24),
-        ],
+            SizedBox(height: MediaQuery.of(context).padding.bottom + 24),
+          ],
+        ),
       ),
     );
   }
