@@ -67,8 +67,15 @@ def send_push_to_tokens(
                     data=data or {},
                     token=token,
                 )
-                messaging.send(msg)
+                message_id = messaging.send(msg)
+                logger.info(
+                    "FCM send ok token=%s... message_id=%s payload_type=%s",
+                    token[:20],
+                    message_id,
+                    (data or {}).get("type"),
+                )
             except messaging.UnregisteredError:
+                logger.warning("FCM token unregistered token=%s...", token[:20])
                 invalid_tokens.append(token)
             except Exception as e:
                 logger.warning("FCM send failed for token %s...: %s", token[:20], e)
