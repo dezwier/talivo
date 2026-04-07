@@ -47,10 +47,10 @@ class User(SQLModel, table=True):
     trophy_graduate_count: int = Field(default=0)
     
     # Push notification preferences
-    push_card_creation_enabled: bool = Field(default=False)
-    push_cards_due_enabled: bool = Field(default=False)
-    push_daily_reminder_enabled: bool = Field(default=False)
-    push_trophy_enabled: bool = Field(default=False)
+    push_card_creation_enabled: bool = Field(default=True)
+    push_cards_due_enabled: bool = Field(default=True)
+    push_daily_reminder_enabled: bool = Field(default=True)
+    push_trophy_enabled: bool = Field(default=True)
     # Daily reminder time as minutes since midnight (0-1439). Default 480 = 8:00.
     daily_reminder_minutes: int = Field(default=480)
     # When we last sent a "cards due" push/in-app (to avoid spamming; one per ~24h).

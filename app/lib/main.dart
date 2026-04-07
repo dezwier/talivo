@@ -10,6 +10,7 @@ import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/constants/app_version.dart';
 import 'package:archipelago/firebase_options.dart';
 import 'package:archipelago/src/app.dart';
+import 'package:archipelago/src/features/shared/services/push_notification_runtime.dart';
 import 'package:archipelago/src/features/shared/providers/app_locale_provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
@@ -30,6 +31,7 @@ void main() async {
   }
   await ApiConfig.loadApiKeyFromAsset();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await PushNotificationRuntime.init();
 
   // Crash logging: DSN from --dart-define=SENTRY_DSN=... or assets/config/sentry_dsn.txt. Empty = disabled.
   String sentryDsn = const String.fromEnvironment('SENTRY_DSN', defaultValue: '');

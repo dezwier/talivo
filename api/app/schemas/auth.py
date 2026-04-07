@@ -37,9 +37,9 @@ class UserResponse(BaseModel):
     trophy_learn_count: int = 0
     trophy_graduate_count: int = 0
     # Push notification preferences
-    push_card_creation_enabled: bool = False
-    push_cards_due_enabled: bool = False
-    push_daily_reminder_enabled: bool = False
+    push_card_creation_enabled: bool = True
+    push_cards_due_enabled: bool = True
+    push_daily_reminder_enabled: bool = True
     push_trophy_enabled: bool = False
     daily_reminder_minutes: int = 480  # 0-1439; default 480 = 8:00
 
@@ -49,9 +49,9 @@ class UserResponse(BaseModel):
 
 class PushPreferencesResponse(BaseModel):
     """Push notification preferences (subset for GET)."""
-    push_card_creation_enabled: bool = False
-    push_cards_due_enabled: bool = False
-    push_daily_reminder_enabled: bool = False
+    push_card_creation_enabled: bool = True
+    push_cards_due_enabled: bool = True
+    push_daily_reminder_enabled: bool = True
     push_trophy_enabled: bool = False
     daily_reminder_minutes: int = 480
 
