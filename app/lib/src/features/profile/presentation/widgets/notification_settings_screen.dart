@@ -8,10 +8,12 @@ import 'package:archipelago/src/constants/app_typography.dart';
 /// Shown from Settings drawer and from Account settings.
 class NotificationSettingsScreen extends StatelessWidget {
   const NotificationSettingsScreen({super.key});
+  static const int _minuteStep = 15;
 
   static int minutesToHour(int minutes) => minutes ~/ 60;
   static int minutesToMinute(int minutes) => minutes % 60;
   static int timeOfDayToMinutes(TimeOfDay t) => t.hour * 60 + t.minute;
+  static int _snapToStep(int minute) => (minute ~/ _minuteStep) * _minuteStep;
 
   @override
   Widget build(BuildContext context) {
@@ -91,8 +93,12 @@ class NotificationSettingsScreen extends StatelessWidget {
                       initialTime: initial,
                     );
                     if (picked != null && context.mounted) {
+                      final snapped = TimeOfDay(
+                        hour: picked.hour,
+                        minute: _snapToStep(picked.minute),
+                      );
                       await auth.updatePushPreferences(
-                        dailyReminderMinutes: NotificationSettingsScreen.timeOfDayToMinutes(picked),
+                        dailyReminderMinutes: NotificationSettingsScreen.timeOfDayToMinutes(snapped),
                       );
                     }
                   },

@@ -5,7 +5,7 @@ creates in-app notification and optionally sends push. Each 9→10 crossing gets
   python -m app.crons.jobs.notifications
 """
 import logging
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 
 from sqlmodel import Session, select
@@ -17,6 +17,22 @@ from app.services.lesson_generation_service import get_due_cards_count
 from app.services.push_service import send_cards_due_push, send_daily_reminder_push
 
 logger = logging.getLogger(__name__)
+
+def _resolve_user_tz(tz_name: str | None):
+    """Resolve user timezone from IANA name or offset:MINUTES; fallback UTC."""
+    raw = (tz_name or "").strip()
+    if not raw:
+        return timezone.utc
+    if raw.startswith("offset:"):
+        try:
+            minutes = int(raw.split(":", 1)[1])
+            return timezone(timedelta(minutes=minutes))
+        except Exception:
+            return timezone.utc
+    try:
+        return ZoneInfo(raw)
+    except Exception:
+        return timezone.utc
 
 
 def run_cards_due_notifications(session: Session) -> int:
@@ -71,8 +87,8 @@ def run_cards_due_notifications(session: Session) -> int:
 
 def run_daily_reminder_notifications(session: Session) -> int:
     """
-    For each user with push_daily_reminder_enabled, if current time in user's timezone
-    matches daily_reminder_minutes (hour and minute), send daily reminder push.
+    For each user with push_daily_reminder_enabled, if current local time in user's timezone
+    matches configured daily_reminder_minutes exactly (HH:mm), send daily reminder push once per local day.
     Returns number of users notified.
     """
     notified = 0
@@ -81,21 +97,38 @@ def run_daily_reminder_notifications(session: Session) -> int:
     ).all()
     for user in users:
         try:
-            tz_name = user.timezone or "UTC"
-            try:
-                tz = ZoneInfo(tz_name)
-            except Exception:
-                tz = ZoneInfo("UTC")
+            tz = _resolve_user_tz(user.timezone)
             now_local = datetime.now(tz)
-            minutes_now = now_local.hour * 60 + now_local.minute
-            target = user.daily_reminder_minutes
-            # Send if within the same minute (cron may run every 15–60 min)
-            if abs(minutes_now - target) <= 1:
+            target_hour = int(user.daily_reminder_minutes // 60)
+            target_minute = int(user.daily_reminder_minutes % 60)
+
+            # At most one daily reminder per user per local day.
+            last_sent = getattr(user, "last_daily_reminder_sent_at", None)
+            if last_sent is not None:
+                if last_sent.tzinfo is None:
+                    last_sent_utc = last_sent.replace(tzinfo=timezone.utc)
+                else:
+                    last_sent_utc = last_sent.astimezone(timezone.utc)
+                if last_sent_utc.astimezone(tz).date() == now_local.date():
+                    continue
+
+            # Product requirement: send at the exact configured local HH:mm.
+            if now_local.hour == target_hour and now_local.minute == target_minute:
                 send_daily_reminder_push(session, user.id)
+                user.last_daily_reminder_sent_at = datetime.utcnow()
+                session.add(user)
+                session.commit()
                 notified += 1
-                logger.info("Sent daily reminder to user_id=%s", user.id)
+                logger.info(
+                    "Sent daily reminder to user_id=%s (local=%s, target=%02d:%02d)",
+                    user.id,
+                    now_local.isoformat(),
+                    target_hour,
+                    target_minute,
+                )
         except Exception as e:
             logger.warning("Daily reminder failed for user_id=%s: %s", user.id, e)
+            session.rollback()
     return notified
 
 
