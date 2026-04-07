@@ -98,12 +98,13 @@ def run_daily_reminder_notifications(session: Session) -> int:
     """
     notified = 0
     total_users = 0
-    skipped_window = 0
-    skipped_already_sent = 0
-    skipped_disabled = 0
-    skipped_no_token = 0
-    skipped_other = 0
-    errors = 0
+    sent_user_ids: list[int] = []
+    skipped_window_user_ids: list[int] = []
+    skipped_already_sent_user_ids: list[int] = []
+    skipped_disabled_user_ids: list[int] = []
+    skipped_no_token_user_ids: list[int] = []
+    skipped_other_user_ids: list[int] = []
+    error_user_ids: list[int] = []
     users = session.exec(
         select(User).where(User.push_daily_reminder_enabled == True)  # noqa: E712
     ).all()
@@ -133,42 +134,23 @@ def run_daily_reminder_notifications(session: Session) -> int:
                         and last_local_minutes < target + DAILY_REMINDER_WINDOW_MINUTES
                     )
                     if already_sent_for_current_slot:
-                        skipped_already_sent += 1
-                        logger.info(
-                            "Daily reminder skip user_id=%s: already sent for current slot "
-                            "(last_local=%s target_min=%s)",
-                            user.id,
-                            last_local.isoformat(),
-                            target,
-                        )
+                        skipped_already_sent_user_ids.append(user.id)
                         continue
 
             # 15-minute window: [target, target+15), same local day.
             in_window = minutes_now >= target and minutes_now < target + DAILY_REMINDER_WINDOW_MINUTES
             if not in_window:
-                skipped_window += 1
-                logger.info(
-                    "Daily reminder window miss user_id=%s local=%s target_min=%s now_min=%s",
-                    user.id,
-                    now_local.isoformat(),
-                    target,
-                    minutes_now,
-                )
+                skipped_window_user_ids.append(user.id)
                 continue
 
             can_send, reason = can_send_daily_reminder_push(session, user.id)
             if not can_send:
                 if reason == "user_missing_or_disabled":
-                    skipped_disabled += 1
+                    skipped_disabled_user_ids.append(user.id)
                 elif reason == "no_device_tokens":
-                    skipped_no_token += 1
+                    skipped_no_token_user_ids.append(user.id)
                 else:
-                    skipped_other += 1
-                logger.info(
-                    "Daily reminder skip user_id=%s: %s",
-                    user.id,
-                    reason,
-                )
+                    skipped_other_user_ids.append(user.id)
                 continue
 
             sent = send_daily_reminder_push(session, user.id)
@@ -177,31 +159,61 @@ def run_daily_reminder_notifications(session: Session) -> int:
                 session.add(user)
                 session.commit()
                 notified += 1
-                logger.info(
-                    "Sent daily reminder to user_id=%s (local=%s, target_min=%s)",
-                    user.id,
-                    now_local.isoformat(),
-                    target,
-                )
+                sent_user_ids.append(user.id)
             else:
-                skipped_other += 1
+                skipped_other_user_ids.append(user.id)
                 session.rollback()
         except Exception as e:
-            errors += 1
+            error_user_ids.append(user.id)
             logger.warning("Daily reminder failed for user_id=%s: %s", user.id, e)
             session.rollback()
     logger.info(
-        "Daily reminder summary: users=%s sent=%s skipped_window=%s "
-        "skipped_already_sent=%s skipped_disabled=%s skipped_no_token=%s "
-        "skipped_other=%s errors=%s",
+        "Daily reminder sent: count=%s user_ids=%s",
+        len(sent_user_ids),
+        sent_user_ids,
+    )
+    logger.info(
+        "Daily reminder skipped_window: count=%s user_ids=%s",
+        len(skipped_window_user_ids),
+        skipped_window_user_ids,
+    )
+    logger.info(
+        "Daily reminder skipped_already_sent: count=%s user_ids=%s",
+        len(skipped_already_sent_user_ids),
+        skipped_already_sent_user_ids,
+    )
+    logger.info(
+        "Daily reminder skipped_disabled: count=%s user_ids=%s",
+        len(skipped_disabled_user_ids),
+        skipped_disabled_user_ids,
+    )
+    logger.info(
+        "Daily reminder skipped_no_token: count=%s user_ids=%s",
+        len(skipped_no_token_user_ids),
+        skipped_no_token_user_ids,
+    )
+    logger.info(
+        "Daily reminder skipped_other: count=%s user_ids=%s",
+        len(skipped_other_user_ids),
+        skipped_other_user_ids,
+    )
+    logger.info(
+        "Daily reminder errors: count=%s user_ids=%s",
+        len(error_user_ids),
+        error_user_ids,
+    )
+    logger.info(
+        "Daily reminder summary: users=%s sent=%s skipped=%s errors=%s",
         total_users,
-        notified,
-        skipped_window,
-        skipped_already_sent,
-        skipped_disabled,
-        skipped_no_token,
-        skipped_other,
-        errors,
+        len(sent_user_ids),
+        (
+            len(skipped_window_user_ids)
+            + len(skipped_already_sent_user_ids)
+            + len(skipped_disabled_user_ids)
+            + len(skipped_no_token_user_ids)
+            + len(skipped_other_user_ids)
+        ),
+        len(error_user_ids),
     )
     return notified
 
