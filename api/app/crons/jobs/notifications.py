@@ -103,15 +103,32 @@ def run_daily_reminder_notifications(session: Session) -> int:
             target = int(user.daily_reminder_minutes)
             minutes_now = now_local.hour * 60 + now_local.minute
 
-            # At most one daily reminder per user per local day.
+            # Slot-based dedupe (no schema changes):
+            # If we already sent today for this currently configured target window,
+            # skip. If user changes to a different future slot on the same day,
+            # they can receive another reminder at that new slot.
             last_sent = getattr(user, "last_daily_reminder_sent_at", None)
             if last_sent is not None:
                 if last_sent.tzinfo is None:
                     last_sent_utc = last_sent.replace(tzinfo=timezone.utc)
                 else:
                     last_sent_utc = last_sent.astimezone(timezone.utc)
-                if last_sent_utc.astimezone(tz).date() == now_local.date():
-                    continue
+                last_local = last_sent_utc.astimezone(tz)
+                if last_local.date() == now_local.date():
+                    last_local_minutes = last_local.hour * 60 + last_local.minute
+                    already_sent_for_current_slot = (
+                        last_local_minutes >= target
+                        and last_local_minutes < target + DAILY_REMINDER_WINDOW_MINUTES
+                    )
+                    if already_sent_for_current_slot:
+                        logger.info(
+                            "Daily reminder skip user_id=%s: already sent for current slot "
+                            "(last_local=%s target_min=%s)",
+                            user.id,
+                            last_local.isoformat(),
+                            target,
+                        )
+                        continue
 
             # 15-minute window: [target, target+15), same local day.
             in_window = minutes_now >= target and minutes_now < target + DAILY_REMINDER_WINDOW_MINUTES
