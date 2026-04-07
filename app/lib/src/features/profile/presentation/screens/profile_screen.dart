@@ -186,6 +186,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final result = await OAuthSignInService.signInWithGoogle(forceAccountPicker: forceAccountPicker);
       if (result == null) {
         setState(() => _isLoading = false);
+        if (OAuthSignInService.consumeLastGoogleSignInWasCancelled()) {
+          return;
+        }
         if (mounted) {
           final hasClientId = OAuthSignInService.hasServerClientId;
           _showError(_googleSignInErrorMessage(hasClientId));

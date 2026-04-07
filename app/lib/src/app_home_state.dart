@@ -97,6 +97,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
 
   /// Opens the shell [Scaffold] end drawer (same mechanism as [InfoDrawer]).
   void _openGrammarCatalogDrawer() {
+    final isLoggedIn = Provider.of<AuthProvider>(context, listen: false).isLoggedIn;
+    if (!isLoggedIn) return;
     final wide = _wideScreenScaffoldKey.currentState;
     if (wide != null) {
       wide.openEndDrawer();
@@ -483,26 +485,29 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                       });
                     },
                   ),
-                  endDrawer: GrammarCatalogEndDrawer(
-                    scrollController: _grammarCatalogScrollController,
-                    navigatorKey: _grammarDrawerNavigatorKey,
-                    learningLanguageCode: auth.currentUser?.langLearning,
-                    nativeLanguageCode: auth.currentUser?.langNative,
-                    groupBy: _grammarDrawerGroupBy,
-                    onGroupByChanged: (g) =>
-                        setState(() => _grammarDrawerGroupBy = g),
-                    expandedGroupKeys: _grammarDrawerExpandedGroupKeys,
-                    onExpandedGroupKeysChanged: (next) {
-                      setState(() {
-                        _grammarDrawerExpandedGroupKeys
-                          ..clear()
-                          ..addAll(next);
-                      });
-                    },
-                    restoreArticleCatalogId: _grammarDrawerOpenArticleCatalogId,
-                    onOpenArticleCatalogIdChanged: (id) =>
-                        setState(() => _grammarDrawerOpenArticleCatalogId = id),
-                  ),
+                  endDrawer: auth.isLoggedIn
+                      ? GrammarCatalogEndDrawer(
+                          scrollController: _grammarCatalogScrollController,
+                          navigatorKey: _grammarDrawerNavigatorKey,
+                          learningLanguageCode: auth.currentUser?.langLearning,
+                          nativeLanguageCode: auth.currentUser?.langNative,
+                          groupBy: _grammarDrawerGroupBy,
+                          onGroupByChanged: (g) =>
+                              setState(() => _grammarDrawerGroupBy = g),
+                          expandedGroupKeys: _grammarDrawerExpandedGroupKeys,
+                          onExpandedGroupKeysChanged: (next) {
+                            setState(() {
+                              _grammarDrawerExpandedGroupKeys
+                                ..clear()
+                                ..addAll(next);
+                            });
+                          },
+                          restoreArticleCatalogId:
+                              _grammarDrawerOpenArticleCatalogId,
+                          onOpenArticleCatalogIdChanged: (id) => setState(
+                              () => _grammarDrawerOpenArticleCatalogId = id),
+                        )
+                      : null,
                   body: LayoutBuilder(
                     builder: (context, constraints) {
                       final availableWidth = constraints.maxWidth;
@@ -552,26 +557,29 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                       });
                     },
                   ),
-                  endDrawer: GrammarCatalogEndDrawer(
-                    scrollController: _grammarCatalogScrollController,
-                    navigatorKey: _grammarDrawerNavigatorKey,
-                    learningLanguageCode: auth.currentUser?.langLearning,
-                    nativeLanguageCode: auth.currentUser?.langNative,
-                    groupBy: _grammarDrawerGroupBy,
-                    onGroupByChanged: (g) =>
-                        setState(() => _grammarDrawerGroupBy = g),
-                    expandedGroupKeys: _grammarDrawerExpandedGroupKeys,
-                    onExpandedGroupKeysChanged: (next) {
-                      setState(() {
-                        _grammarDrawerExpandedGroupKeys
-                          ..clear()
-                          ..addAll(next);
-                      });
-                    },
-                    restoreArticleCatalogId: _grammarDrawerOpenArticleCatalogId,
-                    onOpenArticleCatalogIdChanged: (id) =>
-                        setState(() => _grammarDrawerOpenArticleCatalogId = id),
-                  ),
+                  endDrawer: auth.isLoggedIn
+                      ? GrammarCatalogEndDrawer(
+                          scrollController: _grammarCatalogScrollController,
+                          navigatorKey: _grammarDrawerNavigatorKey,
+                          learningLanguageCode: auth.currentUser?.langLearning,
+                          nativeLanguageCode: auth.currentUser?.langNative,
+                          groupBy: _grammarDrawerGroupBy,
+                          onGroupByChanged: (g) =>
+                              setState(() => _grammarDrawerGroupBy = g),
+                          expandedGroupKeys: _grammarDrawerExpandedGroupKeys,
+                          onExpandedGroupKeysChanged: (next) {
+                            setState(() {
+                              _grammarDrawerExpandedGroupKeys
+                                ..clear()
+                                ..addAll(next);
+                            });
+                          },
+                          restoreArticleCatalogId:
+                              _grammarDrawerOpenArticleCatalogId,
+                          onOpenArticleCatalogIdChanged: (id) => setState(
+                              () => _grammarDrawerOpenArticleCatalogId = id),
+                        )
+                      : null,
                   body: IndexedStack(
                     index: _currentIndex,
                     children:

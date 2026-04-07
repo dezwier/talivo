@@ -15,9 +15,8 @@ abstract final class InfoDrawerSectionId {
   static const science = 'science';
   static const ipa = 'ipa';
   static const create = 'create';
-  static const dictionary = 'dictionary';
+  static const cards = 'cards';
   static const learn = 'learn';
-  static const topics = 'topics';
   static const profile = 'profile';
   static const privacy = 'privacy';
   static const dataDeletion = 'dataDeletion';
@@ -203,8 +202,8 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   ),
                   _buildExpandableSection(
                     context,
-                    sectionId: InfoDrawerSectionId.dictionary,
-                    title: AppLocalizations.of(context)!.navDictionary,
+                    sectionId: InfoDrawerSectionId.cards,
+                    title: AppLocalizations.of(context)!.navCards,
                     icon: Icons.menu_book_outlined,
                     child: _buildDictionaryContent(context),
                   ),
@@ -214,19 +213,6 @@ class _InfoDrawerState extends State<InfoDrawer> {
                     title: AppLocalizations.of(context)!.navLearn,
                     icon: Icons.school_outlined,
                     child: _buildLearnContent(context, intervalStartHours),
-                  ),
-                  _buildExpandableSection(
-                    context,
-                    sectionId: InfoDrawerSectionId.topics,
-                    title: AppLocalizations.of(context)!.navTopicIslands,
-                    icon: Icons.folder_special_outlined,
-                    child: Text(
-                      AppLocalizations.of(context)!.aboutTopicIslandsDrawerDescription,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
-                        height: 1.6,
-                      ),
-                    ),
                   ),
                   _buildExpandableSection(
                     context,

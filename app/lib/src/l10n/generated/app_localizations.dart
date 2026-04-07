@@ -121,7 +121,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutCreateDrawerDescription.
   ///
   /// In en, this message translates to:
-  /// **'This is where you create your cards.\n\nPick any image from your gallery, and foresee a caption in any language of your choice. We recommend starting with short phrases, choosing new vocabulary where you can. There are hardly limits though, so let your creativity flow!\n\nCards can be enriched by choosing a topic island for them (see chapter on topic islands), as well as a description (giving extra context for the translation) and an attribution (in case the phrase is a citation).\n\nOnce ready, hit the \'Create\' button and your card will be generated in a few seconds. Head to the dictionary to see it.'**
+  /// **'This is where you create your cards.\n\nPick any image from your gallery and add a caption in any language of your choice. We recommend starting with short phrases and introducing new vocabulary as you go. There are hardly any limits, so let your creativity flow.\n\nCards can be enriched with topic islands, a description (to add context for translation), and an attribution (for quotes or citations).\n\nOnce ready, hit the \'Create\' button and your card will be generated in a few seconds. Head to Cards to see it.'**
   String get aboutCreateDrawerDescription;
 
   /// No description provided for @aboutDictionaryDrawerDescription.
@@ -133,7 +133,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutDictionaryDrawerIntro.
   ///
   /// In en, this message translates to:
-  /// **'This is where you can browse and manage your cards.\n\nHere you\'ll find a list of all cards you created - as well as cards from your own topic islands and from prebuilt topic islands by Talivo that you follow. Tap the cards for a better view, and edit or delete your cards here.\n\nBy default you will see the cards with your native and learning languages, as set in your settings (accessible in profile page). Tapping on the volume speaker will play a recording. Below you\'ll see a series of IPA (International Phonetic Alphabet) symbols, which is an alphabet meant to standardize pronunciation. Below that you will see a description, which is meant as an alternative for the literal translation.\n\nOn the lower right, you will find up to 3 buttons.'**
+  /// **'This is where you can browse and manage your cards.\n\nHere you\'ll find cards you created yourself, cards in your own topic islands, and cards from public topic islands you follow. Tap any card for a closer view, then edit or delete where needed.\n\nBy default, cards are shown in your native and learning languages from your settings. Tap the speaker icon to hear pronunciation. You can also view IPA (International Phonetic Alphabet) symbols and optional descriptions for extra context.\n\nOn the lower right, you will find up to 3 buttons.'**
   String get aboutDictionaryDrawerIntro;
 
   /// No description provided for @aboutDictionaryDrawerFilterButton.
@@ -145,7 +145,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutDictionaryDrawerFilterButtonBody.
   ///
   /// In en, this message translates to:
-  /// **'Allows you to control which cards are visible and what parts and languages are visible per card.'**
+  /// **'Use this to control which cards are visible and which parts or languages are shown per card. This is also where topic islands are managed: include your own islands, follow public ones, and share your islands with others.'**
   String get aboutDictionaryDrawerFilterButtonBody;
 
   /// No description provided for @aboutDictionaryDrawerExportButton.
