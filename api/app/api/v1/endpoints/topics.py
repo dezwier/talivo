@@ -1131,9 +1131,10 @@ async def share_topic(
         notification_type=UserNotificationType.TOPIC_SHARE_REQUEST_RECEIVED,
         topic_id=topic_id,
         actor_user_id=current_user.id,
-        title="Talivo",
-        body=f"{current_user.username} wants to share '{topic.name}' with you",
+        title=f"Sharing request · {current_user.username}",
+        body=f"Wants to share topic island “{topic.name}” with you. Tap to accept or decline.",
         data_type=UserNotificationType.TOPIC_SHARE_REQUEST_RECEIVED,
+        actor_username=current_user.username,
     )
     session.refresh(topic)
 
@@ -1331,38 +1332,37 @@ async def accept_topic_share(
     session.add(user_topic)
     session.commit()
 
-    # Provision cards for the receiver: create missing UserLemma rows for
-    # topic lemmas in the receiver's learning language.
-    learning_language = (current_user.lang_learning or "").strip().lower()
-    if learning_language:
-        lemma_ids = session.exec(
-            select(Lemma.id)
-            .join(ConceptTopic, Lemma.concept_id == ConceptTopic.concept_id)
-            .where(
-                ConceptTopic.topic_id == topic_id,
-                Lemma.language_code == learning_language,
+    # Provision cards for the receiver: create missing UserLemma rows for all
+    # non-empty lemmas inside the shared topic.
+    lemma_ids = session.exec(
+        select(Lemma.id)
+        .join(ConceptTopic, Lemma.concept_id == ConceptTopic.concept_id)
+        .where(
+            ConceptTopic.topic_id == topic_id,
+            Lemma.term.isnot(None),
+            Lemma.term != "",
+        )
+        .distinct()
+    ).all()
+    if lemma_ids:
+        existing = session.exec(
+            select(UserLemma.lemma_id).where(
+                UserLemma.user_id == current_user.id,
+                UserLemma.lemma_id.in_(lemma_ids),
             )
-            .distinct()
         ).all()
-        if lemma_ids:
-            existing = session.exec(
-                select(UserLemma.lemma_id).where(
-                    UserLemma.user_id == current_user.id,
-                    UserLemma.lemma_id.in_(lemma_ids),
-                )
-            ).all()
-            existing_ids = set(existing)
-            for lemma_id in lemma_ids:
-                if lemma_id not in existing_ids:
-                    session.add(
-                        UserLemma(
-                            user_id=current_user.id,
-                            lemma_id=lemma_id,
-                            leitner_bin=0,
-                            next_review_at=None,
-                        )
+        existing_ids = set(existing)
+        for lemma_id in lemma_ids:
+            if lemma_id not in existing_ids:
+                session.add(
+                    UserLemma(
+                        user_id=current_user.id,
+                        lemma_id=lemma_id,
+                        leitner_bin=0,
+                        next_review_at=None,
                     )
-            session.commit()
+                )
+        session.commit()
 
     if requester_id is not None:
         send_topic_sharing_notification(
@@ -1371,9 +1371,10 @@ async def accept_topic_share(
             notification_type=UserNotificationType.TOPIC_SHARE_REQUEST_ACCEPTED,
             topic_id=topic_id,
             actor_user_id=current_user.id,
-            title="Talivo",
-            body=f"{current_user.username} accepted your topic island sharing request for '{topic.name}'",
+            title=f"Accepted · {current_user.username}",
+            body=f"{current_user.username} accepted your sharing request for topic island “{topic.name}”.",
             data_type=UserNotificationType.TOPIC_SHARE_REQUEST_ACCEPTED,
+            actor_username=current_user.username,
         )
     session.refresh(topic)
     return TopicShareDecisionResponse(
@@ -1413,9 +1414,10 @@ async def decline_topic_share(
             notification_type=UserNotificationType.TOPIC_SHARE_REQUEST_DECLINED,
             topic_id=topic_id,
             actor_user_id=current_user.id,
-            title="Talivo",
-            body=f"{current_user.username} declined your topic island sharing request for '{topic.name}'",
+            title=f"Declined · {current_user.username}",
+            body=f"{current_user.username} declined your sharing request for topic island “{topic.name}”.",
             data_type=UserNotificationType.TOPIC_SHARE_REQUEST_DECLINED,
+            actor_username=current_user.username,
         )
     session.refresh(topic)
     return build_topic_response(topic, session, current_user)
@@ -1472,9 +1474,10 @@ async def leave_shared_topic(
             notification_type=UserNotificationType.TOPIC_SHARE_REQUEST_CANCELLED,
             topic_id=topic_id,
             actor_user_id=current_user.id,
-            title="Talivo",
-            body=f"{current_user.username} removed your shared topic island '{topic.name}'",
+            title=f"Removed · {current_user.username}",
+            body=f"{current_user.username} removed topic island “{topic.name}” from their shared list.",
             data_type=UserNotificationType.TOPIC_SHARE_REQUEST_CANCELLED,
+            actor_username=current_user.username,
         )
     session.refresh(topic)
     return build_topic_response(topic, session, current_user)

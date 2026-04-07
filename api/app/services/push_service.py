@@ -407,6 +407,7 @@ def send_topic_sharing_notification(
     title: str,
     body: str,
     data_type: str,
+    actor_username: Optional[str] = None,
 ) -> None:
     """Create in-app sharing notification and optionally send push (per user setting)."""
     from app.models.user import User
@@ -432,11 +433,16 @@ def send_topic_sharing_notification(
     if not tokens:
         return
     badge_count = _get_unread_notification_badge_count(session, recipient_user_id)
+    data: dict = {"type": data_type, "topic_id": str(topic_id)}
+    if actor_user_id is not None:
+        data["actor_user_id"] = str(actor_user_id)
+    if actor_username:
+        data["actor_username"] = actor_username
     invalid = send_push_to_tokens(
         tokens,
         title=title,
         body=body,
-        data={"type": data_type, "topic_id": str(topic_id)},
+        data=data,
         badge_count=badge_count,
     )
     if invalid:

@@ -607,16 +607,26 @@ class _NotificationListContent extends StatelessWidget {
     void Function(UserNotificationItem) onTap,
   ) {
     final timeText = DateFormat.Hm().format(item.createdAt.toLocal());
+    String topicShareTitle(String base) {
+      if (item.actorUsername.isEmpty) return base;
+      return '$base · ${item.actorUsername}';
+    }
+
     final title = switch (item.type) {
-      'topic_share_request_received' => 'Topic sharing request',
-      'topic_share_request_accepted' => 'Topic sharing accepted',
-      'topic_share_request_declined' => 'Topic sharing declined',
-      _ => 'Topic sharing updated',
+      'topic_share_request_received' => topicShareTitle('Sharing request'),
+      'topic_share_request_accepted' => topicShareTitle('Sharing accepted'),
+      'topic_share_request_declined' => topicShareTitle('Sharing declined'),
+      'topic_share_request_cancelled' => topicShareTitle('Sharing removed'),
+      _ => topicShareTitle('Sharing updated'),
     };
     final subtitle = switch (item.type) {
       'topic_share_request_received' => item.actorUsername.isNotEmpty
           ? 'From ${item.actorUsername} · ${item.topicName}'
           : (item.topicName.isNotEmpty ? item.topicName : 'Tap to open topic'),
+      'topic_share_request_accepted' ||
+      'topic_share_request_declined' ||
+      'topic_share_request_cancelled' =>
+        item.topicName.isNotEmpty ? item.topicName : 'Tap to open topic',
       _ => item.topicName.isNotEmpty ? item.topicName : 'Tap to open topic',
     };
     return ListTile(
