@@ -35,7 +35,7 @@ class User {
     this.pushCardCreationEnabled = true,
     this.pushCardsDueEnabled = true,
     this.pushDailyReminderEnabled = true,
-    this.pushTrophyEnabled = false,
+    this.pushTrophyEnabled = true,
     this.dailyReminderMinutes = 480,
   });
 
@@ -57,7 +57,7 @@ class User {
       pushCardCreationEnabled: json['push_card_creation_enabled'] as bool? ?? true,
       pushCardsDueEnabled: json['push_cards_due_enabled'] as bool? ?? true,
       pushDailyReminderEnabled: json['push_daily_reminder_enabled'] as bool? ?? true,
-      pushTrophyEnabled: json['push_trophy_enabled'] as bool? ?? false,
+      pushTrophyEnabled: json['push_trophy_enabled'] as bool? ?? true,
       dailyReminderMinutes: json['daily_reminder_minutes'] as int? ?? 480,
     );
   }
