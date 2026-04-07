@@ -130,7 +130,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get aboutReasonOfExistence => 'Egzistavimo priežastis';
 
   @override
-  String get aboutReviewIntervalsBins => 'Kartojimo intervalai (dėžutės 1–10)';
+  String get aboutReviewIntervalsBins => 'Kartojimo intervalai (dėžutės 1–15)';
 
   @override
   String get aboutScienceBehindLanguageAcquisition =>

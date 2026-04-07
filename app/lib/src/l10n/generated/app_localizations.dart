@@ -301,7 +301,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutReviewIntervalsBins.
   ///
   /// In en, this message translates to:
-  /// **'Review Intervals (bins 1–10)'**
+  /// **'Review Intervals (bins 1–15)'**
   String get aboutReviewIntervalsBins;
 
   /// No description provided for @aboutScienceBehindLanguageAcquisition.
