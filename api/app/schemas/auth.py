@@ -40,7 +40,7 @@ class UserResponse(BaseModel):
     push_card_creation_enabled: bool = True
     push_cards_due_enabled: bool = True
     push_daily_reminder_enabled: bool = True
-    push_trophy_enabled: bool = False
+    push_trophy_enabled: bool = True
     daily_reminder_minutes: int = 480  # 0-1439; default 480 = 8:00
 
     class Config:
@@ -52,7 +52,7 @@ class PushPreferencesResponse(BaseModel):
     push_card_creation_enabled: bool = True
     push_cards_due_enabled: bool = True
     push_daily_reminder_enabled: bool = True
-    push_trophy_enabled: bool = False
+    push_trophy_enabled: bool = True
     daily_reminder_minutes: int = 480
 
 

@@ -13,7 +13,7 @@ jobs:
 
   - id: trophies
     enabled: true
-    schedule: "*/30 * * * *"
+    schedule: "15 0 * * *"
     params: {}
 
   - id: grammar_import
