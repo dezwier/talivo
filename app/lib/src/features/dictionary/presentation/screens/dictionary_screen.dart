@@ -18,6 +18,7 @@ import 'package:archipelago/src/features/dictionary/domain/concept_edit_permissi
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_long_press.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
+import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/shared/data/notifications_service.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';

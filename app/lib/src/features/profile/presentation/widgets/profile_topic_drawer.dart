@@ -24,6 +24,7 @@ import 'package:archipelago/src/features/topics/presentation/widgets/topic_islan
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer_content.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
+import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 
 class TopicDrawer extends StatefulWidget {
   final Topic topic;
@@ -637,6 +638,11 @@ class _TopicDrawerState extends State<TopicDrawer> {
       setState(() => _currentTopic = updatedTopic);
       widget.onTopicUpdated?.call(updatedTopic);
       AppSnackbar.showSuccess(context, 'Sharing request accepted');
+      final topicsProvider =
+          Provider.of<TopicsProvider>(context, listen: false);
+      await topicsProvider.refresh();
+      if (!mounted) return;
+      UserCardsDataRefreshNotifier().request();
       await _loadDictionaryItems();
     } else {
       AppSnackbar.showError(context, result['error'] as String? ?? 'Failed to accept request');
