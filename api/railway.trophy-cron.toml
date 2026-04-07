@@ -6,5 +6,5 @@ dockerfilePath = "Dockerfile"
 
 [deploy]
 startCommand = "python -m app.crons.runner"
-cronSchedule = "*/30 * * * *"
+cronSchedule = "*/15 * * * *"
 restartPolicyType = "NEVER"
