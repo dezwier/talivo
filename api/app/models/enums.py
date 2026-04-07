@@ -28,6 +28,15 @@ class TopicVisibility(str, Enum):
     PRIVATE = "private"
 
 
+class TopicShareStatus(str, Enum):
+    """Share request status for user-topic relation."""
+    NONE = "none"
+    PENDING = "pending"
+    ACCEPTED = "accepted"
+    DECLINED = "declined"
+    CANCELLED = "cancelled"
+
+
 class AuthProvider(str, Enum):
     """Authentication provider for linked identities."""
     PASSWORD = "password"

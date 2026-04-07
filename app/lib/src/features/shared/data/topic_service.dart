@@ -31,6 +31,8 @@ class SharedWithUser {
   final String? fullName;
   final String? imageUrl;
   final bool isCoOwner;
+  final String shareStatus;
+  final int? requestedByUserId;
 
   const SharedWithUser({
     required this.id,
@@ -38,6 +40,8 @@ class SharedWithUser {
     this.fullName,
     this.imageUrl,
     this.isCoOwner = false,
+    this.shareStatus = 'accepted',
+    this.requestedByUserId,
   });
 
   factory SharedWithUser.fromJson(Map<String, dynamic> json) {
@@ -47,6 +51,8 @@ class SharedWithUser {
       fullName: json['full_name'] as String?,
       imageUrl: json['image_url'] as String?,
       isCoOwner: json['is_co_owner'] as bool? ?? false,
+      shareStatus: json['share_status'] as String? ?? 'accepted',
+      requestedByUserId: json['requested_by_user_id'] as int?,
     );
   }
 }
@@ -455,6 +461,43 @@ class TopicService {
         'success': false,
         'error': 'Network error: ${e.toString()}',
       };
+    }
+  }
+
+  static Future<Map<String, dynamic>> cancelShareRequest(int topicId, int userId) async {
+    try {
+      final data = await ApiClient().post('/topics/$topicId/share/$userId/cancel') as Map<String, dynamic>;
+      return {'success': true, 'topic': Topic.fromJson(data)};
+    } on ApiException catch (e) {
+      return {'success': false, 'error': e.message};
+    } catch (e) {
+      return {'success': false, 'error': 'Network error: ${e.toString()}'};
+    }
+  }
+
+  static Future<Map<String, dynamic>> acceptShareRequest(int topicId) async {
+    try {
+      final data = await ApiClient().post('/topics/$topicId/share/accept') as Map<String, dynamic>;
+      return {
+        'success': true,
+        'topic': Topic.fromJson(data['topic'] as Map<String, dynamic>),
+        'is_co_owner': data['is_co_owner'] as bool? ?? false,
+      };
+    } on ApiException catch (e) {
+      return {'success': false, 'error': e.message};
+    } catch (e) {
+      return {'success': false, 'error': 'Network error: ${e.toString()}'};
+    }
+  }
+
+  static Future<Map<String, dynamic>> declineShareRequest(int topicId) async {
+    try {
+      final data = await ApiClient().post('/topics/$topicId/share/decline') as Map<String, dynamic>;
+      return {'success': true, 'topic': Topic.fromJson(data)};
+    } on ApiException catch (e) {
+      return {'success': false, 'error': e.message};
+    } catch (e) {
+      return {'success': false, 'error': 'Network error: ${e.toString()}'};
     }
   }
 }

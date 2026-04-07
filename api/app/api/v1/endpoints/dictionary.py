@@ -19,7 +19,6 @@ from app.schemas.filter import (
     LemmaCountByLanguage,
     TopicCountsRequest,
     TopicCountsResponse,
-    TopicCountsItem,
 )
 from app.services.concept_service import get_generate_preview_counts
 from app.services.dictionary_service import (
@@ -39,6 +38,15 @@ import logging
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/dictionary", tags=["dictionary"])
+
+
+def _concept_id_column_or_none(subquery):
+    """Best-effort lookup for concept id column on a subquery."""
+    for key in ("id", "concept_id"):
+        col = subquery.c.get(key)
+        if col is not None:
+            return col
+    return None
 
 
 @router.post("/generate-preview", response_model=GeneratePreviewCountsResponse)
@@ -91,7 +99,11 @@ async def get_topic_counts(
         )
         concept_query = build_filtered_query(filter_config)
         concept_subquery = concept_query.subquery()
-        total_count_query = select(func.count(func.distinct(concept_subquery.c.id)))
+        concept_id_col = _concept_id_column_or_none(concept_subquery)
+        if concept_id_col is not None:
+            total_count_query = select(func.count(func.distinct(concept_id_col)))
+        else:
+            total_count_query = select(func.count()).select_from(concept_subquery)
         total = session.exec(total_count_query).one()
         counts[str(item.topic_id)] = total
     return TopicCountsResponse(counts=counts)
@@ -126,7 +138,11 @@ async def get_dictionary(
     # At this point, concept_query has all filters applied (may include joins from topic filter)
     # So we need to count distinct concept IDs
     concept_subquery = concept_query.subquery()
-    total_count_query = select(func.count(func.distinct(concept_subquery.c.id)))
+    concept_id_col = _concept_id_column_or_none(concept_subquery)
+    if concept_id_col is not None:
+        total_count_query = select(func.count(func.distinct(concept_id_col)))
+    else:
+        total_count_query = select(func.count()).select_from(concept_subquery)
     total = session.exec(total_count_query).one()
     
     # Get distinct concept IDs first (needed when ConceptTopic join creates duplicates)
@@ -134,8 +150,12 @@ async def get_dictionary(
     # Create a subquery and explicitly select Concept.id with DISTINCT
     concept_ids_subquery = concept_query.subquery()
     # The subquery contains Concept columns, so 'id' refers to Concept.id
-    distinct_concept_ids_query = select(concept_ids_subquery.c.id).distinct()
-    distinct_concept_ids = session.exec(distinct_concept_ids_query).all()
+    concept_id_col = _concept_id_column_or_none(concept_ids_subquery)
+    if concept_id_col is None:
+        distinct_concept_ids = []
+    else:
+        distinct_concept_ids_query = select(concept_id_col).distinct()
+        distinct_concept_ids = session.exec(distinct_concept_ids_query).all()
     
     # Log for debugging
     logger.debug(f"Topic filter: Found {len(distinct_concept_ids)} distinct concept IDs")

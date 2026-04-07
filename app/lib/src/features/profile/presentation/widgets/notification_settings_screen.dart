@@ -118,6 +118,16 @@ class NotificationSettingsScreen extends StatelessWidget {
                   await auth.updatePushPreferences(pushTrophyEnabled: value);
                 },
               ),
+              SwitchListTile(
+                title: Text(
+                  'Sharing notifications',
+                  style: TextStyle(fontSize: AppTypography.scaleFontSize(16)),
+                ),
+                value: user.pushSharingEnabled,
+                onChanged: (value) async {
+                  await auth.updatePushPreferences(pushSharingEnabled: value);
+                },
+              ),
             ],
           );
         },

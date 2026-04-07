@@ -11,9 +11,13 @@ from sqlalchemy import and_, case, func
 from typing import Optional
 from app.core.database import get_session
 from app.core.security import get_current_user, get_current_user_optional
-from app.models.models import Topic, User
+from app.models.models import Topic, User, Lemma
+from app.models.user_lemma import UserLemma
 from app.models.concept_topic import ConceptTopic
 from app.models.user_topic import UserTopic
+from app.models.enums import TopicShareStatus
+from app.models.user_notification import UserNotification
+from app.models.user_notification import UserNotificationType
 from app.schemas.auth import UserResponse as AuthUserResponse
 from app.services.subscription_service import is_user_subscriber, get_subscriber_user_ids
 from app.schemas.topic import (
@@ -25,7 +29,9 @@ from app.schemas.topic import (
     ShareTopicRequest,
     SharedWithResponse,
     SharedWithUserResponse,
+    TopicShareDecisionResponse,
 )
+from app.services.push_service import send_topic_sharing_notification
 from app.services.topic_quota_service import (
     get_owned_topic_count,
     get_topic_islands_limit,
@@ -41,6 +47,10 @@ def _user_owns_topic(session: Session, topic_id: int, user_id: int) -> bool:
             UserTopic.topic_id == topic_id,
             UserTopic.user_id == user_id,
             UserTopic.owner == True,  # noqa: E712
+            (
+                (UserTopic.share_requested_by_user_id.is_(None)) |
+                (UserTopic.share_status == TopicShareStatus.ACCEPTED.value)
+            ),
         )
     ).first() is not None
 
@@ -51,12 +61,19 @@ def _user_is_first_owner(session: Session, topic_id: int, user_id: int) -> bool:
     return first is not None and first == user_id
 
 
+def _is_accepted_share(user_topic: UserTopic) -> bool:
+    return bool(
+        user_topic.shared
+        and user_topic.share_status == TopicShareStatus.ACCEPTED.value
+    )
+
+
 @dataclass
 class TopicListPrecomputed:
     """Precomputed data for building topic list responses without N+1 queries."""
     counts_map: dict  # topic_id -> (liked_count, subscribed_count)
     shared_with_count_map: dict  # topic_id -> count of UserTopic.shared=True for that topic
-    user_state_map: dict  # topic_id -> (user_liked, user_subscribed, user_shared, user_topic_owner)
+    user_state_map: dict  # topic_id -> (user_liked, user_subscribed, user_shared, user_topic_owner, user_share_status)
     topic_to_creator_id: dict  # topic_id -> first owner user_id (min user_id among owners)
     creators_map: dict  # user_id -> AuthUserResponse
 
@@ -113,6 +130,7 @@ def _precompute_topic_list_data(
             .where(
                 UserTopic.topic_id.in_(topic_ids),
                 UserTopic.shared == True,  # noqa: E712
+                UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
             )
             .group_by(UserTopic.topic_id)
         )
@@ -135,12 +153,13 @@ def _precompute_topic_list_data(
             user_state_map[ut.topic_id] = (
                 ut.liked,
                 ut.subscribed,
-                ut.shared,
+                _is_accepted_share(ut),
                 ut.owner,
+                ut.share_status,
             )
         for tid in topic_ids:
             if tid not in user_state_map:
-                user_state_map[tid] = (False, False, False, False)
+                user_state_map[tid] = (False, False, False, False, TopicShareStatus.NONE.value)
 
     # First owner per topic (min user_id among UserTopic.owner=True)
     owner_rows = session.exec(
@@ -210,6 +229,7 @@ def build_topic_response(
         user_subscribed = user_state[1] if user_state else None
         user_shared = user_state[2] if user_state else None
         user_topic_owner = user_state[3] if user_state else None
+        user_share_status = user_state[4] if user_state else None
         created_by_user_id = precomputed.topic_to_creator_id.get(topic.id)
         creator_resp = precomputed.creators_map.get(created_by_user_id) if created_by_user_id else None
         created_by_username = creator_resp.username if creator_resp else None
@@ -220,6 +240,7 @@ def build_topic_response(
             select(func.count()).where(
                 UserTopic.topic_id == topic.id,
                 UserTopic.shared == True,  # noqa: E712
+                UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
             )
         ).first()
         shared_with_users_count = int(_swc) if _swc is not None else 0
@@ -244,6 +265,7 @@ def build_topic_response(
         user_subscribed = None
         user_shared = None
         user_topic_owner = None
+        user_share_status = None
 
         if current_user:
             user_topic = session.exec(
@@ -256,13 +278,15 @@ def build_topic_response(
             if user_topic:
                 user_liked = user_topic.liked
                 user_subscribed = user_topic.subscribed
-                user_shared = user_topic.shared
+                user_shared = _is_accepted_share(user_topic)
                 user_topic_owner = user_topic.owner
+                user_share_status = user_topic.share_status
             else:
                 user_liked = False
                 user_subscribed = False
                 user_shared = False
                 user_topic_owner = False
+                user_share_status = TopicShareStatus.NONE.value
 
         created_by_user_id = _get_first_owner_id_for_topic(session, topic.id)
         creator = session.get(User, created_by_user_id) if created_by_user_id else None
@@ -303,6 +327,7 @@ def build_topic_response(
         user_subscribed=user_subscribed,
         user_shared=user_shared,
         user_topic_owner=user_topic_owner,
+        user_share_status=user_share_status,
         created_at=topic.created_at
     )
 
@@ -350,6 +375,7 @@ async def get_topics(
         .where(
             UserTopic.topic_id == Topic.id,
             UserTopic.shared == True,  # noqa: E712
+            UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
             UserTopic.user_id != _owner_id_for_shared,
         )
         .exists()
@@ -439,7 +465,10 @@ async def get_topics(
                 UserTopic.user_id == user_id,
                 or_(
                     UserTopic.subscribed == True,  # type: ignore
-                    UserTopic.shared == True  # type: ignore
+                    and_(
+                        UserTopic.shared == True,  # type: ignore
+                        UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
+                    ),
                 )
             )
         ).all()
@@ -508,7 +537,7 @@ async def get_shared_with_me_topics(
     )
     query = (
         select(Topic)
-        .join(UserTopic, and_(Topic.id == UserTopic.topic_id, UserTopic.user_id == current_user.id, UserTopic.shared == True))  # type: ignore
+        .join(UserTopic, and_(Topic.id == UserTopic.topic_id, UserTopic.user_id == current_user.id, UserTopic.shared == True, UserTopic.share_status == TopicShareStatus.ACCEPTED.value))  # type: ignore
         .where(~Topic.id.in_(owned_by_me))
         .outerjoin(ctq, Topic.id == ctq.c.topic_id)
     )
@@ -560,6 +589,7 @@ async def get_your_topic_islands(
         .where(
             UserTopic.topic_id == Topic.id,
             UserTopic.shared == True,  # noqa: E712
+            UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
             UserTopic.user_id != user_id,
         )
         .exists()
@@ -599,6 +629,7 @@ async def get_your_topic_islands(
                 Topic.id == UserTopic.topic_id,
                 UserTopic.user_id == user_id,
                 UserTopic.shared == True,  # noqa: E712
+                UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
             ),
         )
         .where(~Topic.id.in_(owned_topic_ids_subq))
@@ -614,6 +645,7 @@ async def get_your_topic_islands(
         )
         .where(
             UserTopic.shared == True,  # noqa: E712
+            UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
             UserTopic.user_id != user_id,
         )
         .group_by(UserTopic.topic_id)
@@ -675,6 +707,7 @@ async def get_shared_topics(
     # Topics where current user is owner and that have UserTopic.shared=True for another user
     topics_shared_with_other = select(UserTopic.topic_id).where(
         UserTopic.shared == True,  # noqa: E712
+        UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
         UserTopic.user_id != current_user.id,
     )
     shared_topics = session.exec(
@@ -802,6 +835,7 @@ async def create_topic(
             liked=False,
             subscribed=False,
             shared=False,
+            share_status=TopicShareStatus.NONE.value,
         )
     )
     session.commit()
@@ -885,6 +919,7 @@ async def update_topic(
             if new_visibility == TopicVisibility.PUBLIC and ut.shared:
                 ut.shared = False
                 ut.owner = False
+                ut.share_status = TopicShareStatus.CANCELLED.value
             if new_visibility == TopicVisibility.PRIVATE and ut.subscribed:
                 ut.subscribed = False
     
@@ -931,7 +966,8 @@ async def toggle_like_topic(
             topic_id=topic_id,
             liked=True,
             subscribed=False,
-            shared=False
+            shared=False,
+            share_status=TopicShareStatus.NONE.value,
         )
         session.add(user_topic)
     
@@ -990,7 +1026,8 @@ async def toggle_subscribe_topic(
             topic_id=topic_id,
             liked=False,
             subscribed=True,
-            shared=False
+            shared=False,
+            share_status=TopicShareStatus.NONE.value,
         )
         session.add(user_topic)
         newly_subscribed = True
@@ -1009,11 +1046,7 @@ async def share_topic(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
 ):
-    """Share a private topic with a specific user (one-way action).
-    
-    Only admins can share topics. Only the topic owner can share a topic.
-    Only private topics can be shared.
-    """
+    """Create or refresh a pending share request for a private topic."""
     from app.models.enums import TopicVisibility
 
     if not getattr(current_user, "is_admin", False):
@@ -1058,7 +1091,7 @@ async def share_topic(
             detail="Cannot share topic with yourself"
         )
     
-    # Get or create UserTopic record for target user
+    # Get or create UserTopic record for target user (as pending request)
     user_topic = session.exec(
         select(UserTopic).where(
             UserTopic.user_id == request.target_user_id,
@@ -1066,25 +1099,44 @@ async def share_topic(
         )
     ).first()
     
-    if user_topic:
-        user_topic.shared = True
-        user_topic.owner = request.is_co_owner
-        session.add(user_topic)
-    else:
+    from datetime import datetime
+    now = datetime.utcnow()
+    if not user_topic:
         user_topic = UserTopic(
             user_id=request.target_user_id,
             topic_id=topic_id,
             liked=False,
             subscribed=False,
-            shared=True,
-            owner=request.is_co_owner,
+            shared=False,
+            owner=request.is_co_owner,  # desired role on acceptance
+            share_status=TopicShareStatus.PENDING.value,
+            share_requested_by_user_id=current_user.id,
+            share_requested_at=now,
+            share_responded_at=None,
         )
         session.add(user_topic)
-    
-    # In-app notifications for topic_shared removed; use push only if added later
+    else:
+        user_topic.shared = False
+        user_topic.owner = request.is_co_owner
+        user_topic.share_status = TopicShareStatus.PENDING.value
+        user_topic.share_requested_by_user_id = current_user.id
+        user_topic.share_requested_at = now
+        user_topic.share_responded_at = None
+        session.add(user_topic)
+
     session.commit()
+    send_topic_sharing_notification(
+        session,
+        recipient_user_id=request.target_user_id,
+        notification_type=UserNotificationType.TOPIC_SHARE_REQUEST_RECEIVED,
+        topic_id=topic_id,
+        actor_user_id=current_user.id,
+        title="Talivo",
+        body=f"{current_user.username} wants to share '{topic.name}' with you",
+        data_type=UserNotificationType.TOPIC_SHARE_REQUEST_RECEIVED,
+    )
     session.refresh(topic)
-    
+
     return build_topic_response(topic, session, current_user)
 
 
@@ -1123,7 +1175,9 @@ async def get_topic_shared_with(
     shared_user_topics = session.exec(
         select(UserTopic).where(
             UserTopic.topic_id == topic_id,
-            UserTopic.shared == True,  # type: ignore
+            UserTopic.share_status.in_(
+                [TopicShareStatus.PENDING.value, TopicShareStatus.ACCEPTED.value]
+            ),
         )
     ).all()
     user_ids = [ut.user_id for ut in shared_user_topics]
@@ -1140,6 +1194,8 @@ async def get_topic_shared_with(
                 full_name=getattr(u, "full_name", None),
                 image_url=getattr(u, "image_url", None),
                 is_co_owner=bool(owner_by_uid.get(u.id)),
+                share_status=next((ut.share_status for ut in shared_user_topics if ut.user_id == u.id), TopicShareStatus.NONE.value),
+                requested_by_user_id=next((ut.share_requested_by_user_id for ut in shared_user_topics if ut.user_id == u.id), None),
             )
             for u in users
         ]
@@ -1153,7 +1209,7 @@ async def unshare_topic(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    """Unshare a topic with a user (set shared=False). Only the topic owner may call. Returns updated topic."""
+    """Revoke accepted sharing for a user. Pending requests should be cancelled via /cancel."""
     from app.models.enums import TopicVisibility
 
     if not getattr(current_user, "is_admin", False):
@@ -1192,8 +1248,175 @@ async def unshare_topic(
         )
     user_topic.shared = False
     user_topic.owner = False
+    user_topic.share_status = TopicShareStatus.CANCELLED.value
     session.add(user_topic)
     session.commit()
+    session.refresh(topic)
+    return build_topic_response(topic, session, current_user)
+
+
+@router.post("/{topic_id}/share/{user_id}/cancel", response_model=TopicResponse)
+async def cancel_share_topic_request(
+    topic_id: int,
+    user_id: int,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Cancel a pending share request (sender only)."""
+    from app.models.enums import TopicVisibility
+    from datetime import datetime
+
+    if not getattr(current_user, "is_admin", False):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only admins can manage topic sharing")
+    topic = session.get(Topic, topic_id)
+    if not topic:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
+    if not _user_is_first_owner(session, topic_id, current_user.id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the topic owner can cancel requests")
+    if topic.visibility != TopicVisibility.PRIVATE:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only private topics can be shared")
+
+    user_topic = session.exec(
+        select(UserTopic).where(UserTopic.topic_id == topic_id, UserTopic.user_id == user_id)
+    ).first()
+    if not user_topic or user_topic.share_status != TopicShareStatus.PENDING.value:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No pending request for this user")
+    user_topic.shared = False
+    user_topic.owner = False
+    user_topic.share_status = TopicShareStatus.CANCELLED.value
+    user_topic.share_responded_at = datetime.utcnow()
+    session.add(user_topic)
+    session.commit()
+    # Remove the original "request received" notification from receiver,
+    # since the request no longer exists.
+    request_notifications = session.exec(
+        select(UserNotification).where(
+            UserNotification.user_id == user_id,
+            UserNotification.type == UserNotificationType.TOPIC_SHARE_REQUEST_RECEIVED,
+            UserNotification.topic_id == topic_id,
+            UserNotification.actor_user_id == current_user.id,
+        )
+    ).all()
+    for notification in request_notifications:
+        session.delete(notification)
+    if request_notifications:
+        session.commit()
+    session.refresh(topic)
+    return build_topic_response(topic, session, current_user)
+
+
+@router.post("/{topic_id}/share/accept", response_model=TopicShareDecisionResponse)
+async def accept_topic_share(
+    topic_id: int,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Accept an incoming topic share request."""
+    from datetime import datetime
+
+    topic = session.get(Topic, topic_id)
+    if not topic:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
+    user_topic = session.exec(
+        select(UserTopic).where(UserTopic.topic_id == topic_id, UserTopic.user_id == current_user.id)
+    ).first()
+    if not user_topic or user_topic.share_status != TopicShareStatus.PENDING.value:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No pending share request found")
+
+    requester_id = user_topic.share_requested_by_user_id
+    granted_owner = bool(user_topic.owner)
+    user_topic.shared = True
+    user_topic.share_status = TopicShareStatus.ACCEPTED.value
+    user_topic.share_responded_at = datetime.utcnow()
+    session.add(user_topic)
+    session.commit()
+
+    # Provision cards for the receiver: create missing UserLemma rows for
+    # topic lemmas in the receiver's learning language.
+    learning_language = (current_user.lang_learning or "").strip().lower()
+    if learning_language:
+        lemma_ids = session.exec(
+            select(Lemma.id)
+            .join(ConceptTopic, Lemma.concept_id == ConceptTopic.concept_id)
+            .where(
+                ConceptTopic.topic_id == topic_id,
+                Lemma.language_code == learning_language,
+            )
+            .distinct()
+        ).all()
+        if lemma_ids:
+            existing = session.exec(
+                select(UserLemma.lemma_id).where(
+                    UserLemma.user_id == current_user.id,
+                    UserLemma.lemma_id.in_(lemma_ids),
+                )
+            ).all()
+            existing_ids = set(existing)
+            for lemma_id in lemma_ids:
+                if lemma_id not in existing_ids:
+                    session.add(
+                        UserLemma(
+                            user_id=current_user.id,
+                            lemma_id=lemma_id,
+                            leitner_bin=0,
+                            next_review_at=None,
+                        )
+                    )
+            session.commit()
+
+    if requester_id is not None:
+        send_topic_sharing_notification(
+            session,
+            recipient_user_id=requester_id,
+            notification_type=UserNotificationType.TOPIC_SHARE_REQUEST_ACCEPTED,
+            topic_id=topic_id,
+            actor_user_id=current_user.id,
+            title="Talivo",
+            body=f"{current_user.username} accepted your topic island sharing request for '{topic.name}'",
+            data_type=UserNotificationType.TOPIC_SHARE_REQUEST_ACCEPTED,
+        )
+    session.refresh(topic)
+    return TopicShareDecisionResponse(
+        topic=build_topic_response(topic, session, current_user),
+        is_co_owner=granted_owner,
+    )
+
+
+@router.post("/{topic_id}/share/decline", response_model=TopicResponse)
+async def decline_topic_share(
+    topic_id: int,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Decline an incoming topic share request."""
+    from datetime import datetime
+
+    topic = session.get(Topic, topic_id)
+    if not topic:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
+    user_topic = session.exec(
+        select(UserTopic).where(UserTopic.topic_id == topic_id, UserTopic.user_id == current_user.id)
+    ).first()
+    if not user_topic or user_topic.share_status != TopicShareStatus.PENDING.value:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No pending share request found")
+    requester_id = user_topic.share_requested_by_user_id
+    user_topic.shared = False
+    user_topic.owner = False
+    user_topic.share_status = TopicShareStatus.DECLINED.value
+    user_topic.share_responded_at = datetime.utcnow()
+    session.add(user_topic)
+    session.commit()
+    if requester_id is not None:
+        send_topic_sharing_notification(
+            session,
+            recipient_user_id=requester_id,
+            notification_type=UserNotificationType.TOPIC_SHARE_REQUEST_DECLINED,
+            topic_id=topic_id,
+            actor_user_id=current_user.id,
+            title="Talivo",
+            body=f"{current_user.username} declined your topic island sharing request for '{topic.name}'",
+            data_type=UserNotificationType.TOPIC_SHARE_REQUEST_DECLINED,
+        )
     session.refresh(topic)
     return build_topic_response(topic, session, current_user)
 
@@ -1230,16 +1453,29 @@ async def leave_shared_topic(
             UserTopic.user_id == current_user.id,
         )
     ).first()
-    if not user_topic or not user_topic.shared:
+    if not user_topic or not _is_accepted_share(user_topic):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="This topic is not shared with you",
         )
 
+    requester_id = user_topic.share_requested_by_user_id
     user_topic.shared = False
     user_topic.owner = False
+    user_topic.share_status = TopicShareStatus.CANCELLED.value
     session.add(user_topic)
     session.commit()
+    if requester_id is not None and requester_id != current_user.id:
+        send_topic_sharing_notification(
+            session,
+            recipient_user_id=requester_id,
+            notification_type=UserNotificationType.TOPIC_SHARE_REQUEST_CANCELLED,
+            topic_id=topic_id,
+            actor_user_id=current_user.id,
+            title="Talivo",
+            body=f"{current_user.username} removed your shared topic island '{topic.name}'",
+            data_type=UserNotificationType.TOPIC_SHARE_REQUEST_CANCELLED,
+        )
     session.refresh(topic)
     return build_topic_response(topic, session, current_user)
 

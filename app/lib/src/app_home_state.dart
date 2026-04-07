@@ -163,12 +163,24 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
             .then((RemoteMessage? msg) {
           if (msg?.data['type'] == 'cards_due' && mounted) {
             setState(() => _currentIndex = 2);
+          } else if (msg?.data['type']?.toString().startsWith('topic_share_request_') == true && mounted) {
+            final rawTopicId = msg?.data['topic_id'];
+            final topicId = rawTopicId != null ? int.tryParse(rawTopicId.toString()) : null;
+            if (topicId != null) {
+              _openTopicDrawerFromNotification(context, topicId);
+            }
           }
         });
       });
       FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage msg) {
         if (msg.data['type'] == 'cards_due' && mounted) {
           setState(() => _currentIndex = 2);
+        } else if (msg.data['type'].toString().startsWith('topic_share_request_') && mounted) {
+          final rawTopicId = msg.data['topic_id'];
+          final topicId = rawTopicId != null ? int.tryParse(rawTopicId.toString()) : null;
+          if (topicId != null) {
+            _openTopicDrawerFromNotification(context, topicId);
+          }
         }
       });
     } catch (_) {
@@ -283,6 +295,13 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       }
       return;
     }
+    if (type == HeavyTaskType.topicShare) {
+      final topicId = payload?['topicId'] as int?;
+      if (topicId != null && scaffoldContext.mounted) {
+        _openTopicDrawerFromNotification(scaffoldContext, topicId);
+      }
+      return;
+    }
     // Switch to Dictionary for generateLemmas
     setState(() {
       _currentIndex = 1;
@@ -313,6 +332,23 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         AppSnackbar.showError(context, 'Could not load trophy');
       }
     }
+  }
+
+  Future<void> _openTopicDrawerFromNotification(BuildContext context, int topicId) async {
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    final user = auth.currentUser;
+    if (user == null || !context.mounted) return;
+    final topic = await TopicService.getTopic(topicId);
+    if (!context.mounted) return;
+    if (topic == null) {
+      AppSnackbar.showError(context, 'Could not load topic');
+      return;
+    }
+    showTopicDrawer(
+      context: context,
+      topic: topic,
+      currentUser: user,
+    );
   }
 
   /// Same grouping key as TrophiesContent: languageCode_category_periodType. Returns the group that contains trophy [id].

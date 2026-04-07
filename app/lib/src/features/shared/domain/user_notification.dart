@@ -42,6 +42,15 @@ class UserNotificationItem {
   bool get isCardRelated => isCardReady || isCardEdit;
   bool get isBatchReady => type == 'batch_ready';
   bool get isTrophyAwarded => type == 'trophy_awarded';
+  bool get isTopicShareRequestReceived => type == 'topic_share_request_received';
+  bool get isTopicShareRequestAccepted => type == 'topic_share_request_accepted';
+  bool get isTopicShareRequestDeclined => type == 'topic_share_request_declined';
+  bool get isTopicShareRequestCancelled => type == 'topic_share_request_cancelled';
+  bool get isTopicShareRelated =>
+      isTopicShareRequestReceived ||
+      isTopicShareRequestAccepted ||
+      isTopicShareRequestDeclined ||
+      isTopicShareRequestCancelled;
 
   factory UserNotificationItem.fromJson(Map<String, dynamic> json) {
     final createdAt = _parseUtcThenLocal(json['created_at'] as String);

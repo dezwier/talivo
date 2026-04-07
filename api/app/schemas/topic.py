@@ -33,6 +33,7 @@ class TopicResponse(BaseModel):
     user_subscribed: Optional[bool] = None
     user_shared: Optional[bool] = None
     user_topic_owner: Optional[bool] = None
+    user_share_status: Optional[str] = None
     created_at: Optional[datetime] = None
 
     class Config:
@@ -75,6 +76,8 @@ class SharedWithUserResponse(BaseModel):
     full_name: Optional[str] = None
     image_url: Optional[str] = None
     is_co_owner: bool = False
+    share_status: str = "accepted"
+    requested_by_user_id: Optional[int] = None
 
     class Config:
         from_attributes = True
@@ -83,4 +86,15 @@ class SharedWithUserResponse(BaseModel):
 class SharedWithResponse(BaseModel):
     """Response schema for list of users a topic is shared with."""
     users: List[SharedWithUserResponse]
+
+
+class TopicShareDecisionResponse(BaseModel):
+    """Response for share request actions."""
+    topic: TopicResponse
+    is_co_owner: bool = False
+
+
+class TopicShareRequestAction(BaseModel):
+    """Request body for share-request accept/decline actions."""
+    topic_id: int
 

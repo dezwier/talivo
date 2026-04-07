@@ -67,6 +67,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
   bool _isUpdating = false;
   bool _isDeleting = false;
   bool _isSubscribing = false;
+  bool _isHandlingShareRequest = false;
   Topic? _currentTopic; // Track current topic (may be updated)
 
   @override
@@ -615,6 +616,40 @@ class _TopicDrawerState extends State<TopicDrawer> {
     }
   }
 
+  Future<void> _handleAcceptShareRequest() async {
+    if (_currentTopic == null) return;
+    setState(() => _isHandlingShareRequest = true);
+    final result = await TopicService.acceptShareRequest(_currentTopic!.id);
+    if (!mounted) return;
+    setState(() => _isHandlingShareRequest = false);
+    if (result['success'] == true) {
+      final updatedTopic = result['topic'] as Topic;
+      setState(() => _currentTopic = updatedTopic);
+      widget.onTopicUpdated?.call(updatedTopic);
+      AppSnackbar.showSuccess(context, 'Sharing request accepted');
+      await _loadDictionaryItems();
+    } else {
+      AppSnackbar.showError(context, result['error'] as String? ?? 'Failed to accept request');
+    }
+  }
+
+  Future<void> _handleDeclineShareRequest() async {
+    if (_currentTopic == null) return;
+    setState(() => _isHandlingShareRequest = true);
+    final result = await TopicService.declineShareRequest(_currentTopic!.id);
+    if (!mounted) return;
+    setState(() => _isHandlingShareRequest = false);
+    if (result['success'] == true) {
+      final updatedTopic = result['topic'] as Topic;
+      setState(() => _currentTopic = updatedTopic);
+      widget.onTopicUpdated?.call(updatedTopic);
+      AppSnackbar.showSuccess(context, 'Sharing request declined');
+      if (mounted) Navigator.of(context).pop();
+    } else {
+      AppSnackbar.showError(context, result['error'] as String? ?? 'Failed to decline request');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final topic = _currentTopic!;
@@ -661,6 +696,11 @@ class _TopicDrawerState extends State<TopicDrawer> {
                         ? _handleRemoveSharedTopic
                         : null,
                 onCreatorTap: _onCreatorAvatarTap,
+                showShareRequestActions: topic.userShareStatus == 'pending',
+                shareRequestIsCoOwner: topic.userTopicOwner == true,
+                isHandlingShareRequest: _isHandlingShareRequest,
+                onAcceptShareRequest: _handleAcceptShareRequest,
+                onDeclineShareRequest: _handleDeclineShareRequest,
               ),
               const SizedBox(height: 16),
               const Divider(height: 1),
@@ -680,8 +720,9 @@ class _TopicDrawerState extends State<TopicDrawer> {
                   onEdit: _handleEdit,
                   onDelete: _handleDelete,
                   onItemUpdated: _handleItemUpdated,
-                  canEditCardsInTopic: topic.userTopicOwner == true ||
-                      topic.createdByUserId == widget.currentUser.id,
+                  canEditCardsInTopic: topic.userShareStatus != 'pending' &&
+                      (topic.userTopicOwner == true ||
+                          topic.createdByUserId == widget.currentUser.id),
                 ),
               ),
             ],

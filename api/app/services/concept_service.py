@@ -22,6 +22,7 @@ from app.models.models import (
 )
 from app.models.user_topic import UserTopic
 from app.models.user_notification import UserNotification
+from app.models.enums import TopicShareStatus
 
 # Sentinel for "field not provided" in update (allows clearing with None)
 NOT_GIVEN: Any = object()
@@ -433,6 +434,10 @@ def user_can_edit_topic(session: Session, topic_id: int, user_id: int) -> bool:
             UserTopic.topic_id == topic_id,
             UserTopic.user_id == user_id,
             UserTopic.owner == True,  # noqa: E712
+            (
+                (UserTopic.share_requested_by_user_id.is_(None)) |
+                (UserTopic.share_status == TopicShareStatus.ACCEPTED.value)
+            ),
         )
     ).first() is not None
 

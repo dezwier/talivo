@@ -28,6 +28,8 @@ import 'package:archipelago/src/features/learn/presentation/widgets/grammar_cata
 import 'package:archipelago/src/common_widgets/notification_icon_button.dart';
 import 'package:archipelago/src/common_widgets/top_app_bar.dart';
 import 'package:archipelago/src/app_home_bottom_nav.dart';
+import 'package:archipelago/src/features/shared/data/topic_service.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/profile_topic_drawer.dart';
 
 part 'app_home_state.dart';
 

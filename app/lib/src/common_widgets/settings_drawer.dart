@@ -293,6 +293,33 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                                       ],
                                     ),
                                   ),
+                                  InkWell(
+                                    onTap: () async {
+                                      await auth.updatePushPreferences(
+                                        pushSharingEnabled: !user.pushSharingEnabled,
+                                      );
+                                    },
+                                    child: Row(
+                                      children: [
+                                        Checkbox(
+                                          value: user.pushSharingEnabled,
+                                          onChanged: (value) async {
+                                            if (value != null) {
+                                              await auth.updatePushPreferences(pushSharingEnabled: value);
+                                            }
+                                          },
+                                        ),
+                                        Flexible(
+                                          child: Text(
+                                            'Sharing notifications',
+                                            style: smallLabelStyle,
+                                            overflow: TextOverflow.ellipsis,
+                                            textAlign: TextAlign.left,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
