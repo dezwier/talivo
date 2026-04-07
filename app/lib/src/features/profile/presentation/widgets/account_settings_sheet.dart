@@ -65,7 +65,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
 
   List<String> _linkedProviders = [];
   bool _isLoadingLinked = false;
-  bool _isLinkingOrUnlinking = false;
+  String? _activeLinkedProviderAction;
 
   int? _dailyLimit;
   int? _remainingToday;
@@ -192,7 +192,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
             ? (canUnlink ? () => _unlinkProvider(context, 'password') : null)
             : null,
         isDestructiveAction: hasPassword,
-        isLoading: _isLinkingOrUnlinking,
+        isLoading: _activeLinkedProviderAction == 'password',
       ),
       _linkedAccountRow(
         context,
@@ -203,7 +203,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
             ? (canUnlink ? () => _unlinkProvider(context, 'google') : null)
             : _linkGoogle,
         isDestructiveAction: hasGoogle,
-        isLoading: _isLinkingOrUnlinking,
+        isLoading: _activeLinkedProviderAction == 'google',
       ),
       _linkedAccountRow(
         context,
@@ -214,7 +214,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
             ? (canUnlink ? () => _unlinkProvider(context, 'apple') : null)
             : _linkApple,
         isDestructiveAction: hasApple,
-        isLoading: _isLinkingOrUnlinking,
+        isLoading: _activeLinkedProviderAction == 'apple',
       ),
     ];
   }
@@ -235,45 +235,37 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
         ? Icons.lock_outline
         : (providerKey == 'google' ? Icons.g_mobiledata : Icons.apple);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.32),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: colorScheme.outlineVariant.withValues(alpha: 0.6)),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              size: 20,
-              color: colorScheme.onSurface,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                label,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            size: 20,
+            color: colorScheme.onSurface,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              label,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(width: 8),
-            FilledButton.tonalIcon(
-              onPressed: isLoading ? null : onAction,
-              icon: Icon(isLinked ? Icons.link_off : Icons.link),
-              label: Text(buttonLabel),
-              style: FilledButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                foregroundColor: isLinked ? colorScheme.error : colorScheme.primary,
-                backgroundColor: isLinked
-                    ? colorScheme.errorContainer.withValues(alpha: 0.45)
-                    : colorScheme.primaryContainer.withValues(alpha: 0.5),
-              ),
+          ),
+          const SizedBox(width: 8),
+          FilledButton.tonalIcon(
+            onPressed: isLoading ? null : onAction,
+            icon: Icon(isLinked ? Icons.link_off : Icons.link),
+            label: Text(buttonLabel),
+            style: FilledButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              foregroundColor: isLinked ? colorScheme.error : colorScheme.primary,
+              backgroundColor: isLinked
+                  ? colorScheme.errorContainer.withValues(alpha: 0.45)
+                  : colorScheme.primaryContainer.withValues(alpha: 0.5),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -281,21 +273,20 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
   Future<void> _linkGoogleWithToken(String idToken, [String? accessToken]) async {
     final l10n = AppLocalizations.of(context)!;
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    setState(() => _isLinkingOrUnlinking = true);
+    setState(() => _activeLinkedProviderAction = 'google');
     try {
       final linkResult = await authProvider.linkGoogle(idToken, accessToken);
       _resumeAfterAsync(() {
-        setState(() => _isLinkingOrUnlinking = false);
+        setState(() => _activeLinkedProviderAction = null);
         if (linkResult['success'] == true) {
           setState(() => _linkedProviders = linkResult['providers'] as List<String>? ?? _linkedProviders);
-          AppSnackbar.showSuccess(context, l10n.profileGoogleAccountLinked);
         } else {
           AppSnackbar.showError(context, linkResult['message'] as String? ?? l10n.profileFailedToLink);
         }
       });
     } catch (e) {
       _resumeAfterAsync(() {
-        setState(() => _isLinkingOrUnlinking = false);
+        setState(() => _activeLinkedProviderAction = null);
         AppSnackbar.showError(context, l10n.profileAccountError(e.toString()));
       });
     }
@@ -304,18 +295,18 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
   Future<void> _linkGoogle() async {
     if (kIsWeb) return;
     final l10n = AppLocalizations.of(context)!;
-    setState(() => _isLinkingOrUnlinking = true);
+    setState(() => _activeLinkedProviderAction = 'google');
     try {
       final result = await OAuthSignInService.signInWithGoogle(forceAccountPicker: true);
       if (result == null) {
-        if (mounted) setState(() => _isLinkingOrUnlinking = false);
+        if (mounted) setState(() => _activeLinkedProviderAction = null);
         return;
       }
       if (!mounted) return;
       await _linkGoogleWithToken(result.idToken, result.accessToken);
     } catch (e) {
       _resumeAfterAsync(() {
-        setState(() => _isLinkingOrUnlinking = false);
+        setState(() => _activeLinkedProviderAction = null);
         AppSnackbar.showError(context, l10n.profileAccountError(e.toString()));
       });
     }
@@ -325,11 +316,11 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
     if (kIsWeb) return;
     final l10n = AppLocalizations.of(context)!;
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    setState(() => _isLinkingOrUnlinking = true);
+    setState(() => _activeLinkedProviderAction = 'apple');
     try {
       final result = await OAuthSignInService.signInWithApple();
       if (result == null) {
-        if (mounted) setState(() => _isLinkingOrUnlinking = false);
+        if (mounted) setState(() => _activeLinkedProviderAction = null);
         return;
       }
       if (!mounted) return;
@@ -341,17 +332,16 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
         fullName: result.fullName,
       );
       _resumeAfterAsync(() {
-        setState(() => _isLinkingOrUnlinking = false);
+        setState(() => _activeLinkedProviderAction = null);
         if (linkResult['success'] == true) {
           setState(() => _linkedProviders = linkResult['providers'] as List<String>? ?? _linkedProviders);
-          AppSnackbar.showSuccess(context, l10n.profileAppleAccountLinked);
         } else {
           AppSnackbar.showError(context, linkResult['message'] as String? ?? l10n.profileFailedToLink);
         }
       });
     } catch (e) {
       _resumeAfterAsync(() {
-        setState(() => _isLinkingOrUnlinking = false);
+        setState(() => _activeLinkedProviderAction = null);
         AppSnackbar.showError(context, l10n.profileAccountError(e.toString()));
       });
     }
@@ -378,13 +368,12 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
       ),
     );
     if (confirmed != true || !mounted) return;
-    setState(() => _isLinkingOrUnlinking = true);
+    setState(() => _activeLinkedProviderAction = provider);
     final result = await authProvider.unlinkProvider(provider);
     if (!mounted) return;
-    setState(() => _isLinkingOrUnlinking = false);
+    setState(() => _activeLinkedProviderAction = null);
     if (result['success'] == true) {
       setState(() => _linkedProviders = result['providers'] as List<String>? ?? _linkedProviders);
-      AppSnackbar.showSuccess(context, result['message'] as String? ?? AppLocalizations.of(context)!.profileUnlinked);
     } else {
       AppSnackbar.showError(context, result['message'] as String? ?? AppLocalizations.of(context)!.profileCannotUnlink);
     }

@@ -232,12 +232,12 @@ class SettingsAccountTab extends StatelessWidget {
           const SizedBox(height: 8),
           if (isLoadingLinked)
             const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
+              padding: EdgeInsets.symmetric(vertical: 10),
               child: Center(child: CircularProgressIndicator()),
             )
           else
             ...linkedAccountRows,
-          const SizedBox(height: 32),
+          const SizedBox(height: 20),
           Text(
             'Delete',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -249,12 +249,13 @@ class SettingsAccountTab extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
+                child: FilledButton.icon(
                   onPressed: onRequestDeleteAllData,
-                  icon: Icon(Icons.delete_sweep, color: Theme.of(context).colorScheme.error),
-                  label: Text('Delete data', style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                  style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: Theme.of(context).colorScheme.error),
+                  icon: const Icon(Icons.delete_sweep),
+                  label: const Text('Delete data'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.error,
+                    foregroundColor: Theme.of(context).colorScheme.onError,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
@@ -262,12 +263,13 @@ class SettingsAccountTab extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: OutlinedButton.icon(
+                child: FilledButton.icon(
                   onPressed: onRequestDeleteAccount,
-                  icon: Icon(Icons.delete_forever, color: Theme.of(context).colorScheme.error),
-                  label: Text('Delete account', style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                  style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: Theme.of(context).colorScheme.error),
+                  icon: const Icon(Icons.delete_forever),
+                  label: const Text('Delete account'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.error,
+                    foregroundColor: Theme.of(context).colorScheme.onError,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
