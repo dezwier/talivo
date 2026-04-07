@@ -191,6 +191,104 @@ class AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin 
   }
 }
 
+class _SocialButtonData {
+  final String label;
+  final String logoUrl;
+  final IconData fallbackIcon;
+  final Color fallbackColor;
+  final Future<void> Function() onPressed;
+
+  const _SocialButtonData({
+    required this.label,
+    required this.logoUrl,
+    required this.fallbackIcon,
+    required this.fallbackColor,
+    required this.onPressed,
+  });
+}
+
+class _SocialSignInButton extends StatelessWidget {
+  final _SocialButtonData data;
+  final bool isLoading;
+
+  const _SocialSignInButton({
+    required this.data,
+    required this.isLoading,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      height: 44,
+      child: OutlinedButton.icon(
+        onPressed: isLoading ? null : data.onPressed,
+        icon: _NetworkLogo(
+          logoUrl: data.logoUrl,
+          fallbackIcon: data.fallbackIcon,
+          fallbackColor: data.fallbackColor,
+          size: 18,
+        ),
+        label: Text(data.label),
+        style: OutlinedButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          side: BorderSide(color: colorScheme.outline.withOpacity(0.5)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+          foregroundColor: colorScheme.onSurface,
+          textStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NetworkLogo extends StatelessWidget {
+  final String logoUrl;
+  final IconData fallbackIcon;
+  final Color fallbackColor;
+  final double size;
+
+  const _NetworkLogo({
+    required this.logoUrl,
+    required this.fallbackIcon,
+    required this.fallbackColor,
+    required this.size,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Image.network(
+      logoUrl,
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
+      errorBuilder: (_, __, ___) => Icon(
+        fallbackIcon,
+        size: size,
+        color: fallbackColor,
+      ),
+      loadingBuilder: (context, child, loadingProgress) {
+        if (loadingProgress == null) return child;
+        return SizedBox(
+          width: size,
+          height: size,
+          child: Center(
+            child: SizedBox(
+              width: size * 0.7,
+              height: size * 0.7,
+              child: CircularProgressIndicator(strokeWidth: 1.8),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _SignInTab extends StatelessWidget {
   final TextEditingController usernameController;
   final TextEditingController passwordController;
@@ -219,6 +317,35 @@ class _SignInTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final signInButtons = <Widget>[
+      if (googleSignInButton != null)
+        SizedBox(height: 44, child: googleSignInButton!)
+      else if (onSignInWithGoogle != null)
+        _SocialSignInButton(
+          data: _SocialButtonData(
+            label: 'Google',
+            logoUrl:
+                'https://img.icons8.com/color/96/google-logo.png',
+            fallbackIcon: Icons.g_mobiledata,
+            fallbackColor: const Color(0xFF4285F4),
+            onPressed: () async => await onSignInWithGoogle!(loginOnly: true),
+          ),
+          isLoading: isLoading,
+        ),
+      if (onSignInWithApple != null)
+        _SocialSignInButton(
+          data: _SocialButtonData(
+            label: 'Apple',
+            logoUrl:
+                'https://img.icons8.com/fluency/96/mac-os.png',
+            fallbackIcon: Icons.apple,
+            fallbackColor: const Color(0xFF8E8E93),
+            onPressed: () async => await onSignInWithApple!(loginOnly: true),
+          ),
+          isLoading: isLoading,
+        ),
+    ];
+
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -273,48 +400,15 @@ class _SignInTab extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              if (googleSignInButton != null)
-                Expanded(child: googleSignInButton!)
-              else if (onSignInWithGoogle != null)
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: isLoading ? null : () async => await onSignInWithGoogle!(loginOnly: true),
-                    icon: Icon(Icons.g_mobiledata,
-                        size: 20, color: Theme.of(context).colorScheme.onSurface),
-                    label: const Text('Google'),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      side: BorderSide(
-                          color: Theme.of(context).colorScheme.outline.withOpacity(0.5)),
-                    ),
-                  ),
-                ),
-              if (onSignInWithGoogle != null || googleSignInButton != null) const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: isLoading || onSignInWithApple == null
-                      ? null
-                      : () async => await onSignInWithApple!(loginOnly: true),
-                  icon: Icon(Icons.apple,
-                      size: 20,
-                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5)),
-                  label: Text(
-                    'Apple',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
-                    ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    side: BorderSide(
-                        color: Theme.of(context).colorScheme.outline.withOpacity(0.3)),
-                  ),
-                ),
-              ),
-            ],
-          ),
+          if (signInButtons.isNotEmpty)
+            Row(
+              children: [
+                for (var index = 0; index < signInButtons.length; index++) ...[
+                  Expanded(child: signInButtons[index]),
+                  if (index != signInButtons.length - 1) const SizedBox(width: 10),
+                ],
+              ],
+            ),
           const SizedBox(height: 12),
           Center(
             child: TextButton(
@@ -384,6 +478,35 @@ class _SignUpTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final signUpButtons = <Widget>[
+      if (googleSignInButton != null)
+        SizedBox(height: 44, child: googleSignInButton!)
+      else if (onSignInWithGoogle != null)
+        _SocialSignInButton(
+          data: _SocialButtonData(
+            label: 'Google',
+            logoUrl:
+                'https://img.icons8.com/color/96/google-logo.png',
+            fallbackIcon: Icons.g_mobiledata,
+            fallbackColor: const Color(0xFF4285F4),
+            onPressed: () async => await onSignInWithGoogle!(),
+          ),
+          isLoading: isLoading,
+        ),
+      if (onSignInWithApple != null)
+        _SocialSignInButton(
+          data: _SocialButtonData(
+            label: 'Apple',
+            logoUrl:
+                'https://img.icons8.com/fluency/96/mac-os.png',
+            fallbackIcon: Icons.apple,
+            fallbackColor: const Color(0xFF8E8E93),
+            onPressed: () async => await onSignInWithApple!(),
+          ),
+          isLoading: isLoading,
+        ),
+    ];
+
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -432,48 +555,15 @@ class _SignUpTab extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              if (googleSignInButton != null)
-                Expanded(child: googleSignInButton!)
-              else if (onSignInWithGoogle != null)
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: isLoading ? null : () async => await onSignInWithGoogle!(),
-                    icon: Icon(Icons.g_mobiledata,
-                        size: 20, color: Theme.of(context).colorScheme.onSurface),
-                    label: const Text('Google'),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      side: BorderSide(
-                          color: Theme.of(context).colorScheme.outline.withOpacity(0.5)),
-                    ),
-                  ),
-                ),
-              if (onSignInWithGoogle != null || googleSignInButton != null) const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: isLoading || onSignInWithApple == null
-                      ? null
-                      : () async => await onSignInWithApple!(),
-                  icon: Icon(Icons.apple,
-                      size: 20,
-                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5)),
-                  label: Text(
-                    'Apple',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
-                    ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    side: BorderSide(
-                        color: Theme.of(context).colorScheme.outline.withOpacity(0.3)),
-                  ),
-                ),
-              ),
-            ],
-          ),
+          if (signUpButtons.isNotEmpty)
+            Row(
+              children: [
+                for (var index = 0; index < signUpButtons.length; index++) ...[
+                  Expanded(child: signUpButtons[index]),
+                  if (index != signUpButtons.length - 1) const SizedBox(width: 10),
+                ],
+              ],
+            ),
           const SizedBox(height: 12),
           Center(
             child: TextButton(

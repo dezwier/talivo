@@ -1,5 +1,6 @@
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
+import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'dart:convert';
@@ -40,6 +41,15 @@ const String _kGoogleWebClientId = String.fromEnvironment(
 
 /// Wraps native Google and Apple sign-in. Returns id_token for backend verification.
 class OAuthSignInService {
+  static bool _lastGoogleSignInWasCancelled = false;
+
+  /// Read-and-reset flag that indicates whether the previous Google attempt was explicitly cancelled by the user.
+  static bool consumeLastGoogleSignInWasCancelled() {
+    final value = _lastGoogleSignInWasCancelled;
+    _lastGoogleSignInWasCancelled = false;
+    return value;
+  }
+
   static String _sha256Hex(String input) {
     final bytes = utf8.encode(input);
     final digest = sha256.convert(bytes);
@@ -83,6 +93,7 @@ class OAuthSignInService {
   /// the user is shown the account picker (e.g. after "Google account not linked").
   /// On web, prefer the GIS flow (renderButton + setPendingWebGoogleSignIn) instead of calling this.
   static Future<GoogleSignInResult?> signInWithGoogle({bool forceAccountPicker = false}) async {
+    _lastGoogleSignInWasCancelled = false;
     if (kIsWeb) {
       // Web: signIn() is deprecated and blocked by COOP; use renderButton + authenticationEvents.
       return null;
@@ -97,12 +108,23 @@ class OAuthSignInService {
         }
       }
       final account = await _googleSignIn.signIn();
-      if (account == null) return null;
+      if (account == null) {
+        _lastGoogleSignInWasCancelled = true;
+        return null;
+      }
       final auth = await account.authentication;
       final idToken = auth.idToken;
       if (idToken == null || idToken.isEmpty) return null;
       return GoogleSignInResult(idToken: idToken, accessToken: auth.accessToken);
     } catch (e, st) {
+      if (e is PlatformException) {
+        final code = e.code.toLowerCase();
+        final message = (e.message ?? '').toLowerCase();
+        if (code.contains('cancel') || message.contains('cancel')) {
+          _lastGoogleSignInWasCancelled = true;
+          return null;
+        }
+      }
       if (kDebugMode) {
         // ignore: avoid_print
         print('Google sign-in error: $e');
