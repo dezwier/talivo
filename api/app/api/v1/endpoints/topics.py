@@ -7,7 +7,7 @@ Topics endpoint.
 from dataclasses import dataclass
 from fastapi import APIRouter, Depends, Query, status, HTTPException
 from sqlmodel import Session, select
-from sqlalchemy import and_, case, func
+from sqlalchemy import and_, case, func, or_
 from typing import Optional
 from app.core.database import get_session
 from app.core.security import get_current_user, get_current_user_optional
@@ -72,10 +72,11 @@ def _is_accepted_share(user_topic: UserTopic) -> bool:
 class TopicListPrecomputed:
     """Precomputed data for building topic list responses without N+1 queries."""
     counts_map: dict  # topic_id -> (liked_count, subscribed_count)
-    shared_with_count_map: dict  # topic_id -> count of UserTopic.shared=True for that topic
+    shared_with_count_map: dict  # topic_id -> count of accepted or pending share recipients
     user_state_map: dict  # topic_id -> (user_liked, user_subscribed, user_shared, user_topic_owner, user_share_status)
     topic_to_creator_id: dict  # topic_id -> first owner user_id (min user_id among owners)
     creators_map: dict  # user_id -> AuthUserResponse
+    is_first_owner_map: dict  # topic_id -> whether current user is that first owner (for leave-shared UI)
 
 
 def _precompute_topic_list_data(
@@ -91,6 +92,7 @@ def _precompute_topic_list_data(
             user_state_map={},
             topic_to_creator_id={},
             creators_map={},
+            is_first_owner_map={},
         )
 
     # Counts: one query per metric, grouped by topic_id
@@ -124,13 +126,19 @@ def _precompute_topic_list_data(
         prev = counts_by_id.get(tid, (0, 0))
         counts_by_id[tid] = (prev[0], cnt)
 
+    _share_recipient_countable = or_(
+        and_(
+            UserTopic.shared == True,  # noqa: E712
+            UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
+        ),
+        UserTopic.share_status == TopicShareStatus.PENDING.value,
+    )
     shared_with_rows = (
         session.exec(
             select(UserTopic.topic_id, func.count().label("cnt"))
             .where(
                 UserTopic.topic_id.in_(topic_ids),
-                UserTopic.shared == True,  # noqa: E712
-                UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
+                _share_recipient_countable,
             )
             .group_by(UserTopic.topic_id)
         )
@@ -171,6 +179,24 @@ def _precompute_topic_list_data(
         .group_by(UserTopic.topic_id)
     ).all()
     topic_to_creator_id = {tid: uid for tid, uid in owner_rows}
+    is_first_owner_map: dict = {}
+    if current_user:
+        owner_topic_ids_for_user = set(
+            session.exec(
+                select(UserTopic.topic_id).where(
+                    UserTopic.user_id == current_user.id,
+                    UserTopic.topic_id.in_(topic_ids),
+                    UserTopic.owner == True,  # noqa: E712
+                )
+            ).all()
+        )
+        for tid in topic_ids:
+            fo = topic_to_creator_id.get(tid)
+            is_first_owner_map[tid] = (
+                fo is not None
+                and fo == current_user.id
+                and tid in owner_topic_ids_for_user
+            )
     creator_ids = list(dict.fromkeys(topic_to_creator_id.values()))
     creators_map = {}
     if creator_ids:
@@ -199,6 +225,7 @@ def _precompute_topic_list_data(
         user_state_map=user_state_map,
         topic_to_creator_id=topic_to_creator_id,
         creators_map=creators_map,
+        is_first_owner_map=is_first_owner_map,
     )
 
 
@@ -230,6 +257,7 @@ def build_topic_response(
         user_shared = user_state[2] if user_state else None
         user_topic_owner = user_state[3] if user_state else None
         user_share_status = user_state[4] if user_state else None
+        user_is_first_topic_owner = precomputed.is_first_owner_map.get(topic.id)
         created_by_user_id = precomputed.topic_to_creator_id.get(topic.id)
         creator_resp = precomputed.creators_map.get(created_by_user_id) if created_by_user_id else None
         created_by_username = creator_resp.username if creator_resp else None
@@ -239,8 +267,13 @@ def build_topic_response(
         _swc = session.exec(
             select(func.count()).where(
                 UserTopic.topic_id == topic.id,
-                UserTopic.shared == True,  # noqa: E712
-                UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
+                or_(
+                    and_(
+                        UserTopic.shared == True,  # noqa: E712
+                        UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
+                    ),
+                    UserTopic.share_status == TopicShareStatus.PENDING.value,
+                ),
             )
         ).first()
         shared_with_users_count = int(_swc) if _swc is not None else 0
@@ -266,6 +299,7 @@ def build_topic_response(
         user_shared = None
         user_topic_owner = None
         user_share_status = None
+        user_is_first_topic_owner = None
 
         if current_user:
             user_topic = session.exec(
@@ -281,12 +315,16 @@ def build_topic_response(
                 user_shared = _is_accepted_share(user_topic)
                 user_topic_owner = user_topic.owner
                 user_share_status = user_topic.share_status
+                user_is_first_topic_owner = _user_is_first_owner(
+                    session, topic.id, current_user.id
+                )
             else:
                 user_liked = False
                 user_subscribed = False
                 user_shared = False
                 user_topic_owner = False
                 user_share_status = TopicShareStatus.NONE.value
+                user_is_first_topic_owner = False
 
         created_by_user_id = _get_first_owner_id_for_topic(session, topic.id)
         creator = session.get(User, created_by_user_id) if created_by_user_id else None
@@ -328,6 +366,7 @@ def build_topic_response(
         user_shared=user_shared,
         user_topic_owner=user_topic_owner,
         user_share_status=user_share_status,
+        user_is_first_topic_owner=user_is_first_topic_owner,
         created_at=topic.created_at
     )
 
@@ -354,7 +393,6 @@ async def get_topics(
     When only_own=True and user is authenticated: returns only topics created by that user.
     When only_own=False and only_public=False: see below (own + public + borrowed when logged in)."""
     from app.models.enums import TopicVisibility
-    from sqlalchemy import or_
 
     user_id = current_user.id if current_user else None
 
@@ -374,9 +412,14 @@ async def get_topics(
         select(1)
         .where(
             UserTopic.topic_id == Topic.id,
-            UserTopic.shared == True,  # noqa: E712
-            UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
             UserTopic.user_id != _owner_id_for_shared,
+            or_(
+                and_(
+                    UserTopic.shared == True,  # noqa: E712
+                    UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
+                ),
+                UserTopic.share_status == TopicShareStatus.PENDING.value,
+            ),
         )
         .exists()
     )
@@ -588,9 +631,14 @@ async def get_your_topic_islands(
         select(1)
         .where(
             UserTopic.topic_id == Topic.id,
-            UserTopic.shared == True,  # noqa: E712
-            UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
             UserTopic.user_id != user_id,
+            or_(
+                and_(
+                    UserTopic.shared == True,  # noqa: E712
+                    UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
+                ),
+                UserTopic.share_status == TopicShareStatus.PENDING.value,
+            ),
         )
         .exists()
     )
@@ -644,9 +692,14 @@ async def get_your_topic_islands(
             func.count().label("cnt"),
         )
         .where(
-            UserTopic.shared == True,  # noqa: E712
-            UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
             UserTopic.user_id != user_id,
+            or_(
+                and_(
+                    UserTopic.shared == True,  # noqa: E712
+                    UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
+                ),
+                UserTopic.share_status == TopicShareStatus.PENDING.value,
+            ),
         )
         .group_by(UserTopic.topic_id)
     ).subquery()
@@ -704,11 +757,16 @@ async def get_shared_topics(
     """Get topics created by the current user that have been shared with other users."""
     from datetime import datetime
 
-    # Topics where current user is owner and that have UserTopic.shared=True for another user
+    # Topics where current user is owner and another user has an accepted or pending share
     topics_shared_with_other = select(UserTopic.topic_id).where(
-        UserTopic.shared == True,  # noqa: E712
-        UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
         UserTopic.user_id != current_user.id,
+        or_(
+            and_(
+                UserTopic.shared == True,  # noqa: E712
+                UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
+            ),
+            UserTopic.share_status == TopicShareStatus.PENDING.value,
+        ),
     )
     shared_topics = session.exec(
         select(Topic)

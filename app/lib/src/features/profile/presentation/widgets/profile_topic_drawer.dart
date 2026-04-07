@@ -97,6 +97,16 @@ class _TopicDrawerState extends State<TopicDrawer> {
     return '${ApiConfig.baseUrl}/$cleanUrl';
   }
 
+  /// Minus / leave-shared: non–first-owner recipients (viewer or co-owner) with an accepted share.
+  VoidCallback? _removeSharedTopicCallback(Topic t) {
+    if (t.visibility != 'private' || t.userShared != true) return null;
+    if (t.userIsFirstTopicOwner == true) return null;
+    if (t.userIsFirstTopicOwner == false) return _handleRemoveSharedTopic;
+    return t.createdByUserId != widget.currentUser.id
+        ? _handleRemoveSharedTopic
+        : null;
+  }
+
   void _onCreatorAvatarTap() {
     // Use creator from topic (same as leaderboard: user comes with the list/detail response)
     final creatorUser = _currentTopic?.createdByUser;
@@ -691,10 +701,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                 onShare: _handleShareTap,
                 onSettings: _handleSettingsTap,
                 onFollowUnfollow: _handleFollowUnfollow,
-                onRemoveSharedTopic:
-                    topic.visibility == 'private' && topic.userShared == true
-                        ? _handleRemoveSharedTopic
-                        : null,
+                onRemoveSharedTopic: _removeSharedTopicCallback(topic),
                 onCreatorTap: _onCreatorAvatarTap,
                 showShareRequestActions: topic.userShareStatus == 'pending',
                 shareRequestIsCoOwner: topic.userTopicOwner == true,
