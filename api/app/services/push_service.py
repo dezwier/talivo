@@ -278,15 +278,17 @@ def send_cards_due_push(session: Session, user_id: int, message: str = "A review
         remove_tokens(session, invalid)
 
 
-def send_daily_reminder_push(session: Session, user_id: int) -> None:
-    """Send daily reminder push: 'Get your daily dose of language learning!'"""
+def send_daily_reminder_push(session: Session, user_id: int) -> bool:
+    """Send daily reminder push: 'Get your daily dose of language learning!'. Returns True when attempted."""
     from app.models.user import User
     user = session.get(User, user_id)
     if not user or not getattr(user, "push_daily_reminder_enabled", False):
-        return
+        logger.info("Daily reminder skip user_id=%s: disabled or missing user", user_id)
+        return False
     tokens = get_device_tokens(session, user_id)
     if not tokens:
-        return
+        logger.info("Daily reminder skip user_id=%s: no device tokens", user_id)
+        return False
     invalid = send_push_to_tokens(
         tokens,
         title="Talivo",
@@ -295,6 +297,7 @@ def send_daily_reminder_push(session: Session, user_id: int) -> None:
     )
     if invalid:
         remove_tokens(session, invalid)
+    return True
 
 
 def send_trophy_awarded_push(

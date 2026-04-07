@@ -17,6 +17,7 @@ from app.services.lesson_generation_service import get_due_cards_count
 from app.services.push_service import send_cards_due_push, send_daily_reminder_push
 
 logger = logging.getLogger(__name__)
+DAILY_REMINDER_WINDOW_MINUTES = 15
 
 def _resolve_user_tz(tz_name: str | None):
     """Resolve user timezone from IANA name or offset:MINUTES; fallback UTC."""
@@ -87,8 +88,8 @@ def run_cards_due_notifications(session: Session) -> int:
 
 def run_daily_reminder_notifications(session: Session) -> int:
     """
-    For each user with push_daily_reminder_enabled, if current local time in user's timezone
-    matches configured daily_reminder_minutes exactly (HH:mm), send daily reminder push once per local day.
+    For each user with push_daily_reminder_enabled, send daily reminder in the local
+    [target, target+15m) window once per local day. This tolerates small scheduler drift.
     Returns number of users notified.
     """
     notified = 0
@@ -99,8 +100,8 @@ def run_daily_reminder_notifications(session: Session) -> int:
         try:
             tz = _resolve_user_tz(user.timezone)
             now_local = datetime.now(tz)
-            target_hour = int(user.daily_reminder_minutes // 60)
-            target_minute = int(user.daily_reminder_minutes % 60)
+            target = int(user.daily_reminder_minutes)
+            minutes_now = now_local.hour * 60 + now_local.minute
 
             # At most one daily reminder per user per local day.
             last_sent = getattr(user, "last_daily_reminder_sent_at", None)
@@ -112,20 +113,32 @@ def run_daily_reminder_notifications(session: Session) -> int:
                 if last_sent_utc.astimezone(tz).date() == now_local.date():
                     continue
 
-            # Product requirement: send at the exact configured local HH:mm.
-            if now_local.hour == target_hour and now_local.minute == target_minute:
-                send_daily_reminder_push(session, user.id)
+            # 15-minute window: [target, target+15), same local day.
+            in_window = minutes_now >= target and minutes_now < target + DAILY_REMINDER_WINDOW_MINUTES
+            if not in_window:
+                logger.info(
+                    "Daily reminder window miss user_id=%s local=%s target_min=%s now_min=%s",
+                    user.id,
+                    now_local.isoformat(),
+                    target,
+                    minutes_now,
+                )
+                continue
+
+            sent = send_daily_reminder_push(session, user.id)
+            if sent:
                 user.last_daily_reminder_sent_at = datetime.utcnow()
                 session.add(user)
                 session.commit()
                 notified += 1
                 logger.info(
-                    "Sent daily reminder to user_id=%s (local=%s, target=%02d:%02d)",
+                    "Sent daily reminder to user_id=%s (local=%s, target_min=%s)",
                     user.id,
                     now_local.isoformat(),
-                    target_hour,
-                    target_minute,
+                    target,
                 )
+            else:
+                session.rollback()
         except Exception as e:
             logger.warning("Daily reminder failed for user_id=%s: %s", user.id, e)
             session.rollback()

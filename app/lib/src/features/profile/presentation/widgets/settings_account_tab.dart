@@ -239,47 +239,41 @@ class SettingsAccountTab extends StatelessWidget {
             ...linkedAccountRows,
           const SizedBox(height: 32),
           Text(
-            l10n.settingsDeleteAllDataSection,
+            'Delete',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.bold,
+              color: Theme.of(context).colorScheme.error,
             ),
           ),
           const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: onRequestDeleteAllData,
-              icon: Icon(Icons.delete_sweep, color: Theme.of(context).colorScheme.error),
-              label: Text(
-                l10n.settingsDeleteAllDataButton,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: onRequestDeleteAllData,
+                  icon: Icon(Icons.delete_sweep, color: Theme.of(context).colorScheme.error),
+                  label: Text('Delete data', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(color: Theme.of(context).colorScheme.error),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
               ),
-              style: OutlinedButton.styleFrom(
-                side: BorderSide(color: Theme.of(context).colorScheme.error),
+              const SizedBox(width: 12),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: onRequestDeleteAccount,
+                  icon: Icon(Icons.delete_forever, color: Theme.of(context).colorScheme.error),
+                  label: Text('Delete account', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(color: Theme.of(context).colorScheme.error),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
               ),
-            ),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            l10n.settingsDeleteAccountSection,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: onRequestDeleteAccount,
-              icon: Icon(Icons.delete_forever, color: Theme.of(context).colorScheme.error),
-              label: Text(
-                l10n.settingsDeleteAccountButton,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-              style: OutlinedButton.styleFrom(
-                side: BorderSide(color: Theme.of(context).colorScheme.error),
-              ),
-            ),
+            ],
           ),
           SizedBox(height: MediaQuery.of(context).padding.bottom + 24),
         ],

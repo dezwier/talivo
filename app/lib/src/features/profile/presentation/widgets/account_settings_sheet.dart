@@ -187,30 +187,33 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
         context,
         providerKey: 'password',
         label: l10n.authPasswordLabel,
-        isLinked: hasPassword,
-        onLink: null,
-        onUnlink: canUnlink && hasPassword ? () => _unlinkProvider(context, 'password') : null,
+        buttonLabel: hasPassword ? l10n.profileUnlink : l10n.profileLink,
+        onAction: hasPassword
+            ? (canUnlink ? () => _unlinkProvider(context, 'password') : null)
+            : null,
+        isDestructiveAction: hasPassword,
         isLoading: _isLinkingOrUnlinking,
       ),
       _linkedAccountRow(
         context,
         providerKey: 'google',
         label: 'Google',
-        isLinked: hasGoogle,
-        onLink: !hasGoogle ? _linkGoogle : null,
-        onUnlink: canUnlink && hasGoogle ? () => _unlinkProvider(context, 'google') : null,
+        buttonLabel: hasGoogle ? l10n.profileUnlink : l10n.profileLink,
+        onAction: hasGoogle
+            ? (canUnlink ? () => _unlinkProvider(context, 'google') : null)
+            : _linkGoogle,
+        isDestructiveAction: hasGoogle,
         isLoading: _isLinkingOrUnlinking,
-        linkButtonWidget: kIsWeb && !hasGoogle
-            ? oauth_web.getGoogleSignInButtonWidget(OAuthSignInService.googleSignInForWeb)
-            : null,
       ),
       _linkedAccountRow(
         context,
         providerKey: 'apple',
         label: 'Apple',
-        isLinked: hasApple,
-        onLink: !hasApple ? _linkApple : null,
-        onUnlink: canUnlink && hasApple ? () => _unlinkProvider(context, 'apple') : null,
+        buttonLabel: hasApple ? l10n.profileUnlink : l10n.profileLink,
+        onAction: hasApple
+            ? (canUnlink ? () => _unlinkProvider(context, 'apple') : null)
+            : _linkApple,
+        isDestructiveAction: hasApple,
         isLoading: _isLinkingOrUnlinking,
       ),
     ];
@@ -220,59 +223,57 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
     BuildContext context, {
     required String providerKey,
     required String label,
-    required bool isLinked,
-    VoidCallback? onLink,
-    VoidCallback? onUnlink,
+    required String buttonLabel,
+    required VoidCallback? onAction,
+    required bool isDestructiveAction,
     required bool isLoading,
-    Widget? linkButtonWidget,
   }) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isLinked = isDestructiveAction;
     final icon = providerKey == 'password'
         ? Icons.lock_outline
         : (providerKey == 'google' ? Icons.g_mobiledata : Icons.apple);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        children: [
-          Icon(
-            icon,
-            size: 20,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              label,
-              style: Theme.of(context).textTheme.bodyLarge,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.32),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: colorScheme.outlineVariant.withValues(alpha: 0.6)),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              size: 20,
+              color: colorScheme.onSurface,
             ),
-          ),
-          if (isLinked)
-            Text(
-              AppLocalizations.of(context)!.profileLinked,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.primary,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                label,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
-          if (linkButtonWidget != null) ...[
             const SizedBox(width: 8),
-            linkButtonWidget,
-          ] else if (onLink != null) ...[
-            const SizedBox(width: 8),
-            TextButton(
-              onPressed: isLoading ? null : onLink,
-              child: Text(AppLocalizations.of(context)!.profileLink),
-            ),
-          ],
-          if (onUnlink != null) ...[
-            const SizedBox(width: 4),
-            TextButton(
-              onPressed: isLoading ? null : onUnlink,
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
+            FilledButton.tonalIcon(
+              onPressed: isLoading ? null : onAction,
+              icon: Icon(isLinked ? Icons.link_off : Icons.link),
+              label: Text(buttonLabel),
+              style: FilledButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                foregroundColor: isLinked ? colorScheme.error : colorScheme.primary,
+                backgroundColor: isLinked
+                    ? colorScheme.errorContainer.withValues(alpha: 0.45)
+                    : colorScheme.primaryContainer.withValues(alpha: 0.5),
               ),
-              child: Text(AppLocalizations.of(context)!.profileUnlink),
             ),
           ],
-        ],
+        ),
       ),
     );
   }
