@@ -40,6 +40,7 @@ class DictionaryScreen extends StatefulWidget {
   final int? topicId; // Optional topic ID to filter by
   /// When false, initial data load is deferred until the tab is first shown (reduces API calls on app start).
   final bool isCurrentTab;
+  final bool forceInitialLoad;
 
   /// Called when screen is ready so the app can open the export drawer from notifications.
   final void Function(VoidCallback openExportDrawer)? onRegisterExportDrawer;
@@ -57,6 +58,7 @@ class DictionaryScreen extends StatefulWidget {
     super.key,
     this.topicId,
     this.isCurrentTab = true,
+    this.forceInitialLoad = false,
     this.onRegisterExportDrawer,
     this.onNavigateToProfile,
     this.compactHubLayout = false,

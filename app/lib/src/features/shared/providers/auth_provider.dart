@@ -623,7 +623,6 @@ class AuthProvider extends ChangeNotifier {
       if (result['success'] == true && result['user'] != null) {
         _currentUser = result['user'] as User;
         _saveUser(_currentUser!);
-        notifyListeners();
       }
     }).catchError((_) {});
   }

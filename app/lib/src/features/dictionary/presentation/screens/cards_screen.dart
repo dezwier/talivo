@@ -10,11 +10,13 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 class CardsScreen extends StatefulWidget {
   /// When false, child screens defer heavy loads until this tab is selected.
   final bool isCurrentTab;
+  final bool forceInitialLoad;
   final void Function()? onNavigateToProfile;
 
   const CardsScreen({
     super.key,
     this.isCurrentTab = true,
+    this.forceInitialLoad = false,
     this.onNavigateToProfile,
   });
 
@@ -58,6 +60,7 @@ class CardsScreenState extends State<CardsScreen> {
           child: DictionaryScreen(
             key: _dictionaryKey,
             isCurrentTab: widget.isCurrentTab,
+            forceInitialLoad: widget.forceInitialLoad,
             compactHubLayout: true,
             filteredCardCountNotifier: _filteredCardCount,
             onNavigateToProfile: widget.onNavigateToProfile,
