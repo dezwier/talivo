@@ -14,7 +14,11 @@ from app.core.database import engine
 from app.models.user import User
 from app.models.user_notification import UserNotification, UserNotificationType
 from app.services.lesson_generation_service import get_due_cards_count
-from app.services.push_service import send_cards_due_push, send_daily_reminder_push
+from app.services.push_service import (
+    send_cards_due_push,
+    send_daily_reminder_push,
+    can_send_daily_reminder_push,
+)
 
 logger = logging.getLogger(__name__)
 DAILY_REMINDER_WINDOW_MINUTES = 15
@@ -93,9 +97,17 @@ def run_daily_reminder_notifications(session: Session) -> int:
     Returns number of users notified.
     """
     notified = 0
+    total_users = 0
+    skipped_window = 0
+    skipped_already_sent = 0
+    skipped_disabled = 0
+    skipped_no_token = 0
+    skipped_other = 0
+    errors = 0
     users = session.exec(
         select(User).where(User.push_daily_reminder_enabled == True)  # noqa: E712
     ).all()
+    total_users = len(users)
     for user in users:
         try:
             tz = _resolve_user_tz(user.timezone)
@@ -121,6 +133,7 @@ def run_daily_reminder_notifications(session: Session) -> int:
                         and last_local_minutes < target + DAILY_REMINDER_WINDOW_MINUTES
                     )
                     if already_sent_for_current_slot:
+                        skipped_already_sent += 1
                         logger.info(
                             "Daily reminder skip user_id=%s: already sent for current slot "
                             "(last_local=%s target_min=%s)",
@@ -133,12 +146,28 @@ def run_daily_reminder_notifications(session: Session) -> int:
             # 15-minute window: [target, target+15), same local day.
             in_window = minutes_now >= target and minutes_now < target + DAILY_REMINDER_WINDOW_MINUTES
             if not in_window:
+                skipped_window += 1
                 logger.info(
                     "Daily reminder window miss user_id=%s local=%s target_min=%s now_min=%s",
                     user.id,
                     now_local.isoformat(),
                     target,
                     minutes_now,
+                )
+                continue
+
+            can_send, reason = can_send_daily_reminder_push(session, user.id)
+            if not can_send:
+                if reason == "user_missing_or_disabled":
+                    skipped_disabled += 1
+                elif reason == "no_device_tokens":
+                    skipped_no_token += 1
+                else:
+                    skipped_other += 1
+                logger.info(
+                    "Daily reminder skip user_id=%s: %s",
+                    user.id,
+                    reason,
                 )
                 continue
 
@@ -155,10 +184,25 @@ def run_daily_reminder_notifications(session: Session) -> int:
                     target,
                 )
             else:
+                skipped_other += 1
                 session.rollback()
         except Exception as e:
+            errors += 1
             logger.warning("Daily reminder failed for user_id=%s: %s", user.id, e)
             session.rollback()
+    logger.info(
+        "Daily reminder summary: users=%s sent=%s skipped_window=%s "
+        "skipped_already_sent=%s skipped_disabled=%s skipped_no_token=%s "
+        "skipped_other=%s errors=%s",
+        total_users,
+        notified,
+        skipped_window,
+        skipped_already_sent,
+        skipped_disabled,
+        skipped_no_token,
+        skipped_other,
+        errors,
+    )
     return notified
 
 
