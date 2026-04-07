@@ -47,13 +47,24 @@ class TopicDrawerHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isAcceptedSharedRecipient = topic.visibility == 'private' &&
+    final isFirstTopicOwner = topic.userIsFirstTopicOwner == true;
+
+    /// Shared as viewer only: show minus like unfollow (no settings).
+    final isViewerOnlySharedRecipient = topic.visibility == 'private' &&
         topic.userShareStatus == 'accepted' &&
         onRemoveSharedTopic != null &&
-        topic.createdByUserId != currentUser.id;
+        topic.userTopicOwner != true;
+
+    /// Co-owner or owner who joined via share can leave if not the first owner (matches leave-shared API).
+    final canLeaveSharedTopic = topic.visibility == 'private' &&
+        topic.userShareStatus == 'accepted' &&
+        onRemoveSharedTopic != null &&
+        topic.userShared == true &&
+        !isFirstTopicOwner;
+
     final hasFullOwnership = (topic.userTopicOwner == true ||
             topic.createdByUserId == currentUser.id) &&
-        !isAcceptedSharedRecipient &&
+        !isViewerOnlySharedRecipient &&
         topic.userShareStatus != 'pending';
     return Padding(
       padding: const EdgeInsets.fromLTRB(16.0, 12.0, 8.0, 0.0),
@@ -142,6 +153,15 @@ class TopicDrawerHeader extends StatelessWidget {
                   tooltip:
                       AppLocalizations.of(context)!.topicsTopicSettingsTooltip,
                 ),
+                if (canLeaveSharedTopic) ...[
+                  const SizedBox(width: 8),
+                  TopicSubscribeIconButton(
+                    compact: false,
+                    userSubscribed: true,
+                    isSubscribing: isSubscribing,
+                    onPressed: onRemoveSharedTopic!,
+                  ),
+                ],
               ] else if (topic.visibility == 'public') ...[
                 const SizedBox(width: 8),
                 TopicSubscribeIconButton(
@@ -150,7 +170,7 @@ class TopicDrawerHeader extends StatelessWidget {
                   isSubscribing: isSubscribing,
                   onPressed: onFollowUnfollow,
                 ),
-              ] else if (isAcceptedSharedRecipient) ...[
+              ] else if (isViewerOnlySharedRecipient) ...[
                 const SizedBox(width: 8),
                 TopicSubscribeIconButton(
                   compact: false,

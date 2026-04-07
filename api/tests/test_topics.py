@@ -265,6 +265,12 @@ def test_post_share_co_owner_put_concept_ok(client: TestClient):
     )
     assert share.status_code == 200
 
+    accept = client.post(
+        f"/api/v1/topics/{topic_id}/share/accept",
+        headers=headers_c,
+    )
+    assert accept.status_code == 200
+
     upd = client.put(
         f"/api/v1/concepts/{concept_id}",
         json={"term": "delta"},
@@ -318,6 +324,12 @@ def test_post_leave_shared_as_co_owner_returns_200(client: TestClient):
     )
     assert share.status_code == 200
 
+    accept = client.post(
+        f"/api/v1/topics/{topic_id}/share/accept",
+        headers=headers_c,
+    )
+    assert accept.status_code == 200
+
     leave = client.post(
         f"/api/v1/topics/{topic_id}/leave-shared",
         headers=headers_c,
@@ -368,6 +380,12 @@ def test_put_topic_as_co_owner_updates_name(client: TestClient):
         headers=headers_o,
     )
     assert share.status_code == 200
+
+    accept = client.post(
+        f"/api/v1/topics/{topic_id}/share/accept",
+        headers=headers_c,
+    )
+    assert accept.status_code == 200
 
     upd = client.put(
         f"/api/v1/topics/{topic_id}",
