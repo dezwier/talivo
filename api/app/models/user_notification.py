@@ -26,6 +26,8 @@ class UserNotificationType:
     TOPIC_SHARE_REQUEST_ACCEPTED = "topic_share_request_accepted"
     TOPIC_SHARE_REQUEST_DECLINED = "topic_share_request_declined"
     TOPIC_SHARE_REQUEST_CANCELLED = "topic_share_request_cancelled"
+    TOPIC_SHARE_REQUEST_ROLE_CO_OWNER = "topic_share_request_role_co_owner"
+    TOPIC_SHARE_REQUEST_ROLE_VIEWER = "topic_share_request_role_viewer"
 
 
 class UserNotification(SQLModel, table=True):

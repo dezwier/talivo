@@ -1322,6 +1322,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String notificationTopicShareMadeCoOwnerTitle(Object username) {
+    return '$username made you a co-owner of a topic island';
+  }
+
+  @override
+  String notificationTopicShareMadeViewerTitle(Object username) {
+    return '$username made you a viewer of a topic island';
+  }
+
+  @override
   String get notificationTapToGoToDictionary => 'Tap to go to Dictionary';
 
   @override

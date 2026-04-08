@@ -1323,6 +1323,16 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String notificationTopicShareMadeCoOwnerTitle(Object username) {
+    return '$username heeft je co-eigenaar van een topic-eiland gemaakt';
+  }
+
+  @override
+  String notificationTopicShareMadeViewerTitle(Object username) {
+    return '$username heeft je kijker van een topic-eiland gemaakt';
+  }
+
+  @override
   String get notificationTapToGoToDictionary =>
       'Tik om naar Woordenboek te gaan';
 

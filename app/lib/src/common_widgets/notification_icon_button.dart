@@ -630,6 +630,12 @@ class _NotificationListContent extends StatelessWidget {
             : l10n.notificationTopicShareAccessRemovedTitle(
                 item.actorUsername.isNotEmpty ? item.actorUsername : 'Someone',
               ),
+      'topic_share_request_role_co_owner' => l10n.notificationTopicShareMadeCoOwnerTitle(
+          item.actorUsername.isNotEmpty ? item.actorUsername : 'Someone',
+        ),
+      'topic_share_request_role_viewer' => l10n.notificationTopicShareMadeViewerTitle(
+          item.actorUsername.isNotEmpty ? item.actorUsername : 'Someone',
+        ),
       _ => topicShareTitle('Sharing updated'),
     };
     final subtitle = switch (item.type) {
@@ -638,7 +644,9 @@ class _NotificationListContent extends StatelessWidget {
         item.topicName,
       'topic_share_request_accepted' ||
       'topic_share_request_declined' ||
-      'topic_share_request_cancelled' =>
+      'topic_share_request_cancelled' ||
+      'topic_share_request_role_co_owner' ||
+      'topic_share_request_role_viewer' =>
         item.topicName.isNotEmpty ? item.topicName : 'Tap to open topic',
       _ => item.topicName.isNotEmpty ? item.topicName : 'Tap to open topic',
     };
