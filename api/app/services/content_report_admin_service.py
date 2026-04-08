@@ -1,4 +1,5 @@
 """Admin operations on content_report (list, time series, update)."""
+# pylint: disable=no-member,not-callable
 from datetime import datetime
 from typing import List, Optional, Sequence, Tuple
 
@@ -6,7 +7,7 @@ from sqlalchemy import desc, func, select
 from sqlmodel import Session
 
 from app.models.content_report import ContentReport
-from app.models.models import Concept
+from app.models.models import Concept, User
 from app.services.admin_analytics_service import _parse_range
 from app.services.content_report_service import ALLOWED_REASON_CODES
 
@@ -21,6 +22,7 @@ def _content_report_where(
     reason_codes: Optional[Sequence[str]],
     priority_min: Optional[int],
     priority_max: Optional[int],
+    report_target_types: Optional[Sequence[str]],
 ) -> List:
     """Build WHERE fragments for ContentReport (date range + optional filters)."""
     start, end = _parse_range(from_s, to_s)
@@ -35,6 +37,8 @@ def _content_report_where(
         w.append(ContentReport.priority >= priority_min)
     if priority_max is not None:
         w.append(ContentReport.priority <= priority_max)
+    if report_target_types:
+        w.append(ContentReport.report_target_type.in_(list(report_target_types)))
     return w
 
 
@@ -49,6 +53,7 @@ def list_content_reports_admin(
     priority_max: Optional[int],
     skip: int,
     limit: int,
+    report_target_types: Optional[List[str]],
 ) -> Tuple[List[Tuple[ContentReport, str]], int]:
     """
     Paginated list with concept term; sort: priority DESC NULLS LAST, created_at ASC.
@@ -60,6 +65,7 @@ def list_content_reports_admin(
         reason_codes=reason_codes,
         priority_min=priority_min,
         priority_max=priority_max,
+        report_target_types=report_target_types,
     )
 
     count_stmt = select(func.count(ContentReport.id)).where(*w)
@@ -67,8 +73,9 @@ def list_content_reports_admin(
     total = int(raw_total) if raw_total is not None else 0
 
     stmt_base = (
-        select(ContentReport, Concept.term)
-        .join(Concept, ContentReport.concept_id == Concept.id)
+        select(ContentReport, Concept.term, User.username)
+        .join(Concept, ContentReport.concept_id == Concept.id, isouter=True)
+        .join(User, ContentReport.reported_user_id == User.id, isouter=True)
         .where(*w)
     )
     stmt = (
@@ -80,7 +87,11 @@ def list_content_reports_admin(
         .limit(limit)
     )
     rows = session.exec(stmt).all()
-    return [tuple(r) for r in rows], total
+    out: List[Tuple[ContentReport, str]] = []
+    for report, concept_term, reported_username in rows:
+        term = concept_term or (f"@{reported_username}" if reported_username else "(user)")
+        out.append((report, term))
+    return out, total
 
 
 def get_content_reports_over_time(
@@ -92,6 +103,7 @@ def get_content_reports_over_time(
     reason_codes: Optional[List[str]],
     priority_min: Optional[int],
     priority_max: Optional[int],
+    report_target_types: Optional[List[str]],
 ) -> List[Tuple[str, int]]:
     """
     Daily counts of reports created in [from, to] (inclusive calendar days).
@@ -105,6 +117,7 @@ def get_content_reports_over_time(
         reason_codes=reason_codes,
         priority_min=priority_min,
         priority_max=priority_max,
+        report_target_types=report_target_types,
     )
     day_bucket = func.date_trunc("day", ContentReport.created_at).label("day")
     stmt = (
@@ -131,6 +144,17 @@ def list_distinct_reason_codes(session: Session) -> List[str]:
     stmt = select(ContentReport.reason_code).distinct()
     rows = session.exec(stmt).all()
     seen = set(ALLOWED_REASON_CODES)
+    for row in rows:
+        code = row[0] if isinstance(row, tuple) else row
+        if code is not None:
+            seen.add(str(code))
+    return sorted(seen)
+
+
+def list_distinct_report_target_types(session: Session) -> List[str]:
+    stmt = select(ContentReport.report_target_type).distinct()
+    rows = session.exec(stmt).all()
+    seen = {"card", "user"}
     for row in rows:
         code = row[0] if isinstance(row, tuple) else row
         if code is not None:

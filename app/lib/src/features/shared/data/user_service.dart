@@ -61,6 +61,17 @@ class UserLanguageStat {
 }
 
 class UserService {
+  static Future<User?> getUserById(int userId) async {
+    try {
+      final data = await ApiClient().get('/users/$userId') as Map<String, dynamic>;
+      return User.fromJson(data);
+    } on ApiException {
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Get all users with their statistics, sorted by total words learned.
   /// Returns a map with 'success' boolean and either 'users' list or 'message' error.
   static Future<Map<String, dynamic>> getAllUsers() async {

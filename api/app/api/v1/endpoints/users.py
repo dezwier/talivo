@@ -31,6 +31,35 @@ from app.services.subscription_service import get_subscriber_user_ids
 
 router = APIRouter(prefix="/users", tags=["users"])
 
+@router.get("/{user_id:int}", response_model=UserResponse)
+async def get_user_by_id(
+    user_id: int,
+    session: Session = Depends(get_session),
+):
+    user = session.get(User, user_id)
+    if not user:
+        from fastapi import HTTPException, status
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    subscriber_ids = get_subscriber_user_ids(session, [user.id])
+    return UserResponse(
+        id=user.id,
+        username=user.username,
+        email=user.email,
+        lang_native=user.lang_native,
+        lang_learning=user.lang_learning,
+        created_at=user.created_at.isoformat(),
+        full_name=user.full_name,
+        image_url=user.image_url,
+        leitner_interval_start=user.leitner_interval_start,
+        daily_goal=user.daily_goal,
+        is_subscriber=user.id in subscriber_ids,
+        is_admin=user.is_admin,
+        timezone=user.timezone,
+        trophy_write_count=getattr(user, "trophy_write_count", 0),
+        trophy_learn_count=getattr(user, "trophy_learn_count", 0),
+        trophy_graduate_count=getattr(user, "trophy_graduate_count", 0),
+    )
+
 
 @router.get("/me/trophies", response_model=TrophiesResponse)
 async def get_my_trophies(

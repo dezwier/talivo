@@ -33,6 +33,11 @@ class UserProfileContent extends StatelessWidget {
   final PracticeDaily? practiceDaily;
   final bool usePublicEndpoint;
   final ProfileFilterState? filterState;
+  final VoidCallback? onAddFriendTap;
+  final VoidCallback? onAddFriendDisabledTap;
+  final VoidCallback? onReportUserTap;
+  final bool isAddFriendDisabled;
+  final IconData addFriendIcon;
 
   const UserProfileContent({
     super.key,
@@ -55,6 +60,11 @@ class UserProfileContent extends StatelessWidget {
     this.practiceDaily,
     this.usePublicEndpoint = false,
     this.filterState,
+    this.onAddFriendTap,
+    this.onAddFriendDisabledTap,
+    this.onReportUserTap,
+    this.isAddFriendDisabled = false,
+    this.addFriendIcon = Icons.person_add_alt_1_outlined,
   });
 
   @override
@@ -76,6 +86,12 @@ class UserProfileContent extends StatelessWidget {
           horizontalMargin: horizontalMargin ?? 0,
           trophies: trophies,
           isLoadingTrophies: isLoadingTrophies,
+          onAddFriendTap: user.id == currentUser.id ? null : onAddFriendTap,
+          onAddFriendDisabledTap:
+              user.id == currentUser.id ? null : onAddFriendDisabledTap,
+          onReportUserTap: user.id == currentUser.id ? null : onReportUserTap,
+          isAddFriendDisabled: user.id == currentUser.id ? false : isAddFriendDisabled,
+          addFriendIcon: addFriendIcon,
         ),
         const SizedBox(height: 16),
         ExerciseCalendarCard(

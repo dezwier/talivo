@@ -9,7 +9,7 @@ from typing import Optional, Tuple
 from sqlalchemy import desc
 from sqlmodel import Session, select
 
-from app.models.models import Concept, Lemma, ContentReport
+from app.models.models import Concept, Lemma, ContentReport, User
 from app.services.image_service import process_report_screenshot_image
 from app.utils.assets_utils import ensure_assets_directory
 
@@ -70,7 +70,7 @@ def resolve_owned_by_user_id(
 
 def validate_lemmas_for_concept(
     session: Session,
-    concept_id: int,
+    concept_id: Optional[int],
     lemma_source_id: Optional[int],
     lemma_target_id: Optional[int],
 ) -> Tuple[Optional[Lemma], Optional[Lemma]]:
@@ -120,6 +120,25 @@ def get_latest_content_report_for_user_concept(
     return session.exec(stmt).first()
 
 
+def get_latest_user_report_for_user_target(
+    session: Session,
+    *,
+    reported_by_user_id: int,
+    reported_user_id: int,
+) -> Optional[ContentReport]:
+    stmt = (
+        select(ContentReport)
+        .where(
+            ContentReport.reported_by_user_id == reported_by_user_id,
+            ContentReport.report_target_type == "user",
+            ContentReport.reported_user_id == reported_user_id,
+        )
+        .order_by(desc(ContentReport.created_at))
+        .limit(1)
+    )
+    return session.exec(stmt).first()
+
+
 def create_content_report(
     session: Session,
     *,
@@ -130,26 +149,57 @@ def create_content_report(
     reason_code: str,
     reason_text: Optional[str],
     screenshot_bytes: Optional[bytes],
+    report_target_type: str = "card",
+    reported_user_id: Optional[int] = None,
 ) -> ContentReport:
     if reason_code not in ALLOWED_REASON_CODES:
         raise ValueError("invalid reason_code")
 
-    concept = session.get(Concept, concept_id)
-    if concept is None:
-        raise ValueError("concept not found")
+    if report_target_type not in {"card", "user"}:
+        raise ValueError("invalid report_target_type")
 
-    latest = get_latest_content_report_for_user_concept(
-        session,
-        reported_by_user_id=reported_by_user_id,
-        concept_id=concept_id,
-    )
+    concept: Optional[Concept] = None
+    if report_target_type == "card":
+        if concept_id is None:
+            raise ValueError("concept_id is required for card reports")
+        concept = session.get(Concept, concept_id)
+        if concept is None:
+            raise ValueError("concept not found")
+    else:
+        if reported_user_id is None:
+            raise ValueError("reported_user_id is required for user reports")
+        target_user = session.get(User, reported_user_id)
+        if target_user is None:
+            raise ValueError("reported user not found")
+        if reported_user_id == reported_by_user_id:
+            raise ValueError("cannot report yourself")
+
+    if report_target_type == "card":
+        latest = get_latest_content_report_for_user_concept(
+            session,
+            reported_by_user_id=reported_by_user_id,
+            concept_id=concept_id,
+        )
+    else:
+        latest = get_latest_user_report_for_user_target(
+            session,
+            reported_by_user_id=reported_by_user_id,
+            reported_user_id=reported_user_id or 0,
+        )
     if latest is not None and latest.status in PENDING_REPORT_STATUSES:
         raise ValueError(ERR_PENDING_REPORT_EXISTS)
 
-    lemma_src, lemma_tgt = validate_lemmas_for_concept(
-        session, concept_id, lemma_source_id, lemma_target_id
-    )
-    owned_by = resolve_owned_by_user_id(concept, lemma_src, lemma_tgt)
+    lemma_src: Optional[Lemma] = None
+    lemma_tgt: Optional[Lemma] = None
+    owned_by: Optional[int] = None
+    if report_target_type == "card":
+        lemma_src, lemma_tgt = validate_lemmas_for_concept(
+            session, concept_id, lemma_source_id, lemma_target_id
+        )
+        assert concept is not None
+        owned_by = resolve_owned_by_user_id(concept, lemma_src, lemma_tgt)
+    else:
+        owned_by = reported_user_id
 
     image_url: Optional[str] = None
     if screenshot_bytes:
@@ -158,8 +208,10 @@ def create_content_report(
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     row = ContentReport(
         concept_id=concept_id,
-        lemma_source_id=lemma_source_id,
-        lemma_target_id=lemma_target_id,
+        lemma_source_id=lemma_source_id if report_target_type == "card" else None,
+        lemma_target_id=lemma_target_id if report_target_type == "card" else None,
+        report_target_type=report_target_type,
+        reported_user_id=reported_user_id if report_target_type == "user" else None,
         reported_by_user_id=reported_by_user_id,
         owned_by_user_id=owned_by,
         reason_text=(reason_text.strip() if reason_text else None) or None,
@@ -179,3 +231,20 @@ def create_content_report(
         reported_by_user_id,
     )
     return row
+
+
+def cancel_report_if_new(
+    session: Session,
+    *,
+    report_id: int,
+    reported_by_user_id: int,
+) -> bool:
+    """Cancel (delete) a report only when owned by user and status is new."""
+    row = session.get(ContentReport, report_id)
+    if row is None or row.reported_by_user_id != reported_by_user_id:
+        return False
+    if row.status != "new":
+        raise ValueError("Only reports with status 'new' can be cancelled")
+    session.delete(row)
+    session.commit()
+    return True

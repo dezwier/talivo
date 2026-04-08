@@ -29,6 +29,7 @@ from app.models.trophy import Trophy
 from app.models.subscription import Subscription
 from app.models.content_report import ContentReport
 from app.models.user_grammar import UserGrammar
+from app.models.user_user import UserUser
 
 # For backward compatibility: allow importing from models.models
 # This maintains existing imports like "from app.models.models import Concept"
@@ -63,6 +64,7 @@ _models_module.Trophy = Trophy
 _models_module.Subscription = Subscription
 _models_module.ContentReport = ContentReport
 _models_module.UserGrammar = UserGrammar
+_models_module.UserUser = UserUser
 
 # Add to sys.modules so imports work
 sys.modules['app.models.models'] = _models_module
@@ -94,5 +96,6 @@ __all__ = [
     'Subscription',
     'ContentReport',
     'UserGrammar',
+    'UserUser',
 ]
 

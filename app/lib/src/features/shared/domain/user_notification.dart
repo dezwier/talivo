@@ -52,6 +52,9 @@ class UserNotificationItem {
   bool get isTopicShareRequestCancelled => type == 'topic_share_request_cancelled';
   bool get isTopicShareRequestRoleCoOwner => type == 'topic_share_request_role_co_owner';
   bool get isTopicShareRequestRoleViewer => type == 'topic_share_request_role_viewer';
+  bool get isFriendRequestReceived => type == 'friend_request_received';
+  bool get isFriendRequestAccepted => type == 'friend_request_accepted';
+  bool get isFriendRequestRelated => isFriendRequestReceived || isFriendRequestAccepted;
   bool get isTopicShareRelated =>
       isTopicShareRequestReceived ||
       isTopicShareRequestAccepted ||

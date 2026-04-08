@@ -1,0 +1,19 @@
+"""
+User-to-user relationship model (friend request/friend/block).
+"""
+from datetime import datetime
+from typing import Optional
+
+from sqlmodel import SQLModel, Field
+
+
+class UserUser(SQLModel, table=True):
+    __tablename__ = "user_user"
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id1: int = Field(foreign_key="user.id", index=True)
+    user_id2: int = Field(foreign_key="user.id", index=True)
+    relationship_type: str = Field(max_length=32, index=True)
+    action_user_id: int = Field(foreign_key="user.id")
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)

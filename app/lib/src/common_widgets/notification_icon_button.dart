@@ -63,6 +63,15 @@ class _ServerTopicShareEntry extends _MergedEntry {
   bool get read => item.read;
 }
 
+class _ServerFriendRequestEntry extends _MergedEntry {
+  final UserNotificationItem item;
+  _ServerFriendRequestEntry(this.item);
+  @override
+  DateTime get createdAt => item.createdAt;
+  @override
+  bool get read => item.read;
+}
+
 /// Notification icon for the app bar with red badge count.
 /// Tap opens server notifications; tap triggers [onTapItem].
 class NotificationIconButton extends StatelessWidget {
@@ -199,6 +208,23 @@ class NotificationIconButton extends StatelessWidget {
                           onTapItem(HeavyTaskType.topicShare, {'topicId': item.topicId});
                         });
                       },
+                      onTapFriendRequestServer: (item) async {
+                        if (_notificationTapScheduled) return;
+                        _notificationTapScheduled = true;
+                        await userStore.markRead(item.id);
+                        if (!context.mounted) return;
+                        remove();
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          _notificationTapScheduled = false;
+                          onTapItem(
+                            HeavyTaskType.friendRequest,
+                            {
+                              'actorUserId': item.actorUserId,
+                              'showActions': item.type == 'friend_request_received',
+                            },
+                          );
+                        });
+                      },
                       onMarkAllRead: () => userStore.markAllRead(),
                     )
                   ),
@@ -220,6 +246,7 @@ class _NotificationListContent extends StatelessWidget {
   final void Function(UserNotificationItem item) onTapBatchReadyServer;
   final void Function(UserNotificationItem item) onTapTrophyServer;
   final void Function(UserNotificationItem item) onTapTopicShareServer;
+  final void Function(UserNotificationItem item) onTapFriendRequestServer;
   final VoidCallback onMarkAllRead;
 
   const _NotificationListContent({
@@ -229,6 +256,7 @@ class _NotificationListContent extends StatelessWidget {
     required this.onTapBatchReadyServer,
     required this.onTapTrophyServer,
     required this.onTapTopicShareServer,
+    required this.onTapFriendRequestServer,
     required this.onMarkAllRead,
   });
 
@@ -243,6 +271,7 @@ class _NotificationListContent extends StatelessWidget {
       ...userStore.items.where((e) => e.isBatchReady).map((e) => _ServerBatchReadyEntry(e)),
       ...userStore.items.where((e) => e.isTrophyAwarded).map((e) => _ServerTrophyEntry(e)),
       ...userStore.items.where((e) => e.isTopicShareRelated).map((e) => _ServerTopicShareEntry(e)),
+      ...userStore.items.where((e) => e.isFriendRequestRelated).map((e) => _ServerFriendRequestEntry(e)),
     ];
     list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return list;
@@ -339,6 +368,11 @@ class _NotificationListContent extends StatelessWidget {
                         e.item,
                         onTapTopicShareServer,
                         l10n,
+                      ),
+                  _ServerFriendRequestEntry e => _buildFriendRequestServerTile(
+                        context,
+                        e.item,
+                        onTapFriendRequestServer,
                       ),
                 };
               },
@@ -681,6 +715,55 @@ class _NotificationListContent extends StatelessWidget {
       ),
       subtitle: Text(
         subtitle,
+        style: TextStyle(
+          fontSize: AppTypography.scaleFontSize(12),
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+      onTap: () => onTap(item),
+    );
+  }
+
+  Widget _buildFriendRequestServerTile(
+    BuildContext context,
+    UserNotificationItem item,
+    void Function(UserNotificationItem) onTap,
+  ) {
+    final timeText = DateFormat.Hm().format(item.createdAt.toLocal());
+    final actor = item.actorUsername.isNotEmpty ? item.actorUsername : 'Someone';
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+      leading: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.person_add_alt_1_outlined,
+            color: item.read
+                ? Theme.of(context).colorScheme.onSurfaceVariant
+                : Theme.of(context).colorScheme.primary,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            timeText,
+            style: TextStyle(
+              fontSize: AppTypography.scaleFontSize(11),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+      title: Text(
+        item.type == 'friend_request_accepted'
+            ? '$actor accepted your friend request'
+            : '$actor sent you a friend request',
+        style: TextStyle(
+          fontWeight: item.read ? FontWeight.normal : FontWeight.w600,
+          fontSize: AppTypography.scaleFontSize(15),
+        ),
+      ),
+      subtitle: Text(
+        item.type == 'friend_request_accepted' ? 'Tap to open profile' : 'Tap to review',
         style: TextStyle(
           fontSize: AppTypography.scaleFontSize(12),
           color: Theme.of(context).colorScheme.onSurfaceVariant,

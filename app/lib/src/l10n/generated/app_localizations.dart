@@ -3205,7 +3205,7 @@ abstract class AppLocalizations {
   /// No description provided for @topicsShareTopicIslandTitle.
   ///
   /// In en, this message translates to:
-  /// **'Share Topic Island'**
+  /// **'Share Topic'**
   String get topicsShareTopicIslandTitle;
 
   /// No description provided for @topicsShareTopicTooltip.

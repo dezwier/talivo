@@ -302,6 +302,18 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       }
       return;
     }
+    if (type == HeavyTaskType.friendRequest) {
+      final actorUserId = payload?['actorUserId'] as int?;
+      final showActions = payload?['showActions'] as bool? ?? false;
+      if (actorUserId != null && scaffoldContext.mounted) {
+        _openFriendRequestDrawerFromNotification(
+          scaffoldContext,
+          actorUserId,
+          showActions: showActions,
+        );
+      }
+      return;
+    }
     // Switch to Dictionary for generateLemmas
     setState(() {
       _currentIndex = 1;
@@ -348,6 +360,29 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       context: context,
       topic: topic,
       currentUser: user,
+    );
+  }
+
+  Future<void> _openFriendRequestDrawerFromNotification(
+    BuildContext context,
+    int actorUserId, {
+    required bool showActions,
+  }
+  ) async {
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    final currentUser = auth.currentUser;
+    if (currentUser == null || !context.mounted) return;
+    final actorUser = await UserService.getUserById(actorUserId);
+    if (!context.mounted) return;
+    if (actorUser == null) {
+      AppSnackbar.showError(context, 'Could not load user');
+      return;
+    }
+    showUserProfileDrawer(
+      context: context,
+      viewedUser: actorUser,
+      currentUser: currentUser,
+      showFriendRequestActions: showActions,
     );
   }
 
