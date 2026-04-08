@@ -1174,6 +1174,31 @@ async def share_topic(
         )
         session.add(user_topic)
     else:
+        # If an accepted share already exists, changing viewer/co-owner should
+        # apply immediately (no new pending request).
+        if _is_accepted_share(user_topic):
+            role_changed = bool(user_topic.owner) != bool(request.is_co_owner)
+            user_topic.owner = request.is_co_owner
+            user_topic.shared = True
+            user_topic.share_status = TopicShareStatus.ACCEPTED.value
+            session.add(user_topic)
+            session.commit()
+            if role_changed:
+                new_role = "co-owner" if request.is_co_owner else "viewer"
+                send_topic_sharing_notification(
+                    session,
+                    recipient_user_id=request.target_user_id,
+                    notification_type=UserNotificationType.TOPIC_SHARE_REQUEST_CANCELLED,
+                    topic_id=topic_id,
+                    actor_user_id=current_user.id,
+                    title=f"{current_user.username} changed your access to {new_role} for a topic island",
+                    body=topic.name,
+                    data_type=UserNotificationType.TOPIC_SHARE_REQUEST_CANCELLED,
+                    actor_username=current_user.username,
+                )
+            session.refresh(topic)
+            return build_topic_response(topic, session, current_user)
+
         user_topic.shared = False
         user_topic.owner = request.is_co_owner
         user_topic.share_status = TopicShareStatus.PENDING.value
