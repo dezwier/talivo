@@ -3,7 +3,7 @@ User relationship endpoints (friend requests + block).
 """
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlmodel import Session, or_, select
 
 from app.core.database import get_session
@@ -11,10 +11,13 @@ from app.core.security import get_current_user
 from app.models.models import User
 from app.models.user_notification import UserNotification, UserNotificationType
 from app.models.user_user import UserUser
+from app.schemas.auth import UserResponse
+from app.schemas.leaderboard import LeaderboardEntry, LeaderboardResponse
 from app.schemas.user_relationship import (
     UserRelationshipActionRequest,
     UserRelationshipResponse,
 )
+from app.services.subscription_service import get_subscriber_user_ids
 
 router = APIRouter(prefix="/user-relationships", tags=["user-relationships"])
 
@@ -273,3 +276,77 @@ async def get_my_friend_ids(
     for row in rows:
         friend_ids.append(row.user_id2 if row.user_id1 == current_user.id else row.user_id1)
     return friend_ids
+
+
+@router.get("/friends/me/list", response_model=LeaderboardResponse)
+async def get_my_friends_list(
+    page: int = Query(1, ge=1, description="Page number (1-based)"),
+    page_size: int = Query(5, ge=1, le=100, description="Items per page"),
+    offset: int = Query(0, ge=0, description="Skip this many items"),
+    limit: int = Query(5, ge=1, le=100, description="Max items to return"),
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    rows = session.exec(
+        select(UserUser).where(
+            UserUser.relationship_type == "friend",
+            or_(
+                UserUser.user_id1 == current_user.id,
+                UserUser.user_id2 == current_user.id,
+            ),
+        )
+    ).all()
+
+    friend_ids: list[int] = []
+    for row in rows:
+        friend_ids.append(row.user_id2 if row.user_id1 == current_user.id else row.user_id1)
+
+    friends = []
+    if friend_ids:
+        friends = session.exec(
+            select(User).where(User.id.in_(friend_ids)).order_by(User.username.asc())
+        ).all()
+
+    total = len(friends)
+    start_idx = offset
+    end_idx = min(offset + limit, total)
+    page_size = limit
+    page = (offset // limit) + 1 if limit else page
+    total_pages = (total + page_size - 1) // page_size if total > 0 else 0
+    paginated_friends = friends[start_idx:end_idx]
+    subscriber_ids = get_subscriber_user_ids(session, [u.id for u in paginated_friends])
+
+    entries: list[LeaderboardEntry] = []
+    for idx, user in enumerate(paginated_friends, start=start_idx + 1):
+        entries.append(
+            LeaderboardEntry(
+                user=UserResponse(
+                    id=user.id,
+                    username=user.username,
+                    email=user.email,
+                    lang_native=user.lang_native,
+                    lang_learning=user.lang_learning,
+                    created_at=user.created_at.isoformat(),
+                    full_name=user.full_name,
+                    image_url=user.image_url,
+                    leitner_interval_start=user.leitner_interval_start,
+                    daily_goal=user.daily_goal,
+                    is_subscriber=user.id in subscriber_ids,
+                    is_admin=user.is_admin,
+                    timezone=user.timezone,
+                    trophy_write_count=getattr(user, "trophy_write_count", 0),
+                    trophy_learn_count=getattr(user, "trophy_learn_count", 0),
+                    trophy_graduate_count=getattr(user, "trophy_graduate_count", 0),
+                ),
+                count=0,
+                rank=idx,
+            )
+        )
+
+    return LeaderboardResponse(
+        entries=entries,
+        total=total,
+        page=page,
+        page_size=page_size,
+        total_pages=total_pages,
+    )
