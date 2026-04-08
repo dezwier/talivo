@@ -678,6 +678,17 @@
     }
   },
   "topicsUnshareUserConfirmTitle": "Remove access?",
+  "topicsAccessSettingsTitle": "Prieigos nustatymai",
+  "topicsCancelShareRequestConfirmTitle": "Atšaukti bendrinimo užklausą?",
+  "topicsCancelShareRequestConfirmMessage": "Ketinate atšaukti bendrinimo užklausą naudotojui {userName}.",
+  "@topicsCancelShareRequestConfirmMessage": {
+    "placeholders": {
+      "userName": {
+        "type": "String"
+      }
+    }
+  },
+  "topicsCancelShareRequestButton": "Atšaukti užklausą",
   "topicsEditTopicIslandTitle": "Redaguoti temų salą",
   "topicsErrorLoadingItems": "Klaida įkeliant elementus",
   "topicsFailedToShare": "Nepavyko bendrinti",

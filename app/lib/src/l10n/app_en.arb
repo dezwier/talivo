@@ -698,6 +698,17 @@
     }
   },
   "topicsUnshareUserConfirmTitle": "Remove access?",
+  "topicsAccessSettingsTitle": "Access settings",
+  "topicsCancelShareRequestConfirmTitle": "Cancel sharing request?",
+  "topicsCancelShareRequestConfirmMessage": "You are about to cancel the sharing request for {userName}.",
+  "@topicsCancelShareRequestConfirmMessage": {
+    "placeholders": {
+      "userName": {
+        "type": "String"
+      }
+    }
+  },
+  "topicsCancelShareRequestButton": "Cancel request",
   "topicsEditTopicIslandTitle": "Edit Topic Island",
   "topicsErrorLoadingItems": "Error loading items",
   "topicsFailedToShare": "Failed to share",

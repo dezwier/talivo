@@ -709,6 +709,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                 onFollowUnfollow: _handleFollowUnfollow,
                 onRemoveSharedTopic: _removeSharedTopicCallback(topic),
                 onCreatorTap: _onCreatorAvatarTap,
+                hideTitleCount: topic.userShareStatus == 'pending',
               ),
               const SizedBox(height: 16),
               const Divider(height: 1),

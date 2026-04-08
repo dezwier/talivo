@@ -3028,6 +3028,30 @@ abstract class AppLocalizations {
   /// **'Remove access?'**
   String get topicsUnshareUserConfirmTitle;
 
+  /// No description provided for @topicsAccessSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Access settings'**
+  String get topicsAccessSettingsTitle;
+
+  /// No description provided for @topicsCancelShareRequestConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel sharing request?'**
+  String get topicsCancelShareRequestConfirmTitle;
+
+  /// No description provided for @topicsCancelShareRequestConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You are about to cancel the sharing request for {userName}.'**
+  String topicsCancelShareRequestConfirmMessage(String userName);
+
+  /// No description provided for @topicsCancelShareRequestButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel request'**
+  String get topicsCancelShareRequestButton;
+
   /// No description provided for @topicsEditTopicIslandTitle.
   ///
   /// In en, this message translates to:

@@ -164,6 +164,11 @@ class _TopicShareContentState extends State<TopicShareContent> {
   }
 
   Future<void> _cancelRequest(SharedWithUser user) async {
+    final ok = await showTopicCancelShareRequestConfirm(
+      context,
+      userDisplayName: _displayName(user),
+    );
+    if (!ok || !mounted) return;
     setState(() => _unsharingUserId = user.id);
     final result = await TopicService.cancelShareRequest(_currentTopic.id, user.id);
     if (!mounted) return;
@@ -309,9 +314,7 @@ class _TopicShareContentState extends State<TopicShareContent> {
                   ),
                   IconButton(
                     icon: Icon(
-                      u.shareStatus == 'pending'
-                          ? Icons.cancel_outlined
-                          : Icons.person_remove_outlined,
+                      Icons.person_remove_outlined,
                       size: 20,
                     ),
                     onPressed: isUnsharing

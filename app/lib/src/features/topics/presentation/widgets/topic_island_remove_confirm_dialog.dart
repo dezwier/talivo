@@ -91,6 +91,38 @@ Future<bool> showTopicUnshareUserConfirm(
   return result ?? false;
 }
 
+Future<bool> showTopicCancelShareRequestConfirm(
+  BuildContext context, {
+  required String userDisplayName,
+}) async {
+  final l10n = AppLocalizations.of(context)!;
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (ctx) {
+      return AlertDialog(
+        title: Text(l10n.topicsCancelShareRequestConfirmTitle),
+        content: Text(
+          l10n.topicsCancelShareRequestConfirmMessage(userDisplayName),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.commonCancelButton),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(ctx).colorScheme.error,
+            ),
+            child: Text(l10n.topicsCancelShareRequestButton),
+          ),
+        ],
+      );
+    },
+  );
+  return result ?? false;
+}
+
 /// Returns `null` if cancelled; `true` if co-owner share, `false` if viewer-only share.
 Future<bool?> showTopicShareRoleConfirm(
   BuildContext context, {
@@ -185,7 +217,7 @@ Future<bool?> showTopicShareChangeRole(
               }
               AppSnackbar.showSuccess(
                 ctx,
-                AppLocalizations.of(ctx)!.topicsTopicUpdatedSuccess,
+                'Access changed to ${isCoOwner ? 'co-owner' : 'viewer'}',
               );
               Navigator.of(ctx).pop(true);
             } else {
@@ -198,7 +230,7 @@ Future<bool?> showTopicShareChangeRole(
           }
 
           return AlertDialog(
-            title: Text(l10n.topicsShareConfirmTitle),
+            title: Text(l10n.topicsAccessSettingsTitle),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
