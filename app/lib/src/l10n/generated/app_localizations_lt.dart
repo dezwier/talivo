@@ -1309,6 +1309,25 @@ class AppLocalizationsLt extends AppLocalizations {
   }
 
   @override
+  String get notificationTopicShareRequestReceivedTitle =>
+      'Kažkas su jumis pasidalino temų sala';
+
+  @override
+  String notificationTopicShareRequestAcceptedTitle(Object username) {
+    return '$username priėmė jūsų dalijimosi užklausą';
+  }
+
+  @override
+  String notificationTopicShareRequestDeclinedTitle(Object username) {
+    return '$username atmetė jūsų dalijimosi užklausą';
+  }
+
+  @override
+  String notificationTopicShareAccessRemovedTitle(Object username) {
+    return '$username pašalino jūsų prieigą prie temų salos';
+  }
+
+  @override
   String get notificationTapToGoToDictionary =>
       'Palieskite, kad atidarytumėte Žodyną';
 

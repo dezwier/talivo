@@ -2386,6 +2386,30 @@ abstract class AppLocalizations {
   /// **'{username} shared \"{topicName}\" with you'**
   String notificationSharedTopic(Object username, Object topicName);
 
+  /// No description provided for @notificationTopicShareRequestReceivedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Somebody shared a topic island with you'**
+  String get notificationTopicShareRequestReceivedTitle;
+
+  /// No description provided for @notificationTopicShareRequestAcceptedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{username} accepted your sharing request'**
+  String notificationTopicShareRequestAcceptedTitle(Object username);
+
+  /// No description provided for @notificationTopicShareRequestDeclinedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{username} declined your sharing request'**
+  String notificationTopicShareRequestDeclinedTitle(Object username);
+
+  /// No description provided for @notificationTopicShareAccessRemovedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{username} removed your access to a topic island'**
+  String notificationTopicShareAccessRemovedTitle(Object username);
+
   /// No description provided for @notificationTapToGoToDictionary.
   ///
   /// In en, this message translates to:
