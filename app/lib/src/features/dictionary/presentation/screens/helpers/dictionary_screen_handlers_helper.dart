@@ -66,16 +66,16 @@ class DictionaryScreenHandlersHelper {
     VoidCallback? onTrailingApplyPending,
   }) async {
     Map<int, int>? topicCounts;
+    final currentUserId = controller.currentUser?.id;
     final topicUserPairs = allTopics
-        .map((topic) => MapEntry(topic.id, topic.createdByUserId))
+        .map((topic) => MapEntry(topic.id, currentUserId))
         .toList();
     if (topicUserPairs.isNotEmpty) {
       final countsResult = await DictionaryService.instance
           .getTopicCounts(
             topicUserPairs: topicUserPairs,
             visibleLanguageCodes: controller.visibleLanguageCodes,
-          )
-          .timeout(const Duration(milliseconds: 250), onTimeout: () => null);
+          );
       final counts = countsResult?['counts'] as Map<String, int>?;
       if (counts != null) {
         topicCounts = Map<int, int>.fromEntries(
