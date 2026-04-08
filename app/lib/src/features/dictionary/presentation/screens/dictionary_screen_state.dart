@@ -810,8 +810,10 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       showImage: _showConceptInfo,
       showConceptInfo: _showConceptInfo,
       showActionButtons: _showConceptInfo && !isDummyItem,
+      showTopicIconsInCenteredMetadata: widget.compactHubLayout,
       allItems: _controller.filteredItems,
       onTap: null,
+      onTopicTap: _handleDictionaryItemTopicTap,
       showLongPressActions: showLongPress,
       editEnabled: editEnabled,
       editDisabledMessage:
@@ -831,6 +833,23 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       tutorialCardKey: isFirstCard ? _tutorialFirstCardKey : null,
       tutorialConceptInfoKey: isFirstCard ? _tutorialConceptInfoKey : null,
       tutorialLemmasKey: isFirstCard ? _tutorialLemmasKey : null,
+    );
+  }
+
+  void _handleDictionaryItemTopicTap(Map<String, dynamic> topicData) {
+    final currentUser = _controller.currentUser;
+    if (currentUser == null) return;
+    final topicId = topicData['id'] as int?;
+    if (topicId == null) return;
+    final topic = _allTopics.cast<Topic?>().firstWhere(
+          (t) => t?.id == topicId,
+          orElse: () => null,
+        );
+    if (topic == null) return;
+    showTopicDrawer(
+      context: context,
+      topic: topic,
+      currentUser: currentUser,
     );
   }
 

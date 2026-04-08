@@ -242,19 +242,62 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
     required bool includeTutorialWrappers,
   }) {
     final metaText = _conceptMetaText();
-    if (metaText == null) return const SizedBox.shrink();
+    final showTopicIcons = widget.showTopicIconsInCenteredMetadata;
+    final hasTopics = showTopicIcons && widget.item.topics.isNotEmpty;
+    if (!hasTopics && metaText == null) return const SizedBox.shrink();
 
     final baseColor = Theme.of(context).colorScheme.onSurface;
+    final topicWidgets = hasTopics
+        ? widget.item.topics.map<Widget>((topic) {
+            final icon =
+                topic['icon'] != null && (topic['icon'] as String).isNotEmpty
+                    ? topic['icon'] as String
+                    : '📁';
+            final iconWidget = Text(
+              icon,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    fontSize: 18,
+                  ),
+            );
+            if (widget.onTopicTap == null) return iconWidget;
+            return InkWell(
+              onTap: () => widget.onTopicTap!(topic),
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 1),
+                child: iconWidget,
+              ),
+            );
+          }).toList(growable: false)
+        : const <Widget>[];
+
     return _wrapConceptInfo(
       Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            metaText,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: baseColor.withValues(alpha: 0.62),
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 3,
+            runSpacing: 4,
+            children: [
+              ...topicWidgets,
+              if (hasTopics && metaText != null)
+                Text(
+                  '•',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: baseColor.withValues(alpha: 0.62),
+                      ),
                 ),
+              if (metaText != null)
+                Text(
+                  metaText,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: baseColor.withValues(alpha: 0.62),
+                      ),
+                ),
+            ],
           ),
           const SizedBox(height: 8),
           SizedBox(
@@ -404,7 +447,10 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
       children: [
         if (widget.showConceptInfo)
           _wrapConceptInfo(
-            DictionaryItemOverviewConceptInfo(item: widget.item),
+            DictionaryItemOverviewConceptInfo(
+              item: widget.item,
+              onTopicTap: widget.onTopicTap,
+            ),
             includeTutorialWrappers: includeTutorialWrappers,
           ),
         if (widget.showConceptInfo) const SizedBox(height: 12),

@@ -34,6 +34,8 @@ import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/dictionary_screen_body.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/report_content_drawer.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/profile_topic_drawer.dart'
+    show showTopicDrawer;
 
 part 'dictionary_screen_state.dart';
 
