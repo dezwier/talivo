@@ -557,7 +557,7 @@
   "notificationMarkAllAsRead": "Alles als gelezen markeren",
   "notificationNoNotificationsYet": "Nog geen meldingen",
   "notificationSharedTopic": "{username} heeft \"{topicName}\" met je gedeeld",
-  "notificationTopicShareRequestReceivedTitle": "Iemand heeft een topic-eiland met je gedeeld",
+  "notificationTopicShareRequestReceivedTitle": "{username} heeft een topic-eiland met je gedeeld",
   "notificationTopicShareRequestAcceptedTitle": "{username} heeft je deelverzoek geaccepteerd",
   "notificationTopicShareRequestDeclinedTitle": "{username} heeft je deelverzoek afgewezen",
   "notificationTopicShareAccessRemovedTitle": "{username} heeft je toegang tot een topic-eiland verwijderd",

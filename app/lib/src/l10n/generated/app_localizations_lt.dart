@@ -1309,8 +1309,9 @@ class AppLocalizationsLt extends AppLocalizations {
   }
 
   @override
-  String get notificationTopicShareRequestReceivedTitle =>
-      'Kažkas su jumis pasidalino temų sala';
+  String notificationTopicShareRequestReceivedTitle(Object username) {
+    return '$username su jumis pasidalino temų sala';
+  }
 
   @override
   String notificationTopicShareRequestAcceptedTitle(Object username) {

@@ -577,7 +577,7 @@
   "notificationMarkAllAsRead": "Mark all as read",
   "notificationNoNotificationsYet": "No notifications yet",
   "notificationSharedTopic": "{username} shared \"{topicName}\" with you",
-  "notificationTopicShareRequestReceivedTitle": "Somebody shared a topic island with you",
+  "notificationTopicShareRequestReceivedTitle": "{username} shared a topic island with you",
   "notificationTopicShareRequestAcceptedTitle": "{username} accepted your sharing request",
   "notificationTopicShareRequestDeclinedTitle": "{username} declined your sharing request",
   "notificationTopicShareAccessRemovedTitle": "{username} removed your access to a topic island",
