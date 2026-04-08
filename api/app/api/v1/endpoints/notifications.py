@@ -38,6 +38,8 @@ def _notifications_to_response(session: Session, notifications: list) -> list:
                 topic_name=topic.name if topic else "",
                 actor_user_id=n.actor_user_id,
                 actor_username=actor.username if actor else "",
+                title=(n.title or ""),
+                body=(n.body or ""),
                 concept_id=getattr(n, "concept_id", None),
                 concept_term=concept.term if concept else "",
                 batch_count=getattr(n, "batch_count", None),

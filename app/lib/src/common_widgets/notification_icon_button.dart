@@ -624,9 +624,12 @@ class _NotificationListContent extends StatelessWidget {
       'topic_share_request_declined' => l10n.notificationTopicShareRequestDeclinedTitle(
           item.actorUsername.isNotEmpty ? item.actorUsername : 'Someone',
         ),
-      'topic_share_request_cancelled' => l10n.notificationTopicShareAccessRemovedTitle(
-          item.actorUsername.isNotEmpty ? item.actorUsername : 'Someone',
-        ),
+      'topic_share_request_cancelled' =>
+        item.title.isNotEmpty
+            ? item.title
+            : l10n.notificationTopicShareAccessRemovedTitle(
+                item.actorUsername.isNotEmpty ? item.actorUsername : 'Someone',
+              ),
       _ => topicShareTitle('Sharing updated'),
     };
     final subtitle = switch (item.type) {

@@ -14,6 +14,8 @@ class UserNotificationResponse(BaseModel):
     topic_name: str = ""
     actor_user_id: Optional[int] = None
     actor_username: str = ""
+    title: str = ""
+    body: str = ""
     concept_id: Optional[int] = None  # For card_ready, card_edit
     concept_term: str = ""  # For card_ready, card_edit display
     batch_count: Optional[int] = None  # For batch_ready

@@ -1544,8 +1544,8 @@ async def leave_shared_topic(
             notification_type=UserNotificationType.TOPIC_SHARE_REQUEST_CANCELLED,
             topic_id=topic_id,
             actor_user_id=current_user.id,
-            title=f"Removed · {current_user.username}",
-            body=f"{current_user.username} removed topic island “{topic.name}” from their shared list.",
+            title=f"{current_user.username} removed your topic island",
+            body=topic.name,
             data_type=UserNotificationType.TOPIC_SHARE_REQUEST_CANCELLED,
             actor_username=current_user.username,
         )
