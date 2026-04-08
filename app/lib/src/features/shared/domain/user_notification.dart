@@ -6,6 +6,8 @@ class UserNotificationItem {
   final String topicName;
   final int? actorUserId;
   final String actorUsername;
+  final String title;
+  final String body;
   final int? conceptId;  // For card_ready, card_edit
   final String conceptTerm;  // For card_ready, card_edit display
   final int? batchCount;  // For batch_ready
@@ -24,6 +26,8 @@ class UserNotificationItem {
     this.topicName = '',
     this.actorUserId,
     this.actorUsername = '',
+    this.title = '',
+    this.body = '',
     this.conceptId,
     this.conceptTerm = '',
     this.batchCount,
@@ -61,6 +65,8 @@ class UserNotificationItem {
       topicName: json['topic_name'] as String? ?? '',
       actorUserId: json['actor_user_id'] as int?,
       actorUsername: json['actor_username'] as String? ?? '',
+      title: json['title'] as String? ?? '',
+      body: json['body'] as String? ?? '',
       conceptId: json['concept_id'] as int?,
       conceptTerm: json['concept_term'] as String? ?? '',
       batchCount: json['batch_count'] as int?,
