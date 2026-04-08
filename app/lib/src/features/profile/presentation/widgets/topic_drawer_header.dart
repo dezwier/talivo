@@ -19,6 +19,7 @@ class TopicDrawerHeader extends StatelessWidget {
   /// Private topic shared with the current user: remove from deck (minus only).
   final VoidCallback? onRemoveSharedTopic;
   final VoidCallback onCreatorTap;
+  final bool hideTitleCount;
 
   const TopicDrawerHeader({
     super.key,
@@ -33,6 +34,7 @@ class TopicDrawerHeader extends StatelessWidget {
     required this.onFollowUnfollow,
     this.onRemoveSharedTopic,
     required this.onCreatorTap,
+    this.hideTitleCount = false,
   });
 
   @override
@@ -57,7 +59,7 @@ class TopicDrawerHeader extends StatelessWidget {
         !isViewerOnlySharedRecipient &&
         topic.userShareStatus != 'pending';
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16.0, 12.0, 8.0, 0.0),
+      padding: const EdgeInsets.fromLTRB(16.0, 12.0, 12.0, 0.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -82,23 +84,25 @@ class TopicDrawerHeader extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    Text(
-                      totalItems.toString(),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            fontSize: 12,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withValues(alpha: 0.5),
-                          ),
-                    ),
+                    if (!hideTitleCount) ...[
+                      const SizedBox(width: 6),
+                      Text(
+                        totalItems.toString(),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              fontSize: 12,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: 0.5),
+                            ),
+                      ),
+                    ],
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 4),
               _buildCreatorAvatar(context),
-              const SizedBox(width: 8),
+              const SizedBox(width: 4),
               // Visibility count: only for public (people + follower count)
               if (topic.visibility == 'public') ...[
                 Icon(
@@ -122,14 +126,15 @@ class TopicDrawerHeader extends StatelessWidget {
                 ),
               ],
               if (hasFullOwnership) ...[
-                const SizedBox(width: 12),
+                const SizedBox(width: 1),
                 if (topic.visibility == 'private' &&
                     currentUser.isAdmin &&
                     topic.createdByUserId == currentUser.id) ...[
                   IconButton(
                     icon: const Icon(Icons.share, size: 18),
                     padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
+                    constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                    visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
                     onPressed: onShare,
                     tooltip:
                         AppLocalizations.of(context)!.topicsShareTopicTooltip,
@@ -138,32 +143,33 @@ class TopicDrawerHeader extends StatelessWidget {
                 IconButton(
                   icon: const Icon(Icons.settings, size: 18),
                   padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
+                  constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                  visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
                   onPressed: onSettings,
                   tooltip:
                       AppLocalizations.of(context)!.topicsTopicSettingsTooltip,
                 ),
                 if (canLeaveSharedTopic) ...[
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 0),
                   TopicSubscribeIconButton(
-                    compact: false,
+                    compact: true,
                     userSubscribed: true,
                     isSubscribing: isSubscribing,
                     onPressed: onRemoveSharedTopic!,
                   ),
                 ],
               ] else if (topic.visibility == 'public') ...[
-                const SizedBox(width: 8),
+                const SizedBox(width: 4),
                 TopicSubscribeIconButton(
-                  compact: false,
+                  compact: true,
                   userSubscribed: topic.userSubscribed == true,
                   isSubscribing: isSubscribing,
                   onPressed: onFollowUnfollow,
                 ),
               ] else if (isViewerOnlySharedRecipient) ...[
-                const SizedBox(width: 8),
+                const SizedBox(width: 4),
                 TopicSubscribeIconButton(
-                  compact: false,
+                  compact: true,
                   userSubscribed: true,
                   isSubscribing: isSubscribing,
                   onPressed: onRemoveSharedTopic!,

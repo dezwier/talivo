@@ -1684,6 +1684,21 @@ class AppLocalizationsLt extends AppLocalizations {
   String get topicsUnshareUserConfirmTitle => 'Remove access?';
 
   @override
+  String get topicsAccessSettingsTitle => 'Prieigos nustatymai';
+
+  @override
+  String get topicsCancelShareRequestConfirmTitle =>
+      'Atšaukti bendrinimo užklausą?';
+
+  @override
+  String topicsCancelShareRequestConfirmMessage(String userName) {
+    return 'Ketinate atšaukti bendrinimo užklausą naudotojui $userName.';
+  }
+
+  @override
+  String get topicsCancelShareRequestButton => 'Atšaukti užklausą';
+
+  @override
   String get topicsEditTopicIslandTitle => 'Redaguoti temų salą';
 
   @override

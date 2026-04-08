@@ -1676,6 +1676,20 @@ class AppLocalizationsNl extends AppLocalizations {
   String get topicsUnshareUserConfirmTitle => 'Remove access?';
 
   @override
+  String get topicsAccessSettingsTitle => 'Toegangsinstellingen';
+
+  @override
+  String get topicsCancelShareRequestConfirmTitle => 'Deelverzoek annuleren?';
+
+  @override
+  String topicsCancelShareRequestConfirmMessage(String userName) {
+    return 'Je staat op het punt het deelverzoek voor $userName te annuleren.';
+  }
+
+  @override
+  String get topicsCancelShareRequestButton => 'Verzoek annuleren';
+
+  @override
   String get topicsEditTopicIslandTitle => 'Topic eiland bewerken';
 
   @override

@@ -678,6 +678,17 @@
     }
   },
   "topicsUnshareUserConfirmTitle": "Remove access?",
+  "topicsAccessSettingsTitle": "Toegangsinstellingen",
+  "topicsCancelShareRequestConfirmTitle": "Deelverzoek annuleren?",
+  "topicsCancelShareRequestConfirmMessage": "Je staat op het punt het deelverzoek voor {userName} te annuleren.",
+  "@topicsCancelShareRequestConfirmMessage": {
+    "placeholders": {
+      "userName": {
+        "type": "String"
+      }
+    }
+  },
+  "topicsCancelShareRequestButton": "Verzoek annuleren",
   "topicsEditTopicIslandTitle": "Topic eiland bewerken",
   "topicsErrorLoadingItems": "Fout bij laden van items",
   "topicsFailedToShare": "Delen mislukt",

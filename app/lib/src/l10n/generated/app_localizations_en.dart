@@ -1669,6 +1669,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get topicsUnshareUserConfirmTitle => 'Remove access?';
 
   @override
+  String get topicsAccessSettingsTitle => 'Access settings';
+
+  @override
+  String get topicsCancelShareRequestConfirmTitle => 'Cancel sharing request?';
+
+  @override
+  String topicsCancelShareRequestConfirmMessage(String userName) {
+    return 'You are about to cancel the sharing request for $userName.';
+  }
+
+  @override
+  String get topicsCancelShareRequestButton => 'Cancel request';
+
+  @override
   String get topicsEditTopicIslandTitle => 'Edit Topic Island';
 
   @override
