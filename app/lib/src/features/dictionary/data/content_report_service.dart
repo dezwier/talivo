@@ -16,6 +16,8 @@ class ContentReportMe {
   const ContentReportMe({
     required this.id,
     required this.status,
+    required this.reportTargetType,
+    this.reportedUserId,
     required this.reasonCode,
     this.reasonText,
     required this.createdAt,
@@ -24,6 +26,8 @@ class ContentReportMe {
 
   final int id;
   final String status;
+  final String reportTargetType;
+  final int? reportedUserId;
   final String reasonCode;
   final String? reasonText;
   /// Wall clock in the user's timezone (parsed from API UTC for display).
@@ -36,6 +40,8 @@ class ContentReportMe {
     return ContentReportMe(
       id: id,
       status: json['status'] as String,
+      reportTargetType: (json['report_target_type'] as String?) ?? 'card',
+      reportedUserId: (json['reported_user_id'] as num?)?.toInt(),
       reasonCode: json['reason_code'] as String,
       reasonText: json['reason_text'] as String?,
       createdAt: _parseContentReportCreatedAt(json['created_at'] as String),
@@ -49,10 +55,23 @@ class ContentReportService {
   ContentReportService._();
 
   /// Latest report for [conceptId] by the signed-in user, or null if none.
-  static Future<ContentReportMe?> fetchMe({required int conceptId}) async {
+  static Future<ContentReportMe?> fetchMe({
+    int? conceptId,
+    int? reportedUserId,
+    String reportTargetType = 'card',
+  }) async {
+    final query = <String, String>{
+      'report_target_type': reportTargetType,
+    };
+    if (conceptId != null) {
+      query['concept_id'] = '$conceptId';
+    }
+    if (reportedUserId != null) {
+      query['reported_user_id'] = '$reportedUserId';
+    }
     final decoded = await ApiClient().get(
       '/content-reports/me',
-      queryParameters: {'concept_id': '$conceptId'},
+      queryParameters: query,
     );
     if (decoded == null) {
       return null;
@@ -70,6 +89,8 @@ class ContentReportService {
 
   static Future<void> submit({
     required int conceptId,
+    String reportTargetType = 'card',
+    int? reportedUserId,
     int? lemmaSourceId,
     int? lemmaTargetId,
     required String reasonCode,
@@ -78,9 +99,15 @@ class ContentReportService {
     String? screenshotFilename,
   }) async {
     final fields = <String, String>{
-      'concept_id': '$conceptId',
       'reason_code': reasonCode,
+      'report_target_type': reportTargetType,
     };
+    if (conceptId > 0) {
+      fields['concept_id'] = '$conceptId';
+    }
+    if (reportedUserId != null) {
+      fields['reported_user_id'] = '$reportedUserId';
+    }
     if (lemmaSourceId != null) {
       fields['lemma_source_id'] = '$lemmaSourceId';
     }
@@ -110,6 +137,10 @@ class ContentReportService {
       fields: fields,
       files: files,
     );
+  }
+
+  static Future<void> cancelMyReport({required int reportId}) async {
+    await ApiClient().delete('/content-reports/me?report_id=$reportId');
   }
 }
 

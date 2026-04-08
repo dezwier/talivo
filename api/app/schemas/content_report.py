@@ -14,6 +14,8 @@ class ContentReportMeResponse(BaseModel):
 
     id: int
     status: str
+    report_target_type: str = "card"
+    reported_user_id: Optional[int] = None
     reason_code: str
     reason_text: Optional[str] = None
     created_at: datetime

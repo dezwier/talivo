@@ -36,6 +36,7 @@ from app.services.topic_quota_service import (
     get_owned_topic_count,
     get_topic_islands_limit,
 )
+from app.api.v1.endpoints.user_relationships import are_users_blocked, are_users_friends
 
 router = APIRouter(prefix="/topics", tags=["topics"])
 
@@ -53,6 +54,14 @@ def _user_owns_topic(session: Session, topic_id: int, user_id: int) -> bool:
             ),
         )
     ).first() is not None
+
+
+def _owner_membership_effective_clause():
+    """Owner membership counts only for direct owners or accepted shares."""
+    return (
+        (UserTopic.share_requested_by_user_id.is_(None)) |
+        (UserTopic.share_status == TopicShareStatus.ACCEPTED.value)
+    )
 
 
 def _user_is_first_owner(session: Session, topic_id: int, user_id: int) -> bool:
@@ -175,6 +184,7 @@ def _precompute_topic_list_data(
         .where(
             UserTopic.topic_id.in_(topic_ids),
             UserTopic.owner == True,  # noqa: E712
+            _owner_membership_effective_clause(),
         )
         .group_by(UserTopic.topic_id)
     ).all()
@@ -187,6 +197,7 @@ def _precompute_topic_list_data(
                     UserTopic.user_id == current_user.id,
                     UserTopic.topic_id.in_(topic_ids),
                     UserTopic.owner == True,  # noqa: E712
+                    _owner_membership_effective_clause(),
                 )
             ).all()
         )
@@ -235,6 +246,7 @@ def _get_first_owner_id_for_topic(session: Session, topic_id: int) -> Optional[i
         select(func.min(UserTopic.user_id)).where(
             UserTopic.topic_id == topic_id,
             UserTopic.owner == True,  # noqa: E712
+            _owner_membership_effective_clause(),
         )
     ).first()
     return row
@@ -463,6 +475,7 @@ async def get_topics(
         owned_topic_ids_subq = select(UserTopic.topic_id).where(
             UserTopic.user_id == user_id,
             UserTopic.owner == True,  # noqa: E712
+            _owner_membership_effective_clause(),
         )
         query = (
             select(Topic)
@@ -521,6 +534,7 @@ async def get_topics(
         owned_topic_ids_subq = select(UserTopic.topic_id).where(
             UserTopic.user_id == user_id,
             UserTopic.owner == True,  # noqa: E712
+            _owner_membership_effective_clause(),
         )
         conditions = [
             Topic.id.in_(owned_topic_ids_subq),
@@ -577,6 +591,7 @@ async def get_shared_with_me_topics(
     owned_by_me = select(UserTopic.topic_id).where(
         UserTopic.user_id == current_user.id,
         UserTopic.owner == True,  # noqa: E712
+        _owner_membership_effective_clause(),
     )
     query = (
         select(Topic)
@@ -645,6 +660,7 @@ async def get_your_topic_islands(
     owned_topic_ids_subq = select(UserTopic.topic_id).where(
         UserTopic.user_id == user_id,
         UserTopic.owner == True,  # noqa: E712
+        _owner_membership_effective_clause(),
     )
 
     # (1) Own public: topic_id, segment=1, sort1=sub_cnt, sort2=concept_cnt
@@ -1147,6 +1163,20 @@ async def share_topic(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Cannot share topic with yourself"
+        )
+
+    # Blocking prevents topic-island sharing both directions.
+    if are_users_blocked(session, current_user.id, request.target_user_id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Cannot share topic island due to a block relationship",
+        )
+
+    # Sharing is only allowed with friends.
+    if not are_users_friends(session, current_user.id, request.target_user_id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Can only share topic islands with friends",
         )
     
     # Get or create UserTopic record for target user (as pending request)

@@ -6,4 +6,5 @@ enum HeavyTaskType {
   cardsDue,
   trophyAwarded,
   topicShare,
+  friendRequest,
 }

@@ -63,6 +63,7 @@ export const adminQueryKeys = {
     reasonSorted: string,
     priorityMin: string,
     priorityMax: string,
+    reportTargetTypeSorted: string,
   ) =>
     [
       'admin',
@@ -74,6 +75,7 @@ export const adminQueryKeys = {
       reasonSorted,
       priorityMin,
       priorityMax,
+      reportTargetTypeSorted,
     ] as const,
 
   reportList: (
@@ -85,6 +87,7 @@ export const adminQueryKeys = {
     reasonSorted: string,
     priorityMin: string,
     priorityMax: string,
+    reportTargetTypeSorted: string,
   ) =>
     [
       'admin',
@@ -98,5 +101,6 @@ export const adminQueryKeys = {
       reasonSorted,
       priorityMin,
       priorityMax,
+      reportTargetTypeSorted,
     ] as const,
 }

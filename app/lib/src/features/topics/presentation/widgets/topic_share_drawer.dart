@@ -4,6 +4,7 @@ import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/shared/data/user_service.dart';
+import 'package:archipelago/src/features/profile/data/user_relationship_service.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
@@ -33,6 +34,7 @@ class _TopicShareContentState extends State<TopicShareContent> {
   List<UserWithStats> _allUsers = [];
   bool _loadingSharedWith = true;
   bool _loadingUsers = true;
+  Set<int> _friendIds = <int>{};
   String _searchQuery = '';
   final _searchController = TextEditingController();
   final _searchFocusNode = FocusNode();
@@ -82,12 +84,19 @@ class _TopicShareContentState extends State<TopicShareContent> {
   }
 
   Future<void> _loadUsers() async {
+    Set<int> friendIds = <int>{};
+    try {
+      friendIds = await UserRelationshipService.fetchMyFriendIds();
+    } catch (_) {
+      friendIds = <int>{};
+    }
     final result = await UserService.getAllUsers();
     if (mounted) {
       if (result['success'] == true && result['users'] != null) {
         final users = result['users'] as List<UserWithStats>;
         setState(() {
           _allUsers = users;
+          _friendIds = friendIds;
           _loadingUsers = false;
         });
       } else {
@@ -111,6 +120,7 @@ class _TopicShareContentState extends State<TopicShareContent> {
     return _allUsers
         .where((u) =>
             u.user.id != widget.currentUser.id &&
+            _friendIds.contains(u.user.id) &&
             !activeShareIds.contains(u.user.id) &&
             _userMatchesSearch(u))
         .toList();
@@ -314,7 +324,7 @@ class _TopicShareContentState extends State<TopicShareContent> {
                   ),
                   IconButton(
                     icon: Icon(
-                      Icons.person_remove_outlined,
+                      Icons.remove_circle_outline,
                       size: 20,
                     ),
                     onPressed: isUnsharing
@@ -414,7 +424,7 @@ class _TopicShareContentState extends State<TopicShareContent> {
                 ],
               ),
               trailing: IconButton(
-                icon: const Icon(Icons.person_add_outlined, size: 20),
+                icon: const Icon(Icons.send_outlined, size: 20),
                 onPressed: isSharing ? null : () => _shareWith(u),
                 tooltip: AppLocalizations.of(context)!.topicsShareTooltip,
                 padding: EdgeInsets.zero,
@@ -428,7 +438,7 @@ class _TopicShareContentState extends State<TopicShareContent> {
             padding: const EdgeInsets.symmetric(vertical: 6.0),
             child: Text(
               _searchQuery.isEmpty
-                  ? AppLocalizations.of(context)!.topicsNoOtherUsersToShareWith
+                  ? 'No friends available to share with.'
                   : AppLocalizations.of(context)!.topicsNoUsersMatchSearch,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context)
@@ -475,9 +485,14 @@ class TopicShareDrawer extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: Row(
             children: [
+              Text(
+                topic.icon ?? '📚',
+                style: const TextStyle(fontSize: 18),
+              ),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  AppLocalizations.of(context)!.topicsShareTopicIslandTitle,
+                  '${AppLocalizations.of(context)!.topicsShareTopicIslandTitle} ${topic.name}',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -489,6 +504,14 @@ class TopicShareDrawer extends StatelessWidget {
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Divider(
+            height: 1,
+            thickness: 1,
+            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.25),
           ),
         ),
         Expanded(

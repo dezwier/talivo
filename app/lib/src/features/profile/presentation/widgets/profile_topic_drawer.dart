@@ -174,13 +174,14 @@ class _TopicDrawerState extends State<TopicDrawer> {
     });
 
     try {
-      // For public topics, use the topic creator's user_id to see their concepts
-      // plus any public concepts in the topic
-      // For private topics, show only user's cards
-      final userId = _currentTopic!.visibility == 'public'
-          ? _currentTopic!
-              .createdByUserId // Public topics: show topic creator's concepts + public ones
-          : widget.currentUser.id; // Private topics: show only user's concepts
+      // For public topics and pending private shares, use topic creator's user_id
+      // so recipients can preview cards before accepting.
+      // For other private cases, show current user's cards.
+      final isPendingSharePreview = _currentTopic!.visibility == 'private' &&
+          _currentTopic!.userShareStatus == 'pending';
+      final userId = (_currentTopic!.visibility == 'public' || isPendingSharePreview)
+          ? _currentTopic!.createdByUserId
+          : widget.currentUser.id;
 
       final result = await DictionaryService.instance.getDictionary(
         userId: userId,
@@ -643,7 +644,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
       await topicsProvider.refresh();
       if (!mounted) return;
       UserCardsDataRefreshNotifier().request();
-      await _loadDictionaryItems();
+      // Keep current drawer cards static; only update header/actions state.
     } else {
       AppSnackbar.showError(context, result['error'] as String? ?? 'Failed to accept request');
     }
@@ -709,7 +710,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                 onFollowUnfollow: _handleFollowUnfollow,
                 onRemoveSharedTopic: _removeSharedTopicCallback(topic),
                 onCreatorTap: _onCreatorAvatarTap,
-                hideTitleCount: topic.userShareStatus == 'pending',
+                hideTitleCount: false,
               ),
               const SizedBox(height: 16),
               const Divider(height: 1),

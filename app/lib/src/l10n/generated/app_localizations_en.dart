@@ -1766,7 +1766,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get topicsShareTooltip => 'Share';
 
   @override
-  String get topicsShareTopicIslandTitle => 'Share Topic Island';
+  String get topicsShareTopicIslandTitle => 'Share Topic';
 
   @override
   String get topicsShareTopicTooltip => 'Share topic';

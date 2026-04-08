@@ -52,6 +52,7 @@ from app.services.content_report_admin_service import (
     get_content_reports_over_time,
     list_content_reports_admin,
     list_distinct_reason_codes,
+    list_distinct_report_target_types,
     patch_content_report,
 )
 from app.services.content_report_service import ALLOWED_REASON_CODES
@@ -65,6 +66,7 @@ def _validate_content_report_filters(
     reason_list: list[str] | None,
     priority_min: int | None,
     priority_max: int | None,
+    report_target_type_list: list[str] | None,
 ) -> None:
     if status_list:
         for s in status_list:
@@ -85,6 +87,14 @@ def _validate_content_report_filters(
             status_code=http_status.HTTP_400_BAD_REQUEST,
             detail="priority_min must be <= priority_max",
         )
+    if report_target_type_list:
+        allowed = {"card", "user"}
+        for t in report_target_type_list:
+            if t not in allowed:
+                raise HTTPException(
+                    status_code=http_status.HTTP_400_BAD_REQUEST,
+                    detail=f"invalid report_target_type: {t}; allowed: {sorted(allowed)}",
+                )
 
 
 class TrophyAwardRequest(BaseModel):
@@ -373,11 +383,12 @@ async def admin_content_reports_over_time(
     reason_code: list[str] | None = Query(None, description="Repeat for each reason; omit = all"),
     priority_min: int | None = Query(None),
     priority_max: int | None = Query(None),
+    report_target_type: list[str] | None = Query(None, description="Repeat for each target type; omit = all"),
     _current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
     """Daily content report counts (UTC day buckets), with optional filters."""
-    _validate_content_report_filters(status, reason_code, priority_min, priority_max)
+    _validate_content_report_filters(status, reason_code, priority_min, priority_max, report_target_type)
     try:
         pairs = get_content_reports_over_time(
             session,
@@ -387,6 +398,7 @@ async def admin_content_reports_over_time(
             reason_codes=reason_code,
             priority_min=priority_min,
             priority_max=priority_max,
+            report_target_types=report_target_type,
         )
     except ValueError as e:
         raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
@@ -402,7 +414,8 @@ async def admin_content_reports_dimensions(
 ):
     """Reason codes for filter UI (distinct in DB plus allowed submission codes)."""
     codes = list_distinct_reason_codes(session)
-    return ContentReportDimensionsResponse(reason_codes=codes)
+    types = list_distinct_report_target_types(session)
+    return ContentReportDimensionsResponse(reason_codes=codes, report_target_types=types)
 
 
 @router.get("/content-reports/{report_id}/screenshot")
@@ -438,13 +451,14 @@ async def admin_content_reports_list(
     reason_code: list[str] | None = Query(None, description="Repeat for each reason; omit = all"),
     priority_min: int | None = Query(None),
     priority_max: int | None = Query(None),
+    report_target_type: list[str] | None = Query(None, description="Repeat for each target type; omit = all"),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
     _current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
     """Report queue: priority DESC NULLS LAST, then oldest first; optional date and facet filters."""
-    _validate_content_report_filters(status, reason_code, priority_min, priority_max)
+    _validate_content_report_filters(status, reason_code, priority_min, priority_max, report_target_type)
     try:
         rows, total = list_content_reports_admin(
             session,
@@ -454,6 +468,7 @@ async def admin_content_reports_list(
             reason_codes=reason_code,
             priority_min=priority_min,
             priority_max=priority_max,
+            report_target_types=report_target_type,
             skip=skip,
             limit=limit,
         )
@@ -464,6 +479,8 @@ async def admin_content_reports_list(
         items.append(
             ContentReportAdminItem(
                 id=report.id,
+                report_target_type=report.report_target_type,
+                reported_user_id=report.reported_user_id,
                 concept_id=report.concept_id,
                 concept_term=concept_term,
                 lemma_source_id=report.lemma_source_id,

@@ -131,8 +131,10 @@ class GrammarFeatureLemmaCountsResponse(BaseModel):
 class ContentReportAdminItem(BaseModel):
     """One content report row for the report queue."""
 
+    report_target_type: str = "card"
+    reported_user_id: Optional[int] = None
     id: int
-    concept_id: int
+    concept_id: Optional[int] = None
     concept_term: str
     lemma_source_id: Optional[int] = None
     lemma_target_id: Optional[int] = None
@@ -155,6 +157,7 @@ class ContentReportDimensionsResponse(BaseModel):
     """Distinct reason codes for report filters (DB + allowed submission codes)."""
 
     reason_codes: List[str]
+    report_target_types: List[str]
 
 
 class ContentReportPatchRequest(BaseModel):

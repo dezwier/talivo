@@ -24,6 +24,11 @@ class ProfileHeaderCard extends StatelessWidget {
   final bool isReadOnly;
   final List<Trophy> trophies;
   final bool isLoadingTrophies;
+  final VoidCallback? onAddFriendTap;
+  final VoidCallback? onAddFriendDisabledTap;
+  final VoidCallback? onReportUserTap;
+  final bool isAddFriendDisabled;
+  final IconData addFriendIcon;
 
   const ProfileHeaderCard({
     super.key,
@@ -42,6 +47,11 @@ class ProfileHeaderCard extends StatelessWidget {
     this.isReadOnly = false,
     this.trophies = const [],
     this.isLoadingTrophies = false,
+    this.onAddFriendTap,
+    this.onAddFriendDisabledTap,
+    this.onReportUserTap,
+    this.isAddFriendDisabled = false,
+    this.addFriendIcon = Icons.person_add_alt_1_outlined,
   });
 
   /// Get the full image URL from a relative path
@@ -167,6 +177,34 @@ class ProfileHeaderCard extends StatelessWidget {
                               ],
                             ),
                           ),
+                          if (onAddFriendTap != null)
+                            GestureDetector(
+                              onTap: isAddFriendDisabled
+                                  ? onAddFriendDisabledTap
+                                  : onAddFriendTap,
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: 8.0),
+                                child: Icon(
+                                  addFriendIcon,
+                                  size: 20,
+                                  color: Theme.of(context).colorScheme.onSurface.withValues(
+                                    alpha: isAddFriendDisabled ? 0.3 : 0.6,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          if (onReportUserTap != null)
+                            GestureDetector(
+                              onTap: onReportUserTap,
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: 8.0),
+                                child: Icon(
+                                  Icons.flag_outlined,
+                                  size: 20,
+                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                                ),
+                              ),
+                            ),
                           if (showSettingsButton && onSettingsTap != null)
                             GestureDetector(
                               onTap: onSettingsTap,

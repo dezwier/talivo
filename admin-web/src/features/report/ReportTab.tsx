@@ -15,8 +15,10 @@ import { MultiSelectDropdown } from '../../components/MultiSelectDropdown'
 const STATUSES = ['new', 'in_review', 'resolved', 'dismissed'] as const
 
 type ReportItem = {
+  report_target_type: string
+  reported_user_id: number | null
   id: number
-  concept_id: number
+  concept_id: number | null
   concept_term: string
   lemma_source_id: number | null
   lemma_target_id: number | null
@@ -32,7 +34,7 @@ type ReportItem = {
 
 type ListResponse = { items: ReportItem[]; total: number }
 type OverTimeResponse = { buckets: { date: string; count: number }[] }
-type DimensionsResponse = { reason_codes: string[] }
+type DimensionsResponse = { reason_codes: string[]; report_target_types: string[] }
 
 function errMessage(e: unknown): string {
   return e instanceof Error ? e.message : 'Failed to load'
@@ -44,6 +46,7 @@ function appendReportFilters(
   selectedReason: string[],
   priorityMin: string,
   priorityMax: string,
+  selectedTargetTypes: string[],
 ) {
   for (const s of selectedStatus) {
     q.append('status', s)
@@ -55,6 +58,9 @@ function appendReportFilters(
   const pmax = priorityMax.trim()
   if (pmin !== '') q.set('priority_min', pmin)
   if (pmax !== '') q.set('priority_max', pmax)
+  for (const t of selectedTargetTypes) {
+    q.append('report_target_type', t)
+  }
 }
 
 export function ReportTab() {
@@ -66,6 +72,7 @@ export function ReportTab() {
   const [selectedReason, setSelectedReason] = useState<string[]>([])
   const [priorityMin, setPriorityMin] = useState('')
   const [priorityMax, setPriorityMax] = useState('')
+  const [selectedTargetTypes, setSelectedTargetTypes] = useState<string[]>([])
 
   const [cumulative, setCumulative] = useState(false)
 
@@ -85,6 +92,7 @@ export function ReportTab() {
   const reasonKey = useMemo(() => [...selectedReason].sort().join(','), [selectedReason])
   const pMin = priorityMin.trim()
   const pMax = priorityMax.trim()
+  const targetTypeKey = useMemo(() => [...selectedTargetTypes].sort().join(','), [selectedTargetTypes])
 
   const dimQuery = useQuery({
     queryKey: adminQueryKeys.reportDimensions(),
@@ -92,10 +100,10 @@ export function ReportTab() {
   })
 
   const chartQuery = useQuery({
-    queryKey: adminQueryKeys.reportOverTime(from, to, statusKey, reasonKey, pMin, pMax),
+    queryKey: adminQueryKeys.reportOverTime(from, to, statusKey, reasonKey, pMin, pMax, targetTypeKey),
     queryFn: async () => {
       const q = new URLSearchParams({ from, to })
-      appendReportFilters(q, selectedStatus, selectedReason, priorityMin, priorityMax)
+      appendReportFilters(q, selectedStatus, selectedReason, priorityMin, priorityMax, selectedTargetTypes)
       const data = await apiFetch<OverTimeResponse>(
         `/api/v1/admin/content-reports/over-time?${q.toString()}`,
       )
@@ -104,15 +112,19 @@ export function ReportTab() {
   })
 
   const listQuery = useQuery({
-    queryKey: adminQueryKeys.reportList(from, to, skip, limit, statusKey, reasonKey, pMin, pMax),
+    queryKey: adminQueryKeys.reportList(from, to, skip, limit, statusKey, reasonKey, pMin, pMax, targetTypeKey),
     queryFn: async () => {
       const q = new URLSearchParams({ skip: String(skip), limit: String(limit), from, to })
-      appendReportFilters(q, selectedStatus, selectedReason, priorityMin, priorityMax)
+      appendReportFilters(q, selectedStatus, selectedReason, priorityMin, priorityMax, selectedTargetTypes)
       return apiFetch<ListResponse>(`/api/v1/admin/content-reports?${q}`)
     },
   })
 
   const reasonOptions = dimQuery.data?.reason_codes ?? []
+  const targetTypeOptions = (dimQuery.data?.report_target_types ?? ['card', 'user']).map((t) => ({
+    value: t,
+    label: t === 'card' ? 'Card reports' : t === 'user' ? 'User reports' : t,
+  }))
   const dimLoading = dimQuery.isPending
 
   const lineLoading = chartQuery.isPending
@@ -259,6 +271,18 @@ export function ReportTab() {
             }}
           />
           <MultiSelectDropdown
+            title="Report type"
+            loading={dimLoading}
+            emptyText="No types"
+            allSummary="All report types"
+            options={targetTypeOptions}
+            selected={selectedTargetTypes}
+            onChange={(next) => {
+              setSkip(0)
+              setSelectedTargetTypes(next)
+            }}
+          />
+          <MultiSelectDropdown
             title="Reason"
             loading={dimLoading}
             emptyText="No reasons"
@@ -391,7 +415,7 @@ export function ReportTab() {
                     {items.map((r) => (
                       <tr key={r.id}>
                         <td>{r.id}</td>
-                        <td>{r.concept_term}</td>
+                        <td>{r.concept_term} {r.report_target_type === 'user' ? '(user)' : ''}</td>
                         <td>{r.reason_code}</td>
                         <td>{r.status}</td>
                         <td>{r.priority ?? '—'}</td>

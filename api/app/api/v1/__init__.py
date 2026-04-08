@@ -6,7 +6,7 @@ from app.api.v1.endpoints import (
     auth, languages, dictionary, concepts, lemma, topics,
     lemma_generation, concept_image, lemma_audio, grammar_breakdown, grammar_catalog,
     flashcard_export, lessons,
-    user_lemma_stats, users, notifications, admin, content_report
+    user_lemma_stats, users, notifications, admin, content_report, user_relationships
 )
 
 api_router = APIRouter()
@@ -31,4 +31,5 @@ api_router.include_router(users.router)
 api_router.include_router(notifications.router)
 api_router.include_router(admin.router)
 api_router.include_router(content_report.router)
+api_router.include_router(user_relationships.router)
 
