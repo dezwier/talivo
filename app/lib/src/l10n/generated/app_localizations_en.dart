@@ -1302,8 +1302,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get notificationTopicShareRequestReceivedTitle =>
-      'Somebody shared a topic island with you';
+  String notificationTopicShareRequestReceivedTitle(Object username) {
+    return '$username shared a topic island with you';
+  }
 
   @override
   String notificationTopicShareRequestAcceptedTitle(Object username) {

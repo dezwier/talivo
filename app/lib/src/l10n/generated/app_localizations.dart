@@ -2389,8 +2389,8 @@ abstract class AppLocalizations {
   /// No description provided for @notificationTopicShareRequestReceivedTitle.
   ///
   /// In en, this message translates to:
-  /// **'Somebody shared a topic island with you'**
-  String get notificationTopicShareRequestReceivedTitle;
+  /// **'{username} shared a topic island with you'**
+  String notificationTopicShareRequestReceivedTitle(Object username);
 
   /// No description provided for @notificationTopicShareRequestAcceptedTitle.
   ///

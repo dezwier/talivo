@@ -1189,8 +1189,8 @@ async def share_topic(
         notification_type=UserNotificationType.TOPIC_SHARE_REQUEST_RECEIVED,
         topic_id=topic_id,
         actor_user_id=current_user.id,
-        title="Somebody shared a topic island with you",
-        body=f"Wants to share topic island “{topic.name}” with you. Tap to accept or decline.",
+        title=f"{current_user.username} shared a topic island with you",
+        body=topic.name,
         data_type=UserNotificationType.TOPIC_SHARE_REQUEST_RECEIVED,
         actor_username=current_user.username,
     )

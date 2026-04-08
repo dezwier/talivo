@@ -615,7 +615,9 @@ class _NotificationListContent extends StatelessWidget {
     }
 
     final title = switch (item.type) {
-      'topic_share_request_received' => l10n.notificationTopicShareRequestReceivedTitle,
+      'topic_share_request_received' => l10n.notificationTopicShareRequestReceivedTitle(
+          item.actorUsername.isNotEmpty ? item.actorUsername : 'Someone',
+        ),
       'topic_share_request_accepted' => l10n.notificationTopicShareRequestAcceptedTitle(
           item.actorUsername.isNotEmpty ? item.actorUsername : 'Someone',
         ),
@@ -628,9 +630,9 @@ class _NotificationListContent extends StatelessWidget {
       _ => topicShareTitle('Sharing updated'),
     };
     final subtitle = switch (item.type) {
-      'topic_share_request_received' => item.actorUsername.isNotEmpty
-          ? 'From ${item.actorUsername} · ${item.topicName}'
-          : (item.topicName.isNotEmpty ? item.topicName : 'Tap to open topic'),
+      'topic_share_request_received' =>
+        // Small print should be ONLY the topic island name (no fallback text).
+        item.topicName,
       'topic_share_request_accepted' ||
       'topic_share_request_declined' ||
       'topic_share_request_cancelled' =>
