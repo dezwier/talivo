@@ -25,6 +25,12 @@ class TopicDrawerContent extends StatelessWidget {
   final void Function(PairedDictionaryItem item) onItemUpdated;
   /// User may edit cards in this topic (owner or shared recipient).
   final bool canEditCardsInTopic;
+  /// Pending share request: show accept/decline at the top of the content (below header).
+  final bool showShareRequestActions;
+  final bool shareRequestIsCoOwner;
+  final bool isHandlingShareRequest;
+  final VoidCallback? onAcceptShareRequest;
+  final VoidCallback? onDeclineShareRequest;
 
   const TopicDrawerContent({
     super.key,
@@ -43,21 +49,25 @@ class TopicDrawerContent extends StatelessWidget {
     required this.onDelete,
     required this.onItemUpdated,
     required this.canEditCardsInTopic,
+    this.showShareRequestActions = false,
+    this.shareRequestIsCoOwner = false,
+    this.isHandlingShareRequest = false,
+    this.onAcceptShareRequest,
+    this.onDeclineShareRequest,
   });
 
   @override
   Widget build(BuildContext context) {
+    Widget main;
     if (isLoading && items.isEmpty) {
-      return const Center(
+      main = const Center(
         child: Padding(
           padding: EdgeInsets.all(32.0),
           child: CircularProgressIndicator(),
         ),
       );
-    }
-
-    if (errorMessage != null && items.isEmpty) {
-      return Center(
+    } else if (errorMessage != null && items.isEmpty) {
+      main = Center(
         child: Padding(
           padding: const EdgeInsets.all(32.0),
           child: Column(
@@ -86,10 +96,8 @@ class TopicDrawerContent extends StatelessWidget {
           ),
         ),
       );
-    }
-
-    if (items.isEmpty) {
-      return Center(
+    } else if (items.isEmpty) {
+      main = Center(
         child: Padding(
           padding: const EdgeInsets.all(32.0),
           child: Column(
@@ -125,9 +133,8 @@ class TopicDrawerContent extends StatelessWidget {
           ),
         ),
       );
-    }
-
-    return ListView.builder(
+    } else {
+      main = ListView.builder(
       controller: scrollController,
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
       itemCount: items.length + (hasNextPage ? 1 : 0),
@@ -186,6 +193,51 @@ class TopicDrawerContent extends StatelessWidget {
           currentUserId: currentUser.id,
         );
       },
+    );
+    }
+
+    if (!showShareRequestActions) {
+      return main;
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: isHandlingShareRequest ? null : onAcceptShareRequest,
+                      child: const Text('Accept'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: isHandlingShareRequest ? null : onDeclineShareRequest,
+                      child: const Text('Decline'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'If you accept, these cards will be added to your cards and be available for learning. '
+                'You will also ${shareRequestIsCoOwner ? 'be' : 'not be'} able to add, edit and delete cards, or edit the topic island.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                    ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(child: main),
+      ],
     );
   }
 }

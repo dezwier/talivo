@@ -1303,6 +1303,25 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get notificationTopicShareRequestReceivedTitle =>
+      'Iemand heeft een topic-eiland met je gedeeld';
+
+  @override
+  String notificationTopicShareRequestAcceptedTitle(Object username) {
+    return '$username heeft je deelverzoek geaccepteerd';
+  }
+
+  @override
+  String notificationTopicShareRequestDeclinedTitle(Object username) {
+    return '$username heeft je deelverzoek afgewezen';
+  }
+
+  @override
+  String notificationTopicShareAccessRemovedTitle(Object username) {
+    return '$username heeft je toegang tot een topic-eiland verwijderd';
+  }
+
+  @override
   String get notificationTapToGoToDictionary =>
       'Tik om naar Woordenboek te gaan';
 

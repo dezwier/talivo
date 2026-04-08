@@ -19,11 +19,6 @@ class TopicDrawerHeader extends StatelessWidget {
   /// Private topic shared with the current user: remove from deck (minus only).
   final VoidCallback? onRemoveSharedTopic;
   final VoidCallback onCreatorTap;
-  final bool showShareRequestActions;
-  final bool shareRequestIsCoOwner;
-  final bool isHandlingShareRequest;
-  final VoidCallback? onAcceptShareRequest;
-  final VoidCallback? onDeclineShareRequest;
 
   const TopicDrawerHeader({
     super.key,
@@ -38,11 +33,6 @@ class TopicDrawerHeader extends StatelessWidget {
     required this.onFollowUnfollow,
     this.onRemoveSharedTopic,
     required this.onCreatorTap,
-    this.showShareRequestActions = false,
-    this.shareRequestIsCoOwner = false,
-    this.isHandlingShareRequest = false,
-    this.onAcceptShareRequest,
-    this.onDeclineShareRequest,
   });
 
   @override
@@ -190,34 +180,6 @@ class TopicDrawerHeader extends StatelessWidget {
                         .colorScheme
                         .onSurface
                         .withValues(alpha: 0.7),
-                  ),
-            ),
-          ],
-          if (showShareRequestActions) ...[
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton(
-                    onPressed: isHandlingShareRequest ? null : onAcceptShareRequest,
-                    child: const Text('Accept'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: isHandlingShareRequest ? null : onDeclineShareRequest,
-                    child: const Text('Decline'),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'If you accept, these cards will be added to your cards and be available for learning. '
-              'You will also ${shareRequestIsCoOwner ? 'be' : 'not be'} able to add, edit and delete cards, or edit the topic island.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                   ),
             ),
           ],

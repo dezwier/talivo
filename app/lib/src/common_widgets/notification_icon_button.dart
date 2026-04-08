@@ -338,6 +338,7 @@ class _NotificationListContent extends StatelessWidget {
                         context,
                         e.item,
                         onTapTopicShareServer,
+                        l10n,
                       ),
                 };
               },
@@ -605,6 +606,7 @@ class _NotificationListContent extends StatelessWidget {
     BuildContext context,
     UserNotificationItem item,
     void Function(UserNotificationItem) onTap,
+    AppLocalizations l10n,
   ) {
     final timeText = DateFormat.Hm().format(item.createdAt.toLocal());
     String topicShareTitle(String base) {
@@ -613,10 +615,16 @@ class _NotificationListContent extends StatelessWidget {
     }
 
     final title = switch (item.type) {
-      'topic_share_request_received' => topicShareTitle('Sharing request'),
-      'topic_share_request_accepted' => topicShareTitle('Sharing accepted'),
-      'topic_share_request_declined' => topicShareTitle('Sharing declined'),
-      'topic_share_request_cancelled' => topicShareTitle('Sharing removed'),
+      'topic_share_request_received' => l10n.notificationTopicShareRequestReceivedTitle,
+      'topic_share_request_accepted' => l10n.notificationTopicShareRequestAcceptedTitle(
+          item.actorUsername.isNotEmpty ? item.actorUsername : 'Someone',
+        ),
+      'topic_share_request_declined' => l10n.notificationTopicShareRequestDeclinedTitle(
+          item.actorUsername.isNotEmpty ? item.actorUsername : 'Someone',
+        ),
+      'topic_share_request_cancelled' => l10n.notificationTopicShareAccessRemovedTitle(
+          item.actorUsername.isNotEmpty ? item.actorUsername : 'Someone',
+        ),
       _ => topicShareTitle('Sharing updated'),
     };
     final subtitle = switch (item.type) {

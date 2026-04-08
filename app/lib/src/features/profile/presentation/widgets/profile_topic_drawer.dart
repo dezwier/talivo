@@ -709,11 +709,6 @@ class _TopicDrawerState extends State<TopicDrawer> {
                 onFollowUnfollow: _handleFollowUnfollow,
                 onRemoveSharedTopic: _removeSharedTopicCallback(topic),
                 onCreatorTap: _onCreatorAvatarTap,
-                showShareRequestActions: topic.userShareStatus == 'pending',
-                shareRequestIsCoOwner: topic.userTopicOwner == true,
-                isHandlingShareRequest: _isHandlingShareRequest,
-                onAcceptShareRequest: _handleAcceptShareRequest,
-                onDeclineShareRequest: _handleDeclineShareRequest,
               ),
               const SizedBox(height: 16),
               const Divider(height: 1),
@@ -736,6 +731,11 @@ class _TopicDrawerState extends State<TopicDrawer> {
                   canEditCardsInTopic: topic.userShareStatus != 'pending' &&
                       (topic.userTopicOwner == true ||
                           topic.createdByUserId == widget.currentUser.id),
+                  showShareRequestActions: topic.userShareStatus == 'pending',
+                  shareRequestIsCoOwner: topic.userTopicOwner == true,
+                  isHandlingShareRequest: _isHandlingShareRequest,
+                  onAcceptShareRequest: _handleAcceptShareRequest,
+                  onDeclineShareRequest: _handleDeclineShareRequest,
                 ),
               ),
             ],

@@ -1189,7 +1189,7 @@ async def share_topic(
         notification_type=UserNotificationType.TOPIC_SHARE_REQUEST_RECEIVED,
         topic_id=topic_id,
         actor_user_id=current_user.id,
-        title=f"Sharing request · {current_user.username}",
+        title="Somebody shared a topic island with you",
         body=f"Wants to share topic island “{topic.name}” with you. Tap to accept or decline.",
         data_type=UserNotificationType.TOPIC_SHARE_REQUEST_RECEIVED,
         actor_username=current_user.username,
@@ -1310,6 +1310,18 @@ async def unshare_topic(
     user_topic.share_status = TopicShareStatus.CANCELLED.value
     session.add(user_topic)
     session.commit()
+    # Notify the receiver that their access was revoked.
+    send_topic_sharing_notification(
+        session,
+        recipient_user_id=user_id,
+        notification_type=UserNotificationType.TOPIC_SHARE_REQUEST_CANCELLED,
+        topic_id=topic_id,
+        actor_user_id=current_user.id,
+        title=f"{current_user.username} removed your access to a topic island",
+        body=topic.name,
+        data_type=UserNotificationType.TOPIC_SHARE_REQUEST_CANCELLED,
+        actor_username=current_user.username,
+    )
     session.refresh(topic)
     return build_topic_response(topic, session, current_user)
 
