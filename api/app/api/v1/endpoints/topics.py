@@ -1574,18 +1574,6 @@ async def leave_shared_topic(
     user_topic.share_status = TopicShareStatus.CANCELLED.value
     session.add(user_topic)
     session.commit()
-    if requester_id is not None and requester_id != current_user.id:
-        send_topic_sharing_notification(
-            session,
-            recipient_user_id=requester_id,
-            notification_type=UserNotificationType.TOPIC_SHARE_REQUEST_CANCELLED,
-            topic_id=topic_id,
-            actor_user_id=current_user.id,
-            title=f"{current_user.username} removed your topic island",
-            body=topic.name,
-            data_type=UserNotificationType.TOPIC_SHARE_REQUEST_CANCELLED,
-            actor_username=current_user.username,
-        )
     session.refresh(topic)
     return build_topic_response(topic, session, current_user)
 
