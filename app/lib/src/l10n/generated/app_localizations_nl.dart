@@ -1463,6 +1463,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get profileLeaderboards => 'Ranglijsten';
 
   @override
+  String get profileCommunity => 'Community';
+
+  @override
   String get profileLink => 'Koppelen';
 
   @override
@@ -1770,6 +1773,29 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get topicsSearchByNameOrUsername => 'Zoeken op naam of gebruikersnaam';
+
+  @override
+  String get communityFriendsTitle => 'Friends';
+
+  @override
+  String get communityFriendsSearchHint => 'Search friends by name or username';
+
+  @override
+  String get communityNoFriendsYet => 'No friends yet.';
+
+  @override
+  String get communityNoFriendsMatchSearch => 'No friends match your search.';
+
+  @override
+  String get communityLanguageLearnersSearchHint =>
+      'Search language learners by name or username';
+
+  @override
+  String get communityNoLanguageLearnersYet => 'No language learners found.';
+
+  @override
+  String get communityNoLanguageLearnersMatchSearch =>
+      'No language learners match your search.';
 
   @override
   String get topicsShareTooltip => 'Delen';

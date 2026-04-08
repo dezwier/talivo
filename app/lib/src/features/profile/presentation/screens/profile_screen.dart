@@ -423,11 +423,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  void _onLeaderboardsPressed() {
-    _showLeaderboardsDrawer();
+  void _onCommunityPressed() {
+    _showCommunityDrawer();
   }
 
-  void _showLeaderboardsDrawer() {
+  void _showCommunityDrawer() {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -459,7 +459,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Row(
                   children: [
                     Text(
-                      AppLocalizations.of(context)!.profileLeaderboards,
+                      AppLocalizations.of(context)!.profileCommunity,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
@@ -474,7 +474,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const Divider(height: 1),
               Expanded(
-                child: LanguageLearnersTab(
+                child: CommunityDrawerTab(
                   scrollController: scrollController,
                   onOpenPremiumDrawer: () => showPremiumComparisonDrawer(context),
                 ),
@@ -509,9 +509,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         Expanded(
           child: TextButton.icon(
-            onPressed: _onLeaderboardsPressed,
-            icon: Icon(Icons.leaderboard_outlined, size: 18, color: color),
-            label: Text(AppLocalizations.of(context)!.profileLeaderboards, style: textStyle),
+            onPressed: _onCommunityPressed,
+            icon: Icon(Icons.groups_outlined, size: 18, color: color),
+            label: Text(AppLocalizations.of(context)!.profileCommunity, style: textStyle),
             style: TextButton.styleFrom(
               foregroundColor: color,
               padding: const EdgeInsets.symmetric(vertical: 8),

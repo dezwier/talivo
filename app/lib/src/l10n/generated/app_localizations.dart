@@ -2071,7 +2071,7 @@ abstract class AppLocalizations {
   /// No description provided for @leaderboardRankingsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Rankings'**
+  /// **'Leaderboards'**
   String get leaderboardRankingsTitle;
 
   /// No description provided for @leaderboardTimeFrameThisYear.
@@ -2650,6 +2650,12 @@ abstract class AppLocalizations {
   /// **'Leaderboards'**
   String get profileLeaderboards;
 
+  /// No description provided for @profileCommunity.
+  ///
+  /// In en, this message translates to:
+  /// **'Community'**
+  String get profileCommunity;
+
   /// No description provided for @profileLink.
   ///
   /// In en, this message translates to:
@@ -3195,6 +3201,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search by name or username'**
   String get topicsSearchByNameOrUsername;
+
+  /// No description provided for @communityFriendsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends'**
+  String get communityFriendsTitle;
+
+  /// No description provided for @communityFriendsSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search friends by name or username'**
+  String get communityFriendsSearchHint;
+
+  /// No description provided for @communityNoFriendsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No friends yet.'**
+  String get communityNoFriendsYet;
+
+  /// No description provided for @communityNoFriendsMatchSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'No friends match your search.'**
+  String get communityNoFriendsMatchSearch;
+
+  /// No description provided for @communityLanguageLearnersSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search language learners by name or username'**
+  String get communityLanguageLearnersSearchHint;
+
+  /// No description provided for @communityNoLanguageLearnersYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No language learners found.'**
+  String get communityNoLanguageLearnersYet;
+
+  /// No description provided for @communityNoLanguageLearnersMatchSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'No language learners match your search.'**
+  String get communityNoLanguageLearnersMatchSearch;
 
   /// No description provided for @topicsShareTooltip.
   ///

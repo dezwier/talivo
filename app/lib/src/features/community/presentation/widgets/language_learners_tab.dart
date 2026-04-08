@@ -14,20 +14,21 @@ import 'package:archipelago/src/utils/language_display_name.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/language_learners_tab_period.dart';
+import 'package:archipelago/src/features/profile/data/user_relationship_service.dart';
 
-class LanguageLearnersTab extends StatefulWidget {
+class CommunityDrawerTab extends StatefulWidget {
   /// When provided (e.g. by [DraggableSheetWrapper]), dragging down when at top shrinks the sheet.
   final ScrollController? scrollController;
   /// When set, free users see a premium CTA below rankings; tapping the button calls this (e.g. close sheet and open premium drawer).
   final VoidCallback? onOpenPremiumDrawer;
 
-  const LanguageLearnersTab({super.key, this.scrollController, this.onOpenPremiumDrawer});
+  const CommunityDrawerTab({super.key, this.scrollController, this.onOpenPremiumDrawer});
 
   @override
-  State<LanguageLearnersTab> createState() => _LanguageLearnersTabState();
+  State<CommunityDrawerTab> createState() => _CommunityDrawerTabState();
 }
 
-class _LanguageLearnersTabState extends State<LanguageLearnersTab> with AutomaticKeepAliveClientMixin {
+class _CommunityDrawerTabState extends State<CommunityDrawerTab> with AutomaticKeepAliveClientMixin {
   // Shared filters
   TimeFrame _timeFrame = TimeFrame.week;
   List<String> _selectedLanguages = []; // Empty means all languages
@@ -62,6 +63,19 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
   int _languageLearnersTotal = 0;
   bool _isLoadingLanguageLearners = true;
   bool _isLoadingMoreLanguageLearners = false;
+  String _languageLearnersSearchQuery = '';
+
+  // Friends section state
+  List<LeaderboardEntry> _friendsEntries = [];
+  int _friendsTotal = 0;
+  bool _isLoadingFriends = true;
+  bool _isLoadingMoreFriends = false;
+  String _friendsSearchQuery = '';
+
+  final TextEditingController _friendsSearchController = TextEditingController();
+  final FocusNode _friendsSearchFocusNode = FocusNode();
+  final TextEditingController _languageLearnersSearchController = TextEditingController();
+  final FocusNode _languageLearnersSearchFocusNode = FocusNode();
 
   /// Which of the 3 rankings is shown: 0=Created, 1=Learning, 2=Graduated
   int _selectedRankingIndex = 0;
@@ -86,6 +100,28 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
     _loadCardsLearned(showLoading: true);
     _loadGraduated(showLoading: true);
     _loadLanguageLearners(showLoading: true);
+    _loadFriends(showLoading: true);
+
+    _friendsSearchController.addListener(() {
+      setState(() {
+        _friendsSearchQuery = _friendsSearchController.text.trim().toLowerCase();
+      });
+    });
+    _languageLearnersSearchController.addListener(() {
+      setState(() {
+        _languageLearnersSearchQuery =
+            _languageLearnersSearchController.text.trim().toLowerCase();
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _friendsSearchController.dispose();
+    _friendsSearchFocusNode.dispose();
+    _languageLearnersSearchController.dispose();
+    _languageLearnersSearchFocusNode.dispose();
+    super.dispose();
   }
 
   Future<void> _loadCardsMade({bool showLoading = false}) async {
@@ -417,6 +453,82 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
     }
   }
 
+  Future<void> _loadFriends({bool showLoading = false}) async {
+    if (showLoading) {
+      setState(() {
+        _isLoadingFriends = true;
+      });
+    }
+
+    try {
+      final result = await UserRelationshipService.fetchMyFriendsList(
+        page: 1,
+        pageSize: _initialPageSize,
+        offset: 0,
+        limit: _initialPageSize,
+      );
+
+      if (mounted) {
+        if (result['success'] == true) {
+          setState(() {
+            _friendsEntries = result['entries'] as List<LeaderboardEntry>;
+            _friendsTotal = result['total'] as int? ?? _friendsEntries.length;
+            _isLoadingFriends = false;
+          });
+        } else {
+          setState(() {
+            _isLoadingFriends = false;
+          });
+        }
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isLoadingFriends = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadMoreFriends() async {
+    if (_isLoadingMoreFriends || _friendsEntries.length >= _friendsTotal) return;
+    setState(() {
+      _isLoadingMoreFriends = true;
+    });
+    try {
+      final result = await UserRelationshipService.fetchMyFriendsList(
+        page: 1,
+        pageSize: _loadMorePageSize,
+        offset: _friendsEntries.length,
+        limit: _loadMorePageSize,
+      );
+      if (mounted && result['success'] == true) {
+        final newEntries = result['entries'] as List<LeaderboardEntry>;
+        setState(() {
+          _friendsEntries = [..._friendsEntries, ...newEntries];
+          _isLoadingMoreFriends = false;
+        });
+      } else if (mounted) {
+        setState(() {
+          _isLoadingMoreFriends = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isLoadingMoreFriends = false;
+        });
+      }
+    }
+  }
+
+  bool _entryMatchesSearch(LeaderboardEntry entry, String query) {
+    if (query.isEmpty) return true;
+    final username = entry.user.username.toLowerCase();
+    final fullName = (entry.user.fullName ?? '').toLowerCase();
+    return username.contains(query) || fullName.contains(query);
+  }
+
   void _openUserProfile(LeaderboardEntry entry) {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final currentUser = authProvider.currentUser;
@@ -452,6 +564,84 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildUserSearchField({
+    required TextEditingController controller,
+    required FocusNode focusNode,
+  }) {
+    return TextField(
+      controller: controller,
+      focusNode: focusNode,
+      style: Theme.of(context).textTheme.bodySmall,
+      decoration: InputDecoration(
+        hintText: 'Search',
+        isDense: true,
+        isCollapsed: true,
+        prefixIcon: const Icon(Icons.search, size: 20),
+        prefixIconConstraints: const BoxConstraints(
+          minWidth: 32,
+          minHeight: 32,
+        ),
+        filled: true,
+        fillColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide.none,
+        ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 10,
+          vertical: 8,
+        ),
+      ),
+      textCapitalization: TextCapitalization.none,
+      autocorrect: false,
+    );
+  }
+
+  Widget _buildSectionHeaderWithInlineSearch({
+    required String title,
+    required IconData icon,
+    required TextEditingController controller,
+    required FocusNode focusNode,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0.0, 16.0, 0.0, 12.0),
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            size: 20,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              title,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          SizedBox(
+            width: 170,
+            child: _buildUserSearchField(
+              controller: controller,
+              focusNode: focusNode,
+            ),
           ),
         ],
       ),
@@ -893,20 +1083,104 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
     );
   }
 
-  Widget _buildLanguageLearnersSection() {
+  Widget _buildFriendsSection() {
+    final filteredEntries = _friendsEntries
+        .where((entry) => _entryMatchesSearch(entry, _friendsSearchQuery))
+        .toList();
+    final isSearching = _friendsSearchQuery.isNotEmpty;
+    final l10n = AppLocalizations.of(context)!;
+    final noResultsMessage = isSearching
+        ? l10n.communityNoFriendsMatchSearch
+        : l10n.communityNoFriendsYet;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionTitle(AppLocalizations.of(context)!.leaderboardLanguageLearnersTitle, Icons.people_outline),
-        SectionCard<LeaderboardEntry>(
-          title: AppLocalizations.of(context)!.leaderboardLanguageLearnersTitle,
+        _buildSectionHeaderWithInlineSearch(
+          title: l10n.communityFriendsTitle,
+          icon: Icons.people,
+          controller: _friendsSearchController,
+          focusNode: _friendsSearchFocusNode,
+        ),
+        if (!_isLoadingFriends && filteredEntries.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6.0),
+            child: Text(
+              noResultsMessage,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.6),
+                  ),
+            ),
+          )
+        else
+          SectionCard<LeaderboardEntry>(
+            title: l10n.communityFriendsTitle,
+            titleIcon: Icons.people,
+            items: filteredEntries,
+            isLoading: _isLoadingFriends,
+            initialVisibleCount: _initialPageSize,
+            total: isSearching ? filteredEntries.length : _friendsTotal,
+            onLoadMore: isSearching ? null : _loadMoreFriends,
+            isLoadingMore: isSearching ? false : _isLoadingMoreFriends,
+            showVerticalTitle: false,
+            itemBuilder: (context, entry, index) {
+              return UserLeaderboardItem(
+                entry: entry,
+                countLabel: '',
+                onTap: () => _openUserProfile(entry),
+                showRank: false,
+              );
+            },
+          ),
+      ],
+    );
+  }
+
+  Widget _buildLanguageLearnersSection() {
+    final filteredEntries = _languageLearnersEntries
+        .where((entry) => _entryMatchesSearch(entry, _languageLearnersSearchQuery))
+        .toList();
+    final isSearching = _languageLearnersSearchQuery.isNotEmpty;
+    final l10n = AppLocalizations.of(context)!;
+    final noResultsMessage = isSearching
+        ? l10n.communityNoLanguageLearnersMatchSearch
+        : l10n.communityNoLanguageLearnersYet;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildSectionHeaderWithInlineSearch(
+          title: l10n.leaderboardLanguageLearnersTitle,
+          icon: Icons.people_outline,
+          controller: _languageLearnersSearchController,
+          focusNode: _languageLearnersSearchFocusNode,
+        ),
+        if (!_isLoadingLanguageLearners && filteredEntries.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6.0),
+            child: Text(
+              noResultsMessage,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.6),
+                  ),
+            ),
+          )
+        else
+          SectionCard<LeaderboardEntry>(
+          title: l10n.leaderboardLanguageLearnersTitle,
           titleIcon: Icons.people_outline,
-          items: _languageLearnersEntries,
+          items: filteredEntries,
           isLoading: _isLoadingLanguageLearners,
           initialVisibleCount: _initialPageSize,
-          total: _languageLearnersTotal,
-          onLoadMore: _loadMoreLanguageLearners,
-          isLoadingMore: _isLoadingMoreLanguageLearners,
+          total: isSearching ? filteredEntries.length : _languageLearnersTotal,
+          onLoadMore: isSearching ? null : _loadMoreLanguageLearners,
+          isLoadingMore: isSearching ? false : _isLoadingMoreLanguageLearners,
           showVerticalTitle: false,
           itemBuilder: (context, entry, index) {
             return UserLeaderboardItem(
@@ -975,25 +1249,40 @@ class _LanguageLearnersTabState extends State<LanguageLearnersTab> with Automati
           _loadCardsLearned(),
           _loadGraduated(),
           _loadLanguageLearners(),
+          _loadFriends(),
         ]);
       },
-      child: ListView(
-        controller: widget.scrollController,
-        padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 16.0),
-        children: [
-          //_buildSectionTitle(AppLocalizations.of(context)!.leaderboardRankingsTitle, Icons.leaderboard_outlined),
-          const SizedBox(height: 15),
-          _buildFiltersSection(),
-          const SizedBox(height: 5),
-          // Show only the selected ranking
-          if (_selectedRankingIndex == 0) _buildCardsMadeSection(),
-          if (_selectedRankingIndex == 1) _buildCardsLearnedSection(),
-          if (_selectedRankingIndex == 2) _buildGraduatedSection(),
-          _buildPeriodNavRow(),
-          const SizedBox(height: 10),
-          _buildPremiumTrophiesCta(),
-          _buildLanguageLearnersSection(),
-        ],
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () => FocusScope.of(context).unfocus(),
+        child: AnimatedPadding(
+          duration: const Duration(milliseconds: 150),
+          curve: Curves.easeOut,
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(context).viewInsets.bottom > 0
+                ? MediaQuery.of(context).viewInsets.bottom + 8
+                : 0,
+          ),
+          child: ListView(
+            controller: widget.scrollController,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 16.0),
+            children: [
+              _buildSectionTitle(AppLocalizations.of(context)!.leaderboardRankingsTitle, Icons.leaderboard_outlined),
+              _buildFiltersSection(),
+              const SizedBox(height: 5),
+              // Show only the selected ranking
+              if (_selectedRankingIndex == 0) _buildCardsMadeSection(),
+              if (_selectedRankingIndex == 1) _buildCardsLearnedSection(),
+              if (_selectedRankingIndex == 2) _buildGraduatedSection(),
+              _buildPeriodNavRow(),
+              const SizedBox(height: 10),
+              _buildPremiumTrophiesCta(),
+              _buildFriendsSection(),
+              _buildLanguageLearnersSection(),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -1127,7 +1127,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Please log in to view user profiles';
 
   @override
-  String get leaderboardRankingsTitle => 'Rankings';
+  String get leaderboardRankingsTitle => 'Leaderboards';
 
   @override
   String get leaderboardTimeFrameThisYear => 'Year';
@@ -1460,6 +1460,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileLeaderboards => 'Leaderboards';
 
   @override
+  String get profileCommunity => 'Community';
+
+  @override
   String get profileLink => 'Link';
 
   @override
@@ -1761,6 +1764,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get topicsSearchByNameOrUsername => 'Search by name or username';
+
+  @override
+  String get communityFriendsTitle => 'Friends';
+
+  @override
+  String get communityFriendsSearchHint => 'Search friends by name or username';
+
+  @override
+  String get communityNoFriendsYet => 'No friends yet.';
+
+  @override
+  String get communityNoFriendsMatchSearch => 'No friends match your search.';
+
+  @override
+  String get communityLanguageLearnersSearchHint =>
+      'Search language learners by name or username';
+
+  @override
+  String get communityNoLanguageLearnersYet => 'No language learners found.';
+
+  @override
+  String get communityNoLanguageLearnersMatchSearch =>
+      'No language learners match your search.';
 
   @override
   String get topicsShareTooltip => 'Share';
