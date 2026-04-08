@@ -30,8 +30,10 @@ class DictionaryItemWidget extends StatefulWidget {
   final bool showImage;
   final bool showConceptInfo;
   final bool showActionButtons;
+  final bool showTopicIconsInCenteredMetadata;
   final List<PairedDictionaryItem> allItems;
   final VoidCallback? onTap;
+  final ValueChanged<Map<String, dynamic>>? onTopicTap;
 
   /// When true, long-press opens edit + learn actions (buttons may be disabled).
   final bool showLongPressActions;
@@ -63,8 +65,10 @@ class DictionaryItemWidget extends StatefulWidget {
     this.showImage = true,
     this.showConceptInfo = true,
     this.showActionButtons = true,
+    this.showTopicIconsInCenteredMetadata = false,
     required this.allItems,
     this.onTap,
+    this.onTopicTap,
     this.showLongPressActions = false,
     this.editEnabled = false,
     this.editDisabledMessage = '',
