@@ -420,8 +420,9 @@ class _LearnScreenState extends State<LearnScreen> {
     _loadTopics(topicsProvider);
     final currentTopics = topicsProvider.topics;
     Map<int, int>? topicCounts;
+    final currentUserId = _controller.currentUser?.id;
     final topicUserPairs = currentTopics
-        .map((topic) => MapEntry(topic.id, topic.createdByUserId))
+        .map((topic) => MapEntry(topic.id, currentUserId))
         .toList();
     if (topicUserPairs.isNotEmpty) {
       final languagesToShow = <String>[];

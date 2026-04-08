@@ -28,14 +28,14 @@ extension _FilterSheetStateTopics on _FilterSheetState {
     return 1;
   }
 
-  /// Same notion as the count chip in the row: cards when provided, else public = subscribers,
-  /// private shared = share-recipient count, else 0.
+  /// Sort by per-topic card counts only.
   int _topicRowSortCount(Topic t) {
-    final cards = widget.topicCounts?[t.id];
-    if (cards != null) return cards;
-    if (t.visibility == 'public') return t.subscribedCount;
-    if (t.sharedWithUsersCount > 0) return t.sharedWithUsersCount;
-    return 0;
+    return widget.topicCounts?[t.id] ?? 0;
+  }
+
+  /// Display card count in a topic row for all topic types.
+  int? _topicRowDisplayCount(Topic t) {
+    return widget.topicCounts?[t.id] ?? 0;
   }
 
   void _sortTopicsIslandDisplayOrder(List<Topic> list) {
@@ -140,8 +140,7 @@ extension _FilterSheetStateTopics on _FilterSheetState {
           key: ValueKey('topic_${topic.id}'),
           icon: topic.icon ?? '📚',
           title: _capitalizeWords(topic.name),
-          count: widget.topicCounts?[topic.id] ??
-              (topic.visibility == 'public' ? topic.subscribedCount : null),
+          count: _topicRowDisplayCount(topic),
           description: topic.description,
           isSelected: isSelected,
           trailingActions: _buildTopicOwnerActions(
@@ -169,8 +168,7 @@ extension _FilterSheetStateTopics on _FilterSheetState {
           key: ValueKey('borrowed_topic_${topic.id}'),
           icon: topic.icon ?? '📚',
           title: _capitalizeWords(topic.name),
-          count: widget.topicCounts?[topic.id] ??
-              (topic.visibility == 'public' ? topic.subscribedCount : null),
+          count: _topicRowDisplayCount(topic),
           description: topic.description,
           isSelected: isSelected,
           trailingActions: _buildBorrowedTopicTrailing(
