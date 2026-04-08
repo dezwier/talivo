@@ -1184,16 +1184,28 @@ async def share_topic(
             session.add(user_topic)
             session.commit()
             if role_changed:
-                new_role = "co-owner" if request.is_co_owner else "viewer"
+                promoted_to_co_owner = bool(request.is_co_owner)
                 send_topic_sharing_notification(
                     session,
                     recipient_user_id=request.target_user_id,
-                    notification_type=UserNotificationType.TOPIC_SHARE_REQUEST_CANCELLED,
+                    notification_type=(
+                        UserNotificationType.TOPIC_SHARE_REQUEST_ROLE_CO_OWNER
+                        if promoted_to_co_owner
+                        else UserNotificationType.TOPIC_SHARE_REQUEST_ROLE_VIEWER
+                    ),
                     topic_id=topic_id,
                     actor_user_id=current_user.id,
-                    title=f"{current_user.username} changed your access to {new_role} for a topic island",
+                    title=(
+                        f"{current_user.username} made you a co-owner of a topic island"
+                        if promoted_to_co_owner
+                        else f"{current_user.username} made you a viewer of a topic island"
+                    ),
                     body=topic.name,
-                    data_type=UserNotificationType.TOPIC_SHARE_REQUEST_CANCELLED,
+                    data_type=(
+                        UserNotificationType.TOPIC_SHARE_REQUEST_ROLE_CO_OWNER
+                        if promoted_to_co_owner
+                        else UserNotificationType.TOPIC_SHARE_REQUEST_ROLE_VIEWER
+                    ),
                     actor_username=current_user.username,
                 )
             session.refresh(topic)

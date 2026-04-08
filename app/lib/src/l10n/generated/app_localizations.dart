@@ -2410,6 +2410,18 @@ abstract class AppLocalizations {
   /// **'{username} removed your access to a topic island'**
   String notificationTopicShareAccessRemovedTitle(Object username);
 
+  /// No description provided for @notificationTopicShareMadeCoOwnerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{username} made you a co-owner of a topic island'**
+  String notificationTopicShareMadeCoOwnerTitle(Object username);
+
+  /// No description provided for @notificationTopicShareMadeViewerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{username} made you a viewer of a topic island'**
+  String notificationTopicShareMadeViewerTitle(Object username);
+
   /// No description provided for @notificationTapToGoToDictionary.
   ///
   /// In en, this message translates to:

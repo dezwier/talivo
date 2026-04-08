@@ -561,6 +561,8 @@
   "notificationTopicShareRequestAcceptedTitle": "{username} heeft je deelverzoek geaccepteerd",
   "notificationTopicShareRequestDeclinedTitle": "{username} heeft je deelverzoek afgewezen",
   "notificationTopicShareAccessRemovedTitle": "{username} heeft je toegang tot een topic-eiland verwijderd",
+  "notificationTopicShareMadeCoOwnerTitle": "{username} heeft je co-eigenaar van een topic-eiland gemaakt",
+  "notificationTopicShareMadeViewerTitle": "{username} heeft je kijker van een topic-eiland gemaakt",
   "notificationTapToGoToDictionary": "Tik om naar Woordenboek te gaan",
   "notificationTapToOpenCard": "Tik om kaart te openen",
   "notificationTapToOpenTopic": "Tik om onderwerp te openen",

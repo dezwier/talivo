@@ -50,11 +50,15 @@ class UserNotificationItem {
   bool get isTopicShareRequestAccepted => type == 'topic_share_request_accepted';
   bool get isTopicShareRequestDeclined => type == 'topic_share_request_declined';
   bool get isTopicShareRequestCancelled => type == 'topic_share_request_cancelled';
+  bool get isTopicShareRequestRoleCoOwner => type == 'topic_share_request_role_co_owner';
+  bool get isTopicShareRequestRoleViewer => type == 'topic_share_request_role_viewer';
   bool get isTopicShareRelated =>
       isTopicShareRequestReceived ||
       isTopicShareRequestAccepted ||
       isTopicShareRequestDeclined ||
-      isTopicShareRequestCancelled;
+      isTopicShareRequestCancelled ||
+      isTopicShareRequestRoleCoOwner ||
+      isTopicShareRequestRoleViewer;
 
   factory UserNotificationItem.fromJson(Map<String, dynamic> json) {
     final createdAt = _parseUtcThenLocal(json['created_at'] as String);

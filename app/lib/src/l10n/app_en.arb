@@ -581,6 +581,8 @@
   "notificationTopicShareRequestAcceptedTitle": "{username} accepted your sharing request",
   "notificationTopicShareRequestDeclinedTitle": "{username} declined your sharing request",
   "notificationTopicShareAccessRemovedTitle": "{username} removed your access to a topic island",
+  "notificationTopicShareMadeCoOwnerTitle": "{username} made you a co-owner of a topic island",
+  "notificationTopicShareMadeViewerTitle": "{username} made you a viewer of a topic island",
   "notificationTapToGoToDictionary": "Tap to go to Dictionary",
   "notificationTapToOpenCard": "Tap to open card",
   "notificationTapToOpenTopic": "Tap to open topic",
