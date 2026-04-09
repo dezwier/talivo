@@ -21,17 +21,17 @@ class _LettersHyphenApostropheInputFormatter extends TextInputFormatter {
   ) {
     // Allow letters (including Unicode letters for accented characters), numbers, hyphens, and apostrophes
     final allowedPattern = RegExp(r"^[a-zA-Z0-9\u00C0-\u017F\-']*$");
-    
+
     if (newValue.text.isEmpty) {
       return newValue;
     }
-    
+
     // Filter out any characters that don't match the pattern
     final filteredText = newValue.text
         .split('')
         .where((char) => allowedPattern.hasMatch(char))
         .join('');
-    
+
     // If the filtered text is different, return the old value with the filtered text
     if (filteredText != newValue.text) {
       return TextEditingValue(
@@ -39,7 +39,7 @@ class _LettersHyphenApostropheInputFormatter extends TextInputFormatter {
         selection: TextSelection.collapsed(offset: filteredText.length),
       );
     }
-    
+
     return newValue;
   }
 }
@@ -54,7 +54,8 @@ class CloseExerciseWidget extends StatefulWidget {
   final bool autoPlay;
   final VoidCallback onComplete;
   final Function(Exercise exercise)? onExerciseStart;
-  final Function(Exercise exercise, ExerciseOutcome outcome, {int? hintCount, String? failureReason})? onExerciseComplete;
+  final Function(Exercise exercise, ExerciseOutcome outcome,
+      {int? hintCount, String? failureReason})? onExerciseComplete;
 
   const CloseExerciseWidget({
     super.key,
@@ -73,15 +74,18 @@ class CloseExerciseWidget extends StatefulWidget {
 
 class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   List<String> _allWords = [];
-  List<String> _wordLeadingPunctuation = []; // Leading punctuation (e.g. «) shown before word/blank
-  List<String> _wordTrailingPunctuation = []; // Trailing punctuation (e.g. ; , .) shown after word/blank
+  List<String> _wordLeadingPunctuation =
+      []; // Leading punctuation (e.g. «) shown before word/blank
+  List<String> _wordTrailingPunctuation =
+      []; // Trailing punctuation (e.g. ; , .) shown after word/blank
   List<int> _blankIndices = []; // Indices of words that should be blank
   List<String> _blankInputs = []; // Current input for each blank word
   int _currentBlankIndex = 0; // Which blank word is currently being filled
   TextEditingController? _inputController;
   FocusNode? _inputFocusNode;
   List<bool> _isCorrect = []; // Track if each word is correct
-  int _previousInputLength = 0; // Track previous input length to detect backspace
+  int _previousInputLength =
+      0; // Track previous input length to detect backspace
   String _originalPhrase = '';
   bool _isComplete = false;
   bool _waitingForAudio = false;
@@ -112,13 +116,13 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     // Reset state when exercise changes (check both ID and concept ID)
     final oldConceptId = _getConceptId(oldWidget.exercise.concept);
     final newConceptId = _getConceptId(widget.exercise.concept);
-    if (oldWidget.exercise.id != widget.exercise.id || 
+    if (oldWidget.exercise.id != widget.exercise.id ||
         oldConceptId != newConceptId) {
       _resetState();
       _startTracking();
     }
   }
-  
+
   void _startTracking() {
     if (!_hasStartedTracking && widget.onExerciseStart != null) {
       _hasStartedTracking = true;
@@ -170,15 +174,19 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
       final word = isBlank && blankIdx >= 0 && blankIdx < _blankInputs.length
           ? _blankInputs[blankIdx]
           : _allWords[i];
-      final leading = i < _wordLeadingPunctuation.length ? _wordLeadingPunctuation[i] : '';
-      final trailing = i < _wordTrailingPunctuation.length ? _wordTrailingPunctuation[i] : '';
+      final leading =
+          i < _wordLeadingPunctuation.length ? _wordLeadingPunctuation[i] : '';
+      final trailing = i < _wordTrailingPunctuation.length
+          ? _wordTrailingPunctuation[i]
+          : '';
       parts.add(leading + word + trailing);
     }
     return parts.join(' ');
   }
 
   List<String> _splitWords(String phrase) {
-    final parts = phrase.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+    final parts =
+        phrase.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
     return parts.toList();
   }
 
@@ -187,9 +195,10 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     final userWords = _splitWords(userText);
     final expectedWords = _splitWords(_originalPhrase);
     final baseStyle = Theme.of(context).textTheme.bodyLarge?.copyWith(
-          fontWeight: FontWeight.w500,
-          letterSpacing: 0.5,
-        ) ?? const TextStyle(fontWeight: FontWeight.w500);
+              fontWeight: FontWeight.w500,
+              letterSpacing: 0.5,
+            ) ??
+        const TextStyle(fontWeight: FontWeight.w500);
 
     final spans = <TextSpan>[];
     for (int wi = 0; wi < userWords.length; wi++) {
@@ -216,14 +225,15 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     // Dispose old controller and focus node
     _inputController?.dispose();
     _inputFocusNode?.dispose();
-    
+
     _blankInputs.clear();
     _isCorrect.clear();
     _currentBlankIndex = 0;
 
     final exerciseConcept = widget.exercise.concept;
-    final learningLemma = exerciseConcept['learning_lemma'] as Map<String, dynamic>?;
-    
+    final learningLemma =
+        exerciseConcept['learning_lemma'] as Map<String, dynamic>?;
+
     if (learningLemma == null) {
       _originalPhrase = '';
       _allWords = [];
@@ -235,31 +245,40 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
 
     final phrase = learningLemma['translation'] as String? ?? '';
     _originalPhrase = phrase.trim();
-    
+
     // Split phrase by spaces. For each token, only letters, numbers, apostrophe and hyphen
     // are the "word" to type; any leading/trailing punctuation is shown but not required.
     _allWords = [];
     _wordLeadingPunctuation = [];
     _wordTrailingPunctuation = [];
-    final wordParts = _originalPhrase.split(' ').where((w) => w.trim().isNotEmpty);
-    
+    final wordParts =
+        _originalPhrase.split(' ').where((w) => w.trim().isNotEmpty);
+    String pendingLeadingPunctuation = '';
+
     for (final wordPart in wordParts) {
       final trimmed = wordPart.trim();
       // Word = only letters (Unicode), digits, apostrophe, hyphen. Rest is punctuation.
       // Word = letters (ASCII + Latin extended for accents), digits, apostrophe, hyphen. No \p{} for release build.
-      final match = RegExp(r"^(.*?)([a-zA-Z0-9\u00C0-\u024F'\-]+)(.*)").firstMatch(trimmed);
+      final match = RegExp(r"^(.*?)([a-zA-Z0-9\u00C0-\u024F'\-]+)(.*)")
+          .firstMatch(trimmed);
       if (match != null && (match.group(2) ?? '').isNotEmpty) {
-        _wordLeadingPunctuation.add(match.group(1) ?? '');
+        final tokenLeading = match.group(1) ?? '';
+        _wordLeadingPunctuation.add(pendingLeadingPunctuation + tokenLeading);
         _allWords.add(match.group(2) ?? '');
         _wordTrailingPunctuation.add(match.group(3) ?? '');
+        pendingLeadingPunctuation = '';
       } else {
-        // Fallback: no content characters, treat entire part as word (user must type as-is)
-        _wordLeadingPunctuation.add('');
-        _allWords.add(trimmed);
-        _wordTrailingPunctuation.add('');
+        // No typable word content (e.g. emoji-only token): treat as punctuation and ignore for blanks/evaluation.
+        if (_allWords.isNotEmpty) {
+          final last = _wordTrailingPunctuation.length - 1;
+          _wordTrailingPunctuation[last] =
+              _wordTrailingPunctuation[last] + trimmed;
+        } else {
+          pendingLeadingPunctuation += trimmed;
+        }
       }
     }
-    
+
     if (_allWords.isEmpty) {
       _blankIndices = [];
       return;
@@ -270,7 +289,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     final exerciseData = widget.exercise.exerciseData;
     final blankCount = exerciseData?['blankCount'] as int?;
     final blankPercentage = exerciseData?['blankPercentage'] as double?;
-    
+
     // Calculate number of blanks to use
     int numBlanks;
     // Single-word sentence: always blank it regardless of config
@@ -321,19 +340,22 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     if (imageUrl == null || imageUrl.isEmpty) {
       return null;
     }
-    
+
     // Build base URL
     if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
       return imageUrl;
     } else {
       // Otherwise, prepend the API base URL
-      final cleanUrl = imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
+      final cleanUrl =
+          imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
       return '${ApiConfig.baseUrl}/$cleanUrl';
     }
   }
 
   void _handleTextChange(String value) {
-    if (_hasAnswered || _waitingForAudio || _currentBlankIndex >= _blankIndices.length) return;
+    if (_hasAnswered ||
+        _waitingForAudio ||
+        _currentBlankIndex >= _blankIndices.length) return;
 
     // Ignore empty values (happens when controller is cleared programmatically)
     if (value.isEmpty && _previousInputLength == 0) {
@@ -343,15 +365,13 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     // Detect backspace (input length decreased)
     final isBackspace = value.length < _previousInputLength && value.isNotEmpty;
     final wasBackspaceToEmpty = value.isEmpty && _previousInputLength > 0;
-    
+
     if (wasBackspaceToEmpty) {
       // Handle backspace that cleared the field
       if (_blankInputs[_currentBlankIndex].isNotEmpty) {
         setState(() {
-          _blankInputs[_currentBlankIndex] = _blankInputs[_currentBlankIndex].substring(
-            0,
-            _blankInputs[_currentBlankIndex].length - 1
-          );
+          _blankInputs[_currentBlankIndex] = _blankInputs[_currentBlankIndex]
+              .substring(0, _blankInputs[_currentBlankIndex].length - 1);
           _isCorrect[_currentBlankIndex] = false;
         });
       } else if (_currentBlankIndex > 0) {
@@ -371,10 +391,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
       // Handle backspace (partial deletion)
       if (_blankInputs[_currentBlankIndex].isNotEmpty) {
         setState(() {
-          _blankInputs[_currentBlankIndex] = _blankInputs[_currentBlankIndex].substring(
-            0,
-            _blankInputs[_currentBlankIndex].length - 1
-          );
+          _blankInputs[_currentBlankIndex] = _blankInputs[_currentBlankIndex]
+              .substring(0, _blankInputs[_currentBlankIndex].length - 1);
           _isCorrect[_currentBlankIndex] = false;
         });
       }
@@ -385,11 +403,12 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     // Limit input to the length of the expected word
     final wordIndex = _blankIndices[_currentBlankIndex];
     final expectedWord = _allWords[wordIndex];
-    final maxLength = expectedWord.length;
-    
+    final maxLength = normalizeClozeText(expectedWord).length;
+
     // Only keep characters up to maxLength
-    final limitedValue = value.length > maxLength ? value.substring(0, maxLength) : value;
-    
+    final limitedValue =
+        value.length > maxLength ? value.substring(0, maxLength) : value;
+
     // Update input (no real-time evaluation)
     setState(() {
       _blankInputs[_currentBlankIndex] = limitedValue;
@@ -399,7 +418,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
 
     // Check if word is complete (reached max length) and move to next blank
     // Move to next blank when input reaches the expected word's character length
-    final isWordComplete = limitedValue.length >= maxLength;
+    final isWordComplete = normalizeClozeText(limitedValue).length >= maxLength;
 
     // If word is complete, move to next blank (but don't evaluate correctness yet)
     if (isWordComplete) {
@@ -439,7 +458,9 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     // Report outcome immediately only when no errors (same as cloze free); defer if _hasRedLetters so user can overrule
     if (!_hasRedLetters && widget.onExerciseComplete != null) {
       _outcomeReported = true;
-      final outcome = _hintCount > 0 ? ExerciseOutcome.neededHints : ExerciseOutcome.succeeded;
+      final outcome = _hintCount > 0
+          ? ExerciseOutcome.neededHints
+          : ExerciseOutcome.succeeded;
       widget.onExerciseComplete!(
         widget.exercise,
         outcome,
@@ -469,7 +490,9 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
       _outcomeReported = true;
       widget.onExerciseComplete!(
         widget.exercise,
-        _userOverruleCorrect ? ExerciseOutcome.succeeded : ExerciseOutcome.failed,
+        _userOverruleCorrect
+            ? ExerciseOutcome.succeeded
+            : ExerciseOutcome.failed,
         hintCount: _hintCount,
         failureReason: _hasRedLetters ? 'Red letters shown' : null,
       );
@@ -479,7 +502,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
 
   /// Handle tap on a blank word
   void _handleBlankTap(int blankIndex) {
-    if (_hasAnswered || _waitingForAudio || blankIndex >= _blankIndices.length) return;
+    if (_hasAnswered || _waitingForAudio || blankIndex >= _blankIndices.length)
+      return;
 
     // Reset the word when tapping on it
     setState(() {
@@ -493,7 +517,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         _isCorrect[blankIndex] = false;
       }
     });
-    
+
     // Clear the input controller and focus the input field
     _inputController?.clear();
     _previousInputLength = 0;
@@ -503,18 +527,20 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   /// Check if all blank words are filled (reached their max length)
   bool _areAllWordsFilled() {
     if (_blankIndices.isEmpty) return false;
-    
+
     for (int i = 0; i < _blankIndices.length; i++) {
       final wordIndex = _blankIndices[i];
       final expectedWord = _allWords[wordIndex];
       final input = i < _blankInputs.length ? _blankInputs[i] : '';
-      
-      // Check if input has reached the expected word's character length
-      if (input.length < expectedWord.length) {
+
+      final expectedLength = normalizeClozeText(expectedWord).length;
+      final inputLength = normalizeClozeText(input).length;
+      // Check if input has reached the expected normalized length
+      if (inputLength < expectedLength) {
         return false;
       }
     }
-    
+
     return true;
   }
 
@@ -525,13 +551,13 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     setState(() {
       _isEvaluated = true;
       _hasRedLetters = false; // Reset before checking
-      
+
       // Evaluate all blanks
       for (int i = 0; i < _blankIndices.length; i++) {
         final wordIndex = _blankIndices[i];
         final expectedWord = _allWords[wordIndex];
         final input = i < _blankInputs.length ? _blankInputs[i] : '';
-        
+
         // Use shared normalized comparison to allow base letters (e.g., 'u' for 'ù', 'a' for 'à')
         final isCorrect = isClozeWordCorrect(input, expectedWord);
         _isCorrect[i] = isCorrect;
@@ -554,7 +580,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
 
     final wordIndex = _blankIndices[blankIndex];
     final expectedWord = _allWords[wordIndex];
-    final input = blankIndex < _blankInputs.length ? _blankInputs[blankIndex] : '';
+    final input =
+        blankIndex < _blankInputs.length ? _blankInputs[blankIndex] : '';
 
     final colors = getClozeLetterColors(input, expectedWord);
     if (letterIndex < colors.length) {
@@ -567,41 +594,49 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   /// Only shows colors when word is fully typed (same number of letters)
   Widget _buildColoredWord(int blankIndex) {
     if (blankIndex >= _blankIndices.length) return const SizedBox.shrink();
-    
+
     final wordIndex = _blankIndices[blankIndex];
     final expectedWord = _allWords[wordIndex];
-    final leadingPunct = wordIndex < _wordLeadingPunctuation.length ? _wordLeadingPunctuation[wordIndex] : '';
-    final trailingPunct = wordIndex < _wordTrailingPunctuation.length ? _wordTrailingPunctuation[wordIndex] : '';
-    final input = blankIndex < _blankInputs.length ? _blankInputs[blankIndex] : '';
-    final isWordCorrect = blankIndex < _isCorrect.length ? _isCorrect[blankIndex] : false;
+    final leadingPunct = wordIndex < _wordLeadingPunctuation.length
+        ? _wordLeadingPunctuation[wordIndex]
+        : '';
+    final trailingPunct = wordIndex < _wordTrailingPunctuation.length
+        ? _wordTrailingPunctuation[wordIndex]
+        : '';
+    final input =
+        blankIndex < _blankInputs.length ? _blankInputs[blankIndex] : '';
+    final isWordCorrect =
+        blankIndex < _isCorrect.length ? _isCorrect[blankIndex] : false;
     final isCurrentBlank = blankIndex == _currentBlankIndex;
-    
+
     // Create base style once - use exact same style for all cases
     final baseTextStyle = Theme.of(context).textTheme.bodyLarge?.copyWith(
-      fontWeight: FontWeight.bold,
-      letterSpacing: 1,
-    ) ?? const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1);
-    
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1,
+            ) ??
+        const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1);
+
     // Build the widget
     Widget wordWidget;
-    
+
     // Use normalized lengths to determine if word is complete
     // This allows base letters (e.g., 'u' for 'ù') to be considered complete
     final normalizedExpected = normalizeClozeText(expectedWord);
     final normalizedInput = normalizeClozeText(input);
     final isFullyTyped = normalizedInput.length == normalizedExpected.length;
-    
+
     // Only show colors when evaluation has occurred and word is fully typed
     if (!_isEvaluated || !isFullyTyped) {
       // Not fully typed yet or not evaluated, show normal display with underscores
       // Show actual input characters, then underscores for remaining normalized positions
       final spans = <TextSpan>[];
-      
+
       // Show all input characters as typed
       for (int i = 0; i < input.length; i++) {
         // Determine color: green if evaluated and correct, otherwise normal color
         // Don't use grey for completed words that aren't currently focused
-        final isWordFilled = input.length >= expectedWord.length;
+        final isWordFilled =
+            normalizedInput.length >= normalizedExpected.length;
         spans.add(TextSpan(
           text: input[i],
           style: baseTextStyle.copyWith(
@@ -609,11 +644,13 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                 ? Colors.green
                 : (isCurrentBlank && !isWordFilled
                     ? Colors.grey[800] // Dark gray for focused incomplete word
-                    : Theme.of(context).colorScheme.onSurface), // Normal color for completed or unfocused words
+                    : Theme.of(context)
+                        .colorScheme
+                        .onSurface), // Normal color for completed or unfocused words
           ),
         ));
       }
-      
+
       // Show underscores for remaining normalized positions
       final remainingChars = normalizedExpected.length - normalizedInput.length;
       for (int i = 0; i < remainingChars; i++) {
@@ -649,7 +686,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         // Build text spans with colors for each letter (keep same style, only change color)
         // Use normalized length to handle cases where base letters match accented characters
         final spans = <TextSpan>[];
-        final displayLength = normalizedInput.length; // Use normalized length for display
+        final displayLength =
+            normalizedInput.length; // Use normalized length for display
         for (int i = 0; i < displayLength && i < input.length; i++) {
           final color = _getLetterColor(blankIndex, i);
           spans.add(TextSpan(
@@ -659,7 +697,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
             ),
           ));
         }
-        
+
         wordWidget = DefaultTextStyle(
           style: baseTextStyle,
           child: Text.rich(
@@ -670,7 +708,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         );
       }
     }
-    
+
     // Make the word tappable and include leading/trailing punctuation (shown but not required to type)
     return GestureDetector(
       onTap: () => _handleBlankTap(blankIndex),
@@ -695,13 +733,14 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
 
   @override
   Widget build(BuildContext context) {
-    
     // Get the exercise concept
     final exerciseConcept = widget.exercise.concept;
     final imageUrl = _getImageUrl(exerciseConcept['image_url'] as String?);
-    final learningLemma = exerciseConcept['learning_lemma'] as Map<String, dynamic>?;
-    final nativeLemma = exerciseConcept['native_lemma'] as Map<String, dynamic>?;
-    
+    final learningLemma =
+        exerciseConcept['learning_lemma'] as Map<String, dynamic>?;
+    final nativeLemma =
+        exerciseConcept['native_lemma'] as Map<String, dynamic>?;
+
     if (imageUrl == null || imageUrl.isEmpty) {
       return Center(
         child: Column(
@@ -710,7 +749,10 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
             Icon(
               Icons.image_not_supported,
               size: 64,
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.3),
             ),
             const SizedBox(height: 16),
             Text(
@@ -735,7 +777,10 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
             Icon(
               Icons.info_outline,
               size: 64,
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.3),
             ),
             const SizedBox(height: 16),
             Text(
@@ -756,10 +801,12 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     final learningLemmaId = learningLemma['id'] as int?;
     final learningAudioPath = learningLemma['audio_path'] as String?;
     final learningTerm = learningLemma['translation'] as String?;
-    final learningLanguageCode = (learningLemma['language_code'] as String? ?? '').toLowerCase();
+    final learningLanguageCode =
+        (learningLemma['language_code'] as String? ?? '').toLowerCase();
 
-    final showNextButton = (!_hasAnswered && !_waitingForAudio && _areAllWordsFilled()) ||
-        (_hasAnswered && !_waitingForAudio);
+    final showNextButton =
+        (!_hasAnswered && !_waitingForAudio && _areAllWordsFilled()) ||
+            (_hasAnswered && !_waitingForAudio);
 
     return Shortcuts(
       shortcuts: {
@@ -783,185 +830,227 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         child: Stack(
           children: [
             SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Image at the top (centered)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(78.0, 24.0, 78.0, 12),
-                child: Center(
-                  child: Container(
-                    constraints: const BoxConstraints(
-                      maxWidth: 300,
-                      maxHeight: 300,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Image at the top (centered)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(78.0, 24.0, 78.0, 12),
+                    child: Center(
+                      child: Container(
+                        constraints: const BoxConstraints(
+                          maxWidth: 300,
+                          maxHeight: 300,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12.0),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(12.0),
+                          child: AspectRatio(
+                            aspectRatio: 1.0,
+                            child: Image.network(
+                              imageUrl,
+                              fit: BoxFit.cover,
+                              cacheWidth: 600,
+                              cacheHeight: 600,
+                              filterQuality: FilterQuality.low,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Container(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerHighest,
+                                  child: Icon(
+                                    Icons.broken_image,
+                                    size: 64,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.3),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12.0),
+                  ),
+
+                  // Native language phrase below image
+                  if (nativeLemma != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 32.0),
+                      child: Center(
+                        child: Text(
+                          nativeLemma['translation'] as String? ?? '',
+                          style:
+                              Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.7),
+                                  ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
                     ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12.0),
-                      child: AspectRatio(
-                        aspectRatio: 1.0,
-                        child: Image.network(
-                          imageUrl,
-                          fit: BoxFit.cover,
-                          cacheWidth: 600,
-                          cacheHeight: 600,
-                          filterQuality: FilterQuality.low,
-                          errorBuilder: (context, error, stackTrace) {
-                            return Container(
-                              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                              child: Icon(
-                                Icons.broken_image,
-                                size: 64,
-                                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+
+                  const SizedBox(height: 16),
+
+                  // Learning language phrase: blanks while answering, or "You wrote" / "Correct" block when done (same as cloze free)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 48.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        if (!_hasAnswered || !_isEvaluated) ...[
+                          // Build phrase with words and underscores (while answering)
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            alignment: WrapAlignment.center,
+                            children: List.generate(_allWords.length, (index) {
+                              final isBlank = _blankIndices.contains(index);
+                              final blankIndex =
+                                  isBlank ? _blankIndices.indexOf(index) : -1;
+                              final leading =
+                                  index < _wordLeadingPunctuation.length
+                                      ? _wordLeadingPunctuation[index]
+                                      : '';
+                              final trailing =
+                                  index < _wordTrailingPunctuation.length
+                                      ? _wordTrailingPunctuation[index]
+                                      : '';
+
+                              if (isBlank && blankIndex >= 0) {
+                                return _buildColoredWord(blankIndex);
+                              } else {
+                                return Text(
+                                  leading + _allWords[index] + trailing,
+                                  style: Theme.of(context).textTheme.bodyLarge,
+                                );
+                              }
+                            }),
+                          ),
+                        ] else ...[
+                          // After submit: error = You wrote / Correct / overrule; correct = one phrase in green
+                          const SizedBox(height: 8),
+                          if (_hasRedLetters) ...[
+                            Text(
+                              'You wrote:',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.7),
+                                  ),
+                            ),
+                            const SizedBox(height: 4),
+                            _buildColoredUserLine(_userPhrase),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Correct:',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.7),
+                                  ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _originalPhrase,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyLarge
+                                  ?.copyWith(
+                                    color: Colors.green,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 16),
+                            CheckboxListTile(
+                              value: _userOverruleCorrect,
+                              onChanged: (value) {
+                                setState(() {
+                                  _userOverruleCorrect = value ?? false;
+                                });
+                              },
+                              title: Text(
+                                'My answer was correct',
+                                style: Theme.of(context).textTheme.bodyMedium,
                               ),
-                            );
-                          },
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-
-              // Native language phrase below image
-              if (nativeLemma != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 32.0),
-                  child: Center(
-                    child: Text(
-                      nativeLemma['translation'] as String? ?? '',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ),
-
-              const SizedBox(height: 16),
-
-              // Learning language phrase: blanks while answering, or "You wrote" / "Correct" block when done (same as cloze free)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 48.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    if (!_hasAnswered || !_isEvaluated) ...[
-                      // Build phrase with words and underscores (while answering)
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        alignment: WrapAlignment.center,
-                        children: List.generate(_allWords.length, (index) {
-                          final isBlank = _blankIndices.contains(index);
-                          final blankIndex = isBlank ? _blankIndices.indexOf(index) : -1;
-                          final leading = index < _wordLeadingPunctuation.length ? _wordLeadingPunctuation[index] : '';
-                          final trailing = index < _wordTrailingPunctuation.length ? _wordTrailingPunctuation[index] : '';
-
-                          if (isBlank && blankIndex >= 0) {
-                            return _buildColoredWord(blankIndex);
-                          } else {
-                            return Text(
-                              leading + _allWords[index] + trailing,
-                              style: Theme.of(context).textTheme.bodyLarge,
-                            );
-                          }
-                        }),
-                      ),
-                    ] else ...[
-                      // After submit: error = You wrote / Correct / overrule; correct = one phrase in green
-                      const SizedBox(height: 8),
-                      if (_hasRedLetters) ...[
-                        Text(
-                          'You wrote:',
-                          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        _buildColoredUserLine(_userPhrase),
-                        const SizedBox(height: 12),
-                        Text(
-                          'Correct:',
-                          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          _originalPhrase,
-                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                            color: Colors.green,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 16),
-                        CheckboxListTile(
-                          value: _userOverruleCorrect,
-                          onChanged: (value) {
-                            setState(() {
-                              _userOverruleCorrect = value ?? false;
-                            });
-                          },
-                          title: Text(
-                            'My answer was correct',
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                          controlAffinity: ListTileControlAffinity.leading,
-                          contentPadding: EdgeInsets.zero,
-                        ),
-                      ] else ...[
-                        Text(
-                          _originalPhrase,
-                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                            color: Colors.green,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ],
-                    // Hidden TextField to capture input
-                    if (!_hasAnswered && !_waitingForAudio && _inputController != null && _inputFocusNode != null)
-                      SizedBox(
-                        width: 0,
-                        height: 0,
-                        child: TextField(
-                          controller: _inputController,
-                          focusNode: _inputFocusNode,
-                          autofocus: true,
-                          onChanged: _handleTextChange,
-                          onSubmitted: (String value) {
-                            // Handle Enter key when all words are filled
-                            if (_areAllWordsFilled() && !_hasAnswered && !_waitingForAudio) {
-                              // Evaluate all words first
-                              _evaluateAllWords();
-                              // Then handle completion
-                              _handleComplete();
-                            }
-                          },
-                          inputFormatters: [
-                            _LettersHyphenApostropheInputFormatter(),
+                              controlAffinity: ListTileControlAffinity.leading,
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                          ] else ...[
+                            Text(
+                              _originalPhrase,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyLarge
+                                  ?.copyWith(
+                                    color: Colors.green,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                              textAlign: TextAlign.center,
+                            ),
                           ],
-                          style: const TextStyle(color: Colors.transparent),
-                          decoration: const InputDecoration(
-                            border: InputBorder.none,
+                        ],
+                        // Hidden TextField to capture input
+                        if (!_hasAnswered &&
+                            !_waitingForAudio &&
+                            _inputController != null &&
+                            _inputFocusNode != null)
+                          SizedBox(
+                            width: 0,
+                            height: 0,
+                            child: TextField(
+                              controller: _inputController,
+                              focusNode: _inputFocusNode,
+                              autofocus: true,
+                              onChanged: _handleTextChange,
+                              onSubmitted: (String value) {
+                                // Handle Enter key when all words are filled
+                                if (_areAllWordsFilled() &&
+                                    !_hasAnswered &&
+                                    !_waitingForAudio) {
+                                  // Evaluate all words first
+                                  _evaluateAllWords();
+                                  // Then handle completion
+                                  _handleComplete();
+                                }
+                              },
+                              inputFormatters: [
+                                _LettersHyphenApostropheInputFormatter(),
+                              ],
+                              style: const TextStyle(color: Colors.transparent),
+                              decoration: const InputDecoration(
+                                border: InputBorder.none,
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+                      ],
+                    ),
+                  ),
 
-              const SizedBox(height: 24),
-            ],
-          ),
-        ),
+                  const SizedBox(height: 24),
+                ],
+              ),
+            ),
             // Hidden audio player for autoplay
-            if (learningLemmaId != null && _isComplete && _hasAnswered && _waitingForAudio)
+            if (learningLemmaId != null &&
+                _isComplete &&
+                _hasAnswered &&
+                _waitingForAudio)
               Positioned(
                 left: -1000,
                 top: -1000,
@@ -989,7 +1078,10 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 16.0),
                     child: Material(
-                      color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.85),
+                      color: Theme.of(context)
+                          .colorScheme
+                          .surface
+                          .withValues(alpha: 0.85),
                       borderRadius: BorderRadius.circular(28),
                       elevation: 4,
                       shadowColor: Colors.black.withValues(alpha: 0.2),
@@ -1004,15 +1096,21 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                         },
                         borderRadius: BorderRadius.circular(28),
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 20, vertical: 12),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
                                 'Next',
-                                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                                  color: Theme.of(context).colorScheme.onSurface,
-                                ),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelLarge
+                                    ?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface,
+                                    ),
                               ),
                               const SizedBox(width: 8),
                               Icon(
@@ -1033,4 +1131,3 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     );
   }
 }
-
