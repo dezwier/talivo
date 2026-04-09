@@ -84,7 +84,7 @@ class TopicEditSheet extends StatelessWidget {
               child: Row(
                 children: [
                   Text(
-                    'Topic Island Settings',
+                    'Topic Deck Settings',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),

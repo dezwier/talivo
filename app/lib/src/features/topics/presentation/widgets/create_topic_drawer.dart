@@ -9,7 +9,7 @@ import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
-import 'package:archipelago/src/features/topics/presentation/widgets/public_topic_islands_drawer.dart';
+import 'package:archipelago/src/features/topics/presentation/widgets/community_decks_drawer.dart';
 
 /// Drawer (bottom sheet) for creating a new topic. Controllers are owned by
 /// this State and disposed in [dispose], avoiding "used after disposed" errors.
@@ -21,7 +21,7 @@ class CreateTopicDrawer extends StatefulWidget {
   final bool isSubscriber;
   final VoidCallback? onOpenPremiumDrawer;
   final String? titleOverride;
-  final bool showPublicTopicIslandsSection;
+  final bool showCommunityDecksSection;
 
   const CreateTopicDrawer({
     super.key,
@@ -31,7 +31,7 @@ class CreateTopicDrawer extends StatefulWidget {
     this.isSubscriber = true,
     this.onOpenPremiumDrawer,
     this.titleOverride,
-    this.showPublicTopicIslandsSection = false,
+    this.showCommunityDecksSection = false,
   });
 
   @override
@@ -377,11 +377,11 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                       ),
                     ),
                   ],
-                  if (widget.showPublicTopicIslandsSection) ...[
+                  if (widget.showCommunityDecksSection) ...[
                     const SizedBox(height: 22),
                     Text(
                       AppLocalizations.of(context)!
-                          .createAddPublicTopicIslandSubtitle,
+                          .createAddCommunityDeckSubtitle,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w600,
                             color: Theme.of(context)
@@ -391,7 +391,7 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                           ),
                     ),
                     const SizedBox(height: 10),
-                    PublicTopicIslandsCardSection(
+                    CommunityDecksCardSection(
                       onTopicUpdated: (_) => widget.onTopicsChanged?.call(),
                     ),
                   ],
@@ -416,7 +416,7 @@ void showCreateTopicDrawer(
   bool isSubscriber = true,
   VoidCallback? onOpenPremiumDrawer,
   String? titleOverride,
-  bool showPublicTopicIslandsSection = false,
+  bool showCommunityDecksSection = false,
 }) {
   final authProvider = Provider.of<AuthProvider>(context, listen: false);
   final userId = authProvider.currentUser?.id;
@@ -446,7 +446,7 @@ void showCreateTopicDrawer(
             isSubscriber: isSubscriber,
             onOpenPremiumDrawer: onOpenPremiumDrawer,
             titleOverride: titleOverride,
-            showPublicTopicIslandsSection: showPublicTopicIslandsSection,
+            showCommunityDecksSection: showCommunityDecksSection,
           ),
         ),
       );

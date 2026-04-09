@@ -23,7 +23,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutCreateDrawerDescription =>
-      'This is where you create your cards.\n\nPick any image from your gallery and add a caption in any language of your choice. We recommend starting with short phrases and introducing new vocabulary as you go. There are hardly any limits, so let your creativity flow.\n\nCards can be enriched with topic islands, a description (to add context for translation), and an attribution (for quotes or citations).\n\nOnce ready, hit the \'Create\' button and your card will be generated in a few seconds. Head to Cards to see it.';
+      'This is where you create your cards.\n\nPick any image from your gallery and add a caption in any language of your choice. We recommend starting with short phrases and introducing new vocabulary as you go. There are hardly any limits, so let your creativity flow.\n\nCards can be enriched with topic decks, a description (to add context for translation), and an attribution (for quotes or citations).\n\nOnce ready, hit the \'Create\' button and your card will be generated in a few seconds. Head to Cards to see it.';
 
   @override
   String get aboutDictionaryDrawerDescription =>
@@ -31,14 +31,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutDictionaryDrawerIntro =>
-      'This is where you can browse and manage your cards.\n\nHere you\'ll find cards you created yourself, cards in your own topic islands, and cards from public topic islands you follow. Tap any card for a closer view, then edit or delete where needed.\n\nBy default, cards are shown in your native and learning languages from your settings. Tap the speaker icon to hear pronunciation. You can also view IPA (International Phonetic Alphabet) symbols and optional descriptions for extra context.\n\nOn the lower right, you will find up to 3 buttons.';
+      'This is where you can browse and manage your cards.\n\nHere you\'ll find cards you created yourself, cards in your own topic decks, and cards from community decks you follow. Tap any card for a closer view, then edit or delete where needed.\n\nBy default, cards are shown in your native and learning languages from your settings. Tap the speaker icon to hear pronunciation. You can also view IPA (International Phonetic Alphabet) symbols and optional descriptions for extra context.\n\nOn the lower right, you will find up to 3 buttons.';
 
   @override
   String get aboutDictionaryDrawerFilterButton => 'Filter button';
 
   @override
   String get aboutDictionaryDrawerFilterButtonBody =>
-      'Use this to control which cards are visible and which parts or languages are shown per card. This is also where topic islands are managed: include your own islands, follow public ones, and share your islands with others.';
+      'Use this to control which cards are visible and which parts or languages are shown per card. This is also where topic decks are managed: include your own islands, follow public ones, and share your islands with others.';
 
   @override
   String get aboutDictionaryDrawerExportButton => 'Export button';
@@ -94,7 +94,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutLearnDrawerDescription =>
-      'Topic islands are collections of cards that let you talk comfortably about a particular subject in your target language. Your topics are personal to you. You can also follow prebuilt topic islands from Talivo. Topics you create or follow appear in your dictionary and in your lessons by default.';
+      'Topic Decks are collections of cards that let you talk comfortably about a particular subject in your target language. Your topics are personal to you. You can also follow prebuilt topic decks from Talivo. Topics you create or follow appear in your dictionary and in your lessons by default.';
 
   @override
   String get aboutLearnIntro =>
@@ -182,14 +182,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutTopicIslandsDrawerDescription =>
-      'This is where you group your cards into topic islands.\n\nTopic islands are collections of cards that allow you to bundle related cards together into specific topics. They allow you to focus your learning to specific contexts, and enable you to speak comfortably about specific topics.\n\nThink of typical interactions at a restaurant, at work, or when travelling. Or topics with specific vocabulary, like sports, culture, hobbies, etc. Famous quotes, haikus, book titles, etc. Basically anything. Your topic islands are personal to you: create as many as you want and add your own cards to them.\n\nOn top of the Topic island screen you\'ll see your own topic islands. Create new ones by tapping on the \'+\' sign. Choose name, description, and a single emoji. You can add cards to any topic island that you create via the edit button on cards in your dictionary.\n\nIn addition, Talivo offers prebuilt public topic islands. Following them will automatically add their cards to your dictionary and lessons so you can learn from ready-made content.';
+      'This is where you group your cards into topic decks.\n\nTopic Decks are collections of cards that allow you to bundle related cards together into specific topics. They allow you to focus your learning to specific contexts, and enable you to speak comfortably about specific topics.\n\nThink of typical interactions at a restaurant, at work, or when travelling. Or topics with specific vocabulary, like sports, culture, hobbies, etc. Famous quotes, haikus, book titles, etc. Basically anything. Your topic decks are personal to you: create as many as you want and add your own cards to them.\n\nOn top of the Topic deck screen you\'ll see your own topic decks. Create new ones by tapping on the \'+\' sign. Choose name, description, and a single emoji. You can add cards to any topic deck that you create via the edit button on cards in your dictionary.\n\nIn addition, Talivo offers prebuilt community decks. Following them will automatically add their cards to your dictionary and lessons so you can learn from ready-made content.';
 
   @override
-  String get aboutTopicIslandsScience => 'Topic Islands';
+  String get aboutTopicIslandsScience => 'Topic Decks';
 
   @override
   String get aboutTopicIslandsScienceBody =>
-      'Build small islands of vocabulary and phrases around topics that matter to you - introducing yourself, work interactions, travel interactions, famous quotes, or any scenario you want to master. Each topic island keeps related language in one place so you can practice in context.';
+      'Build small islands of vocabulary and phrases around topics that matter to you - introducing yourself, work interactions, travel interactions, famous quotes, or any scenario you want to master. Each topic deck keeps related language in one place so you can practice in context.';
 
   @override
   String aboutVersionLabel(Object version) {
@@ -645,14 +645,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createCreateButton => 'Create';
 
   @override
-  String get createCreateTopicIslandTitle => 'Create Topic Island';
+  String get createCreateTopicIslandTitle => 'Create Topic Deck';
 
   @override
-  String get createAddPublicTopicIslandSubtitle => 'Add Public Topic Island';
+  String get createAddCommunityDeckSubtitle => 'Add Community Deck';
 
   @override
   String get createTopicIslandsLimitReached =>
-      'As a free user you reached the maximum of owning 5 topic islands. Get premium for unlimited topic islands.';
+      'As a free user you reached the maximum of owning 5 topic decks. Get premium for unlimited topic decks.';
 
   @override
   String get createDescriptionHint => 'Optional concept description';
@@ -738,11 +738,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get createTutorialIntro =>
-      'Create a card\n\nThis is where you create new cards. Add any number of images, write or generate captions in any language, and optionally assign topic islands.\n\nYour card will be generated with translations, IPA symbols, descriptions, and audio. Once ready, they will show in your dictionary.';
+      'Create a card\n\nThis is where you create new cards. Add any number of images, write or generate captions in any language, and optionally assign topic decks.\n\nYour card will be generated with translations, IPA symbols, descriptions, and audio. Once ready, they will show in your dictionary.';
 
   @override
   String get createTutorialTopics =>
-      'Optionally, create topic islands to categorize your cards.';
+      'Optionally, create topic decks to categorize your cards.';
 
   @override
   String dictionaryCardsLeftForGenerationToday(Object count) {
@@ -1248,7 +1248,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cardsScreenDescription =>
-      'Browse and manage your flashcards, filter and export, and organize topic islands for your learning.';
+      'Browse and manage your flashcards, filter and export, and organize topic decks for your learning.';
 
   @override
   String get navDictionary => 'Dictionary';
@@ -1260,7 +1260,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navProfile => 'Profile';
 
   @override
-  String get navTopicIslands => 'Topic Islands';
+  String get navTopicIslands => 'Topic Decks';
 
   @override
   String get notificationBatchReady => 'Batch ready';
@@ -1303,7 +1303,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notificationTopicShareRequestReceivedTitle(Object username) {
-    return '$username shared a topic island with you';
+    return '$username shared a topic deck with you';
   }
 
   @override
@@ -1318,17 +1318,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notificationTopicShareAccessRemovedTitle(Object username) {
-    return '$username removed your access to a topic island';
+    return '$username removed your access to a topic deck';
   }
 
   @override
   String notificationTopicShareMadeCoOwnerTitle(Object username) {
-    return '$username made you a co-owner of a topic island';
+    return '$username made you a co-owner of a topic deck';
   }
 
   @override
   String notificationTopicShareMadeViewerTitle(Object username) {
-    return '$username made you a viewer of a topic island';
+    return '$username made you a viewer of a topic deck';
   }
 
   @override
@@ -1659,19 +1659,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get topicsRemovePublicTopicConfirmMessage =>
-      'You are about to remove this public topic island from your cards, just as any learning progress in those cards. Follow it again to get back the cards and your learning progress.';
+      'You are about to remove this public topic deck from your cards, just as any learning progress in those cards. Follow it again to get back the cards and your learning progress.';
 
   @override
   String topicsRemoveSharedTopicConfirmMessage(String userName) {
-    return 'You are about to remove this topic island from $userName from your cards, just as any learning progress in those cards.';
+    return 'You are about to remove this topic deck from $userName from your cards, just as any learning progress in those cards.';
   }
 
   @override
-  String get topicsRemoveTopicIslandConfirmTitle => 'Remove topic island?';
+  String get topicsRemoveTopicIslandConfirmTitle => 'Remove topic deck?';
 
   @override
   String topicsUnshareUserConfirmMessage(String userName) {
-    return 'You are about to revoke $userName\'s access to this topic island. They will lose these cards and their learning progress for this topic in their deck.';
+    return 'You are about to revoke $userName\'s access to this topic deck. They will lose these cards and their learning progress for this topic in their deck.';
   }
 
   @override
@@ -1692,7 +1692,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get topicsCancelShareRequestButton => 'Cancel request';
 
   @override
-  String get topicsEditTopicIslandTitle => 'Edit Topic Island';
+  String get topicsEditTopicIslandTitle => 'Edit Topic Deck';
 
   @override
   String get topicsErrorLoadingItems => 'Error loading items';
@@ -1736,7 +1736,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get topicsNoOtherUsersToShareWith => 'No other users to share with.';
 
   @override
-  String get topicsNoPublicTopicsAvailable => 'No public topics available';
+  String get topicsNoCommunityDecksAvailable => 'No community decks available';
 
   @override
   String get topicsNoUsersMatchSearch => 'No users match your search.';
@@ -1759,17 +1759,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get topicsPublicLabel => 'Public';
 
   @override
-  String get topicsPublicTopicIslands => 'Public Topic Islands';
+  String get topicsCommunityDecks => 'Community decks';
+
+  @override
+  String get topicsTopicDecks => 'Topic Decks';
+
+  @override
+  String get topicsNoTopicDecksAvailable => 'No topic decks available';
 
   @override
   String get topicsRemoveAccessTooltip => 'Remove access';
 
   @override
   String get topicsScreenDescription =>
-      'Manage your personal topic islands and explore prebuilt topic islands from Talivo.';
+      'Manage your personal topic decks and explore prebuilt topic decks from Talivo.';
 
   @override
   String get topicsSearchByNameOrUsername => 'Search by name or username';
+
+  @override
+  String get communityLeaderboardsTab => 'Leaderboards';
 
   @override
   String get communityFriendsTitle => 'Friends';
@@ -1815,7 +1824,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get topicsShareConfirmTitle => 'Share topic island';
+  String get topicsShareConfirmTitle => 'Share topic deck';
 
   @override
   String topicsShareConfirmSubtitle(String displayName) {
@@ -1827,7 +1836,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get topicsShareCoOwnerDescription =>
-      'They can add, edit and delete cards in this topic island.';
+      'They can add, edit and delete cards in this topic deck.';
 
   @override
   String get topicsShareViewerDescription =>
@@ -1902,7 +1911,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get topicsYourTopicsEmptyDescription =>
-      'These are your topic islands: ones you created or prebuilt by Talivo that you follow. They show up in dictionary and lessons.';
+      'These are your topic decks: ones you created or prebuilt by Talivo that you follow. They show up in dictionary and lessons.';
 
   @override
   String get settingsDeleteAllDataSection => 'Delete all data';
@@ -2010,7 +2019,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get premiumGrammaticalBreakdowns => 'Grammatical Breakdowns';
 
   @override
-  String get premiumTopicIslands => 'Topic islands';
+  String get premiumTopicIslands => 'Topic Decks';
 
   @override
   String get premiumTopicIslandsFree => 'Up to 5';
@@ -2046,7 +2055,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get premiumSectionTracking => 'Tracking';
 
   @override
-  String get premiumSectionTopics => 'Topic islands';
+  String get premiumSectionTopics => 'Topic Decks';
 
   @override
   String get premiumSectionProfile => 'Profile';
@@ -2073,7 +2082,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get premiumInfoTopicIslands =>
-      'Topic islands bundle related cards together and let you become fluent in particular topics.';
+      'Topic Decks bundle related cards together and let you become fluent in particular topics.';
 
   @override
   String get premiumInfoStatistics =>
@@ -2089,7 +2098,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get premiumInfoCustomizedLessons =>
-      'Tailor your lessons to focus on certain topic islands, or cards with a given review status.';
+      'Tailor your lessons to focus on certain topic decks, or cards with a given review status.';
 
   @override
   String get premiumInfoGrammaticalBreakdowns =>
@@ -2199,12 +2208,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'This card needs both language sides to report.';
 
   @override
-  String get cardsOrAddFromPublicTopicIslands =>
-      'Or add cards from public topic islands';
+  String get cardsOrAddFromCommunityDecks =>
+      'Or add cards from community decks';
 
   @override
-  String get cardsAddMoreFromPublicTopicIslands =>
-      'Add more cards from public topic islands';
+  String get cardsAddMoreFromCommunityDecks =>
+      'Add more cards from community decks';
 
   @override
   String grammarCatalogGroupReadProgress(int readCount, int totalCount) {

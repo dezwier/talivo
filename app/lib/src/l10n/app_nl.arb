@@ -350,7 +350,7 @@
   "createConceptDeletedSuccessfully": "Concept succesvol verwijderd",
   "createCreateButton": "Maken",
   "createCreateTopicIslandTitle": "Topic eiland maken",
-  "createAddPublicTopicIslandSubtitle": "Openbaar topic eiland toevoegen",
+  "createAddCommunityDeckSubtitle": "Add Community Deck",
   "createTopicIslandsLimitReached": "Als gratis gebruiker heb je het maximum van 5 topic eilanden bereikt. Word premium lid voor onbeperkte topic eilanden.",
   "createDescriptionHint": "Optionele begripbeschrijving",
   "createDescriptionLabel": "Beschrijving",
@@ -661,8 +661,8 @@
   "topicsDeleteTopicConfirmMessage": "Weet je zeker dat je dit topic eiland wilt verwijderen? Dit kan niet ongedaan worden gemaakt.",
   "topicsDeleteTopicConfirmTitle": "Topic verwijderen",
   "topicsRemoveFromCardsConfirmButton": "Verwijderen",
-  "topicsRemovePublicTopicConfirmMessage": "You are about to remove this public topic island from your cards, just as any learning progress in those cards. Follow it again to get back the cards and your learning progress.",
-  "topicsRemoveSharedTopicConfirmMessage": "You are about to remove this topic island from {userName} from your cards, just as any learning progress in those cards.",
+  "topicsRemovePublicTopicConfirmMessage": "You are about to remove this public topic deck from your cards, just as any learning progress in those cards. Follow it again to get back the cards and your learning progress.",
+  "topicsRemoveSharedTopicConfirmMessage": "You are about to remove this topic deck from {userName} from your cards, just as any learning progress in those cards.",
   "@topicsRemoveSharedTopicConfirmMessage": {
     "placeholders": {
       "userName": {
@@ -670,8 +670,8 @@
       }
     }
   },
-  "topicsRemoveTopicIslandConfirmTitle": "Remove topic island?",
-  "topicsUnshareUserConfirmMessage": "You are about to revoke {userName}'s access to this topic island. They will lose these cards and their learning progress for this topic in their deck.",
+  "topicsRemoveTopicIslandConfirmTitle": "Remove topic deck?",
+  "topicsUnshareUserConfirmMessage": "You are about to revoke {userName}'s access to this topic deck. They will lose these cards and their learning progress for this topic in their deck.",
   "@topicsUnshareUserConfirmMessage": {
     "placeholders": {
       "userName": {
@@ -704,14 +704,16 @@
   "topicsMakeTopicPublicTitle": "Topic openbaar maken?",
   "topicsNoItemsInTopic": "Geen items in dit topic eiland",
   "topicsNoOtherUsersToShareWith": "Geen andere gebruikers om mee te delen.",
-  "topicsNoPublicTopicsAvailable": "Geen openbare topic eilanden beschikbaar",
+  "topicsNoCommunityDecksAvailable": "No community decks available",
   "topicsNoUsersMatchSearch": "Geen gebruikers gevonden.",
   "topicsNotSharedWithAnyone": "Nog met niemand gedeeld.",
   "topicsPleaseLogInToCreateTopics": "Log in om topic eilanden aan te maken",
   "topicsPleaseLogInToViewTopic": "Log in om topic eilanden te bekijken",
   "topicsPrivateLabel": "Privé",
   "topicsPublicLabel": "Openbaar",
-  "topicsPublicTopicIslands": "Openbare topic eilanden",
+  "topicsCommunityDecks": "Community decks",
+  "topicsTopicDecks": "Topic Decks",
+  "topicsNoTopicDecksAvailable": "No topic decks available",
   "topicsRemoveAccessTooltip": "Toegang verwijderen",
   "topicsScreenDescription": "Beheer je persoonlijke topic eilanden en ontdek kant-en-klare topic eilanden van Talivo.",
   "topicsSearchByNameOrUsername": "Zoeken op naam of gebruikersnaam",
@@ -840,8 +842,8 @@
   "reportOutcomeDismissed": "We hebben je melding beoordeeld en gesloten zonder schending van de regels.",
   "dictionaryLongPressReport": "Inhoud melden",
   "dictionaryLongPressReportDisabled": "Deze kaart heeft beide talen nodig om te melden.",
-  "cardsOrAddFromPublicTopicIslands": "Of voeg kaarten toe van openbare topic-eilanden",
-  "cardsAddMoreFromPublicTopicIslands": "Voeg meer kaarten toe van openbare topic-eilanden",
+  "cardsOrAddFromCommunityDecks": "Or add cards from community decks",
+  "cardsAddMoreFromCommunityDecks": "Add more cards from community decks",
   "@grammarCatalogGroupReadProgress": {"placeholders": {"readCount": { "type": "int" }, "totalCount": { "type": "int" }}},
   "grammarCatalogGroupReadProgress": "{readCount} van {totalCount}",
   "grammarCatalogFavoritesSectionTitle": "Favorieten",

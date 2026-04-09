@@ -15,6 +15,7 @@ import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/language_learners_tab_period.dart';
 import 'package:archipelago/src/features/profile/data/user_relationship_service.dart';
+import 'package:archipelago/src/features/topics/presentation/widgets/community_decks_drawer.dart';
 
 class CommunityDrawerTab extends StatefulWidget {
   /// When provided (e.g. by [DraggableSheetWrapper]), dragging down when at top shrinks the sheet.
@@ -28,13 +29,16 @@ class CommunityDrawerTab extends StatefulWidget {
   State<CommunityDrawerTab> createState() => _CommunityDrawerTabState();
 }
 
-class _CommunityDrawerTabState extends State<CommunityDrawerTab> with AutomaticKeepAliveClientMixin {
+class _CommunityDrawerTabState extends State<CommunityDrawerTab>
+    with AutomaticKeepAliveClientMixin, SingleTickerProviderStateMixin {
   // Shared filters
   TimeFrame _timeFrame = TimeFrame.week;
   List<String> _selectedLanguages = []; // Empty means all languages
 
-  // Leaderboard sections: initial 3, then "show more" loads 5 at a time
-  static const int _initialPageSize = 3;
+  // Leaderboard sections: show 5 by default, then load 5 more.
+  static const int _leaderboardInitialPageSize = 5;
+  // Friends/language learners also show 5 by default.
+  static const int _initialPageSize = 5;
   static const int _loadMorePageSize = 5;
 
   // Cards Made section state
@@ -76,6 +80,7 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab> with AutomaticK
   final FocusNode _friendsSearchFocusNode = FocusNode();
   final TextEditingController _languageLearnersSearchController = TextEditingController();
   final FocusNode _languageLearnersSearchFocusNode = FocusNode();
+  late final TabController _tabController;
 
   /// Which of the 3 rankings is shown: 0=Created, 1=Learning, 2=Graduated
   int _selectedRankingIndex = 0;
@@ -96,6 +101,12 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab> with AutomaticK
   @override
   void initState() {
     super.initState();
+    _tabController = TabController(length: 3, vsync: this)
+      ..addListener(() {
+        if (mounted) {
+          setState(() {});
+        }
+      });
     _loadCardsMade(showLoading: true);
     _loadCardsLearned(showLoading: true);
     _loadGraduated(showLoading: true);
@@ -117,6 +128,7 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab> with AutomaticK
 
   @override
   void dispose() {
+    _tabController.dispose();
     _friendsSearchController.dispose();
     _friendsSearchFocusNode.dispose();
     _languageLearnersSearchController.dispose();
@@ -144,7 +156,7 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab> with AutomaticK
         languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
         periodOffset: _effectivePeriodOffset,
         offset: 0,
-        limit: _initialPageSize,
+        limit: _leaderboardInitialPageSize,
       );
 
       if (mounted) {
@@ -243,7 +255,7 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab> with AutomaticK
         languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
         periodOffset: _effectivePeriodOffset,
         offset: 0,
-        limit: _initialPageSize,
+        limit: _leaderboardInitialPageSize,
       );
 
       if (mounted) {
@@ -323,7 +335,7 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab> with AutomaticK
         languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
         periodOffset: _effectivePeriodOffset,
         offset: 0,
-        limit: _initialPageSize,
+        limit: _leaderboardInitialPageSize,
       );
 
       if (mounted) {
@@ -843,7 +855,7 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab> with AutomaticK
       titleIcon: Icons.edit_outlined,
       items: _cardsMadeEntries,
       isLoading: _isLoadingCardsMade,
-      initialVisibleCount: _initialPageSize,
+      initialVisibleCount: _leaderboardInitialPageSize,
       total: _cardsMadeTotal,
       onLoadMore: _loadMoreCardsMade,
       isLoadingMore: _isLoadingMoreCardsMade,
@@ -867,7 +879,7 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab> with AutomaticK
       titleIcon: Icons.menu_book,
       items: _cardsLearnedEntries,
       isLoading: _isLoadingCardsLearned,
-      initialVisibleCount: _initialPageSize,
+      initialVisibleCount: _leaderboardInitialPageSize,
       total: _cardsLearnedTotal,
       onLoadMore: _loadMoreCardsLearned,
       isLoadingMore: _isLoadingMoreCardsLearned,
@@ -891,7 +903,7 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab> with AutomaticK
       titleIcon: Icons.school,
       items: _graduatedEntries,
       isLoading: _isLoadingGraduated,
-      initialVisibleCount: _initialPageSize,
+      initialVisibleCount: _leaderboardInitialPageSize,
       total: _graduatedTotal,
       onLoadMore: _loadMoreGraduated,
       isLoadingMore: _isLoadingMoreGraduated,
@@ -1195,6 +1207,64 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab> with AutomaticK
     );
   }
 
+  ScrollController? _activeScrollControllerForTab(int tabIndex) {
+    return _tabController.index == tabIndex ? widget.scrollController : null;
+  }
+
+  Widget _buildLeaderboardsTab() {
+    return ListView(
+      controller: _activeScrollControllerForTab(0),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 16.0),
+      children: [
+        const SizedBox(height: 15),
+        _buildFiltersSection(),
+        const SizedBox(height: 5),
+        if (_selectedRankingIndex == 0) _buildCardsMadeSection(),
+        if (_selectedRankingIndex == 1) _buildCardsLearnedSection(),
+        if (_selectedRankingIndex == 2) _buildGraduatedSection(),
+        _buildPeriodNavRow(),
+        const SizedBox(height: 10),
+        _buildPremiumTrophiesCta(),
+      ],
+    );
+  }
+
+  Widget _buildFriendsTab() {
+    return ListView(
+      controller: _activeScrollControllerForTab(1),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.fromLTRB(16.0, 4.0, 16.0, 16.0),
+      children: [
+        _buildFriendsSection(),
+        _buildLanguageLearnersSection(),
+      ],
+    );
+  }
+
+  Widget _buildCommunityDecksTab() {
+    return ListView(
+      controller: _activeScrollControllerForTab(2),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 16.0),
+      children: [
+        _buildSectionTitle(
+          'Private & Shared Decks',
+          Icons.style_outlined,
+        ),
+        const SizedBox(height: 4),
+        const TopicDecksCardSection(),
+        const SizedBox(height: 16),
+        _buildSectionTitle(
+          AppLocalizations.of(context)!.topicsCommunityDecks,
+          Icons.public,
+        ),
+        const SizedBox(height: 4),
+        const CommunityDecksCardSection(),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context); // Required for AutomaticKeepAliveClientMixin
@@ -1242,46 +1312,52 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab> with AutomaticK
       );
     }
 
-    return RefreshIndicator(
-      onRefresh: () async {
-        await Future.wait([
-          _loadCardsMade(),
-          _loadCardsLearned(),
-          _loadGraduated(),
-          _loadLanguageLearners(),
-          _loadFriends(),
-        ]);
-      },
-      child: GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onTap: () => FocusScope.of(context).unfocus(),
-        child: AnimatedPadding(
-          duration: const Duration(milliseconds: 150),
-          curve: Curves.easeOut,
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom > 0
-                ? MediaQuery.of(context).viewInsets.bottom + 8
-                : 0,
-          ),
-          child: ListView(
-            controller: widget.scrollController,
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 16.0),
-            children: [
-              _buildSectionTitle(AppLocalizations.of(context)!.leaderboardRankingsTitle, Icons.leaderboard_outlined),
-              _buildFiltersSection(),
-              const SizedBox(height: 5),
-              // Show only the selected ranking
-              if (_selectedRankingIndex == 0) _buildCardsMadeSection(),
-              if (_selectedRankingIndex == 1) _buildCardsLearnedSection(),
-              if (_selectedRankingIndex == 2) _buildGraduatedSection(),
-              _buildPeriodNavRow(),
-              const SizedBox(height: 10),
-              _buildPremiumTrophiesCta(),
-              _buildFriendsSection(),
-              _buildLanguageLearnersSection(),
-            ],
-          ),
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: AnimatedPadding(
+        duration: const Duration(milliseconds: 150),
+        curve: Curves.easeOut,
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom > 0
+              ? MediaQuery.of(context).viewInsets.bottom + 8
+              : 0,
+        ),
+        child: Column(
+          children: [
+            TabBar(
+              controller: _tabController,
+              labelColor: Theme.of(context).colorScheme.primary,
+              unselectedLabelColor:
+                  Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+              tabs: [
+                Tab(text: AppLocalizations.of(context)!.communityLeaderboardsTab),
+                Tab(text: AppLocalizations.of(context)!.communityFriendsTitle),
+                const Tab(text: 'Topic Decks'),
+              ],
+            ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  await Future.wait([
+                    _loadCardsMade(),
+                    _loadCardsLearned(),
+                    _loadGraduated(),
+                    _loadLanguageLearners(),
+                    _loadFriends(),
+                  ]);
+                },
+                child: IndexedStack(
+                  index: _tabController.index,
+                  children: [
+                    _buildLeaderboardsTab(),
+                    _buildFriendsTab(),
+                    _buildCommunityDecksTab(),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -11,7 +11,7 @@ PairedDictionaryItem get dictionaryLoggedOutDummyItem {
     languageCode: 'en',
     translation: 'Create your own cards',
     description: 'Make flashcards with your own photos and captions in any language. '
-        'Add topic islands and practise with spaced repetition.',
+        'Add topic decks and practise with spaced repetition.',
     ipa: '/kriːˈeɪt jɔːr oʊn kɑːrdz/',
     audioPath: null,
     notes: null,

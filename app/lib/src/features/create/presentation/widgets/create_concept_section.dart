@@ -552,7 +552,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Topic Islands',
+            'Topic Decks',
             style: theme.textTheme.titleSmall?.copyWith(
               color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
               fontWeight: FontWeight.w600,

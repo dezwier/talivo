@@ -121,7 +121,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutCreateDrawerDescription.
   ///
   /// In en, this message translates to:
-  /// **'This is where you create your cards.\n\nPick any image from your gallery and add a caption in any language of your choice. We recommend starting with short phrases and introducing new vocabulary as you go. There are hardly any limits, so let your creativity flow.\n\nCards can be enriched with topic islands, a description (to add context for translation), and an attribution (for quotes or citations).\n\nOnce ready, hit the \'Create\' button and your card will be generated in a few seconds. Head to Cards to see it.'**
+  /// **'This is where you create your cards.\n\nPick any image from your gallery and add a caption in any language of your choice. We recommend starting with short phrases and introducing new vocabulary as you go. There are hardly any limits, so let your creativity flow.\n\nCards can be enriched with topic decks, a description (to add context for translation), and an attribution (for quotes or citations).\n\nOnce ready, hit the \'Create\' button and your card will be generated in a few seconds. Head to Cards to see it.'**
   String get aboutCreateDrawerDescription;
 
   /// No description provided for @aboutDictionaryDrawerDescription.
@@ -133,7 +133,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutDictionaryDrawerIntro.
   ///
   /// In en, this message translates to:
-  /// **'This is where you can browse and manage your cards.\n\nHere you\'ll find cards you created yourself, cards in your own topic islands, and cards from public topic islands you follow. Tap any card for a closer view, then edit or delete where needed.\n\nBy default, cards are shown in your native and learning languages from your settings. Tap the speaker icon to hear pronunciation. You can also view IPA (International Phonetic Alphabet) symbols and optional descriptions for extra context.\n\nOn the lower right, you will find up to 3 buttons.'**
+  /// **'This is where you can browse and manage your cards.\n\nHere you\'ll find cards you created yourself, cards in your own topic decks, and cards from community decks you follow. Tap any card for a closer view, then edit or delete where needed.\n\nBy default, cards are shown in your native and learning languages from your settings. Tap the speaker icon to hear pronunciation. You can also view IPA (International Phonetic Alphabet) symbols and optional descriptions for extra context.\n\nOn the lower right, you will find up to 3 buttons.'**
   String get aboutDictionaryDrawerIntro;
 
   /// No description provided for @aboutDictionaryDrawerFilterButton.
@@ -145,7 +145,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutDictionaryDrawerFilterButtonBody.
   ///
   /// In en, this message translates to:
-  /// **'Use this to control which cards are visible and which parts or languages are shown per card. This is also where topic islands are managed: include your own islands, follow public ones, and share your islands with others.'**
+  /// **'Use this to control which cards are visible and which parts or languages are shown per card. This is also where topic decks are managed: include your own islands, follow public ones, and share your islands with others.'**
   String get aboutDictionaryDrawerFilterButtonBody;
 
   /// No description provided for @aboutDictionaryDrawerExportButton.
@@ -241,7 +241,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutLearnDrawerDescription.
   ///
   /// In en, this message translates to:
-  /// **'Topic islands are collections of cards that let you talk comfortably about a particular subject in your target language. Your topics are personal to you. You can also follow prebuilt topic islands from Talivo. Topics you create or follow appear in your dictionary and in your lessons by default.'**
+  /// **'Topic Decks are collections of cards that let you talk comfortably about a particular subject in your target language. Your topics are personal to you. You can also follow prebuilt topic decks from Talivo. Topics you create or follow appear in your dictionary and in your lessons by default.'**
   String get aboutLearnDrawerDescription;
 
   /// No description provided for @aboutLearnIntro.
@@ -397,19 +397,19 @@ abstract class AppLocalizations {
   /// No description provided for @aboutTopicIslandsDrawerDescription.
   ///
   /// In en, this message translates to:
-  /// **'This is where you group your cards into topic islands.\n\nTopic islands are collections of cards that allow you to bundle related cards together into specific topics. They allow you to focus your learning to specific contexts, and enable you to speak comfortably about specific topics.\n\nThink of typical interactions at a restaurant, at work, or when travelling. Or topics with specific vocabulary, like sports, culture, hobbies, etc. Famous quotes, haikus, book titles, etc. Basically anything. Your topic islands are personal to you: create as many as you want and add your own cards to them.\n\nOn top of the Topic island screen you\'ll see your own topic islands. Create new ones by tapping on the \'+\' sign. Choose name, description, and a single emoji. You can add cards to any topic island that you create via the edit button on cards in your dictionary.\n\nIn addition, Talivo offers prebuilt public topic islands. Following them will automatically add their cards to your dictionary and lessons so you can learn from ready-made content.'**
+  /// **'This is where you group your cards into topic decks.\n\nTopic Decks are collections of cards that allow you to bundle related cards together into specific topics. They allow you to focus your learning to specific contexts, and enable you to speak comfortably about specific topics.\n\nThink of typical interactions at a restaurant, at work, or when travelling. Or topics with specific vocabulary, like sports, culture, hobbies, etc. Famous quotes, haikus, book titles, etc. Basically anything. Your topic decks are personal to you: create as many as you want and add your own cards to them.\n\nOn top of the Topic deck screen you\'ll see your own topic decks. Create new ones by tapping on the \'+\' sign. Choose name, description, and a single emoji. You can add cards to any topic deck that you create via the edit button on cards in your dictionary.\n\nIn addition, Talivo offers prebuilt community decks. Following them will automatically add their cards to your dictionary and lessons so you can learn from ready-made content.'**
   String get aboutTopicIslandsDrawerDescription;
 
   /// No description provided for @aboutTopicIslandsScience.
   ///
   /// In en, this message translates to:
-  /// **'Topic Islands'**
+  /// **'Topic Decks'**
   String get aboutTopicIslandsScience;
 
   /// No description provided for @aboutTopicIslandsScienceBody.
   ///
   /// In en, this message translates to:
-  /// **'Build small islands of vocabulary and phrases around topics that matter to you - introducing yourself, work interactions, travel interactions, famous quotes, or any scenario you want to master. Each topic island keeps related language in one place so you can practice in context.'**
+  /// **'Build small islands of vocabulary and phrases around topics that matter to you - introducing yourself, work interactions, travel interactions, famous quotes, or any scenario you want to master. Each topic deck keeps related language in one place so you can practice in context.'**
   String get aboutTopicIslandsScienceBody;
 
   /// No description provided for @aboutVersionLabel.
@@ -1225,19 +1225,19 @@ abstract class AppLocalizations {
   /// No description provided for @createCreateTopicIslandTitle.
   ///
   /// In en, this message translates to:
-  /// **'Create Topic Island'**
+  /// **'Create Topic Deck'**
   String get createCreateTopicIslandTitle;
 
-  /// No description provided for @createAddPublicTopicIslandSubtitle.
+  /// No description provided for @createAddCommunityDeckSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Add Public Topic Island'**
-  String get createAddPublicTopicIslandSubtitle;
+  /// **'Add Community Deck'**
+  String get createAddCommunityDeckSubtitle;
 
   /// No description provided for @createTopicIslandsLimitReached.
   ///
   /// In en, this message translates to:
-  /// **'As a free user you reached the maximum of owning 5 topic islands. Get premium for unlimited topic islands.'**
+  /// **'As a free user you reached the maximum of owning 5 topic decks. Get premium for unlimited topic decks.'**
   String get createTopicIslandsLimitReached;
 
   /// No description provided for @createDescriptionHint.
@@ -1381,13 +1381,13 @@ abstract class AppLocalizations {
   /// No description provided for @createTutorialIntro.
   ///
   /// In en, this message translates to:
-  /// **'Create a card\n\nThis is where you create new cards. Add any number of images, write or generate captions in any language, and optionally assign topic islands.\n\nYour card will be generated with translations, IPA symbols, descriptions, and audio. Once ready, they will show in your dictionary.'**
+  /// **'Create a card\n\nThis is where you create new cards. Add any number of images, write or generate captions in any language, and optionally assign topic decks.\n\nYour card will be generated with translations, IPA symbols, descriptions, and audio. Once ready, they will show in your dictionary.'**
   String get createTutorialIntro;
 
   /// No description provided for @createTutorialTopics.
   ///
   /// In en, this message translates to:
-  /// **'Optionally, create topic islands to categorize your cards.'**
+  /// **'Optionally, create topic decks to categorize your cards.'**
   String get createTutorialTopics;
 
   /// No description provided for @dictionaryCardsLeftForGenerationToday.
@@ -2293,7 +2293,7 @@ abstract class AppLocalizations {
   /// No description provided for @cardsScreenDescription.
   ///
   /// In en, this message translates to:
-  /// **'Browse and manage your flashcards, filter and export, and organize topic islands for your learning.'**
+  /// **'Browse and manage your flashcards, filter and export, and organize topic decks for your learning.'**
   String get cardsScreenDescription;
 
   /// No description provided for @navDictionary.
@@ -2317,7 +2317,7 @@ abstract class AppLocalizations {
   /// No description provided for @navTopicIslands.
   ///
   /// In en, this message translates to:
-  /// **'Topic Islands'**
+  /// **'Topic Decks'**
   String get navTopicIslands;
 
   /// No description provided for @notificationBatchReady.
@@ -2389,7 +2389,7 @@ abstract class AppLocalizations {
   /// No description provided for @notificationTopicShareRequestReceivedTitle.
   ///
   /// In en, this message translates to:
-  /// **'{username} shared a topic island with you'**
+  /// **'{username} shared a topic deck with you'**
   String notificationTopicShareRequestReceivedTitle(Object username);
 
   /// No description provided for @notificationTopicShareRequestAcceptedTitle.
@@ -2407,19 +2407,19 @@ abstract class AppLocalizations {
   /// No description provided for @notificationTopicShareAccessRemovedTitle.
   ///
   /// In en, this message translates to:
-  /// **'{username} removed your access to a topic island'**
+  /// **'{username} removed your access to a topic deck'**
   String notificationTopicShareAccessRemovedTitle(Object username);
 
   /// No description provided for @notificationTopicShareMadeCoOwnerTitle.
   ///
   /// In en, this message translates to:
-  /// **'{username} made you a co-owner of a topic island'**
+  /// **'{username} made you a co-owner of a topic deck'**
   String notificationTopicShareMadeCoOwnerTitle(Object username);
 
   /// No description provided for @notificationTopicShareMadeViewerTitle.
   ///
   /// In en, this message translates to:
-  /// **'{username} made you a viewer of a topic island'**
+  /// **'{username} made you a viewer of a topic deck'**
   String notificationTopicShareMadeViewerTitle(Object username);
 
   /// No description provided for @notificationTapToGoToDictionary.
@@ -3019,25 +3019,25 @@ abstract class AppLocalizations {
   /// No description provided for @topicsRemovePublicTopicConfirmMessage.
   ///
   /// In en, this message translates to:
-  /// **'You are about to remove this public topic island from your cards, just as any learning progress in those cards. Follow it again to get back the cards and your learning progress.'**
+  /// **'You are about to remove this public topic deck from your cards, just as any learning progress in those cards. Follow it again to get back the cards and your learning progress.'**
   String get topicsRemovePublicTopicConfirmMessage;
 
   /// No description provided for @topicsRemoveSharedTopicConfirmMessage.
   ///
   /// In en, this message translates to:
-  /// **'You are about to remove this topic island from {userName} from your cards, just as any learning progress in those cards.'**
+  /// **'You are about to remove this topic deck from {userName} from your cards, just as any learning progress in those cards.'**
   String topicsRemoveSharedTopicConfirmMessage(String userName);
 
   /// No description provided for @topicsRemoveTopicIslandConfirmTitle.
   ///
   /// In en, this message translates to:
-  /// **'Remove topic island?'**
+  /// **'Remove topic deck?'**
   String get topicsRemoveTopicIslandConfirmTitle;
 
   /// No description provided for @topicsUnshareUserConfirmMessage.
   ///
   /// In en, this message translates to:
-  /// **'You are about to revoke {userName}\'s access to this topic island. They will lose these cards and their learning progress for this topic in their deck.'**
+  /// **'You are about to revoke {userName}\'s access to this topic deck. They will lose these cards and their learning progress for this topic in their deck.'**
   String topicsUnshareUserConfirmMessage(String userName);
 
   /// No description provided for @topicsUnshareUserConfirmTitle.
@@ -3073,7 +3073,7 @@ abstract class AppLocalizations {
   /// No description provided for @topicsEditTopicIslandTitle.
   ///
   /// In en, this message translates to:
-  /// **'Edit Topic Island'**
+  /// **'Edit Topic Deck'**
   String get topicsEditTopicIslandTitle;
 
   /// No description provided for @topicsErrorLoadingItems.
@@ -3148,11 +3148,11 @@ abstract class AppLocalizations {
   /// **'No other users to share with.'**
   String get topicsNoOtherUsersToShareWith;
 
-  /// No description provided for @topicsNoPublicTopicsAvailable.
+  /// No description provided for @topicsNoCommunityDecksAvailable.
   ///
   /// In en, this message translates to:
-  /// **'No public topics available'**
-  String get topicsNoPublicTopicsAvailable;
+  /// **'No community decks available'**
+  String get topicsNoCommunityDecksAvailable;
 
   /// No description provided for @topicsNoUsersMatchSearch.
   ///
@@ -3190,11 +3190,23 @@ abstract class AppLocalizations {
   /// **'Public'**
   String get topicsPublicLabel;
 
-  /// No description provided for @topicsPublicTopicIslands.
+  /// No description provided for @topicsCommunityDecks.
   ///
   /// In en, this message translates to:
-  /// **'Public Topic Islands'**
-  String get topicsPublicTopicIslands;
+  /// **'Community decks'**
+  String get topicsCommunityDecks;
+
+  /// No description provided for @topicsTopicDecks.
+  ///
+  /// In en, this message translates to:
+  /// **'Topic Decks'**
+  String get topicsTopicDecks;
+
+  /// No description provided for @topicsNoTopicDecksAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No topic decks available'**
+  String get topicsNoTopicDecksAvailable;
 
   /// No description provided for @topicsRemoveAccessTooltip.
   ///
@@ -3205,7 +3217,7 @@ abstract class AppLocalizations {
   /// No description provided for @topicsScreenDescription.
   ///
   /// In en, this message translates to:
-  /// **'Manage your personal topic islands and explore prebuilt topic islands from Talivo.'**
+  /// **'Manage your personal topic decks and explore prebuilt topic decks from Talivo.'**
   String get topicsScreenDescription;
 
   /// No description provided for @topicsSearchByNameOrUsername.
@@ -3213,6 +3225,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search by name or username'**
   String get topicsSearchByNameOrUsername;
+
+  /// No description provided for @communityLeaderboardsTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaderboards'**
+  String get communityLeaderboardsTab;
 
   /// No description provided for @communityFriendsTitle.
   ///
@@ -3295,7 +3313,7 @@ abstract class AppLocalizations {
   /// No description provided for @topicsShareConfirmTitle.
   ///
   /// In en, this message translates to:
-  /// **'Share topic island'**
+  /// **'Share topic deck'**
   String get topicsShareConfirmTitle;
 
   /// No description provided for @topicsShareConfirmSubtitle.
@@ -3313,7 +3331,7 @@ abstract class AppLocalizations {
   /// No description provided for @topicsShareCoOwnerDescription.
   ///
   /// In en, this message translates to:
-  /// **'They can add, edit and delete cards in this topic island.'**
+  /// **'They can add, edit and delete cards in this topic deck.'**
   String get topicsShareCoOwnerDescription;
 
   /// No description provided for @topicsShareViewerDescription.
@@ -3457,7 +3475,7 @@ abstract class AppLocalizations {
   /// No description provided for @topicsYourTopicsEmptyDescription.
   ///
   /// In en, this message translates to:
-  /// **'These are your topic islands: ones you created or prebuilt by Talivo that you follow. They show up in dictionary and lessons.'**
+  /// **'These are your topic decks: ones you created or prebuilt by Talivo that you follow. They show up in dictionary and lessons.'**
   String get topicsYourTopicsEmptyDescription;
 
   /// No description provided for @settingsDeleteAllDataSection.
@@ -3667,7 +3685,7 @@ abstract class AppLocalizations {
   /// No description provided for @premiumTopicIslands.
   ///
   /// In en, this message translates to:
-  /// **'Topic islands'**
+  /// **'Topic Decks'**
   String get premiumTopicIslands;
 
   /// No description provided for @premiumTopicIslandsFree.
@@ -3739,7 +3757,7 @@ abstract class AppLocalizations {
   /// No description provided for @premiumSectionTopics.
   ///
   /// In en, this message translates to:
-  /// **'Topic islands'**
+  /// **'Topic Decks'**
   String get premiumSectionTopics;
 
   /// No description provided for @premiumSectionProfile.
@@ -3781,7 +3799,7 @@ abstract class AppLocalizations {
   /// No description provided for @premiumInfoTopicIslands.
   ///
   /// In en, this message translates to:
-  /// **'Topic islands bundle related cards together and let you become fluent in particular topics.'**
+  /// **'Topic Decks bundle related cards together and let you become fluent in particular topics.'**
   String get premiumInfoTopicIslands;
 
   /// No description provided for @premiumInfoStatistics.
@@ -3805,7 +3823,7 @@ abstract class AppLocalizations {
   /// No description provided for @premiumInfoCustomizedLessons.
   ///
   /// In en, this message translates to:
-  /// **'Tailor your lessons to focus on certain topic islands, or cards with a given review status.'**
+  /// **'Tailor your lessons to focus on certain topic decks, or cards with a given review status.'**
   String get premiumInfoCustomizedLessons;
 
   /// No description provided for @premiumInfoGrammaticalBreakdowns.
@@ -4006,17 +4024,17 @@ abstract class AppLocalizations {
   /// **'This card needs both language sides to report.'**
   String get dictionaryLongPressReportDisabled;
 
-  /// No description provided for @cardsOrAddFromPublicTopicIslands.
+  /// No description provided for @cardsOrAddFromCommunityDecks.
   ///
   /// In en, this message translates to:
-  /// **'Or add cards from public topic islands'**
-  String get cardsOrAddFromPublicTopicIslands;
+  /// **'Or add cards from community decks'**
+  String get cardsOrAddFromCommunityDecks;
 
-  /// No description provided for @cardsAddMoreFromPublicTopicIslands.
+  /// No description provided for @cardsAddMoreFromCommunityDecks.
   ///
   /// In en, this message translates to:
-  /// **'Add more cards from public topic islands'**
-  String get cardsAddMoreFromPublicTopicIslands;
+  /// **'Add more cards from community decks'**
+  String get cardsAddMoreFromCommunityDecks;
 
   /// No description provided for @grammarCatalogGroupReadProgress.
   ///

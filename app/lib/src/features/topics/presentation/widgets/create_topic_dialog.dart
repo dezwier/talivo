@@ -11,7 +11,7 @@ void showCreateTopicDialog(
   bool isSubscriber = true,
   VoidCallback? onOpenPremiumDrawer,
   String? titleOverride,
-  bool showPublicTopicIslandsSection = false,
+  bool showCommunityDecksSection = false,
 }) {
   showCreateTopicDrawer(
     context,
@@ -20,6 +20,6 @@ void showCreateTopicDialog(
     isSubscriber: isSubscriber,
     onOpenPremiumDrawer: onOpenPremiumDrawer,
     titleOverride: titleOverride,
-    showPublicTopicIslandsSection: showPublicTopicIslandsSection,
+    showCommunityDecksSection: showCommunityDecksSection,
   );
 }

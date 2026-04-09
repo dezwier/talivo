@@ -4,7 +4,7 @@ import 'package:archipelago/src/features/topics/presentation/widgets/empty_secti
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_section_card.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-class PublicTopicIslandsCard extends StatelessWidget {
+class CommunityDecksCard extends StatelessWidget {
   final List<Topic> topics;
   final Map<int, int> topicCardCounts;
   final ValueChanged<Topic> onTopicTap;
@@ -16,7 +16,7 @@ class PublicTopicIslandsCard extends StatelessWidget {
   final int? initialVisibleCount;
   final Key? repaintKey;
 
-  const PublicTopicIslandsCard({
+  const CommunityDecksCard({
     super.key,
     required this.topics,
     required this.topicCardCounts,
@@ -53,7 +53,7 @@ class PublicTopicIslandsCard extends StatelessWidget {
     return RepaintBoundary(
       key: repaintKey,
       child: EmptySectionPlaceholder(
-        message: AppLocalizations.of(context)!.topicsNoPublicTopicsAvailable,
+        message: AppLocalizations.of(context)!.topicsNoCommunityDecksAvailable,
       ),
     );
   }

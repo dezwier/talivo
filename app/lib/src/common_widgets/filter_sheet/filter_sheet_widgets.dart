@@ -288,7 +288,7 @@ extension _FilterSheetStateWidgets on _FilterSheetState {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Add Topic Island',
+                  'Add Topic Deck',
                   style: theme.textTheme.titleSmall?.copyWith(
                     color: theme.colorScheme.primary,
                     fontWeight: FontWeight.w600,

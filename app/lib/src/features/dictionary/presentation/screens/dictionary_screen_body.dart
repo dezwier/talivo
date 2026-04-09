@@ -10,7 +10,7 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 import 'package:archipelago/src/features/dictionary/domain/dictionary_logged_out_dummy.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
-import 'package:archipelago/src/features/topics/presentation/widgets/public_topic_islands_drawer.dart';
+import 'package:archipelago/src/features/topics/presentation/widgets/community_decks_drawer.dart';
 
 /// Body of the dictionary screen: Scaffold with RefreshIndicator, CustomScrollView (header, title row, list, empty, loading more), and FAB.
 class DictionaryScreenBody extends StatelessWidget {
@@ -277,7 +277,7 @@ class DictionaryScreenBody extends StatelessWidget {
                             children: [
                               Text(
                                 AppLocalizations.of(context)!
-                                    .cardsAddMoreFromPublicTopicIslands,
+                                    .cardsAddMoreFromCommunityDecks,
                                 style: Theme.of(context)
                                     .textTheme
                                     .bodyMedium
@@ -290,7 +290,7 @@ class DictionaryScreenBody extends StatelessWidget {
                                 textAlign: TextAlign.center,
                               ),
                               const SizedBox(height: 12),
-                              const PublicTopicIslandsCardSection(),
+                              const CommunityDecksCardSection(),
                             ],
                           ),
                         ),

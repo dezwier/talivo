@@ -30,6 +30,7 @@ class TopicDrawer extends StatefulWidget {
   final Topic topic;
   final User currentUser;
   final ValueChanged<Topic>? onTopicUpdated;
+  final bool openSettingsOnOpen;
 
   /// When provided (e.g. by [DraggableSheetWrapper]), dragging down when content is at top dismisses the sheet.
   final ScrollController? scrollController;
@@ -40,6 +41,7 @@ class TopicDrawer extends StatefulWidget {
     required this.currentUser,
     this.onTopicUpdated,
     this.scrollController,
+    this.openSettingsOnOpen = false,
   });
 
   @override
@@ -77,6 +79,13 @@ class _TopicDrawerState extends State<TopicDrawer> {
     _currentTopic = widget.topic;
     _setupLanguages();
     _loadDictionaryItems();
+    if (widget.openSettingsOnOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _currentTopic != null) {
+          _handleSettingsTap();
+        }
+      });
+    }
   }
 
   @override
@@ -317,14 +326,14 @@ class _TopicDrawerState extends State<TopicDrawer> {
   }
 
   String _settingsTopicTypeLabel(Topic topic) {
-    if (topic.visibility == 'public') return 'Public topic island';
+    if (topic.visibility == 'public') return 'Community deck';
     final isSharedWithCurrentUser =
         topic.userShared == true && topic.createdByUserId != widget.currentUser.id;
     if (isSharedWithCurrentUser) {
       final role = topic.userTopicOwner == true ? 'co-owner' : 'viewer';
-      return 'Private topic island shared with you as $role';
+      return 'Topic deck shared with you as $role';
     }
-    return 'Your topic island';
+    return 'Your topic deck';
   }
 
   User? _topicCreatorForProfile(Topic topic) {
@@ -376,6 +385,53 @@ class _TopicDrawerState extends State<TopicDrawer> {
     final canEditTopic = _canEditTopic(_currentTopic!);
     final canShareTopic = _canShareTopic(_currentTopic!);
     final visibilityNotifier = ValueNotifier<String?>(_editVisibility);
+    if (widget.openSettingsOnOpen) {
+      showModalBottomSheet<void>(
+        context: context,
+        useRootNavigator: true,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (sheetContext) => TopicEditSheet(
+          titleController: _editTitleController,
+          descriptionController: _editDescriptionController,
+          iconController: _editIconController,
+          initialVisibility: _editVisibility,
+          visibilityNotifier: visibilityNotifier,
+          isUpdating: _isUpdating,
+          isDeleting: _isDeleting,
+          onSave: (ctx, newVisibility) => _saveSettingsSheet(ctx, newVisibility),
+          onDelete: _handleDeleteTopic,
+          onClose: () => Navigator.of(sheetContext).pop(),
+          canSetPublic: widget.currentUser.isAdmin,
+          canEditTopic: canEditTopic,
+          canShareTopic: canShareTopic,
+          canUnsubscribeTopic: canUnsubscribeTopic,
+          isUnsubscribing: _isSubscribing,
+          onUnsubscribe: canUnsubscribeTopic ? _handleUnsubscribeFromSettings : null,
+          topicName: _currentTopic!.name,
+          topicIcon: _currentTopic!.icon,
+          topicTypeLabel: _settingsTopicTypeLabel(_currentTopic!),
+          topicTypeLeading: _settingsTopicTypeLeading(_currentTopic!),
+          shareSection: canShareTopic
+              ? TopicShareContent(
+                  topic: _currentTopic!,
+                  currentUser: widget.currentUser,
+                  onTopicUpdated: (updated) {
+                    setState(() => _currentTopic = updated);
+                    widget.onTopicUpdated?.call(updated);
+                  },
+                )
+              : null,
+        ),
+      );
+      // Close the topic-drawer host so only the settings drawer remains visible.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          Navigator.of(context).pop();
+        }
+      });
+      return;
+    }
 
     showModalBottomSheet<void>(
       context: context,
@@ -397,8 +453,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
         canShareTopic: canShareTopic,
         canUnsubscribeTopic: canUnsubscribeTopic,
         isUnsubscribing: _isSubscribing,
-        onUnsubscribe:
-            canUnsubscribeTopic ? _handleUnsubscribeFromSettings : null,
+        onUnsubscribe: canUnsubscribeTopic ? _handleUnsubscribeFromSettings : null,
         topicName: _currentTopic!.name,
         topicIcon: _currentTopic!.icon,
         topicTypeLabel: _settingsTopicTypeLabel(_currentTopic!),
@@ -905,6 +960,7 @@ void showTopicDrawer({
   required Topic topic,
   required User currentUser,
   ValueChanged<Topic>? onTopicUpdated,
+  bool openSettingsOnOpen = false,
 }) {
   showModalBottomSheet(
     context: context,
@@ -918,6 +974,7 @@ void showTopicDrawer({
         currentUser: currentUser,
         onTopicUpdated: onTopicUpdated,
         scrollController: scrollController,
+        openSettingsOnOpen: openSettingsOnOpen,
       ),
     ),
   );

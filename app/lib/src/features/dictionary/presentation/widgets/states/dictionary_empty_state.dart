@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:archipelago/src/features/topics/presentation/widgets/public_topic_islands_drawer.dart';
+import 'package:archipelago/src/features/topics/presentation/widgets/community_decks_drawer.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 class DictionaryEmptyState extends StatelessWidget {
@@ -41,7 +41,7 @@ class DictionaryEmptyState extends StatelessWidget {
           ),
           const SizedBox(height: 40),
           Text(
-            AppLocalizations.of(context)!.cardsOrAddFromPublicTopicIslands,
+            AppLocalizations.of(context)!.cardsOrAddFromCommunityDecks,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: Theme.of(context)
                       .colorScheme
@@ -51,7 +51,7 @@ class DictionaryEmptyState extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 12),
-          const PublicTopicIslandsCardSection(),
+          const CommunityDecksCardSection(),
           if (extraBottomSpacing > 0) SizedBox(height: extraBottomSpacing),
         ],
       ),

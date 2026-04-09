@@ -455,7 +455,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                padding: const EdgeInsets.fromLTRB(16.0, 12.0, 8.0, 0.0),
                 child: Row(
                   children: [
                     Text(
@@ -467,12 +467,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const Spacer(),
                     IconButton(
                       icon: const Icon(Icons.close),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
                       onPressed: () => Navigator.of(context).pop(),
                     ),
                   ],
                 ),
               ),
-              const Divider(height: 1),
               Expanded(
                 child: CommunityDrawerTab(
                   scrollController: scrollController,

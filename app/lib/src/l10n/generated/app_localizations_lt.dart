@@ -651,7 +651,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get createCreateTopicIslandTitle => 'Sukurti temų salą';
 
   @override
-  String get createAddPublicTopicIslandSubtitle => 'Pridėti viešą temų salą';
+  String get createAddCommunityDeckSubtitle => 'Add Community Deck';
 
   @override
   String get createTopicIslandsLimitReached =>
@@ -1674,19 +1674,19 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get topicsRemovePublicTopicConfirmMessage =>
-      'You are about to remove this public topic island from your cards, just as any learning progress in those cards. Follow it again to get back the cards and your learning progress.';
+      'You are about to remove this public topic deck from your cards, just as any learning progress in those cards. Follow it again to get back the cards and your learning progress.';
 
   @override
   String topicsRemoveSharedTopicConfirmMessage(String userName) {
-    return 'You are about to remove this topic island from $userName from your cards, just as any learning progress in those cards.';
+    return 'You are about to remove this topic deck from $userName from your cards, just as any learning progress in those cards.';
   }
 
   @override
-  String get topicsRemoveTopicIslandConfirmTitle => 'Remove topic island?';
+  String get topicsRemoveTopicIslandConfirmTitle => 'Remove topic deck?';
 
   @override
   String topicsUnshareUserConfirmMessage(String userName) {
-    return 'You are about to revoke $userName\'s access to this topic island. They will lose these cards and their learning progress for this topic in their deck.';
+    return 'You are about to revoke $userName\'s access to this topic deck. They will lose these cards and their learning progress for this topic in their deck.';
   }
 
   @override
@@ -1753,7 +1753,7 @@ class AppLocalizationsLt extends AppLocalizations {
       'Nėra kitų vartotojų, su kuriais galima dalintis.';
 
   @override
-  String get topicsNoPublicTopicsAvailable => 'Viešų temų nėra';
+  String get topicsNoCommunityDecksAvailable => 'No community decks available';
 
   @override
   String get topicsNoUsersMatchSearch => 'Nerasta vartotojų.';
@@ -1776,7 +1776,13 @@ class AppLocalizationsLt extends AppLocalizations {
   String get topicsPublicLabel => 'Vieša';
 
   @override
-  String get topicsPublicTopicIslands => 'Viešos temų salos';
+  String get topicsCommunityDecks => 'Community decks';
+
+  @override
+  String get topicsTopicDecks => 'Topic Decks';
+
+  @override
+  String get topicsNoTopicDecksAvailable => 'No topic decks available';
 
   @override
   String get topicsRemoveAccessTooltip => 'Pašalinti prieigą';
@@ -1788,6 +1794,9 @@ class AppLocalizationsLt extends AppLocalizations {
   @override
   String get topicsSearchByNameOrUsername =>
       'Ieškoti pagal vardą ar vartotojo vardą';
+
+  @override
+  String get communityLeaderboardsTab => 'Leaderboards';
 
   @override
   String get communityFriendsTitle => 'Friends';
@@ -2215,12 +2224,12 @@ class AppLocalizationsLt extends AppLocalizations {
       'Norint pranešti, kortelėje turi būti abi kalbos.';
 
   @override
-  String get cardsOrAddFromPublicTopicIslands =>
-      'Arba pridėkite kortelių iš viešų temų salų';
+  String get cardsOrAddFromCommunityDecks =>
+      'Or add cards from community decks';
 
   @override
-  String get cardsAddMoreFromPublicTopicIslands =>
-      'Pridėkite daugiau kortelių iš viešų temų salų';
+  String get cardsAddMoreFromCommunityDecks =>
+      'Add more cards from community decks';
 
   @override
   String grammarCatalogGroupReadProgress(int readCount, int totalCount) {
