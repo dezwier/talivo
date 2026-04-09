@@ -391,7 +391,7 @@ class SettingsAppTab extends StatelessWidget {
                       Checkbox(
                         value: user.pushCardCreationEnabled,
                         visualDensity: checkboxDensity,
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        materialTapTargetSize: MaterialTapTargetSize.padded,
                         onChanged: (value) async {
                           if (value != null) await auth.updatePushPreferences(pushCardCreationEnabled: value);
                         },
@@ -407,6 +407,7 @@ class SettingsAppTab extends StatelessWidget {
                     ],
                   ),
                 ),
+                const SizedBox(height: 2),
                 InkWell(
                   onTap: () async {
                     await auth.updatePushPreferences(
@@ -418,7 +419,7 @@ class SettingsAppTab extends StatelessWidget {
                       Checkbox(
                         value: user.pushCardsDueEnabled,
                         visualDensity: checkboxDensity,
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        materialTapTargetSize: MaterialTapTargetSize.padded,
                         onChanged: (value) async {
                           if (value != null) await auth.updatePushPreferences(pushCardsDueEnabled: value);
                         },
@@ -434,6 +435,7 @@ class SettingsAppTab extends StatelessWidget {
                     ],
                   ),
                 ),
+                const SizedBox(height: 2),
                 InkWell(
                   onTap: () async {
                     await auth.updatePushPreferences(
@@ -445,7 +447,7 @@ class SettingsAppTab extends StatelessWidget {
                       Checkbox(
                         value: user.pushDailyReminderEnabled,
                         visualDensity: checkboxDensity,
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        materialTapTargetSize: MaterialTapTargetSize.padded,
                         onChanged: (value) async {
                           if (value != null) await auth.updatePushPreferences(pushDailyReminderEnabled: value);
                         },
@@ -493,6 +495,7 @@ class SettingsAppTab extends StatelessWidget {
                     ],
                   ),
                 ),
+                const SizedBox(height: 2),
                 InkWell(
                   onTap: () async {
                     await auth.updatePushPreferences(
@@ -504,7 +507,7 @@ class SettingsAppTab extends StatelessWidget {
                       Checkbox(
                         value: user.pushTrophyEnabled,
                         visualDensity: checkboxDensity,
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        materialTapTargetSize: MaterialTapTargetSize.padded,
                         onChanged: (value) async {
                           if (value != null) await auth.updatePushPreferences(pushTrophyEnabled: value);
                         },
@@ -520,6 +523,7 @@ class SettingsAppTab extends StatelessWidget {
                     ],
                   ),
                 ),
+                const SizedBox(height: 2),
                 InkWell(
                   onTap: () async {
                     await auth.updatePushPreferences(
@@ -531,7 +535,7 @@ class SettingsAppTab extends StatelessWidget {
                       Checkbox(
                         value: user.pushSharingEnabled,
                         visualDensity: checkboxDensity,
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        materialTapTargetSize: MaterialTapTargetSize.padded,
                         onChanged: (value) async {
                           if (value != null) {
                             await auth.updatePushPreferences(pushSharingEnabled: value);
@@ -549,6 +553,7 @@ class SettingsAppTab extends StatelessWidget {
                     ],
                   ),
                 ),
+                const SizedBox(height: 2),
                 InkWell(
                   onTap: () async {
                     await auth.updatePushPreferences(
@@ -560,7 +565,7 @@ class SettingsAppTab extends StatelessWidget {
                       Checkbox(
                         value: user.pushFriendRequestsEnabled,
                         visualDensity: checkboxDensity,
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        materialTapTargetSize: MaterialTapTargetSize.padded,
                         onChanged: (value) async {
                           if (value != null) {
                             await auth.updatePushPreferences(pushFriendRequestsEnabled: value);
