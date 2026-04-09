@@ -195,6 +195,7 @@ class _TopicListItemState extends State<TopicListItem> {
                       ),
                     ],
                   ),
+                  const SizedBox(width: 6),
                   if (showPublicSubscribe) const SizedBox(width: 4),
                 ],
               ],

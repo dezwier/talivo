@@ -134,19 +134,19 @@ class TopicDrawerHeader extends StatelessWidget {
               if (canOpenMenu || topic.visibility == 'public') ...[
                 const SizedBox(width: 4),
                 SizedBox(
-                  width: 23,
-                  height: 23,
+                  width: 34,
+                  height: 34,
                   child: canOpenMenu
                       ? IconButton(
-                          icon: const Icon(Icons.more_vert, size: 17),
+                          icon: const Icon(Icons.more_vert, size: 22),
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(
-                            minWidth: 23,
-                            minHeight: 23,
+                            minWidth: 34,
+                            minHeight: 34,
                           ),
                           visualDensity: const VisualDensity(
-                            horizontal: -3,
-                            vertical: -3,
+                            horizontal: 0,
+                            vertical: 0,
                           ),
                           onPressed: onSettings,
                           tooltip: AppLocalizations.of(context)!
@@ -154,6 +154,8 @@ class TopicDrawerHeader extends StatelessWidget {
                         )
                       : TopicSubscribeIconButton(
                           compact: true,
+                          compactBoxSize: 34,
+                          compactIconSize: 22,
                           userSubscribed: topic.userSubscribed == true,
                           isSubscribing: isSubscribing,
                           onPressed: onFollowUnfollow,

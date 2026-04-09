@@ -337,27 +337,23 @@ extension _FilterSheetStateTopics on _FilterSheetState {
       return null;
     }
 
-    final canUnsubscribeTopic =
-        (topic.visibility == 'public' && topic.userSubscribed == true) ||
-            (topic.visibility == 'private' &&
-                topic.userShared == true &&
-                topic.userTopicOwner != true);
-    if (!canUnsubscribeTopic) return null;
+    final canViewTopic =
+        topic.visibility == 'public' || topic.userShared == true;
+    if (!canViewTopic) return null;
     final theme = Theme.of(context);
     final iconColor = theme.colorScheme.onSurface.withValues(
       alpha: theme.brightness == Brightness.light ? 0.58 : 0.75,
     );
     return _buildCompactActionIcon(
-      icon: Icons.more_vert,
+      icon: Icons.arrow_forward_ios,
       color: iconColor,
       tooltip: AppLocalizations.of(context)!.topicsTopicSettingsTooltip,
       onTap: () {
-        _openTopicEditDrawer(
+        showTopicDrawer(
+          context: context,
           topic: topic,
           currentUser: currentUser,
-          canEditTopic: false,
-          canShareTopic: false,
-          canUnsubscribeTopic: canUnsubscribeTopic,
+          onTopicUpdated: _onTopicUpdatedFromAction,
         );
       },
     );
@@ -380,23 +376,19 @@ extension _FilterSheetStateTopics on _FilterSheetState {
     final iconColor = theme.colorScheme.onSurface.withValues(
       alpha: theme.brightness == Brightness.light ? 0.58 : 0.75,
     );
-    final canUnsubscribeTopic = topic.visibility == 'private' &&
-        topic.userShared == true &&
-        topic.userTopicOwner == true;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         _buildCompactActionIcon(
-          icon: Icons.more_vert,
+          icon: Icons.arrow_forward_ios,
           color: iconColor,
           tooltip: AppLocalizations.of(context)!.topicsTopicSettingsTooltip,
           onTap: () {
-            _openTopicEditDrawer(
+            showTopicDrawer(
+              context: context,
               topic: topic,
               currentUser: currentUser,
-              canEditTopic: canEditTopic,
-              canShareTopic: canShareTopic,
-              canUnsubscribeTopic: canUnsubscribeTopic,
+              onTopicUpdated: _onTopicUpdatedFromAction,
             );
           },
         ),

@@ -237,7 +237,7 @@ extension _FilterSheetStateWidgets on _FilterSheetState {
                 ),
               ),
               if (trailingActions != null) ...[
-                const SizedBox(width: 4),
+                const SizedBox(width: 10),
                 trailingActions,
               ],
             ],
@@ -260,7 +260,7 @@ extension _FilterSheetStateWidgets on _FilterSheetState {
         radius: 14,
         containedInkWell: false,
         child: Padding(
-          padding: const EdgeInsets.all(3.0),
+          padding: const EdgeInsets.fromLTRB(3.0, 3.0, 0, 3.0),
           child: Icon(icon, size: 17, color: color),
         ),
       ),
