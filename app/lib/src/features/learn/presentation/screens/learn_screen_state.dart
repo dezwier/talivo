@@ -248,6 +248,11 @@ class _LearnScreenState extends State<LearnScreen> {
 
     _controller.dismissReportCard();
 
+    await _refreshAfterLessonSync();
+  }
+
+  /// Refresh all Learn-tab data that depends on lesson sync results.
+  Future<void> _refreshAfterLessonSync() async {
     // Do not call authProvider.refreshUser() here: it would notify and trigger
     // _onAuthChanged -> _initializeController(), starting a second loadNewCards()
     // that races with the single refresh() below.
@@ -572,9 +577,10 @@ class _LearnScreenState extends State<LearnScreen> {
       if (result == true) {
         // Save progress
         await _controller.dismissLesson(saveProgress: true);
+        await _refreshAfterLessonSync();
       } else {
         // Discard progress
-        _controller.dismissLesson(saveProgress: false);
+        await _controller.dismissLesson(saveProgress: false);
       }
     }
   }
