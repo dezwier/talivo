@@ -2,11 +2,13 @@ import 'dart:async' show unawaited;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:provider/provider.dart';
 
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article_drawer.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_feature_list.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_group_by.dart';
@@ -103,6 +105,11 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
       widget.onExpandedGroupKeysChanged != null
           ? widget.expandedGroupKeys
           : _internalExpandedGroupKeys;
+
+  String _userCacheScopeKey() {
+    final userId = Provider.of<AuthProvider>(context, listen: false).currentUser?.id;
+    return userId?.toString() ?? 'guest';
+  }
 
   void _handleGroupExpansionChanged(String groupKey, bool expanded) {
     if (widget.onExpandedGroupKeysChanged != null) {
@@ -238,7 +245,8 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
 
     final normalizedLearningCode = learningCode.toLowerCase();
     final normalizedNativeCode = nativeCode.toLowerCase();
-    final cacheKey = '$normalizedLearningCode@$normalizedNativeCode';
+    final cacheKey =
+        '${_userCacheScopeKey()}@$normalizedLearningCode@$normalizedNativeCode';
     final cached = _featuresCacheByLearningAndNativeLang[cacheKey];
     if (cached != null) {
       if (!mounted) return;
@@ -377,7 +385,8 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
         setState(() => _isLoadingArticle = false);
       } else {
         final normalizedNativeCode = nativeCode.toLowerCase();
-        final articleCacheKey = '${feature.id}@$normalizedNativeCode';
+        final articleCacheKey =
+            '${_userCacheScopeKey()}@${feature.id}@$normalizedNativeCode';
 
         final cached = _articleCacheByNativeAndFeatureId[articleCacheKey];
         if (cached != null) {
@@ -456,7 +465,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
 
     final byId = {for (final f in fresh) f.id: f};
     final cacheKey =
-        '${learningCode.toLowerCase()}@${nativeCode.toLowerCase()}';
+        '${_userCacheScopeKey()}@${learningCode.toLowerCase()}@${nativeCode.toLowerCase()}';
 
     setState(() {
       _features = _features.map((f) {
@@ -533,7 +542,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
             articleRead: u.articleRead,
           );
         }
-        final nk = '$selId@${nativeCode.toLowerCase()}';
+        final nk = '${_userCacheScopeKey()}@$selId@${nativeCode.toLowerCase()}';
         final globalCached = _articleCacheByNativeAndFeatureId[nk];
         if (u != null &&
             globalCached != null &&
@@ -558,7 +567,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
       return;
     }
     final cacheKey =
-        '${learningCode.toLowerCase()}@${nativeCode.toLowerCase()}';
+        '${_userCacheScopeKey()}@${learningCode.toLowerCase()}@${nativeCode.toLowerCase()}';
 
     setState(() {
       GrammarCatalogFeature patch(GrammarCatalogFeature f) {
@@ -600,9 +609,10 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
       return;
     }
     final cacheKey =
-        '${learningCode.toLowerCase()}@${nativeCode.toLowerCase()}';
+        '${_userCacheScopeKey()}@${learningCode.toLowerCase()}@${nativeCode.toLowerCase()}';
     final nativeLower = nativeCode.toLowerCase();
-    final articleByFeatureCacheKey = '$grammarCatalogFeatureId@$nativeLower';
+    final articleByFeatureCacheKey =
+        '${_userCacheScopeKey()}@$grammarCatalogFeatureId@$nativeLower';
 
     setState(() {
       GrammarCatalogFeature patch(GrammarCatalogFeature f) {

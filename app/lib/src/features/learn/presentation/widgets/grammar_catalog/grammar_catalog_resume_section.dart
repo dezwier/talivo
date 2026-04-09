@@ -87,6 +87,7 @@ class GrammarCatalogResumeSection extends StatelessWidget {
                 ),
                 cefr: feature.cefr,
                 showCategoryIcon: groupBy == GrammarCatalogGroupBy.category,
+                step: feature.step,
                 title: feature.articleTitle,
                 description: feature.articleDescription,
                 isRead: feature.articleRead,
