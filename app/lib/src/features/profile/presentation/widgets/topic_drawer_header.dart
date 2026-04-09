@@ -13,7 +13,6 @@ class TopicDrawerHeader extends StatelessWidget {
   final bool isSubscribing;
   final String? creatorImageUrl;
   final String? creatorUsername;
-  final VoidCallback onShare;
   final VoidCallback onSettings;
   final VoidCallback onFollowUnfollow;
   /// Private topic shared with the current user: remove from deck (minus only).
@@ -29,7 +28,6 @@ class TopicDrawerHeader extends StatelessWidget {
     required this.isSubscribing,
     this.creatorImageUrl,
     this.creatorUsername,
-    required this.onShare,
     required this.onSettings,
     required this.onFollowUnfollow,
     this.onRemoveSharedTopic,
@@ -58,6 +56,14 @@ class TopicDrawerHeader extends StatelessWidget {
             topic.createdByUserId == currentUser.id) &&
         !isViewerOnlySharedRecipient &&
         topic.userShareStatus != 'pending';
+    final canShare = topic.visibility == 'private' &&
+        currentUser.isAdmin &&
+        topic.createdByUserId == currentUser.id;
+    final canOpenSettings = hasFullOwnership || canShare;
+    final canOpenMenu = canOpenSettings ||
+        canLeaveSharedTopic ||
+        isViewerOnlySharedRecipient ||
+        (topic.visibility == 'public' && topic.userSubscribed == true);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16.0, 12.0, 12.0, 0.0),
       child: Column(
@@ -102,7 +108,7 @@ class TopicDrawerHeader extends StatelessWidget {
               ),
               const SizedBox(width: 4),
               _buildCreatorAvatar(context),
-              const SizedBox(width: 4),
+              const SizedBox(width: 8),
               // Visibility count: only for public (people + follower count)
               if (topic.visibility == 'public') ...[
                 Icon(
@@ -125,23 +131,10 @@ class TopicDrawerHeader extends StatelessWidget {
                       ),
                 ),
               ],
-              if (hasFullOwnership) ...[
+              if (canOpenMenu) ...[
                 const SizedBox(width: 1),
-                if (topic.visibility == 'private' &&
-                    currentUser.isAdmin &&
-                    topic.createdByUserId == currentUser.id) ...[
-                  IconButton(
-                    icon: const Icon(Icons.share, size: 18),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
-                    visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
-                    onPressed: onShare,
-                    tooltip:
-                        AppLocalizations.of(context)!.topicsShareTopicTooltip,
-                  ),
-                ],
                 IconButton(
-                  icon: const Icon(Icons.settings, size: 18),
+                  icon: const Icon(Icons.more_vert, size: 18),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
                   visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
@@ -149,15 +142,6 @@ class TopicDrawerHeader extends StatelessWidget {
                   tooltip:
                       AppLocalizations.of(context)!.topicsTopicSettingsTooltip,
                 ),
-                if (canLeaveSharedTopic) ...[
-                  const SizedBox(width: 0),
-                  TopicSubscribeIconButton(
-                    compact: true,
-                    userSubscribed: true,
-                    isSubscribing: isSubscribing,
-                    onPressed: onRemoveSharedTopic!,
-                  ),
-                ],
               ] else if (topic.visibility == 'public') ...[
                 const SizedBox(width: 4),
                 TopicSubscribeIconButton(
@@ -165,14 +149,6 @@ class TopicDrawerHeader extends StatelessWidget {
                   userSubscribed: topic.userSubscribed == true,
                   isSubscribing: isSubscribing,
                   onPressed: onFollowUnfollow,
-                ),
-              ] else if (isViewerOnlySharedRecipient) ...[
-                const SizedBox(width: 4),
-                TopicSubscribeIconButton(
-                  compact: true,
-                  userSubscribed: true,
-                  isSubscribing: isSubscribing,
-                  onPressed: onRemoveSharedTopic!,
                 ),
               ],
             ],

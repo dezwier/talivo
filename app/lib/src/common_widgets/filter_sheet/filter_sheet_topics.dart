@@ -326,7 +326,7 @@ extension _FilterSheetStateTopics on _FilterSheetState {
     );
   }
 
-  /// +/− for borrowed topic islands: public follow/unfollow or private shared leave.
+  /// Action menu for borrowed topic islands.
   Widget? _buildBorrowedTopicTrailing({
     required Topic topic,
     required User? currentUser,
@@ -337,82 +337,67 @@ extension _FilterSheetStateTopics on _FilterSheetState {
       return null;
     }
 
-    if (topic.visibility == 'public') {
-      return _FilterTopicSubscribeButton(
-        topic: topic,
-        onUpdated: _onTopicUpdatedFromAction,
-      );
-    }
-    if (topic.visibility == 'private' &&
-        topic.userShared == true &&
-        topic.userTopicOwner != true) {
-      return _FilterLeaveSharedButton(
-        topic: topic,
-        onUpdated: _onTopicUpdatedFromAction,
-      );
-    }
-    return null;
+    final canUnsubscribeTopic =
+        (topic.visibility == 'public' && topic.userSubscribed == true) ||
+            (topic.visibility == 'private' &&
+                topic.userShared == true &&
+                topic.userTopicOwner != true);
+    if (!canUnsubscribeTopic) return null;
+    final theme = Theme.of(context);
+    final iconColor = theme.colorScheme.onSurface.withValues(
+      alpha: theme.brightness == Brightness.light ? 0.58 : 0.75,
+    );
+    return _buildCompactActionIcon(
+      icon: Icons.more_vert,
+      color: iconColor,
+      tooltip: AppLocalizations.of(context)!.topicsTopicSettingsTooltip,
+      onTap: () {
+        _openTopicEditDrawer(
+          topic: topic,
+          currentUser: currentUser,
+          canEditTopic: false,
+          canShareTopic: false,
+          canUnsubscribeTopic: canUnsubscribeTopic,
+        );
+      },
+    );
   }
 
   Widget? _buildTopicOwnerActions({
     required Topic topic,
     required User? currentUser,
   }) {
-    if (currentUser == null ||
-        (topic.userTopicOwner != true &&
-            topic.createdByUserId != currentUser.id)) {
+    if (currentUser == null) {
       return null;
     }
+    final canEditTopic = topic.userTopicOwner == true ||
+        topic.createdByUserId == currentUser.id;
+    final canShareTopic = topic.visibility == 'private' &&
+        currentUser.isAdmin &&
+        topic.createdByUserId == currentUser.id;
+    if (!canEditTopic && !canShareTopic) return null;
     final theme = Theme.of(context);
     final iconColor = theme.colorScheme.onSurface.withValues(
       alpha: theme.brightness == Brightness.light ? 0.58 : 0.75,
     );
-    final hasShareRecipients = topic.sharedWithUsersCount > 0;
-    final shareIconColor = theme.colorScheme.onSurface.withValues(
-      alpha: theme.brightness == Brightness.light
-          ? (hasShareRecipients ? 0.78 : 0.48)
-          : (hasShareRecipients ? 0.9 : 0.58),
-    );
-    final showLeave = topic.visibility == 'private' &&
+    final canUnsubscribeTopic = topic.visibility == 'private' &&
         topic.userShared == true &&
         topic.userTopicOwner == true;
-    final showShare = topic.visibility == 'private' &&
-        currentUser.isAdmin &&
-        topic.createdByUserId == currentUser.id;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (showLeave) ...[
-          _FilterLeaveSharedButton(
-            topic: topic,
-            onUpdated: _onTopicUpdatedFromAction,
-          ),
-          if (showShare) const SizedBox(width: 5),
-        ],
-        if (showShare)
-          _buildCompactActionIcon(
-            icon: hasShareRecipients
-                ? Icons.share_rounded
-                : Icons.share_outlined,
-            color: shareIconColor,
-            tooltip: AppLocalizations.of(context)!.topicsShareTopicTooltip,
-            onTap: () {
-              showTopicShareDrawer(
-                context: context,
-                topic: topic,
-                currentUser: currentUser,
-                onTopicUpdated: _onTopicUpdatedFromAction,
-              );
-            },
-          ),
-        if (showLeave && !showShare) const SizedBox(width: 3),
-        if (showShare) const SizedBox(width: 5),
         _buildCompactActionIcon(
-          icon: Icons.settings,
+          icon: Icons.more_vert,
           color: iconColor,
           tooltip: AppLocalizations.of(context)!.topicsTopicSettingsTooltip,
           onTap: () {
-            _openTopicEditDrawer(topic: topic, currentUser: currentUser);
+            _openTopicEditDrawer(
+              topic: topic,
+              currentUser: currentUser,
+              canEditTopic: canEditTopic,
+              canShareTopic: canShareTopic,
+              canUnsubscribeTopic: canUnsubscribeTopic,
+            );
           },
         ),
       ],
@@ -422,6 +407,9 @@ extension _FilterSheetStateTopics on _FilterSheetState {
   Future<void> _openTopicEditDrawer({
     required Topic topic,
     required User currentUser,
+    required bool canEditTopic,
+    required bool canShareTopic,
+    required bool canUnsubscribeTopic,
   }) async {
     _previewDebounceTimer?.cancel();
     _topicIslandEditRouteOpen = true;
@@ -434,6 +422,11 @@ extension _FilterSheetStateTopics on _FilterSheetState {
         builder: (sheetContext) => _TopicIslandEditBottomSheet(
           topic: topic,
           currentUser: currentUser,
+          canEditTopic: canEditTopic,
+          canShareTopic: canShareTopic,
+          canUnsubscribeTopic: canUnsubscribeTopic,
+          topicTypeLabel: _settingsTopicTypeLabel(topic, currentUser),
+          topicTypeLeading: _settingsTopicTypeLeading(topic, currentUser),
           filterSheetContext: context,
           onTopicUpdated: _onTopicUpdatedFromAction,
           onDeleteSuccess: () async {
@@ -455,6 +448,56 @@ extension _FilterSheetStateTopics on _FilterSheetState {
         _schedulePreview();
       }
     }
+  }
+
+  String _settingsTopicTypeLabel(Topic topic, User currentUser) {
+    if (topic.visibility == 'public') return 'Public topic island';
+    final isSharedWithCurrentUser =
+        topic.userShared == true && topic.createdByUserId != currentUser.id;
+    if (isSharedWithCurrentUser) {
+      final role = topic.userTopicOwner == true ? 'co-owner' : 'viewer';
+      return 'Private topic island shared with you as $role';
+    }
+    return 'Your topic island';
+  }
+
+  Widget? _settingsTopicTypeLeading(Topic topic, User currentUser) {
+    final shouldShowCreator = topic.visibility == 'public' ||
+        (topic.visibility == 'private' &&
+            topic.userShared == true &&
+            topic.createdByUserId != currentUser.id);
+    if (!shouldShowCreator) return null;
+    final creator = topic.createdByUser ??
+        (topic.createdByUserId == currentUser.id ? currentUser : null);
+    if (creator == null) return null;
+    String? toAbsoluteUrl(String? raw) {
+      if (raw == null || raw.isEmpty) return null;
+      if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
+      if (raw.startsWith('file://')) return null;
+      final clean = raw.startsWith('/') ? raw.substring(1) : raw;
+      return '${ApiConfig.baseUrl}/$clean';
+    }
+
+    final imageUrl = toAbsoluteUrl(topic.createdByImageUrl) ??
+        toAbsoluteUrl(creator.imageUrl);
+    return GestureDetector(
+      onTap: () {
+        showUserProfileDrawer(
+          context: context,
+          viewedUser: creator,
+          currentUser: currentUser,
+        );
+      },
+      behavior: HitTestBehavior.opaque,
+      child: CircleAvatar(
+        radius: 11,
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+        backgroundImage: imageUrl != null ? NetworkImage(imageUrl) : null,
+        child: imageUrl == null
+            ? Icon(Icons.person, size: 13, color: Theme.of(context).colorScheme.onSurface)
+            : null,
+      ),
+    );
   }
 
   void _onTopicUpdatedFromAction(Topic updatedTopic) {
@@ -494,6 +537,11 @@ class _TopicIslandEditBottomSheet extends StatefulWidget {
   const _TopicIslandEditBottomSheet({
     required this.topic,
     required this.currentUser,
+    required this.canEditTopic,
+    required this.canShareTopic,
+    required this.canUnsubscribeTopic,
+    required this.topicTypeLabel,
+    required this.topicTypeLeading,
     required this.filterSheetContext,
     required this.onTopicUpdated,
     required this.onDeleteSuccess,
@@ -501,6 +549,11 @@ class _TopicIslandEditBottomSheet extends StatefulWidget {
 
   final Topic topic;
   final User currentUser;
+  final bool canEditTopic;
+  final bool canShareTopic;
+  final bool canUnsubscribeTopic;
+  final String topicTypeLabel;
+  final Widget? topicTypeLeading;
   final BuildContext filterSheetContext;
   final void Function(Topic updatedTopic) onTopicUpdated;
   final Future<void> Function() onDeleteSuccess;
@@ -512,21 +565,24 @@ class _TopicIslandEditBottomSheet extends StatefulWidget {
 
 class _TopicIslandEditBottomSheetState
     extends State<_TopicIslandEditBottomSheet> {
+  late Topic _topic;
   late TextEditingController _titleController;
   late TextEditingController _descriptionController;
   late TextEditingController _iconController;
   late ValueNotifier<String?> _visibilityNotifier;
   bool _isUpdating = false;
   bool _isDeleting = false;
+  bool _isUnsubscribing = false;
 
   @override
   void initState() {
     super.initState();
-    _titleController = TextEditingController(text: widget.topic.name);
+    _topic = widget.topic;
+    _titleController = TextEditingController(text: _topic.name);
     _descriptionController =
-        TextEditingController(text: widget.topic.description ?? '');
-    _iconController = TextEditingController(text: widget.topic.icon ?? '');
-    _visibilityNotifier = ValueNotifier<String?>(widget.topic.visibility);
+        TextEditingController(text: _topic.description ?? '');
+    _iconController = TextEditingController(text: _topic.icon ?? '');
+    _visibilityNotifier = ValueNotifier<String?>(_topic.visibility);
   }
 
   @override
@@ -549,11 +605,11 @@ class _TopicIslandEditBottomSheetState
       return;
     }
 
-    final normalizedVisibility = newVisibility ?? widget.topic.visibility;
-    final subscribedCount = widget.topic.subscribedCount;
+    final normalizedVisibility = newVisibility ?? _topic.visibility;
+    final subscribedCount = _topic.subscribedCount;
     bool proceed = true;
     if (normalizedVisibility == 'public' &&
-        widget.topic.visibility == 'private') {
+        _topic.visibility == 'private') {
       proceed = await showDialog<bool>(
             context: sheetContext,
             builder: (ctx) {
@@ -576,7 +632,7 @@ class _TopicIslandEditBottomSheetState
           ) ??
           false;
     } else if (normalizedVisibility == 'private' &&
-        widget.topic.visibility == 'public' &&
+        _topic.visibility == 'public' &&
         subscribedCount > 0) {
       proceed = await showDialog<bool>(
             context: sheetContext,
@@ -613,7 +669,7 @@ class _TopicIslandEditBottomSheetState
         .toList();
     if (iconTrimmed.isNotEmpty &&
         topicIconAlreadyUsed(ownTopics, iconTrimmed,
-            excludeTopicId: widget.topic.id)) {
+            excludeTopicId: _topic.id)) {
       AppSnackbar.showError(widget.filterSheetContext,
           duplicateTopicIconErrorMessage(iconTrimmed));
       return;
@@ -621,7 +677,7 @@ class _TopicIslandEditBottomSheetState
 
     setState(() => _isUpdating = true);
     final result = await TopicService.updateTopic(
-      widget.topic.id,
+      _topic.id,
       name: title,
       description: _descriptionController.text.trim().isNotEmpty
           ? _descriptionController.text.trim()
@@ -633,6 +689,7 @@ class _TopicIslandEditBottomSheetState
 
     if (result['success'] == true) {
       final updatedTopic = result['topic'] as Topic;
+      setState(() => _topic = updatedTopic);
       if (widget.filterSheetContext.mounted) {
         Navigator.of(sheetContext).pop();
       }
@@ -682,7 +739,7 @@ class _TopicIslandEditBottomSheetState
     if (confirmed != true || !widget.filterSheetContext.mounted) return;
 
     setState(() => _isDeleting = true);
-    final result = await TopicService.deleteTopic(widget.topic.id);
+    final result = await TopicService.deleteTopic(_topic.id);
     if (!widget.filterSheetContext.mounted) return;
 
     if (result['success'] == true) {
@@ -700,13 +757,95 @@ class _TopicIslandEditBottomSheetState
     }
   }
 
+  Future<void> _handleUnsubscribe(BuildContext sheetContext) async {
+    if (_isUnsubscribing) return;
+    if (_topic.visibility == 'public' && _topic.userSubscribed == true) {
+      final ok = await showTopicIslandRemovePublicConfirm(sheetContext);
+      if (!ok || !widget.filterSheetContext.mounted) return;
+      setState(() => _isUnsubscribing = true);
+      try {
+        final result = await TopicService.subscribeTopic(_topic.id);
+        if (!widget.filterSheetContext.mounted) return;
+        if (result['success'] == true) {
+          final updatedTopic = result['topic'] as Topic;
+          final topicsProvider =
+              Provider.of<TopicsProvider>(widget.filterSheetContext, listen: false);
+          await topicsProvider.refresh();
+          if (!widget.filterSheetContext.mounted) return;
+          setState(() {
+            _topic = updatedTopic;
+            _isUnsubscribing = false;
+          });
+          widget.onTopicUpdated(updatedTopic);
+          if (mounted) Navigator.of(sheetContext).pop();
+        } else {
+          setState(() => _isUnsubscribing = false);
+          AppSnackbar.showError(
+            widget.filterSheetContext,
+            result['error'] as String? ??
+                AppLocalizations.of(widget.filterSheetContext)!
+                    .topicsFollowUpdateFailed,
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          setState(() => _isUnsubscribing = false);
+          AppSnackbar.showError(widget.filterSheetContext, 'Error: ${e.toString()}');
+        }
+      }
+      return;
+    }
+
+    if (_topic.visibility == 'private' && _topic.userShared == true) {
+      final displayName = _topicCreatorDisplayNameForConfirm(_topic);
+      final ok = await showTopicIslandRemoveSharedConfirm(
+        sheetContext,
+        creatorDisplayName: displayName,
+      );
+      if (!ok || !widget.filterSheetContext.mounted) return;
+      setState(() => _isUnsubscribing = true);
+      try {
+        final result = await TopicService.leaveSharedTopic(_topic.id);
+        if (!widget.filterSheetContext.mounted) return;
+        if (result['success'] == true) {
+          final updatedTopic = result['topic'] as Topic;
+          final topicsProvider =
+              Provider.of<TopicsProvider>(widget.filterSheetContext, listen: false);
+          await topicsProvider.refresh();
+          if (!widget.filterSheetContext.mounted) return;
+          setState(() {
+            _topic = updatedTopic;
+            _isUnsubscribing = false;
+          });
+          widget.onTopicUpdated(updatedTopic);
+          if (mounted) Navigator.of(sheetContext).pop();
+        } else {
+          setState(() => _isUnsubscribing = false);
+          AppSnackbar.showError(
+            widget.filterSheetContext,
+            result['error'] as String? ??
+                AppLocalizations.of(widget.filterSheetContext)!
+                    .topicsFollowUpdateFailed,
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          setState(() => _isUnsubscribing = false);
+          AppSnackbar.showError(widget.filterSheetContext, 'Error: ${e.toString()}');
+        }
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return TopicEditSheet(
       titleController: _titleController,
       descriptionController: _descriptionController,
       iconController: _iconController,
-      initialVisibility: widget.topic.visibility,
+      topicName: _topic.name,
+      topicIcon: _topic.icon,
+      initialVisibility: _topic.visibility,
       visibilityNotifier: _visibilityNotifier,
       isUpdating: _isUpdating,
       isDeleting: _isDeleting,
@@ -714,89 +853,25 @@ class _TopicIslandEditBottomSheetState
       onDelete: _handleDelete,
       onClose: () => Navigator.of(context).pop(),
       canSetPublic: widget.currentUser.isAdmin,
-    );
-  }
-}
-
-class _FilterTopicSubscribeButton extends StatefulWidget {
-  final Topic topic;
-  final void Function(Topic updated) onUpdated;
-
-  const _FilterTopicSubscribeButton({
-    required this.topic,
-    required this.onUpdated,
-  });
-
-  @override
-  State<_FilterTopicSubscribeButton> createState() =>
-      _FilterTopicSubscribeButtonState();
-}
-
-class _FilterTopicSubscribeButtonState
-    extends State<_FilterTopicSubscribeButton> {
-  late Topic _topic;
-  bool _isSubscribing = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _topic = widget.topic;
-  }
-
-  @override
-  void didUpdateWidget(covariant _FilterTopicSubscribeButton oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.topic.id != widget.topic.id ||
-        oldWidget.topic.userSubscribed != widget.topic.userSubscribed ||
-        oldWidget.topic.subscribedCount != widget.topic.subscribedCount) {
-      _topic = widget.topic;
-    }
-  }
-
-  Future<void> _handleSubscribe() async {
-    if (_isSubscribing) return;
-    final unsubscribing = _topic.userSubscribed == true;
-    if (unsubscribing) {
-      final ok = await showTopicIslandRemovePublicConfirm(context);
-      if (!ok || !mounted) return;
-    }
-    setState(() => _isSubscribing = true);
-    try {
-      final result = await TopicService.subscribeTopic(_topic.id);
-      if (!mounted) return;
-      if (result['success'] == true) {
-        final updatedTopic = result['topic'] as Topic;
-        final topicsProvider =
-            Provider.of<TopicsProvider>(context, listen: false);
-        await topicsProvider.refresh();
-        if (!mounted) return;
-        setState(() {
-          _topic = updatedTopic;
-          _isSubscribing = false;
-        });
-        widget.onUpdated(updatedTopic);
-      } else {
-        setState(() => _isSubscribing = false);
-        AppSnackbar.showError(
-          context,
-          result['error'] as String? ??
-              AppLocalizations.of(context)!.topicsFollowUpdateFailed,
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _isSubscribing = false);
-        AppSnackbar.showError(context, 'Error: ${e.toString()}');
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return TopicSubscribeIconButton(
-      userSubscribed: _topic.userSubscribed == true,
-      isSubscribing: _isSubscribing,
-      onPressed: _handleSubscribe,
+      topicTypeLabel: widget.topicTypeLabel,
+      topicTypeLeading: widget.topicTypeLeading,
+      canEditTopic: widget.canEditTopic,
+      canShareTopic: widget.canShareTopic,
+      canUnsubscribeTopic: widget.canUnsubscribeTopic,
+      isUnsubscribing: _isUnsubscribing,
+      onUnsubscribe: widget.canUnsubscribeTopic
+          ? () => _handleUnsubscribe(context)
+          : null,
+      shareSection: widget.canShareTopic
+          ? TopicShareContent(
+              topic: _topic,
+              currentUser: widget.currentUser,
+              onTopicUpdated: (updatedTopic) {
+                setState(() => _topic = updatedTopic);
+                widget.onTopicUpdated(updatedTopic);
+              },
+            )
+          : null,
     );
   }
 }
@@ -809,84 +884,3 @@ String _topicCreatorDisplayNameForConfirm(Topic topic) {
   return topic.createdByUsername ?? '?';
 }
 
-class _FilterLeaveSharedButton extends StatefulWidget {
-  final Topic topic;
-  final void Function(Topic updated) onUpdated;
-
-  const _FilterLeaveSharedButton({
-    required this.topic,
-    required this.onUpdated,
-  });
-
-  @override
-  State<_FilterLeaveSharedButton> createState() =>
-      _FilterLeaveSharedButtonState();
-}
-
-class _FilterLeaveSharedButtonState extends State<_FilterLeaveSharedButton> {
-  late Topic _topic;
-  bool _isLeaving = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _topic = widget.topic;
-  }
-
-  @override
-  void didUpdateWidget(covariant _FilterLeaveSharedButton oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.topic.id != widget.topic.id ||
-        oldWidget.topic.userShared != widget.topic.userShared) {
-      _topic = widget.topic;
-    }
-  }
-
-  Future<void> _handleLeave() async {
-    if (_isLeaving) return;
-    final displayName = _topicCreatorDisplayNameForConfirm(_topic);
-    final ok = await showTopicIslandRemoveSharedConfirm(
-      context,
-      creatorDisplayName: displayName,
-    );
-    if (!ok || !mounted) return;
-    setState(() => _isLeaving = true);
-    try {
-      final result = await TopicService.leaveSharedTopic(_topic.id);
-      if (!mounted) return;
-      if (result['success'] == true) {
-        final updatedTopic = result['topic'] as Topic;
-        final topicsProvider =
-            Provider.of<TopicsProvider>(context, listen: false);
-        await topicsProvider.refresh();
-        if (!mounted) return;
-        setState(() {
-          _topic = updatedTopic;
-          _isLeaving = false;
-        });
-        widget.onUpdated(updatedTopic);
-      } else {
-        setState(() => _isLeaving = false);
-        AppSnackbar.showError(
-          context,
-          result['error'] as String? ??
-              AppLocalizations.of(context)!.topicsFollowUpdateFailed,
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _isLeaving = false);
-        AppSnackbar.showError(context, 'Error: ${e.toString()}');
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return TopicSubscribeIconButton(
-      userSubscribed: true,
-      isSubscribing: _isLeaving,
-      onPressed: _handleLeave,
-    );
-  }
-}

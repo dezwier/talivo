@@ -14,7 +14,7 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/concept
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_share_drawer.dart'
-    show showTopicShareDrawer;
+    show TopicShareContent;
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/user_profile_drawer.dart'
     show showUserProfileDrawer;
@@ -299,19 +299,67 @@ class _TopicDrawerState extends State<TopicDrawer> {
     }
   }
 
-  void _handleShareTap() {
-    if (!widget.currentUser.isAdmin) {
-      AppSnackbar.showError(context, 'Only admins can share topics');
-      return;
+  bool _canShareTopic(Topic topic) {
+    return topic.visibility == 'private' &&
+        widget.currentUser.isAdmin &&
+        topic.createdByUserId == widget.currentUser.id;
+  }
+
+  bool _canEditTopic(Topic topic) {
+    final isViewerOnlySharedRecipient = topic.visibility == 'private' &&
+        topic.userShareStatus == 'accepted' &&
+        _removeSharedTopicCallback(topic) != null &&
+        topic.userTopicOwner != true;
+    return (topic.userTopicOwner == true ||
+            topic.createdByUserId == widget.currentUser.id) &&
+        !isViewerOnlySharedRecipient &&
+        topic.userShareStatus != 'pending';
+  }
+
+  String _settingsTopicTypeLabel(Topic topic) {
+    if (topic.visibility == 'public') return 'Public topic island';
+    final isSharedWithCurrentUser =
+        topic.userShared == true && topic.createdByUserId != widget.currentUser.id;
+    if (isSharedWithCurrentUser) {
+      final role = topic.userTopicOwner == true ? 'co-owner' : 'viewer';
+      return 'Private topic island shared with you as $role';
     }
-    showTopicShareDrawer(
-      context: context,
-      topic: _currentTopic!,
-      currentUser: widget.currentUser,
-      onTopicUpdated: (updated) {
-        setState(() => _currentTopic = updated);
-        widget.onTopicUpdated?.call(updated);
+    return 'Your topic island';
+  }
+
+  User? _topicCreatorForProfile(Topic topic) {
+    if (topic.createdByUser != null) return topic.createdByUser;
+    if (topic.createdByUserId == widget.currentUser.id) return widget.currentUser;
+    return null;
+  }
+
+  Widget? _settingsTopicTypeLeading(Topic topic) {
+    final shouldShowCreator = topic.visibility == 'public' ||
+        (topic.visibility == 'private' &&
+            topic.userShared == true &&
+            topic.createdByUserId != widget.currentUser.id);
+    if (!shouldShowCreator) return null;
+    final creator = _topicCreatorForProfile(topic);
+    if (creator == null) return null;
+    final imageUrl = _getCreatorImageUrl(topic.createdByImageUrl) ??
+        _getCreatorImageUrl(creator.imageUrl);
+    return GestureDetector(
+      onTap: () {
+        showUserProfileDrawer(
+          context: context,
+          viewedUser: creator,
+          currentUser: widget.currentUser,
+        );
       },
+      behavior: HitTestBehavior.opaque,
+      child: CircleAvatar(
+        radius: 11,
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+        backgroundImage: imageUrl != null ? NetworkImage(imageUrl) : null,
+        child: imageUrl == null
+            ? Icon(Icons.person, size: 13, color: Theme.of(context).colorScheme.onSurface)
+            : null,
+      ),
     );
   }
 
@@ -320,6 +368,13 @@ class _TopicDrawerState extends State<TopicDrawer> {
     _editDescriptionController.text = _currentTopic!.description ?? '';
     _editIconController.text = _currentTopic!.icon ?? '';
     _editVisibility = _currentTopic!.visibility;
+    final canUnsubscribeTopic =
+        (_currentTopic!.visibility == 'private' &&
+                _currentTopic!.userShared == true) ||
+            (_currentTopic!.visibility == 'public' &&
+                _currentTopic!.userSubscribed == true);
+    final canEditTopic = _canEditTopic(_currentTopic!);
+    final canShareTopic = _canShareTopic(_currentTopic!);
     final visibilityNotifier = ValueNotifier<String?>(_editVisibility);
 
     showModalBottomSheet<void>(
@@ -338,8 +393,105 @@ class _TopicDrawerState extends State<TopicDrawer> {
         onDelete: _handleDeleteTopic,
         onClose: () => Navigator.of(sheetContext).pop(),
         canSetPublic: widget.currentUser.isAdmin,
+        canEditTopic: canEditTopic,
+        canShareTopic: canShareTopic,
+        canUnsubscribeTopic: canUnsubscribeTopic,
+        isUnsubscribing: _isSubscribing,
+        onUnsubscribe:
+            canUnsubscribeTopic ? _handleUnsubscribeFromSettings : null,
+        topicName: _currentTopic!.name,
+        topicIcon: _currentTopic!.icon,
+        topicTypeLabel: _settingsTopicTypeLabel(_currentTopic!),
+        topicTypeLeading: _settingsTopicTypeLeading(_currentTopic!),
+        shareSection: canShareTopic
+            ? TopicShareContent(
+                topic: _currentTopic!,
+                currentUser: widget.currentUser,
+                onTopicUpdated: (updated) {
+                  setState(() => _currentTopic = updated);
+                  widget.onTopicUpdated?.call(updated);
+                },
+              )
+            : null,
       ),
     );
+  }
+
+  Future<void> _handleUnsubscribeFromSettings() async {
+    if (_currentTopic == null) return;
+    final topic = _currentTopic!;
+
+    if (topic.visibility == 'private' && topic.userShared == true) {
+      final ok = await showTopicIslandRemoveSharedConfirm(
+        context,
+        creatorDisplayName: _creatorDisplayNameForSharedConfirm(topic),
+      );
+      if (!ok || !mounted) return;
+      setState(() => _isSubscribing = true);
+      try {
+        final result = await TopicService.leaveSharedTopic(topic.id);
+        if (!mounted) return;
+        if (result['success'] == true) {
+          final updatedTopic = result['topic'] as Topic;
+          final topicsProvider =
+              Provider.of<TopicsProvider>(context, listen: false);
+          await topicsProvider.refresh();
+          if (!mounted) return;
+          setState(() {
+            _currentTopic = updatedTopic;
+            _isSubscribing = false;
+          });
+          widget.onTopicUpdated?.call(updatedTopic);
+        } else {
+          setState(() => _isSubscribing = false);
+          AppSnackbar.showError(
+            context,
+            result['error'] as String? ??
+                AppLocalizations.of(context)!.topicsFollowUpdateFailed,
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          setState(() => _isSubscribing = false);
+          AppSnackbar.showError(context, 'Error: ${e.toString()}');
+        }
+      }
+      return;
+    }
+
+    if (topic.visibility == 'public' && topic.userSubscribed == true) {
+      final ok = await showTopicIslandRemovePublicConfirm(context);
+      if (!ok || !mounted) return;
+      setState(() => _isSubscribing = true);
+      try {
+        final result = await TopicService.subscribeTopic(topic.id);
+        if (!mounted) return;
+        if (result['success'] == true) {
+          final updatedTopic = result['topic'] as Topic;
+          final topicsProvider =
+              Provider.of<TopicsProvider>(context, listen: false);
+          await topicsProvider.refresh();
+          if (!mounted) return;
+          setState(() {
+            _currentTopic = updatedTopic;
+            _isSubscribing = false;
+          });
+          widget.onTopicUpdated?.call(updatedTopic);
+        } else {
+          setState(() => _isSubscribing = false);
+          AppSnackbar.showError(
+            context,
+            result['error'] as String? ??
+                AppLocalizations.of(context)!.topicsFollowUpdateFailed,
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          setState(() => _isSubscribing = false);
+          AppSnackbar.showError(context, 'Error: ${e.toString()}');
+        }
+      }
+    }
   }
 
   /// Called when Save is tapped in the settings sheet. May show visibility
@@ -705,7 +857,6 @@ class _TopicDrawerState extends State<TopicDrawer> {
                 isSubscribing: _isSubscribing,
                 creatorImageUrl: _getCreatorImageUrl(topic.createdByImageUrl),
                 creatorUsername: topic.createdByUsername,
-                onShare: _handleShareTap,
                 onSettings: _handleSettingsTap,
                 onFollowUnfollow: _handleFollowUnfollow,
                 onRemoveSharedTopic: _removeSharedTopicCallback(topic),
