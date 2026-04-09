@@ -1,13 +1,19 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:archipelago/src/constants/app_version.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/app_logo.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
-import 'package:archipelago/src/features/legal/presentation/privacy_policy_screen.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+
+const String _kPrivacyPolicyAsset = 'assets/policies/privacy-policy.md';
+const String _kTermsPolicyAsset = 'assets/policies/terms-and-conditions.md';
+const String _kCommunityGuidelinesAsset = 'assets/policies/community-guidelines.md';
+const String _kDataDeletionPolicyAsset = 'assets/policies/data-and-account-deletion.md';
 
 /// Stable keys for shell-persisted accordion state (not localized titles).
 abstract final class InfoDrawerSectionId {
@@ -19,6 +25,8 @@ abstract final class InfoDrawerSectionId {
   static const learn = 'learn';
   static const profile = 'profile';
   static const privacy = 'privacy';
+  static const terms = 'terms';
+  static const communityGuidelines = 'communityGuidelines';
   static const dataDeletion = 'dataDeletion';
 }
 
@@ -251,6 +259,20 @@ class _InfoDrawerState extends State<InfoDrawer> {
                     title: AppLocalizations.of(context)!.privacyPolicy,
                     icon: Icons.privacy_tip_outlined,
                     child: _buildPrivacyPolicyContent(context),
+                  ),
+                  _buildExpandableSection(
+                    context,
+                    sectionId: InfoDrawerSectionId.terms,
+                    title: 'Terms & Conditions',
+                    icon: Icons.gavel_outlined,
+                    child: _buildTermsAndConditionsContent(context),
+                  ),
+                  _buildExpandableSection(
+                    context,
+                    sectionId: InfoDrawerSectionId.communityGuidelines,
+                    title: 'Community Guidelines',
+                    icon: Icons.rule_outlined,
+                    child: _buildCommunityGuidelinesContent(context),
                   ),
                   _buildExpandableSection(
                     context,
@@ -513,80 +535,65 @@ class _InfoDrawerState extends State<InfoDrawer> {
     );
   }
 
-  Widget _buildPolicyBlock(BuildContext context, String title, String body) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: theme.colorScheme.onSurface,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            body.trim(),
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.85),
-              height: 1.5,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildPrivacyPolicyContent(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildPolicyBlock(context, 'Introduction', '''
-Talivo ("we", "our", or "the app") is a language learning application that uses your own photos and phrases to create flashcards and supports spaced repetition (Leitner system). This Privacy Policy applies to the Talivo app and its web version and describes how we collect, use, and protect your information. By using Talivo, you agree to this policy.
-
-The data controller responsible for your personal data is Learn from Data. You can reach us at $kPrivacyContactEmail; for a postal address if required by your jurisdiction, please contact us.'''),
-        _buildPolicyBlock(context, 'Data we collect', '''
-• Account data: When you register or sign in (including via Google or Apple), we collect and store your email address, username, and optionally your name and profile photo. Passwords are stored in hashed form on our servers.
-
-• Learning content: Flashcards you create, including images, captions, translations, topics, and descriptions, are stored to provide the service and sync across your devices.
-
-• Photos and camera: If you grant access, we use your device camera and photo library only to let you create flashcards. We do not use your photos or camera for advertising, analytics, or any purpose other than providing this functionality.
-
-• Progress and settings: Your learning progress, daily goals, language preferences, and app settings are stored to personalize your experience.
-
-• Device and local storage: The app stores an authentication token and preferences on your device or in your browser to keep you signed in and remember your choices.'''),
-        _buildPolicyBlock(context, 'How we use your data', '''
-We use your data to provide and improve the Talivo service: to operate your account, sync your flashcards and progress, run learning exercises, and support you. We do not use your data for third-party advertising or sell your personal information.'''),
-        _buildPolicyBlock(context, 'Retention', '''
-We retain your account and learning data until you delete your account or request deletion. After account deletion, we may retain certain data as required by law or for legitimate operational purposes (e.g. backup retention for a limited period).'''),
-        _buildPolicyBlock(context, 'Your rights', '''
-Depending on your location, you may have the right to access, correct, delete, or export your personal data. To exercise these rights or ask questions about your data, please contact us at $kPrivacyContactEmail.'''),
-        _buildPolicyBlock(context, 'Contact', '''
-For privacy-related requests, questions, or complaints, contact us at $kPrivacyContactEmail.'''),
-        Text(
-          'Last updated: $kPrivacyPolicyLastUpdated',
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-          ),
-        ),
-      ],
-    );
+    return _buildMarkdownPolicyContent(context, _kPrivacyPolicyAsset);
   }
 
   Widget _buildDataPolicyContent(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildPolicyBlock(context, 'Delete your account', '''
-In the app: Profile → Settings → "Delete account" → tap "Delete my account" → type DELETE and confirm. Your account and all associated data are permanently deleted. We remove your account, learning content (cards, lessons, exercises), concepts you own (where no one else has cards), topic subscriptions, notifications, and profile picture and name. Shared resources that other users rely on are not deleted.'''),
-        _buildPolicyBlock(context, 'Delete your data (keep account)', '''
-In the app: Profile → Settings → "Delete all data" → tap "Delete all my data (keep account)" → type DELETE DATA and confirm. All your content is permanently removed (cards, lessons, concepts you created, topics you own, profile picture and name). Your account (email, username, sign-in) is kept so you can continue using Talivo.'''),
-        _buildPolicyBlock(context, 'Contact', '''
-For questions about account or data deletion, contact us at $kPrivacyContactEmail.'''),
-      ],
+    return _buildMarkdownPolicyContent(context, _kDataDeletionPolicyAsset);
+  }
+
+  Widget _buildTermsAndConditionsContent(BuildContext context) {
+    return _buildMarkdownPolicyContent(context, _kTermsPolicyAsset);
+  }
+
+  Widget _buildCommunityGuidelinesContent(BuildContext context) {
+    return _buildMarkdownPolicyContent(context, _kCommunityGuidelinesAsset);
+  }
+
+  Future<String> _loadPolicyMarkdown(String assetPath) {
+    return rootBundle.loadString(assetPath);
+  }
+
+  Widget _buildMarkdownPolicyContent(BuildContext context, String assetPath) {
+    final theme = Theme.of(context);
+    return FutureBuilder<String>(
+      future: _loadPolicyMarkdown(assetPath),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+          );
+        }
+        if (snapshot.hasError || !snapshot.hasData || snapshot.data!.trim().isEmpty) {
+          return Text(
+            'Policy content is currently unavailable.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.75),
+            ),
+          );
+        }
+        return MarkdownBody(
+          data: snapshot.data!,
+          selectable: true,
+          styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
+            p: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.85),
+              height: 1.55,
+            ),
+            h1: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+            h2: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+            h3: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        );
+      },
     );
   }
 
