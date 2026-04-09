@@ -12,6 +12,8 @@ class TopicSubscribeIconButton extends StatelessWidget {
 
   /// When true, same visual weight as [FilterSheet] settings/share icons (17px, ~0.58/0.75 alpha).
   final bool compact;
+  final double compactBoxSize;
+  final double compactIconSize;
 
   const TopicSubscribeIconButton({
     super.key,
@@ -19,6 +21,8 @@ class TopicSubscribeIconButton extends StatelessWidget {
     required this.isSubscribing,
     required this.onPressed,
     this.compact = true,
+    this.compactBoxSize = 23,
+    this.compactIconSize = 17,
   });
 
   @override
@@ -39,12 +43,12 @@ class TopicSubscribeIconButton extends StatelessWidget {
           button: true,
           child: isSubscribing
               ? SizedBox(
-                  width: 23,
-                  height: 23,
+                  width: compactBoxSize,
+                  height: compactBoxSize,
                   child: Center(
                     child: SizedBox(
-                      width: 15,
-                      height: 15,
+                      width: compactIconSize - 2,
+                      height: compactIconSize - 2,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
                         color: subtleColor,
@@ -62,7 +66,7 @@ class TopicSubscribeIconButton extends StatelessWidget {
                       userSubscribed
                           ? Icons.remove_circle_outline
                           : Icons.add_circle_outline,
-                      size: 17,
+                      size: compactIconSize,
                       color: subtleColor,
                     ),
                   ),
