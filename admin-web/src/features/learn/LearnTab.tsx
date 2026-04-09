@@ -10,7 +10,7 @@ import {
   LINE_CHART_DEFAULT_FROM,
 } from "../../lib/dateBuckets";
 import {
-  chartGrammarGroupColors,
+  chartLanguageFeatureGroupColors,
   chartStackedPastel,
   chartTheme,
 } from "../../lib/chartTheme";
@@ -19,13 +19,13 @@ import { formatExerciseTypeLabel } from "../../lib/exerciseTypeLabels";
 import { normalizeStringList } from "../../lib/normalizeApiLists";
 import { useResolvedCssVar } from "../../lib/theme";
 
-type GrammarLemmaDimensionsResponse = {
+type LanguageFeatureLemmaDimensionsResponse = {
   languages: { language_code: string; language_name: string }[];
   cefr_levels: string[];
   categories: string[];
 };
 
-type GrammarFeatureRow = {
+type LanguageFeatureRow = {
   grammar_catalog_id: number;
   feature_name: string;
   lemma_count: number;
@@ -34,8 +34,8 @@ type GrammarFeatureRow = {
   category_key: string;
 };
 
-type GrammarFeatureLemmaCountsResponse = {
-  rows: GrammarFeatureRow[];
+type LanguageFeatureLemmaCountsResponse = {
+  rows: LanguageFeatureRow[];
 };
 
 type DailyBucket = { date: string; count: number };
@@ -113,7 +113,7 @@ function errMessage(e: unknown): string {
   return e instanceof Error ? e.message : "Failed to load";
 }
 
-function compareGrammarStep(
+function compareLanguageFeatureStep(
   a: number | null | undefined,
   b: number | null | undefined,
 ): number {
@@ -137,11 +137,11 @@ export function LearnTab() {
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
   const [selectedLangs, setSelectedLangs] = useState<string[]>([]);
 
-  const [grammarLangs, setGrammarLangs] = useState<string[]>([]);
-  const [grammarPrimaryOnly, setGrammarPrimaryOnly] = useState(false);
-  const [grammarCefr, setGrammarCefr] = useState("");
-  const [grammarCategory, setGrammarCategory] = useState("");
-  const [grammarXSort, setGrammarXSort] = useState<
+  const [languageFeatureLangs, setLanguageFeatureLangs] = useState<string[]>([]);
+  const [languageFeaturePrimaryOnly, setLanguageFeaturePrimaryOnly] = useState(false);
+  const [languageFeatureCefr, setLanguageFeatureCefr] = useState("");
+  const [languageFeatureCategory, setLanguageFeatureCategory] = useState("");
+  const [languageFeatureXSort, setLanguageFeatureXSort] = useState<
     "cefr" | "category" | "count"
   >("cefr");
 
@@ -153,9 +153,9 @@ export function LearnTab() {
     () => [...selectedLangs].sort().join(","),
     [selectedLangs],
   );
-  const grammarLangsKey = useMemo(
-    () => [...grammarLangs].sort().join(","),
-    [grammarLangs],
+  const languageFeatureLangsKey = useMemo(
+    () => [...languageFeatureLangs].sort().join(","),
+    [languageFeatureLangs],
   );
 
   const dimQuery = useQuery({
@@ -223,34 +223,34 @@ export function LearnTab() {
     },
   });
 
-  const grammarDimQuery = useQuery({
-    queryKey: adminQueryKeys.grammarLemmaDimensions(),
+  const languageFeatureDimQuery = useQuery({
+    queryKey: adminQueryKeys.languageFeatureLemmaDimensions(),
     queryFn: async () =>
-      apiFetch<GrammarLemmaDimensionsResponse>(
+      apiFetch<LanguageFeatureLemmaDimensionsResponse>(
         "/api/v1/admin/analytics/grammar-lemma-dimensions",
       ),
   });
 
-  const grammarCountsQuery = useQuery({
-    queryKey: adminQueryKeys.grammarFeatureLemmaCounts(
-      grammarLangsKey,
-      grammarPrimaryOnly,
-      grammarCefr,
-      grammarCategory,
+  const languageFeatureCountsQuery = useQuery({
+    queryKey: adminQueryKeys.languageFeatureLemmaCounts(
+      languageFeatureLangsKey,
+      languageFeaturePrimaryOnly,
+      languageFeatureCefr,
+      languageFeatureCategory,
     ),
     queryFn: async () => {
       const q = new URLSearchParams();
-      for (const code of grammarLangs) {
+      for (const code of languageFeatureLangs) {
         q.append("language", code);
       }
-      if (grammarPrimaryOnly) {
+      if (languageFeaturePrimaryOnly) {
         q.set("is_primary", "true");
       }
-      const cefrTrim = grammarCefr.trim();
+      const cefrTrim = languageFeatureCefr.trim();
       if (cefrTrim) {
         q.set("cefr", cefrTrim);
       }
-      const catTrim = grammarCategory.trim();
+      const catTrim = languageFeatureCategory.trim();
       if (catTrim) {
         q.set("category", catTrim);
       }
@@ -258,7 +258,7 @@ export function LearnTab() {
       const url = qs
         ? `/api/v1/admin/analytics/grammar-feature-lemma-counts?${qs}`
         : "/api/v1/admin/analytics/grammar-feature-lemma-counts";
-      return apiFetch<GrammarFeatureLemmaCountsResponse>(url);
+      return apiFetch<LanguageFeatureLemmaCountsResponse>(url);
     },
   });
 
@@ -273,40 +273,40 @@ export function LearnTab() {
   const hourLoading = hourQuery.isPending;
   const hourErr = hourQuery.isError ? errMessage(hourQuery.error) : null;
 
-  const grammarLanguages = useMemo(() => {
-    const rows = grammarDimQuery.data?.languages ?? [];
+  const languageFeatureLanguages = useMemo(() => {
+    const rows = languageFeatureDimQuery.data?.languages ?? [];
     return dedupeLanguages(rows);
-  }, [grammarDimQuery.data?.languages]);
-  const grammarCefrLevels = grammarDimQuery.data?.cefr_levels ?? [];
-  const grammarCategories = grammarDimQuery.data?.categories ?? [];
-  const grammarDimLoading = grammarDimQuery.isPending;
-  const grammarRows = grammarCountsQuery.data?.rows ?? [];
-  const grammarCountsLoading = grammarCountsQuery.isPending;
-  const grammarCountsErr = grammarCountsQuery.isError
-    ? errMessage(grammarCountsQuery.error)
+  }, [languageFeatureDimQuery.data?.languages]);
+  const languageFeatureCefrLevels = languageFeatureDimQuery.data?.cefr_levels ?? [];
+  const languageFeatureCategories = languageFeatureDimQuery.data?.categories ?? [];
+  const languageFeatureDimLoading = languageFeatureDimQuery.isPending;
+  const languageFeatureRows = languageFeatureCountsQuery.data?.rows ?? [];
+  const languageFeatureCountsLoading = languageFeatureCountsQuery.isPending;
+  const languageFeatureCountsErr = languageFeatureCountsQuery.isError
+    ? errMessage(languageFeatureCountsQuery.error)
     : null;
 
-  const { grammarBarData, grammarBarOptions } = useMemo(() => {
-    const rows = grammarRows.map((r) => ({
+  const { languageFeatureBarData, languageFeatureBarOptions } = useMemo(() => {
+    const rows = languageFeatureRows.map((r) => ({
       ...r,
       step: r.step ?? null,
       cefr: r.cefr ?? "",
       category_key: r.category_key ?? "",
     }));
-    if (grammarXSort === "count") {
+    if (languageFeatureXSort === "count") {
       rows.sort((a, b) => {
         if (b.lemma_count !== a.lemma_count) {
           return b.lemma_count - a.lemma_count;
         }
         return a.feature_name.localeCompare(b.feature_name);
       });
-    } else if (grammarXSort === "cefr") {
+    } else if (languageFeatureXSort === "cefr") {
       rows.sort((a, b) => {
         const c = a.cefr.localeCompare(b.cefr, undefined, {
           sensitivity: "base",
         });
         if (c !== 0) return c;
-        const s = compareGrammarStep(a.step, b.step);
+        const s = compareLanguageFeatureStep(a.step, b.step);
         if (s !== 0) return s;
         return a.feature_name.localeCompare(b.feature_name);
       });
@@ -316,21 +316,21 @@ export function LearnTab() {
           sensitivity: "base",
         });
         if (c !== 0) return c;
-        const s = compareGrammarStep(a.step, b.step);
+        const s = compareLanguageFeatureStep(a.step, b.step);
         if (s !== 0) return s;
         return a.feature_name.localeCompare(b.feature_name);
       });
     }
 
     const groupLabel = (r: (typeof rows)[0]) =>
-      grammarXSort === "cefr"
+      languageFeatureXSort === "cefr"
         ? r.cefr.trim() || "—"
-        : grammarXSort === "category"
+        : languageFeatureXSort === "category"
           ? r.category_key.trim() || "—"
           : "";
 
     const uniqueGroups =
-      grammarXSort === "count"
+      languageFeatureXSort === "count"
         ? []
         : [
             ...new Set(rows.map((r) => groupLabel(r))),
@@ -342,12 +342,14 @@ export function LearnTab() {
     uniqueGroups.forEach((g, i) => {
       colorByGroup.set(
         g,
-        chartGrammarGroupColors[i % chartGrammarGroupColors.length],
+        chartLanguageFeatureGroupColors[
+          i % chartLanguageFeatureGroupColors.length
+        ],
       );
     });
 
     const backgroundColor =
-      grammarXSort === "count"
+      languageFeatureXSort === "count"
         ? rows.map(() => chartTheme.barGreen)
         : rows.map((r) => colorByGroup.get(groupLabel(r))!);
 
@@ -408,8 +410,11 @@ export function LearnTab() {
       },
     };
 
-    return { grammarBarData: data, grammarBarOptions: options };
-  }, [grammarRows, grammarXSort, chartForegroundColor]);
+    return {
+      languageFeatureBarData: data,
+      languageFeatureBarOptions: options,
+    };
+  }, [languageFeatureRows, languageFeatureXSort, chartForegroundColor]);
 
   const lineData = useMemo(() => {
     const buckets = lineQuery.data ?? [];
@@ -706,29 +711,31 @@ export function LearnTab() {
       </section>
 
       <section className="learn-chapter learn-chapter--grammar">
-        <h2 className="learn-chapter-title">Grammar</h2>
+        <h2 className="learn-chapter-title">Language Features</h2>
         <div className="analytics learn-layout">
           <aside className="panel learn-filters-sidebar">
             <h2>Filters</h2>
             <div className="learn-filters-stack">
               <MultiSelectDropdown
                 title="Learning languages"
-                loading={grammarDimLoading}
+                loading={languageFeatureDimLoading}
                 emptyText="No languages"
                 allSummary="All languages"
-                options={grammarLanguages.map((lang) => ({
+                options={languageFeatureLanguages.map((lang) => ({
                   value: lang.language_code,
                   label: `${lang.language_name} (${lang.language_code})`,
                 }))}
-                selected={grammarLangs}
-                onChange={setGrammarLangs}
+                selected={languageFeatureLangs}
+                onChange={setLanguageFeatureLangs}
               />
               <div className="learn-filter-field">
                 <label className="learn-grammar-primary-label">
                   <input
                     type="checkbox"
-                    checked={grammarPrimaryOnly}
-                    onChange={(e) => setGrammarPrimaryOnly(e.target.checked)}
+                    checked={languageFeaturePrimaryOnly}
+                    onChange={(e) =>
+                      setLanguageFeaturePrimaryOnly(e.target.checked)
+                    }
                   />
                   Primary tags only
                 </label>
@@ -736,12 +743,12 @@ export function LearnTab() {
               <label className="learn-filter-field learn-filter-select-label">
                 <span className="learn-filter-select-title">CEFR</span>
                 <select
-                  value={grammarCefr}
-                  onChange={(e) => setGrammarCefr(e.target.value)}
-                  disabled={grammarDimLoading}
+                  value={languageFeatureCefr}
+                  onChange={(e) => setLanguageFeatureCefr(e.target.value)}
+                  disabled={languageFeatureDimLoading}
                 >
                   <option value="">All</option>
-                  {grammarCefrLevels.map((c) => (
+                  {languageFeatureCefrLevels.map((c) => (
                     <option key={c} value={c}>
                       {c}
                     </option>
@@ -751,12 +758,12 @@ export function LearnTab() {
               <label className="learn-filter-field learn-filter-select-label">
                 <span className="learn-filter-select-title">Category</span>
                 <select
-                  value={grammarCategory}
-                  onChange={(e) => setGrammarCategory(e.target.value)}
-                  disabled={grammarDimLoading}
+                  value={languageFeatureCategory}
+                  onChange={(e) => setLanguageFeatureCategory(e.target.value)}
+                  disabled={languageFeatureDimLoading}
                 >
                   <option value="">All</option>
-                  {grammarCategories.map((cat) => (
+                  {languageFeatureCategories.map((cat) => (
                     <option key={cat} value={cat}>
                       {cat}
                     </option>
@@ -770,8 +777,8 @@ export function LearnTab() {
                     <input
                       type="radio"
                       name="grammar-x-sort"
-                      checked={grammarXSort === "cefr"}
-                      onChange={() => setGrammarXSort("cefr")}
+                      checked={languageFeatureXSort === "cefr"}
+                      onChange={() => setLanguageFeatureXSort("cefr")}
                     />
                     CEFR
                   </label>
@@ -779,8 +786,8 @@ export function LearnTab() {
                     <input
                       type="radio"
                       name="grammar-x-sort"
-                      checked={grammarXSort === "category"}
-                      onChange={() => setGrammarXSort("category")}
+                      checked={languageFeatureXSort === "category"}
+                      onChange={() => setLanguageFeatureXSort("category")}
                     />
                     Category
                   </label>
@@ -788,8 +795,8 @@ export function LearnTab() {
                     <input
                       type="radio"
                       name="grammar-x-sort"
-                      checked={grammarXSort === "count"}
-                      onChange={() => setGrammarXSort("count")}
+                      checked={languageFeatureXSort === "count"}
+                      onChange={() => setLanguageFeatureXSort("count")}
                     />
                     Count (high → low)
                   </label>
@@ -802,7 +809,7 @@ export function LearnTab() {
             <section className="panel learn-grammar-chart-panel">
               <div className="chart-panel-header">
                 <div className="chart-panel-header-text">
-                  <h2>Lemmas per grammar feature</h2>
+                  <h2>Lemmas per language feature</h2>
                   <p className="muted">
                     Distinct tagged lemmas per catalog feature (learning
                     language, non-empty term).
@@ -811,7 +818,7 @@ export function LearnTab() {
                 <button
                   type="button"
                   className="btn"
-                  onClick={() => void grammarCountsQuery.refetch()}
+                  onClick={() => void languageFeatureCountsQuery.refetch()}
                 >
                   Refresh
                 </button>
@@ -819,21 +826,27 @@ export function LearnTab() {
               <div
                 className="chart-wrap learn-grammar-bar-chart-wrap"
                 style={{
-                  height: grammarCountsLoading
+                  height: languageFeatureCountsLoading
                     ? 380
-                    : Math.max(380, Math.min(2400, grammarRows.length * 26 + 120)),
+                    : Math.max(
+                        380,
+                        Math.min(2400, languageFeatureRows.length * 26 + 120),
+                      ),
                 }}
               >
-                {grammarCountsLoading ? (
+                {languageFeatureCountsLoading ? (
                   <div className="chart-loading">
                     <p className="muted">Loading…</p>
                   </div>
-                ) : grammarCountsErr ? (
+                ) : languageFeatureCountsErr ? (
                   <div className="chart-loading">
-                    <p className="error">{grammarCountsErr}</p>
+                    <p className="error">{languageFeatureCountsErr}</p>
                   </div>
                 ) : (
-                  <Bar data={grammarBarData} options={grammarBarOptions} />
+                  <Bar
+                    data={languageFeatureBarData}
+                    options={languageFeatureBarOptions}
+                  />
                 )}
               </div>
             </section>

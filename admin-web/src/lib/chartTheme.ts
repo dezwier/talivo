@@ -25,8 +25,8 @@ export const chartStackedPastel = [
   chartTheme.stacked.fail,
 ] as const
 
-/** Distinct bar fills for grammar chart (one color per CEFR or category group). */
-export const chartGrammarGroupColors = [
+/** Distinct bar fills for language-features chart (one color per CEFR or category group). */
+export const chartLanguageFeatureGroupColors = [
   'rgba(43, 126, 43, 0.92)',
   'rgba(70, 130, 180, 0.9)',
   'rgba(147, 112, 219, 0.88)',

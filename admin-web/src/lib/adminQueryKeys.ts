@@ -36,9 +36,10 @@ export const adminQueryKeys = {
       langsSorted,
     ] as const,
 
-  grammarLemmaDimensions: () => ['admin', 'analytics', 'grammar-lemma-dimensions'] as const,
+  languageFeatureLemmaDimensions: () =>
+    ['admin', 'analytics', 'language-feature-lemma-dimensions'] as const,
 
-  grammarFeatureLemmaCounts: (
+  languageFeatureLemmaCounts: (
     langsSorted: string,
     primaryOnly: boolean,
     cefr: string,
@@ -47,7 +48,7 @@ export const adminQueryKeys = {
     [
       'admin',
       'analytics',
-      'grammar-feature-lemma-counts',
+      'language-feature-lemma-counts',
       langsSorted,
       String(primaryOnly),
       cefr,

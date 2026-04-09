@@ -247,7 +247,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutLearnIntro.
   ///
   /// In en, this message translates to:
-  /// **'This is where you learn your cards, with all their vocabulary and grammar.\n\nLessons and reviews are designed to get you acquainted with new translations, and to retain them in long term memory. Cards are placed into bins, so-called Leitner bins and the goal is to move up your cards to \'graduate\' them.'**
+  /// **'This is where you learn your cards, with all their vocabulary and language features.\n\nLessons and reviews are designed to get you acquainted with new translations, and to retain them in long term memory. Cards are placed into bins, so-called Leitner bins and the goal is to move up your cards to \'graduate\' them.'**
   String get aboutLearnIntro;
 
   /// No description provided for @aboutLeitnerDescription.
@@ -847,31 +847,31 @@ abstract class AppLocalizations {
   /// No description provided for @lemmaActionGrammarLabel.
   ///
   /// In en, this message translates to:
-  /// **'Grammar'**
+  /// **'Language Features'**
   String get lemmaActionGrammarLabel;
 
   /// No description provided for @grammarBreakdownTitle.
   ///
   /// In en, this message translates to:
-  /// **'Grammatical breakdown'**
+  /// **'Language feature breakdown'**
   String get grammarBreakdownTitle;
 
   /// No description provided for @grammarBreakdownTooltip.
   ///
   /// In en, this message translates to:
-  /// **'Grammatical breakdown'**
+  /// **'Language feature breakdown'**
   String get grammarBreakdownTooltip;
 
   /// No description provided for @grammarBreakdownSignInRequired.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to see grammatical breakdown'**
+  /// **'Sign in to see language feature breakdown'**
   String get grammarBreakdownSignInRequired;
 
   /// No description provided for @grammarBreakdownLoadError.
   ///
   /// In en, this message translates to:
-  /// **'Could not load grammatical breakdown'**
+  /// **'Could not load language feature breakdown'**
   String get grammarBreakdownLoadError;
 
   /// No description provided for @grammarBreakdownDailyLimitReached.
@@ -2173,7 +2173,7 @@ abstract class AppLocalizations {
   /// No description provided for @learnHowToUseGrammarCatalog.
   ///
   /// In en, this message translates to:
-  /// **'How the grammar catalog works'**
+  /// **'How the language features catalog works'**
   String get learnHowToUseGrammarCatalog;
 
   /// No description provided for @learnLearningCards.
@@ -3679,7 +3679,7 @@ abstract class AppLocalizations {
   /// No description provided for @premiumGrammaticalBreakdowns.
   ///
   /// In en, this message translates to:
-  /// **'Grammatical Breakdowns'**
+  /// **'Language Feature Breakdowns'**
   String get premiumGrammaticalBreakdowns;
 
   /// No description provided for @premiumTopicIslands.
@@ -3829,7 +3829,7 @@ abstract class AppLocalizations {
   /// No description provided for @premiumInfoGrammaticalBreakdowns.
   ///
   /// In en, this message translates to:
-  /// **'See word-by-word grammatical breakdown of phrases in your native language.'**
+  /// **'See word-by-word language feature breakdown of phrases in your native language.'**
   String get premiumInfoGrammaticalBreakdowns;
 
   /// No description provided for @premiumInfoTrophies.

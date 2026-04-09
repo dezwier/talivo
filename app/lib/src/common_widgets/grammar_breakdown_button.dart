@@ -10,7 +10,7 @@ import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 
-/// Button that fetches and shows grammatical breakdown for a lemma in a bottom drawer.
+/// Button that fetches and shows a language-feature breakdown for a lemma in a bottom drawer.
 /// Shown only when user is logged in. Place next to the lemma audio button.
 /// When [onToggleExpand] is provided, tapping expands/collapses inline instead of opening the drawer.
 class GrammarBreakdownButton extends StatefulWidget {
@@ -31,7 +31,7 @@ class GrammarBreakdownButton extends StatefulWidget {
     this.onToggleExpand,
   });
 
-  /// Show the grammatical breakdown in a bottom drawer. Used by [GrammarBreakdownButton] and by slidable grammar action.
+  /// Show the language-feature breakdown in a bottom drawer. Used by [GrammarBreakdownButton] and by slidable language-features action.
   /// [nativeLanguageCode] is used for the language flag when [result.nativeTranslation] is shown (e.g. user's native lang).
   static void showBreakdownDrawer(
     BuildContext context,
@@ -63,7 +63,7 @@ class GrammarBreakdownButton extends StatefulWidget {
   State<GrammarBreakdownButton> createState() => _GrammarBreakdownButtonState();
 }
 
-/// Bottom drawer for grammatical breakdown (same style as topic drawer).
+/// Bottom drawer for language-feature breakdown (same style as topic drawer).
 class _GrammarBreakdownDrawer extends StatelessWidget {
   final List<GrammarBreakdownItem> items;
   final String fullSentence;
@@ -267,7 +267,7 @@ class _GrammarBreakdownButtonState extends State<GrammarBreakdownButton> {
     if (user == null) {
       AppSnackbar.showWarning(
         context,
-        l10n?.grammarBreakdownSignInRequired ?? 'Sign in to see grammatical breakdown',
+        l10n?.grammarBreakdownSignInRequired ?? 'Sign in to see language feature breakdown',
       );
       return;
     }
@@ -327,7 +327,7 @@ class _GrammarBreakdownButtonState extends State<GrammarBreakdownButton> {
       } else {
         AppSnackbar.showError(
           context,
-          l10n?.grammarBreakdownLoadError ?? 'Could not load grammatical breakdown',
+          l10n?.grammarBreakdownLoadError ?? 'Could not load language feature breakdown',
         );
       }
     } catch (e) {
@@ -335,7 +335,7 @@ class _GrammarBreakdownButtonState extends State<GrammarBreakdownButton> {
       setState(() => _isLoading = false);
       AppSnackbar.showError(
         context,
-        l10n?.grammarBreakdownLoadError ?? 'Could not load grammatical breakdown',
+        l10n?.grammarBreakdownLoadError ?? 'Could not load language feature breakdown',
       );
     }
   }
@@ -366,7 +366,7 @@ class _GrammarBreakdownButtonState extends State<GrammarBreakdownButton> {
     final showDisabledLook = _isLoading || (quotaExhausted && !hasCached);
 
     return Tooltip(
-      message: AppLocalizations.of(context)?.grammarBreakdownTooltip ?? 'Grammatical breakdown',
+      message: AppLocalizations.of(context)?.grammarBreakdownTooltip ?? 'Language feature breakdown',
       child: Material(
         color: Colors.transparent,
         child: InkWell(
