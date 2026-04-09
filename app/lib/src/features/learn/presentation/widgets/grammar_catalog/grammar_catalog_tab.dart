@@ -200,7 +200,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
 
     final config = TutorialStepConfig(
       messages: const [
-        'Explore the grammar catalog, switch grouping (Category/CEFR), and tap a feature to read its article.'
+        'Explore the language features catalog, switch grouping (Category/CEFR), and tap a feature to read its article.'
       ],
       keys: const [],
     );

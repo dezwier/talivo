@@ -25,7 +25,7 @@ class LessonStartWidget extends StatefulWidget {
   final int? tutorialRunId;
   final ValueChanged<int>? onCardsToLearnChanged;
   final VoidCallback? onFilterPressed;
-  /// Opens the grammar catalog end drawer.
+  /// Opens the language features catalog end drawer.
   final VoidCallback? onGrammarPressed;
   final void Function(int cardsToLearn, String cardMode)? onSettingsChanged;
   final Future<void> Function(int cardsToLearn, String cardMode)? onGenerateAndStartLesson;
@@ -181,7 +181,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
 
     final grammarFill = colorScheme.surfaceContainerHighest;
     final grammarOnFill = colorScheme.onSurface;
-    // Light theme only: swap the two buttons' fills/foregrounds (dark keeps Learn primary, Grammar muted).
+    // Light theme only: swap the two buttons' fills/foregrounds (dark keeps Learn primary, language features muted).
     final Color learnShellFillResolved;
     final Color learnForegroundResolved;
     final Color grammarShellFillResolved;

@@ -1,7 +1,7 @@
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 
-/// One grammar catalog feature (e.g. YAML entry), returned from `/grammar-catalog`.
+/// One language-features catalog feature (e.g. YAML entry), returned from `/grammar-catalog`.
 class GrammarCatalogFeature {
   GrammarCatalogFeature({
     required this.id,
@@ -114,7 +114,7 @@ class GrammarArticle {
 }
 
 class GrammarCatalogService {
-  /// Fetch grammar catalog features for the user's learning language.
+  /// Fetch language-features catalog features for the user's learning language.
   ///
   /// Returns features sorted by `step` (YAML order).
   static Future<List<GrammarCatalogFeature>> getFeatures({
@@ -137,7 +137,9 @@ class GrammarCatalogService {
     } on ApiException {
       rethrow;
     } catch (e) {
-      throw ApiException('Failed to load grammar catalog: ${e.toString()}');
+      throw ApiException(
+        'Failed to load language features catalog: ${e.toString()}',
+      );
     }
   }
 

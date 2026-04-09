@@ -5,7 +5,7 @@ import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/create/data/network_utils.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 
-/// Long TTL for grammar breakdown cache (data rarely goes stale).
+/// Long TTL for language-feature breakdown cache (data rarely goes stale).
 const Duration _grammarBreakdownCacheTtl = Duration(days: 30);
 
 /// One bullet: word group (in lemma language) + one-sentence explanation (in user language).
@@ -31,7 +31,7 @@ class GrammarBreakdownItem {
       };
 }
 
-/// Result of a grammar breakdown request (breakdown list + optional native translation).
+/// Result of a language-feature breakdown request (breakdown list + optional native translation).
 class GrammarBreakdownResult {
   const GrammarBreakdownResult({
     required this.breakdown,
@@ -70,7 +70,7 @@ class GrammarBreakdownResult {
       };
 }
 
-/// Service for fetching grammatical breakdown of lemmas (word groups + explanations).
+/// Service for fetching language-feature breakdown of lemmas (word groups + explanations).
 class GrammarBreakdownService {
   static String _cacheKey(int lemmaId, String? explanationLanguageCode) {
     final lang = (explanationLanguageCode ?? '').trim().toLowerCase();
@@ -100,7 +100,7 @@ class GrammarBreakdownService {
     return GrammarBreakdownResult.fromJson(data);
   }
 
-  /// Fetches grammatical breakdown for [lemmaId].
+  /// Fetches language-feature breakdown for [lemmaId].
   /// Uses [explanationLanguageCode] (e.g. user's native); if null, backend uses user's profile language.
   /// When [userId] is set and [forceRefresh] is false: tries client cache, then DB-only API, then generate API; fills cache on success.
   /// When [forceRefresh] is true (e.g. slidable): skips cache and DB-only; calls API with refresh to fill DB and cache.
@@ -177,7 +177,7 @@ class GrammarBreakdownService {
     } on ApiException {
       rethrow;
     } catch (e) {
-      throw ApiException('Failed to load grammatical breakdown: $e');
+      throw ApiException('Failed to load language feature breakdown: $e');
     }
   }
 
@@ -207,7 +207,7 @@ class GrammarBreakdownService {
     }
   }
 
-  /// Get daily grammar breakdown quota (same shape as ConceptService.getDailyQuota).
+  /// Get daily language-feature breakdown quota (same shape as ConceptService.getDailyQuota).
   /// Returns success, data: used_today, limit, remaining_today, is_subscriber (optional).
   static Future<Map<String, dynamic>> getDailyQuota() async {
     try {
@@ -233,7 +233,7 @@ class GrammarBreakdownService {
     }
   }
 
-  /// Invalidate cached grammar breakdown rows for this lemma.
+  /// Invalidate cached language-feature breakdown rows for this lemma.
   /// When [explanationLanguageCode] is null, backend deletes all cached breakdown
   /// variants for the lemma.
   static Future<void> invalidateForLemma({

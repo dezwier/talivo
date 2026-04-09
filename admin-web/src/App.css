@@ -374,7 +374,7 @@ select {
   text-align: center;
 }
 
-/* Learn tab: stacked chapters (exercises, then grammar) */
+/* Learn tab: stacked chapters (exercises, then language features) */
 .learn-tab-sections {
   display: flex;
   flex-direction: column;
@@ -422,7 +422,7 @@ select {
   gap: 0.5rem;
 }
 
-/* Grammar chapter: chart card uses half of the row next to filters */
+/* Language features chapter: chart card uses half of the row next to filters */
 .learn-chapter--grammar .learn-grammar-charts-main {
   flex: 0 0 50%;
   max-width: 50%;

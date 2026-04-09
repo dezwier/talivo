@@ -49,7 +49,7 @@ class GrammarCatalogFeatureList extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            'Failed to load grammar catalog.\n$featuresError',
+            'Failed to load language features catalog.\n$featuresError',
             textAlign: TextAlign.center,
           ),
         ),
@@ -61,7 +61,7 @@ class GrammarCatalogFeatureList extends StatelessWidget {
     }
 
     if (features.isEmpty) {
-      return const Center(child: Text('No grammar features found.'));
+      return const Center(child: Text('No language features found.'));
     }
 
     final groupWidgets = <Widget>[

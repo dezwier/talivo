@@ -27,7 +27,7 @@ class GrammarDrawerArticleRouteObserver extends NavigatorObserver {
   }
 }
 
-/// Right-hand [Drawer] for the grammar catalog — same structure as [InfoDrawer],
+/// Right-hand [Drawer] for the language-features catalog — same structure as [InfoDrawer],
 /// using the framework’s drawer motion (open/close, drag, scrim).
 class GrammarCatalogEndDrawer extends StatelessWidget {
   const GrammarCatalogEndDrawer({

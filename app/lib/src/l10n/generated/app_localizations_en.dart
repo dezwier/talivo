@@ -98,7 +98,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutLearnIntro =>
-      'This is where you learn your cards, with all their vocabulary and grammar.\n\nLessons and reviews are designed to get you acquainted with new translations, and to retain them in long term memory. Cards are placed into bins, so-called Leitner bins and the goal is to move up your cards to \'graduate\' them.';
+      'This is where you learn your cards, with all their vocabulary and language features.\n\nLessons and reviews are designed to get you acquainted with new translations, and to retain them in long term memory. Cards are placed into bins, so-called Leitner bins and the goal is to move up your cards to \'graduate\' them.';
 
   @override
   String get aboutLeitnerDescription =>
@@ -424,21 +424,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lemmaActionSoundLabel => 'Sound';
 
   @override
-  String get lemmaActionGrammarLabel => 'Grammar';
+  String get lemmaActionGrammarLabel => 'Language Features';
 
   @override
-  String get grammarBreakdownTitle => 'Grammatical breakdown';
+  String get grammarBreakdownTitle => 'Language feature breakdown';
 
   @override
-  String get grammarBreakdownTooltip => 'Grammatical breakdown';
+  String get grammarBreakdownTooltip => 'Language feature breakdown';
 
   @override
   String get grammarBreakdownSignInRequired =>
-      'Sign in to see grammatical breakdown';
+      'Sign in to see language feature breakdown';
 
   @override
   String get grammarBreakdownLoadError =>
-      'Could not load grammatical breakdown';
+      'Could not load language feature breakdown';
 
   @override
   String get grammarBreakdownDailyLimitReached =>
@@ -1179,7 +1179,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learnHowToUseLearn => 'How to use the Learn screen';
 
   @override
-  String get learnHowToUseGrammarCatalog => 'How the grammar catalog works';
+  String get learnHowToUseGrammarCatalog =>
+      'How the language features catalog works';
 
   @override
   String get learnLearningCards => 'Learning cards';
@@ -2016,7 +2017,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get premiumCustomizedLessons => 'Customized lessons';
 
   @override
-  String get premiumGrammaticalBreakdowns => 'Grammatical Breakdowns';
+  String get premiumGrammaticalBreakdowns => 'Language Feature Breakdowns';
 
   @override
   String get premiumTopicIslands => 'Topic Decks';
@@ -2102,7 +2103,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get premiumInfoGrammaticalBreakdowns =>
-      'See word-by-word grammatical breakdown of phrases in your native language.';
+      'See word-by-word language feature breakdown of phrases in your native language.';
 
   @override
   String get premiumInfoTrophies =>

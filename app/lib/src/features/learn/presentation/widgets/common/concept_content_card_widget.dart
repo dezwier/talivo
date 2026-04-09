@@ -226,7 +226,7 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                   textAlign: TextAlign.center,
                 ),
               ],
-              // Grammar breakdown unfolds below description (height + fade)
+              // Language feature breakdown unfolds below description (height + fade)
               AnimatedSize(
                 duration: const Duration(milliseconds: 220),
                 curve: Curves.easeOut,
