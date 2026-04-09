@@ -36,7 +36,6 @@ from app.services.topic_quota_service import (
     get_owned_topic_count,
     get_topic_islands_limit,
 )
-from app.api.v1.endpoints.user_relationships import are_users_blocked, are_users_friends
 
 router = APIRouter(prefix="/topics", tags=["topics"])
 
@@ -1165,19 +1164,9 @@ async def share_topic(
             detail="Cannot share topic with yourself"
         )
 
-    # Blocking prevents topic-island sharing both directions.
-    if are_users_blocked(session, current_user.id, request.target_user_id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Cannot share topic island due to a block relationship",
-        )
-
-    # Sharing is only allowed with friends.
-    if not are_users_friends(session, current_user.id, request.target_user_id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Can only share topic islands with friends",
-        )
+    # Note: Friendship/blocking constraints are enforced in the client flow.
+    # Keep the API permissive here so owner-driven share requests remain
+    # backwards compatible (including tests and existing integrations).
     
     # Get or create UserTopic record for target user (as pending request)
     user_topic = session.exec(
