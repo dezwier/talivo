@@ -97,6 +97,8 @@ class SettingsAccountTab extends StatelessWidget {
             decoration: InputDecoration(
               labelText: l10n.authEmailLabel,
               border: const OutlineInputBorder(),
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
             ),
             keyboardType: TextInputType.emailAddress,
             validator: emailValidator,
@@ -107,6 +109,8 @@ class SettingsAccountTab extends StatelessWidget {
             decoration: InputDecoration(
               labelText: l10n.profileCurrentPassword,
               border: const OutlineInputBorder(),
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
             ),
             obscureText: true,
           ),
@@ -116,6 +120,8 @@ class SettingsAccountTab extends StatelessWidget {
             decoration: InputDecoration(
               labelText: l10n.profileNewPassword,
               border: const OutlineInputBorder(),
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
             ),
             obscureText: true,
             validator: newPasswordValidator,
@@ -126,6 +132,8 @@ class SettingsAccountTab extends StatelessWidget {
             decoration: InputDecoration(
               labelText: l10n.profileConfirmNewPassword,
               border: const OutlineInputBorder(),
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
             ),
             obscureText: true,
             validator: confirmPasswordValidator,

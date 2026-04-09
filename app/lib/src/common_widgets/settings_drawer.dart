@@ -166,7 +166,7 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                                         Checkbox(
                                           value: user.pushCardCreationEnabled,
                                           visualDensity: checkboxDensity,
-                                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                          materialTapTargetSize: MaterialTapTargetSize.padded,
                                           onChanged: (value) async {
                                             if (value != null) await auth.updatePushPreferences(pushCardCreationEnabled: value);
                                           },
@@ -182,6 +182,7 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                                       ],
                                     ),
                                   ),
+                                  const SizedBox(height: 2),
                                   // Part 2: Cards due
                                   InkWell(
                                     onTap: () async {
@@ -194,7 +195,7 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                                         Checkbox(
                                           value: user.pushCardsDueEnabled,
                                           visualDensity: checkboxDensity,
-                                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                          materialTapTargetSize: MaterialTapTargetSize.padded,
                                           onChanged: (value) async {
                                             if (value != null) await auth.updatePushPreferences(pushCardsDueEnabled: value);
                                           },
@@ -210,6 +211,7 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                                       ],
                                     ),
                                   ),
+                                  const SizedBox(height: 2),
                                   // Part 3: Daily reminder with time inline (when visible)
                                   InkWell(
                                     onTap: () async {
@@ -222,7 +224,7 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                                         Checkbox(
                                           value: user.pushDailyReminderEnabled,
                                           visualDensity: checkboxDensity,
-                                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                          materialTapTargetSize: MaterialTapTargetSize.padded,
                                           onChanged: (value) async {
                                             if (value != null) await auth.updatePushPreferences(pushDailyReminderEnabled: value);
                                           },
@@ -274,6 +276,7 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                                       ],
                                     ),
                                   ),
+                                  const SizedBox(height: 2),
                                   // Part 4: Trophies and awards
                                   InkWell(
                                     onTap: () async {
@@ -286,7 +289,7 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                                         Checkbox(
                                           value: user.pushTrophyEnabled,
                                           visualDensity: checkboxDensity,
-                                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                          materialTapTargetSize: MaterialTapTargetSize.padded,
                                           onChanged: (value) async {
                                             if (value != null) await auth.updatePushPreferences(pushTrophyEnabled: value);
                                           },
@@ -302,6 +305,7 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                                       ],
                                     ),
                                   ),
+                                  const SizedBox(height: 2),
                                   InkWell(
                                     onTap: () async {
                                       await auth.updatePushPreferences(
@@ -313,7 +317,7 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                                         Checkbox(
                                           value: user.pushSharingEnabled,
                                           visualDensity: checkboxDensity,
-                                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                          materialTapTargetSize: MaterialTapTargetSize.padded,
                                           onChanged: (value) async {
                                             if (value != null) {
                                               await auth.updatePushPreferences(pushSharingEnabled: value);
@@ -331,6 +335,7 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                                       ],
                                     ),
                                   ),
+                                  const SizedBox(height: 2),
                                   InkWell(
                                     onTap: () async {
                                       await auth.updatePushPreferences(
@@ -342,7 +347,7 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                                         Checkbox(
                                           value: user.pushFriendRequestsEnabled,
                                           visualDensity: checkboxDensity,
-                                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                          materialTapTargetSize: MaterialTapTargetSize.padded,
                                           onChanged: (value) async {
                                             if (value != null) {
                                               await auth.updatePushPreferences(pushFriendRequestsEnabled: value);

@@ -131,6 +131,8 @@ class SettingsProfileTab extends StatelessWidget {
             decoration: InputDecoration(
               labelText: l10n.profileUsernameLabel,
               border: const OutlineInputBorder(),
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
               suffixIcon: isCheckingUsername
                   ? const Padding(
                       padding: EdgeInsets.all(12.0),
@@ -170,6 +172,8 @@ class SettingsProfileTab extends StatelessWidget {
             decoration: InputDecoration(
               labelText: l10n.profileFullNameLabel,
               border: const OutlineInputBorder(),
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
               counterText: '',
             ),
             textCapitalization: TextCapitalization.words,
