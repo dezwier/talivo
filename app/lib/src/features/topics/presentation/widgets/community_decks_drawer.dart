@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/profile/presentation/widgets/profile_to
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/community_decks_card.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/empty_section_placeholder.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_section_card.dart';
@@ -250,16 +251,65 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
     } catch (_) {}
   }
 
-  void _onTopicTap(Topic topic) {
+  Future<void> _onTopicTap(Topic topic) async {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final currentUser = authProvider.currentUser;
     if (currentUser == null) return;
+    final syncedTopic = _syncFollowStateForTopic(topic);
+    final latestTopic = await TopicService.getTopic(topic.id);
+    if (!mounted) return;
+    final topicForDrawer = latestTopic ?? syncedTopic;
     showTopicDrawer(
       context: context,
-      topic: topic,
+      topic: topicForDrawer,
       currentUser: currentUser,
       onTopicUpdated: _onTopicUpdated,
     );
+  }
+
+  Topic _copyWithSubscribed(Topic topic, bool isSubscribed) {
+    return Topic(
+      id: topic.id,
+      name: topic.name,
+      description: topic.description,
+      icon: topic.icon,
+      createdByUserId: topic.createdByUserId,
+      createdByUsername: topic.createdByUsername,
+      createdByImageUrl: topic.createdByImageUrl,
+      createdByUser: topic.createdByUser,
+      visibility: topic.visibility,
+      likedCount: topic.likedCount,
+      subscribedCount: topic.subscribedCount,
+      sharedWithUsersCount: topic.sharedWithUsersCount,
+      userLiked: topic.userLiked,
+      userSubscribed: isSubscribed,
+      userShared: topic.userShared,
+      userTopicOwner: topic.userTopicOwner,
+      userShareStatus: topic.userShareStatus,
+      userIsFirstTopicOwner: topic.userIsFirstTopicOwner,
+      createdAt: topic.createdAt,
+    );
+  }
+
+  Topic _syncFollowStateForTopic(Topic topic) {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final currentUserId = authProvider.currentUser?.id;
+    if (currentUserId == null || topic.visibility != 'public') return topic;
+    if (topic.createdByUserId == currentUserId || topic.userTopicOwner == true) {
+      return topic;
+    }
+    final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
+    final followedPublicIds = topicsProvider.topics
+        .where((t) => t.visibility == 'public')
+        .map((t) => t.id)
+        .toSet();
+    final isSubscribed = followedPublicIds.contains(topic.id);
+    if (topic.userSubscribed == isSubscribed) return topic;
+    return _copyWithSubscribed(topic, isSubscribed);
+  }
+
+  List<Topic> _syncFollowStateForList(List<Topic> topics) {
+    return topics.map(_syncFollowStateForTopic).toList();
   }
 
   void _onTopicUpdated(Topic updatedTopic) {
@@ -276,7 +326,10 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
 
   @override
   Widget build(BuildContext context) {
+    // Rebuild when topic subscriptions change elsewhere (e.g. filter sheet).
+    Provider.of<TopicsProvider>(context);
     final l10n = AppLocalizations.of(context)!;
+    final syncedTopics = _syncFollowStateForList(_communityDecks);
     return Padding(
       padding: widget.padding,
       child: _isLoading
@@ -305,9 +358,9 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
                   ),
                 )
               : CommunityDecksCard(
-                  topics: _communityDecks,
+                  topics: syncedTopics,
                   topicCardCounts: _topicCardCounts,
-                  onTopicTap: _onTopicTap,
+                  onTopicTap: (topic) => _onTopicTap(topic),
                   onTopicUpdated: _onTopicUpdated,
                   total: _communityDecksTotal,
                   hasMore: _communityDecks.length < _communityDecksTotal,
@@ -511,13 +564,15 @@ class _TopicDecksCardSectionState extends State<TopicDecksCardSection> {
     } catch (_) {}
   }
 
-  void _onTopicTap(Topic topic) {
+  Future<void> _onTopicTap(Topic topic) async {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final currentUser = authProvider.currentUser;
     if (currentUser == null) return;
+    final latestTopic = await TopicService.getTopic(topic.id);
+    if (!mounted) return;
     showTopicDrawer(
       context: context,
-      topic: topic,
+      topic: latestTopic ?? topic,
       currentUser: currentUser,
       onTopicUpdated: _onTopicUpdated,
     );
@@ -572,7 +627,7 @@ class _TopicDecksCardSectionState extends State<TopicDecksCardSection> {
                   : TopicSectionCard(
                       topics: _topicDecks,
                       topicCardCounts: _topicCardCounts,
-                      onTopicTap: _onTopicTap,
+                      onTopicTap: (topic) => _onTopicTap(topic),
                       onTopicUpdated: _onTopicUpdated,
                       isOwnTopicsSection: true,
                       total: _topicDecks.length +

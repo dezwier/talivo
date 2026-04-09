@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 
 class TopicListItem extends StatefulWidget {
   final Topic topic;
@@ -89,9 +90,24 @@ class _TopicListItemState extends State<TopicListItem> {
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final currentUser = authProvider.currentUser;
+    final topicsProvider = Provider.of<TopicsProvider>(context);
     final isOwnTopic = currentUser != null &&
         (_currentTopic.userTopicOwner == true ||
             _currentTopic.createdByUserId == currentUser.id);
+    final providerPublicById = <int, Topic>{
+      for (final t in topicsProvider.topics.where((t) => t.visibility == 'public'))
+        t.id: t,
+    };
+    final isProviderSubscribed =
+        providerPublicById[_currentTopic.id]?.userSubscribed == true;
+    final followedPublicTopicIds = topicsProvider.topics
+        .where((t) => t.visibility == 'public')
+        .where((t) => t.userSubscribed == true)
+        .map((t) => t.id)
+        .toSet();
+    final isEffectivelySubscribed = isOwnTopic ||
+        isProviderSubscribed ||
+        followedPublicTopicIds.contains(_currentTopic.id);
     final showPublicSubscribe = !widget.isOwnTopicsSection &&
         _currentTopic.visibility == 'public' &&
         currentUser != null &&
@@ -158,7 +174,7 @@ class _TopicListItemState extends State<TopicListItem> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        (_currentTopic.userSubscribed == true || isOwnTopic)
+                        isEffectivelySubscribed
                             ? Icons.people
                             : Icons.people_outline,
                         size: 14,
