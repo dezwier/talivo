@@ -497,6 +497,9 @@ class _TopicDrawerState extends State<TopicDrawer> {
             _isSubscribing = false;
           });
           widget.onTopicUpdated?.call(updatedTopic);
+          if (mounted && Navigator.of(context).canPop()) {
+            Navigator.of(context).pop();
+          }
         } else {
           setState(() => _isSubscribing = false);
           AppSnackbar.showError(
@@ -532,6 +535,9 @@ class _TopicDrawerState extends State<TopicDrawer> {
             _isSubscribing = false;
           });
           widget.onTopicUpdated?.call(updatedTopic);
+          if (mounted && Navigator.of(context).canPop()) {
+            Navigator.of(context).pop();
+          }
         } else {
           setState(() => _isSubscribing = false);
           AppSnackbar.showError(

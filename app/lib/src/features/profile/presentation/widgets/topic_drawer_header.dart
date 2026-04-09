@@ -131,24 +131,33 @@ class TopicDrawerHeader extends StatelessWidget {
                       ),
                 ),
               ],
-              if (canOpenMenu) ...[
-                const SizedBox(width: 1),
-                IconButton(
-                  icon: const Icon(Icons.more_vert, size: 18),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
-                  visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
-                  onPressed: onSettings,
-                  tooltip:
-                      AppLocalizations.of(context)!.topicsTopicSettingsTooltip,
-                ),
-              ] else if (topic.visibility == 'public') ...[
+              if (canOpenMenu || topic.visibility == 'public') ...[
                 const SizedBox(width: 4),
-                TopicSubscribeIconButton(
-                  compact: true,
-                  userSubscribed: topic.userSubscribed == true,
-                  isSubscribing: isSubscribing,
-                  onPressed: onFollowUnfollow,
+                SizedBox(
+                  width: 23,
+                  height: 23,
+                  child: canOpenMenu
+                      ? IconButton(
+                          icon: const Icon(Icons.more_vert, size: 17),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(
+                            minWidth: 23,
+                            minHeight: 23,
+                          ),
+                          visualDensity: const VisualDensity(
+                            horizontal: -3,
+                            vertical: -3,
+                          ),
+                          onPressed: onSettings,
+                          tooltip: AppLocalizations.of(context)!
+                              .topicsTopicSettingsTooltip,
+                        )
+                      : TopicSubscribeIconButton(
+                          compact: true,
+                          userSubscribed: topic.userSubscribed == true,
+                          isSubscribing: isSubscribing,
+                          onPressed: onFollowUnfollow,
+                        ),
                 ),
               ],
             ],
