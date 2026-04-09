@@ -56,6 +56,7 @@ def _user_to_response(session: Session, user: User) -> UserResponse:
         push_daily_reminder_enabled=getattr(user, "push_daily_reminder_enabled", False),
         push_trophy_enabled=getattr(user, "push_trophy_enabled", False),
         push_sharing_enabled=getattr(user, "push_sharing_enabled", False),
+        push_friend_requests_enabled=getattr(user, "push_friend_requests_enabled", False),
         daily_reminder_minutes=getattr(user, "daily_reminder_minutes", 480),
     )
 
@@ -1134,6 +1135,7 @@ async def get_push_preferences(
         push_daily_reminder_enabled=current_user.push_daily_reminder_enabled,
         push_trophy_enabled=current_user.push_trophy_enabled,
         push_sharing_enabled=current_user.push_sharing_enabled,
+        push_friend_requests_enabled=getattr(current_user, "push_friend_requests_enabled", True),
         daily_reminder_minutes=current_user.daily_reminder_minutes,
     )
 
@@ -1156,6 +1158,8 @@ async def update_push_preferences(
         user.push_trophy_enabled = update_data.push_trophy_enabled
     if update_data.push_sharing_enabled is not None:
         user.push_sharing_enabled = update_data.push_sharing_enabled
+    if update_data.push_friend_requests_enabled is not None:
+        user.push_friend_requests_enabled = update_data.push_friend_requests_enabled
     if update_data.daily_reminder_minutes is not None:
         user.daily_reminder_minutes = update_data.daily_reminder_minutes
     session.add(user)

@@ -652,6 +652,8 @@
   "settingsNotificationsDailyReminderTime": "Kasdienės priminimo laikas",
   "settingsNotificationsTrophies": "Trofėjai ir apdovanojimai",
   "settingsNotificationsTrophiesMessage": "Kai užsidirbate savaitinį, mėnesinį ar metinį trofėjų",
+  "settingsNotificationsSharing": "Temų dalijimasis",
+  "settingsNotificationsFriendRequests": "Draugų užklausos",
   "topicsAccessRemovedFor": "Prieiga pašalinta: {name}",
   "topicsAddPhrasesToTopicHint": "Pridėkite frazių prie šios temos, kad jas čia matytumėte",
   "topicsCouldNotLoadTopic": "Nepavyko įkelti temos",

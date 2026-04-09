@@ -52,6 +52,7 @@ class User(SQLModel, table=True):
     push_daily_reminder_enabled: bool = Field(default=True)
     push_trophy_enabled: bool = Field(default=True)
     push_sharing_enabled: bool = Field(default=True)
+    push_friend_requests_enabled: bool = Field(default=True)
     # Daily reminder time as minutes since midnight (0-1439). Default 480 = 8:00.
     daily_reminder_minutes: int = Field(default=480)
     # Last time a daily reminder push was sent (UTC naive). Used to avoid duplicate sends in one local day.

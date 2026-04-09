@@ -364,6 +364,7 @@ class SettingsAppTab extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final smallLabelStyle = theme.textTheme.bodySmall;
+    const checkboxDensity = VisualDensity.compact;
     return Consumer<AuthProvider>(
       builder: (context, auth, _) {
         final user = auth.currentUser;
@@ -375,7 +376,7 @@ class SettingsAppTab extends StatelessWidget {
               l10n.settingsNotificationsTitle,
               style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -389,6 +390,8 @@ class SettingsAppTab extends StatelessWidget {
                     children: [
                       Checkbox(
                         value: user.pushCardCreationEnabled,
+                        visualDensity: checkboxDensity,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         onChanged: (value) async {
                           if (value != null) await auth.updatePushPreferences(pushCardCreationEnabled: value);
                         },
@@ -414,6 +417,8 @@ class SettingsAppTab extends StatelessWidget {
                     children: [
                       Checkbox(
                         value: user.pushCardsDueEnabled,
+                        visualDensity: checkboxDensity,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         onChanged: (value) async {
                           if (value != null) await auth.updatePushPreferences(pushCardsDueEnabled: value);
                         },
@@ -439,6 +444,8 @@ class SettingsAppTab extends StatelessWidget {
                     children: [
                       Checkbox(
                         value: user.pushDailyReminderEnabled,
+                        visualDensity: checkboxDensity,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         onChanged: (value) async {
                           if (value != null) await auth.updatePushPreferences(pushDailyReminderEnabled: value);
                         },
@@ -496,6 +503,8 @@ class SettingsAppTab extends StatelessWidget {
                     children: [
                       Checkbox(
                         value: user.pushTrophyEnabled,
+                        visualDensity: checkboxDensity,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         onChanged: (value) async {
                           if (value != null) await auth.updatePushPreferences(pushTrophyEnabled: value);
                         },
@@ -521,6 +530,8 @@ class SettingsAppTab extends StatelessWidget {
                     children: [
                       Checkbox(
                         value: user.pushSharingEnabled,
+                        visualDensity: checkboxDensity,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         onChanged: (value) async {
                           if (value != null) {
                             await auth.updatePushPreferences(pushSharingEnabled: value);
@@ -529,7 +540,36 @@ class SettingsAppTab extends StatelessWidget {
                       ),
                       Flexible(
                         child: Text(
-                          'Sharing notifications',
+                          l10n.settingsNotificationsSharing,
+                          style: smallLabelStyle,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.left,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                InkWell(
+                  onTap: () async {
+                    await auth.updatePushPreferences(
+                      pushFriendRequestsEnabled: !user.pushFriendRequestsEnabled,
+                    );
+                  },
+                  child: Row(
+                    children: [
+                      Checkbox(
+                        value: user.pushFriendRequestsEnabled,
+                        visualDensity: checkboxDensity,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        onChanged: (value) async {
+                          if (value != null) {
+                            await auth.updatePushPreferences(pushFriendRequestsEnabled: value);
+                          }
+                        },
+                      ),
+                      Flexible(
+                        child: Text(
+                          l10n.settingsNotificationsFriendRequests,
                           style: smallLabelStyle,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.left,
