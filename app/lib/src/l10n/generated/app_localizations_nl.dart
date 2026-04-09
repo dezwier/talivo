@@ -647,8 +647,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get createCreateTopicIslandTitle => 'Topic eiland maken';
 
   @override
-  String get createAddPublicTopicIslandSubtitle =>
-      'Openbaar topic eiland toevoegen';
+  String get createAddCommunityDeckSubtitle => 'Add Community Deck';
 
   @override
   String get createTopicIslandsLimitReached =>
@@ -1666,19 +1665,19 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get topicsRemovePublicTopicConfirmMessage =>
-      'You are about to remove this public topic island from your cards, just as any learning progress in those cards. Follow it again to get back the cards and your learning progress.';
+      'You are about to remove this public topic deck from your cards, just as any learning progress in those cards. Follow it again to get back the cards and your learning progress.';
 
   @override
   String topicsRemoveSharedTopicConfirmMessage(String userName) {
-    return 'You are about to remove this topic island from $userName from your cards, just as any learning progress in those cards.';
+    return 'You are about to remove this topic deck from $userName from your cards, just as any learning progress in those cards.';
   }
 
   @override
-  String get topicsRemoveTopicIslandConfirmTitle => 'Remove topic island?';
+  String get topicsRemoveTopicIslandConfirmTitle => 'Remove topic deck?';
 
   @override
   String topicsUnshareUserConfirmMessage(String userName) {
-    return 'You are about to revoke $userName\'s access to this topic island. They will lose these cards and their learning progress for this topic in their deck.';
+    return 'You are about to revoke $userName\'s access to this topic deck. They will lose these cards and their learning progress for this topic in their deck.';
   }
 
   @override
@@ -1744,8 +1743,7 @@ class AppLocalizationsNl extends AppLocalizations {
       'Geen andere gebruikers om mee te delen.';
 
   @override
-  String get topicsNoPublicTopicsAvailable =>
-      'Geen openbare topic eilanden beschikbaar';
+  String get topicsNoCommunityDecksAvailable => 'No community decks available';
 
   @override
   String get topicsNoUsersMatchSearch => 'Geen gebruikers gevonden.';
@@ -1768,7 +1766,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get topicsPublicLabel => 'Openbaar';
 
   @override
-  String get topicsPublicTopicIslands => 'Openbare topic eilanden';
+  String get topicsCommunityDecks => 'Community decks';
+
+  @override
+  String get topicsTopicDecks => 'Topic Decks';
+
+  @override
+  String get topicsNoTopicDecksAvailable => 'No topic decks available';
 
   @override
   String get topicsRemoveAccessTooltip => 'Toegang verwijderen';
@@ -1779,6 +1783,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get topicsSearchByNameOrUsername => 'Zoeken op naam of gebruikersnaam';
+
+  @override
+  String get communityLeaderboardsTab => 'Leaderboards';
 
   @override
   String get communityFriendsTitle => 'Friends';
@@ -2210,12 +2217,12 @@ class AppLocalizationsNl extends AppLocalizations {
       'Deze kaart heeft beide talen nodig om te melden.';
 
   @override
-  String get cardsOrAddFromPublicTopicIslands =>
-      'Of voeg kaarten toe van openbare topic-eilanden';
+  String get cardsOrAddFromCommunityDecks =>
+      'Or add cards from community decks';
 
   @override
-  String get cardsAddMoreFromPublicTopicIslands =>
-      'Voeg meer kaarten toe van openbare topic-eilanden';
+  String get cardsAddMoreFromCommunityDecks =>
+      'Add more cards from community decks';
 
   @override
   String grammarCatalogGroupReadProgress(int readCount, int totalCount) {

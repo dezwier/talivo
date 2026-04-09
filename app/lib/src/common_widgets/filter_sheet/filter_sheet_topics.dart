@@ -278,8 +278,8 @@ extension _FilterSheetStateTopics on _FilterSheetState {
     showCreateTopicDialog(
       context,
       isSubscriber: auth.currentUser?.isSubscriber ?? false,
-      titleOverride: 'Add Topic Island',
-      showPublicTopicIslandsSection: true,
+      titleOverride: 'Add Topic Deck',
+      showCommunityDecksSection: true,
       onTopicsChanged: () async {
         final oldTopicIds = _effectiveTopics.map((topic) => topic.id).toSet();
         final currentTopicIds = Set<int>.from(
@@ -451,14 +451,14 @@ extension _FilterSheetStateTopics on _FilterSheetState {
   }
 
   String _settingsTopicTypeLabel(Topic topic, User currentUser) {
-    if (topic.visibility == 'public') return 'Public topic island';
+    if (topic.visibility == 'public') return 'Community deck';
     final isSharedWithCurrentUser =
         topic.userShared == true && topic.createdByUserId != currentUser.id;
     if (isSharedWithCurrentUser) {
       final role = topic.userTopicOwner == true ? 'co-owner' : 'viewer';
-      return 'Private topic island shared with you as $role';
+      return 'Topic deck shared with you as $role';
     }
-    return 'Your topic island';
+    return 'Your topic deck';
   }
 
   Widget? _settingsTopicTypeLeading(Topic topic, User currentUser) {

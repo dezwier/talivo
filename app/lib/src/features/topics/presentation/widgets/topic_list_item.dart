@@ -1,14 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/constants/api_config.dart';
-import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
-import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
-import 'package:archipelago/src/features/topics/presentation/widgets/topic_island_remove_confirm_dialog.dart';
-import 'package:archipelago/src/features/topics/presentation/widgets/topic_subscribe_icon_button.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 class TopicListItem extends StatefulWidget {
   final Topic topic;
@@ -35,7 +29,6 @@ class TopicListItem extends StatefulWidget {
 
 class _TopicListItemState extends State<TopicListItem> {
   late Topic _currentTopic;
-  bool _isSubscribing = false;
 
   @override
   void initState() {
@@ -92,44 +85,6 @@ class _TopicListItemState extends State<TopicListItem> {
     );
   }
 
-  Future<void> _handleSubscribe() async {
-    if (_isSubscribing) return;
-    final unsubscribing = _currentTopic.userSubscribed == true;
-    if (unsubscribing) {
-      final ok = await showTopicIslandRemovePublicConfirm(context);
-      if (!ok || !mounted) return;
-    }
-    setState(() => _isSubscribing = true);
-    try {
-      final result = await TopicService.subscribeTopic(_currentTopic.id);
-      if (!mounted) return;
-      if (result['success'] == true) {
-        final updatedTopic = result['topic'] as Topic;
-        final topicsProvider =
-            Provider.of<TopicsProvider>(context, listen: false);
-        await topicsProvider.refresh();
-        if (!mounted) return;
-        setState(() {
-          _currentTopic = updatedTopic;
-          _isSubscribing = false;
-        });
-        widget.onTopicUpdated(updatedTopic);
-      } else {
-        setState(() => _isSubscribing = false);
-        AppSnackbar.showError(
-          context,
-          result['error'] as String? ??
-              AppLocalizations.of(context)!.topicsFollowUpdateFailed,
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _isSubscribing = false);
-        AppSnackbar.showError(context, 'Error: ${e.toString()}');
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
@@ -147,9 +102,9 @@ class _TopicListItemState extends State<TopicListItem> {
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           16.0,
-          12.0,
+          9.0,
           showPublicSubscribe ? 6.0 : 16.0,
-          12.0,
+          10.0,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -191,26 +146,6 @@ class _TopicListItemState extends State<TopicListItem> {
                     ],
                   ),
                 ),
-                // Private topic you own/co-own: share hint — rounded (filled-style) when ≥1 recipient.
-                if (widget.isOwnTopicsSection &&
-                    isOwnTopic &&
-                    _currentTopic.visibility == 'private') ...[
-                  const SizedBox(width: 4),
-                  Icon(
-                    _currentTopic.sharedWithUsersCount > 0
-                        ? Icons.share_rounded
-                        : Icons.share_outlined,
-                    size: 16,
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(
-                          alpha: _currentTopic.sharedWithUsersCount > 0
-                              ? 0.82
-                              : 0.42,
-                        ),
-                  ),
-                ],
                 // Your Topic Islands: show avatar only for topics from another user. Public section: no avatar (admin-only).
                 if (widget.isOwnTopicsSection && !isOwnTopic) ...[
                   _buildCreatorAvatar(context),
@@ -244,15 +179,7 @@ class _TopicListItemState extends State<TopicListItem> {
                       ),
                     ],
                   ),
-                  if (showPublicSubscribe) ...[
-                    const SizedBox(width: 4),
-                    TopicSubscribeIconButton(
-                      compact: false,
-                      userSubscribed: _currentTopic.userSubscribed == true,
-                      isSubscribing: _isSubscribing,
-                      onPressed: _handleSubscribe,
-                    ),
-                  ],
+                  if (showPublicSubscribe) const SizedBox(width: 4),
                 ],
               ],
             ),

@@ -350,7 +350,7 @@
   "createConceptDeletedSuccessfully": "Konceptas sėkmingai ištrintas",
   "createCreateButton": "Sukurti",
   "createCreateTopicIslandTitle": "Sukurti temų salą",
-  "createAddPublicTopicIslandSubtitle": "Pridėti viešą temų salą",
+  "createAddCommunityDeckSubtitle": "Add Community Deck",
   "createTopicIslandsLimitReached": "Kaip nemokamas vartotojas pasiekėte maksimalų 5 temų salų skaičių. Gauti premium – neribotas temų salų skaičius.",
   "createDescriptionHint": "Pasirinktinas sąvokos aprašymas",
   "createDescriptionLabel": "Aprašymas",
@@ -661,8 +661,8 @@
   "topicsDeleteTopicConfirmMessage": "Ar tikrai norite ištrinti šią temą? Šio veiksmo negalima atšaukti.",
   "topicsDeleteTopicConfirmTitle": "Ištrinti temą",
   "topicsRemoveFromCardsConfirmButton": "Pašalinti",
-  "topicsRemovePublicTopicConfirmMessage": "You are about to remove this public topic island from your cards, just as any learning progress in those cards. Follow it again to get back the cards and your learning progress.",
-  "topicsRemoveSharedTopicConfirmMessage": "You are about to remove this topic island from {userName} from your cards, just as any learning progress in those cards.",
+  "topicsRemovePublicTopicConfirmMessage": "You are about to remove this public topic deck from your cards, just as any learning progress in those cards. Follow it again to get back the cards and your learning progress.",
+  "topicsRemoveSharedTopicConfirmMessage": "You are about to remove this topic deck from {userName} from your cards, just as any learning progress in those cards.",
   "@topicsRemoveSharedTopicConfirmMessage": {
     "placeholders": {
       "userName": {
@@ -670,8 +670,8 @@
       }
     }
   },
-  "topicsRemoveTopicIslandConfirmTitle": "Remove topic island?",
-  "topicsUnshareUserConfirmMessage": "You are about to revoke {userName}'s access to this topic island. They will lose these cards and their learning progress for this topic in their deck.",
+  "topicsRemoveTopicIslandConfirmTitle": "Remove topic deck?",
+  "topicsUnshareUserConfirmMessage": "You are about to revoke {userName}'s access to this topic deck. They will lose these cards and their learning progress for this topic in their deck.",
   "@topicsUnshareUserConfirmMessage": {
     "placeholders": {
       "userName": {
@@ -704,14 +704,16 @@
   "topicsMakeTopicPublicTitle": "Padaryti temą viešą?",
   "topicsNoItemsInTopic": "Šioje temoje nėra elementų",
   "topicsNoOtherUsersToShareWith": "Nėra kitų vartotojų, su kuriais galima dalintis.",
-  "topicsNoPublicTopicsAvailable": "Viešų temų nėra",
+  "topicsNoCommunityDecksAvailable": "No community decks available",
   "topicsNoUsersMatchSearch": "Nerasta vartotojų.",
   "topicsNotSharedWithAnyone": "Dar su niekuo nesidalinta.",
   "topicsPleaseLogInToCreateTopics": "Prisijunkite, kad galėtumėte kurti temas",
   "topicsPleaseLogInToViewTopic": "Prisijunkite, kad peržiūrėtumėte temos duomenis",
   "topicsPrivateLabel": "Privati",
   "topicsPublicLabel": "Vieša",
-  "topicsPublicTopicIslands": "Viešos temų salos",
+  "topicsCommunityDecks": "Community decks",
+  "topicsTopicDecks": "Topic Decks",
+  "topicsNoTopicDecksAvailable": "No topic decks available",
   "topicsRemoveAccessTooltip": "Pašalinti prieigą",
   "topicsScreenDescription": "Tvarkykite asmenines temų salas ir atraskite Talivo paruoštas temų salas.",
   "topicsSearchByNameOrUsername": "Ieškoti pagal vardą ar vartotojo vardą",
@@ -840,8 +842,8 @@
   "reportOutcomeDismissed": "Peržiūrėjome jūsų pranešimą ir uždarėme be taisyklių pažeidimo.",
   "dictionaryLongPressReport": "Pranešti apie turinį",
   "dictionaryLongPressReportDisabled": "Norint pranešti, kortelėje turi būti abi kalbos.",
-  "cardsOrAddFromPublicTopicIslands": "Arba pridėkite kortelių iš viešų temų salų",
-  "cardsAddMoreFromPublicTopicIslands": "Pridėkite daugiau kortelių iš viešų temų salų",
+  "cardsOrAddFromCommunityDecks": "Or add cards from community decks",
+  "cardsAddMoreFromCommunityDecks": "Add more cards from community decks",
   "@grammarCatalogGroupReadProgress": {"placeholders": {"readCount": { "type": "int" }, "totalCount": { "type": "int" }}},
   "grammarCatalogGroupReadProgress": "{readCount} iš {totalCount}",
   "grammarCatalogFavoritesSectionTitle": "Mėgstami",

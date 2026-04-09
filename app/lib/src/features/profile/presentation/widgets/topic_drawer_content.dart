@@ -228,7 +228,7 @@ class TopicDrawerContent extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 'If you accept, these cards will be added to your cards and be available for learning. '
-                'You will also ${shareRequestIsCoOwner ? 'be' : 'not be'} able to add, edit and delete cards, or edit the topic island.',
+                'You will also ${shareRequestIsCoOwner ? 'be' : 'not be'} able to add, edit and delete cards, or edit the topic deck.',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                     ),

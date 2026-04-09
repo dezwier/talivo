@@ -111,7 +111,7 @@ class _CreateTopicSelectionDrawerState extends State<CreateTopicSelectionDrawer>
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Topic Islands',
+                        'Topic Decks',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: AppTypography.scaleFontSize(24),
@@ -282,7 +282,7 @@ class _CreateTopicSelectionDrawerState extends State<CreateTopicSelectionDrawer>
                 ),
                 const SizedBox(width: 12),
                 Text(
-                  'Create New Topic Island',
+                  'Create New Topic Deck',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                     color: Theme.of(context).colorScheme.primary,
@@ -312,7 +312,7 @@ class _CreateTopicSelectionDrawerState extends State<CreateTopicSelectionDrawer>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Create New Topic Island',
+              'Create New Topic Deck',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
@@ -501,7 +501,7 @@ class _CreateTopicSelectionDrawerState extends State<CreateTopicSelectionDrawer>
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Edit Topic Island'),
+        title: const Text('Edit Topic Deck'),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
