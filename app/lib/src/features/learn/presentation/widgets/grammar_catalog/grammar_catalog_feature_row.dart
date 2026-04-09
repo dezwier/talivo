@@ -12,6 +12,7 @@ class GrammarCatalogFeatureRow extends StatelessWidget {
     required this.showCategoryIcon,
     required this.title,
     required this.description,
+    this.step,
     this.isRead = false,
     this.dimWhenRead = true,
   });
@@ -25,6 +26,7 @@ class GrammarCatalogFeatureRow extends StatelessWidget {
   final bool showCategoryIcon;
   final String title;
   final String description;
+  final int? step;
   final bool isRead;
   /// When false, read articles stay full opacity (e.g. favorites card).
   final bool dimWhenRead;
@@ -96,10 +98,25 @@ class GrammarCatalogFeatureRow extends StatelessWidget {
                       ),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: Text(
-                        title,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            if (step != null)
+                              TextSpan(
+                                text: '$step. ',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: colorScheme.onSurface
+                                      .withValues(alpha: 0.5),
+                                ),
+                              ),
+                            TextSpan(
+                              text: title,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
