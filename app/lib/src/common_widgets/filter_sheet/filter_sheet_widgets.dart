@@ -214,11 +214,6 @@ extension _FilterSheetStateWidgets on _FilterSheetState {
                   ],
                 ),
               ),
-              if (trailingActions != null) ...[
-                const SizedBox(width: 3),
-                trailingActions,
-                const SizedBox(width: 6),
-              ],
               Theme(
                 data: Theme.of(context).copyWith(
                   checkboxTheme: Theme.of(context).checkboxTheme.copyWith(
@@ -241,6 +236,10 @@ extension _FilterSheetStateWidgets on _FilterSheetState {
                   ),
                 ),
               ),
+              if (trailingActions != null) ...[
+                const SizedBox(width: 4),
+                trailingActions,
+              ],
             ],
           ),
         ),

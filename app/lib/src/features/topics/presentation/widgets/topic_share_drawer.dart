@@ -346,31 +346,61 @@ class _TopicShareContentState extends State<TopicShareContent> {
             );
           }),
         const SizedBox(height: 16),
-        Text(
-          AppLocalizations.of(context)!.topicsShareWith,
-          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: Theme.of(context).colorScheme.primary,
-                fontWeight: FontWeight.w600,
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                AppLocalizations.of(context)!.topicsShareWith,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: Theme.of(context).colorScheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
               ),
-        ),
-        const SizedBox(height: 6),
-        TextField(
-          controller: _searchController,
-          focusNode: _searchFocusNode,
-          decoration: InputDecoration(
-            hintText: AppLocalizations.of(context)!.topicsSearchByNameOrUsername,
-            isDense: true,
-            prefixIcon: const Icon(Icons.search, size: 20),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
             ),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 8,
+            const SizedBox(width: 10),
+            SizedBox(
+              width: 170,
+              child: TextField(
+                controller: _searchController,
+                focusNode: _searchFocusNode,
+                onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                style: Theme.of(context).textTheme.bodySmall,
+                decoration: InputDecoration(
+                  hintText: 'Search',
+                  isDense: true,
+                  isCollapsed: true,
+                  prefixIcon: const Icon(Icons.search, size: 20),
+                  prefixIconConstraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
+                  filled: true,
+                  fillColor: Theme.of(context)
+                      .colorScheme
+                      .surfaceContainerHighest
+                      .withValues(alpha: 0.45),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide.none,
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide.none,
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide.none,
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                ),
+                textCapitalization: TextCapitalization.none,
+                autocorrect: false,
+              ),
             ),
-          ),
-          textCapitalization: TextCapitalization.none,
-          autocorrect: false,
+          ],
         ),
         const SizedBox(height: 8),
         if (!_loadingUsers)
