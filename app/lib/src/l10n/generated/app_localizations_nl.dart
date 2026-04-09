@@ -1634,6 +1634,12 @@ class AppLocalizationsNl extends AppLocalizations {
       'Wanneer je een wekelijkse, maandelijkse of jaarlijkse trofee verdient';
 
   @override
+  String get settingsNotificationsSharing => 'Onderwerp delen';
+
+  @override
+  String get settingsNotificationsFriendRequests => 'Vriendschapsverzoeken';
+
+  @override
   String topicsAccessRemovedFor(Object name) {
     return 'Toegang verwijderd voor $name';
   }

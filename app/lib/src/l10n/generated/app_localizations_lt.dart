@@ -1642,6 +1642,12 @@ class AppLocalizationsLt extends AppLocalizations {
       'Kai užsidirbate savaitinį, mėnesinį ar metinį trofėjų';
 
   @override
+  String get settingsNotificationsSharing => 'Temų dalijimasis';
+
+  @override
+  String get settingsNotificationsFriendRequests => 'Draugų užklausos';
+
+  @override
   String topicsAccessRemovedFor(Object name) {
     return 'Prieiga pašalinta: $name';
   }

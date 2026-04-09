@@ -615,6 +615,7 @@ class AuthService {
     bool? pushDailyReminderEnabled,
     bool? pushTrophyEnabled,
     bool? pushSharingEnabled,
+    bool? pushFriendRequestsEnabled,
     int? dailyReminderMinutes,
   }) async {
     try {
@@ -624,6 +625,7 @@ class AuthService {
       if (pushDailyReminderEnabled != null) body['push_daily_reminder_enabled'] = pushDailyReminderEnabled;
       if (pushTrophyEnabled != null) body['push_trophy_enabled'] = pushTrophyEnabled;
       if (pushSharingEnabled != null) body['push_sharing_enabled'] = pushSharingEnabled;
+      if (pushFriendRequestsEnabled != null) body['push_friend_requests_enabled'] = pushFriendRequestsEnabled;
       if (dailyReminderMinutes != null) body['daily_reminder_minutes'] = dailyReminderMinutes;
       final data = await ApiClient().patch('/auth/push-preferences', body: body) as Map<String, dynamic>;
       return {

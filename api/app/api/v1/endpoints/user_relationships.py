@@ -91,14 +91,17 @@ async def send_friend_request(
         row.action_user_id = current_user.id
         row.updated_at = now
     session.add(row)
-    session.add(
-        UserNotification(
-            user_id=target_user_id,
-            type=UserNotificationType.FRIEND_REQUEST_RECEIVED,
-            actor_user_id=current_user.id,
-            topic_id=None,
+    # Respect recipient preference (defaults True).
+    target = session.get(User, target_user_id)
+    if target and getattr(target, "push_friend_requests_enabled", True):
+        session.add(
+            UserNotification(
+                user_id=target_user_id,
+                type=UserNotificationType.FRIEND_REQUEST_RECEIVED,
+                actor_user_id=current_user.id,
+                topic_id=None,
+            )
         )
-    )
     session.commit()
     session.refresh(row)
     return _to_response(target_user_id, row)
@@ -118,14 +121,17 @@ async def accept_friend_request(
     row.action_user_id = current_user.id
     row.updated_at = datetime.utcnow()
     session.add(row)
-    session.add(
-        UserNotification(
-            user_id=target_user_id,
-            type=UserNotificationType.FRIEND_REQUEST_ACCEPTED,
-            actor_user_id=current_user.id,
-            topic_id=None,
+    # Respect recipient preference (defaults True).
+    target = session.get(User, target_user_id)
+    if target and getattr(target, "push_friend_requests_enabled", True):
+        session.add(
+            UserNotification(
+                user_id=target_user_id,
+                type=UserNotificationType.FRIEND_REQUEST_ACCEPTED,
+                actor_user_id=current_user.id,
+                topic_id=None,
+            )
         )
-    )
     session.commit()
     session.refresh(row)
     return _to_response(target_user_id, row)

@@ -1627,6 +1627,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'When you earn a weekly, monthly or yearly trophy';
 
   @override
+  String get settingsNotificationsSharing => 'Topic sharing';
+
+  @override
+  String get settingsNotificationsFriendRequests => 'Friend requests';
+
+  @override
   String topicsAccessRemovedFor(Object name) {
     return 'Access removed for $name';
   }

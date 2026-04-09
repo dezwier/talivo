@@ -2962,6 +2962,18 @@ abstract class AppLocalizations {
   /// **'When you earn a weekly, monthly or yearly trophy'**
   String get settingsNotificationsTrophiesMessage;
 
+  /// No description provided for @settingsNotificationsSharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Topic sharing'**
+  String get settingsNotificationsSharing;
+
+  /// No description provided for @settingsNotificationsFriendRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Friend requests'**
+  String get settingsNotificationsFriendRequests;
+
   /// No description provided for @topicsAccessRemovedFor.
   ///
   /// In en, this message translates to:

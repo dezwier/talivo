@@ -138,18 +138,19 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                         final l10n = AppLocalizations.of(context)!;
                         final theme = Theme.of(context);
                         final smallLabelStyle = theme.textTheme.bodySmall;
+                        const checkboxDensity = VisualDensity.compact;
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                              padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
                               child: Text(
                                 l10n.settingsNotificationsTitle,
                                 style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                               ),
                             ),
                             Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              padding: const EdgeInsets.symmetric(horizontal: 4),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -164,6 +165,8 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                                       children: [
                                         Checkbox(
                                           value: user.pushCardCreationEnabled,
+                                          visualDensity: checkboxDensity,
+                                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                           onChanged: (value) async {
                                             if (value != null) await auth.updatePushPreferences(pushCardCreationEnabled: value);
                                           },
@@ -190,6 +193,8 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                                       children: [
                                         Checkbox(
                                           value: user.pushCardsDueEnabled,
+                                          visualDensity: checkboxDensity,
+                                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                           onChanged: (value) async {
                                             if (value != null) await auth.updatePushPreferences(pushCardsDueEnabled: value);
                                           },
@@ -216,6 +221,8 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                                       children: [
                                         Checkbox(
                                           value: user.pushDailyReminderEnabled,
+                                          visualDensity: checkboxDensity,
+                                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                           onChanged: (value) async {
                                             if (value != null) await auth.updatePushPreferences(pushDailyReminderEnabled: value);
                                           },
@@ -278,6 +285,8 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                                       children: [
                                         Checkbox(
                                           value: user.pushTrophyEnabled,
+                                          visualDensity: checkboxDensity,
+                                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                           onChanged: (value) async {
                                             if (value != null) await auth.updatePushPreferences(pushTrophyEnabled: value);
                                           },
@@ -303,6 +312,8 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                                       children: [
                                         Checkbox(
                                           value: user.pushSharingEnabled,
+                                          visualDensity: checkboxDensity,
+                                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                           onChanged: (value) async {
                                             if (value != null) {
                                               await auth.updatePushPreferences(pushSharingEnabled: value);
@@ -311,7 +322,36 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                                         ),
                                         Flexible(
                                           child: Text(
-                                            'Sharing notifications',
+                                            l10n.settingsNotificationsSharing,
+                                            style: smallLabelStyle,
+                                            overflow: TextOverflow.ellipsis,
+                                            textAlign: TextAlign.left,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  InkWell(
+                                    onTap: () async {
+                                      await auth.updatePushPreferences(
+                                        pushFriendRequestsEnabled: !user.pushFriendRequestsEnabled,
+                                      );
+                                    },
+                                    child: Row(
+                                      children: [
+                                        Checkbox(
+                                          value: user.pushFriendRequestsEnabled,
+                                          visualDensity: checkboxDensity,
+                                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                          onChanged: (value) async {
+                                            if (value != null) {
+                                              await auth.updatePushPreferences(pushFriendRequestsEnabled: value);
+                                            }
+                                          },
+                                        ),
+                                        Flexible(
+                                          child: Text(
+                                            l10n.settingsNotificationsFriendRequests,
                                             style: smallLabelStyle,
                                             overflow: TextOverflow.ellipsis,
                                             textAlign: TextAlign.left,
