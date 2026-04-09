@@ -90,6 +90,9 @@ class Settings(BaseSettings):
     google_oauth_client_ids: str = ""
     # Apple: comma-separated audiences for JWT verification — native iOS uses bundle ID; web uses Services ID.
     apple_client_id: str = ""
+    # App Store receipt verification (subscriptions). Set APPLE_SHARED_SECRET and APPLE_BUNDLE_ID.
+    apple_shared_secret: str = ""
+    apple_bundle_id: str = ""
 
     # App-level API key: if set, only requests with X-API-Key header matching this value are allowed (except excluded paths).
     # Empty = check disabled (e.g. local dev). Set API_CLIENT_SECRET on Railway for production.
@@ -156,6 +159,10 @@ class Settings(BaseSettings):
             kwargs["google_play_credentials_json"] = (os.getenv("GOOGLE_PLAY_CREDENTIALS_JSON", "") or "").strip()
         if not kwargs.get("apple_client_id"):
             kwargs["apple_client_id"] = os.getenv("APPLE_CLIENT_ID", "")
+        if not kwargs.get("apple_shared_secret"):
+            kwargs["apple_shared_secret"] = (os.getenv("APPLE_SHARED_SECRET", "") or "").strip()
+        if not kwargs.get("apple_bundle_id"):
+            kwargs["apple_bundle_id"] = (os.getenv("APPLE_BUNDLE_ID", "") or "").strip()
         if not kwargs.get("api_client_secret"):
             kwargs["api_client_secret"] = (os.getenv("API_CLIENT_SECRET", "") or "").strip()
         if "sentry_dsn" not in kwargs or not kwargs.get("sentry_dsn"):

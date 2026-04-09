@@ -23,10 +23,18 @@ from app.services.firebase_auth import (
     get_apple_sub_from_firebase_user,
     get_google_sub_from_firebase_user,
 )
-from app.services.subscription_service import is_user_subscriber, upsert_google_play_subscription
+from app.services.subscription_service import (
+    is_user_subscriber,
+    upsert_google_play_subscription,
+    upsert_app_store_subscription,
+)
 from app.services.google_play_verification import (
     GooglePlayVerificationError,
     verify_google_play_subscription,
+)
+from app.services.apple_app_store_verification import (
+    AppStoreVerificationError,
+    verify_app_store_subscription,
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -1178,7 +1186,7 @@ async def register_subscription(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    """Register a store subscription (e.g. after Google Play purchase). Verifies with the store (Google Play API), then updates subscription table and returns updated user."""
+    """Register a store subscription and update subscription table after server-side store verification."""
     if body.store == "google_play":
         try:
             info = verify_google_play_subscription(
@@ -1196,6 +1204,27 @@ async def register_subscription(
             session,
             user_id=current_user.id,
             purchase_token=body.purchase_token,
+            product_id=product_id,
+            expires_at_utc=info.expires_at_utc,
+            status=info.status,
+        )
+    elif body.store == "app_store":
+        try:
+            info = verify_app_store_subscription(
+                purchase_token=body.purchase_token,
+                expected_product_id=(body.product_id or "").strip() or None,
+            )
+        except AppStoreVerificationError as e:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=str(e),
+            ) from e
+        product_id = (body.product_id or "").strip() or (info.product_id or "premium")
+        transaction_id = (info.original_transaction_id or "").strip() or body.purchase_token
+        upsert_app_store_subscription(
+            session,
+            user_id=current_user.id,
+            original_transaction_id=transaction_id,
             product_id=product_id,
             expires_at_utc=info.expires_at_utc,
             status=info.status,

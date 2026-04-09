@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
@@ -130,7 +131,7 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
     final available = await SubscriptionPurchaseService.isAvailable();
     if (!available) {
       _showBanner(
-        'Subscriptions are only available on Android when the app is installed from the Play Store.',
+        'Subscriptions are available when the app is installed from the App Store or Play Store.',
         isError: false,
       );
       return;
@@ -150,10 +151,14 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
     bool isSuccess = false;
     try {
       final token = await SubscriptionPurchaseService.purchase();
+      final isApple = !kIsWeb &&
+          (defaultTargetPlatform == TargetPlatform.iOS ||
+              defaultTargetPlatform == TargetPlatform.macOS);
+      final store = isApple ? 'app_store' : 'google_play';
       final result = await auth.registerSubscriptionFromPurchase(
-        store: 'google_play',
+        store: store,
         purchaseToken: token,
-        productId: 'premium',
+        productId: kPremiumSubscriptionProductId,
       );
       if (result['success'] == true) {
         message = 'You now have Premium!';

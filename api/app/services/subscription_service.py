@@ -91,6 +91,7 @@ def grant_legacy_subscription(
         existing.revoked_at_utc = None
         existing.updated_at = now
         session.add(existing)
+        session.flush()
         session.refresh(existing)
         return existing
     sub = Subscription(
@@ -138,12 +139,60 @@ def upsert_google_play_subscription(
         existing.revoked_at_utc = None
         existing.updated_at = now
         session.add(existing)
+        session.flush()
         session.refresh(existing)
         return existing
     sub = Subscription(
         user_id=user_id,
         store="google_play",
         store_subscription_id=purchase_token,
+        product_id=product_id,
+        status=status,
+        expires_at_utc=expiry,
+        started_at_utc=now,
+        revoked_at_utc=None,
+    )
+    session.add(sub)
+    session.flush()
+    session.refresh(sub)
+    return sub
+
+
+def upsert_app_store_subscription(
+    session: Session,
+    user_id: int,
+    original_transaction_id: str,
+    product_id: str = "premium",
+    expires_at_utc: Optional[datetime] = None,
+    status: str = "active",
+) -> Subscription:
+    """
+    Create or update an App Store subscription row for the user.
+    Caller must commit. If expires_at_utc is None (e.g. tests), uses now + 31 days.
+    """
+    now = datetime.now(timezone.utc)
+    expiry = expires_at_utc if expires_at_utc is not None else now + timedelta(days=31)
+    existing = session.exec(
+        select(Subscription).where(
+            Subscription.user_id == user_id,
+            Subscription.store == "app_store",
+        )
+    ).first()
+    if existing:
+        existing.store_subscription_id = original_transaction_id
+        existing.product_id = product_id
+        existing.status = status
+        existing.expires_at_utc = expiry
+        existing.revoked_at_utc = None
+        existing.updated_at = now
+        session.add(existing)
+        session.flush()
+        session.refresh(existing)
+        return existing
+    sub = Subscription(
+        user_id=user_id,
+        store="app_store",
+        store_subscription_id=original_transaction_id,
         product_id=product_id,
         status=status,
         expires_at_utc=expiry,
