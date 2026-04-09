@@ -20,6 +20,7 @@ fi
 if [ -z "$GOOGLE_WEB_CLIENT_ID" ]; then
   GOOGLE_WEB_CLIENT_ID="713082101815-m6ojt1oebbbn5mqiefm1b1umg7atio62.apps.googleusercontent.com"
 fi
+dart run tool/sync_policy_docs.dart || exit 1
 ./tool/prepare_api_key.sh
 # Version from pubspec.yaml (single source of truth)
 APP_VERSION=$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml | tr -d ' ')

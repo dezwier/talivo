@@ -12,6 +12,19 @@ This directory contains comprehensive documentation for the Talivo project, incl
 - **[Scaling on Railway](./scaling-railway.md)** - Replicas, worker, DB connections, and resource limits
 - **[App Store / Apple Developer Setup](./app-store-apple-developer-setup.md)** - Bundle ID, App ID, and Sign in with Apple
 - **[Play Store / Android release](./play-store-android-release.md)** - Signing, AAB build, and publishing Talivo to Google Play
+- **[UGC Safety Checklist](./ugc-safety-checklist.md)** - Operational checklist for trust, safety, and moderation readiness
+- **[Terms and Conditions](./terms-and-conditions.md)** - Reference copy of the in-app Terms chapter
+- **[Community Guidelines](./community-guidelines.md)** - Reference copy of in-app UGC behavior rules
+- **[Privacy Policy](./privacy-policy.md)** - Reference copy of in-app privacy policy
+- **[Data and Account Deletion](./data-and-account-deletion.md)** - Reference copy of in-app deletion policy
+
+Canonical policy markdown for the app lives in:
+
+`app/docs/policies/`
+
+and is synced into app assets with:
+
+`cd app && dart run tool/sync_policy_docs.dart`
 
 ## Keeping Documentation Up to Date
 
