@@ -10,6 +10,7 @@ from app.services.subscription_service import (
     is_user_subscriber,
     get_subscriber_user_ids,
     active_subscriber_subquery,
+    upsert_app_store_subscription,
 )
 
 
@@ -109,3 +110,37 @@ def test_active_subscriber_subquery_returns_select(db_session):
     session = db_session
     result = session.exec(subq).all()
     assert isinstance(result, list)
+
+
+def test_upsert_app_store_subscription_updates_existing_row(db_session):
+    """App Store upsert should keep one row per user/store and update it."""
+    session = db_session
+    user = _create_user(session, "apple_sub_user", "apple_sub@example.com")
+
+    first_expiry = datetime.now(timezone.utc) + timedelta(days=7)
+    sub1 = upsert_app_store_subscription(
+        session,
+        user_id=user.id,
+        original_transaction_id="tx-1",
+        product_id="premium_monthly",
+        expires_at_utc=first_expiry,
+        status="active",
+    )
+    session.commit()
+    session.refresh(sub1)
+
+    second_expiry = datetime.now(timezone.utc) + timedelta(days=30)
+    sub2 = upsert_app_store_subscription(
+        session,
+        user_id=user.id,
+        original_transaction_id="tx-2",
+        product_id="premium_monthly",
+        expires_at_utc=second_expiry,
+        status="active",
+    )
+    session.commit()
+    session.refresh(sub2)
+
+    assert sub1.id == sub2.id
+    assert sub2.store == "app_store"
+    assert sub2.store_subscription_id == "tx-2"

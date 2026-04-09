@@ -3,16 +3,16 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 
-/// Product ID for the premium subscription (must match Google Play Console).
+/// Product ID for the premium subscription (must match store product id).
 const String kPremiumSubscriptionProductId = 'premium_monthly';
 
-/// Handles Google Play subscription purchase flow and returns the purchase token for backend registration.
+/// Handles store subscription purchase flow and returns the purchase token for backend registration.
 class SubscriptionPurchaseService {
   static final InAppPurchase _inAppPurchase = InAppPurchase.instance;
 
-  /// Check if in-app purchase is available (e.g. Android with Play Store).
+  /// Check if in-app purchase is available on supported mobile platforms.
   static Future<bool> isAvailable() async {
-    if (!kIsWeb && !Platform.isAndroid) return false;
+    if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) return false;
     return _inAppPurchase.isAvailable();
   }
 
@@ -31,7 +31,9 @@ class SubscriptionPurchaseService {
   static Future<String> purchase() async {
     final product = await getProductDetails();
     if (product == null) {
-      throw Exception('Subscription not available. Make sure the app is installed from Play Store.');
+      throw Exception(
+        'Subscription not available. Make sure the app is installed from the App Store or Play Store.',
+      );
     }
 
     final completer = Completer<String>();
