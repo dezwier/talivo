@@ -19,6 +19,7 @@ extension _FilterSheetStateSearch on _FilterSheetState {
                 child: TextField(
                   controller: controller,
                   textCapitalization: TextCapitalization.sentences,
+                  onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
                   onChanged: (value) {
                     onChanged(value);
                     setMenuState(() {});
