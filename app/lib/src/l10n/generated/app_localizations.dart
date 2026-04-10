@@ -1447,7 +1447,7 @@ abstract class AppLocalizations {
   /// No description provided for @dictionaryExportDescription.
   ///
   /// In en, this message translates to:
-  /// **'Concepts matching your current filters will be exported as A7 cards. First visible language on front, second on back (from visibility settings).'**
+  /// **'Concepts matching your current filters will be exported as A7 cards.'**
   String get dictionaryExportDescription;
 
   /// No description provided for @dictionaryExportError.

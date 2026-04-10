@@ -386,7 +386,7 @@
   "dictionaryConceptSingular": "concept",
   "dictionaryExportBackLabel": "Achterkant:",
   "dictionaryExportButton": "Exporteren",
-  "dictionaryExportDescription": "Concepten die overeenkomen met je huidige filters worden geëxporteerd als A7-kaarten. Eerste zichtbare taal op de voorkant, tweede op de achterkant (uit zichtbaarheidsinstellingen).",
+  "dictionaryExportDescription": "Concepten die overeenkomen met je huidige filters worden geëxporteerd als A7-kaarten.",
   "dictionaryExportError": "Fout: {error}",
   "dictionaryExportFlashcardsTitle": "Flashcards exporteren",
   "dictionaryExportFrontLabel": "Voorkant:",

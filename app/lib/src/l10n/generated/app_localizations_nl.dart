@@ -774,7 +774,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get dictionaryExportDescription =>
-      'Concepten die overeenkomen met je huidige filters worden geëxporteerd als A7-kaarten. Eerste zichtbare taal op de voorkant, tweede op de achterkant (uit zichtbaarheidsinstellingen).';
+      'Concepten die overeenkomen met je huidige filters worden geëxporteerd als A7-kaarten.';
 
   @override
   String dictionaryExportError(Object error) {

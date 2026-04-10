@@ -386,7 +386,7 @@
   "dictionaryConceptSingular": "konceptas",
   "dictionaryExportBackLabel": "Galas:",
   "dictionaryExportButton": "Eksportuoti",
-  "dictionaryExportDescription": "Konceptai, atitinkantys jūsų filtrus, bus eksportuoti kaip A7 kortelės. Pirma matomoji kalba priekyje, antra – gale (pagal matomumo nustatymus).",
+  "dictionaryExportDescription": "Konceptai, atitinkantys jūsų filtrus, bus eksportuoti kaip A7 kortelės.",
   "dictionaryExportError": "Klaida: {error}",
   "dictionaryExportFlashcardsTitle": "Eksportuoti korteles",
   "dictionaryExportFrontLabel": "Priekis:",
