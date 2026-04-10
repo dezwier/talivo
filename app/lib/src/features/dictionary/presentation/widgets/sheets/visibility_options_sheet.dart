@@ -12,7 +12,6 @@ class VisibilityOptionsContent extends StatefulWidget {
   final List<Language> allLanguages;
   final Map<String, bool> languageVisibility;
   final DictionaryController? controller;
-  final String? firstVisibleLanguage;
   final ValueChanged<String> onLanguageVisibilityToggled;
   /// When true, wraps sections in the local "Advanced" expansion tile.
   /// Set false when parent already provides an advanced wrapper.
@@ -23,7 +22,6 @@ class VisibilityOptionsContent extends StatefulWidget {
     required this.allLanguages,
     required this.languageVisibility,
     required this.controller,
-    this.firstVisibleLanguage,
     required this.onLanguageVisibilityToggled,
     this.showAdvancedHeader = true,
   });
@@ -60,10 +58,7 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
     if (widget.controller == null) return;
     final c = widget.controller!;
     if (_pendingSortOption != null && _pendingSortOption != c.sortOption) {
-      c.setSortOption(
-        _pendingSortOption!,
-        firstVisibleLanguage: widget.firstVisibleLanguage,
-      );
+      c.setSortOption(_pendingSortOption!);
     }
     if (_pendingSortReversed != c.sortReversed) {
       c.setSortReversed(_pendingSortReversed);

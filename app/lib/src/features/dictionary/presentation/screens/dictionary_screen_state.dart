@@ -502,16 +502,11 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   }
 
   void showFilteringMenu(BuildContext context) {
-    final firstVisibleLanguage =
-        _languageVisibilityManager.languagesToShow.isNotEmpty
-            ? _languageVisibilityManager.languagesToShow.first
-            : null;
     final trailingContent = VisibilityOptionsContent(
       key: _visibilityContentKey,
       allLanguages: _allLanguages,
       languageVisibility: _languageVisibilityManager.languageVisibility,
       controller: _controller,
-      firstVisibleLanguage: firstVisibleLanguage,
       onLanguageVisibilityToggled: (languageCode) {
         setState(() {});
         _languageVisibilityManager.toggleLanguageVisibility(languageCode);

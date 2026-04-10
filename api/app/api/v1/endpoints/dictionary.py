@@ -33,10 +33,6 @@ from app.services.filter_service import (
     count_concepts_without_topic,
     get_visible_language_codes,
 )
-import logging
-
-logger = logging.getLogger(__name__)
-
 router = APIRouter(prefix="/dictionary", tags=["dictionary"])
 
 
@@ -152,25 +148,19 @@ async def get_dictionary(
     # The subquery contains Concept columns, so 'id' refers to Concept.id
     concept_id_col = _concept_id_column_or_none(concept_ids_subquery)
     if concept_id_col is None:
-        distinct_concept_ids = []
+        concept_query = select(Concept).where(False)
     else:
-        distinct_concept_ids_query = select(concept_id_col).distinct()
-        distinct_concept_ids = session.exec(distinct_concept_ids_query).all()
-    
-    # Log for debugging
-    logger.debug(f"Topic filter: Found {len(distinct_concept_ids)} distinct concept IDs")
-    
-    # Rebuild query selecting concepts by their IDs
-    # This gives us unique concepts without DISTINCT in the final query
-    if distinct_concept_ids:
-        concept_query = select(Concept).where(Concept.id.in_(distinct_concept_ids))
-    else:
-        # No concepts match the filter
-        concept_query = select(Concept).where(Concept.id.in_([]))
+        matching_concept_ids = select(concept_id_col).distinct()
+        concept_query = select(Concept).where(Concept.id.in_(matching_concept_ids))
     
     # Apply sorting (this may add joins for lemma sorting)
     # Now we can safely use ORDER BY without DISTINCT issues
-    concept_query = apply_sorting(concept_query, request.sort_by, visible_language_codes)
+    concept_query = apply_sorting(
+        concept_query,
+        request.sort_by,
+        visible_language_codes,
+        alphabetical_sort_language=request.alphabetical_sort_language,
+    )
 
     # Apply pagination at database level
     offset = (request.page - 1) * request.page_size

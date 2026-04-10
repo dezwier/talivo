@@ -48,6 +48,7 @@ class DictionaryScreenExportHelper {
         page: currentPage,
         pageSize: 100,
         sortBy: controller.getSortByParameter(),
+        alphabeticalSortLanguage: controller.sortLemmaLanguageForApiRequest,
         search: controller.searchQuery.trim().isNotEmpty ? controller.searchQuery.trim() : null,
         visibleLanguageCodes: visibleLanguageCodes,
         topicIds: effectiveTopicIds,

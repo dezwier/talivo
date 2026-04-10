@@ -25,6 +25,8 @@ class DictionaryService {
     int page = 1,
     int pageSize = 20,
     String sortBy = 'alphabetical', // Options: 'alphabetical', 'recent'
+    /// When [sortBy] is alphabetical or topic, lemma language to sort by (card front language).
+    String? alphabeticalSortLanguage,
     String? search,
     List<String> visibleLanguageCodes = const [],
     List<int> topicIds = const [], // Selected topic IDs; empty = no topics selected
@@ -50,12 +52,17 @@ class DictionaryService {
     );
     
     // Create request body
-    final requestBody = {
+    final requestBody = <String, dynamic>{
       'filter_config': filterConfig.toJson(),
       'page': page,
       'page_size': pageSize,
       'sort_by': sortBy,
     };
+    if (alphabeticalSortLanguage != null &&
+        alphabeticalSortLanguage.trim().isNotEmpty) {
+      requestBody['alphabetical_sort_language'] =
+          alphabeticalSortLanguage.trim().toLowerCase();
+    }
     
     final data = await _apiClient.post('/dictionary', body: requestBody) as Map<String, dynamic>;
     final List<dynamic> items = data['items'] as List<dynamic>;
