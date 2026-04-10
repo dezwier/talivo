@@ -1432,24 +1432,6 @@ abstract class AppLocalizations {
   /// **'concept'**
   String get dictionaryConceptSingular;
 
-  /// No description provided for @dictionaryDisplayConceptInfo.
-  ///
-  /// In en, this message translates to:
-  /// **'Concept info'**
-  String get dictionaryDisplayConceptInfo;
-
-  /// No description provided for @dictionaryDisplayDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Description'**
-  String get dictionaryDisplayDescription;
-
-  /// No description provided for @dictionaryDisplayExtraInfo.
-  ///
-  /// In en, this message translates to:
-  /// **'Extra info'**
-  String get dictionaryDisplayExtraInfo;
-
   /// No description provided for @dictionaryExportBackLabel.
   ///
   /// In en, this message translates to:
@@ -1735,7 +1717,7 @@ abstract class AppLocalizations {
   /// No description provided for @dictionaryTutorialFilter.
   ///
   /// In en, this message translates to:
-  /// **'Filter which cards are shown as well as what information is being displayed.'**
+  /// **'Filter which cards are shown by topic, learning status, and search.'**
   String get dictionaryTutorialFilter;
 
   /// No description provided for @dictionaryTutorialGenerate.
@@ -1761,12 +1743,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dictionary\n\nThis is your Dictionary—all the cards you\'re learning in one place.\n\nBrowse and search your cards, filter by topic or status, and generate or export content.'**
   String get dictionaryTutorialIntro;
-
-  /// No description provided for @dictionaryVisibilityDisplayLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'DISPLAY'**
-  String get dictionaryVisibilityDisplayLabel;
 
   /// No description provided for @dictionaryVisibilityLabel.
   ///

@@ -76,7 +76,7 @@ class DictionaryFabButtons extends StatelessWidget {
       );
       children.add(const SizedBox(height: 4));
     }
-    // Filter button (topics, status, search + visibility options on dictionary)
+    // Filter button (topics, status, search + sort/language visibility on dictionary)
     if (showFilterFab) {
       children.add(
         FloatingActionButton.small(

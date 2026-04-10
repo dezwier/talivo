@@ -18,9 +18,6 @@ class DictionaryScreenBody extends StatelessWidget {
   final GlobalKey<ScaffoldState> scaffoldKey;
   final DictionaryController controller;
   final LanguageVisibilityManager languageVisibilityManager;
-  final bool showDescription;
-  final bool showExtraInfo;
-  final bool showConceptInfo;
   final int? generatePreviewCardCount;
   final bool isLoadingConcepts;
   final bool isLoadingExport;
@@ -56,9 +53,6 @@ class DictionaryScreenBody extends StatelessWidget {
     required this.scaffoldKey,
     required this.controller,
     required this.languageVisibilityManager,
-    required this.showDescription,
-    required this.showExtraInfo,
-    required this.showConceptInfo,
     required this.generatePreviewCardCount,
     required this.isLoadingConcepts,
     required this.isLoadingExport,

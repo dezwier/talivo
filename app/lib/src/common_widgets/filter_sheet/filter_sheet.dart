@@ -43,7 +43,7 @@ class FilterSheet extends StatefulWidget {
   /// When provided (e.g. by [DraggableSheetWrapper]), dragging down when content is at top dismisses the sheet.
   final ScrollController? scrollController;
 
-  /// Optional content shown below the filter sections (e.g. visibility options for dictionary).
+  /// Optional content shown below the filter sections (e.g. dictionary sort and language visibility).
   final Widget? trailingContent;
 
   /// Called when the sheet is dismissed, after applying filter changes. Use to apply pending state from [trailingContent].

@@ -768,15 +768,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dictionaryConceptSingular => 'concept';
 
   @override
-  String get dictionaryDisplayConceptInfo => 'Concept info';
-
-  @override
-  String get dictionaryDisplayDescription => 'Description';
-
-  @override
-  String get dictionaryDisplayExtraInfo => 'Extra info';
-
-  @override
   String get dictionaryExportBackLabel => 'Back:';
 
   @override
@@ -951,7 +942,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dictionaryTutorialFilter =>
-      'Filter which cards are shown as well as what information is being displayed.';
+      'Filter which cards are shown by topic, learning status, and search.';
 
   @override
   String get dictionaryTutorialGenerate =>
@@ -968,9 +959,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get dictionaryTutorialIntro =>
       'Dictionary\n\nThis is your Dictionary—all the cards you\'re learning in one place.\n\nBrowse and search your cards, filter by topic or status, and generate or export content.';
-
-  @override
-  String get dictionaryVisibilityDisplayLabel => 'DISPLAY';
 
   @override
   String get dictionaryVisibilityLabel => 'Visibility';

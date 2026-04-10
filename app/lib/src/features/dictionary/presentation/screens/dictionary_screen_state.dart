@@ -23,10 +23,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       Duration(milliseconds: 400);
 
   // Filter state
-  bool _showDescription = true;
-  bool _showExtraInfo = true;
-  bool _showConceptInfo =
-      true; // Controls images, concept info, and action buttons
   List<Language> _allLanguages = [];
   List<Topic> _allTopics = [];
   bool _isLoadingTopics = false;
@@ -124,12 +120,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       getAllLanguages: () => _allLanguages,
       getAllTopics: () => _allTopics,
       getIsLoadingTopics: () => _isLoadingTopics,
-      showDescription: _showDescription,
-      showExtraInfo: _showExtraInfo,
-      showConceptInfo: _showConceptInfo,
-      setShowDescription: (value) => setState(() => _showDescription = value),
-      setShowExtraInfo: (value) => setState(() => _showExtraInfo = value),
-      setShowConceptInfo: (value) => setState(() => _showConceptInfo = value),
       context: context,
       mounted: () => mounted,
       setState: () => setState(() {}),
@@ -520,9 +510,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       key: _visibilityContentKey,
       allLanguages: _allLanguages,
       languageVisibility: _languageVisibilityManager.languageVisibility,
-      showDescription: _showDescription,
-      showExtraInfo: _showExtraInfo,
-      showConceptInfo: _showConceptInfo,
       controller: _controller,
       firstVisibleLanguage: firstVisibleLanguage,
       onLanguageVisibilityToggled: (languageCode) {
@@ -533,15 +520,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
         _controller.setVisibleLanguageCodes(
             _languageVisibilityManager.getVisibleLanguageCodes());
         _refetchGeneratePreviewCount();
-      },
-      onShowDescriptionChanged: (value) {
-        setState(() => _showDescription = value);
-      },
-      onShowExtraInfoChanged: (value) {
-        setState(() => _showExtraInfo = value);
-      },
-      onShowConceptInfoChanged: (value) {
-        setState(() => _showConceptInfo = value);
       },
       showAdvancedHeader: false,
     );
@@ -744,9 +722,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           scaffoldKey: _scaffoldKey,
           controller: _controller,
           languageVisibilityManager: _languageVisibilityManager,
-          showDescription: _showDescription,
-          showExtraInfo: _showExtraInfo,
-          showConceptInfo: _showConceptInfo,
           generatePreviewCardCount: _generatePreviewCardCount,
           isLoadingConcepts: _isLoadingConcepts,
           isLoadingExport: _isLoadingExport,
@@ -805,11 +780,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           : (_languageVisibilityManager.languagesToShow.isNotEmpty
               ? _languageVisibilityManager.languagesToShow
               : item.cards.map((c) => c.languageCode).toList()),
-      showDescription: _showDescription,
-      showExtraInfo: _showExtraInfo,
-      showImage: _showConceptInfo,
-      showConceptInfo: _showConceptInfo,
-      showActionButtons: _showConceptInfo && !isDummyItem,
+      showImage: true,
+      showConceptInfo: true,
+      showActionButtons: !isDummyItem,
       showTopicIconsInCenteredMetadata: widget.compactHubLayout,
       allItems: _controller.filteredItems,
       onTap: null,
