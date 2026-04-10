@@ -829,11 +829,48 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       onDelete: isDummyItem ? null : () => _handlersHelper.handleDelete(item),
       onItemUpdated:
           isDummyItem ? null : (updatedItem) => _handleItemUpdated(updatedItem),
+      onGenerateMissingLemma:
+          isDummyItem ? null : _handleGenerateMissingLemmaForLanguage,
       currentUserId: _controller.currentUser?.id,
       tutorialCardKey: isFirstCard ? _tutorialFirstCardKey : null,
       tutorialConceptInfoKey: isFirstCard ? _tutorialConceptInfoKey : null,
       tutorialLemmasKey: isFirstCard ? _tutorialLemmasKey : null,
     );
+  }
+
+  Future<void> _handleGenerateMissingLemmaForLanguage(
+    int conceptId,
+    String languageCode,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final normalizedLanguageCode = languageCode.trim().toLowerCase();
+    if (normalizedLanguageCode.isEmpty) return;
+    final quotaResult = await ConceptService.getDailyQuota();
+    final remaining = (quotaResult['success'] == true && quotaResult['data'] != null)
+        ? (quotaResult['data'] as Map<String, dynamic>)['remaining_today'] as int?
+        : null;
+    if (remaining != null && remaining <= 0) {
+      if (mounted) {
+        AppSnackbar.showError(context, l10n.lemmaRegenerateQuotaExceeded);
+      }
+      return;
+    }
+    final result = await FlashcardService.generateCardsForConcept(
+      conceptId: conceptId,
+      languages: [normalizedLanguageCode],
+    );
+    if (!mounted) return;
+    if (result['success'] != true) {
+      AppSnackbar.showError(
+        context,
+        l10n.lemmaRegenerateError(
+          result['message'] as String? ?? 'Unknown error',
+        ),
+      );
+      return;
+    }
+    await _controller.refreshConceptItem(conceptId);
+    unawaited(_refetchGeneratePreviewCount());
   }
 
   void _handleDictionaryItemTopicTap(Map<String, dynamic> topicData) {

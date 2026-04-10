@@ -27,6 +27,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   final GlobalKey _frontFaceMeasureKey = GlobalKey();
   final GlobalKey _backFaceMeasureKey = GlobalKey();
   final Map<String, List<GrammarBreakdownItem>?> _grammarExpandedByFaceKey = {};
+  final Set<String> _generatingMissingLemmaKeys = <String>{};
   bool _isDraggingHorizontally = false;
   double _lastTapTargetAngle = 0;
   static const double _halfTurnRadians = math.pi;
@@ -322,6 +323,26 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         _grammarExpandedByFaceKey[stateKey] = next;
       }
       _invalidateFaceHeightMeasurement();
+    });
+  }
+
+  String _missingLemmaStateKey({
+    required int conceptId,
+    required String languageCode,
+  }) {
+    return '${conceptId}_${languageCode.toLowerCase()}';
+  }
+
+  void _setMissingLemmaGeneration(
+    String stateKey, {
+    required bool isGenerating,
+  }) {
+    setState(() {
+      if (isGenerating) {
+        _generatingMissingLemmaKeys.add(stateKey);
+      } else {
+        _generatingMissingLemmaKeys.remove(stateKey);
+      }
     });
   }
 

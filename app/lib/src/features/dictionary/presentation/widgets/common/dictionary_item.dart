@@ -10,8 +10,8 @@ import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart'
 import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_logged_out_dummy.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
-import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/slidable_lemma_widget.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_widget.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_image_widget.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item_fading_tags_row.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item_overview_info.dart';
@@ -48,6 +48,8 @@ class DictionaryItemWidget extends StatefulWidget {
   final VoidCallback onReportPressed;
   final VoidCallback? onDelete;
   final Function(PairedDictionaryItem)? onItemUpdated;
+  final Future<void> Function(int conceptId, String languageCode)?
+      onGenerateMissingLemma;
   final int? currentUserId; // Current logged-in user ID
   final GlobalKey? tutorialCardKey;
   final GlobalKey? tutorialConceptInfoKey;
@@ -81,6 +83,7 @@ class DictionaryItemWidget extends StatefulWidget {
     required this.onReportPressed,
     this.onDelete,
     this.onItemUpdated,
+    this.onGenerateMissingLemma,
     this.currentUserId,
     this.tutorialCardKey,
     this.tutorialConceptInfoKey,
