@@ -16,7 +16,7 @@ from app.models.language import Language
 from app.models.lesson import Lesson
 from app.models.models import Concept, Lemma
 from app.models.user import User
-from app.models.user_grammar_read_event import UserGrammarReadEvent
+from app.models.user_grammar import UserGrammar
 from app.models.user_lemma import UserLemma
 
 
@@ -353,27 +353,20 @@ def get_grammar_feature_lemma_counts(
     return out
 
 
-def get_grammar_feature_read_stats(
+def get_grammar_feature_user_grammar_read_seconds(
     session: Session,
     *,
-    from_s: str | None,
-    to_s: str | None,
     languages: List[str] | None = None,
     cefr: str | None = None,
     category: str | None = None,
-) -> List[Tuple[int, int, int, int]]:
+) -> List[Tuple[int, int, int]]:
     """
-    Per grammar_catalog row: read stats in [from, to) on UserGrammarReadEvent.ended_at
-    (naive UTC window from _parse_range).
+    Per grammar_catalog row: sum of user_grammar.total_read_seconds for all rows
+    linked via grammar_article (all time), and count of distinct users with
+    total_read_seconds > 0. Same catalog filters as lemma counts.
 
-    Events are joined via grammar_article (grammar_catalog_id). We do **not** filter on
-    UserGrammarReadEvent.learning_language: that column stores the article locale
-    (native language of the article row), not grammar_catalog.language_code.
-
-    Returns tuples: grammar_catalog_id, read_event_count, total_duration_seconds,
-    distinct_reader_count (unique user_id).
+    Returns tuples: grammar_catalog_id, total_read_seconds, reader_count.
     """
-    start, end = _parse_range(from_s, to_s)
     langs_f = [str(x).strip().lower() for x in (languages or []) if str(x).strip()]
     cefr_f = str(cefr).strip() if cefr is not None else ""
     cat_f = str(category).strip() if category is not None else ""
@@ -392,49 +385,45 @@ def get_grammar_feature_read_stats(
             )
         )
 
-    event_on = and_(
-        UserGrammarReadEvent.grammar_article_id == GrammarArticle.id,
-        UserGrammarReadEvent.ended_at >= start,
-        UserGrammarReadEvent.ended_at < end,
+    ug_on = UserGrammar.grammar_article_id == GrammarArticle.id
+    total_sec = func.coalesce(func.sum(UserGrammar.total_read_seconds), 0).label(
+        "total_read_seconds"
     )
-    read_cnt = func.count(UserGrammarReadEvent.id).label("read_event_count")
-    total_sec = func.coalesce(
-        func.sum(UserGrammarReadEvent.duration_seconds), 0
-    ).label("total_duration_seconds")
-    reader_cnt = func.count(func.distinct(UserGrammarReadEvent.user_id)).label(
-        "distinct_reader_count"
+    reader_user = case(
+        (UserGrammar.total_read_seconds > 0, UserGrammar.user_id),
+        else_=None,
     )
+    reader_count = func.count(func.distinct(reader_user)).label("reader_count")
 
     stmt = (
         select(
             GrammarCatalog.id,
-            read_cnt,
             total_sec,
-            reader_cnt,
+            reader_count,
         )
         .select_from(GrammarCatalog)
         .outerjoin(
             GrammarArticle,
             GrammarArticle.grammar_catalog_id == GrammarCatalog.id,
         )
-        .outerjoin(UserGrammarReadEvent, event_on)
+        .outerjoin(UserGrammar, ug_on)
     )
     if conditions:
         stmt = stmt.where(and_(*conditions))
-    stmt = stmt.group_by(GrammarCatalog.id).order_by(
+    stmt = stmt.group_by(
+        GrammarCatalog.id,
         GrammarCatalog.language_code,
         GrammarCatalog.name,
-    )
+    ).order_by(GrammarCatalog.language_code, GrammarCatalog.name)
     rows = session.exec(stmt).all()
-    out: List[Tuple[int, int, int, int]] = []
+    out: List[Tuple[int, int, int]] = []
     for row in rows:
         gid = row[0]
         if gid is None:
             continue
-        cnt = int(row[1] or 0)
-        dur = int(row[2] or 0)
-        readers = int(row[3] or 0)
-        out.append((int(gid), cnt, dur, readers))
+        sec = int(row[1] or 0)
+        readers = int(row[2] or 0)
+        out.append((int(gid), sec, readers))
     return out
 
 
