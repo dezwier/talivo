@@ -29,8 +29,8 @@ from app.schemas.admin import (
     ExercisesByHourResponse,
     GrammarFeatureLemmaCountRow,
     GrammarFeatureLemmaCountsResponse,
-    GrammarFeatureReadStatRow,
-    GrammarFeatureReadStatsResponse,
+    GrammarFeatureReadTotalRow,
+    GrammarFeatureReadTotalsResponse,
     GrammarLemmaDimensionsLanguageRow,
     GrammarLemmaDimensionsResponse,
     LanguageCountRow,
@@ -44,7 +44,7 @@ from app.services.admin_analytics_service import (
     get_exercises_by_local_breakdown,
     get_exercises_over_time,
     get_grammar_feature_lemma_counts,
-    get_grammar_feature_read_stats,
+    get_grammar_feature_user_grammar_read_seconds,
     get_grammar_lemma_dimensions,
     get_lemmas_by_language,
     get_user_filter_dimensions,
@@ -319,10 +319,8 @@ async def admin_grammar_feature_lemma_counts(
     )
 
 
-@router.get("/analytics/grammar-feature-read-stats", response_model=GrammarFeatureReadStatsResponse)
+@router.get("/analytics/grammar-feature-read-stats", response_model=GrammarFeatureReadTotalsResponse)
 async def admin_grammar_feature_read_stats(
-    from_: str | None = Query(None, alias="from", description="Start date YYYY-MM-DD (inclusive)"),
-    to: str | None = Query(None, description="End date YYYY-MM-DD (inclusive)"),
     language: list[str] | None = Query(
         None,
         description="Repeat per selected learning language; omit = all",
@@ -335,31 +333,23 @@ async def admin_grammar_feature_read_stats(
     _current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
-    """Per grammar catalog feature: read events and duration stats in date range."""
-    try:
-        rows = get_grammar_feature_read_stats(
-            session,
-            from_s=from_,
-            to_s=to,
-            languages=language,
-            cefr=cefr,
-            category=category,
-        )
-    except ValueError as e:
-        raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
-    out_rows: List[GrammarFeatureReadStatRow] = []
-    for gid, cnt, dur, readers in rows:
-        avg = (float(dur) / float(readers)) if readers > 0 else 0.0
-        out_rows.append(
-            GrammarFeatureReadStatRow(
+    """Per grammar catalog feature: total read seconds and distinct reader count (all time)."""
+    rows = get_grammar_feature_user_grammar_read_seconds(
+        session,
+        languages=language,
+        cefr=cefr,
+        category=category,
+    )
+    return GrammarFeatureReadTotalsResponse(
+        rows=[
+            GrammarFeatureReadTotalRow(
                 grammar_catalog_id=gid,
-                read_event_count=cnt,
-                total_duration_seconds=dur,
-                distinct_reader_count=readers,
-                avg_duration_seconds_per_user=avg,
+                total_read_seconds=sec,
+                reader_count=readers,
             )
-        )
-    return GrammarFeatureReadStatsResponse(rows=out_rows)
+            for gid, sec, readers in rows
+        ]
+    )
 
 
 @router.get("/analytics/exercise-dimensions", response_model=ExerciseDimensionsResponse)

@@ -133,24 +133,22 @@ class GrammarFeatureLemmaCountsResponse(BaseModel):
     rows: List[GrammarFeatureLemmaCountRow]
 
 
-class GrammarFeatureReadStatRow(BaseModel):
+class GrammarFeatureReadTotalRow(BaseModel):
     grammar_catalog_id: int
-    read_event_count: int = Field(..., ge=0)
-    total_duration_seconds: int = Field(..., ge=0)
-    distinct_reader_count: int = Field(
+    total_read_seconds: int = Field(
         ...,
         ge=0,
-        description="Unique users with ≥1 read event in range for this feature",
+        description="Sum of user_grammar.total_read_seconds for this feature (all users, all article locales)",
     )
-    avg_duration_seconds_per_user: float = Field(
+    reader_count: int = Field(
         ...,
         ge=0,
-        description="total_duration_seconds / distinct_reader_count, or 0 if no readers",
+        description="Distinct users with total_read_seconds > 0 for any article under this catalog",
     )
 
 
-class GrammarFeatureReadStatsResponse(BaseModel):
-    rows: List[GrammarFeatureReadStatRow]
+class GrammarFeatureReadTotalsResponse(BaseModel):
+    rows: List[GrammarFeatureReadTotalRow]
 
 
 class ContentReportAdminItem(BaseModel):
