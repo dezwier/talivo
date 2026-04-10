@@ -99,6 +99,11 @@ class GrammarLemmaDimensionsLanguageRow(BaseModel):
 
     language_code: str
     language_name: str
+    tagged_lemma_count: int = Field(
+        ...,
+        ge=0,
+        description="Distinct lemmas with ≥1 grammar tag in this learning language (non-empty term)",
+    )
 
 
 class GrammarLemmaDimensionsResponse(BaseModel):
@@ -126,6 +131,26 @@ class GrammarFeatureLemmaCountRow(BaseModel):
 
 class GrammarFeatureLemmaCountsResponse(BaseModel):
     rows: List[GrammarFeatureLemmaCountRow]
+
+
+class GrammarFeatureReadStatRow(BaseModel):
+    grammar_catalog_id: int
+    read_event_count: int = Field(..., ge=0)
+    total_duration_seconds: int = Field(..., ge=0)
+    distinct_reader_count: int = Field(
+        ...,
+        ge=0,
+        description="Unique users with ≥1 read event in range for this feature",
+    )
+    avg_duration_seconds_per_user: float = Field(
+        ...,
+        ge=0,
+        description="total_duration_seconds / distinct_reader_count, or 0 if no readers",
+    )
+
+
+class GrammarFeatureReadStatsResponse(BaseModel):
+    rows: List[GrammarFeatureReadStatRow]
 
 
 class ContentReportAdminItem(BaseModel):

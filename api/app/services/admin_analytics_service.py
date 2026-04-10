@@ -4,17 +4,19 @@ from datetime import date, datetime, timedelta, timezone as dt_timezone
 from typing import List, Optional, Tuple
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import Integer, and_, case, func, or_
+from sqlalchemy import Integer, and_, case, desc, func, or_
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session, select
 
 from app.models.exercise import Exercise
+from app.models.grammar_article import GrammarArticle
 from app.models.grammar_catalog import GrammarCatalog
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.language import Language
 from app.models.lesson import Lesson
 from app.models.models import Concept, Lemma
 from app.models.user import User
+from app.models.user_grammar_read_event import UserGrammarReadEvent
 from app.models.user_lemma import UserLemma
 
 
@@ -206,25 +208,38 @@ def _like_prefix_after_category(category: str) -> str:
     return esc + ".%"
 
 
-def get_grammar_lemma_dimensions(session: Session) -> Tuple[List[Tuple[str, str]], List[str], List[str]]:
+def get_grammar_lemma_dimensions(session: Session) -> Tuple[List[Tuple[str, str, int]], List[str], List[str]]:
     """
-    (language_code, name) pairs, sorted cefr levels, sorted category keys from feature names.
+    (language_code, name, distinct_tagged_lemma_count) per learning language in grammar_catalog,
+    ordered by lemma count descending then code. Plus sorted cefr levels and category keys.
     """
+    tag_on = and_(
+        GrammarCatalogLemma.grammar_catalog_id == GrammarCatalog.id,
+    )
+    lemma_on = and_(
+        Lemma.id == GrammarCatalogLemma.lemma_id,
+        Lemma.language_code == GrammarCatalog.language_code,
+        Lemma.term.isnot(None),
+        func.length(func.trim(Lemma.term)) > 0,
+    )
+    lemma_cnt = func.count(func.distinct(Lemma.id)).label("lemma_count")
     stmt_langs = (
-        select(GrammarCatalog.language_code, Language.name)
+        select(GrammarCatalog.language_code, Language.name, lemma_cnt)
+        .select_from(GrammarCatalog)
         .join(Language, GrammarCatalog.language_code == Language.code)
-        .distinct()
-        .order_by(GrammarCatalog.language_code)
+        .outerjoin(GrammarCatalogLemma, tag_on)
+        .outerjoin(Lemma, lemma_on)
+        .group_by(GrammarCatalog.language_code, Language.name)
+        .order_by(desc(lemma_cnt), GrammarCatalog.language_code)
     )
     lang_rows = session.exec(stmt_langs).all()
-    seen_lang: set[str] = set()
-    languages: List[Tuple[str, str]] = []
-    for code, name in lang_rows:
+    languages: List[Tuple[str, str, int]] = []
+    for row in lang_rows:
+        code = row[0]
+        name = row[1]
+        c_raw = row[2]
         c = str(code)
-        if c in seen_lang:
-            continue
-        seen_lang.add(c)
-        languages.append((c, str(name)))
+        languages.append((c, str(name), int(c_raw or 0)))
 
     stmt_cefr = select(GrammarCatalog.cefr).distinct().order_by(GrammarCatalog.cefr)
     cefr_rows = session.exec(stmt_cefr).all()
@@ -335,6 +350,91 @@ def get_grammar_feature_lemma_counts(
                 grammar_category_key(name_s),
             )
         )
+    return out
+
+
+def get_grammar_feature_read_stats(
+    session: Session,
+    *,
+    from_s: str | None,
+    to_s: str | None,
+    languages: List[str] | None = None,
+    cefr: str | None = None,
+    category: str | None = None,
+) -> List[Tuple[int, int, int, int]]:
+    """
+    Per grammar_catalog row: read stats in [from, to) on UserGrammarReadEvent.ended_at
+    (naive UTC window from _parse_range).
+
+    Events are joined via grammar_article (grammar_catalog_id). We do **not** filter on
+    UserGrammarReadEvent.learning_language: that column stores the article locale
+    (native language of the article row), not grammar_catalog.language_code.
+
+    Returns tuples: grammar_catalog_id, read_event_count, total_duration_seconds,
+    distinct_reader_count (unique user_id).
+    """
+    start, end = _parse_range(from_s, to_s)
+    langs_f = [str(x).strip().lower() for x in (languages or []) if str(x).strip()]
+    cefr_f = str(cefr).strip() if cefr is not None else ""
+    cat_f = str(category).strip() if category is not None else ""
+
+    conditions: list = []
+    if langs_f:
+        conditions.append(GrammarCatalog.language_code.in_(langs_f))
+    if cefr_f:
+        conditions.append(GrammarCatalog.cefr == cefr_f)
+    if cat_f:
+        pattern = _like_prefix_after_category(cat_f)
+        conditions.append(
+            or_(
+                GrammarCatalog.name == cat_f,
+                GrammarCatalog.name.like(pattern, escape="\\"),
+            )
+        )
+
+    event_on = and_(
+        UserGrammarReadEvent.grammar_article_id == GrammarArticle.id,
+        UserGrammarReadEvent.ended_at >= start,
+        UserGrammarReadEvent.ended_at < end,
+    )
+    read_cnt = func.count(UserGrammarReadEvent.id).label("read_event_count")
+    total_sec = func.coalesce(
+        func.sum(UserGrammarReadEvent.duration_seconds), 0
+    ).label("total_duration_seconds")
+    reader_cnt = func.count(func.distinct(UserGrammarReadEvent.user_id)).label(
+        "distinct_reader_count"
+    )
+
+    stmt = (
+        select(
+            GrammarCatalog.id,
+            read_cnt,
+            total_sec,
+            reader_cnt,
+        )
+        .select_from(GrammarCatalog)
+        .outerjoin(
+            GrammarArticle,
+            GrammarArticle.grammar_catalog_id == GrammarCatalog.id,
+        )
+        .outerjoin(UserGrammarReadEvent, event_on)
+    )
+    if conditions:
+        stmt = stmt.where(and_(*conditions))
+    stmt = stmt.group_by(GrammarCatalog.id).order_by(
+        GrammarCatalog.language_code,
+        GrammarCatalog.name,
+    )
+    rows = session.exec(stmt).all()
+    out: List[Tuple[int, int, int, int]] = []
+    for row in rows:
+        gid = row[0]
+        if gid is None:
+            continue
+        cnt = int(row[1] or 0)
+        dur = int(row[2] or 0)
+        readers = int(row[3] or 0)
+        out.append((int(gid), cnt, dur, readers))
     return out
 
 
