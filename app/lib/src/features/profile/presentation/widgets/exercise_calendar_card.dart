@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/profile/data/statistics_service.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
@@ -48,6 +49,8 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
   Map<String, int> _dailyMinutes = {}; // date (YYYY-MM-DD) -> total minutes
   bool _isLoading = false;
   String? _error;
+  OverlayEntry? _dayTooltipEntry;
+  Timer? _dayTooltipTimer;
 
   /// Public method to refresh calendar data (no-op when using [practiceDaily] from parent).
   void refreshCalendar() {
@@ -127,6 +130,12 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
         oldWidget.usePublicEndpoint != widget.usePublicEndpoint) {
       _loadCalendarData();
     }
+  }
+
+  @override
+  void dispose() {
+    _hideDayTooltip();
+    super.dispose();
   }
 
   Future<void> _loadCalendarData() async {
@@ -226,6 +235,60 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     return date.isAfter(today);
+  }
+
+  void _hideDayTooltip() {
+    _dayTooltipTimer?.cancel();
+    _dayTooltipTimer = null;
+    _dayTooltipEntry?.remove();
+    _dayTooltipEntry = null;
+  }
+
+  void _showDayLearningTime(
+    DateTime date,
+    int minutes,
+    TapDownDetails tapDetails,
+  ) {
+    final locale = Localizations.localeOf(context);
+    final localeString = locale.countryCode != null && locale.countryCode!.isNotEmpty
+        ? '${locale.languageCode}_${locale.countryCode}'
+        : locale.languageCode;
+    final formattedDate = DateFormat.yMMMMd(localeString).format(date);
+    final localizedMinutes = AppLocalizations.of(context)!.commonMinutesShort(minutes.toString());
+    final overlay = Overlay.of(context, rootOverlay: true);
+    final tapPosition = tapDetails.globalPosition;
+
+    _hideDayTooltip();
+    _dayTooltipEntry = OverlayEntry(
+      builder: (overlayContext) => Positioned(
+        left: tapPosition.dx - 70,
+        top: tapPosition.dy - 44,
+        child: IgnorePointer(
+          child: Material(
+            color: Colors.transparent,
+            child: Container(
+              key: const ValueKey<String>('exercise-calendar-tooltip'),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: Theme.of(overlayContext).colorScheme.inverseSurface,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                '$formattedDate · $localizedMinutes',
+                style: Theme.of(overlayContext).textTheme.labelSmall?.copyWith(
+                      color: Theme.of(overlayContext).colorScheme.onInverseSurface,
+                    ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    overlay.insert(_dayTooltipEntry!);
+    _dayTooltipTimer = Timer(const Duration(seconds: 2), () {
+      if (!mounted) return;
+      _hideDayTooltip();
+    });
   }
 
   @override
@@ -573,6 +636,10 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
         ? Colors.transparent
         : _getColorForDay(minutes, isFuture);
     final opacity = isFuture ? 0.3 : 1.0;
+    final isInteractive = !isFuture && minutes > 0;
+    final dayKey = ValueKey<String>(
+      'exercise-calendar-day-${DateFormat('yyyy-MM-dd').format(date)}',
+    );
 
     // Determine text color based on background (white on gold for contrast)
     Color textColor;
@@ -585,26 +652,32 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
     }
 
     return Expanded(
-      child: Container(
-        margin: const EdgeInsets.all(0.5),
-        height: 14,
-        decoration: BoxDecoration(
-          color: color,
-          border: Border.all(
-            color: isFuture
-                ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.2)
-                : Theme.of(context).colorScheme.outline.withValues(alpha: 0.1),
-            width: 0.5,
+      child: GestureDetector(
+        key: dayKey,
+        onTapDown: isInteractive
+            ? (details) => _showDayLearningTime(date, minutes, details)
+            : null,
+        child: Container(
+          margin: const EdgeInsets.all(0.5),
+          height: 14,
+          decoration: BoxDecoration(
+            color: color,
+            border: Border.all(
+              color: isFuture
+                  ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.2)
+                  : Theme.of(context).colorScheme.outline.withValues(alpha: 0.1),
+              width: 0.5,
+            ),
+            borderRadius: BorderRadius.circular(2),
           ),
-          borderRadius: BorderRadius.circular(2),
-        ),
-        child: Center(
-          child: Text(
-            dayNumber.toString(),
-            style: TextStyle(
-              fontSize: AppTypography.scaleFontSize(7),
-              color: textColor,
-              fontWeight: minutes > 0 ? FontWeight.w600 : FontWeight.normal,
+          child: Center(
+            child: Text(
+              dayNumber.toString(),
+              style: TextStyle(
+                fontSize: AppTypography.scaleFontSize(7),
+                color: textColor,
+                fontWeight: minutes > 0 ? FontWeight.w600 : FontWeight.normal,
+              ),
             ),
           ),
         ),

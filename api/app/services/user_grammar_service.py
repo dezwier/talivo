@@ -10,6 +10,7 @@ from sqlmodel import Session, select
 
 from app.models.grammar_article import GrammarArticle
 from app.models.user_grammar import UserGrammar
+from app.models.user_grammar_read_event import UserGrammarReadEvent
 
 # Total completed read time needed to count as "read" in the catalog.
 GRAMMAR_ARTICLE_READ_SECONDS = 30
@@ -30,6 +31,31 @@ def _capped_delta_seconds(started_at: datetime, end: datetime, cap: int) -> int:
 
 def article_read_from_row(row: UserGrammar) -> bool:
     return row.total_read_seconds >= GRAMMAR_ARTICLE_READ_SECONDS
+
+
+def _append_read_event(
+    session: Session,
+    *,
+    user_id: int,
+    grammar_article_id: int,
+    learning_language: str,
+    started_at: datetime,
+    ended_at: datetime,
+    duration_seconds: int,
+) -> None:
+    if duration_seconds <= 0:
+        return
+    session.add(
+        UserGrammarReadEvent(
+            user_id=user_id,
+            grammar_article_id=grammar_article_id,
+            learning_language=learning_language,
+            started_at=started_at,
+            ended_at=ended_at,
+            duration_seconds=duration_seconds,
+            created_at=ended_at,
+        )
+    )
 
 
 def reading_start(
@@ -68,12 +94,22 @@ def reading_start(
         created = True
     else:
         if row.session_started_at is not None:
+            prev_started_at = row.session_started_at
             delta = _capped_delta_seconds(
-                row.session_started_at,
+                prev_started_at,
                 now,
                 GRAMMAR_READ_SEGMENT_CAP_SECONDS,
             )
             row.total_read_seconds += delta
+            _append_read_event(
+                session,
+                user_id=user_id,
+                grammar_article_id=grammar_article_id,
+                learning_language=article.language_code,
+                started_at=prev_started_at,
+                ended_at=now,
+                duration_seconds=delta,
+            )
         row.session_started_at = now
         row.updated_at = now
         session.add(row)
@@ -107,7 +143,19 @@ def reading_stop(
         now,
         GRAMMAR_READ_SEGMENT_CAP_SECONDS,
     )
+    article = session.get(GrammarArticle, grammar_article_id)
+    if article is None:
+        raise ValueError("Grammar article not found")
     row.total_read_seconds += delta
+    _append_read_event(
+        session,
+        user_id=user_id,
+        grammar_article_id=grammar_article_id,
+        learning_language=article.language_code,
+        started_at=row.session_started_at,
+        ended_at=now,
+        duration_seconds=delta,
+    )
     row.session_started_at = None
     row.updated_at = now
     session.add(row)
