@@ -767,15 +767,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get dictionaryConceptSingular => 'concept';
 
   @override
-  String get dictionaryDisplayConceptInfo => 'Conceptinfo';
-
-  @override
-  String get dictionaryDisplayDescription => 'Beschrijving';
-
-  @override
-  String get dictionaryDisplayExtraInfo => 'Extra info';
-
-  @override
   String get dictionaryExportBackLabel => 'Achterkant:';
 
   @override
@@ -951,7 +942,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get dictionaryTutorialFilter =>
-      'Filter welke kaarten worden getoond en welke informatie zichtbaar is.';
+      'Filter welke kaarten worden getoond op onderwerp, leerstatus en zoekopdracht.';
 
   @override
   String get dictionaryTutorialGenerate =>
@@ -968,9 +959,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get dictionaryTutorialIntro =>
       'Woordenboek\n\nDit is je Woordenboek – alle kaarten die je leert op één plek.\n\nBlader en zoek in je kaarten, filter op onderwerp of status, en genereer of exporteer content.';
-
-  @override
-  String get dictionaryVisibilityDisplayLabel => 'WEERGAVE';
 
   @override
   String get dictionaryVisibilityLabel => 'Zichtbaarheid';

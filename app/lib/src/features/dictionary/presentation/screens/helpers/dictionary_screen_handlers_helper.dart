@@ -22,12 +22,6 @@ class DictionaryScreenHandlersHelper {
   final List<Language> Function() _getAllLanguages;
   final List<Topic> Function() _getAllTopics;
   final bool Function() _getIsLoadingTopics;
-  final bool showDescription;
-  final bool showExtraInfo;
-  final bool showConceptInfo;
-  final Function(bool) setShowDescription;
-  final Function(bool) setShowExtraInfo;
-  final Function(bool) setShowConceptInfo;
   final BuildContext context;
   final bool Function() mounted;
   final VoidCallback setState;
@@ -37,12 +31,6 @@ class DictionaryScreenHandlersHelper {
     required List<Language> Function() getAllLanguages,
     required List<Topic> Function() getAllTopics,
     required bool Function() getIsLoadingTopics,
-    required this.showDescription,
-    required this.showExtraInfo,
-    required this.showConceptInfo,
-    required this.setShowDescription,
-    required this.setShowExtraInfo,
-    required this.setShowConceptInfo,
     required this.context,
     required this.mounted,
     required this.setState,

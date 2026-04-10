@@ -771,15 +771,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String get dictionaryConceptSingular => 'konceptas';
 
   @override
-  String get dictionaryDisplayConceptInfo => 'Koncepto info';
-
-  @override
-  String get dictionaryDisplayDescription => 'Aprašymas';
-
-  @override
-  String get dictionaryDisplayExtraInfo => 'Papildoma info';
-
-  @override
   String get dictionaryExportBackLabel => 'Galas:';
 
   @override
@@ -957,7 +948,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get dictionaryTutorialFilter =>
-      'Filtruokite, kurios kortelės rodomos ir kokia informacija atvaizduojama.';
+      'Filtruokite korteles pagal temą, mokymosi būseną ir paiešką.';
 
   @override
   String get dictionaryTutorialGenerate =>
@@ -974,9 +965,6 @@ class AppLocalizationsLt extends AppLocalizations {
   @override
   String get dictionaryTutorialIntro =>
       'Žodynas\n\nČia – jūsų Žodynas: visos kortelės, kurių mokotės, vienoje vietoje.\n\nNaršykite ir ieškokite kortelių, filtruokite pagal temą ar būseną, kurkite ar eksportuokite turinį.';
-
-  @override
-  String get dictionaryVisibilityDisplayLabel => 'RODYTI';
 
   @override
   String get dictionaryVisibilityLabel => 'Matomumas';

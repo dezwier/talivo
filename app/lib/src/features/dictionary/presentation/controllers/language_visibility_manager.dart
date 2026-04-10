@@ -1,6 +1,9 @@
 import 'package:archipelago/src/features/shared/domain/language.dart';
 
 class LanguageVisibilityManager {
+  /// Upper bound on how many languages may be visible at once (dictionary / filter UI).
+  static const int maxVisibleLanguages = 2;
+
   Map<String, bool> _languageVisibility = {};
   List<String> _languagesToShow = [];
   bool _hasInitializedOnStartup = false;
@@ -75,7 +78,16 @@ class LanguageVisibilityManager {
         return; // Don't proceed with the change
       }
     }
-    
+
+    // At most [maxVisibleLanguages] may be on at once
+    if (!wasVisible && willBeVisible) {
+      final visibleCount =
+          _languageVisibility.values.where((v) => v == true).length;
+      if (visibleCount >= maxVisibleLanguages) {
+        return;
+      }
+    }
+
     // Ensure the language is in the map
     if (!_languageVisibility.containsKey(languageCode)) {
       _languageVisibility[languageCode] = false;
