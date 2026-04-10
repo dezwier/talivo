@@ -117,6 +117,7 @@ class DictionaryScreenHandlersHelper {
             page: 1,
             pageSize: 1,
             sortBy: controller.getSortByParameter(),
+            alphabeticalSortLanguage: controller.sortLemmaLanguageForApiRequest,
             search: controller.searchQuery.trim().isNotEmpty
                 ? controller.searchQuery.trim()
                 : null,

@@ -56,6 +56,7 @@ class DictionaryScreenGenerateLemmaHelper {
         page: currentPage,
         pageSize: 100,
         sortBy: controller.getSortByParameter(),
+        alphabeticalSortLanguage: controller.sortLemmaLanguageForApiRequest,
         search: controller.searchQuery.trim().isNotEmpty ? controller.searchQuery.trim() : null,
         visibleLanguageCodes: visibleLanguages,
         topicIds: effectiveTopicIds,

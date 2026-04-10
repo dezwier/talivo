@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/features/dictionary/domain/dictionary_sort_language.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 
 enum SortOption {
@@ -104,18 +105,13 @@ class DictionaryStateController extends ChangeNotifier {
     notifyListeners();
   }
   
-  void setSortOption(SortOption option, {String? firstVisibleLanguage}) {
-    if (_sortOption != option ||
-        (option == SortOption.alphabetical &&
-            _alphabeticalSortLanguageCode != firstVisibleLanguage)) {
-      _sortOption = option;
-      if (option == SortOption.alphabetical) {
-        _alphabeticalSortLanguageCode = firstVisibleLanguage;
-      } else {
-        _alphabeticalSortLanguageCode = null;
-      }
-      notifyListeners();
+  void setSortOption(SortOption option) {
+    if (_sortOption == option) return;
+    _sortOption = option;
+    if (option != SortOption.alphabetical) {
+      _alphabeticalSortLanguageCode = null;
     }
+    notifyListeners();
   }
 
   void setSortReversed(bool reversed) {
@@ -138,22 +134,22 @@ class DictionaryStateController extends ChangeNotifier {
     }
   }
 
-  void applySorting(List<String> visibleLanguageCodes) {
+  void applySorting(
+    List<String> visibleLanguageCodes, {
+    String? sourceLanguageCode,
+    String? targetLanguageCode,
+  }) {
     // Only apply client-side sorting for alphabetical sorts
     // Recent, topic, and random sorts are handled server-side
     switch (_sortOption) {
       case SortOption.alphabetical:
-        if (_alphabeticalSortLanguageCode != null) {
-          final ascending = !_sortReversed;
-          _pairedItems.sort((a, b) {
-            final aCard = a.getCardByLanguage(_alphabeticalSortLanguageCode!);
-            final bCard = b.getCardByLanguage(_alphabeticalSortLanguageCode!);
-            final aText = aCard?.translation.toLowerCase().trim() ?? '';
-            final bText = bCard?.translation.toLowerCase().trim() ?? '';
-            final cmp = aText.compareTo(bText);
-            return ascending ? cmp : -cmp;
-          });
-        }
+        _alphabeticalSortLanguageCode = frontFaceLanguageForAlphabeticalSort(
+          visibleLanguageCodesInOrder: visibleLanguageCodes,
+          sourceLanguageCode: sourceLanguageCode,
+          targetLanguageCode: targetLanguageCode,
+        );
+        // Order is defined entirely by the API (global sort, then pagination). Do not
+        // re-sort loaded pages here — that would only reorder within the client buffer.
         break;
       case SortOption.timeCreatedRecentFirst:
       case SortOption.topicIsland:

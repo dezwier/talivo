@@ -48,6 +48,8 @@ class DictionaryFilterRequest(BaseModel):
     page_size: int = 20
     # Options: "alphabetical", "alphabetical_desc", "recent", "recent_asc", "topic", "topic_desc", "random"
     sort_by: str = "alphabetical"
+    # When sort_by is alphabetical or topic: which visible lemma language to sort by (card "front", e.g. learning language).
+    alphabetical_sort_language: Optional[str] = None
 
 
 class LemmaCountByLanguage(BaseModel):

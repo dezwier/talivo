@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
+import 'package:archipelago/src/features/dictionary/domain/dictionary_sort_language.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -198,8 +199,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   
   void resetFiltersToDefault() => _filterController.resetFiltersToDefault();
   
-  void setSortOption(SortOption option, {String? firstVisibleLanguage}) {
-    _stateController.setSortOption(option, firstVisibleLanguage: firstVisibleLanguage);
+  void setSortOption(SortOption option) {
+    _stateController.setSortOption(option);
     _loadUserAndDictionary(reset: true);
   }
 
@@ -275,6 +276,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         page: 1,
         pageSize: DictionaryStateController.pageSize,
         sortBy: _stateController.getSortByParameter(),
+        alphabeticalSortLanguage: _alphabeticalSortLanguageForRequest(),
         search: _searchController.searchQuery.trim().isNotEmpty ? _searchController.searchQuery.trim() : null,
         visibleLanguageCodes: _filterController.visibleLanguageCodes,
         topicIds: _filterController.getEffectiveTopicIds(),
@@ -292,7 +294,11 @@ class DictionaryController extends ChangeNotifier implements FilterState {
           .toList();
       
       _stateController.setItems(items);
-      _stateController.applySorting(_filterController.visibleLanguageCodes);
+      _stateController.applySorting(
+        _filterController.visibleLanguageCodes,
+        sourceLanguageCode: _sourceLanguageCode,
+        targetLanguageCode: _targetLanguageCode,
+      );
       _stateController.setPagination(
         result['page'] as int,
         result['total'] as int,
@@ -318,6 +324,22 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       onComplete?.call();
     }
     notifyListeners();
+  }
+
+  /// Lemma language for alphabetical / topic ordering on the API (same as card front).
+  String? get sortLemmaLanguageForApiRequest => _alphabeticalSortLanguageForRequest();
+
+  /// Lemma language the API should use for alphabetical / topic lemma ordering (card front).
+  String? _alphabeticalSortLanguageForRequest() {
+    if (_stateController.sortOption != SortOption.alphabetical &&
+        _stateController.sortOption != SortOption.topicIsland) {
+      return null;
+    }
+    return frontFaceLanguageForAlphabeticalSort(
+      visibleLanguageCodesInOrder: _filterController.visibleLanguageCodes,
+      sourceLanguageCode: _sourceLanguageCode,
+      targetLanguageCode: _targetLanguageCode,
+    );
   }
 
   Future<void> _writeDictionaryCache(int? userId, Map<String, dynamic> result) async {
@@ -349,6 +371,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         page: nextPage,
         pageSize: DictionaryStateController.pageSize,
         sortBy: _stateController.getSortByParameter(),
+        alphabeticalSortLanguage: _alphabeticalSortLanguageForRequest(),
         search: _searchController.searchQuery.trim().isNotEmpty ? _searchController.searchQuery.trim() : null,
         visibleLanguageCodes: _filterController.visibleLanguageCodes,
         topicIds: _filterController.getEffectiveTopicIds(),
@@ -366,7 +389,11 @@ class DictionaryController extends ChangeNotifier implements FilterState {
           .toList();
       
       _stateController.addItems(newItems);
-      _stateController.applySorting(_filterController.visibleLanguageCodes);
+      _stateController.applySorting(
+        _filterController.visibleLanguageCodes,
+        sourceLanguageCode: _sourceLanguageCode,
+        targetLanguageCode: _targetLanguageCode,
+      );
       _stateController.setPagination(
         result['page'] as int,
         result['total'] as int,
@@ -424,7 +451,11 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         return;
       }
       _stateController.replaceItemByConceptId(updated);
-      _stateController.applySorting(_filterController.visibleLanguageCodes);
+      _stateController.applySorting(
+        _filterController.visibleLanguageCodes,
+        sourceLanguageCode: _sourceLanguageCode,
+        targetLanguageCode: _targetLanguageCode,
+      );
     } catch (_) {
       await refresh();
     }
@@ -508,6 +539,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         page: 1,
         pageSize: DictionaryStateController.pageSize,
         sortBy: _stateController.getSortByParameter(),
+        alphabeticalSortLanguage: _alphabeticalSortLanguageForRequest(),
         search: _searchController.searchQuery.trim(),
         visibleLanguageCodes: _filterController.visibleLanguageCodes,
         topicIds: _filterController.getEffectiveTopicIds(),
@@ -525,7 +557,11 @@ class DictionaryController extends ChangeNotifier implements FilterState {
           .toList();
       
       _stateController.setItems(items);
-      _stateController.applySorting(_filterController.visibleLanguageCodes);
+      _stateController.applySorting(
+        _filterController.visibleLanguageCodes,
+        sourceLanguageCode: _sourceLanguageCode,
+        targetLanguageCode: _targetLanguageCode,
+      );
       _stateController.setPagination(
         result['page'] as int,
         result['total'] as int,

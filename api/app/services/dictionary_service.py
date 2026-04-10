@@ -81,24 +81,45 @@ def apply_recent_sorting(query, visible_language_codes: Optional[List[str]], asc
         return (
             query
             .outerjoin(lemma_time_subquery, Concept.id == lemma_time_subquery.c.concept_id)
-            .order_by(order_col.asc() if ascending else order_col.desc())
+            .order_by(
+                order_col.asc() if ascending else order_col.desc(),
+                Concept.id.asc(),
+            )
         )
     else:
         return query.order_by(
-            Concept.created_at.asc() if ascending else Concept.created_at.desc()
+            Concept.created_at.asc() if ascending else Concept.created_at.desc(),
+            Concept.id.asc(),
         )
 
 
-def apply_alphabetical_sorting(query, visible_language_codes: Optional[List[str]], ascending: bool = True):
+def _resolve_lemma_language_for_sort(
+    visible_language_codes: List[str],
+    sort_language_code: Optional[str],
+) -> str:
+    """Pick lemma language for ordering: explicit [alphabetical_sort_language] if it is visible, else first visible."""
+    if sort_language_code and str(sort_language_code).strip():
+        want = str(sort_language_code).strip().lower()
+        for code in visible_language_codes:
+            if code.lower() == want:
+                return want
+    return visible_language_codes[0].lower()
+
+
+def apply_alphabetical_sorting(
+    query,
+    visible_language_codes: Optional[List[str]],
+    ascending: bool = True,
+    sort_language_code: Optional[str] = None,
+):
     """Apply alphabetical sorting.
-    
-    Always uses the first visible language for sorting when available.
+
+    Uses [sort_language_code] when it matches a visible language; otherwise the first visible language.
     If no visible languages are specified, falls back to Concept.term.
     ascending=True = A-Z, ascending=False = Z-A.
     """
     if visible_language_codes and len(visible_language_codes) > 0:
-        # Always use the first visible language for alphabetical sorting
-        first_lang = visible_language_codes[0]
+        first_lang = _resolve_lemma_language_for_sort(visible_language_codes, sort_language_code)
         lemma_sort_subquery = (
             select(
                 Lemma.concept_id,
@@ -126,15 +147,26 @@ def apply_alphabetical_sorting(query, visible_language_codes: Optional[List[str]
                 lemma_alias,
                 (lemma_alias.id == lemma_sort_subquery.c.min_lemma_id)
             )
-            .order_by(order_col.asc() if ascending else order_col.desc())
+            .order_by(
+                order_col.asc() if ascending else order_col.desc(),
+                Concept.id.asc(),
+            )
         )
     else:
         # No visible languages specified - fallback to concept.term
         order_col = func.lower(Concept.term)
-        return query.order_by(order_col.asc() if ascending else order_col.desc())
+        return query.order_by(
+            order_col.asc() if ascending else order_col.desc(),
+            Concept.id.asc(),
+        )
 
 
-def apply_topic_sorting(query, visible_language_codes: Optional[List[str]], ascending: bool = True):
+def apply_topic_sorting(
+    query,
+    visible_language_codes: Optional[List[str]],
+    ascending: bool = True,
+    sort_language_code: Optional[str] = None,
+):
     """Apply topic-island sorting: by topic name (min of topic names when concept has multiple),
     then by lemma term within topic. Concepts with no topics use empty string and sort at start (asc) or end (desc).
     """
@@ -153,7 +185,7 @@ def apply_topic_sorting(query, visible_language_codes: Optional[List[str]], asce
     order_topic = func.coalesce(min_topic_subq.c.min_topic_name, "")
 
     if visible_language_codes and len(visible_language_codes) > 0:
-        first_lang = visible_language_codes[0]
+        first_lang = _resolve_lemma_language_for_sort(visible_language_codes, sort_language_code)
         lemma_sort_subquery = (
             select(
                 Lemma.concept_id,
@@ -183,27 +215,43 @@ def apply_topic_sorting(query, visible_language_codes: Optional[List[str]], asce
     return query.order_by(
         order_topic.asc() if ascending else order_topic.desc(),
         order_lemma.asc() if ascending else order_lemma.desc(),
+        Concept.id.asc(),
     )
 
 
-def apply_sorting(query, sort_by: str, visible_language_codes: Optional[List[str]]):
+def apply_sorting(
+    query,
+    sort_by: str,
+    visible_language_codes: Optional[List[str]],
+    alphabetical_sort_language: Optional[str] = None,
+):
     """Apply sorting to concept query."""
     if sort_by == "recent":
         return apply_recent_sorting(query, visible_language_codes, ascending=False)
     if sort_by == "recent_asc":
         return apply_recent_sorting(query, visible_language_codes, ascending=True)
     if sort_by == "alphabetical":
-        return apply_alphabetical_sorting(query, visible_language_codes, ascending=True)
+        return apply_alphabetical_sorting(
+            query, visible_language_codes, ascending=True, sort_language_code=alphabetical_sort_language
+        )
     if sort_by == "alphabetical_desc":
-        return apply_alphabetical_sorting(query, visible_language_codes, ascending=False)
+        return apply_alphabetical_sorting(
+            query, visible_language_codes, ascending=False, sort_language_code=alphabetical_sort_language
+        )
     if sort_by == "topic":
-        return apply_topic_sorting(query, visible_language_codes, ascending=True)
+        return apply_topic_sorting(
+            query, visible_language_codes, ascending=True, sort_language_code=alphabetical_sort_language
+        )
     if sort_by == "topic_desc":
-        return apply_topic_sorting(query, visible_language_codes, ascending=False)
+        return apply_topic_sorting(
+            query, visible_language_codes, ascending=False, sort_language_code=alphabetical_sort_language
+        )
     if sort_by == "random":
         return query.order_by(func.random())
     # Default: alphabetical
-    return apply_alphabetical_sorting(query, visible_language_codes, ascending=True)
+    return apply_alphabetical_sorting(
+        query, visible_language_codes, ascending=True, sort_language_code=alphabetical_sort_language
+    )
 
 
 # ============================================================================
