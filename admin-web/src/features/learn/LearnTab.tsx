@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Bar, Line } from "react-chartjs-2";
 import { apiFetch } from "../../lib/api";
@@ -20,7 +20,11 @@ import { normalizeStringList } from "../../lib/normalizeApiLists";
 import { useResolvedCssVar } from "../../lib/theme";
 
 type LanguageFeatureLemmaDimensionsResponse = {
-  languages: { language_code: string; language_name: string }[];
+  languages: {
+    language_code: string;
+    language_name: string;
+    tagged_lemma_count: number;
+  }[];
   cefr_levels: string[];
   categories: string[];
 };
@@ -36,6 +40,18 @@ type LanguageFeatureRow = {
 
 type LanguageFeatureLemmaCountsResponse = {
   rows: LanguageFeatureRow[];
+};
+
+type LanguageFeatureReadStatRow = {
+  grammar_catalog_id: number;
+  read_event_count: number;
+  total_duration_seconds: number;
+  distinct_reader_count: number;
+  avg_duration_seconds_per_user: number;
+};
+
+type LanguageFeatureReadStatsResponse = {
+  rows: LanguageFeatureReadStatRow[];
 };
 
 type DailyBucket = { date: string; count: number };
@@ -109,6 +125,36 @@ function dedupeLanguages(
   return out;
 }
 
+type GrammarDimLang = {
+  language_code: string;
+  language_name: string;
+  tagged_lemma_count: number;
+};
+
+/** Merge duplicate codes; sort by tagged lemma count (high → low), then code. */
+function dedupeGrammarLanguages(rows: GrammarDimLang[]): GrammarDimLang[] {
+  const byCode = new Map<string, GrammarDimLang>();
+  for (const r of rows) {
+    const prev = byCode.get(r.language_code);
+    const count = r.tagged_lemma_count ?? 0;
+    if (!prev) {
+      byCode.set(r.language_code, {
+        language_code: r.language_code,
+        language_name: r.language_name,
+        tagged_lemma_count: count,
+      });
+    } else {
+      prev.tagged_lemma_count = Math.max(prev.tagged_lemma_count, count);
+    }
+  }
+  return [...byCode.values()].sort((a, b) => {
+    if (b.tagged_lemma_count !== a.tagged_lemma_count) {
+      return b.tagged_lemma_count - a.tagged_lemma_count;
+    }
+    return a.language_code.localeCompare(b.language_code);
+  });
+}
+
 function errMessage(e: unknown): string {
   return e instanceof Error ? e.message : "Failed to load";
 }
@@ -137,13 +183,20 @@ export function LearnTab() {
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
   const [selectedLangs, setSelectedLangs] = useState<string[]>([]);
 
-  const [languageFeatureLangs, setLanguageFeatureLangs] = useState<string[]>([]);
+  const [languageFeatureFrom, setLanguageFeatureFrom] = useState(
+    LINE_CHART_DEFAULT_FROM,
+  );
+  const [languageFeatureTo, setLanguageFeatureTo] = useState(defaultTo);
+  const [languageFeatureLang, setLanguageFeatureLang] = useState("");
   const [languageFeaturePrimaryOnly, setLanguageFeaturePrimaryOnly] = useState(false);
   const [languageFeatureCefr, setLanguageFeatureCefr] = useState("");
   const [languageFeatureCategory, setLanguageFeatureCategory] = useState("");
   const [languageFeatureXSort, setLanguageFeatureXSort] = useState<
     "cefr" | "category" | "count"
   >("cefr");
+  const [languageFeatureReadMetric, setLanguageFeatureReadMetric] = useState<
+    "opens" | "duration"
+  >("opens");
 
   const typesKey = useMemo(
     () => [...selectedTypes].sort().join(","),
@@ -153,10 +206,7 @@ export function LearnTab() {
     () => [...selectedLangs].sort().join(","),
     [selectedLangs],
   );
-  const languageFeatureLangsKey = useMemo(
-    () => [...languageFeatureLangs].sort().join(","),
-    [languageFeatureLangs],
-  );
+  const languageFeatureLangKey = languageFeatureLang;
 
   const dimQuery = useQuery({
     queryKey: adminQueryKeys.exerciseDimensions(),
@@ -231,18 +281,57 @@ export function LearnTab() {
       ),
   });
 
+  const languageFeatureLanguages = useMemo(() => {
+    const rows = languageFeatureDimQuery.data?.languages ?? [];
+    return dedupeGrammarLanguages(
+      rows.map((r) => ({
+        language_code: r.language_code,
+        language_name: r.language_name,
+        tagged_lemma_count: r.tagged_lemma_count ?? 0,
+      })),
+    );
+  }, [languageFeatureDimQuery.data?.languages]);
+
+  const languageFeatureLangSelectionValid = useMemo(() => {
+    const trim = languageFeatureLang.trim();
+    if (!trim) return false;
+    return languageFeatureLanguages.some((l) => l.language_code === trim);
+  }, [languageFeatureLang, languageFeatureLanguages]);
+
+  useEffect(() => {
+    if (languageFeatureDimQuery.isPending || !languageFeatureDimQuery.isSuccess) {
+      return;
+    }
+    if (languageFeatureLanguages.length === 0) {
+      setLanguageFeatureLang("");
+      return;
+    }
+    setLanguageFeatureLang((prev) => {
+      if (languageFeatureLanguages.some((l) => l.language_code === prev)) {
+        return prev;
+      }
+      return languageFeatureLanguages[0].language_code;
+    });
+  }, [
+    languageFeatureDimQuery.isPending,
+    languageFeatureDimQuery.isSuccess,
+    languageFeatureLanguages,
+  ]);
+
+  const languageFeatureGrammarQueriesEnabled =
+    languageFeatureDimQuery.isSuccess && languageFeatureLangSelectionValid;
+
   const languageFeatureCountsQuery = useQuery({
     queryKey: adminQueryKeys.languageFeatureLemmaCounts(
-      languageFeatureLangsKey,
+      languageFeatureLangKey,
       languageFeaturePrimaryOnly,
       languageFeatureCefr,
       languageFeatureCategory,
     ),
+    enabled: languageFeatureGrammarQueriesEnabled,
     queryFn: async () => {
       const q = new URLSearchParams();
-      for (const code of languageFeatureLangs) {
-        q.append("language", code);
-      }
+      q.append("language", languageFeatureLang.trim());
       if (languageFeaturePrimaryOnly) {
         q.set("is_primary", "true");
       }
@@ -254,11 +343,38 @@ export function LearnTab() {
       if (catTrim) {
         q.set("category", catTrim);
       }
-      const qs = q.toString();
-      const url = qs
-        ? `/api/v1/admin/analytics/grammar-feature-lemma-counts?${qs}`
-        : "/api/v1/admin/analytics/grammar-feature-lemma-counts";
-      return apiFetch<LanguageFeatureLemmaCountsResponse>(url);
+      return apiFetch<LanguageFeatureLemmaCountsResponse>(
+        `/api/v1/admin/analytics/grammar-feature-lemma-counts?${q.toString()}`,
+      );
+    },
+  });
+
+  const languageFeatureReadStatsQuery = useQuery({
+    queryKey: adminQueryKeys.languageFeatureReadStats(
+      languageFeatureFrom,
+      languageFeatureTo,
+      languageFeatureLangKey,
+      languageFeatureCefr,
+      languageFeatureCategory,
+    ),
+    enabled: languageFeatureGrammarQueriesEnabled,
+    queryFn: async () => {
+      const q = new URLSearchParams({
+        from: languageFeatureFrom,
+        to: languageFeatureTo,
+      });
+      q.append("language", languageFeatureLang.trim());
+      const cefrTrim = languageFeatureCefr.trim();
+      if (cefrTrim) {
+        q.set("cefr", cefrTrim);
+      }
+      const catTrim = languageFeatureCategory.trim();
+      if (catTrim) {
+        q.set("category", catTrim);
+      }
+      return apiFetch<LanguageFeatureReadStatsResponse>(
+        `/api/v1/admin/analytics/grammar-feature-read-stats?${q.toString()}`,
+      );
     },
   });
 
@@ -273,21 +389,59 @@ export function LearnTab() {
   const hourLoading = hourQuery.isPending;
   const hourErr = hourQuery.isError ? errMessage(hourQuery.error) : null;
 
-  const languageFeatureLanguages = useMemo(() => {
-    const rows = languageFeatureDimQuery.data?.languages ?? [];
-    return dedupeLanguages(rows);
-  }, [languageFeatureDimQuery.data?.languages]);
   const languageFeatureCefrLevels = languageFeatureDimQuery.data?.cefr_levels ?? [];
   const languageFeatureCategories = languageFeatureDimQuery.data?.categories ?? [];
   const languageFeatureDimLoading = languageFeatureDimQuery.isPending;
   const languageFeatureRows = languageFeatureCountsQuery.data?.rows ?? [];
-  const languageFeatureCountsLoading = languageFeatureCountsQuery.isPending;
-  const languageFeatureCountsErr = languageFeatureCountsQuery.isError
-    ? errMessage(languageFeatureCountsQuery.error)
-    : null;
+  const languageFeatureCountsLoading =
+    languageFeatureDimLoading ||
+    (languageFeatureDimQuery.isSuccess &&
+      languageFeatureLanguages.length > 0 &&
+      !languageFeatureLangSelectionValid) ||
+    (languageFeatureGrammarQueriesEnabled &&
+      languageFeatureCountsQuery.isPending);
+  const languageFeatureCountsErr =
+    languageFeatureGrammarQueriesEnabled && languageFeatureCountsQuery.isError
+      ? errMessage(languageFeatureCountsQuery.error)
+      : null;
 
-  const { languageFeatureBarData, languageFeatureBarOptions } = useMemo(() => {
-    const rows = languageFeatureRows.map((r) => ({
+  const languageFeatureReadStatsLoading =
+    languageFeatureDimLoading ||
+    (languageFeatureDimQuery.isSuccess &&
+      languageFeatureLanguages.length > 0 &&
+      !languageFeatureLangSelectionValid) ||
+    (languageFeatureGrammarQueriesEnabled &&
+      languageFeatureReadStatsQuery.isPending);
+  const languageFeatureReadStatsErr =
+    languageFeatureGrammarQueriesEnabled && languageFeatureReadStatsQuery.isError
+      ? errMessage(languageFeatureReadStatsQuery.error)
+      : null;
+
+  const readStatsByCatalogId = useMemo(() => {
+    const m = new Map<
+      number,
+      {
+        read_event_count: number;
+        avg_duration_seconds_per_user: number;
+      }
+    >();
+    for (const r of languageFeatureReadStatsQuery.data?.rows ?? []) {
+      m.set(r.grammar_catalog_id, {
+        read_event_count: r.read_event_count,
+        avg_duration_seconds_per_user: r.avg_duration_seconds_per_user,
+      });
+    }
+    return m;
+  }, [languageFeatureReadStatsQuery.data?.rows]);
+
+  type LanguageFeatureSortedRow = LanguageFeatureRow & {
+    step: number | null;
+    cefr: string;
+    category_key: string;
+  };
+
+  const languageFeatureSortedChartContext = useMemo(() => {
+    const rows: LanguageFeatureSortedRow[] = languageFeatureRows.map((r) => ({
       ...r,
       step: r.step ?? null,
       cefr: r.cefr ?? "",
@@ -322,7 +476,7 @@ export function LearnTab() {
       });
     }
 
-    const groupLabel = (r: (typeof rows)[0]) =>
+    const groupLabel = (r: LanguageFeatureSortedRow) =>
       languageFeatureXSort === "cefr"
         ? r.cefr.trim() || "—"
         : languageFeatureXSort === "category"
@@ -348,10 +502,26 @@ export function LearnTab() {
       );
     });
 
-    const backgroundColor =
+    const rowBackgroundColor =
       languageFeatureXSort === "count"
         ? rows.map(() => chartTheme.barGreen)
         : rows.map((r) => colorByGroup.get(groupLabel(r))!);
+
+    return {
+      sortedRows: rows,
+      uniqueGroups,
+      colorByGroup,
+      rowBackgroundColor,
+    };
+  }, [languageFeatureRows, languageFeatureXSort]);
+
+  const { languageFeatureBarData, languageFeatureBarOptions } = useMemo(() => {
+    const {
+      sortedRows: rows,
+      uniqueGroups,
+      colorByGroup,
+      rowBackgroundColor,
+    } = languageFeatureSortedChartContext;
 
     const data = {
       labels: rows.map((r) =>
@@ -361,7 +531,7 @@ export function LearnTab() {
         {
           label: "Lemmas",
           data: rows.map((r) => r.lemma_count),
-          backgroundColor,
+          backgroundColor: rowBackgroundColor,
         },
       ],
     };
@@ -369,9 +539,7 @@ export function LearnTab() {
     const options = {
       responsive: true as const,
       maintainAspectRatio: false as const,
-      /** Default text color; custom legend items still need `fontColor` each. */
       color: chartForegroundColor,
-      /** Features on Y, lemma counts on X (horizontal bars). */
       indexAxis: "y" as const,
       plugins: {
         legend: {
@@ -403,7 +571,6 @@ export function LearnTab() {
           ticks: {
             color: chartForegroundColor,
             autoSkip: false,
-            /** Left y-axis: 'far' = left-align label text (default 'near' is right-aligned). */
             crossAlign: "far" as const,
           },
         },
@@ -414,7 +581,102 @@ export function LearnTab() {
       languageFeatureBarData: data,
       languageFeatureBarOptions: options,
     };
-  }, [languageFeatureRows, languageFeatureXSort, chartForegroundColor]);
+  }, [languageFeatureSortedChartContext, chartForegroundColor]);
+
+  const { languageFeatureReadBarData, languageFeatureReadBarOptions } =
+    useMemo(() => {
+      const {
+        sortedRows: rows,
+        uniqueGroups,
+        colorByGroup,
+        rowBackgroundColor,
+      } = languageFeatureSortedChartContext;
+
+      const xValues = rows.map((r) => {
+        const s = readStatsByCatalogId.get(r.grammar_catalog_id);
+        if (languageFeatureReadMetric === "opens") {
+          return s?.read_event_count ?? 0;
+        }
+        return s?.avg_duration_seconds_per_user ?? 0;
+      });
+
+      const data = {
+        labels: rows.map((r) =>
+          r.step != null ? `${r.step}. ${r.feature_name}` : `—. ${r.feature_name}`,
+        ),
+        datasets: [
+          {
+            label:
+              languageFeatureReadMetric === "opens"
+                ? "Read segments"
+                : "Avg seconds / user",
+            data: xValues,
+            backgroundColor: rowBackgroundColor,
+          },
+        ],
+      };
+
+      const xTitle =
+        languageFeatureReadMetric === "opens"
+          ? "Read segments (ended in range)"
+          : "Avg read seconds per distinct user (in range)";
+
+      const options = {
+        responsive: true as const,
+        maintainAspectRatio: false as const,
+        color: chartForegroundColor,
+        indexAxis: "y" as const,
+        plugins: {
+          legend: {
+            display: uniqueGroups.length > 0,
+            position: "top" as const,
+            labels: {
+              color: chartForegroundColor,
+              generateLabels: () =>
+                uniqueGroups.map((g) => ({
+                  text: g,
+                  fillStyle: colorByGroup.get(g),
+                  strokeStyle: colorByGroup.get(g),
+                  fontColor: chartForegroundColor,
+                  lineWidth: 0,
+                  hidden: false,
+                  datasetIndex: 0,
+                })),
+            },
+          },
+        },
+        scales: {
+          x: {
+            beginAtZero: true,
+            grid: { display: false },
+            ticks: { color: chartForegroundColor },
+            title: {
+              display: true,
+              text: xTitle,
+              color: chartForegroundColor,
+            },
+          },
+          y: {
+            grid: { display: false },
+            ticks: {
+              color: chartForegroundColor,
+              autoSkip: false,
+              crossAlign: "far" as const,
+            },
+          },
+        },
+      };
+
+      return {
+        languageFeatureReadBarData: data,
+        languageFeatureReadBarOptions: options,
+      };
+    }, [
+      languageFeatureSortedChartContext,
+      readStatsByCatalogId,
+      languageFeatureReadMetric,
+      chartForegroundColor,
+    ]);
 
   const lineData = useMemo(() => {
     const buckets = lineQuery.data ?? [];
@@ -537,6 +799,18 @@ export function LearnTab() {
       },
     };
   }, [hourData]);
+
+  const languageFeatureGrammarChartHeight =
+    languageFeatureCountsLoading
+      ? 380
+      : Math.max(
+          380,
+          Math.min(2400, languageFeatureRows.length * 26 + 120),
+        );
+
+  const languageFeatureNoCatalogLanguages =
+    languageFeatureDimQuery.isSuccess &&
+    languageFeatureLanguages.length === 0;
 
   return (
     <div className="learn-tab-sections">
@@ -716,30 +990,51 @@ export function LearnTab() {
           <aside className="panel learn-filters-sidebar">
             <h2>Filters</h2>
             <div className="learn-filters-stack">
-              <MultiSelectDropdown
-                title="Learning languages"
-                loading={languageFeatureDimLoading}
-                emptyText="No languages"
-                allSummary="All languages"
-                options={languageFeatureLanguages.map((lang) => ({
-                  value: lang.language_code,
-                  label: `${lang.language_name} (${lang.language_code})`,
-                }))}
-                selected={languageFeatureLangs}
-                onChange={setLanguageFeatureLangs}
-              />
               <div className="learn-filter-field">
-                <label className="learn-grammar-primary-label">
-                  <input
-                    type="checkbox"
-                    checked={languageFeaturePrimaryOnly}
-                    onChange={(e) =>
-                      setLanguageFeaturePrimaryOnly(e.target.checked)
-                    }
-                  />
-                  Primary tags only
-                </label>
+                <span>From</span>
+                <input
+                  type="date"
+                  value={languageFeatureFrom}
+                  onChange={(e) => setLanguageFeatureFrom(e.target.value)}
+                />
               </div>
+              <div className="learn-filter-field">
+                <span>To</span>
+                <input
+                  type="date"
+                  value={languageFeatureTo}
+                  onChange={(e) => setLanguageFeatureTo(e.target.value)}
+                />
+              </div>
+              <fieldset className="learn-filter-field learn-grammar-sort-fieldset learn-grammar-lang-fieldset">
+                <legend className="learn-filter-select-title">
+                  Learning language
+                </legend>
+                {languageFeatureDimLoading ? (
+                  <p className="muted">Loading…</p>
+                ) : languageFeatureLanguages.length === 0 ? (
+                  <p className="muted">No learning languages in grammar catalog.</p>
+                ) : (
+                  <div className="learn-grammar-lang-radios">
+                    {languageFeatureLanguages.map((lang) => (
+                      <label
+                        key={lang.language_code}
+                        className="learn-grammar-primary-label"
+                      >
+                        <input
+                          type="radio"
+                          name="grammar-learning-lang"
+                          checked={languageFeatureLang === lang.language_code}
+                          onChange={() =>
+                            setLanguageFeatureLang(lang.language_code)
+                          }
+                        />
+                        {lang.language_name} ({lang.language_code})
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </fieldset>
               <label className="learn-filter-field learn-filter-select-label">
                 <span className="learn-filter-select-title">CEFR</span>
                 <select
@@ -806,50 +1101,135 @@ export function LearnTab() {
           </aside>
 
           <div className="learn-charts-main learn-grammar-charts-main">
-            <section className="panel learn-grammar-chart-panel">
-              <div className="chart-panel-header">
-                <div className="chart-panel-header-text">
-                  <h2>Lemmas per language feature</h2>
-                  <p className="muted">
-                    Distinct tagged lemmas per catalog feature (learning
-                    language, non-empty term).
-                  </p>
+            <div className="learn-grammar-charts-row">
+              <section className="panel learn-grammar-chart-panel">
+                <div className="chart-panel-header">
+                  <div className="chart-panel-header-text">
+                    <div className="chart-panel-header-title-row">
+                      <h2>Lemmas per language feature</h2>
+                      <button
+                        type="button"
+                        className="btn"
+                        onClick={() => void languageFeatureCountsQuery.refetch()}
+                      >
+                        Refresh
+                      </button>
+                    </div>
+                    <p className="muted">
+                      Distinct tagged lemmas per catalog feature (learning
+                      language, non-empty term).
+                    </p>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => void languageFeatureCountsQuery.refetch()}
+                <div className="chart-panel-controls">
+                  <label className="learn-grammar-primary-label">
+                    <input
+                      type="checkbox"
+                      checked={languageFeaturePrimaryOnly}
+                      onChange={(e) =>
+                        setLanguageFeaturePrimaryOnly(e.target.checked)
+                      }
+                    />
+                    Primary tags only
+                  </label>
+                </div>
+                <div
+                  className="chart-wrap learn-grammar-bar-chart-wrap"
+                  style={{ height: languageFeatureGrammarChartHeight }}
                 >
-                  Refresh
-                </button>
-              </div>
-              <div
-                className="chart-wrap learn-grammar-bar-chart-wrap"
-                style={{
-                  height: languageFeatureCountsLoading
-                    ? 380
-                    : Math.max(
-                        380,
-                        Math.min(2400, languageFeatureRows.length * 26 + 120),
-                      ),
-                }}
-              >
-                {languageFeatureCountsLoading ? (
-                  <div className="chart-loading">
-                    <p className="muted">Loading…</p>
+                  {languageFeatureCountsLoading ? (
+                    <div className="chart-loading">
+                      <p className="muted">Loading…</p>
+                    </div>
+                  ) : languageFeatureNoCatalogLanguages ? (
+                    <div className="chart-loading">
+                      <p className="muted">
+                        No grammar catalog languages to show.
+                      </p>
+                    </div>
+                  ) : languageFeatureCountsErr ? (
+                    <div className="chart-loading">
+                      <p className="error">{languageFeatureCountsErr}</p>
+                    </div>
+                  ) : (
+                    <Bar
+                      data={languageFeatureBarData}
+                      options={languageFeatureBarOptions}
+                    />
+                  )}
+                </div>
+              </section>
+              <section className="panel learn-grammar-chart-panel">
+                <div className="chart-panel-header">
+                  <div className="chart-panel-header-text">
+                    <div className="chart-panel-header-title-row">
+                      <h2>Article reading</h2>
+                      <button
+                        type="button"
+                        className="btn"
+                        onClick={() =>
+                          void languageFeatureReadStatsQuery.refetch()
+                        }
+                      >
+                        Refresh
+                      </button>
+                    </div>
+                    <p className="muted">
+                      Number of reads and average read duration per language feature.
+                    </p>
                   </div>
-                ) : languageFeatureCountsErr ? (
-                  <div className="chart-loading">
-                    <p className="error">{languageFeatureCountsErr}</p>
-                  </div>
-                ) : (
-                  <Bar
-                    data={languageFeatureBarData}
-                    options={languageFeatureBarOptions}
-                  />
-                )}
-              </div>
-            </section>
+                </div>
+                <div className="chart-panel-controls">
+                  <label className="learn-filter-select-label learn-grammar-read-metric-label">
+                    <span className="learn-filter-select-title">Metric</span>
+                    <select
+                      value={languageFeatureReadMetric}
+                      onChange={(e) =>
+                        setLanguageFeatureReadMetric(
+                          e.target.value as "opens" | "duration",
+                        )
+                      }
+                    >
+                      <option value="opens">Read segments</option>
+                      <option value="duration">Avg seconds / user</option>
+                    </select>
+                  </label>
+                </div>
+                <div
+                  className="chart-wrap learn-grammar-bar-chart-wrap"
+                  style={{ height: languageFeatureGrammarChartHeight }}
+                >
+                  {languageFeatureCountsLoading ? (
+                    <div className="chart-loading">
+                      <p className="muted">Loading…</p>
+                    </div>
+                  ) : languageFeatureNoCatalogLanguages ? (
+                    <div className="chart-loading">
+                      <p className="muted">
+                        No grammar catalog languages to show.
+                      </p>
+                    </div>
+                  ) : languageFeatureCountsErr ? (
+                    <div className="chart-loading">
+                      <p className="error">{languageFeatureCountsErr}</p>
+                    </div>
+                  ) : languageFeatureReadStatsLoading ? (
+                    <div className="chart-loading">
+                      <p className="muted">Loading…</p>
+                    </div>
+                  ) : languageFeatureReadStatsErr ? (
+                    <div className="chart-loading">
+                      <p className="error">{languageFeatureReadStatsErr}</p>
+                    </div>
+                  ) : (
+                    <Bar
+                      data={languageFeatureReadBarData}
+                      options={languageFeatureReadBarOptions}
+                    />
+                  )}
+                </div>
+              </section>
+            </div>
           </div>
         </div>
       </section>

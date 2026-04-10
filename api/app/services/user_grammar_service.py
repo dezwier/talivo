@@ -9,6 +9,7 @@ from typing import Optional, Tuple
 from sqlmodel import Session, select
 
 from app.models.grammar_article import GrammarArticle
+from app.models.grammar_catalog import GrammarCatalog
 from app.models.user_grammar import UserGrammar
 from app.models.user_grammar_read_event import UserGrammarReadEvent
 
@@ -31,6 +32,14 @@ def _capped_delta_seconds(started_at: datetime, end: datetime, cap: int) -> int:
 
 def article_read_from_row(row: UserGrammar) -> bool:
     return row.total_read_seconds >= GRAMMAR_ARTICLE_READ_SECONDS
+
+
+def _learning_language_for_article(session: Session, article: GrammarArticle) -> str:
+    """Target/learning language (grammar_catalog.language_code), not article locale."""
+    catalog = session.get(GrammarCatalog, article.grammar_catalog_id)
+    if catalog is not None and catalog.language_code:
+        return str(catalog.language_code).strip().lower()
+    return str(article.language_code or "").strip().lower()
 
 
 def _append_read_event(
@@ -105,7 +114,7 @@ def reading_start(
                 session,
                 user_id=user_id,
                 grammar_article_id=grammar_article_id,
-                learning_language=article.language_code,
+                learning_language=_learning_language_for_article(session, article),
                 started_at=prev_started_at,
                 ended_at=now,
                 duration_seconds=delta,
@@ -151,7 +160,7 @@ def reading_stop(
         session,
         user_id=user_id,
         grammar_article_id=grammar_article_id,
-        learning_language=article.language_code,
+        learning_language=_learning_language_for_article(session, article),
         started_at=row.session_started_at,
         ended_at=now,
         duration_seconds=delta,

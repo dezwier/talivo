@@ -55,6 +55,24 @@ export const adminQueryKeys = {
       category,
     ] as const,
 
+  languageFeatureReadStats: (
+    from: string,
+    to: string,
+    lang: string,
+    cefr: string,
+    category: string,
+  ) =>
+    [
+      'admin',
+      'analytics',
+      'language-feature-read-stats',
+      from,
+      to,
+      lang,
+      cefr,
+      category,
+    ] as const,
+
   reportDimensions: () => ['admin', 'content-reports', 'dimensions'] as const,
 
   reportOverTime: (

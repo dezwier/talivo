@@ -422,10 +422,23 @@ select {
   gap: 0.5rem;
 }
 
-/* Language features chapter: chart card uses half of the row next to filters */
+/* Language features chapter: charts column fills space beside filters */
 .learn-chapter--grammar .learn-grammar-charts-main {
-  flex: 0 0 50%;
-  max-width: 50%;
+  flex: 1 1 0;
+  max-width: none;
+  min-width: 0;
+}
+
+.learn-grammar-charts-row {
+  display: flex;
+  flex-direction: row;
+  gap: 1rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.learn-grammar-charts-row .learn-grammar-chart-panel {
+  flex: 1 1 0;
   min-width: 0;
 }
 
@@ -433,6 +446,57 @@ select {
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
+}
+
+/* Title + Refresh on one row; subtitle below (matches other Learn charts) */
+.learn-grammar-chart-panel .chart-panel-header {
+  display: block;
+}
+
+.learn-grammar-chart-panel .chart-panel-header-text {
+  flex: none;
+  max-width: 100%;
+}
+
+.chart-panel-header-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.chart-panel-header-title-row h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.chart-panel-header-title-row .btn {
+  flex-shrink: 0;
+}
+
+.learn-grammar-chart-panel .chart-panel-header-text > .muted {
+  margin-top: 0.35rem;
+}
+
+.learn-grammar-lang-fieldset .learn-grammar-lang-radios {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.learn-grammar-read-metric-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.learn-grammar-read-metric-label select {
+  min-width: 10rem;
 }
 
 .learn-grammar-bar-chart-wrap {
@@ -445,6 +509,10 @@ select {
     flex: 1 1 auto;
     max-width: 100%;
     width: 100%;
+  }
+
+  .learn-grammar-charts-row {
+    flex-direction: column;
   }
 }
 
