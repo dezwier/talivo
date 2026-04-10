@@ -486,6 +486,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
     return _buildPlaceholderSection(
       context,
       languageCode: normalized,
+      conceptId: widget.item.conceptId,
     );
   }
 
@@ -619,41 +620,44 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
   Widget _buildPlaceholderSection(
     BuildContext context, {
     required String languageCode,
+    required int conceptId,
   }) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: LanguageFlagWidget(
-            languageCode: languageCode,
-            size: 18,
-          ),
-        ),
-        const SizedBox(width: 8),
-        // Placeholder text
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 5.0),
-                child: Text(
-                  'Lemma to be retrieved',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w400,
-                        fontStyle: FontStyle.italic,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withValues(alpha: 0.5),
-                      ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+    final stateKey = _missingLemmaStateKey(
+      conceptId: conceptId,
+      languageCode: languageCode,
     );
+    final isGenerating = _generatingMissingLemmaKeys.contains(stateKey);
+    return MissingLemmaRow(
+      languageCode: languageCode,
+      centeredLayout: true,
+      showGenerateButton: widget.onGenerateMissingLemma != null,
+      isGenerating: isGenerating,
+      onGeneratePressed: widget.onGenerateMissingLemma == null
+          ? null
+          : () => _onGenerateMissingLemma(
+                conceptId: conceptId,
+                languageCode: languageCode,
+              ),
+    );
+  }
+
+  Future<void> _onGenerateMissingLemma({
+    required int conceptId,
+    required String languageCode,
+  }) async {
+    final callback = widget.onGenerateMissingLemma;
+    if (callback == null) return;
+    final stateKey = _missingLemmaStateKey(
+      conceptId: conceptId,
+      languageCode: languageCode,
+    );
+    if (_generatingMissingLemmaKeys.contains(stateKey)) return;
+    _setMissingLemmaGeneration(stateKey, isGenerating: true);
+    try {
+      await callback(conceptId, languageCode);
+    } finally {
+      if (!mounted) return;
+      _setMissingLemmaGeneration(stateKey, isGenerating: false);
+    }
   }
 }

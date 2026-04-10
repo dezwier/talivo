@@ -12,6 +12,98 @@ import 'package:archipelago/src/common_widgets/grammar_breakdown_button.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item_fading_tags_row.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 
+class MissingLemmaRow extends StatelessWidget {
+  static const String placeholderText = 'Lemma to be retrieved';
+
+  final String languageCode;
+  final bool centeredLayout;
+  final bool showGenerateButton;
+  final bool isGenerating;
+  final VoidCallback? onGeneratePressed;
+
+  const MissingLemmaRow({
+    super.key,
+    required this.languageCode,
+    this.centeredLayout = false,
+    this.showGenerateButton = false,
+    this.isGenerating = false,
+    this.onGeneratePressed,
+  });
+
+  TextStyle? _placeholderStyle(BuildContext context) {
+    return Theme.of(context).textTheme.titleSmall?.copyWith(
+          fontWeight: FontWeight.w400,
+          fontStyle: FontStyle.italic,
+          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+        );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final showButton = showGenerateButton && onGeneratePressed != null;
+    final row = Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: LanguageFlagWidget(
+            languageCode: languageCode,
+            size: 18,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Text(
+            placeholderText,
+            style: _placeholderStyle(context),
+            textAlign: centeredLayout ? TextAlign.center : TextAlign.start,
+          ),
+        ),
+        if (showButton) ...[
+          const SizedBox(width: 6),
+          SizedBox(
+            width: 28,
+            height: 28,
+            child: IgnorePointer(
+              ignoring: isGenerating,
+              child: IconButton(
+                onPressed: onGeneratePressed,
+                style: IconButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  minimumSize: const Size(28, 28),
+                ),
+                icon: isGenerating
+                    ? SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Theme.of(context).colorScheme.primary,
+                          backgroundColor: Colors.transparent,
+                        ),
+                      )
+                    : Icon(
+                        Icons.auto_awesome,
+                        size: 15,
+                      ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+    if (centeredLayout) {
+      return Align(
+        alignment: Alignment.center,
+        child: row,
+      );
+    }
+    return row;
+  }
+}
+
 class LanguageLemmaWidget extends StatefulWidget {
   final DictionaryCard card;
   final String languageCode;
@@ -210,7 +302,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
   Widget build(BuildContext context) {
     final isPlaceholder = widget.card.id == 0;
     final titleText = isPlaceholder
-        ? 'Lemma to be retrieved'
+        ? MissingLemmaRow.placeholderText
         : HtmlEntityDecoder.decode(widget.card.translation);
     final titleStyle = isPlaceholder
         ? _getPlaceholderTitleStyle(context)
@@ -259,52 +351,59 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                     _showCopiedBadgeAt(context, position);
                   }
                 },
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      WidgetSpan(
-                        alignment: PlaceholderAlignment.middle,
-                        child: Padding(
-                          padding: const EdgeInsets.only(right: 6.0),
-                          child: LanguageFlagWidget(
-                            languageCode: widget.languageCode,
-                            size: 18,
-                          ),
+                child: isPlaceholder
+                    ? MissingLemmaRow(
+                        languageCode: widget.languageCode,
+                        centeredLayout: isCenteredLayout,
+                      )
+                    : Text.rich(
+                        TextSpan(
+                          children: [
+                            WidgetSpan(
+                              alignment: PlaceholderAlignment.middle,
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: 6.0),
+                                child: LanguageFlagWidget(
+                                  languageCode: widget.languageCode,
+                                  size: 18,
+                                ),
+                              ),
+                            ),
+                            TextSpan(
+                              text: widget.languageCode.toLowerCase() == 'ev' &&
+                                      !isPlaceholder
+                                  ? transcribeToTengwar(titleText)
+                                  : titleText,
+                              style: displayTitleStyle?.copyWith(
+                                fontFamily: widget.languageCode.toLowerCase() ==
+                                            'ev' &&
+                                        !isPlaceholder
+                                    ? 'TengwarAnnatar'
+                                    : null,
+                              ),
+                            ),
+                            if (widget.card.id != 0 && widget.showAudio) ...[
+                              const TextSpan(text: ' '),
+                              WidgetSpan(
+                                alignment: PlaceholderAlignment.middle,
+                                child: LemmaAudioPlayer(
+                                  lemmaId: widget.card.id,
+                                  audioPath: widget.card.audioPath,
+                                  term: widget.card.translation,
+                                  description: widget.card.description,
+                                  languageCode: widget.card.languageCode,
+                                  onAudioUrlUpdated: widget.onAudioUrlUpdated,
+                                  iconSize: 16.0,
+                                  showLoadingIndicator: true,
+                                  alwaysShowVolumeIcon: true,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
+                        textAlign:
+                            isCenteredLayout ? TextAlign.center : TextAlign.start,
                       ),
-                      TextSpan(
-                        text: widget.languageCode.toLowerCase() == 'ev' &&
-                                !isPlaceholder
-                            ? transcribeToTengwar(titleText)
-                            : titleText,
-                        style: displayTitleStyle?.copyWith(
-                          fontFamily: widget.languageCode.toLowerCase() == 'ev' &&
-                                  !isPlaceholder
-                              ? 'TengwarAnnatar'
-                              : null,
-                        ),
-                      ),
-                      if (widget.card.id != 0 && widget.showAudio) ...[
-                        const TextSpan(text: ' '),
-                        WidgetSpan(
-                          alignment: PlaceholderAlignment.middle,
-                          child: LemmaAudioPlayer(
-                            lemmaId: widget.card.id,
-                            audioPath: widget.card.audioPath,
-                            term: widget.card.translation,
-                            description: widget.card.description,
-                            languageCode: widget.card.languageCode,
-                            onAudioUrlUpdated: widget.onAudioUrlUpdated,
-                            iconSize: 16.0,
-                            showLoadingIndicator: true,
-                            alwaysShowVolumeIcon: true,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  textAlign: isCenteredLayout ? TextAlign.center : TextAlign.start,
-                ),
               ),
         if (!widget.isEditing &&
             widget.showExtraInfo &&

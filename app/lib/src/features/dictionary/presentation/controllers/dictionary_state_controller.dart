@@ -79,6 +79,13 @@ class DictionaryStateController extends ChangeNotifier {
     _pairedItems.addAll(items);
     notifyListeners();
   }
+
+  void replaceItemByConceptId(PairedDictionaryItem item) {
+    final index = _pairedItems.indexWhere((e) => e.conceptId == item.conceptId);
+    if (index < 0) return;
+    _pairedItems[index] = item;
+    notifyListeners();
+  }
   
   void clearItems() {
     _pairedItems = [];

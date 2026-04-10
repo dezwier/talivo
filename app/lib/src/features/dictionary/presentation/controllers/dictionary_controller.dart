@@ -402,6 +402,34 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     return _loadUserAndDictionary(reset: true, isRefresh: true);
   }
 
+  /// Refreshes a single concept item in-place so only that card updates.
+  /// Falls back to a full refresh if the concept is not currently in the list.
+  Future<void> refreshConceptItem(int conceptId) async {
+    try {
+      final result = await _dictionaryService.getConceptById(
+        conceptId: conceptId,
+        visibleLanguageCodes: _filterController.visibleLanguageCodes,
+        userId: _authProvider.currentUser?.id,
+      );
+      final itemJson = result['item'] as Map<String, dynamic>?;
+      if (itemJson == null) {
+        await refresh();
+        return;
+      }
+      final updated = PairedDictionaryItem.fromJson(itemJson);
+      final exists =
+          _stateController.pairedItems.any((e) => e.conceptId == conceptId);
+      if (!exists) {
+        await refresh();
+        return;
+      }
+      _stateController.replaceItemByConceptId(updated);
+      _stateController.applySorting(_filterController.visibleLanguageCodes);
+    } catch (_) {
+      await refresh();
+    }
+  }
+
   void beginInitialization() => _filterController.beginInitialization();
   void endInitialization() => _filterController.endInitialization();
 

@@ -25,6 +25,7 @@ import 'package:archipelago/src/features/shared/providers/card_processing_store.
 import 'package:archipelago/src/features/shared/data/token_storage.dart';
 import 'package:archipelago/src/features/create/data/card_generation_background_service.dart';
 import 'package:archipelago/src/features/create/data/concept_service.dart';
+import 'package:archipelago/src/features/create/data/flashcard_service.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/helpers/dictionary_screen_data_helper.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/helpers/dictionary_screen_export_helper.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/helpers/dictionary_screen_generate_lemma_helper.dart';
