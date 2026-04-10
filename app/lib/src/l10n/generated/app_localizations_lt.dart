@@ -778,7 +778,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get dictionaryExportDescription =>
-      'Konceptai, atitinkantys jūsų filtrus, bus eksportuoti kaip A7 kortelės. Pirma matomoji kalba priekyje, antra – gale (pagal matomumo nustatymus).';
+      'Konceptai, atitinkantys jūsų filtrus, bus eksportuoti kaip A7 kortelės.';
 
   @override
   String dictionaryExportError(Object error) {

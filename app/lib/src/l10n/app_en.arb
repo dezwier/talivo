@@ -406,7 +406,7 @@
   "dictionaryConceptSingular": "concept",
   "dictionaryExportBackLabel": "Back:",
   "dictionaryExportButton": "Export",
-  "dictionaryExportDescription": "Concepts matching your current filters will be exported as A7 cards. First visible language on front, second on back (from visibility settings).",
+  "dictionaryExportDescription": "Concepts matching your current filters will be exported as A7 cards.",
   "dictionaryExportError": "Error: {error}",
   "dictionaryExportFlashcardsTitle": "Export Cards",
   "dictionaryExportFrontLabel": "Front:",

@@ -775,7 +775,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dictionaryExportDescription =>
-      'Concepts matching your current filters will be exported as A7 cards. First visible language on front, second on back (from visibility settings).';
+      'Concepts matching your current filters will be exported as A7 cards.';
 
   @override
   String dictionaryExportError(Object error) {

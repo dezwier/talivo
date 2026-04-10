@@ -57,26 +57,33 @@ def validate_request_parameters(sort_by: str, page: int, page_size: int) -> None
 # ============================================================================
 
 def apply_recent_sorting(query, visible_language_codes: Optional[List[str]], ascending: bool = False):
-    """Apply recent sorting (by created_at). ascending=False = newest first, ascending=True = oldest first."""
+    """Apply recent sorting by latest activity (max of created_at / updated_at per lemma and concept).
+
+    ascending=False = newest first, ascending=True = oldest first.
+    """
+    # Per-row "last activity": edits bump sort even when created_at is unchanged.
+    concept_activity = func.greatest(Concept.created_at, Concept.updated_at)
+
     if visible_language_codes:
-        # Subquery to get max created_at from visible language lemmas
+        lemma_activity = func.greatest(Lemma.created_at, Lemma.updated_at)
         lemma_time_subquery = (
             select(
                 Lemma.concept_id,
-                func.max(Lemma.created_at).label('max_lemma_time')
+                func.max(lemma_activity).label('max_lemma_time'),
             )
             .where(
                 Lemma.language_code.in_(visible_language_codes),
                 Lemma.term.isnot(None),
-                Lemma.term != ""
+                Lemma.term != "",
             )
             .group_by(Lemma.concept_id)
             .subquery()
         )
-        # Join and sort by max lemma time or concept time
-        order_col = func.coalesce(
-            lemma_time_subquery.c.max_lemma_time,
-            Concept.created_at
+        # Newest activity across visible lemmas, or concept-only; also consider concept updates
+        # when lemmas exist (e.g. metadata / image change without lemma edits).
+        order_col = func.greatest(
+            func.coalesce(lemma_time_subquery.c.max_lemma_time, concept_activity),
+            concept_activity,
         )
         return (
             query
@@ -88,7 +95,7 @@ def apply_recent_sorting(query, visible_language_codes: Optional[List[str]], asc
         )
     else:
         return query.order_by(
-            Concept.created_at.asc() if ascending else Concept.created_at.desc(),
+            concept_activity.asc() if ascending else concept_activity.desc(),
             Concept.id.asc(),
         )
 
