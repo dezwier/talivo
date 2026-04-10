@@ -145,6 +145,11 @@ class GrammarFeatureReadTotalRow(BaseModel):
         ge=0,
         description="Distinct users with total_read_seconds > 0 for any article under this catalog",
     )
+    favorite_count: int = Field(
+        ...,
+        ge=0,
+        description="Count of user_grammar rows with is_favorite true (per user×article locale) under this catalog",
+    )
 
 
 class GrammarFeatureReadTotalsResponse(BaseModel):

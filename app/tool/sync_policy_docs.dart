@@ -1,5 +1,22 @@
 import 'dart:io';
 
+/// Drops the first ATX heading (`# Title`) so in-app accordions do not repeat
+/// the same title shown in the section header.
+String stripLeadingAtxH1(String markdown) {
+  final lines = markdown.split('\n');
+  var i = 0;
+  while (i < lines.length && lines[i].trim().isEmpty) {
+    i++;
+  }
+  if (i >= lines.length) return markdown;
+  final first = lines[i].trimLeft();
+  if (!first.startsWith('#') || first.startsWith('##')) {
+    return markdown;
+  }
+  i++;
+  return lines.sublist(i).join('\n').trimLeft();
+}
+
 void main() {
   final docsDir = Directory('${Directory.current.path}/docs/policies');
   final outputDir = Directory('${Directory.current.path}/assets/policies');
@@ -31,7 +48,8 @@ void main() {
       exitCode = 1;
       return;
     }
-    final sourceContent = source.readAsStringSync();
+    final raw = source.readAsStringSync();
+    final sourceContent = stripLeadingAtxH1(raw);
     final targetContent = target.existsSync() ? target.readAsStringSync() : null;
     if (targetContent == sourceContent) {
       unchanged++;
