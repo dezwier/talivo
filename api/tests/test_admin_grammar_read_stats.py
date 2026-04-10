@@ -78,6 +78,31 @@ def test_get_grammar_feature_user_grammar_read_seconds_sums_total(client: TestCl
     assert cid in by_id
     assert by_id[cid][1] == 300
     assert by_id[cid][2] == 1
+    assert by_id[cid][3] == 0
+
+
+def test_get_grammar_feature_read_counts_favorites(client: TestClient):
+    client.get("/health")
+    with Session(engine) as session:
+        cid, aid, uid = _seed_catalog_article_user(session)
+        session.add(
+            UserGrammar(
+                user_id=uid,
+                grammar_article_id=aid,
+                is_favorite=True,
+                total_read_seconds=0,
+            )
+        )
+        session.commit()
+
+    with Session(engine) as session:
+        rows = get_grammar_feature_user_grammar_read_seconds(
+            session,
+            languages=["en"],
+        )
+    by_id = {r[0]: r for r in rows}
+    assert cid in by_id
+    assert by_id[cid][3] == 1
 
 
 def test_get_grammar_feature_read_counts_distinct_users(client: TestClient):
@@ -127,3 +152,4 @@ def test_get_grammar_feature_read_counts_distinct_users(client: TestClient):
     assert cid in by_id
     assert by_id[cid][1] == 300
     assert by_id[cid][2] == 2
+    assert by_id[cid][3] == 0

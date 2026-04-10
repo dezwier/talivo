@@ -1,5 +1,3 @@
-# Talivo Terms and Conditions
-
 Last updated: April 9, 2026
 
 These Terms and Conditions ("Terms") form a legally binding agreement between you and Learn from Data ("Talivo", "we", "us", or "our") for access to and use of the Talivo mobile app, web app, APIs, and related services (collectively, the "Service").

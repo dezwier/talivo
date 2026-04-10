@@ -333,7 +333,7 @@ async def admin_grammar_feature_read_stats(
     _current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
-    """Per grammar catalog feature: total read seconds and distinct reader count (all time)."""
+    """Per grammar catalog feature: read totals, readers, and favorite counts (all time)."""
     rows = get_grammar_feature_user_grammar_read_seconds(
         session,
         languages=language,
@@ -346,8 +346,9 @@ async def admin_grammar_feature_read_stats(
                 grammar_catalog_id=gid,
                 total_read_seconds=sec,
                 reader_count=readers,
+                favorite_count=favs,
             )
-            for gid, sec, readers in rows
+            for gid, sec, readers, favs in rows
         ]
     )
 

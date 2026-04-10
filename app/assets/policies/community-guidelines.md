@@ -1,5 +1,3 @@
-# Talivo Community Guidelines
-
 Last updated: April 9, 2026
 
 These Community Guidelines explain what is and is not allowed in Talivo. They apply to all user-generated content (UGC), including cards, topic/deck names, profile media, text, images, and sharing behavior.

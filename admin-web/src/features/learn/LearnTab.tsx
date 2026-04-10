@@ -46,6 +46,7 @@ type LanguageFeatureReadTotalRow = {
   grammar_catalog_id: number;
   total_read_seconds: number;
   reader_count: number;
+  favorite_count: number;
 };
 
 type LanguageFeatureReadTotalsResponse = {
@@ -189,7 +190,7 @@ export function LearnTab() {
     "cefr" | "category" | "count"
   >("cefr");
   const [languageFeatureReadMetric, setLanguageFeatureReadMetric] = useState<
-    "total_seconds" | "reader_count"
+    "total_seconds" | "reader_count" | "favorite_count"
   >("total_seconds");
 
   const typesKey = useMemo(
@@ -409,12 +410,17 @@ export function LearnTab() {
   const readStatsByCatalogId = useMemo(() => {
     const m = new Map<
       number,
-      { total_read_seconds: number; reader_count: number }
+      {
+        total_read_seconds: number;
+        reader_count: number;
+        favorite_count: number;
+      }
     >();
     for (const r of languageFeatureReadStatsQuery.data?.rows ?? []) {
       m.set(Number(r.grammar_catalog_id), {
         total_read_seconds: r.total_read_seconds,
         reader_count: r.reader_count ?? 0,
+        favorite_count: r.favorite_count ?? 0,
       });
     }
     return m;
@@ -581,15 +587,21 @@ export function LearnTab() {
       const xValues = rows.map((r) => {
         const s = readStatsByCatalogId.get(Number(r.grammar_catalog_id));
         if (!s) return 0;
-        return languageFeatureReadMetric === "total_seconds"
-          ? s.total_read_seconds
-          : s.reader_count;
+        if (languageFeatureReadMetric === "total_seconds") {
+          return s.total_read_seconds;
+        }
+        if (languageFeatureReadMetric === "reader_count") {
+          return s.reader_count;
+        }
+        return s.favorite_count;
       });
 
       const datasetLabel =
         languageFeatureReadMetric === "total_seconds"
           ? "Total read seconds"
-          : "Users who read";
+          : languageFeatureReadMetric === "reader_count"
+            ? "Users who read"
+            : "Article favorites";
 
       const data = {
         labels: rows.map((r) =>
@@ -607,7 +619,9 @@ export function LearnTab() {
       const xTitle =
         languageFeatureReadMetric === "total_seconds"
           ? "Sum of user_grammar.total_read_seconds (all users, all article locales)"
-          : "Distinct users with total_read_seconds > 0 (any article locale for the feature)";
+          : languageFeatureReadMetric === "reader_count"
+            ? "Distinct users with total_read_seconds > 0 (any article locale for the feature)"
+            : "Count of user_grammar rows with is_favorite (per user×article locale; all locales for the feature)";
 
       const options = {
         responsive: true as const,
@@ -1147,42 +1161,38 @@ export function LearnTab() {
                       </button>
                     </div>
                     <p className="muted">
-                      From user_grammar (all time): total reading time is the same
-                      sum as before; you can switch to how many distinct users have any
-                      read time on the feature.
+                      From user_grammar (all time): total reading time, readers, or how
+                      many user×article rows are marked favorite (sum across locales).
                     </p>
                   </div>
                 </div>
                 <div className="chart-panel-controls">
-                  <fieldset className="learn-filter-field learn-grammar-sort-fieldset">
-                    <legend className="learn-filter-select-title">
+                  <label className="learn-filter-field learn-filter-select-label">
+                    <span className="learn-filter-select-title">
                       Reading chart
-                    </legend>
-                    <div className="learn-grammar-sort-radios">
-                      <label className="learn-grammar-primary-label">
-                        <input
-                          type="radio"
-                          name="language-feature-read-metric"
-                          checked={languageFeatureReadMetric === "total_seconds"}
-                          onChange={() =>
-                            setLanguageFeatureReadMetric("total_seconds")
-                          }
-                        />
-                        Total reading time
-                      </label>
-                      <label className="learn-grammar-primary-label">
-                        <input
-                          type="radio"
-                          name="language-feature-read-metric"
-                          checked={languageFeatureReadMetric === "reader_count"}
-                          onChange={() =>
-                            setLanguageFeatureReadMetric("reader_count")
-                          }
-                        />
+                    </span>
+                    <select
+                      value={languageFeatureReadMetric}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        if (
+                          v === "total_seconds" ||
+                          v === "reader_count" ||
+                          v === "favorite_count"
+                        ) {
+                          setLanguageFeatureReadMetric(v);
+                        }
+                      }}
+                    >
+                      <option value="total_seconds">Total reading time</option>
+                      <option value="reader_count">
                         Number of users that read
-                      </label>
-                    </div>
-                  </fieldset>
+                      </option>
+                      <option value="favorite_count">
+                        Times articles favorited
+                      </option>
+                    </select>
+                  </label>
                 </div>
                 <div
                   className="chart-wrap learn-grammar-bar-chart-wrap"

@@ -359,13 +359,14 @@ def get_grammar_feature_user_grammar_read_seconds(
     languages: List[str] | None = None,
     cefr: str | None = None,
     category: str | None = None,
-) -> List[Tuple[int, int, int]]:
+) -> List[Tuple[int, int, int, int]]:
     """
     Per grammar_catalog row: sum of user_grammar.total_read_seconds for all rows
-    linked via grammar_article (all time), and count of distinct users with
-    total_read_seconds > 0. Same catalog filters as lemma counts.
+    linked via grammar_article (all time), count of distinct users with
+    total_read_seconds > 0, and count of user_grammar rows with is_favorite
+    true (one per user×article locale). Same catalog filters as lemma counts.
 
-    Returns tuples: grammar_catalog_id, total_read_seconds, reader_count.
+    Returns tuples: grammar_catalog_id, total_read_seconds, reader_count, favorite_count.
     """
     langs_f = [str(x).strip().lower() for x in (languages or []) if str(x).strip()]
     cefr_f = str(cefr).strip() if cefr is not None else ""
@@ -394,12 +395,17 @@ def get_grammar_feature_user_grammar_read_seconds(
         else_=None,
     )
     reader_count = func.count(func.distinct(reader_user)).label("reader_count")
+    favorite_count = func.coalesce(
+        func.sum(case((UserGrammar.is_favorite.is_(True), 1), else_=0)),
+        0,
+    ).label("favorite_count")
 
     stmt = (
         select(
             GrammarCatalog.id,
             total_sec,
             reader_count,
+            favorite_count,
         )
         .select_from(GrammarCatalog)
         .outerjoin(
@@ -416,14 +422,15 @@ def get_grammar_feature_user_grammar_read_seconds(
         GrammarCatalog.name,
     ).order_by(GrammarCatalog.language_code, GrammarCatalog.name)
     rows = session.exec(stmt).all()
-    out: List[Tuple[int, int, int]] = []
+    out: List[Tuple[int, int, int, int]] = []
     for row in rows:
         gid = row[0]
         if gid is None:
             continue
         sec = int(row[1] or 0)
         readers = int(row[2] or 0)
-        out.append((int(gid), sec, readers))
+        favs = int(row[3] or 0)
+        out.append((int(gid), sec, readers, favs))
     return out
 
 

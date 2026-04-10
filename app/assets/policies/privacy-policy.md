@@ -1,5 +1,3 @@
-# Talivo Privacy Policy
-
 Last updated: April 9, 2026
 
 Talivo ("we", "our", or "the app") is a language learning application that uses your own photos and phrases to create flashcards and supports spaced repetition. This Privacy Policy describes how we collect, use, and protect your information when you use Talivo.

@@ -1,5 +1,3 @@
-# Talivo Data and Account Deletion
-
 Last updated: April 9, 2026
 
 This page explains how to delete your account or delete your content while keeping your account.
