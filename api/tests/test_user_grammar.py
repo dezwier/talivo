@@ -1,11 +1,19 @@
 """user_grammar: reading start/stop, favorite, catalog flags."""
 from __future__ import annotations
 
+from datetime import datetime, timedelta
+
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.core.database import engine
-from app.models.models import GrammarArticle, GrammarCatalog, Language, UserGrammar
+from app.models.models import (
+    GrammarArticle,
+    GrammarCatalog,
+    Language,
+    UserGrammar,
+    UserGrammarReadEvent,
+)
 from app.services.user_grammar_service import GRAMMAR_ARTICLE_READ_SECONDS
 
 
@@ -198,3 +206,44 @@ def test_patch_grammar_article_read(client: TestClient, test_user: tuple):
     )
     row2 = next(f for f in cat2.json()["features"] if f["id"] == cid)
     assert row2["article_read"] is False
+
+
+def test_reading_stop_creates_duration_event(client: TestClient, test_user: tuple):
+    user, headers = test_user
+    with Session(engine) as session:
+        _cid, aid = _seed_grammar_article(session)
+
+    start_resp = client.post(
+        f"/api/v1/grammar-catalog/articles/{aid}/reading/start",
+        headers=headers,
+    )
+    assert start_resp.status_code == 200
+
+    with Session(engine) as session:
+        row = session.exec(
+            select(UserGrammar).where(
+                UserGrammar.user_id == user.id,
+                UserGrammar.grammar_article_id == aid,
+            )
+        ).first()
+        assert row is not None
+        row.session_started_at = datetime.utcnow() - timedelta(seconds=120)
+        session.add(row)
+        session.commit()
+
+    stop_resp = client.post(
+        f"/api/v1/grammar-catalog/articles/{aid}/reading/stop",
+        headers=headers,
+    )
+    assert stop_resp.status_code == 200
+
+    with Session(engine) as session:
+        events = session.exec(
+            select(UserGrammarReadEvent).where(
+                UserGrammarReadEvent.user_id == user.id,
+                UserGrammarReadEvent.grammar_article_id == aid,
+            )
+        ).all()
+        assert len(events) == 1
+        assert events[0].duration_seconds >= 100
+        assert events[0].learning_language == "en"
