@@ -590,6 +590,50 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     return Colors.red;
   }
 
+  /// Minimum inner width so the blank reads like an [InputDecoration]-sized field
+  /// for the expected number of normalized characters.
+  double _minBlankFieldInnerWidth(TextStyle style, int normalizedCharCount) {
+    final n = normalizedCharCount <= 0 ? 1 : normalizedCharCount;
+    final painter = TextPainter(
+      text: TextSpan(text: 'M' * n, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    return painter.size.width;
+  }
+
+  /// Outlined, filled container matching Material text fields (visual only).
+  Widget _wrapBlankAsTextField({
+    required Widget child,
+    required TextStyle measureStyle,
+    required int normalizedCharCount,
+    required bool isCurrentBlank,
+    required bool isFullyTyped,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final innerMin = _minBlankFieldInnerWidth(measureStyle, normalizedCharCount);
+    final canEdit = !_hasAnswered && !_waitingForAudio;
+    final focusedOutline =
+        canEdit && isCurrentBlank && !isFullyTyped;
+
+    return Container(
+      constraints: const BoxConstraints(minWidth: 0),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(
+          color: focusedOutline
+              ? scheme.primary.withValues(alpha: 0.78)
+              : scheme.outline.withValues(alpha: 0.3),
+          width: focusedOutline ? 1.5 : 1,
+        ),
+      ),
+      alignment: Alignment.center,
+      child: child,
+    );
+  }
+
   /// Build a RichText widget for a completed word with colored letters
   /// Only shows colors when word is fully typed (same number of letters)
   Widget _buildColoredWord(int blankIndex) {
@@ -651,25 +695,30 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         ));
       }
 
-      // Show underscores for remaining normalized positions
+      // Placeholders for remaining normalized positions (thin space so each slot reads clearly)
       final remainingChars = normalizedExpected.length - normalizedInput.length;
-      for (int i = 0; i < remainingChars; i++) {
-        spans.add(TextSpan(
-          text: '_',
-          style: baseTextStyle.copyWith(
-            color: isCurrentBlank
-                ? Colors.grey[800] // Dark gray for focused
-                : Colors.grey[800], // Light gray for unfocused
-            fontWeight: isCurrentBlank
-                ? FontWeight.w500 // Thicker for focused
-                : FontWeight.w200, // Thin (1px equivalent) for unfocused
+      if (remainingChars > 0) {
+        final scheme = Theme.of(context).colorScheme;
+        final placeholderStyle = baseTextStyle.copyWith(
+          color: scheme.onSurfaceVariant.withValues(
+            alpha: isCurrentBlank ? 0.75 : 0.55,
           ),
-        ));
+          fontWeight: FontWeight.w600,
+        );
+        final placeholderText =
+            List<String>.filled(remainingChars, '_').join('\u2009');
+        spans.add(TextSpan(text: placeholderText, style: placeholderStyle));
       }
-      wordWidget = DefaultTextStyle(
-        style: baseTextStyle,
-        child: Text.rich(
-          TextSpan(children: spans),
+      wordWidget = _wrapBlankAsTextField(
+        measureStyle: baseTextStyle,
+        normalizedCharCount: normalizedExpected.length,
+        isCurrentBlank: isCurrentBlank,
+        isFullyTyped: isFullyTyped,
+        child: DefaultTextStyle(
+          style: baseTextStyle,
+          child: Text.rich(
+            TextSpan(children: spans),
+          ),
         ),
       );
     } else {
@@ -910,8 +959,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                         if (!_hasAnswered || !_isEvaluated) ...[
                           // Build phrase with words and underscores (while answering)
                           Wrap(
-                            spacing: 6,
-                            runSpacing: 4,
+                            spacing: 7,
+                            runSpacing: 6,
                             alignment: WrapAlignment.center,
                             children: List.generate(_allWords.length, (index) {
                               final isBlank = _blankIndices.contains(index);
