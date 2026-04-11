@@ -829,8 +829,11 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         },
         child: Stack(
           children: [
-            SingleChildScrollView(
-              child: Column(
+            GestureDetector(
+              onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+              behavior: HitTestBehavior.translucent,
+              child: SingleChildScrollView(
+                child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // Image at the top (centered)
@@ -1045,6 +1048,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                   const SizedBox(height: 24),
                 ],
               ),
+            ),
             ),
             // Hidden audio player for autoplay
             if (learningLemmaId != null &&
