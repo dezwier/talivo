@@ -357,8 +357,11 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
         },
         child: Stack(
           children: [
-            SingleChildScrollView(
-              child: Column(
+            GestureDetector(
+              onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+              behavior: HitTestBehavior.translucent,
+              child: SingleChildScrollView(
+                child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(
@@ -491,6 +494,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
                   const SizedBox(height: 24),
                 ],
               ),
+            ),
             ),
             if (learningLemmaId != null && _hasAnswered && _waitingForAudio)
               Positioned(
