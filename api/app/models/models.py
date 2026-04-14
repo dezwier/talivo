@@ -12,6 +12,9 @@ from app.models.topic import Topic
 from app.models.concept import Concept
 from app.models.language import Language
 from app.models.lemma import Lemma
+from app.models.script import Script
+from app.models.language_script import LanguageScript
+from app.models.lemma_script import LemmaScript
 from app.models.grammar_breakdown import GrammarBreakdown
 from app.models.grammar_catalog import GrammarCatalog  # noqa: F401 — re-exported via __all__
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma  # noqa: F401 — re-exported via __all__
@@ -35,6 +38,9 @@ __all__ = [
     'Concept',
     'Language',
     'Lemma',
+    'Script',
+    'LanguageScript',
+    'LemmaScript',
     'GrammarBreakdown',
     'GrammarCatalog',
     'GrammarCatalogLemma',

@@ -269,17 +269,28 @@ def build_lemma_response(
     lemma: Lemma,
     user_lemma: Optional[UserLemma] = None,
     grammar_tags: Optional[List[LemmaGrammarTagResponse]] = None,
+    script_texts: Optional[List[dict]] = None,
 ) -> LemmaWithUserDataResponse:
     """Build a LemmaWithUserDataResponse from a Lemma model.
     
     If user_lemma is provided, includes user_lemma_id, leitner_bin, last_review_time, next_review_at.
     Otherwise those fields are None (so dictionary swipe info shows real data when user has a bin).
     """
+    resolved_script_texts = script_texts or []
+    default_text = ""
+    for row in resolved_script_texts:
+        if row.get("is_default") is True:
+            default_text = str(row.get("text") or "").strip()
+            break
+    if not default_text and resolved_script_texts:
+        default_text = str(resolved_script_texts[0].get("text") or "").strip()
+
     base_data = {
         "id": lemma.id,
         "concept_id": lemma.concept_id,
         "language_code": lemma.language_code,
-        "translation": ensure_capitalized(lemma.term),
+        "translation": ensure_capitalized(default_text) if default_text else "",
+        "script_texts": resolved_script_texts,
         "description": lemma.description,
         "ipa": lemma.ipa,
         "notes": lemma.notes,
@@ -309,6 +320,7 @@ def build_visible_lemmas_list(
     visible_language_codes: Optional[List[str]],
     user_lemma_map: Optional[dict] = None,
     grammar_tags_by_lemma_id: Optional[dict[int, List[LemmaGrammarTagResponse]]] = None,
+    lemma_script_payloads_by_lemma_id: Optional[dict[int, List[dict]]] = None,
 ) -> List[LemmaWithUserDataResponse]:
     """Build list of lemmas for visible languages only (in order).
     
@@ -333,6 +345,9 @@ def build_visible_lemmas_list(
                         grammar_tags_by_lemma_id.get(lemma.id, [])
                         if grammar_tags_by_lemma_id
                         else [],
+                        lemma_script_payloads_by_lemma_id.get(lemma.id, [])
+                        if lemma_script_payloads_by_lemma_id
+                        else [],
                     )
                 )
     else:
@@ -345,6 +360,9 @@ def build_visible_lemmas_list(
                         user_lemma,
                         grammar_tags_by_lemma_id.get(lemma.id, [])
                         if grammar_tags_by_lemma_id
+                        else [],
+                        lemma_script_payloads_by_lemma_id.get(lemma.id, [])
+                        if lemma_script_payloads_by_lemma_id
                         else [],
                     )
                 )
@@ -536,6 +554,7 @@ def build_paired_dictionary_items(
     session,
     user_lemma_map: Optional[dict] = None,
     grammar_tags_by_lemma_id: Optional[dict[int, List[LemmaGrammarTagResponse]]] = None,
+    lemma_script_payloads_by_lemma_id: Optional[dict[int, List[dict]]] = None,
 ) -> List[PairedDictionaryItem]:
     """Build list of PairedDictionaryItem from concepts and lemmas.
     
@@ -556,6 +575,7 @@ def build_paired_dictionary_items(
             visible_language_codes,
             user_lemma_map,
             grammar_tags_by_lemma_id,
+            lemma_script_payloads_by_lemma_id,
         )
         
         source_lemma_response = visible_lemmas_list[0] if len(visible_lemmas_list) > 0 else None

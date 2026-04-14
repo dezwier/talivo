@@ -5,11 +5,13 @@ class ManualLemmaUpdate {
   final String languageCode;
   final String phrase;
   final int? cardId;
+  final List<Map<String, String>> scriptTexts;
 
   const ManualLemmaUpdate({
     required this.languageCode,
     required this.phrase,
     required this.cardId,
+    this.scriptTexts = const [],
   });
 }
 
@@ -89,12 +91,14 @@ Future<void> runEditGenerationInBackground({
           conceptId: conceptId,
           languageCode: manual.languageCode,
           translation: manual.phrase,
+          scriptTexts: manual.scriptTexts,
         );
         lemmaId = (created['id'] as int?) ?? 0;
       } else {
         await DictionaryService.instance.updateCard(
           cardId: lemmaId,
           translation: manual.phrase,
+          scriptTexts: manual.scriptTexts,
         );
       }
 
@@ -197,7 +201,8 @@ Future<String?> _resolveBackgroundLemmaTranslation({
       break;
     }
   }
-  final resolved = (matched ?? lemmas.first as Map<String, dynamic>)['translation'] as String?;
+  final resolved = (matched ??
+      lemmas.first as Map<String, dynamic>)['translation'] as String?;
   if (resolved == null || resolved.trim().isEmpty) return null;
   return resolved.trim();
 }

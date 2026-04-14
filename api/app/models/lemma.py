@@ -2,7 +2,7 @@
 Lemma model.
 """
 from sqlmodel import SQLModel, Field, Relationship
-from typing import Optional, List
+from typing import Optional, List, TYPE_CHECKING
 from datetime import datetime
 
 # Import related models so SQLAlchemy can resolve relationship targets when configuring the mapper.
@@ -11,6 +11,9 @@ from app.models.concept import Concept
 from app.models.language import Language
 from app.models.user_lemma import UserLemma
 from app.models.grammar_breakdown import GrammarBreakdown
+
+if TYPE_CHECKING:
+    from app.models.lemma_script import LemmaScript
 
 
 class Lemma(SQLModel, table=True):
@@ -39,4 +42,5 @@ class Lemma(SQLModel, table=True):
     language: Language = Relationship(back_populates="lemmas")
     user_lemmas: List[UserLemma] = Relationship(back_populates="lemma")
     grammar_breakdowns: List[GrammarBreakdown] = Relationship(back_populates="lemma")
+    script_texts: List["LemmaScript"] = Relationship(back_populates="lemma")
 

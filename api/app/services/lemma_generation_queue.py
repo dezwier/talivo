@@ -23,6 +23,10 @@ from app.services.lemma_service import (
     create_or_update_lemma_from_llm_data,
     validate_language_codes,
 )
+from app.services.lemma_script_service import (
+    build_script_prompt_metadata,
+    validate_and_collect_script_texts,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +66,7 @@ async def run_lemma_generation(
     try:
         with Session(engine) as session:
             validate_language_codes(session, [target_language_code])
+            script_prompt_metadata = build_script_prompt_metadata(session, target_language_code)
         # Always call LLM and overwrite; same behaviour for missing or existing lemma (replace_existing=True below)
         system_instruction = generate_lemma_system_instruction(
             term=term,
@@ -69,7 +74,10 @@ async def run_lemma_generation(
             attribution=attribution,
             topic_description=topic_description,
         )
-        user_prompt = generate_lemma_user_prompt(target_language=target_language_code)
+        user_prompt = generate_lemma_user_prompt(
+            target_language=target_language_code,
+            scripts=script_prompt_metadata,
+        )
 
         loop = asyncio.get_event_loop()
         try:
@@ -86,6 +94,12 @@ async def run_lemma_generation(
             ) from None
 
         validate_llm_lemma_data(llm_data, target_language_code)
+        with Session(engine) as session:
+            script_texts, default_script_code = validate_and_collect_script_texts(
+                session=session,
+                language_code=target_language_code,
+                llm_data=llm_data,
+            )
         lemma = None
         if concept_id is not None:
             with Session(engine) as session:
@@ -100,7 +114,7 @@ async def run_lemma_generation(
         # so it writes to the volume; the worker often has no access to the same volume on Railway.
         result = {
             'id': lemma.id if lemma is not None else None,
-            'term': llm_data.get('term'),
+            'term': script_texts.get(default_script_code),
             'ipa': llm_data.get('ipa'),
             'description': llm_data.get('description'),
             'token_usage': {

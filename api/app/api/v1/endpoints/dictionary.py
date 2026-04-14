@@ -28,6 +28,7 @@ from app.services.dictionary_service import (
     calculate_concepts_with_all_visible_languages,
     preload_grammar_tags_for_lemmas,
 )
+from app.services.lemma_script_service import build_lemma_script_payloads
 from app.services.filter_service import (
     build_filtered_query,
     count_concepts_without_topic,
@@ -248,6 +249,10 @@ async def get_dictionary(
         lemmas=lemmas,
         native_language_code=native_language_code,
     )
+    lemma_script_payloads_by_lemma_id = build_lemma_script_payloads(
+        session=session,
+        lemma_ids=[lemma.id for lemma in lemmas if lemma.id is not None],
+    )
     
     # Build response items
     paired_items = build_paired_dictionary_items(
@@ -257,6 +262,7 @@ async def get_dictionary(
         session,
         user_lemma_map,
         grammar_tags_by_lemma_id,
+        lemma_script_payloads_by_lemma_id,
     )
 
     # Calculate pagination metadata

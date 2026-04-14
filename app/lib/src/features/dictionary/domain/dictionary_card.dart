@@ -60,6 +60,7 @@ class DictionaryCard {
   final DateTime? lastReviewTime;
   final DateTime? nextReviewAt;
   final List<DictionaryCardGrammarTag> grammarTags;
+  final List<DictionaryCardScriptText> scriptTexts;
 
   DictionaryCard({
     required this.id,
@@ -75,6 +76,7 @@ class DictionaryCard {
     this.lastReviewTime,
     this.nextReviewAt,
     this.grammarTags = const [],
+    this.scriptTexts = const [],
   });
 
   factory DictionaryCard.fromJson(Map<String, dynamic> json) {
@@ -87,7 +89,9 @@ class DictionaryCard {
         try {
           final s = value.trim();
           if (s.isEmpty) return null;
-          final hasOffset = s.endsWith('Z') || s.contains('+') || RegExp(r'-\d{2}:?\d{2}$').hasMatch(s);
+          final hasOffset = s.endsWith('Z') ||
+              s.contains('+') ||
+              RegExp(r'-\d{2}:?\d{2}$').hasMatch(s);
           final iso = hasOffset ? s : '${s}Z';
           return DateTime.parse(iso).toLocal();
         } catch (e) {
@@ -111,10 +115,43 @@ class DictionaryCard {
       lastReviewTime: parseDateTime(json['last_review_time']),
       nextReviewAt: parseDateTime(json['next_review_at']),
       grammarTags: (json['grammar_tags'] as List<dynamic>? ?? const [])
-          .map((tag) => DictionaryCardGrammarTag.fromJson(tag as Map<String, dynamic>))
+          .map((tag) =>
+              DictionaryCardGrammarTag.fromJson(tag as Map<String, dynamic>))
           .where((tag) => tag.title.isNotEmpty)
+          .toList(),
+      scriptTexts: (json['script_texts'] as List<dynamic>? ?? const [])
+          .map((row) =>
+              DictionaryCardScriptText.fromJson(row as Map<String, dynamic>))
           .toList(),
     );
   }
 }
 
+class DictionaryCardScriptText {
+  final String scriptCode;
+  final String scriptName;
+  final String scriptType;
+  final bool isDefault;
+  final int learningOrder;
+  final String text;
+
+  DictionaryCardScriptText({
+    required this.scriptCode,
+    required this.scriptName,
+    required this.scriptType,
+    required this.isDefault,
+    required this.learningOrder,
+    required this.text,
+  });
+
+  factory DictionaryCardScriptText.fromJson(Map<String, dynamic> json) {
+    return DictionaryCardScriptText(
+      scriptCode: (json['script_code'] as String? ?? '').trim().toLowerCase(),
+      scriptName: (json['script_name'] as String? ?? '').trim(),
+      scriptType: (json['script_type'] as String? ?? '').trim(),
+      isDefault: json['is_default'] == true,
+      learningOrder: (json['learning_order'] as num?)?.toInt() ?? 1,
+      text: (json['text'] as String? ?? '').trim(),
+    );
+  }
+}

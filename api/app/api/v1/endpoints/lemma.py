@@ -38,6 +38,13 @@ from app.services.lemma_service import (
     validate_language_codes,
     find_concept_by_term,
 )
+from app.services.lemma_script_service import upsert_default_script_text_for_language
+from app.services.lemma_script_service import (
+    build_lemma_script_payloads,
+    normalize_script_text_request,
+    validate_and_collect_script_texts,
+    upsert_lemma_scripts,
+)
 from app.services.subscription_service import is_user_subscriber
 from app.services.concept_service import (
     get_daily_concept_creation_count,
@@ -51,6 +58,31 @@ from app.core.dependencies import get_redis
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/lemmas", tags=["lemmas"])
+
+
+def _build_lemma_response(
+    lemma: Lemma,
+    script_texts: list[dict[str, object]] | None = None,
+) -> LemmaResponse:
+    resolved_script_texts = script_texts or []
+    default_text = ""
+    for row in resolved_script_texts:
+        if row.get("is_default") is True:
+            default_text = str(row.get("text") or "").strip()
+            break
+    if not default_text and resolved_script_texts:
+        default_text = str(resolved_script_texts[0].get("text") or "").strip()
+
+    return LemmaResponse(
+        id=lemma.id,
+        concept_id=lemma.concept_id,
+        language_code=lemma.language_code,
+        translation=ensure_capitalized(default_text) if default_text else "",
+        script_texts=resolved_script_texts,
+        description=lemma.description,
+        ipa=lemma.ipa,
+        notes=lemma.notes,
+    )
 
 
 @router.get("", response_model=List[LemmaResponse])
@@ -84,19 +116,9 @@ async def get_lemmas(
     lemmas = session.exec(
         query.offset(skip).limit(limit).order_by(Lemma.created_at.desc())
     ).all()
-    
-    return [
-        LemmaResponse(
-            id=lemma.id,
-            concept_id=lemma.concept_id,
-            language_code=lemma.language_code,
-            translation=ensure_capitalized(lemma.term),
-            description=lemma.description,
-            ipa=lemma.ipa,
-            notes=lemma.notes
-        )
-        for lemma in lemmas
-    ]
+    script_payloads = build_lemma_script_payloads(session, [lemma.id for lemma in lemmas if lemma.id is not None])
+
+    return [_build_lemma_response(lemma, script_payloads.get(lemma.id, [])) for lemma in lemmas]
 
 
 @router.get("/concept/{concept_id}", response_model=List[LemmaWithUserDataResponse])
@@ -128,6 +150,7 @@ async def get_lemmas_by_concept_id(
     lemmas = session.exec(
         select(Lemma).where(Lemma.concept_id == concept_id).order_by(Lemma.created_at.desc())
     ).all()
+    script_payloads = build_lemma_script_payloads(session, [lemma.id for lemma in lemmas if lemma.id is not None])
     
     # If user is authenticated, fetch user lemma data for each lemma
     user_id = current_user.id if current_user else None
@@ -215,7 +238,11 @@ async def get_lemmas_by_concept_id(
             'id': lemma.id,
             'concept_id': lemma.concept_id,
             'language_code': lemma.language_code,
-            'translation': ensure_capitalized(lemma.term),
+            'translation': _build_lemma_response(
+                lemma,
+                script_payloads.get(lemma.id, []),
+            ).translation,
+            'script_texts': script_payloads.get(lemma.id, []),
             'description': lemma.description,
             'ipa': lemma.ipa,
             'notes': lemma.notes,
@@ -262,7 +289,17 @@ async def create_lemma(
             detail="Concept does not belong to you",
         )
     validate_language_codes(session, [request.language_code.lower()])
-    term = normalize_lemma_term(request.translation)
+    request_script_texts = normalize_script_text_request(request.script_texts)
+    script_payload_dict = {
+        "term": request.translation,
+        "scripts": request_script_texts,
+    }
+    normalized_script_texts, default_script_code = validate_and_collect_script_texts(
+        session=session,
+        language_code=request.language_code.lower(),
+        llm_data=script_payload_dict,
+    )
+    term = normalize_lemma_term(normalized_script_texts[default_script_code])
     term = ensure_capitalized(term)
     lemma = Lemma(
         concept_id=request.concept_id,
@@ -275,6 +312,8 @@ async def create_lemma(
     )
     try:
         session.add(lemma)
+        session.flush()
+        upsert_lemma_scripts(session, lemma.id, normalized_script_texts)
         session.commit()
         session.refresh(lemma)
     except IntegrityError as e:
@@ -293,7 +332,11 @@ async def create_lemma(
         id=lemma.id,
         concept_id=lemma.concept_id,
         language_code=lemma.language_code,
-        translation=ensure_capitalized(lemma.term),
+        translation=_build_lemma_response(
+            lemma,
+            build_lemma_script_payloads(session, [lemma.id]).get(lemma.id, []),
+        ).translation,
+        script_texts=build_lemma_script_payloads(session, [lemma.id]).get(lemma.id, []),
         description=lemma.description,
         ipa=lemma.ipa,
         notes=lemma.notes,
@@ -645,14 +688,9 @@ async def get_lemma(
             detail="Lemma not found"
         )
     
-    return LemmaResponse(
-        id=lemma.id,
-        concept_id=lemma.concept_id,
-        language_code=lemma.language_code,
-        translation=ensure_capitalized(lemma.term),
-        description=lemma.description,
-        ipa=lemma.ipa,
-        notes=lemma.notes
+    return _build_lemma_response(
+        lemma,
+        build_lemma_script_payloads(session, [lemma.id]).get(lemma.id, []),
     )
 
 
@@ -680,6 +718,20 @@ async def update_lemma(
             detail="Concept does not belong to you",
         )
 
+    normalized_script_texts: dict[str, str] | None = None
+    default_script_code: str | None = None
+    if request.script_texts is not None:
+        request_script_texts = normalize_script_text_request(request.script_texts)
+        payload = {
+            "term": request.translation or lemma.term,
+            "scripts": request_script_texts,
+        }
+        normalized_script_texts, default_script_code = validate_and_collect_script_texts(
+            session=session,
+            language_code=lemma.language_code,
+            llm_data=payload,
+        )
+
     # Check if translation update would create a duplicate
     if request.translation is not None:
         new_term = normalize_lemma_term(request.translation)
@@ -704,6 +756,12 @@ async def update_lemma(
         lemma.term = new_term
         lemma.updated_at = datetime.now(timezone.utc)
         lemma.updated_by_user_id = current_user.id
+    elif normalized_script_texts is not None and default_script_code is not None:
+        default_text = normalized_script_texts.get(default_script_code)
+        if default_text:
+            lemma.term = ensure_capitalized(normalize_lemma_term(default_text))
+            lemma.updated_at = datetime.now(timezone.utc)
+            lemma.updated_by_user_id = current_user.id
     
     if request.description is not None:
         lemma.description = request.description.strip()
@@ -717,6 +775,15 @@ async def update_lemma(
     
     try:
         session.add(lemma)
+        if normalized_script_texts is not None:
+            upsert_lemma_scripts(session, lemma.id, normalized_script_texts)
+        elif request.translation is not None:
+            upsert_default_script_text_for_language(
+                session=session,
+                lemma_id=lemma.id,
+                language_code=lemma.language_code,
+                text=lemma.term,
+            )
         session.commit()
         session.refresh(lemma)
     except IntegrityError as e:
@@ -726,14 +793,9 @@ async def update_lemma(
             detail="Failed to update lemma: duplicate constraint violation"
         ) from e
     
-    return LemmaResponse(
-        id=lemma.id,
-        concept_id=lemma.concept_id,
-        language_code=lemma.language_code,
-        translation=ensure_capitalized(lemma.term),
-        description=lemma.description,
-        ipa=lemma.ipa,
-        notes=lemma.notes
+    return _build_lemma_response(
+        lemma,
+        build_lemma_script_payloads(session, [lemma.id]).get(lemma.id, []),
     )
 
 

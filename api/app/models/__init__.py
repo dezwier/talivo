@@ -9,6 +9,9 @@ from app.models.topic import Topic
 from app.models.concept import Concept
 from app.models.language import Language
 from app.models.lemma import Lemma
+from app.models.script import Script
+from app.models.language_script import LanguageScript
+from app.models.lemma_script import LemmaScript
 from app.models.grammar_breakdown import GrammarBreakdown
 from app.models.grammar_catalog import GrammarCatalog
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
@@ -45,6 +48,9 @@ _models_module.Topic = Topic
 _models_module.Concept = Concept
 _models_module.Language = Language
 _models_module.Lemma = Lemma
+_models_module.Script = Script
+_models_module.LanguageScript = LanguageScript
+_models_module.LemmaScript = LemmaScript
 _models_module.GrammarBreakdown = GrammarBreakdown
 _models_module.GrammarCatalog = GrammarCatalog
 _models_module.GrammarCatalogLemma = GrammarCatalogLemma
@@ -78,6 +84,9 @@ __all__ = [
     'Concept',
     'Language',
     'Lemma',
+    'Script',
+    'LanguageScript',
+    'LemmaScript',
     'GrammarBreakdown',
     'GrammarCatalog',
     'GrammarCatalogLemma',

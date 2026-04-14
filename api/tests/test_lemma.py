@@ -1,6 +1,20 @@
 """Lemma endpoints: GET list, GET by concept id, GET by id."""
 from fastapi.testclient import TestClient
+from sqlmodel import Session, select
+
+from app.core.database import engine
 from app.api.v1.endpoints import lemma_generation
+from app.models.models import (
+    Concept,
+    ConceptTopic,
+    Language,
+    LanguageScript,
+    LemmaScript,
+    Script,
+    Topic,
+)
+from app.services.lemma_service import create_or_update_lemma_from_llm_data
+from app.services.prompt_service import generate_lemma_user_prompt
 
 
 def test_get_lemmas_returns_200(client: TestClient):
@@ -121,3 +135,94 @@ def test_generate_description_from_phrase_empty_returns_400(client: TestClient):
         json={"phrase": "   ", "target_language": "en"},
     )
     assert response.status_code == 400
+
+
+def test_generate_lemma_user_prompt_lists_requested_scripts():
+    prompt = generate_lemma_user_prompt(
+        target_language="jp",
+        scripts=[
+            {"script_code": "kanji", "script_name": "Kanji", "is_default": True},
+            {"script_code": "latin_translit", "script_name": "Latin (Transliteration)", "is_default": False},
+        ],
+    )
+    assert '"scripts"' in prompt
+    assert '"script_code": "kanji"' in prompt
+    assert '"script_code": "latin_translit"' in prompt
+    assert 'default script is "kanji"' in prompt.lower()
+
+
+def test_create_or_update_lemma_writes_lemma_script_and_preserves_existing_term(client: TestClient, test_user):
+    user, _ = test_user
+    with Session(engine) as session:
+        if session.get(Language, "jp") is None:
+            session.add(Language(code="jp", name="Japanese"))
+            session.commit()
+
+        if session.get(Script, 12) is None:
+            session.add(Script(id=12, code="kanji", name="Kanji", type="logographic"))
+        if session.get(Script, 2) is None:
+            session.add(Script(id=2, code="latin_translit", name="Latin (Transliteration)", type="alphabet"))
+        session.commit()
+
+        if session.get(LanguageScript, ("jp", 12)) is None:
+            session.add(LanguageScript(language_code="jp", script_id=12, is_default=True, learning_order=1))
+        if session.get(LanguageScript, ("jp", 2)) is None:
+            session.add(LanguageScript(language_code="jp", script_id=2, is_default=False, learning_order=2))
+        session.commit()
+
+        topic = Topic(name="Grammar")
+        session.add(topic)
+        session.commit()
+        session.refresh(topic)
+
+        concept = Concept(user_id=user.id, term="Hello")
+        session.add(concept)
+        session.commit()
+        session.refresh(concept)
+
+        session.add(ConceptTopic(concept_id=concept.id, topic_id=topic.id))
+        session.commit()
+
+        lemma = create_or_update_lemma_from_llm_data(
+            session=session,
+            concept_id=concept.id,
+            language_code="jp",
+            llm_data={
+                "description": "Short grammatical description.",
+                "scripts": [
+                    {"script_code": "kanji", "text": "今日は"},
+                    {"script_code": "latin_translit", "text": "konnichi wa"},
+                ],
+            },
+            replace_existing=True,
+            updated_by_user_id=user.id,
+        )
+        assert lemma.term == "今日は"
+
+        updated = create_or_update_lemma_from_llm_data(
+            session=session,
+            concept_id=concept.id,
+            language_code="jp",
+            llm_data={
+                "description": "Updated grammatical description.",
+                "scripts": [
+                    {"script_code": "kanji", "text": "明日は"},
+                    {"script_code": "latin_translit", "text": "ashita wa"},
+                ],
+            },
+            replace_existing=True,
+            updated_by_user_id=user.id,
+        )
+        assert updated.id == lemma.id
+        assert updated.term == "今日は"
+
+        script_texts = {
+            code: text
+            for code, text in session.exec(
+                select(Script.code, LemmaScript.text)
+                .join(LemmaScript, LemmaScript.script_id == Script.id)
+                .where(LemmaScript.lemma_id == lemma.id)
+            ).all()
+        }
+        assert script_texts["kanji"] == "明日は"
+        assert script_texts["latin_translit"] == "ashita wa"

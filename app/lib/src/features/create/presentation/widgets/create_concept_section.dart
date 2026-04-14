@@ -7,6 +7,7 @@ import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
+import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/create_topic_dialog.dart';
@@ -276,6 +277,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       processingStore.removeEditInProgress(conceptId);
       if (mounted) {
         Provider.of<UserNotificationStore>(context, listen: false).refresh();
+        UserCardsDataRefreshNotifier().request();
       }
     };
 
