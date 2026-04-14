@@ -532,20 +532,41 @@ async def get_language_summary_stats(
             for lang_code, words_set in words_by_language.items()
         }
     
-    # Query: Cards made = count of concepts created by this user (concept table only)
+    # Query: Cards made per language = concepts created by this user that have a non-empty lemma_script in that language.
     concept_alias_summary = aliased(Concept)
-    cards_made_count_query_auth = (
-        select(func.count(concept_alias_summary.id).label('count'))
+    lemma_alias_cards = aliased(Lemma)
+    lemma_script_alias_cards = aliased(LemmaScript)
+    cards_made_query_auth = (
+        select(
+            lemma_alias_cards.language_code,
+            func.count(func.distinct(concept_alias_summary.id)).label('count'),
+        )
         .select_from(concept_alias_summary)
+        .join(
+            lemma_alias_cards,
+            lemma_alias_cards.concept_id == concept_alias_summary.id,
+        )
+        .join(
+            lemma_script_alias_cards,
+            lemma_script_alias_cards.lemma_id == lemma_alias_cards.id,
+        )
         .where(
             concept_alias_summary.user_id == user_id,
-            concept_alias_summary.user_id.isnot(None)
+            concept_alias_summary.user_id.isnot(None),
+            lemma_script_alias_cards.text.isnot(None),
+            lemma_script_alias_cards.text != "",
         )
     )
-    cards_made_row_auth = session.exec(cards_made_count_query_auth).first()
-    cards_made_total_auth = (
-        int(cards_made_row_auth) if isinstance(cards_made_row_auth, (int, float)) else (int(cards_made_row_auth[0]) if cards_made_row_auth is not None else 0)
-    )
+    if visible_language_codes:
+        cards_made_query_auth = cards_made_query_auth.where(
+            lemma_alias_cards.language_code.in_(visible_language_codes)  # type: ignore[attr-defined]
+        )
+    cards_made_query_auth = cards_made_query_auth.group_by(lemma_alias_cards.language_code)
+    cards_made_results_auth = session.exec(cards_made_query_auth).all()
+    cards_made_map_auth = {
+        row.language_code: int(row.count or 0)
+        for row in cards_made_results_auth
+    }
     
     # Query: Graduated count per language (user_lemma_script rows with leitner_bin >= 10)
     graduated_query_auth = (
@@ -574,18 +595,25 @@ async def get_language_summary_stats(
     graduated_results_auth = session.exec(graduated_query_auth).all()
     graduated_map_auth = {row.language_code: int(row.graduated_count or 0) for row in graduated_results_auth}
     
-    # Build response (coerce all numerics to int for JSON serialization)
+    # Build response (coerce all numerics to int for JSON serialization).
+    # Include requested visible languages even when there are no progress rows yet.
+    stats_rows_by_language = {row.language_code: row for row in results}
+    response_languages = set(stats_rows_by_language.keys())
+    if visible_language_codes:
+        response_languages.update(visible_language_codes)
+    response_languages.update(cards_made_map_auth.keys())
+
     language_stats = [
         LanguageStat(
-            language_code=row.language_code,
-            lemma_count=int(row.lemma_count or 0),
-            exercise_count=int(row.exercise_count or 0),
-            lesson_count=lesson_counts_map.get(row.language_code, 0),
-            unique_words_count=unique_words_map.get(row.language_code, 0),
-            cards_made=cards_made_total_auth,
-            graduated_count=graduated_map_auth.get(row.language_code, 0)
+            language_code=language_code,
+            lemma_count=int((stats_rows_by_language.get(language_code).lemma_count if stats_rows_by_language.get(language_code) is not None else 0) or 0),
+            exercise_count=int((stats_rows_by_language.get(language_code).exercise_count if stats_rows_by_language.get(language_code) is not None else 0) or 0),
+            lesson_count=lesson_counts_map.get(language_code, 0),
+            unique_words_count=unique_words_map.get(language_code, 0),
+            cards_made=cards_made_map_auth.get(language_code, 0),
+            graduated_count=graduated_map_auth.get(language_code, 0)
         )
-        for row in results
+        for language_code in sorted(response_languages)
     ]
     
     return SummaryStatsResponse(language_stats=language_stats)
