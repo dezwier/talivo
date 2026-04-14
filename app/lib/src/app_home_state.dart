@@ -38,6 +38,70 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   String? _lastGrammarLearningLang;
   String? _lastGrammarNativeLang;
 
+  /// `null` while checking the API; `false` when none or error; `true` when the catalog has entries.
+  bool? _grammarCatalogHasFeatures;
+  String? _grammarCatalogRequestedLearning;
+  String? _grammarCatalogRequestedNative;
+  int _grammarCatalogAvailabilitySeq = 0;
+
+  void _closeGrammarEndDrawerIfOpen() {
+    _wideScreenScaffoldKey.currentState?.closeEndDrawer();
+    _smallScreenScaffoldKey.currentState?.closeEndDrawer();
+  }
+
+  void _cancelGrammarCatalogAvailability() {
+    final hadWork = _grammarCatalogRequestedLearning != null ||
+        _grammarCatalogHasFeatures != false;
+    _grammarCatalogAvailabilitySeq++;
+    _grammarCatalogRequestedLearning = null;
+    _grammarCatalogRequestedNative = null;
+    if (!hadWork) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _closeGrammarEndDrawerIfOpen();
+      setState(() => _grammarCatalogHasFeatures = false);
+    });
+  }
+
+  void _maybeSyncGrammarCatalogAvailability(String? learning, String? native) {
+    if (learning == null ||
+        learning.isEmpty ||
+        native == null ||
+        native.isEmpty) {
+      _cancelGrammarCatalogAvailability();
+      return;
+    }
+    if (_grammarCatalogRequestedLearning == learning &&
+        _grammarCatalogRequestedNative == native) {
+      return;
+    }
+    _grammarCatalogRequestedLearning = learning;
+    _grammarCatalogRequestedNative = native;
+    _grammarCatalogAvailabilitySeq++;
+    final seq = _grammarCatalogAvailabilitySeq;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || seq != _grammarCatalogAvailabilitySeq) return;
+      _closeGrammarEndDrawerIfOpen();
+      setState(() => _grammarCatalogHasFeatures = null);
+      try {
+        final features = await GrammarCatalogService.getFeatures(
+          learningLanguageCode: learning,
+          nativeLanguageCode: native,
+        );
+        if (!mounted || seq != _grammarCatalogAvailabilitySeq) return;
+        if (features.isEmpty) {
+          _closeGrammarEndDrawerIfOpen();
+        }
+        setState(() => _grammarCatalogHasFeatures = features.isNotEmpty);
+      } catch (_) {
+        if (!mounted || seq != _grammarCatalogAvailabilitySeq) return;
+        _closeGrammarEndDrawerIfOpen();
+        setState(() => _grammarCatalogHasFeatures = false);
+      }
+    });
+  }
+
   void _persistInfoScrollOffset() {
     final c = _infoDrawerScrollController;
     if (c.hasClients) {
@@ -104,7 +168,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   /// Opens the shell [Scaffold] end drawer (same mechanism as [InfoDrawer]).
   void _openGrammarCatalogDrawer() {
     final isLoggedIn = Provider.of<AuthProvider>(context, listen: false).isLoggedIn;
-    if (!isLoggedIn) return;
+    if (!isLoggedIn || _grammarCatalogHasFeatures != true) return;
     final wide = _wideScreenScaffoldKey.currentState;
     if (wide != null) {
       wide.openEndDrawer();
@@ -258,7 +322,9 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         isCurrentTab: currentIndex == 2,
         forceInitialLoad: _forceInitialLearnLoad,
         onNavigateToProfile: _goToProfileTab,
-        onOpenGrammarCatalog: _openGrammarCatalogDrawer,
+        onOpenGrammarCatalog: _grammarCatalogHasFeatures == true
+            ? _openGrammarCatalogDrawer
+            : null,
         singleConceptLessonRequestId: _pendingSingleConceptLessonId,
         singleConceptLessonRequestKey: _pendingSingleConceptLessonKey,
         onSingleConceptLessonRequestConsumed:
@@ -495,6 +561,12 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           // Reset so the next logout can immediately mark splash ready again.
           _didSetSplashReadyForLoggedOut = false;
         }
+        if (!auth.isLoggedIn) {
+          if (_grammarCatalogRequestedLearning != null ||
+              _grammarCatalogHasFeatures != false) {
+            _cancelGrammarCatalogAvailability();
+          }
+        }
         // Once auth is ready and user is logged in (cold start / restart), refresh notifications so bell shows unread count (Android & iOS).
         if (!auth.isInitializing &&
             auth.isLoggedIn &&
@@ -548,6 +620,18 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         _lastGrammarLearningLang = learning;
         _lastGrammarNativeLang = native;
 
+        if (auth.isLoggedIn &&
+            !auth.isInitializing &&
+            !needsLanguageSetup) {
+          _maybeSyncGrammarCatalogAvailability(learning, native);
+        } else if (auth.isLoggedIn &&
+            (auth.isInitializing || needsLanguageSetup)) {
+          if (_grammarCatalogRequestedLearning != null ||
+              _grammarCatalogHasFeatures != false) {
+            _cancelGrammarCatalogAvailability();
+          }
+        }
+
         final bottomNav = AppHomeBottomNav(
           currentIndex: _currentIndex,
           navPulseTicks: _navPulseTicks,
@@ -600,7 +684,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                       });
                     },
                   ),
-                  endDrawer: auth.isLoggedIn
+                  endDrawer: auth.isLoggedIn && _grammarCatalogHasFeatures == true
                       ? GrammarCatalogEndDrawer(
                           scrollController: _grammarCatalogScrollController,
                           navigatorKey: _grammarDrawerNavigatorKey,
@@ -623,6 +707,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                               () => _grammarDrawerOpenArticleCatalogId = id),
                         )
                       : null,
+                  endDrawerEnableOpenDragGesture: _grammarCatalogHasFeatures == true,
                   body: LayoutBuilder(
                     builder: (context, constraints) {
                       final availableWidth = constraints.maxWidth;
@@ -672,7 +757,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                       });
                     },
                   ),
-                  endDrawer: auth.isLoggedIn
+                  endDrawer: auth.isLoggedIn && _grammarCatalogHasFeatures == true
                       ? GrammarCatalogEndDrawer(
                           scrollController: _grammarCatalogScrollController,
                           navigatorKey: _grammarDrawerNavigatorKey,
@@ -695,6 +780,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                               () => _grammarDrawerOpenArticleCatalogId = id),
                         )
                       : null,
+                  endDrawerEnableOpenDragGesture: _grammarCatalogHasFeatures == true,
                   body: IndexedStack(
                     index: _currentIndex,
                     children:
