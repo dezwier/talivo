@@ -96,6 +96,7 @@ class StatisticsService {
     String? search,
     String? leitnerBins, // Comma-separated list of bin numbers, or null if all bins selected
     String? learningStatus, // Comma-separated list, or null if all statuses selected
+    List<String>? learningScriptCodes, // Optional script-code list for lesson/script-level filtering
   }) async {
     // Create FilterConfig from parameters
     final filterConfig = FilterConfig(
@@ -109,6 +110,7 @@ class StatisticsService {
       search: search,
       leitnerBins: leitnerBins,
       learningStatus: learningStatus,
+      learningScriptCodes: learningScriptCodes,
     );
     
     // Create request body

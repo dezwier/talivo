@@ -226,11 +226,19 @@ def generate_lesson_concepts(
     if selected_script_codes:
         invalid_codes = sorted(selected_script_codes - set(script_ids_by_code.keys()))
         if invalid_codes:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid script codes for language {learning_language_code}: {', '.join(invalid_codes)}",
+            logger.info(
+                "Ignoring invalid script codes for language %s: %s",
+                learning_language_code,
+                ", ".join(invalid_codes),
             )
-        allowed_script_ids = {script_ids_by_code[code] for code in selected_script_codes}
+        allowed_script_ids = {
+            script_ids_by_code[code]
+            for code in selected_script_codes
+            if code in script_ids_by_code
+        }
+        if not allowed_script_ids:
+            # If all requested codes were stale/invalid (e.g. language switch), fall back to all scripts.
+            allowed_script_ids = {int(row[0]) for row in script_rows}
     else:
         allowed_script_ids = {int(row[0]) for row in script_rows}
 

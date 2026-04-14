@@ -21,6 +21,7 @@ class FilterConfig(BaseModel):
     search: Optional[str] = None  # Optional search query for concept.term and lemma.term
     leitner_bins: Optional[str] = None  # Comma-separated list of bin numbers (e.g., "0,1,2,3"), or null if all bins selected
     learning_status: Optional[str] = None  # Comma-separated list (e.g., "new,due,learned"), or null if all statuses selected
+    learning_script_codes: Optional[List[str]] = None  # Optional script-code list for lesson/script-level filters
     only_own_concepts: Optional[bool] = None  # When True, restrict to Concept.user_id == user_id (for generation: only cards you own)
 
     class Config:
