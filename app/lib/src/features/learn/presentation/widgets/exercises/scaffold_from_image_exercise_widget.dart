@@ -4,6 +4,7 @@ import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
+import 'package:archipelago/src/features/learn/utils/exercise_segmentation.dart';
 
 /// Widget that displays a Scaffold From Image exercise
 /// Shows an image at the top, phrase builder in the middle, and shuffled word buttons at the bottom
@@ -15,7 +16,8 @@ class ScaffoldFromImageExerciseWidget extends StatefulWidget {
   final bool autoPlay;
   final VoidCallback onComplete;
   final Function(Exercise exercise)? onExerciseStart;
-  final Function(Exercise exercise, ExerciseOutcome outcome, {int? hintCount, String? failureReason})? onExerciseComplete;
+  final Function(Exercise exercise, ExerciseOutcome outcome,
+      {int? hintCount, String? failureReason})? onExerciseComplete;
 
   const ScaffoldFromImageExerciseWidget({
     super.key,
@@ -29,14 +31,18 @@ class ScaffoldFromImageExerciseWidget extends StatefulWidget {
   });
 
   @override
-  State<ScaffoldFromImageExerciseWidget> createState() => _ScaffoldFromImageExerciseWidgetState();
+  State<ScaffoldFromImageExerciseWidget> createState() =>
+      _ScaffoldFromImageExerciseWidgetState();
 }
 
-class _ScaffoldFromImageExerciseWidgetState extends State<ScaffoldFromImageExerciseWidget> {
+class _ScaffoldFromImageExerciseWidgetState
+    extends State<ScaffoldFromImageExerciseWidget> {
   List<String> _selectedWords = [];
   List<String> _availableWords = [];
   List<String> _expectedWords = []; // The correct order of words
-  List<bool?> _wordCorrectness = []; // null = not checked, true = correct, false = incorrect
+  ExerciseSegmentationMode _segmentationMode = ExerciseSegmentationMode.word;
+  List<bool?> _wordCorrectness =
+      []; // null = not checked, true = correct, false = incorrect
   String _originalPhrase = '';
   bool _isCorrect = false;
   bool _waitingForAudio = false;
@@ -57,20 +63,19 @@ class _ScaffoldFromImageExerciseWidgetState extends State<ScaffoldFromImageExerc
     _startTracking();
   }
 
-
   @override
   void didUpdateWidget(ScaffoldFromImageExerciseWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     // Reset state when exercise changes (check both ID and concept ID)
     final oldConceptId = _getConceptId(oldWidget.exercise.concept);
     final newConceptId = _getConceptId(widget.exercise.concept);
-    if (oldWidget.exercise.id != widget.exercise.id || 
+    if (oldWidget.exercise.id != widget.exercise.id ||
         oldConceptId != newConceptId) {
       _resetState();
       _startTracking();
     }
   }
-  
+
   void _startTracking() {
     if (!_hasStartedTracking && widget.onExerciseStart != null) {
       _hasStartedTracking = true;
@@ -104,8 +109,9 @@ class _ScaffoldFromImageExerciseWidgetState extends State<ScaffoldFromImageExerc
 
   void _initializeWords() {
     final exerciseConcept = widget.exercise.concept;
-    final learningLemma = exerciseConcept['learning_lemma'] as Map<String, dynamic>?;
-    
+    final learningLemma =
+        exerciseConcept['learning_lemma'] as Map<String, dynamic>?;
+
     if (learningLemma == null) {
       _originalPhrase = '';
       _availableWords = [];
@@ -115,14 +121,14 @@ class _ScaffoldFromImageExerciseWidgetState extends State<ScaffoldFromImageExerc
 
     final phrase = learningLemma['translation'] as String? ?? '';
     _originalPhrase = phrase.trim();
-    
-    // Split phrase by spaces to get words, trim each word
-    final words = _originalPhrase.split(' ').where((w) => w.trim().isNotEmpty).map((w) => w.trim()).toList();
-    _expectedWords = words;
-    
+
+    final segmentation = segmentForScaffold(_originalPhrase);
+    _expectedWords = segmentation.units;
+    _segmentationMode = segmentation.mode;
+
     // Shuffle words using exercise ID as seed for consistency
     final random = Random(widget.exercise.id.hashCode);
-    _availableWords = List<String>.from(words)..shuffle(random);
+    _availableWords = List<String>.from(_expectedWords)..shuffle(random);
   }
 
   /// Get the full image URL
@@ -130,35 +136,38 @@ class _ScaffoldFromImageExerciseWidgetState extends State<ScaffoldFromImageExerc
     if (imageUrl == null || imageUrl.isEmpty) {
       return null;
     }
-    
+
     // Build base URL
     if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
       return imageUrl;
     } else {
       // Otherwise, prepend the API base URL
-      final cleanUrl = imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
+      final cleanUrl =
+          imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
       return '${ApiConfig.baseUrl}/$cleanUrl';
     }
   }
 
-  void _handleWordButtonTap(String word) {
+  void _handleWordButtonTap(int availableIndex) {
     if (_hasAnswered || _waitingForAudio) return;
-    
+    if (availableIndex < 0 || availableIndex >= _availableWords.length) return;
+    final word = _availableWords[availableIndex];
+
     final selectedIndex = _selectedWords.length;
     bool isCorrect = false;
-    
+
     if (selectedIndex < _expectedWords.length) {
       // Normalize both words for comparison (case-insensitive, trimmed)
       final expectedWord = _expectedWords[selectedIndex].toLowerCase().trim();
       final tappedWord = word.toLowerCase().trim();
       isCorrect = expectedWord == tappedWord;
     }
-    
+
     setState(() {
       _selectedWords.add(word);
       _wordCorrectness.add(isCorrect);
-      _availableWords.remove(word);
-      
+      _availableWords.removeAt(availableIndex);
+
       // Track wrong order
       if (!isCorrect && !_hasWrongOrder) {
         _hasWrongOrder = true;
@@ -176,13 +185,13 @@ class _ScaffoldFromImageExerciseWidgetState extends State<ScaffoldFromImageExerc
 
   void _handlePhraseWordTap(int index) {
     if (_hasAnswered || _waitingForAudio) return;
-    
+
     final word = _selectedWords[index];
     setState(() {
       _selectedWords.removeAt(index);
       _wordCorrectness.removeAt(index);
       _availableWords.add(word);
-      
+
       // Re-check all remaining words after removal
       _recheckAllWords();
     });
@@ -197,7 +206,7 @@ class _ScaffoldFromImageExerciseWidgetState extends State<ScaffoldFromImageExerc
         final selectedWord = _selectedWords[i].toLowerCase().trim();
         final isCorrect = expectedWord == selectedWord;
         _wordCorrectness.add(isCorrect);
-        
+
         // Track wrong order
         if (!isCorrect && !_hasWrongOrder) {
           _hasWrongOrder = true;
@@ -213,7 +222,7 @@ class _ScaffoldFromImageExerciseWidgetState extends State<ScaffoldFromImageExerc
 
   void _handleResetAll() {
     if (_hasAnswered || _waitingForAudio) return;
-    
+
     setState(() {
       // Move all selected words back to available
       _availableWords.addAll(_selectedWords);
@@ -233,8 +242,9 @@ class _ScaffoldFromImageExerciseWidgetState extends State<ScaffoldFromImageExerc
     });
 
     // Determine outcome
-    final outcome = _hasWrongOrder ? ExerciseOutcome.failed : ExerciseOutcome.succeeded;
-    
+    final outcome =
+        _hasWrongOrder ? ExerciseOutcome.failed : ExerciseOutcome.succeeded;
+
     // Report completion
     if (widget.onExerciseComplete != null) {
       widget.onExerciseComplete!(
@@ -257,10 +267,10 @@ class _ScaffoldFromImageExerciseWidgetState extends State<ScaffoldFromImageExerc
     });
   }
 
-
-  Widget _buildWordButton(String word, bool isDisabled) {
+  Widget _buildWordButton(String word, bool isDisabled,
+      {required int availableIndex}) {
     return GestureDetector(
-      onTap: isDisabled ? null : () => _handleWordButtonTap(word),
+      onTap: isDisabled ? null : () => _handleWordButtonTap(availableIndex),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
@@ -288,13 +298,14 @@ class _ScaffoldFromImageExerciseWidgetState extends State<ScaffoldFromImageExerc
   }
 
   Widget _buildPhraseWordButton(String word, int index) {
-    final isCorrect = index < _wordCorrectness.length ? _wordCorrectness[index] : null;
+    final isCorrect =
+        index < _wordCorrectness.length ? _wordCorrectness[index] : null;
     final showFeedback = isCorrect != null;
-    
+
     Color borderColor;
     Color backgroundColor;
     Color textColor;
-    
+
     if (showFeedback) {
       if (isCorrect == true) {
         borderColor = Colors.green;
@@ -310,7 +321,7 @@ class _ScaffoldFromImageExerciseWidgetState extends State<ScaffoldFromImageExerc
       backgroundColor = Theme.of(context).colorScheme.primaryContainer;
       textColor = Theme.of(context).colorScheme.onPrimaryContainer;
     }
-    
+
     return GestureDetector(
       onTap: () => _handlePhraseWordTap(index),
       child: Container(
@@ -335,13 +346,14 @@ class _ScaffoldFromImageExerciseWidgetState extends State<ScaffoldFromImageExerc
 
   @override
   Widget build(BuildContext context) {
-    
     // Get the exercise concept
     final exerciseConcept = widget.exercise.concept;
     final imageUrl = _getImageUrl(exerciseConcept['image_url'] as String?);
-    final learningLemma = exerciseConcept['learning_lemma'] as Map<String, dynamic>?;
-    final nativeLemma = exerciseConcept['native_lemma'] as Map<String, dynamic>?;
-    
+    final learningLemma =
+        exerciseConcept['learning_lemma'] as Map<String, dynamic>?;
+    final nativeLemma =
+        exerciseConcept['native_lemma'] as Map<String, dynamic>?;
+
     if (imageUrl == null || imageUrl.isEmpty) {
       return Center(
         child: Column(
@@ -350,7 +362,10 @@ class _ScaffoldFromImageExerciseWidgetState extends State<ScaffoldFromImageExerc
             Icon(
               Icons.image_not_supported,
               size: 64,
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.3),
             ),
             const SizedBox(height: 16),
             Text(
@@ -375,7 +390,10 @@ class _ScaffoldFromImageExerciseWidgetState extends State<ScaffoldFromImageExerc
             Icon(
               Icons.info_outline,
               size: 64,
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.3),
             ),
             const SizedBox(height: 16),
             Text(
@@ -396,7 +414,8 @@ class _ScaffoldFromImageExerciseWidgetState extends State<ScaffoldFromImageExerc
     final learningLemmaId = learningLemma['id'] as int?;
     final learningAudioPath = learningLemma['audio_path'] as String?;
     final learningTerm = learningLemma['translation'] as String?;
-    final learningLanguageCode = (learningLemma['language_code'] as String? ?? '').toLowerCase();
+    final learningLanguageCode =
+        (learningLemma['language_code'] as String? ?? '').toLowerCase();
 
     return Stack(
       children: [
@@ -406,7 +425,8 @@ class _ScaffoldFromImageExerciseWidgetState extends State<ScaffoldFromImageExerc
             children: [
               // Image at the top (centered)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 78.0, vertical: 24.0),
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 78.0, vertical: 24.0),
                 child: Center(
                   child: Container(
                     constraints: const BoxConstraints(
@@ -428,11 +448,16 @@ class _ScaffoldFromImageExerciseWidgetState extends State<ScaffoldFromImageExerc
                           filterQuality: FilterQuality.low,
                           errorBuilder: (context, error, stackTrace) {
                             return Container(
-                              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHighest,
                               child: Icon(
                                 Icons.broken_image,
                                 size: 64,
-                                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withValues(alpha: 0.3),
                               ),
                             );
                           },
@@ -451,8 +476,11 @@ class _ScaffoldFromImageExerciseWidgetState extends State<ScaffoldFromImageExerc
                     child: Text(
                       nativeLemma['translation'] as String? ?? '',
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                      ),
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.7),
+                          ),
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -470,25 +498,43 @@ class _ScaffoldFromImageExerciseWidgetState extends State<ScaffoldFromImageExerc
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Build the phrase:',
-                          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                          ),
+                          _segmentationMode == ExerciseSegmentationMode.word
+                              ? 'Build the phrase:'
+                              : 'Build the text:',
+                          style:
+                              Theme.of(context).textTheme.titleSmall?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.7),
+                                  ),
                         ),
-                        if (_selectedWords.isNotEmpty && !_hasAnswered && !_waitingForAudio)
+                        if (_selectedWords.isNotEmpty &&
+                            !_hasAnswered &&
+                            !_waitingForAudio)
                           TextButton(
                             onPressed: _handleResetAll,
                             style: TextButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 0),
                               minimumSize: Size.zero,
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             ),
                             child: Text(
                               'Reset',
-                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
-                                decorationColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-                              ),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.5),
+                                    decorationColor: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.3),
+                                  ),
                             ),
                           ),
                       ],
@@ -499,20 +545,34 @@ class _ScaffoldFromImageExerciseWidgetState extends State<ScaffoldFromImageExerc
                         padding: const EdgeInsets.symmetric(vertical: 8.0),
                         width: double.infinity,
                         decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest
+                              .withValues(alpha: 0.5),
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+                            color: Theme.of(context)
+                                .colorScheme
+                                .outline
+                                .withValues(alpha: 0.2),
                             width: 1,
                           ),
                         ),
                         child: Center(
                           child: Text(
-                            'Tap words below to build the phrase',
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
-                              fontStyle: FontStyle.italic,
-                            ),
+                            _segmentationMode == ExerciseSegmentationMode.word
+                                ? 'Tap words below to build the phrase'
+                                : 'Tap units below to build the text',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withValues(alpha: 0.5),
+                                  fontStyle: FontStyle.italic,
+                                ),
                           ),
                         ),
                       )
@@ -537,17 +597,26 @@ class _ScaffoldFromImageExerciseWidgetState extends State<ScaffoldFromImageExerc
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Available words:',
+                      _segmentationMode == ExerciseSegmentationMode.word
+                          ? 'Available words:'
+                          : 'Available units:',
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                      ),
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.7),
+                          ),
                     ),
                     const SizedBox(height: 12),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: _availableWords.map((word) {
-                        return _buildWordButton(word, false);
+                      children: _availableWords.asMap().entries.map((entry) {
+                        return _buildWordButton(
+                          entry.value,
+                          false,
+                          availableIndex: entry.key,
+                        );
                       }).toList(),
                     ),
                   ],
@@ -559,7 +628,10 @@ class _ScaffoldFromImageExerciseWidgetState extends State<ScaffoldFromImageExerc
           ),
         ),
         // Hidden audio player for autoplay
-        if (learningLemmaId != null && _isCorrect && _hasAnswered && _waitingForAudio)
+        if (learningLemmaId != null &&
+            _isCorrect &&
+            _hasAnswered &&
+            _waitingForAudio)
           Positioned(
             left: -1000,
             top: -1000,
@@ -583,4 +655,3 @@ class _ScaffoldFromImageExerciseWidgetState extends State<ScaffoldFromImageExerc
     );
   }
 }
-

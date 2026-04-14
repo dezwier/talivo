@@ -1,0 +1,398 @@
+phonology.long-vowels:
+  description: 'Japanese distinguishes short and long vowels: holding a vowel longer can change meaning.'
+  example: おばさん (obasan, 'aunt') vs おばあさん (obaasan, 'grandmother').
+  cefr: A1
+phonology.double-consonants:
+  description: 'A small つ (sokuon) indicates a doubled (geminate) consonant: it creates a brief pause before the consonant.'
+  example: '切手 (kitte, ''stamp'') vs 板 (ita, ''board''): kitte has a double ''t''.'
+  cefr: A1
+phonology.moraic-nasal:
+  description: The moraic nasal ん (n) can represent an alveolar nasal or be syllabic, and can end a mora or word.
+  example: ほん (hon, 'book') ends with ん (n sound).
+  cefr: A1
+orthography.long-vowel-mark:
+  description: Long vowels are indicated by an extra vowel kana (e.g., おかあさん) or a horizontal mark in katakana (ー).
+  example: おばさん (obasan, 'aunt') vs おばあさん (obaasan, 'grandmother').
+  cefr: A1
+orthography.hiragana:
+  description: Hiragana is one of the basic Japanese syllabaries, used for native Japanese words and grammatical elements.
+  example: かさ (kasa, 'umbrella') is written in hiragana.
+  cefr: A1
+orthography.katakana:
+  description: Katakana is the syllabary used primarily for foreign loanwords and onomatopoeia.
+  example: コンピューター (konpyuutaa, 'computer') is written in katakana.
+  cefr: A1
+orthography.kanji:
+  description: Kanji are Chinese characters used for content words; each kanji carries meaning and often multiple readings.
+  example: 大学 (daigaku, 'university') uses kanji characters.
+  cefr: A1
+morphology.verb-classes:
+  description: Japanese verbs are classified as ru-verbs (ichidan), u-verbs (godan), or irregular. Ru-verbs end in る preceded by /i/ or /e/, others are u-verbs.
+  example: 食べる (taberu) is a ru-verb, 話す (hanasu) is an u-verb.
+  cefr: A1
+morphology.plain-verb-form:
+  description: The plain (dictionary) form of Japanese verbs ends in -u and is used in informal speech.
+  example: 行く (iku, 'to go') is the plain form, which becomes 行きます (ikimasu) in polite speech.
+  cefr: A1
+morphology.polite-verb-form:
+  description: The -ます (-masu) form is the polite form of verbs used in formal speech.
+  example: 行く (iku) → 行きます (ikimasu, polite 'to go').
+  cefr: A1
+morphology.verb-negative:
+  description: 'Japanese verbs have a negative form: ichidan verbs drop る and add ない (食べる→食べない), while u-verbs change the final -u to -anai (書く→書かない).'
+  example: 食べる (taberu) → 食べない (tabenai, 'do not eat'); 書く (kaku) → 書かない (kakanai, 'do not write').
+  cefr: A1
+morphology.plain-past-form:
+  description: 'The plain past form (~た form): ichidan verbs remove -る add -た (食べる→食べた), godan verbs have irregular endings (書く→書いた, 行く→行った).'
+  example: 食べる → 食べた (tabeta, 'ate'); 行く → 行った (itta, 'went').
+  cefr: A1
+morphology.polite-past-form:
+  description: Polite past (～ました form) is formed by replacing -ます with -ました in the polite form.
+  example: 行きます (ikimasu) → 行きました (ikimashita, 'went').
+  cefr: A1
+morphology.adjective-types:
+  description: 'Japanese adjectives are of two types: i-adjectives (ending in -い) and na-adjectives (which take a な before nouns). I-adjectives conjugate directly (e.g. 高い→高くない); na-adjectives require な before a noun.'
+  example: おいしい (oishii, 'tasty', i-adj) vs 静かな (shizuka-na, 'quiet', na-adj).
+  cefr: A1
+morphology.adjective-negative:
+  description: I-adjectives form their negative by replacing the final -い with -くない.
+  example: 高い (takai, 'tall') → 高くない (takakunai, 'not tall').
+  cefr: A1
+syntax.SOV-word-order:
+  description: 'Japanese sentences typically use Subject-Object-Verb word order: the verb usually comes at the end.'
+  example: 私はりんごを食べる (Watashi wa ringo o taberu, 'I eat an apple').
+  cefr: A1
+syntax.topic-marker:
+  description: The particle は (wa) marks the topic of the sentence (what is being talked about).
+  example: 私は学生です (Watashi wa gakusei desu, 'As for me, (I) am a student').
+  cefr: A1
+syntax.subject-marker:
+  description: The particle が (ga) marks the grammatical subject or emphasizes the word it follows.
+  example: 猫がいる (Neko ga iru, 'There is a cat').
+  cefr: A1
+syntax.object-marker:
+  description: The particle を (o) marks the direct object of a verb.
+  example: 私はパンをあげました (Watashi wa pan o agemashita, 'I gave bread').
+  cefr: A1
+syntax.possessive:
+  description: 'The particle の (no) indicates possession or attribution: XのY means ''Y of X''.'
+  example: 私の猫 (watashi no neko, 'my cat').
+  cefr: A1
+syntax.question-particle:
+  description: The particle か (ka) is added at the end to turn a statement into a question.
+  example: 行きますか？ (Ikimasu ka?, 'Are you going?').
+  cefr: A1
+syntax.particle-ni:
+  description: Particle に is used to indicate direction or destination (e.g., 'to' X) or time.
+  example: 友達の家に行きます (Tomodachi no ie ni ikimasu, 'I will go to a friend's house').
+  cefr: A1
+syntax.particle-de:
+  description: Particle で marks the location where an action occurs (e.g., 'at' or 'in').
+  example: 学校で勉強します (Gakkō de benkyō shimasu, 'study at school').
+  cefr: A1
+syntax.copula:
+  description: The copula です (polite) or だ (plain) is used like 'is/are' to link subject and predicate.
+  example: 私は学生です (Watashi wa gakusei desu, 'I am a student').
+  cefr: A1
+syntax.adjective-modifier:
+  description: Adjectives in Japanese (both i-adjectives and na-adjectives) precede the noun they modify.
+  example: 静かな人 (shizuka-na hito, 'quiet person').
+  cefr: A1
+pragmatics.telephone-speech:
+  description: 'Special expressions on the telephone: もしもし for ''hello'' when answering, using self-name politely (e.g. 田中です).'
+  example: 電話で「もしもし、山田です」と言う (Denwa de 'Moshi moshi, Yamada desu').
+  cefr: A1
+pragmatics.set-phrases:
+  description: Common set expressions (挨拶) used in social context, such as いただきます (before eating) or お疲れ様 (otsukaresama, 'thanks for your hard work').
+  example: いただきます (Itadakimasu) said before meals.
+  cefr: A1
+pragmatics.honorifics:
+  description: Honorific titles like さん, 様, 先生 are added to names to show respect or familiarity.
+  example: 山田さん (Yamada-san, 'Mr. Yamada') vs 山田様 (Yamada-sama, very formal).
+  cefr: A1
+pragmatics.address-terms:
+  description: Titles and kinship terms (e.g., 先生 [sensei], 社長 [shachō], お母さん [okaasan]) are used in address or referral to indicate respect.
+  example: 田中先生 (Tanaka-sensei) referring to Mr. Tanaka as teacher.
+  cefr: A1
+phonology.mora-timing:
+  description: Japanese rhythm is based on moras of equal length; long vowels and geminates count as extra moras.
+  example: おばあさん (obaasan, 'grandmother') has 5 moras (o-ba-a-sa-n).
+  cefr: A2
+orthography.small-kana:
+  description: Small kana (ゃ,ゅ,ょ) combine with preceding consonants to form palatalized syllables (e.g., きゃ, ぎゅ).
+  example: きゅう (kyū, 'nine') uses small ゅ.
+  cefr: A2
+orthography.iteration-mark:
+  description: The kanji iteration mark 々 (odoriji) denotes repetition of the preceding kanji.
+  example: 時々 (tokidoki, 'sometimes') where 々 repeats 時.
+  cefr: A2
+syntax.relative-clause:
+  description: 'Japanese relative clauses precede the noun they modify: the clause acts as a descriptor before the noun.'
+  example: 私が食べたりんご (watashi ga tabeta ringo, 'the apple that I ate').
+  cefr: A2
+syntax.conjunction-and:
+  description: そして (soshite) is a common conjunction meaning 'and then' or 'and' to connect sentences.
+  example: 学校に行きました。そして図書館で本を読みました (Gakkō ni ikimashita. Soshite toshokan de hon o yomimashita, 'I went to school. Then I read a book at the library').
+  cefr: A2
+discourse.connectors:
+  description: Connective phrases like それから (sorekara, 'then'), しかし (shikashi, 'however'), etc., link and contrast sentences.
+  example: '学校に行った。
+  
+    それから図書館に行った (Gakkō ni itta. Sorekara toshokan ni itta, ''I went to school. Then I went to the library'').'
+  cefr: A2
+discourse.counter-arguments:
+  description: Phrases like が or けど function as 'but' in spoken Japanese and soften statements.
+  example: 高いですけど、買います (Takai desu kedo, 'It's expensive, but I'll buy it').
+  cefr: A2
+syntax.particle-kara:
+  description: Particle から (kara) indicates origin or reason ('from/since' or 'because').
+  example: 暑いから眠れない (atsui kara nemurenai, 'I can't sleep because it's hot').
+  cefr: A2
+pragmatics.sentence-final-particles:
+  description: Sentence-ending particles like よ (yo) assert information and ね (ne) seek agreement.
+  example: そうですよ (sou desu yo, 'it is so, you know'), だね (da ne, 'right?').
+  cefr: A2
+pragmatics.request:
+  description: The ～てください form is used to make polite requests, built on the verb's て-form.
+  example: 待ってください (matte kudasai, 'please wait').
+  cefr: A2
+pragmatics.fillers:
+  description: Fillers and hesitation words (e.g. ええと, あの) are used in spoken Japanese to pause or collect thoughts.
+  example: ええと、次は何ですか？ (Eeto, tsugi wa nan desu ka?, 'Umm, what is next?').
+  cefr: A2
+morphology.adjective-past:
+  description: 'Past tense of i-adjectives: replace final い with かった (e.g., 高い → 高かった).'
+  example: 暑い (atsui) → 暑かった (atsukatta, 'was hot').
+  cefr: A2
+morphology.na-adj-negative:
+  description: Na-adjectives form negative by adding ではない (or じゃない colloquially).
+  example: 便利 (benri, 'convenient') → 便利ではない (benri dewa nai, 'not convenient').
+  cefr: A2
+morphology.te-form:
+  description: The て form (e.g. 書いて, 行って) is a verb form used for linking verbs, making requests, progressive aspects, etc.
+  example: 行く (iku) → 行って (itte); 書く (kaku) → 書いて (kaite).
+  cefr: A2
+morphology.adverb-formation:
+  description: 'Adverbs from adjectives: i-adjectives change い→く, na-adjectives add に.'
+  example: 早い (hayai, 'fast') → 早く (hayaku, 'quickly'); 静か (shizuka, 'quiet') → 静かに (shizuka ni, 'quietly').
+  cefr: A2
+morphology.desiderative:
+  description: The ～たい form (stem + たい) expresses desire ('want to do').
+  example: 食べる → 食べたい (tabetai, 'want to eat'); 行きたい (ikitai, 'want to go').
+  cefr: A2
+morphology.progressive:
+  description: The ～ている form indicates ongoing or habitual actions (progressive or current state).
+  example: 雨が降っている (ame ga futte iru, 'it is raining').
+  cefr: A2
+morphology.permission:
+  description: The ～てもいい form is used to give or ask for permission ('May I ～?').
+  example: 写真を撮ってもいいですか？ (shashin o totte mo ii desu ka?, 'May I take a photo?').
+  cefr: A2
+syntax.ellipsis:
+  description: Japanese often omits subjects or objects when context makes them clear, a common discourse practice (zero pronoun).
+  example: ご飯を食べた (Gohan o tabeta) can mean 'I ate rice' even without explicitly saying 'I'.
+  cefr: A2
+syntax.nominalizer-no:
+  description: The particle の can nominalize phrases and is often used in casual questions or explanations.
+  example: 何をするの？ (Nani o suru no?, 'What are you going to do?').
+  cefr: A2
+discourse.listing-particle-ya:
+  description: The particle や (ya) is used to connect nouns in a non-exhaustive list, similar to 'and such as'.
+  example: りんごやバナナを買いました (Ringo ya banana o kaimashita, 'I bought apples, bananas, etc.').
+  cefr: A2
+discourse.narrative-tense:
+  description: In casual narration, verbs often appear in plain past (～た) form sequentially to list actions.
+  example: 学校へ行って、勉強して、帰った (Gakkō e itte, benkyō shite, kaetta, 'I went to school, studied, and came home').
+  cefr: A2
+lexicon.counters:
+  description: Japanese uses specific counters (助数詞) after numbers depending on the item type (e.g. ～匹 for small animals, ～冊 for books).
+  example: 犬三匹 (inu san-biki, 'three dogs') vs 本二冊 (hon ni-satsu, 'two books').
+  cefr: A2
+lexicon.gairaigo:
+  description: Gairaigo (外来語) are loanwords from other languages, usually written in katakana.
+  example: パン (pan, 'bread' borrowed from Portuguese 'pão').
+  cefr: A2
+syntax.too-sugi:
+  description: Add ～すぎる to a verb or adjective stem to indicate excess (too much).
+  example: 高すぎる (takasugiru, 'too expensive').
+  cefr: A2
+syntax.adverbial-particle-toka:
+  description: The particle とか is used to list examples or mean 'things like', indicating a non-exhaustive list.
+  example: 映画とか音楽とか聞く (eiga toka ongaku toka kiku, 'listen to things like movies and music').
+  cefr: B1
+morphology.potential-form:
+  description: 'The potential form expresses ability: u-verbs change -u→-eru (書く→書ける), ru-verbs drop る add られる (見る→見られる).'
+  example: 読む (yomu, 'read') → 読める (yomeru, 'can read'); 食べる → 食べられる (taberareru, 'can eat').
+  cefr: B1
+morphology.volitional-form:
+  description: 'Volitional form expresses ''let''s'' or intent: u-verbs change -u→-ou (行く→行こう), ru-verbs drop る add -you (食べる→食べよう).'
+  example: 行く → 行こう (ikou, 'let's go'); 食べる → 食べよう (tabeyou, 'let's eat').
+  cefr: B1
+morphology.conditional-to:
+  description: The と conditional (verb + と) indicates that B inevitably happens when A does (natural consequence).
+  example: 春になると桜が咲く (Haru ni naru to sakura ga saku, 'When spring comes, cherry blossoms bloom').
+  cefr: B1
+morphology.conditional-tara:
+  description: The たら conditional (past form + ら) is a versatile conditional for 'if/when'.
+  example: 雨が降ったら家にいます (Ame ga futtara ie ni imasu, 'If it rains, I will stay home').
+  cefr: B1
+morphology.conditional-nara:
+  description: The なら conditional (verb/adj/noun + なら) indicates 'if it is the case that...'.
+  example: 日本に行くなら京都に行ったほうがいい (Nihon ni iku nara Kyōto ni itta hō ga ii, 'If you are going to Japan, you should go to Kyoto').
+  cefr: B1
+morphology.intransitive-transitive:
+  description: 'Many verbs come in transitive/intransitive pairs: the transitive takes を, the intransitive takes が. E.g., 開ける (akeru, transitive ''open [something]'') vs 開く (aku, intransitive ''something opens'').'
+  example: ドアを開ける (doa o akeru, 'open the door') vs ドアが開く (doa ga aku, 'the door opens').
+  cefr: B1
+discourse.embedding-questions:
+  description: 'Embedded question patterns: ～かどうか and か in subordinate clauses express ''whether'' or indirect questions.'
+  example: 彼が来るかどうか分からない (Kare ga kuru ka dō ka wakaranai, 'I don’t know whether he will come').
+  cefr: B1
+pragmatics.imperative:
+  description: The imperative form (dictionary form or special form) gives commands (行け! 'Go!'); to soften, use ～てください or ～なさい.
+  example: 行け！ (Ike!, 'Go!') vs 行ってください (itte kudasai, 'please go').
+  cefr: B1
+morphology.comparative:
+  description: 'Comparative expressions: use AよりB [adj] to say ''B is more [adj] than A''.'
+  example: 東京は大阪より大きい (Tōkyō wa Ōsaka yori ōkii, 'Tokyo is bigger than Osaka').
+  cefr: B1
+orthography.punctuation:
+  description: Japanese punctuation includes ？ and ！ (informally), and the wave dash 〜 for ranges or emphasis.
+  example: 1990年〜2000年 (1990-2000) and 行こう！ (Ikou!, 'Let's go!').
+  cefr: B1
+morphology.past-progressive:
+  description: The past progressive (～ていた) expresses an action that was ongoing in the past.
+  example: 本を読んでいた (hon o yonde ita, 'was reading a book').
+  cefr: B1
+syntax.quote-particle:
+  description: Particle と is used to quote speech or thought (e.g., ～と言う).
+  example: 彼は行くと言った (Kare wa iku to itta, 'He said he will go').
+  cefr: B1
+syntax.conjunctive-てし:
+  description: Conjunctive endings like ～て (for linking actions) and ～し (for listing reasons or attributes).
+  example: 走って帰った (hashitte kaetta, 'ran and went home'); 高いし古い (takai shi furui, 'it's expensive and old').
+  cefr: B1
+orthography.katakana-emphasis:
+  description: Katakana is sometimes used for emphasis or stylistic effect even for native words (rather than just loanwords).
+  example: すごい ('amazing') can be written as スゴい for emphasis.
+  cefr: B1
+syntax.nominalizer-koto:
+  description: The nominalizer こと turns verb phrases into nouns (e.g., 食べること for 'eating').
+  example: 映画を見ることが好き (Eiga o miru koto ga suki, 'I like watching movies').
+  cefr: B1
+pragmatics.contrastive-wa:
+  description: The particle は can be used contrastively to set up a contrast between topics.
+  example: 魚は好きですが、肉は苦手です (Sakana wa suki desu ga, niku wa nigate desu, 'I like fish, but I'm no good with meat').
+  cefr: B1
+pragmatics.copula-drop:
+  description: In casual speech, the copula だ/です is often dropped after nouns or na-adjectives.
+  example: 元気？ (Genki?, 'How are you?') instead of 元気ですか.
+  cefr: B1
+morphology.appearance-souda:
+  description: The suffix ～そう added to adjectives indicates appearance ('looks [adj]').
+  example: 美味しそう (oishisō, 'looks delicious').
+  cefr: B1
+morphology.hearsay-souda:
+  description: The ending ～そうだ after plain forms indicates hearsay ('I heard that...').
+  example: 彼は忙しいそうだ (Kare wa isogashii sou da, 'I heard he is busy').
+  cefr: B1
+orthography.vertical-writing:
+  description: Japanese text can be written vertically (top-to-bottom, right-to-left) or horizontally; vertical layout is common in novels and newspapers.
+  example: Traditional novels often use vertical writing.
+  cefr: B1
+syntax.only-shika:
+  description: 'Using しか ... ない means ''only'' (with a negative verb): Xしかない = ''nothing but X''.'
+  example: 100円しか持っていない (Hyaku-en shika motte inai, 'I only have 100 yen').
+  cefr: B1
+lexicon.mimetic-words:
+  description: Mimetic words (擬態語) describe states or manner (e.g., じっと 'motionlessly', どきどき 'heart pounding') often in katakana or hiragana.
+  example: 子供がじっと座っている (Kodomo ga jitto suwatte iru, 'The child is sitting motionlessly').
+  cefr: B1
+phonology.pitch-accent:
+  description: 'Japanese uses pitch accent: words have specific patterns of high/low pitches that distinguish meanings.'
+  example: 雨 (ame, low-high, 'rain') vs 飴 (ame, high-low, 'candy').
+  cefr: B2
+phonology.rendaku:
+  description: '連濁 (rendaku) is sequential voicing in compounds: the first consonant of the second element becomes voiced.'
+  example: 人 (hito) + 人 (hito) = 人々 (hitobito, 'people'); 手 (te) + 紙 (kami) = 手紙 (tegami, 'letter').
+  cefr: B2
+phonology.vowel-devoicing:
+  description: High vowels /i/ and /u/ often become voiceless (devoiced) between voiceless consonants. For example, the final 'u' in です (desu) is often devoiced.
+  example: です (desu) is often pronounced [des̥], and テレビ (terebi) often has a devoiced /i/.
+  cefr: B2
+morphology.conditional-ba:
+  description: 'The ば conditional: for u-verbs change final -u to -e + ば, for ru-verbs drop る add -れば.'
+  example: 行く (iku) → 行けば (ikeba, 'if (you) go').
+  cefr: B2
+morphology.passive-voice:
+  description: The passive form (受身) is created by adding ～られる/～れる to the verb stem to indicate being affected (often used indirectly).
+  example: 見る (miru) → 見られる (mirareru, 'to be seen'); 読む (yomu) → 読まれる (yomareru, 'to be read').
+  cefr: B2
+morphology.causative-form:
+  description: 'The causative (使役形) expresses ''make/let someone do'': add ～させる or ～せる (e.g., 書く→書かせる).'
+  example: 見る → 見させる (miseru, 'make/let [someone] see'); 行く → 行かせる (ikaseru, 'make/let [someone] go').
+  cefr: B2
+pragmatics.politeness-formality:
+  description: 'Japanese has levels of politeness: plain form (e.g., 行く) vs polite form (行きます) for everyday speech, and honorific (尊敬語) vs humble (謙譲語) language in formal contexts.'
+  example: 来る (kuru, 'come' casual) → いらっしゃる (irassharu, honorific 'come'); 食べる (taberu, 'eat') → 召し上がる (meshiagaru, honorific 'eat').
+  cefr: B2
+syntax.particle-node:
+  description: The particle ので (node) provides a reason like から but sounds softer/formal.
+  example: 雨が降っているので行けません (Ame ga futte iru node ikemasen, 'Because it's raining, I can't go').
+  cefr: B2
+syntax.negative-imperative:
+  description: To tell someone not to do something, Japanese uses ～ないで or ～な forms (negative imperative).
+  example: 触るな！ (Sawaru na!, 'Do not touch!').
+  cefr: B2
+pragmatics.keigo-levels:
+  description: Honorific (尊敬語) and humble (謙譲語) speech forms are used in formal contexts (e.g., 行く → いらっしゃる as honorific 'go').
+  example: 先生は食べられます (Sensei wa taberaremasu) vs 召し上がります (meshiagarimasu) for 'the teacher eats' politely.
+  cefr: B2
+discourse.rhetorical-question:
+  description: Rhetorical or soft questions often use かな or でしょうか at the end to express uncertainty or politeness.
+  example: どうしようかな (Dōshiyō kana, 'I wonder what I should do').
+  cefr: B2
+lexicon.yamato-kango:
+  description: 'Vocabulary origins: わご (native Japanese) vs 漢語 (Sino-Japanese) can express similar concepts (e.g., 母 [haha, native] vs 母親 [hahaoya, Sino-Japanese]).'
+  example: 母 (haha, native for 'mother') vs 母親 (hahaoya, Sino-Japanese for 'mother').
+  cefr: B2
+morphology.compound-verbs:
+  description: Compound verbs (複合動詞) combine verbs to create nuanced meanings (e.g., 取り上げる, 取り戻す).
+  example: 取り上げる (toriageru, 'to take up; to confiscate').
+  cefr: B2
+pragmatics.emphatic-particles:
+  description: Casual sentence-ending particles like ぞ (zo) or さ (sa) add emphasis or a colloquial tone.
+  example: 行くぞ！ (Iku zo!, 'I'm going!'); そうさ (Sou sa, 'that's right').
+  cefr: B2
+pragmatics.feminine-particles:
+  description: Sentence-ending particles like わ (wa) or わよ (wa yo) add a feminine or emotive tone to statements.
+  example: 本当よ (hontou yo, 'really!'); すごいわ (sugoi wa, 'amazing!').
+  cefr: B2
+lexicon.homophones:
+  description: Japanese has many homophones (same sound, different meaning); context and kanji differentiate (e.g., 橋 [hashi, 'bridge'] vs 箸 [hashi, 'chopsticks']).
+  example: 橋と箸は同音異義語 (Hashi to hashi wa dōon-igigo, 'hashi (bridge) and hashi (chopsticks) are homophones').
+  cefr: B2
+pragmatics.slang:
+  description: Informal slang and internet expressions (e.g. マジ for 'really', ウケる for 'funny') appear in casual speech.
+  example: あいつマジウケる (aitsu maji ukeru, 'That guy is hilarious').
+  cefr: B2
+syntax.comparative-hodo:
+  description: 'The structure ''XほどYではない'' (or positive) compares degrees: ''not as Y as X''.'
+  example: 富士山ほど高い山はない (Fujisan hodo takai yama wa nai, 'There is no mountain as tall as Mt. Fuji').
+  cefr: C1
+syntax.mono-da:
+  description: The phrase ～ものだ indicates a general truth or strong emotion ('people do...'), often used in reflections or complaints.
+  example: 人間は忘れるものだ (Ningen wa wasureru mono da, 'Humans are bound to forget').
+  cefr: C1
+discourse.formal-writing-markers:
+  description: Formal writing uses connectors like しかし, それゆえ, そのため to link sentences and show reasoning.
+  example: しかし、結論として… (Shikashi, ketsuron toshite..., 'However, in conclusion...').
+  cefr: C1
+syntax.zuniha-irarenai:
+  description: The pattern ～ずにはいられない means 'cannot help but [do]', expressing an uncontrollable urge.
+  example: 笑わずにはいられない (warawazu ni wa irarenai, 'can't help but laugh').
+  cefr: C2
+syntax.very-formal-phrases:
+  description: Archaic or very formal structures (e.g., 拝啓... 敬具 in letters) used in formal writing.
+  example: 拝啓 (haikei) and 敬具 (keigu) used in formal letters.
+  cefr: C2

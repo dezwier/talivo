@@ -5,20 +5,30 @@ import 'package:flutter/material.dart';
 String removeClozeDiacritics(String text) {
   const Map<String, String> diacriticsMap = {
     // a variants
-    'à': 'a', 'á': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'å': 'a', 'ā': 'a', 'ă': 'a', 'ą': 'a',
-    'À': 'a', 'Á': 'a', 'Â': 'a', 'Ã': 'a', 'Ä': 'a', 'Å': 'a', 'Ā': 'a', 'Ă': 'a', 'Ą': 'a',
+    'à': 'a', 'á': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'å': 'a', 'ā': 'a',
+    'ă': 'a', 'ą': 'a',
+    'À': 'a', 'Á': 'a', 'Â': 'a', 'Ã': 'a', 'Ä': 'a', 'Å': 'a', 'Ā': 'a',
+    'Ă': 'a', 'Ą': 'a',
     // e variants
-    'è': 'e', 'é': 'e', 'ê': 'e', 'ë': 'e', 'ē': 'e', 'ĕ': 'e', 'ė': 'e', 'ę': 'e', 'ě': 'e',
-    'È': 'e', 'É': 'e', 'Ê': 'e', 'Ë': 'e', 'Ē': 'e', 'Ĕ': 'e', 'Ė': 'e', 'Ę': 'e', 'Ě': 'e',
+    'è': 'e', 'é': 'e', 'ê': 'e', 'ë': 'e', 'ē': 'e', 'ĕ': 'e', 'ė': 'e',
+    'ę': 'e', 'ě': 'e',
+    'È': 'e', 'É': 'e', 'Ê': 'e', 'Ë': 'e', 'Ē': 'e', 'Ĕ': 'e', 'Ė': 'e',
+    'Ę': 'e', 'Ě': 'e',
     // i variants
-    'ì': 'i', 'í': 'i', 'î': 'i', 'ï': 'i', 'ī': 'i', 'ĭ': 'i', 'į': 'i', 'ı': 'i',
-    'Ì': 'i', 'Í': 'i', 'Î': 'i', 'Ï': 'i', 'Ī': 'i', 'Ĭ': 'i', 'Į': 'i', 'İ': 'i',
+    'ì': 'i', 'í': 'i', 'î': 'i', 'ï': 'i', 'ī': 'i', 'ĭ': 'i', 'į': 'i',
+    'ı': 'i',
+    'Ì': 'i', 'Í': 'i', 'Î': 'i', 'Ï': 'i', 'Ī': 'i', 'Ĭ': 'i', 'Į': 'i',
+    'İ': 'i',
     // o variants
-    'ò': 'o', 'ó': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o', 'ø': 'o', 'ō': 'o', 'ŏ': 'o', 'ő': 'o',
-    'Ò': 'o', 'Ó': 'o', 'Ô': 'o', 'Õ': 'o', 'Ö': 'o', 'Ø': 'o', 'Ō': 'o', 'Ŏ': 'o', 'Ő': 'o',
+    'ò': 'o', 'ó': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o', 'ø': 'o', 'ō': 'o',
+    'ŏ': 'o', 'ő': 'o',
+    'Ò': 'o', 'Ó': 'o', 'Ô': 'o', 'Õ': 'o', 'Ö': 'o', 'Ø': 'o', 'Ō': 'o',
+    'Ŏ': 'o', 'Ő': 'o',
     // u variants
-    'ù': 'u', 'ú': 'u', 'û': 'u', 'ü': 'u', 'ū': 'u', 'ŭ': 'u', 'ů': 'u', 'ű': 'u', 'ų': 'u',
-    'Ù': 'u', 'Ú': 'u', 'Û': 'u', 'Ü': 'u', 'Ū': 'u', 'Ŭ': 'u', 'Ů': 'u', 'Ű': 'u', 'Ų': 'u',
+    'ù': 'u', 'ú': 'u', 'û': 'u', 'ü': 'u', 'ū': 'u', 'ŭ': 'u', 'ů': 'u',
+    'ű': 'u', 'ų': 'u',
+    'Ù': 'u', 'Ú': 'u', 'Û': 'u', 'Ü': 'u', 'Ū': 'u', 'Ŭ': 'u', 'Ů': 'u',
+    'Ű': 'u', 'Ų': 'u',
     // y variants
     'ý': 'y', 'ÿ': 'y', 'ŷ': 'y', 'ỳ': 'y', 'ȳ': 'y',
     'Ý': 'y', 'Ÿ': 'y', 'Ŷ': 'y', 'Ỳ': 'y', 'Ȳ': 'y',
@@ -62,18 +72,31 @@ String removeClozeDiacritics(String text) {
 }
 
 /// Normalize text for evaluation: lowercase, remove diacritics, then keep only
-/// letters, numbers, apostrophe ('), hyphen (-), and spaces. All other punctuation
-/// (comma, dot, ! ? : ; " etc.) is stripped. Multiple spaces are collapsed to one.
+/// meaningful symbols while stripping punctuation. Keeps apostrophe ('), hyphen (-),
+/// and spaces. Multiple spaces are collapsed to one.
 /// Used only for comparison; display can show the original with punctuation.
 String normalizeClozeText(String text) {
   final lower = text.toLowerCase().trim();
   final noDiacritics = removeClozeDiacritics(lower);
-  // Keep only letters, digits, apostrophe, hyphen, space
-  final onlyLettersNumbersApostropheHyphenSpace =
-      noDiacritics.replaceAll(RegExp(r"[^a-z0-9'\- ]"), '');
-  return onlyLettersNumbersApostropheHyphenSpace
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .trim();
+  final buffer = StringBuffer();
+  bool lastWasSpace = false;
+
+  for (final char in noDiacritics.characters) {
+    if (_isWhitespaceChar(char)) {
+      if (!lastWasSpace) {
+        buffer.write(' ');
+        lastWasSpace = true;
+      }
+      continue;
+    }
+    if (_isIgnoredPunctuationChar(char)) {
+      continue;
+    }
+    buffer.write(char);
+    lastWasSpace = false;
+  }
+
+  return buffer.toString().trim();
 }
 
 /// Returns true if input matches expected using normalized comparison
@@ -89,10 +112,14 @@ bool isClozeWordCorrect(String input, String expected) {
 /// Such characters are never colored red and do not affect evaluation.
 bool isClozeIgnoredPunctuation(String char) {
   if (char.isEmpty) return true;
-  final n = removeClozeDiacritics(char.toLowerCase());
-  if (n.isEmpty) return true;
-  if (n.length != 1) return false;
-  return !RegExp(r"[a-z0-9'\- ]").hasMatch(n);
+  final normalized = removeClozeDiacritics(char.toLowerCase());
+  if (normalized.isEmpty) return true;
+  for (final unit in normalized.characters) {
+    if (!_isIgnoredPunctuationChar(unit)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /// Neutral color for ignored punctuation in evaluation (never red).
@@ -102,47 +129,47 @@ const Color clozeIgnoredPunctuationColor = Colors.grey;
 /// Green: correct position; orange: letter present but wrong position; red: not present.
 /// Punctuation other than ' and - gets [clozeIgnoredPunctuationColor] and never red.
 List<Color> getClozeLetterColors(String input, String expected) {
-  final expectedNormalized = normalizeClozeText(expected);
-  final inputNormalized = normalizeClozeText(input);
+  final expectedUnits = normalizeClozeText(expected).characters.toList();
+  final inputUnits = normalizeClozeText(input).characters.toList();
 
   // Build colors for normalized (content-only) positions
   final contentColors = <Color>[];
-  for (int letterIndex = 0; letterIndex < inputNormalized.length; letterIndex++) {
-    if (letterIndex >= expectedNormalized.length) {
+  for (int letterIndex = 0; letterIndex < inputUnits.length; letterIndex++) {
+    if (letterIndex >= expectedUnits.length) {
       contentColors.add(Colors.red);
       continue;
     }
 
-    final inputChar = inputNormalized[letterIndex];
-    final expectedChar = expectedNormalized[letterIndex];
+    final inputChar = inputUnits[letterIndex];
+    final expectedChar = expectedUnits[letterIndex];
 
     if (inputChar == expectedChar) {
       contentColors.add(Colors.green);
       continue;
     }
 
-    if (!expectedNormalized.contains(inputChar)) {
+    if (!expectedUnits.contains(inputChar)) {
       contentColors.add(Colors.red);
       continue;
     }
 
     final greenPositions = <int>{};
-    for (int j = 0; j < inputNormalized.length && j < expectedNormalized.length; j++) {
-      if (inputNormalized[j] == expectedNormalized[j]) {
+    for (int j = 0; j < inputUnits.length && j < expectedUnits.length; j++) {
+      if (inputUnits[j] == expectedUnits[j]) {
         greenPositions.add(j);
       }
     }
 
     int availableForOrange = 0;
-    for (int j = 0; j < expectedNormalized.length; j++) {
-      if (expectedNormalized[j] == inputChar && !greenPositions.contains(j)) {
+    for (int j = 0; j < expectedUnits.length; j++) {
+      if (expectedUnits[j] == inputChar && !greenPositions.contains(j)) {
         availableForOrange++;
       }
     }
 
     int orangeUsedBefore = 0;
-    for (int j = 0; j < letterIndex && j < inputNormalized.length; j++) {
-      if (inputNormalized[j] == inputChar && !greenPositions.contains(j)) {
+    for (int j = 0; j < letterIndex && j < inputUnits.length; j++) {
+      if (inputUnits[j] == inputChar && !greenPositions.contains(j)) {
         orangeUsedBefore++;
       }
     }
@@ -168,4 +195,72 @@ List<Color> getClozeLetterColors(String input, String expected) {
     }
   }
   return result;
+}
+
+const Set<String> _ignoredPunctuationChars = {
+  '.',
+  ',',
+  '!',
+  '?',
+  ':',
+  ';',
+  '"',
+  '“',
+  '”',
+  '„',
+  '‟',
+  '«',
+  '»',
+  '‹',
+  '›',
+  '(',
+  ')',
+  '[',
+  ']',
+  '{',
+  '}',
+  '/',
+  '\\',
+  '|',
+  '_',
+  '=',
+  '+',
+  '*',
+  '^',
+  '~',
+  '`',
+  '…',
+  '。',
+  '、',
+  '！',
+  '？',
+  '：',
+  '；',
+  '「',
+  '」',
+  '『',
+  '』',
+  '（',
+  '）',
+  '［',
+  '］',
+  '【',
+  '】',
+  '，',
+  '｡',
+  '､',
+  '﹐',
+  '﹑',
+  '﹒',
+  '﹔',
+  '﹕',
+};
+
+bool _isWhitespaceChar(String char) => char.trim().isEmpty;
+
+bool _isIgnoredPunctuationChar(String char) {
+  if (char.isEmpty) return true;
+  if (char == "'" || char == '-') return false;
+  if (_isWhitespaceChar(char)) return true;
+  return _ignoredPunctuationChars.contains(char);
 }

@@ -12,38 +12,6 @@ class _NextButtonIntent extends Intent {
   const _NextButtonIntent();
 }
 
-/// TextInputFormatter that only allows letters, numbers, hyphens, and apostrophes
-class _LettersHyphenApostropheInputFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    // Allow letters (including Unicode letters for accented characters), numbers, hyphens, and apostrophes
-    final allowedPattern = RegExp(r"^[a-zA-Z0-9\u00C0-\u017F\-']*$");
-
-    if (newValue.text.isEmpty) {
-      return newValue;
-    }
-
-    // Filter out any characters that don't match the pattern
-    final filteredText = newValue.text
-        .split('')
-        .where((char) => allowedPattern.hasMatch(char))
-        .join('');
-
-    // If the filtered text is different, return the old value with the filtered text
-    if (filteredText != newValue.text) {
-      return TextEditingValue(
-        text: filteredText,
-        selection: TextSelection.collapsed(offset: filteredText.length),
-      );
-    }
-
-    return newValue;
-  }
-}
-
 /// Widget that displays a Close Exercise
 /// Shows an image at the top, native phrase below, and learning phrase with random words replaced by input fields
 /// User types the missing words to complete the phrase
@@ -352,6 +320,18 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     }
   }
 
+  String _removeWhitespace(String text) {
+    return text.characters
+        .where((char) => char.trim().isNotEmpty)
+        .toList()
+        .join();
+  }
+
+  String _truncateToGraphemeLength(String text, int maxLength) {
+    if (maxLength <= 0) return '';
+    return text.characters.take(maxLength).toString();
+  }
+
   void _handleTextChange(String value) {
     if (_hasAnswered ||
         _waitingForAudio ||
@@ -400,14 +380,15 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
       return;
     }
 
-    // Limit input to the length of the expected word
+    final valueWithoutWhitespace = _removeWhitespace(value);
+
+    // Limit input to the grapheme length of the expected word
     final wordIndex = _blankIndices[_currentBlankIndex];
     final expectedWord = _allWords[wordIndex];
-    final maxLength = normalizeClozeText(expectedWord).length;
+    final maxLength = normalizeClozeText(expectedWord).characters.length;
 
-    // Only keep characters up to maxLength
     final limitedValue =
-        value.length > maxLength ? value.substring(0, maxLength) : value;
+        _truncateToGraphemeLength(valueWithoutWhitespace, maxLength);
 
     // Update input (no real-time evaluation)
     setState(() {
@@ -418,7 +399,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
 
     // Check if word is complete (reached max length) and move to next blank
     // Move to next blank when input reaches the expected word's character length
-    final isWordComplete = normalizeClozeText(limitedValue).length >= maxLength;
+    final isWordComplete =
+        normalizeClozeText(limitedValue).characters.length >= maxLength;
 
     // If word is complete, move to next blank (but don't evaluate correctness yet)
     if (isWordComplete) {
@@ -533,8 +515,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
       final expectedWord = _allWords[wordIndex];
       final input = i < _blankInputs.length ? _blankInputs[i] : '';
 
-      final expectedLength = normalizeClozeText(expectedWord).length;
-      final inputLength = normalizeClozeText(input).length;
+      final expectedLength = normalizeClozeText(expectedWord).characters.length;
+      final inputLength = normalizeClozeText(input).characters.length;
       // Check if input has reached the expected normalized length
       if (inputLength < expectedLength) {
         return false;
@@ -611,13 +593,13 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     required bool isFullyTyped,
   }) {
     final scheme = Theme.of(context).colorScheme;
-    final innerMin = _minBlankFieldInnerWidth(measureStyle, normalizedCharCount);
+    final innerMin =
+        _minBlankFieldInnerWidth(measureStyle, normalizedCharCount);
     final canEdit = !_hasAnswered && !_waitingForAudio;
-    final focusedOutline =
-        canEdit && isCurrentBlank && !isFullyTyped;
+    final focusedOutline = canEdit && isCurrentBlank && !isFullyTyped;
 
     return Container(
-      constraints: const BoxConstraints(minWidth: 0),
+      constraints: BoxConstraints(minWidth: innerMin + 16),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
@@ -667,7 +649,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     // This allows base letters (e.g., 'u' for 'ù') to be considered complete
     final normalizedExpected = normalizeClozeText(expectedWord);
     final normalizedInput = normalizeClozeText(input);
-    final isFullyTyped = normalizedInput.length == normalizedExpected.length;
+    final isFullyTyped = normalizedInput.characters.length ==
+        normalizedExpected.characters.length;
 
     // Only show colors when evaluation has occurred and word is fully typed
     if (!_isEvaluated || !isFullyTyped) {
@@ -679,8 +662,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
       for (int i = 0; i < input.length; i++) {
         // Determine color: green if evaluated and correct, otherwise normal color
         // Don't use grey for completed words that aren't currently focused
-        final isWordFilled =
-            normalizedInput.length >= normalizedExpected.length;
+        final isWordFilled = normalizedInput.characters.length >=
+            normalizedExpected.characters.length;
         spans.add(TextSpan(
           text: input[i],
           style: baseTextStyle.copyWith(
@@ -696,7 +679,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
       }
 
       // Placeholders for remaining normalized positions (thin space so each slot reads clearly)
-      final remainingChars = normalizedExpected.length - normalizedInput.length;
+      final remainingChars = normalizedExpected.characters.length -
+          normalizedInput.characters.length;
       if (remainingChars > 0) {
         final scheme = Theme.of(context).colorScheme;
         final placeholderStyle = baseTextStyle.copyWith(
@@ -711,7 +695,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
       }
       wordWidget = _wrapBlankAsTextField(
         measureStyle: baseTextStyle,
-        normalizedCharCount: normalizedExpected.length,
+        normalizedCharCount: normalizedExpected.characters.length,
         isCurrentBlank: isCurrentBlank,
         isFullyTyped: isFullyTyped,
         child: DefaultTextStyle(
@@ -883,221 +867,224 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
               behavior: HitTestBehavior.translucent,
               child: SingleChildScrollView(
                 child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Image at the top (centered)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(78.0, 24.0, 78.0, 12),
-                    child: Center(
-                      child: Container(
-                        constraints: const BoxConstraints(
-                          maxWidth: 300,
-                          maxHeight: 300,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Image at the top (centered)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(78.0, 24.0, 78.0, 12),
+                      child: Center(
+                        child: Container(
+                          constraints: const BoxConstraints(
+                            maxWidth: 300,
+                            maxHeight: 300,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12.0),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(12.0),
+                            child: AspectRatio(
+                              aspectRatio: 1.0,
+                              child: Image.network(
+                                imageUrl,
+                                fit: BoxFit.cover,
+                                cacheWidth: 600,
+                                cacheHeight: 600,
+                                filterQuality: FilterQuality.low,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Container(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .surfaceContainerHighest,
+                                    child: Icon(
+                                      Icons.broken_image,
+                                      size: 64,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface
+                                          .withValues(alpha: 0.3),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
                         ),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12.0),
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(12.0),
-                          child: AspectRatio(
-                            aspectRatio: 1.0,
-                            child: Image.network(
-                              imageUrl,
-                              fit: BoxFit.cover,
-                              cacheWidth: 600,
-                              cacheHeight: 600,
-                              filterQuality: FilterQuality.low,
-                              errorBuilder: (context, error, stackTrace) {
-                                return Container(
+                      ),
+                    ),
+
+                    // Native language phrase below image
+                    if (nativeLemma != null)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 32.0),
+                        child: Center(
+                          child: Text(
+                            nativeLemma['translation'] as String? ?? '',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium
+                                ?.copyWith(
                                   color: Theme.of(context)
                                       .colorScheme
-                                      .surfaceContainerHighest,
-                                  child: Icon(
-                                    Icons.broken_image,
-                                    size: 64,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface
-                                        .withValues(alpha: 0.3),
-                                  ),
-                                );
-                              },
-                            ),
+                                      .onSurface
+                                      .withValues(alpha: 0.7),
+                                ),
+                            textAlign: TextAlign.center,
                           ),
                         ),
                       ),
-                    ),
-                  ),
 
-                  // Native language phrase below image
-                  if (nativeLemma != null)
+                    const SizedBox(height: 16),
+
+                    // Learning language phrase: blanks while answering, or "You wrote" / "Correct" block when done (same as cloze free)
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 32.0),
-                      child: Center(
-                        child: Text(
-                          nativeLemma['translation'] as String? ?? '',
-                          style:
-                              Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface
-                                        .withValues(alpha: 0.7),
-                                  ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    ),
+                      padding: const EdgeInsets.symmetric(horizontal: 48.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          if (!_hasAnswered || !_isEvaluated) ...[
+                            // Build phrase with words and underscores (while answering)
+                            Wrap(
+                              spacing: 7,
+                              runSpacing: 6,
+                              alignment: WrapAlignment.center,
+                              children:
+                                  List.generate(_allWords.length, (index) {
+                                final isBlank = _blankIndices.contains(index);
+                                final blankIndex =
+                                    isBlank ? _blankIndices.indexOf(index) : -1;
+                                final leading =
+                                    index < _wordLeadingPunctuation.length
+                                        ? _wordLeadingPunctuation[index]
+                                        : '';
+                                final trailing =
+                                    index < _wordTrailingPunctuation.length
+                                        ? _wordTrailingPunctuation[index]
+                                        : '';
 
-                  const SizedBox(height: 16),
-
-                  // Learning language phrase: blanks while answering, or "You wrote" / "Correct" block when done (same as cloze free)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 48.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        if (!_hasAnswered || !_isEvaluated) ...[
-                          // Build phrase with words and underscores (while answering)
-                          Wrap(
-                            spacing: 7,
-                            runSpacing: 6,
-                            alignment: WrapAlignment.center,
-                            children: List.generate(_allWords.length, (index) {
-                              final isBlank = _blankIndices.contains(index);
-                              final blankIndex =
-                                  isBlank ? _blankIndices.indexOf(index) : -1;
-                              final leading =
-                                  index < _wordLeadingPunctuation.length
-                                      ? _wordLeadingPunctuation[index]
-                                      : '';
-                              final trailing =
-                                  index < _wordTrailingPunctuation.length
-                                      ? _wordTrailingPunctuation[index]
-                                      : '';
-
-                              if (isBlank && blankIndex >= 0) {
-                                return _buildColoredWord(blankIndex);
-                              } else {
-                                return Text(
-                                  leading + _allWords[index] + trailing,
-                                  style: Theme.of(context).textTheme.bodyLarge,
-                                );
-                              }
-                            }),
-                          ),
-                        ] else ...[
-                          // After submit: error = You wrote / Correct / overrule; correct = one phrase in green
-                          const SizedBox(height: 8),
-                          if (_hasRedLetters) ...[
-                            Text(
-                              'You wrote:',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelMedium
-                                  ?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface
-                                        .withValues(alpha: 0.7),
-                                  ),
-                            ),
-                            const SizedBox(height: 4),
-                            _buildColoredUserLine(_userPhrase),
-                            const SizedBox(height: 12),
-                            Text(
-                              'Correct:',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelMedium
-                                  ?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface
-                                        .withValues(alpha: 0.7),
-                                  ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              _originalPhrase,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyLarge
-                                  ?.copyWith(
-                                    color: Colors.green,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 16),
-                            CheckboxListTile(
-                              value: _userOverruleCorrect,
-                              onChanged: (value) {
-                                setState(() {
-                                  _userOverruleCorrect = value ?? false;
-                                });
-                              },
-                              title: Text(
-                                'My answer was correct',
-                                style: Theme.of(context).textTheme.bodyMedium,
-                              ),
-                              controlAffinity: ListTileControlAffinity.leading,
-                              contentPadding: EdgeInsets.zero,
+                                if (isBlank && blankIndex >= 0) {
+                                  return _buildColoredWord(blankIndex);
+                                } else {
+                                  return Text(
+                                    leading + _allWords[index] + trailing,
+                                    style:
+                                        Theme.of(context).textTheme.bodyLarge,
+                                  );
+                                }
+                              }),
                             ),
                           ] else ...[
-                            Text(
-                              _originalPhrase,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyLarge
-                                  ?.copyWith(
-                                    color: Colors.green,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                              textAlign: TextAlign.center,
-                            ),
+                            // After submit: error = You wrote / Correct / overrule; correct = one phrase in green
+                            const SizedBox(height: 8),
+                            if (_hasRedLetters) ...[
+                              Text(
+                                'You wrote:',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelMedium
+                                    ?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface
+                                          .withValues(alpha: 0.7),
+                                    ),
+                              ),
+                              const SizedBox(height: 4),
+                              _buildColoredUserLine(_userPhrase),
+                              const SizedBox(height: 12),
+                              Text(
+                                'Correct:',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelMedium
+                                    ?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface
+                                          .withValues(alpha: 0.7),
+                                    ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                _originalPhrase,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyLarge
+                                    ?.copyWith(
+                                      color: Colors.green,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 16),
+                              CheckboxListTile(
+                                value: _userOverruleCorrect,
+                                onChanged: (value) {
+                                  setState(() {
+                                    _userOverruleCorrect = value ?? false;
+                                  });
+                                },
+                                title: Text(
+                                  'My answer was correct',
+                                  style: Theme.of(context).textTheme.bodyMedium,
+                                ),
+                                controlAffinity:
+                                    ListTileControlAffinity.leading,
+                                contentPadding: EdgeInsets.zero,
+                              ),
+                            ] else ...[
+                              Text(
+                                _originalPhrase,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyLarge
+                                    ?.copyWith(
+                                      color: Colors.green,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ],
                           ],
-                        ],
-                        // Hidden TextField to capture input
-                        if (!_hasAnswered &&
-                            !_waitingForAudio &&
-                            _inputController != null &&
-                            _inputFocusNode != null)
-                          SizedBox(
-                            width: 0,
-                            height: 0,
-                            child: TextField(
-                              controller: _inputController,
-                              focusNode: _inputFocusNode,
-                              autofocus: true,
-                              onChanged: _handleTextChange,
-                              onSubmitted: (String value) {
-                                // Handle Enter key when all words are filled
-                                if (_areAllWordsFilled() &&
-                                    !_hasAnswered &&
-                                    !_waitingForAudio) {
-                                  // Evaluate all words first
-                                  _evaluateAllWords();
-                                  // Then handle completion
-                                  _handleComplete();
-                                }
-                              },
-                              inputFormatters: [
-                                _LettersHyphenApostropheInputFormatter(),
-                              ],
-                              style: const TextStyle(color: Colors.transparent),
-                              decoration: const InputDecoration(
-                                border: InputBorder.none,
+                          // Hidden TextField to capture input
+                          if (!_hasAnswered &&
+                              !_waitingForAudio &&
+                              _inputController != null &&
+                              _inputFocusNode != null)
+                            SizedBox(
+                              width: 0,
+                              height: 0,
+                              child: TextField(
+                                controller: _inputController,
+                                focusNode: _inputFocusNode,
+                                autofocus: true,
+                                onChanged: _handleTextChange,
+                                onSubmitted: (String value) {
+                                  // Handle Enter key when all words are filled
+                                  if (_areAllWordsFilled() &&
+                                      !_hasAnswered &&
+                                      !_waitingForAudio) {
+                                    // Evaluate all words first
+                                    _evaluateAllWords();
+                                    // Then handle completion
+                                    _handleComplete();
+                                  }
+                                },
+                                style:
+                                    const TextStyle(color: Colors.transparent),
+                                decoration: const InputDecoration(
+                                  border: InputBorder.none,
+                                ),
                               ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
 
-                  const SizedBox(height: 24),
-                ],
+                    const SizedBox(height: 24),
+                  ],
+                ),
               ),
-            ),
             ),
             // Hidden audio player for autoplay
             if (learningLemmaId != null &&
