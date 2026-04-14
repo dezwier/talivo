@@ -19,6 +19,7 @@ from app.models.grammar_article import GrammarArticle
 from app.models.user import User
 from app.models.user_auth_identity import UserAuthIdentity
 from app.models.user_lemma import UserLemma
+from app.models.user_lemma_script import UserLemmaScript
 from app.models.exercise import Exercise
 from app.models.lesson import Lesson
 from app.models.user_topic import UserTopic
@@ -58,6 +59,7 @@ _models_module.GrammarArticle = GrammarArticle
 _models_module.User = User
 _models_module.UserAuthIdentity = UserAuthIdentity
 _models_module.UserLemma = UserLemma
+_models_module.UserLemmaScript = UserLemmaScript
 _models_module.Exercise = Exercise
 _models_module.Lesson = Lesson
 _models_module.UserTopic = UserTopic
@@ -94,6 +96,7 @@ __all__ = [
     'User',
     'UserAuthIdentity',
     'UserLemma',
+    'UserLemmaScript',
     'Exercise',
     'Lesson',
     'UserTopic',

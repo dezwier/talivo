@@ -22,6 +22,7 @@ from app.models.grammar_article import GrammarArticle  # noqa: F401 — re-expor
 from app.models.user import User
 from app.models.user_auth_identity import UserAuthIdentity
 from app.models.user_lemma import UserLemma
+from app.models.user_lemma_script import UserLemmaScript
 from app.models.exercise import Exercise
 from app.models.lesson import Lesson
 from app.models.user_topic import UserTopic
@@ -48,6 +49,7 @@ __all__ = [
     'User',
     'UserAuthIdentity',
     'UserLemma',
+    'UserLemmaScript',
     'Exercise',
     'Lesson',
     'UserTopic',

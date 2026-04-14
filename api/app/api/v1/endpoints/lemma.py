@@ -7,12 +7,12 @@ Lemma CRUD endpoints.
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlmodel import Session, select
 from sqlalchemy.exc import IntegrityError
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import List, Optional
 import logging
 from app.core.database import get_session
 from app.core.security import get_current_user, get_current_user_optional
-from app.models.models import Lemma, Concept, UserLemma, User
+from app.models.models import Lemma, Concept, User
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.grammar_article import GrammarArticle
 from app.services.dictionary_service import fetch_cefr_by_grammar_catalog_ids
@@ -152,20 +152,6 @@ async def get_lemmas_by_concept_id(
     ).all()
     script_payloads = build_lemma_script_payloads(session, [lemma.id for lemma in lemmas if lemma.id is not None])
     
-    # If user is authenticated, fetch user lemma data for each lemma
-    user_id = current_user.id if current_user else None
-    user_lemma_map = {}
-    if user_id is not None:
-        lemma_ids = [lemma.id for lemma in lemmas]
-        if lemma_ids:
-            user_lemmas = session.exec(
-                select(UserLemma).where(
-                    UserLemma.lemma_id.in_(lemma_ids),  # type: ignore
-                    UserLemma.user_id == user_id
-                )
-            ).all()
-            user_lemma_map = {ul.lemma_id: ul for ul in user_lemmas}
-
     # Fetch grammar tags per lemma and map catalog IDs to localized article titles.
     grammar_tags_by_lemma_id: dict[int, list[LemmaGrammarTagResponse]] = {}
     native_code = (native_language_code or "").strip().lower()
@@ -229,11 +215,9 @@ async def get_lemmas_by_concept_id(
                 )
             )
     
-    # Build response with optional user lemma data
+    # Build response without progress payload (cards are independent from lesson progress)
     result = []
     for lemma in lemmas:
-        user_lemma = user_lemma_map.get(lemma.id)
-        
         lemma_data = {
             'id': lemma.id,
             'concept_id': lemma.concept_id,
@@ -248,18 +232,6 @@ async def get_lemmas_by_concept_id(
             'notes': lemma.notes,
         }
         
-        # Add user lemma data if available (serialize as UTC so clients show correct "ago" / "in X")
-        if user_lemma:
-            last_review = user_lemma.last_review_time
-            next_review = user_lemma.next_review_at
-            if last_review is not None and last_review.tzinfo is None:
-                last_review = last_review.replace(tzinfo=timezone.utc)
-            if next_review is not None and next_review.tzinfo is None:
-                next_review = next_review.replace(tzinfo=timezone.utc)
-            lemma_data['user_lemma_id'] = user_lemma.id
-            lemma_data['leitner_bin'] = user_lemma.leitner_bin
-            lemma_data['last_review_time'] = last_review
-            lemma_data['next_review_at'] = next_review
         lemma_data['grammar_tags'] = grammar_tags_by_lemma_id.get(lemma.id, [])
         
         result.append(LemmaWithUserDataResponse(**lemma_data))

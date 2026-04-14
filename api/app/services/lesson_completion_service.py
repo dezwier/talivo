@@ -8,9 +8,9 @@ from sqlmodel import Session, select
 from typing import Dict
 import logging
 
-from app.models.models import User, Lemma, UserLemma, Exercise, Lesson
+from app.models.models import User, Lemma, LemmaScript, UserLemmaScript, Exercise, Lesson
 from app.schemas.lesson import CompleteLessonRequest, CompleteLessonResponse
-from app.services.srs_service import update_srs_for_lesson
+from app.services.srs_service import update_srs_for_lesson_script
 
 logger = logging.getLogger(__name__)
 
@@ -27,8 +27,8 @@ def complete_lesson_logic(
     1. Validates the user and learning language
     2. Creates a Lesson record with metadata (start/end time, kind, learning language)
     3. Creates Exercise records for all exercises (excluding discovery/summary) linked to the lesson
-    4. Gets or creates UserLemma records for each lemma
-    5. Updates UserLemma SRS fields based on exercise results
+    4. Gets or creates UserLemmaScript records for each lesson unit (lemma+script)
+    5. Updates UserLemmaScript SRS fields based on exercise results
     6. Commits all changes in transactions
     
     Args:
@@ -84,20 +84,31 @@ def complete_lesson_logic(
     session.add(lesson)
     session.flush()  # Flush to get the lesson ID
     
-    # Get or create UserLemma records for each lemma_id
-    user_lemma_map: Dict[int, UserLemma] = {}
-    lemma_ids = set()
+    # Get or create UserLemmaScript records for each (lemma_id, script_id)
+    user_lemma_script_map: Dict[tuple[int, int], UserLemmaScript] = {}
+    lesson_units = set()
     
-    # Collect all lemma_ids from exercises (backend calculates SRS from exercises, not user_lemmas)
+    # Collect all learning units from exercises (backend calculates SRS from exercises)
     for exercise in request.exercises:
-        lemma_ids.add(exercise.lemma_id)
+        lesson_units.add((exercise.lemma_id, exercise.script_id))
     
-    # Get or create UserLemma for each lemma_id
-    for lemma_id in lemma_ids:
+    # Get or create UserLemmaScript for each lesson unit
+    for lemma_id, script_id in lesson_units:
         # Verify lemma exists
         lemma = session.get(Lemma, lemma_id)
         if not lemma:
             raise ValueError(f"Lemma with id {lemma_id} not found")
+
+        lemma_script = session.exec(
+            select(LemmaScript).where(
+                LemmaScript.lemma_id == lemma_id,
+                LemmaScript.script_id == script_id,
+            )
+        ).first()
+        if lemma_script is None:
+            raise ValueError(
+                f"LemmaScript not found for lemma_id={lemma_id}, script_id={script_id}"
+            )
         
         # Verify lemma is in user's learning language
         if lemma.language_code.lower() != learning_language:
@@ -107,26 +118,27 @@ def complete_lesson_logic(
             )
             # Continue anyway - the frontend should handle this, but we'll log it
         
-        # Get or create UserLemma
-        user_lemma = session.exec(
-            select(UserLemma).where(
-                UserLemma.user_id == request.user_id,
-                UserLemma.lemma_id == lemma_id
+        # Get or create UserLemmaScript
+        user_lemma_script = session.exec(
+            select(UserLemmaScript).where(
+                UserLemmaScript.user_id == request.user_id,
+                UserLemmaScript.lemma_id == lemma_id,
+                UserLemmaScript.script_id == script_id,
             )
         ).first()
-        
-        if not user_lemma:
-            # Create new UserLemma
-            user_lemma = UserLemma(
+
+        if not user_lemma_script:
+            user_lemma_script = UserLemmaScript(
                 user_id=request.user_id,
                 lemma_id=lemma_id,
+                script_id=script_id,
                 leitner_bin=0,
-                next_review_at=None
+                next_review_at=None,
             )
-            session.add(user_lemma)
+            session.add(user_lemma_script)
             session.flush()  # Flush to get the ID
-        
-        user_lemma_map[lemma_id] = user_lemma
+
+        user_lemma_script_map[(lemma_id, script_id)] = user_lemma_script
     
     # Create Exercise records
     created_exercises_count = 0
@@ -136,14 +148,21 @@ def complete_lesson_logic(
         if exercise_data.exercise_type in ['discovery', 'summary']:
             continue
         
-        user_lemma = user_lemma_map.get(exercise_data.lemma_id)
-        if not user_lemma:
-            logger.error(f"UserLemma not found for lemma_id {exercise_data.lemma_id}")
+        user_lemma_script = user_lemma_script_map.get(
+            (exercise_data.lemma_id, exercise_data.script_id)
+        )
+        if not user_lemma_script:
+            logger.error(
+                "UserLemmaScript not found for lemma_id=%s script_id=%s",
+                exercise_data.lemma_id,
+                exercise_data.script_id,
+            )
             continue
         
         # Create Exercise record with lesson_id
         exercise = Exercise(
-            user_lemma_id=user_lemma.id,
+            user_lemma_id=None,
+            user_lemma_script_id=user_lemma_script.id,
             lesson_id=lesson.id,
             exercise_type=exercise_data.exercise_type,
             result=exercise_data.result,
@@ -166,22 +185,22 @@ def complete_lesson_logic(
     
     # Update SRS for all affected user lemmas based on exercises in this lesson
     updated_user_lemmas_count = 0
-    lemma_ids_to_update = set()
+    units_to_update = set()
     
     # Collect all lemma_ids that had exercises created
     for exercise_data in request.exercises:
         if exercise_data.exercise_type not in ['discovery', 'summary']:
-            lemma_ids_to_update.add(exercise_data.lemma_id)
+            units_to_update.add((exercise_data.lemma_id, exercise_data.script_id))
     
     # Update SRS for each user lemma using lesson-based logic (Fibonacci only, no bin cap)
     interval_start_hours = user.leitner_interval_start
     
-    for lemma_id in lemma_ids_to_update:
-        user_lemma = user_lemma_map.get(lemma_id)
-        if user_lemma:
-            update_srs_for_lesson(
+    for unit_key in units_to_update:
+        user_lemma_script = user_lemma_script_map.get(unit_key)
+        if user_lemma_script:
+            update_srs_for_lesson_script(
                 session=session,
-                user_lemma=user_lemma,
+                user_lemma_script=user_lemma_script,
                 lesson_id=lesson.id,
                 interval_start_hours=interval_start_hours,
             )

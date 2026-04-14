@@ -1,8 +1,13 @@
 from fastapi import APIRouter, Depends
 from sqlmodel import Session, select
 from app.core.database import get_session
-from app.models.models import Language
-from app.schemas.language import LanguagesResponse, LanguageResponse
+from app.models.models import Language, LanguageScript, Script
+from app.schemas.language import (
+    LanguagesResponse,
+    LanguageResponse,
+    LanguageScriptsResponse,
+    LanguageScriptResponse,
+)
 
 router = APIRouter(prefix="/languages", tags=["languages"])
 
@@ -15,5 +20,32 @@ async def get_languages(
     languages = session.exec(select(Language)).all()
     return LanguagesResponse(
         languages=[LanguageResponse(code=lang.code, name=lang.name) for lang in languages]
+    )
+
+
+@router.get("/{language_code}/scripts", response_model=LanguageScriptsResponse)
+async def get_language_scripts(
+    language_code: str,
+    session: Session = Depends(get_session),
+):
+    """Get configured scripts for a language, ordered by learning_order."""
+    rows = session.exec(
+        select(LanguageScript, Script)
+        .join(Script, Script.id == LanguageScript.script_id)
+        .where(LanguageScript.language_code == language_code.lower())
+        .order_by(LanguageScript.learning_order.asc())
+    ).all()
+    return LanguageScriptsResponse(
+        scripts=[
+            LanguageScriptResponse(
+                script_id=script.id,
+                script_code=script.code,
+                script_name=script.name,
+                is_default=link.is_default,
+                learning_order=link.learning_order,
+            )
+            for link, script in rows
+            if script.id is not None
+        ]
     )
 

@@ -215,7 +215,7 @@ class PairedDictionaryItem(BaseModel):
     """Paired dictionary item - groups lemmas by concept."""
     concept_id: int
     user_id: Optional[int] = Field(None, description="User ID who created the concept")
-    lemmas: List["LemmaWithUserDataResponse"] = Field(default=[], description="All lemmas for this concept (includes user_lemma_id, leitner_bin when user has a bin)")
+    lemmas: List["LemmaWithUserDataResponse"] = Field(default=[], description="All lemmas for this concept")
     source_lemma: Optional["LemmaWithUserDataResponse"] = None
     target_lemma: Optional["LemmaWithUserDataResponse"] = None
     image_url: Optional[str] = None  # URL of the concept's image

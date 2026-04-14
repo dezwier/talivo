@@ -129,6 +129,8 @@ class LearnController extends ChangeNotifier implements FilterState {
   bool get isComplete => _filterController.isComplete;
   bool get isIncomplete => _filterController.isIncomplete;
   Set<int> get selectedLeitnerBins => _filterController.selectedLeitnerBins;
+  Set<String> get selectedLearningScriptCodes =>
+      _filterController.selectedLearningScriptCodes;
   
   // ============================================================================
   // Setters - delegate to sub-controllers
@@ -163,6 +165,7 @@ class LearnController extends ChangeNotifier implements FilterState {
     bool? isIncomplete,
     Set<int>? leitnerBins,
     Set<String>? learningStatus,
+    Set<String>? learningScriptCodes,
   }) => _filterController.batchUpdateFilters(
     topicIds: topicIds,
     showLemmasWithoutTopic: showLemmasWithoutTopic,
@@ -174,6 +177,7 @@ class LearnController extends ChangeNotifier implements FilterState {
     isIncomplete: isIncomplete,
     leitnerBins: leitnerBins,
     learningStatus: learningStatus,
+    learningScriptCodes: learningScriptCodes,
   );
   
   void resetFiltersToDefault() => _filterController.resetFiltersToDefault();
@@ -188,6 +192,8 @@ class LearnController extends ChangeNotifier implements FilterState {
   int? getEffectiveHasAudio() => _filterController.getEffectiveHasAudio();
   int? getEffectiveIsComplete() => _filterController.getEffectiveIsComplete();
   String? getEffectiveLearningStatus() => _filterController.getEffectiveLearningStatus();
+  List<String>? getEffectiveLearningScriptCodes() =>
+      _filterController.getEffectiveLearningScriptCodes();
   
   // ============================================================================
   // Lesson management methods
@@ -381,6 +387,7 @@ class LearnController extends ChangeNotifier implements FilterState {
           includeWithoutUserLemma: false,
           leitnerBins: getEffectiveLeitnerBinsForUser(),
           learningStatus: getEffectiveLearningStatus(),
+          learningScriptCodes: _filterController.getEffectiveLearningScriptCodes(),
           cardMode: 'auto',
         );
         effectiveMode = result['effective_card_mode'] as String? ?? 'new';
@@ -410,6 +417,7 @@ class LearnController extends ChangeNotifier implements FilterState {
           includeWithoutUserLemma: includeNewCards,
           leitnerBins: getEffectiveLeitnerBinsForUser(),
           learningStatus: getEffectiveLearningStatus(),
+          learningScriptCodes: _filterController.getEffectiveLearningScriptCodes(),
         );
       }
       
@@ -556,6 +564,7 @@ class LearnController extends ChangeNotifier implements FilterState {
         includeWithoutUserLemma: true,
         cardMode: 'new',
         conceptId: conceptId,
+        learningScriptCodes: _filterController.getEffectiveLearningScriptCodes(),
       );
 
       _stateController.setRefreshing(false);

@@ -13,7 +13,5 @@ String learnCardDisabledMessage(
       return l10n.dictionaryLongPressLearnSetLanguage;
     case LearnCardAvailability.noLemmaForLanguage:
       return l10n.dictionaryLongPressLearnNoLemma;
-    case LearnCardAvailability.alreadyLearning:
-      return l10n.dictionaryLongPressLearnAlreadyLearning;
   }
 }

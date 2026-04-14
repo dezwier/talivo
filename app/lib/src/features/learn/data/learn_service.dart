@@ -4,6 +4,26 @@ import 'package:archipelago/src/features/shared/domain/filter_config.dart';
 
 /// Service for learning feature - retrieving new cards for learning
 class LearnService {
+  /// Get configured script options for a language.
+  static Future<List<Map<String, dynamic>>> getLanguageScripts({
+    required String languageCode,
+  }) async {
+    try {
+      final data = await ApiClient()
+          .get('/languages/${languageCode.toLowerCase()}/scripts')
+          as Map<String, dynamic>;
+      final scripts = data['scripts'] as List<dynamic>? ?? [];
+      return scripts
+          .whereType<Map<String, dynamic>>()
+          .map((row) => Map<String, dynamic>.from(row))
+          .toList();
+    } on ApiException {
+      return const [];
+    } catch (_) {
+      return const [];
+    }
+  }
+
   /// Get new cards (concepts with/without cards for the user in learning language).
   /// When [cardMode] is 'auto', backend returns due cards first or new cards in a single call.
   /// Returns a map with: success, concepts, native_language, counts, due_concept_ids, due_cards_count,
@@ -23,6 +43,7 @@ class LearnService {
     bool includeWithoutUserLemma = true,
     String? leitnerBins,
     String? learningStatus,
+    List<String>? learningScriptCodes,
     /// When 'auto', one API call: due first, else new. Backend returns effective_card_mode.
     String? cardMode,
     /// Optional fixed concept to generate a lesson for (drawer single-card mode).
@@ -49,6 +70,8 @@ class LearnService {
       'include_with_user_lemma': includeWithUserLemma,
       'include_without_user_lemma': includeWithoutUserLemma,
       if (conceptId != null) 'concept_id': conceptId,
+      if (learningScriptCodes != null && learningScriptCodes.isNotEmpty)
+        'learning_script_codes': learningScriptCodes,
     };
     if (cardMode != null && cardMode.isNotEmpty) {
       requestBody['card_mode'] = cardMode;

@@ -92,6 +92,7 @@ class LessonGenerateRequest(BaseModel):
     # When set, overrides include_* and drives behavior: "auto" = try due first, else new (single round-trip)
     card_mode: Optional[str] = None  # "auto" | "new" | "learned"
     concept_id: Optional[int] = None  # Optional fixed concept ID for single-card lesson
+    learning_script_codes: Optional[List[str]] = None  # Optional script codes to include for learning language
 
 
 class StatsSummaryRequest(BaseModel):

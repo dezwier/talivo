@@ -26,7 +26,7 @@ from app.schemas.exercise import (
     CalculateClozeBlanksRequest,
     CalculateClozeBlanksResponse,
 )
-from app.services.srs_service import recompute_user_lemma_srs
+from app.services.srs_service import recompute_user_lemma_script_srs
 from app.services.lesson_generation_service import generate_lesson_concepts
 from app.services.lesson_completion_service import complete_lesson_logic
 from app.services.exercise_service import generate_exercises, calculate_cloze_blanks
@@ -43,10 +43,10 @@ async def recompute_srs(
     session: Session = Depends(get_session)
 ):
     """
-    Recompute UserLemma SRS fields based on Exercise records.
+    Recompute UserLemmaScript SRS fields based on Exercise records.
     
     This endpoint recomputes last_review_time, leitner_bin, and next_review_at
-    for UserLemma records based on all Exercise records in the database.
+    for UserLemmaScript records based on all Exercise records in the database.
     Processes exercises lesson-by-lesson in chronological order.
     
     Args:
@@ -64,7 +64,7 @@ async def recompute_srs(
     interval_start_hours = user.leitner_interval_start
     
     # Recompute SRS for all exercises (or filtered by lemma_id)
-    updated_count = recompute_user_lemma_srs(
+    updated_count = recompute_user_lemma_script_srs(
         session,
         user_id,
         lemma_id=lemma_id,
@@ -75,7 +75,7 @@ async def recompute_srs(
     try:
         session.commit()
         logger.info(
-            f"Recomputed SRS for user {user_id}: {updated_count} user lemmas updated"
+            f"Recomputed script-level SRS for user {user_id}: {updated_count} user lemma scripts updated"
         )
     except Exception as e:
         session.rollback()
@@ -86,7 +86,7 @@ async def recompute_srs(
         )
     
     return {
-        "message": f"Successfully recomputed SRS for {updated_count} user lemma(s)",
+        "message": f"Successfully recomputed SRS for {updated_count} user lemma script(s)",
         "updated_count": updated_count
     }
 
@@ -104,8 +104,8 @@ async def complete_lesson(
     1. Validates the authenticated user matches the request
     2. Creates a Lesson record with metadata (start/end time, kind, learning language)
     3. Creates Exercise records for all exercises (excluding discovery/summary) linked to the lesson
-    4. Gets or creates UserLemma records for each lemma
-    5. Updates UserLemma SRS fields based on exercise results
+    4. Gets or creates UserLemmaScript records for each lesson unit (lemma+script)
+    5. Updates UserLemmaScript SRS fields based on exercise results
     6. Commits all changes in a transaction
     
     Args:
@@ -172,6 +172,7 @@ async def generate_lesson(
             include_with_user_lemma=True,
             include_without_user_lemma=False,
             concept_id=request.concept_id,
+            learning_script_codes=request.learning_script_codes,
         )
         if learned.concepts:
             return NewCardsResponse(
@@ -195,6 +196,7 @@ async def generate_lesson(
             include_with_user_lemma=False,
             include_without_user_lemma=True,
             concept_id=request.concept_id,
+            learning_script_codes=request.learning_script_codes,
         )
         return NewCardsResponse(
             concepts=new_resp.concepts,
@@ -218,6 +220,7 @@ async def generate_lesson(
             include_with_user_lemma=True,
             include_without_user_lemma=False,
             concept_id=request.concept_id,
+            learning_script_codes=request.learning_script_codes,
         )
     if card_mode == "new":
         max_n = request.max_n if request.max_n is not None else 4
@@ -231,6 +234,7 @@ async def generate_lesson(
             include_with_user_lemma=False,
             include_without_user_lemma=True,
             concept_id=request.concept_id,
+            learning_script_codes=request.learning_script_codes,
         )
     return generate_lesson_concepts(
         session=session,
@@ -242,6 +246,7 @@ async def generate_lesson(
         include_with_user_lemma=request.include_with_user_lemma,
         include_without_user_lemma=request.include_without_user_lemma,
         concept_id=request.concept_id,
+        learning_script_codes=request.learning_script_codes,
     )
 
 

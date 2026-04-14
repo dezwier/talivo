@@ -28,7 +28,6 @@ enum LearnCardAvailability {
   available,
   noLearningLanguage,
   noLemmaForLanguage,
-  alreadyLearning,
 }
 
 /// Resolves learn availability for the learning-language lemma.
@@ -46,9 +45,6 @@ LearnCardAvailability learnCardAvailability({
 
   for (final card in item.cards) {
     if (card.languageCode.toLowerCase() != lower) continue;
-    if (card.userLemmaId != null) {
-      return LearnCardAvailability.alreadyLearning;
-    }
     return LearnCardAvailability.available;
   }
   return LearnCardAvailability.noLemmaForLanguage;

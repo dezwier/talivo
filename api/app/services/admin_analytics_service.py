@@ -17,7 +17,7 @@ from app.models.lesson import Lesson
 from app.models.models import Concept, Lemma
 from app.models.user import User
 from app.models.user_grammar import UserGrammar
-from app.models.user_lemma import UserLemma
+from app.models.user_lemma_script import UserLemmaScript
 
 
 def _parse_range(
@@ -545,8 +545,8 @@ def _aggregate_exercises_python(
     stmt = (
         select(Exercise.end_time, Exercise.result, User.timezone)
         .select_from(Exercise)
-        .join(UserLemma, Exercise.user_lemma_id == UserLemma.id)
-        .join(User, UserLemma.user_id == User.id)
+        .join(UserLemmaScript, Exercise.user_lemma_script_id == UserLemmaScript.id)
+        .join(User, UserLemmaScript.user_id == User.id)
         .join(Lesson, Exercise.lesson_id == Lesson.id)
         .where(Exercise.end_time >= start, Exercise.end_time < end)
     )
@@ -658,8 +658,8 @@ def get_exercises_by_local_breakdown(
     stmt = (
         select(slot_expr.label("slot"), success_sum, hint_sum, fail_sum)
         .select_from(Exercise)
-        .join(UserLemma, Exercise.user_lemma_id == UserLemma.id)
-        .join(User, UserLemma.user_id == User.id)
+        .join(UserLemmaScript, Exercise.user_lemma_script_id == UserLemmaScript.id)
+        .join(User, UserLemmaScript.user_id == User.id)
         .join(Lesson, Exercise.lesson_id == Lesson.id)
         .where(Exercise.end_time >= start, Exercise.end_time < end)
     )

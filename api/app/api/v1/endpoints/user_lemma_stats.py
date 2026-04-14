@@ -19,7 +19,9 @@ from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.models import (
     Lemma,
-    UserLemma,
+    LemmaScript,
+    LanguageScript,
+    UserLemmaScript,
     Exercise,
     User,
     Lesson,
@@ -36,11 +38,7 @@ from app.schemas.user_lemma import (
     PracticeDailyData
 )
 from app.schemas.filter import StatsSummaryRequest, StatsLeitnerRequest, StatsExercisesDailyRequest
-from app.services.filter_service import (
-    build_filtered_query,
-    get_visible_language_codes,
-    _new_concepts_subquery,
-)
+from app.services.filter_service import build_filtered_query, get_visible_language_codes
 
 logger = logging.getLogger(__name__)
 
@@ -166,9 +164,9 @@ async def get_public_user_summary_stats(
     filtered_concept_ids = select(filtered_concept_ids_subquery.c.id)
     
     # Query: Get lemma counts and exercise counts per language
-    # Join: Concept -> Lemma -> UserLemma -> Exercise
+    # Join: Concept -> Lemma -> UserLemmaScript -> Exercise
     lemma_alias = aliased(Lemma)
-    user_lemma_alias = aliased(UserLemma)
+    user_lemma_alias = aliased(UserLemmaScript)
     exercise_alias = aliased(Exercise)
     
     stats_query = (
@@ -187,7 +185,7 @@ async def get_public_user_summary_stats(
         )
         .outerjoin(
             exercise_alias,
-            exercise_alias.user_lemma_id == user_lemma_alias.id
+            exercise_alias.user_lemma_script_id == user_lemma_alias.id
         )
         .where(
             lemma_alias.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
@@ -295,7 +293,7 @@ async def get_public_user_summary_stats(
         int(cards_made_row) if isinstance(cards_made_row, (int, float)) else (int(cards_made_row[0]) if cards_made_row is not None else 0)
     )
     
-    # Query: Graduated count per language (user_lemmas with leitner_bin >= 10)
+    # Query: Graduated count per language (user_lemma_script rows with leitner_bin >= 10)
     graduated_query = (
         select(
             lemma_alias.language_code,
@@ -410,9 +408,9 @@ async def get_language_summary_stats(
     filtered_concept_ids = select(filtered_concept_ids_subquery.c.id)
     
     # Query: Get lemma counts and exercise counts per language
-    # Join: Concept -> Lemma -> UserLemma -> Exercise
+    # Join: Concept -> Lemma -> UserLemmaScript -> Exercise
     lemma_alias = aliased(Lemma)
-    user_lemma_alias = aliased(UserLemma)
+    user_lemma_alias = aliased(UserLemmaScript)
     exercise_alias = aliased(Exercise)
     
     stats_query = (
@@ -431,7 +429,7 @@ async def get_language_summary_stats(
         )
         .outerjoin(
             exercise_alias,
-            exercise_alias.user_lemma_id == user_lemma_alias.id
+            exercise_alias.user_lemma_script_id == user_lemma_alias.id
         )
         .where(
             lemma_alias.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
@@ -550,7 +548,7 @@ async def get_language_summary_stats(
         int(cards_made_row_auth) if isinstance(cards_made_row_auth, (int, float)) else (int(cards_made_row_auth[0]) if cards_made_row_auth is not None else 0)
     )
     
-    # Query: Graduated count per language (user_lemmas with leitner_bin >= 10)
+    # Query: Graduated count per language (user_lemma_script rows with leitner_bin >= 10)
     graduated_query_auth = (
         select(
             lemma_alias.language_code,
@@ -603,7 +601,7 @@ async def get_leitner_distribution(
     """
     Get Leitner bin distribution for a specific language.
     
-    Returns the distribution of user_lemmas across Leitner bins (dynamically inferred
+    Returns the distribution of user_lemma_script rows across Leitner bins (dynamically inferred
     from actual data, not hardcoded to 0-5).
     """
     # Use authenticated user's ID (override any user_id in filter_config for security)
@@ -624,11 +622,11 @@ async def get_leitner_distribution(
     filtered_concept_ids = select(filtered_concept_ids_subquery.c.id)
     
     # Query: Get Leitner bin distribution
-    # Join: Concept -> Lemma -> UserLemma
+    # Join: Concept -> Lemma -> UserLemmaScript
     # Use COALESCE to handle any NULL leitner_bin values (treat as 0)
     # Split counts by review status (due vs not due)
     lemma_alias2 = aliased(Lemma)
-    user_lemma_alias2 = aliased(UserLemma)
+    user_lemma_alias2 = aliased(UserLemmaScript)
     current_time = datetime.utcnow()
     
     distribution_query = (
@@ -692,13 +690,32 @@ async def get_leitner_distribution(
         for row in results
     ]
     
-    # Count concepts (after filter) with no user_lemma for this user/language ("new" cards)
-    new_concepts_subquery = _new_concepts_subquery(user_id, [language_code])
+    # Count new script units (lemma_script rows with text and no user_lemma_script yet) for this language.
     new_concepts_count_query = (
-        select(func.count(func.distinct(filtered_concept_ids_subquery.c.id)))
-        .select_from(filtered_concept_ids_subquery)
+        select(func.count())
+        .select_from(LemmaScript)
+        .join(Lemma, Lemma.id == LemmaScript.lemma_id)
+        .join(
+            LanguageScript,
+            and_(
+                LanguageScript.language_code == Lemma.language_code,
+                LanguageScript.script_id == LemmaScript.script_id,
+            ),
+        )
+        .outerjoin(
+            UserLemmaScript,
+            and_(
+                UserLemmaScript.user_id == user_id,
+                UserLemmaScript.lemma_id == LemmaScript.lemma_id,
+                UserLemmaScript.script_id == LemmaScript.script_id,
+            ),
+        )
         .where(
-            filtered_concept_ids_subquery.c.id.in_(new_concepts_subquery)
+            Lemma.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
+            Lemma.language_code == language_code,
+            LemmaScript.text.isnot(None),
+            LemmaScript.text != "",
+            UserLemmaScript.id.is_(None),  # type: ignore[attr-defined]
         )
     )
     new_concepts_count = session.exec(new_concepts_count_query).one() or 0

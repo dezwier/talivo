@@ -37,8 +37,20 @@ class LessonService {
       };
     }
 
-    // Build exercises list
-    final exercises = validPerformances.map((p) {
+    // Build exercises list (script-level progress requires learning script id)
+    final scriptReadyPerformances = validPerformances.where(
+      (p) => p.learningLemmaId != null && p.learningScriptId != null,
+    ).toList();
+    if (scriptReadyPerformances.isEmpty) {
+      return {
+        'success': true,
+        'message': 'No script-tagged exercises to sync',
+        'created_exercises_count': 0,
+        'updated_user_lemmas_count': 0,
+      };
+    }
+
+    final exercises = scriptReadyPerformances.map((p) {
       // Convert ExerciseOutcome to result string
       String result;
       switch (p.outcome) {
@@ -55,6 +67,7 @@ class LessonService {
 
       return {
         'lemma_id': p.learningLemmaId,
+        'script_id': p.learningScriptId,
         'exercise_type': p.exerciseType.apiValue,
         'result': result,
         'start_time': p.startTime.toUtc().toIso8601String(),

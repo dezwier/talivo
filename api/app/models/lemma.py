@@ -10,6 +10,7 @@ from datetime import datetime
 from app.models.concept import Concept
 from app.models.language import Language
 from app.models.user_lemma import UserLemma
+from app.models.user_lemma_script import UserLemmaScript
 from app.models.grammar_breakdown import GrammarBreakdown
 
 if TYPE_CHECKING:
@@ -41,6 +42,7 @@ class Lemma(SQLModel, table=True):
     concept: Concept = Relationship(back_populates="lemmas")
     language: Language = Relationship(back_populates="lemmas")
     user_lemmas: List[UserLemma] = Relationship(back_populates="lemma")
+    user_lemma_scripts: List[UserLemmaScript] = Relationship(back_populates="lemma")
     grammar_breakdowns: List[GrammarBreakdown] = Relationship(back_populates="lemma")
     script_texts: List["LemmaScript"] = Relationship(back_populates="lemma")
 

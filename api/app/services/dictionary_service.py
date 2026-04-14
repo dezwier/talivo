@@ -1,14 +1,12 @@
 """
 Dictionary service for querying and filtering concepts and lemmas.
 """
-from datetime import timezone
 from fastapi import HTTPException, status
 from sqlmodel import select, func
 from sqlalchemy.orm import aliased
 from typing import Optional, List
 from app.models.models import Concept, Lemma, Topic
 from app.models.concept_topic import ConceptTopic
-from app.models.user_lemma import UserLemma
 from app.models.grammar_catalog import GrammarCatalog
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.grammar_article import GrammarArticle
@@ -267,14 +265,12 @@ def apply_sorting(
 
 def build_lemma_response(
     lemma: Lemma,
-    user_lemma: Optional[UserLemma] = None,
     grammar_tags: Optional[List[LemmaGrammarTagResponse]] = None,
     script_texts: Optional[List[dict]] = None,
 ) -> LemmaWithUserDataResponse:
     """Build a LemmaWithUserDataResponse from a Lemma model.
     
-    If user_lemma is provided, includes user_lemma_id, leitner_bin, last_review_time, next_review_at.
-    Otherwise those fields are None (so dictionary swipe info shows real data when user has a bin).
+    Progress fields are intentionally omitted for cards/dictionary responses.
     """
     resolved_script_texts = script_texts or []
     default_text = ""
@@ -296,21 +292,6 @@ def build_lemma_response(
         "notes": lemma.notes,
         "grammar_tags": grammar_tags or [],
     }
-    if user_lemma is not None:
-        # Serialize as UTC with timezone so clients get correct "ago" / "in X" (Belgium G+1, etc.)
-        last_review = user_lemma.last_review_time
-        next_review = user_lemma.next_review_at
-        if last_review is not None and last_review.tzinfo is None:
-            last_review = last_review.replace(tzinfo=timezone.utc)
-        if next_review is not None and next_review.tzinfo is None:
-            next_review = next_review.replace(tzinfo=timezone.utc)
-        return LemmaWithUserDataResponse(
-            **base_data,
-            user_lemma_id=user_lemma.id,
-            leitner_bin=user_lemma.leitner_bin,
-            last_review_time=last_review,
-            next_review_at=next_review
-        )
     return LemmaWithUserDataResponse(**base_data)
 
 
@@ -318,7 +299,6 @@ def build_visible_lemmas_list(
     concept_id: int,
     concept_lemmas_map: dict,
     visible_language_codes: Optional[List[str]],
-    user_lemma_map: Optional[dict] = None,
     grammar_tags_by_lemma_id: Optional[dict[int, List[LemmaGrammarTagResponse]]] = None,
     lemma_script_payloads_by_lemma_id: Optional[dict[int, List[dict]]] = None,
 ) -> List[LemmaWithUserDataResponse]:
@@ -328,7 +308,7 @@ def build_visible_lemmas_list(
         concept_id: The concept ID
         concept_lemmas_map: Map of concept_id -> {language_code -> Lemma}
         visible_language_codes: List of visible language codes
-        user_lemma_map: Optional map of lemma_id -> UserLemma for the current user
+        No progress map is used; cards remain progress-independent.
     """
     lang_lemmas = concept_lemmas_map.get(concept_id, {})
     visible_lemmas_list = []
@@ -337,11 +317,9 @@ def build_visible_lemmas_list(
         for lang_code in visible_language_codes:
             lemma = lang_lemmas.get(lang_code)
             if lemma and lemma.term and lemma.term.strip():
-                user_lemma = user_lemma_map.get(lemma.id) if user_lemma_map else None
                 visible_lemmas_list.append(
                     build_lemma_response(
                         lemma,
-                        user_lemma,
                         grammar_tags_by_lemma_id.get(lemma.id, [])
                         if grammar_tags_by_lemma_id
                         else [],
@@ -353,11 +331,9 @@ def build_visible_lemmas_list(
     else:
         for lemma in lang_lemmas.values():
             if lemma.term and lemma.term.strip():
-                user_lemma = user_lemma_map.get(lemma.id) if user_lemma_map else None
                 visible_lemmas_list.append(
                     build_lemma_response(
                         lemma,
-                        user_lemma,
                         grammar_tags_by_lemma_id.get(lemma.id, [])
                         if grammar_tags_by_lemma_id
                         else [],
@@ -552,7 +528,6 @@ def build_paired_dictionary_items(
     concept_lemmas_map: dict,
     visible_language_codes: Optional[List[str]],
     session,
-    user_lemma_map: Optional[dict] = None,
     grammar_tags_by_lemma_id: Optional[dict[int, List[LemmaGrammarTagResponse]]] = None,
     lemma_script_payloads_by_lemma_id: Optional[dict[int, List[dict]]] = None,
 ) -> List[PairedDictionaryItem]:
@@ -563,7 +538,7 @@ def build_paired_dictionary_items(
         concept_lemmas_map: Map of concept_id -> {language_code -> Lemma}
         visible_language_codes: List of visible language codes
         session: Database session
-        user_lemma_map: Optional map of lemma_id -> UserLemma for the current user
+        Progress is intentionally not loaded for dictionary cards.
     """
     concept_ids = [c.id for c in concepts]
     topic_info_by_concept = _preload_topic_info_for_concepts(session, concept_ids)
@@ -573,7 +548,6 @@ def build_paired_dictionary_items(
             concept.id,
             concept_lemmas_map,
             visible_language_codes,
-            user_lemma_map,
             grammar_tags_by_lemma_id,
             lemma_script_payloads_by_lemma_id,
         )

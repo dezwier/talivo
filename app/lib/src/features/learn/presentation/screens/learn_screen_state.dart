@@ -28,6 +28,7 @@ class _LearnScreenState extends State<LearnScreen> {
   Timer? _searchLeitnerDebounceTimer;
   int _lastHandledSingleConceptLessonKey = -1;
   bool _isStartingSingleConceptLesson = false;
+  List<Map<String, dynamic>> _learningScriptOptions = [];
 
   int _learnTutorialRunId = 0;
 
@@ -190,6 +191,7 @@ class _LearnScreenState extends State<LearnScreen> {
       _loadLeitnerDistribution();
     }
     _controller.initialize().whenComplete(() {
+      unawaited(_loadLearningScriptsForFilter());
       if (mounted) {
         setState(() {
           _isInitializingController = false;
@@ -340,6 +342,25 @@ class _LearnScreenState extends State<LearnScreen> {
     final languagesProvider =
         Provider.of<LanguagesProvider>(context, listen: false);
     _loadLanguages(languagesProvider);
+    unawaited(_loadLearningScriptsForFilter());
+  }
+
+  Future<void> _loadLearningScriptsForFilter() async {
+    final learningLanguage = _controller.learningLanguage;
+    if (learningLanguage == null || learningLanguage.isEmpty) {
+      if (mounted) {
+        setState(() {
+          _learningScriptOptions = [];
+        });
+      }
+      return;
+    }
+    final scripts =
+        await LearnService.getLanguageScripts(languageCode: learningLanguage);
+    if (!mounted) return;
+    setState(() {
+      _learningScriptOptions = scripts;
+    });
   }
 
   void _handleSearchQueryChanged(String query) {
@@ -397,6 +418,7 @@ class _LearnScreenState extends State<LearnScreen> {
         isComplete: _controller.getEffectiveIsComplete(),
         leitnerBins: _controller.getEffectiveLeitnerBinsForUser(),
         learningStatus: learningStatus,
+        learningScriptCodes: _controller.getEffectiveLearningScriptCodes(),
         cardMode: 'auto',
         includeWithUserLemma: true,
         includeWithoutUserLemma: false,
@@ -461,7 +483,56 @@ class _LearnScreenState extends State<LearnScreen> {
       _controller.batchUpdateFilters(topicIds: allTopicIds);
     }
 
+    await _loadLearningScriptsForFilter();
     if (!mounted) return;
+    final allScriptCodes = _learningScriptOptions
+        .map((row) => (row['script_code'] as String?)?.toLowerCase() ?? '')
+        .where((code) => code.isNotEmpty)
+        .toSet();
+    Set<String> pendingLearningScriptCodes =
+        _controller.selectedLearningScriptCodes.isEmpty
+            ? Set<String>.from(allScriptCodes)
+            : Set<String>.from(_controller.selectedLearningScriptCodes);
+    final scriptFilterContent = _learningScriptOptions.isEmpty
+        ? null
+        : StatefulBuilder(
+            builder: (context, setInnerState) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 12),
+                  Text(
+                    'Scripts',
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _learningScriptOptions.map((row) {
+                      final code =
+                          (row['script_code'] as String? ?? '').toLowerCase();
+                      final name = (row['script_name'] as String? ?? code).trim();
+                      final isSelected = pendingLearningScriptCodes.contains(code);
+                      return FilterChip(
+                        selected: isSelected,
+                        label: Text(name),
+                        onSelected: (selected) {
+                          setInnerState(() {
+                            if (selected) {
+                              pendingLearningScriptCodes.add(code);
+                            } else if (pendingLearningScriptCodes.length > 1) {
+                              pendingLearningScriptCodes.remove(code);
+                            }
+                          });
+                        },
+                      );
+                    }).toList(),
+                  ),
+                ],
+              );
+            },
+          );
     showFilterSheet(
       context: context,
       filterState: _controller,
@@ -475,6 +546,7 @@ class _LearnScreenState extends State<LearnScreen> {
           topicIds: topicIds,
           showLemmasWithoutTopic: showLemmasWithoutTopic,
           learningStatus: learningStatus,
+          learningScriptCodes: pendingLearningScriptCodes,
         );
         // Update counters after filters are applied - reload immediately to reflect filter changes
         if (_getCurrentWidgetSettings != null) {
@@ -497,6 +569,7 @@ class _LearnScreenState extends State<LearnScreen> {
       appliedCountFiltered: _controller.filteredConceptsCount,
       appliedCountTotal: _controller.totalConceptsCount,
       fetchCountPreview: _fetchLearnCountPreview,
+      trailingContent: scriptFilterContent,
     );
   }
 

@@ -9,6 +9,7 @@ from datetime import datetime
 class ExerciseData(BaseModel):
     """Exercise data for lesson completion."""
     lemma_id: int = Field(..., description="Lemma ID for this exercise")
+    script_id: int = Field(..., description="Script ID for this exercise")
     exercise_type: str = Field(..., description="Exercise type in snake_case (e.g., 'match_info_image')")
     result: str = Field(..., description="Exercise result: 'success', 'hint', or 'fail'")
     start_time: datetime = Field(..., description="Exercise start time")
@@ -18,6 +19,7 @@ class ExerciseData(BaseModel):
         json_schema_extra = {
             "example": {
                 "lemma_id": 123,
+                "script_id": 12,
                 "exercise_type": "match_info_image",
                 "result": "success",
                 "start_time": "2024-01-01T10:00:00Z",
@@ -27,8 +29,9 @@ class ExerciseData(BaseModel):
 
 
 class UserLemmaUpdate(BaseModel):
-    """UserLemma update data for lesson completion."""
+    """Legacy update payload kept for backward compatibility."""
     lemma_id: int = Field(..., description="Lemma ID")
+    script_id: int = Field(..., description="Script ID")
     last_review_time: Optional[datetime] = Field(None, description="Latest review time if any exercise succeeded")
     leitner_bin: int = Field(..., description="Updated Leitner bin (0-5)")
     next_review_at: Optional[datetime] = Field(None, description="Next review time")
@@ -37,6 +40,7 @@ class UserLemmaUpdate(BaseModel):
         json_schema_extra = {
             "example": {
                 "lemma_id": 123,
+                "script_id": 12,
                 "last_review_time": "2024-01-01T10:00:30Z",
                 "leitner_bin": 1,
                 "next_review_at": "2024-01-03T10:00:30Z"
@@ -51,7 +55,7 @@ class CompleteLessonRequest(BaseModel):
     exercises: List[ExerciseData] = Field(..., description="List of exercises completed (excluding discovery/summary)")
     user_lemmas: Optional[List[UserLemmaUpdate]] = Field(
         default_factory=list,
-        description="List of user lemma updates (optional - backend calculates SRS from exercises)"
+        description="Legacy field (optional) - backend calculates script-level SRS from exercises"
     )
     
     @field_validator('kind')
@@ -70,6 +74,7 @@ class CompleteLessonRequest(BaseModel):
                 "exercises": [
                     {
                         "lemma_id": 123,
+                        "script_id": 12,
                         "exercise_type": "match_info_image",
                         "result": "success",
                         "start_time": "2024-01-01T10:00:00Z",
@@ -79,6 +84,7 @@ class CompleteLessonRequest(BaseModel):
                 "user_lemmas": [
                     {
                         "lemma_id": 123,
+                        "script_id": 12,
                         "last_review_time": "2024-01-01T10:00:30Z",
                         "leitner_bin": 1,
                         "next_review_at": "2024-01-03T10:00:30Z"
@@ -92,7 +98,7 @@ class CompleteLessonResponse(BaseModel):
     """Response from lesson completion."""
     message: str = Field(..., description="Success message")
     created_exercises_count: int = Field(..., description="Number of exercise records created")
-    updated_user_lemmas_count: int = Field(..., description="Number of user lemma records updated/created")
+    updated_user_lemmas_count: int = Field(..., description="Number of user lemma-script records updated/created")
     
     class Config:
         json_schema_extra = {

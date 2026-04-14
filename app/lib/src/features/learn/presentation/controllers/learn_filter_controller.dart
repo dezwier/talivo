@@ -20,6 +20,7 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
   bool _showLemmasWithoutTopic = true; // Show concepts without a topic (topic_id is null) - default: true
   Set<int> _selectedLeitnerBins = {}; // Used for API (default all bins)
   Set<String> _selectedLearningStatus = {'new', 'due', 'practiced', 'graduated'}; // All enabled by default
+  Set<String> _selectedLearningScriptCodes = {}; // Empty = all scripts
 
   // FilterState interface getters
   @override
@@ -36,6 +37,7 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
   bool get isComplete => _isComplete;
   bool get isIncomplete => _isIncomplete;
   Set<int> get selectedLeitnerBins => _selectedLeitnerBins;
+  Set<String> get selectedLearningScriptCodes => _selectedLearningScriptCodes;
   
   /// Tracks the last user id so we can reset topic selection when user switches.
   int? _previousUserId;
@@ -146,6 +148,7 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
     bool? isIncomplete,
     Set<int>? leitnerBins,
     Set<String>? learningStatus,
+    Set<String>? learningScriptCodes,
   }) {
     bool hasChanges = false;
 
@@ -196,6 +199,19 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
         hasChanges = true;
       }
     }
+    if (learningScriptCodes != null) {
+      bool setsAreDifferent =
+          _selectedLearningScriptCodes.length != learningScriptCodes.length;
+      if (!setsAreDifferent) {
+        setsAreDifferent =
+            !_selectedLearningScriptCodes.containsAll(learningScriptCodes) ||
+                !learningScriptCodes.containsAll(_selectedLearningScriptCodes);
+      }
+      if (setsAreDifferent) {
+        _selectedLearningScriptCodes = Set<String>.from(learningScriptCodes);
+        hasChanges = true;
+      }
+    }
     
     if (hasChanges) {
       notifyListeners();
@@ -223,6 +239,7 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
 
     // Reset learning status: all statuses
     _selectedLearningStatus = {'new', 'due', 'practiced', 'graduated'};
+    _selectedLearningScriptCodes = {};
 
     notifyListeners();
   }
@@ -236,5 +253,11 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
   
   String? getEffectiveLeitnerBinsForUser() {
     return getEffectiveLeitnerBins(defaultMaxBinsForFilter);
+  }
+
+  List<String>? getEffectiveLearningScriptCodes() {
+    if (_selectedLearningScriptCodes.isEmpty) return null;
+    final out = _selectedLearningScriptCodes.toList()..sort();
+    return out;
   }
 }
