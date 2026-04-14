@@ -23,6 +23,7 @@ import 'package:archipelago/src/features/shared/providers/user_notification_stor
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/app_splash_screen.dart';
 import 'package:archipelago/src/common_widgets/info_drawer.dart';
+import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog_drawer.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_tab.dart';
 import 'package:archipelago/src/common_widgets/notification_icon_button.dart';

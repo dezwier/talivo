@@ -958,8 +958,10 @@ class _LearnScreenState extends State<LearnScreen> {
                           : (isSubscriber
                               ? _showFilterSheet
                               : () => showPremiumComparisonDrawer(context)),
-                      onGrammarPressed:
-                          isLoggedOut ? null : _openGrammarCatalogDrawer,
+                      onGrammarPressed: isLoggedOut ||
+                              widget.onOpenGrammarCatalog == null
+                          ? null
+                          : _openGrammarCatalogDrawer,
                       onSettingsChanged: isLoggedOut
                           ? null
                           : (cardsToLearn, cardMode) async {
