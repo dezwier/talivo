@@ -281,7 +281,9 @@ extension _EditConceptScreenStateUi on _EditConceptScreenState {
                         enabled: !_isBusy && !state.autogenerate,
                         textCapitalization: TextCapitalization.sentences,
                         decoration: InputDecoration(
-                          labelText: scriptState.scriptName,
+                          labelText: state.scriptStates.length > 1
+                              ? scriptState.scriptName
+                              : null,
                           hintText: scriptState.isDefault
                               ? 'Default script text'
                               : 'Script text',
@@ -298,35 +300,6 @@ extension _EditConceptScreenStateUi on _EditConceptScreenState {
             ],
           ),
           const SizedBox(height: 8),
-          if (state.scriptStates.length > 1)
-            Padding(
-              padding: const EdgeInsets.only(left: 78),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.translate,
-                    size: 14,
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(alpha: 0.6),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      'Script-specific fields for this language.',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withValues(alpha: 0.7),
-                          ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          if (state.scriptStates.length > 1) const SizedBox(height: 4),
           if (state.hasMissingScriptText)
             Padding(
               padding: const EdgeInsets.only(left: 78),
