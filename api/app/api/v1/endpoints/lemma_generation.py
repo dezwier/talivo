@@ -46,6 +46,10 @@ from app.services.lemma_service import (
     create_or_update_lemma_from_llm_data,
     validate_language_codes,
 )
+from app.services.lemma_script_service import (
+    build_script_prompt_metadata,
+    validate_and_collect_script_texts,
+)
 from app.services import job_queue as jq
 from app.core.dependencies import get_redis
 from app.core.security import get_current_user, get_current_user_optional
@@ -302,7 +306,12 @@ def _run_batch_lemma_generation_sync(
     model_name = None
     for target_language_code in target_language_codes:
         try:
-            user_prompt = generate_lemma_user_prompt(target_language=target_language_code)
+            with Session(engine) as session:
+                script_prompt_metadata = build_script_prompt_metadata(session, target_language_code)
+            user_prompt = generate_lemma_user_prompt(
+                target_language=target_language_code,
+                scripts=script_prompt_metadata,
+            )
             llm_data, token_usage = call_gemini_api(
                 prompt=user_prompt,
                 system_instruction=system_instruction
@@ -317,6 +326,12 @@ def _run_batch_lemma_generation_sync(
             except ValueError as e:
                 logger.error(f"Validation error for {target_language_code}: {str(e)}")
                 continue
+            with Session(engine) as session:
+                script_texts, default_script_code = validate_and_collect_script_texts(
+                    session=session,
+                    language_code=target_language_code,
+                    llm_data=llm_data,
+                )
             if concept_id is not None:
                 with Session(engine) as session:
                     try:
@@ -341,7 +356,7 @@ def _run_batch_lemma_generation_sync(
                         logger.error(f"Failed to save lemma for language {target_language_code}: {str(e)}")
                         continue
             generated_lemmas.append(GenerateLemmaResponse(
-                term=llm_data.get('term'),
+                term=script_texts.get(default_script_code),
                 ipa=llm_data.get('ipa'),
                 description=llm_data.get('description'),
                 token_usage=token_usage

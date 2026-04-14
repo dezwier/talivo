@@ -1,0 +1,215 @@
+"""
+Helpers for script-aware lemma generation and persistence.
+"""
+from typing import Any
+
+from sqlmodel import Session, select
+
+from app.models.models import LanguageScript, Lemma, LemmaScript, Script
+
+
+def get_language_scripts(session: Session, language_code: str) -> list[tuple[LanguageScript, Script]]:
+    """Return configured scripts for a language ordered by learning_order."""
+    return list(
+        session.exec(
+            select(LanguageScript, Script)
+            .join(Script, Script.id == LanguageScript.script_id)
+            .where(LanguageScript.language_code == language_code)
+            .order_by(LanguageScript.learning_order.asc())
+        ).all()
+    )
+
+
+def build_script_prompt_metadata(
+    session: Session,
+    language_code: str,
+) -> list[dict[str, object]]:
+    """Build prompt metadata payload for the language's scripts."""
+    language_scripts = get_language_scripts(session, language_code)
+    if not language_scripts:
+        raise ValueError(f"No script configuration found for language: {language_code}")
+
+    return [
+        {
+            "script_code": script.code,
+            "script_name": script.name,
+            "script_type": script.type,
+            "is_default": ls.is_default,
+        }
+        for ls, script in language_scripts
+    ]
+
+
+def extract_script_texts(llm_data: Any) -> dict[str, str]:
+    """Extract script texts from LLM output."""
+    if not isinstance(llm_data, dict):
+        return {}
+
+    scripts_value = llm_data.get("scripts")
+    if isinstance(scripts_value, dict):
+        return {
+            str(code).strip().lower(): str(text).strip()
+            for code, text in scripts_value.items()
+            if str(code).strip() and str(text).strip()
+        }
+
+    if isinstance(scripts_value, list):
+        result: dict[str, str] = {}
+        for row in scripts_value:
+            if not isinstance(row, dict):
+                continue
+            code = str(row.get("script_code") or "").strip().lower()
+            text = str(row.get("text") or "").strip()
+            if code and text:
+                result[code] = text
+        return result
+
+    return {}
+
+
+def validate_and_collect_script_texts(
+    session: Session,
+    language_code: str,
+    llm_data: Any,
+) -> tuple[dict[str, str], str]:
+    """Validate LLM script payload and return normalized script text map plus default script code."""
+    language_scripts = get_language_scripts(session, language_code)
+    if not language_scripts:
+        raise ValueError(f"No script configuration found for language: {language_code}")
+
+    allowed_codes = {script.code for _, script in language_scripts}
+    default_script = next((script for ls, script in language_scripts if ls.is_default), language_scripts[0][1])
+    default_script_code = default_script.code
+
+    script_texts = extract_script_texts(llm_data)
+    normalized = {
+        code: text
+        for code, text in script_texts.items()
+        if code in allowed_codes and text.strip()
+    }
+
+    default_script_text = normalized.get(default_script_code)
+    if not default_script_text:
+        raise ValueError(
+            f"Missing script text for default script '{default_script_code}' ({language_code})"
+        )
+
+    return normalized, default_script_code
+
+
+def upsert_lemma_scripts(
+    session: Session,
+    lemma_id: int,
+    script_texts: dict[str, str],
+) -> None:
+    """Insert/update script-specific texts for a lemma."""
+    if not script_texts:
+        return
+
+    script_rows = list(
+        session.exec(
+            select(Script).where(Script.code.in_(list(script_texts.keys())))  # type: ignore[arg-type]
+        ).all()
+    )
+    script_id_by_code = {script.code: script.id for script in script_rows if script.id is not None}
+
+    for script_code, text in script_texts.items():
+        script_id = script_id_by_code.get(script_code)
+        if script_id is None:
+            continue
+        existing = session.get(LemmaScript, (lemma_id, script_id))
+        if existing is None:
+            session.add(
+                LemmaScript(
+                    lemma_id=lemma_id,
+                    script_id=script_id,
+                    text=text.strip(),
+                )
+            )
+        else:
+            existing.text = text.strip()
+            session.add(existing)
+
+
+def upsert_default_script_text_for_language(
+    session: Session,
+    lemma_id: int,
+    language_code: str,
+    text: str,
+) -> None:
+    """Sync legacy lemma.term into the default script row."""
+    language_scripts = get_language_scripts(session, language_code)
+    if not language_scripts:
+        return
+    default_script = next((script for ls, script in language_scripts if ls.is_default), language_scripts[0][1])
+    upsert_lemma_scripts(session, lemma_id, {default_script.code: text.strip()})
+
+
+def normalize_script_text_request(script_texts: Any) -> list[dict[str, str]]:
+    """Normalize API script text request payload."""
+    if not script_texts:
+        return []
+    out: list[dict[str, str]] = []
+    for row in script_texts:
+        if row is None:
+            continue
+        if hasattr(row, "model_dump"):
+            row_map = row.model_dump()
+        elif isinstance(row, dict):
+            row_map = row
+        else:
+            continue
+        script_code = str(row_map.get("script_code") or "").strip().lower()
+        text = str(row_map.get("text") or "").strip()
+        if script_code and text:
+            out.append({"script_code": script_code, "text": text})
+    return out
+
+
+def build_lemma_script_payloads(
+    session: Session,
+    lemma_ids: list[int],
+) -> dict[int, list[dict[str, object]]]:
+    """Build script payloads grouped by lemma id for API responses."""
+    if not lemma_ids:
+        return {}
+
+    rows = session.exec(
+        select(
+            Lemma.id,
+            Script.code,
+            Script.name,
+            Script.type,
+            LanguageScript.is_default,
+            LanguageScript.learning_order,
+            LemmaScript.text,
+        )
+        .select_from(Lemma)
+        .join(
+            LanguageScript,
+            LanguageScript.language_code == Lemma.language_code,
+        )
+        .join(Script, Script.id == LanguageScript.script_id)
+        .outerjoin(
+            LemmaScript,
+            (LemmaScript.lemma_id == Lemma.id)
+            & (LemmaScript.script_id == LanguageScript.script_id),
+        )
+        .where(Lemma.id.in_(lemma_ids))  # type: ignore[arg-type]
+        .order_by(Lemma.id.asc(), LanguageScript.learning_order.asc())
+    ).all()
+
+    payloads: dict[int, list[dict[str, object]]] = {}
+    for row in rows:
+        lemma_id = int(row[0])
+        payloads.setdefault(lemma_id, []).append(
+            {
+                "script_code": str(row[1]),
+                "script_name": str(row[2]),
+                "script_type": str(row[3]),
+                "is_default": bool(row[4]),
+                "learning_order": int(row[5]),
+                "text": str(row[6] or ""),
+            }
+        )
+    return payloads

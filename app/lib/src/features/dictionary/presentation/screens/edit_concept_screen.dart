@@ -158,18 +158,34 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
       }
 
       for (final state in _controller.languageLemmaStates) {
+        if (state.hasMissingScriptText) {
+          if (!autoGenerateLanguages.contains(state.languageCode)) {
+            autoGenerateLanguages.add(state.languageCode);
+          }
+          continue;
+        }
         if (phraseChanged && state.autogenerate) {
           autoGenerateLanguages.add(state.languageCode);
           continue;
         }
         if (!state.autogenerate && state.phraseChanged) {
-          final phrase = state.phraseController.text.trim();
+          final phrase = state.defaultScriptState.textController.text.trim();
+          final scriptTexts = <Map<String, String>>[];
+          for (final scriptState in state.scriptStates) {
+            final text = scriptState.textController.text.trim();
+            if (text.isEmpty) continue;
+            scriptTexts.add({
+              'script_code': scriptState.scriptCode,
+              'text': text,
+            });
+          }
           if (phrase.isNotEmpty) {
             manualLemmaUpdates.add(
               ManualLemmaUpdate(
                 languageCode: state.languageCode,
                 phrase: phrase,
                 cardId: state.cardId,
+                scriptTexts: scriptTexts,
               ),
             );
           }
@@ -343,7 +359,8 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
       if (imageUpdated) return 'Image updated.';
       return 'Concept changes saved.';
     }
-    final autoCodes = autoGenerateLanguages.map((e) => e.toUpperCase()).join(', ');
+    final autoCodes =
+        autoGenerateLanguages.map((e) => e.toUpperCase()).join(', ');
     final manualCodes = manualLemmaUpdates
         .map((e) => e.languageCode.toUpperCase())
         .toSet()
@@ -357,7 +374,6 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
     }
     return '${imagePrefix}Using your custom phrase and refreshing IPA, description, and audio for: $manualCodes.';
   }
-
 
   @override
   Widget build(BuildContext context) {

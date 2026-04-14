@@ -5,20 +5,20 @@ import 'package:archipelago/src/features/shared/domain/filter_config.dart';
 /// Unified dictionary service for querying, mutating, and generating dictionary data.
 class DictionaryService {
   final ApiClient _apiClient;
-  
+
   DictionaryService(this._apiClient);
-  
+
   /// Default instance for backward compatibility.
   /// In the future, prefer dependency injection instead of using this static instance.
   static final DictionaryService instance = DictionaryService(ApiClient());
-  
+
   // ============================================================================
   // Query Methods
   // ============================================================================
 
   /// Get dictionary cards for a user's source and target languages, paired by concept_id.
   /// If userId is null, returns English-only dictionary for logged-out users.
-  /// 
+  ///
   /// Throws [ApiException] on error.
   Future<Map<String, dynamic>> getDictionary({
     int? userId,
@@ -29,18 +29,26 @@ class DictionaryService {
     String? alphabeticalSortLanguage,
     String? search,
     List<String> visibleLanguageCodes = const [],
-    List<int> topicIds = const [], // Selected topic IDs; empty = no topics selected
+    List<int> topicIds =
+        const [], // Selected topic IDs; empty = no topics selected
     bool includeWithoutTopic = false, // Include concepts without a topic
-    int? hasImages, // 1 = include only concepts with images, 0 = include only concepts without images, null = include all
-    int? hasAudio, // 1 = include only concepts with audio, 0 = include only concepts without audio, null = include all
-    int? isComplete, // 1 = include only complete concepts, 0 = include only incomplete concepts, null = include all
-    String? leitnerBins, // Comma-separated list of bin numbers, or null if all bins selected
-    String? learningStatus, // Comma-separated list, or null if all statuses selected
+    int?
+        hasImages, // 1 = include only concepts with images, 0 = include only concepts without images, null = include all
+    int?
+        hasAudio, // 1 = include only concepts with audio, 0 = include only concepts without audio, null = include all
+    int?
+        isComplete, // 1 = include only complete concepts, 0 = include only incomplete concepts, null = include all
+    String?
+        leitnerBins, // Comma-separated list of bin numbers, or null if all bins selected
+    String?
+        learningStatus, // Comma-separated list, or null if all statuses selected
   }) async {
     // Create FilterConfig from parameters (always send topic_ids: "" or "1,2,3")
     final filterConfig = FilterConfig(
       userId: userId,
-      visibleLanguages: visibleLanguageCodes.isNotEmpty ? visibleLanguageCodes.join(',') : null,
+      visibleLanguages: visibleLanguageCodes.isNotEmpty
+          ? visibleLanguageCodes.join(',')
+          : null,
       topicIds: topicIds.isEmpty ? '' : topicIds.join(','),
       includeWithoutTopic: includeWithoutTopic,
       hasImages: hasImages,
@@ -50,7 +58,7 @@ class DictionaryService {
       leitnerBins: leitnerBins,
       learningStatus: learningStatus,
     );
-    
+
     // Create request body
     final requestBody = <String, dynamic>{
       'filter_config': filterConfig.toJson(),
@@ -63,8 +71,9 @@ class DictionaryService {
       requestBody['alphabetical_sort_language'] =
           alphabeticalSortLanguage.trim().toLowerCase();
     }
-    
-    final data = await _apiClient.post('/dictionary', body: requestBody) as Map<String, dynamic>;
+
+    final data = await _apiClient.post('/dictionary', body: requestBody)
+        as Map<String, dynamic>;
     final List<dynamic> items = data['items'] as List<dynamic>;
     return {
       'items': items,
@@ -74,7 +83,8 @@ class DictionaryService {
       'has_next': data['has_next'] as bool,
       'has_previous': data['has_previous'] as bool,
       'total_concepts_with_term': data['total_concepts_with_term'] as int?,
-      'total_concepts_without_topic': data['total_concepts_without_topic'] as int?,
+      'total_concepts_without_topic':
+          data['total_concepts_without_topic'] as int?,
     };
   }
 
@@ -96,10 +106,16 @@ class DictionaryService {
       'visible_language_codes': visibleLanguageCodes,
     };
     try {
-      final data = await _apiClient.post('/dictionary/topic-counts', body: requestBody) as Map<String, dynamic>?;
+      final data = await _apiClient.post('/dictionary/topic-counts',
+          body: requestBody) as Map<String, dynamic>?;
       if (data == null) return null;
       final counts = data['counts'] as Map<String, dynamic>?;
-      return counts != null ? {'counts': Map<String, int>.from(counts.map((k, v) => MapEntry(k, v is int ? v : (v is num ? v.toInt() : 0))))} : null;
+      return counts != null
+          ? {
+              'counts': Map<String, int>.from(counts.map((k, v) =>
+                  MapEntry(k, v is int ? v : (v is num ? v.toInt() : 0))))
+            }
+          : null;
     } catch (_) {
       return null;
     }
@@ -123,8 +139,11 @@ class DictionaryService {
   }) async {
     final filterConfig = FilterConfig(
       userId: userId,
-      visibleLanguages: visibleLanguageCodes.isNotEmpty ? visibleLanguageCodes.join(',') : null,
-      topicIds: (topicIds == null || topicIds.isEmpty) ? '' : topicIds.join(','),
+      visibleLanguages: visibleLanguageCodes.isNotEmpty
+          ? visibleLanguageCodes.join(',')
+          : null,
+      topicIds:
+          (topicIds == null || topicIds.isEmpty) ? '' : topicIds.join(','),
       includeWithoutTopic: includeWithoutTopic,
       hasImages: hasImages,
       hasAudio: hasAudio,
@@ -141,7 +160,8 @@ class DictionaryService {
       'sort_by': 'alphabetical',
     };
     try {
-      final data = await _apiClient.post('/dictionary/generate-preview', body: requestBody) as Map<String, dynamic>;
+      final data = await _apiClient.post('/dictionary/generate-preview',
+          body: requestBody) as Map<String, dynamic>;
       final total = data['total_affected_cards'] as int? ?? 0;
       final perLang = data['lemmas_per_language'] as List<dynamic>? ?? [];
       final lemmasPerLanguage = <String, int>{};
@@ -165,19 +185,19 @@ class DictionaryService {
   }
 
   /// Get the total count of concepts visible to the user.
-  /// 
+  ///
   /// Throws [ApiException] on error.
   Future<int> getConceptCountTotal({int? userId}) async {
-    final path = userId != null 
+    final path = userId != null
         ? '/concepts/count/total?user_id=$userId'
         : '/concepts/count/total';
-    
+
     final data = await _apiClient.get(path) as Map<String, dynamic>;
     return data['count'] as int;
   }
 
   /// Get a single concept by ID with all its lemmas.
-  /// 
+  ///
   /// Throws [ApiException] on error.
   Future<Map<String, dynamic>> getConceptById({
     required int conceptId,
@@ -185,18 +205,19 @@ class DictionaryService {
     int? userId,
   }) async {
     // Fetch concept and lemmas separately and construct the PairedDictionaryItem
-    return await _getConceptByIdFallback(conceptId, visibleLanguageCodes, userId: userId);
+    return await _getConceptByIdFallback(conceptId, visibleLanguageCodes,
+        userId: userId);
   }
 
   /// Get concept data only (for progressive loading).
-  /// 
+  ///
   /// Throws [ApiException] on error.
   Future<Map<String, dynamic>> getConceptDataOnly(int conceptId) async {
     return await _fetchConceptData(conceptId);
   }
 
   /// Get lemmas for a concept (for progressive loading).
-  /// 
+  ///
   /// Throws [ApiException] on error.
   Future<List<dynamic>> getLemmasOnly(
     int conceptId,
@@ -213,13 +234,14 @@ class DictionaryService {
   }
 
   /// Get topic data (for progressive loading).
-  /// 
+  ///
   /// Returns null if topic not found.
   /// Throws [ApiException] on error.
   Future<Map<String, dynamic>?> getTopicDataOnly(int? topicId) async {
     if (topicId == null) return null;
     try {
-      return await _apiClient.get('/topics/$topicId', skipAuth: true) as Map<String, dynamic>;
+      return await _apiClient.get('/topics/$topicId', skipAuth: true)
+          as Map<String, dynamic>;
     } on NotFoundException {
       return null;
     }
@@ -236,6 +258,7 @@ class DictionaryService {
     required int conceptId,
     required String languageCode,
     required String translation,
+    List<Map<String, String>> scriptTexts = const [],
     String? ipa,
     String? description,
   }) async {
@@ -244,25 +267,51 @@ class DictionaryService {
       'language_code': languageCode.toLowerCase(),
       'translation': translation.trim(),
     };
+    if (scriptTexts.isNotEmpty) {
+      body['script_texts'] = scriptTexts
+          .map((row) => {
+                'script_code': (row['script_code'] ?? '').trim().toLowerCase(),
+                'text': (row['text'] ?? '').trim(),
+              })
+          .where((row) =>
+              (row['script_code'] ?? '').isNotEmpty &&
+              (row['text'] ?? '').isNotEmpty)
+          .toList();
+    }
     if (ipa != null && ipa.trim().isNotEmpty) body['ipa'] = ipa.trim();
-    if (description != null && description.trim().isNotEmpty) body['description'] = description.trim();
+    if (description != null && description.trim().isNotEmpty) {
+      body['description'] = description.trim();
+    }
 
-    final card = await _apiClient.post('/lemmas', body: body) as Map<String, dynamic>;
+    final card =
+        await _apiClient.post('/lemmas', body: body) as Map<String, dynamic>;
     return card;
   }
 
   /// Update a lemma's translation, IPA and/or description.
-  /// 
+  ///
   /// Throws [ApiException] on error.
   Future<Map<String, dynamic>> updateCard({
     required int cardId,
     String? translation,
+    List<Map<String, String>>? scriptTexts,
     String? ipa,
     String? description,
   }) async {
     final body = <String, dynamic>{};
     if (translation != null) {
       body['translation'] = translation;
+    }
+    if (scriptTexts != null) {
+      body['script_texts'] = scriptTexts
+          .map((row) => {
+                'script_code': (row['script_code'] ?? '').trim().toLowerCase(),
+                'text': (row['text'] ?? '').trim(),
+              })
+          .where((row) =>
+              (row['script_code'] ?? '').isNotEmpty &&
+              (row['text'] ?? '').isNotEmpty)
+          .toList();
     }
     if (description != null) {
       body['description'] = description;
@@ -271,12 +320,13 @@ class DictionaryService {
       body['ipa'] = ipa;
     }
 
-    final card = await _apiClient.put('/lemmas/$cardId', body: body) as Map<String, dynamic>;
+    final card = await _apiClient.put('/lemmas/$cardId', body: body)
+        as Map<String, dynamic>;
     return card;
   }
 
   /// Delete a concept and all its associated lemmas.
-  /// 
+  ///
   /// Throws [ApiException] on error.
   Future<void> deleteConcept({
     required int conceptId,
@@ -321,7 +371,8 @@ class DictionaryService {
       body['photo_created_at'] = photoCreatedAt?.toUtc().toIso8601String();
     }
 
-    final concept = await _apiClient.put('/concepts/$conceptId', body: body) as Map<String, dynamic>;
+    final concept = await _apiClient.put('/concepts/$conceptId', body: body)
+        as Map<String, dynamic>;
     return concept;
   }
 
@@ -330,12 +381,13 @@ class DictionaryService {
   // ============================================================================
 
   /// Start generating descriptions for cards that don't have descriptions.
-  /// 
+  ///
   /// Throws [ApiException] on error.
   Future<Map<String, dynamic>> startGenerateDescriptions({
     int? userId,
   }) async {
-    final path = '/flashcards/generate-descriptions${userId != null ? '?user_id=$userId' : ''}';
+    final path =
+        '/flashcards/generate-descriptions${userId != null ? '?user_id=$userId' : ''}';
     final data = await _apiClient.post(path) as Map<String, dynamic>;
     return {
       'task_id': data['task_id'] as String,
@@ -345,12 +397,14 @@ class DictionaryService {
   }
 
   /// Get the status of a description generation task.
-  /// 
+  ///
   /// Throws [ApiException] on error.
   Future<Map<String, dynamic>> getDescriptionGenerationStatus({
     required String taskId,
   }) async {
-    final data = await _apiClient.get('/flashcards/generate-descriptions/$taskId/status') as Map<String, dynamic>;
+    final data =
+        await _apiClient.get('/flashcards/generate-descriptions/$taskId/status')
+            as Map<String, dynamic>;
     return {
       'task_id': data['task_id'] as String,
       'status': data['status'] as String,
@@ -364,7 +418,8 @@ class DictionaryService {
   // ============================================================================
 
   /// Fetch concept data by ID
-  Future<Map<String, dynamic>> _fetchConceptData(int conceptId, {int? userId}) async {
+  Future<Map<String, dynamic>> _fetchConceptData(int conceptId,
+      {int? userId}) async {
     final path = userId != null
         ? '/concepts/$conceptId?user_id=$userId'
         : '/concepts/$conceptId';
@@ -391,16 +446,19 @@ class DictionaryService {
         ? '/lemmas/concept/$conceptId'
         : '/lemmas/concept/$conceptId?$query';
     // Send auth when userId is set so the API returns user_lemma data (leitner_bin, last/next review).
-    final lemmasData = await _apiClient.get(path, skipAuth: userId == null) as List<dynamic>;
-    
+    final lemmasData =
+        await _apiClient.get(path, skipAuth: userId == null) as List<dynamic>;
+
     // Filter lemmas by visible languages if provided
     if (visibleLanguageCodes.isNotEmpty) {
       return lemmasData.where((lemma) {
-        final langCode = (lemma as Map<String, dynamic>)['language_code'] as String?;
-        return langCode != null && visibleLanguageCodes.contains(langCode.toLowerCase());
+        final langCode =
+            (lemma as Map<String, dynamic>)['language_code'] as String?;
+        return langCode != null &&
+            visibleLanguageCodes.contains(langCode.toLowerCase());
       }).toList();
     }
-    
+
     return lemmasData;
   }
 
@@ -420,20 +478,20 @@ class DictionaryService {
       userId: userId,
       nativeLanguageCode: nativeLanguageCode,
     );
-    
+
     // Wait for concept data first (needed to check for topic_id)
     final conceptData = await conceptFuture;
     final topicId = conceptData['topic_id'] as int?;
-    
+
     // Start topic fetch if needed, otherwise use completed future
     final topicFuture = getTopicDataOnly(topicId);
-    
+
     // Wait for lemmas and topic in parallel
     final results = await Future.wait([
       lemmasFuture,
       topicFuture,
     ]);
-    
+
     final lemmasData = results[0] as List<dynamic>;
     final topicData = results[1] as Map<String, dynamic>?;
 

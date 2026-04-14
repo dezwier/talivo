@@ -91,7 +91,8 @@ extension _EditConceptScreenStateUi on _EditConceptScreenState {
         },
         style: OutlinedButton.styleFrom(
           padding: EdgeInsets.zero,
-          minimumSize: const Size(_EditConceptScreenState._topicButtonSize, _EditConceptScreenState._topicButtonSize),
+          minimumSize: const Size(_EditConceptScreenState._topicButtonSize,
+              _EditConceptScreenState._topicButtonSize),
           side: BorderSide(
             color: isSelected
                 ? Theme.of(context).colorScheme.primary
@@ -272,20 +273,86 @@ extension _EditConceptScreenStateUi on _EditConceptScreenState {
               ),
               const SizedBox(width: 6),
               Expanded(
-                child: TextField(
-                  controller: state.phraseController,
-                  enabled: !_isBusy && !state.autogenerate,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(
-                    hintText: 'Lemma phrase',
-                    border: const OutlineInputBorder(),
-                    isDense: true,
-                  ),
+                child: Column(
+                  children: [
+                    for (final scriptState in state.scriptStates) ...[
+                      TextField(
+                        controller: scriptState.textController,
+                        enabled: !_isBusy && !state.autogenerate,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: InputDecoration(
+                          labelText: scriptState.scriptName,
+                          hintText: scriptState.isDefault
+                              ? 'Default script text'
+                              : 'Script text',
+                          border: const OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
+                      if (scriptState != state.scriptStates.last)
+                        const SizedBox(height: 8),
+                    ],
+                  ],
                 ),
               ),
             ],
           ),
           const SizedBox(height: 8),
+          if (state.scriptStates.length > 1)
+            Padding(
+              padding: const EdgeInsets.only(left: 78),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.translate,
+                    size: 14,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.6),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Script-specific fields for this language.',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.7),
+                          ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (state.scriptStates.length > 1) const SizedBox(height: 4),
+          if (state.hasMissingScriptText)
+            Padding(
+              padding: const EdgeInsets.only(left: 78),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    size: 14,
+                    color: Theme.of(context).colorScheme.tertiary,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Missing script text. This language will regenerate on save.',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.82),
+                          ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (state.hasMissingScriptText) const SizedBox(height: 4),
         ],
       ],
     );

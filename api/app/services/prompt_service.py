@@ -77,14 +77,16 @@ def generate_lemma_system_instruction(
 Return only valid JSON as in the user message. No markdown, no explanations."""
 
 
-def generate_lemma_user_prompt(target_language: str) -> str:
+def generate_lemma_user_prompt(target_language: str, scripts: list[dict[str, object]]) -> str:
     """
     Generate the user prompt for a specific target language.
-    Asks only for translation, IPA, and description.
+    Asks for all requested scripts, plus IPA and description.
     Uses full language name (e.g. Estonian) plus code to avoid ambiguity (e.g. ee = Estonian, not Ewe).
 
     Args:
         target_language: Target language code to translate to (e.g. 'ee', 'en')
+        scripts: Ordered script metadata with keys:
+            script_code, script_name, script_type, is_default
 
     Returns:
         The user prompt string
@@ -97,12 +99,33 @@ def generate_lemma_user_prompt(target_language: str) -> str:
         if code == "ev"
         else "pronunciation in standard IPA symbols"
     )
+    script_lines = []
+    default_script_code = ""
+    for script in scripts:
+        script_code = str(script.get("script_code", "")).strip()
+        script_name = str(script.get("script_name", "")).strip()
+        if script.get("is_default", False):
+            default_script_code = script_code
+        script_lines.append(
+            f'    {{"script_code": "{script_code}", "text": "translation in {script_name}"}}'
+        )
+    script_lines_str = ",\n".join(script_lines)
+
     return f"""Translate to {language_spec} and return ONLY valid JSON (no markdown, no explanations):
 {{
-  "term": "translation in {name}",
+  "scripts": [
+{script_lines_str}
+  ],
   "ipa": "{ipa_instruction}",
   "description": "in {name}, one or two full sentences (about 25 words max) for language learners: point out an interesting grammatical feature of the translated phrase (e.g. case, aspect, word order, particle) or give a short grammatical explanation of the translated phrase"
-}}"""
+}}
+
+Rules:
+- Return one row for each requested script_code.
+- Keep script_code values exactly as requested.
+- Ensure each text is non-empty and written in that script.
+- The default script is "{default_script_code}".
+"""
 
 
 def generate_grammar_breakdown_prompt(

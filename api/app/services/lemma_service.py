@@ -11,6 +11,10 @@ from datetime import datetime
 from fastapi import HTTPException, status
 from app.models.models import Lemma, Concept, Language
 from app.utils.text_utils import normalize_lemma_term
+from app.services.lemma_script_service import (
+    upsert_lemma_scripts,
+    validate_and_collect_script_texts,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -35,10 +39,15 @@ def validate_llm_lemma_data(llm_data: Any, language_code: Optional[str] = None) 
     if not isinstance(llm_data, dict):
         raise ValueError(f"LLM output must be a JSON object{lang_suffix}")
     
-    required_fields = ['term', 'description']
+    required_fields = ['description']
     for field in required_fields:
         if field not in llm_data or not llm_data[field]:
             raise ValueError(f"Missing or empty required field: {field}{lang_suffix}")
+
+    has_scripts = isinstance(llm_data.get("scripts"), (list, dict))
+    has_term = bool(str(llm_data.get("term") or "").strip())
+    if not has_scripts and not has_term:
+        raise ValueError(f"Missing scripts/term payload{lang_suffix}")
     
     return llm_data
 
@@ -77,10 +86,12 @@ def create_or_update_lemma_from_llm_data(
         )
     touch_user_id = updated_by_user_id if updated_by_user_id is not None else concept.user_id
     
-    # Normalize term (trim dots and whitespace)
-    term = llm_data.get('term')
-    if term:
-        term = normalize_lemma_term(term)
+    script_texts, default_script_code = validate_and_collect_script_texts(
+        session=session,
+        language_code=language_code,
+        llm_data=llm_data,
+    )
+    default_term = normalize_lemma_term(script_texts[default_script_code])
     
     # For concepts with topics (via ConceptTopic), we can only have one lemma per language
     # So we should UPDATE the existing lemma instead of deleting and inserting
@@ -101,7 +112,8 @@ def create_or_update_lemma_from_llm_data(
         
         if existing_lemma:
             # Update existing lemma with new data
-            existing_lemma.term = term
+            if not (existing_lemma.term or "").strip():
+                existing_lemma.term = default_term
             existing_lemma.ipa = llm_data.get('ipa')
             existing_lemma.description = llm_data.get('description')
             existing_lemma.status = "active"
@@ -111,6 +123,7 @@ def create_or_update_lemma_from_llm_data(
             
             try:
                 session.add(existing_lemma)
+                upsert_lemma_scripts(session, existing_lemma.id, script_texts)
                 session.commit()
                 session.refresh(existing_lemma)
                 topic_ids = [ct.topic_id for ct in concept_topics]
@@ -129,7 +142,7 @@ def create_or_update_lemma_from_llm_data(
             lemma = Lemma(
                 concept_id=concept_id,
                 language_code=language_code,
-                term=term,
+                term=default_term,
                 ipa=llm_data.get('ipa'),
                 description=llm_data.get('description'),
                 status="active",
@@ -139,6 +152,8 @@ def create_or_update_lemma_from_llm_data(
 
             try:
                 session.add(lemma)
+                session.flush()
+                upsert_lemma_scripts(session, lemma.id, script_texts)
                 session.commit()
                 session.refresh(lemma)
                 topic_ids = [ct.topic_id for ct in concept_topics]
@@ -156,13 +171,13 @@ def create_or_update_lemma_from_llm_data(
     # For concepts without topic_id, use the original logic (delete and insert)
     # Delete existing lemmas if replace_existing is True
     if replace_existing:
-        if term:
+        if default_term:
             # Check for existing lemmas with same concept_id, language_code, and term (case-insensitive)
             existing_lemmas = session.exec(
                 select(Lemma).where(
                     Lemma.concept_id == concept_id,
                     Lemma.language_code == language_code,
-                    func.lower(func.trim(Lemma.term)) == term.lower()
+                    func.lower(func.trim(Lemma.term)) == default_term.lower()
                 )
             ).all()
         else:
@@ -183,7 +198,7 @@ def create_or_update_lemma_from_llm_data(
     lemma = Lemma(
         concept_id=concept_id,
         language_code=language_code,
-        term=term,
+        term=default_term,
         ipa=llm_data.get('ipa'),
         description=llm_data.get('description'),
         status="active",
@@ -193,6 +208,8 @@ def create_or_update_lemma_from_llm_data(
     
     try:
         session.add(lemma)
+        session.flush()
+        upsert_lemma_scripts(session, lemma.id, script_texts)
         session.commit()
         session.refresh(lemma)
         logger.info("Lemma created/updated for concept %d, language %s", concept_id, language_code)

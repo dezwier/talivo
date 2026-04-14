@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -23,20 +24,50 @@ class PendingImageSelection {
 class LanguageLemmaEditState {
   final String languageCode;
   final int? cardId;
-  final TextEditingController phraseController;
+  final List<ScriptLemmaEditState> scriptStates;
   bool autogenerate;
-  final String originalPhrase;
 
   LanguageLemmaEditState({
     required this.languageCode,
     required this.cardId,
-    required this.phraseController,
+    required this.scriptStates,
     required this.autogenerate,
-    required this.originalPhrase,
   });
 
-  bool get phraseChanged =>
-      phraseController.text.trim() != originalPhrase.trim();
+  ScriptLemmaEditState get defaultScriptState => scriptStates
+      .firstWhere((state) => state.isDefault, orElse: () => scriptStates.first);
+
+  TextEditingController get phraseController =>
+      defaultScriptState.textController;
+
+  String get originalPhrase => defaultScriptState.originalText;
+
+  bool get phraseChanged => scriptStates.any((state) => state.textChanged);
+
+  bool get hasMissingScriptText =>
+      scriptStates.any((state) => state.textController.text.trim().isEmpty);
+}
+
+class ScriptLemmaEditState {
+  final String scriptCode;
+  final String scriptName;
+  final String scriptType;
+  final bool isDefault;
+  final int learningOrder;
+  final TextEditingController textController;
+  final String originalText;
+
+  ScriptLemmaEditState({
+    required this.scriptCode,
+    required this.scriptName,
+    required this.scriptType,
+    required this.isDefault,
+    required this.learningOrder,
+    required this.textController,
+    required this.originalText,
+  });
+
+  bool get textChanged => textController.text.trim() != originalText.trim();
 }
 
 class EditConceptController extends ChangeNotifier {
@@ -52,6 +83,8 @@ class EditConceptController extends ChangeNotifier {
   bool isLoading = false;
   String? errorMessage;
   final List<LanguageLemmaEditState> languageLemmaStates = [];
+  late final List<String> _languagesToEdit;
+  bool _isDisposed = false;
 
   EditConceptController({
     required this.item,
@@ -66,30 +99,93 @@ class EditConceptController extends ChangeNotifier {
     // Initialize selected topics from item.topics
     _initializeSelectedTopics();
     _initializeLanguageStates();
+    unawaited(_reloadLanguageStatesFromApi());
     topicsProvider.addListener(_onTopicsChanged);
     authProvider.addListener(_onAuthChanged);
     _updateTopics();
   }
 
   void _initializeLanguageStates() {
-    final seen = <String>{};
-    final cards = <DictionaryCard>[];
-    for (final card in item.cards) {
-      final code = card.languageCode.toLowerCase();
-      if (seen.add(code)) {
-        cards.add(card);
+    _languagesToEdit = item.cards
+        .map((card) => card.languageCode.trim().toLowerCase())
+        .where((code) => code.isNotEmpty)
+        .toSet()
+        .toList();
+    _setLanguageStatesFromCards(item.cards, notify: false);
+  }
+
+  List<ScriptLemmaEditState> _buildScriptStatesFromCard(DictionaryCard card) {
+    final scriptStates = <ScriptLemmaEditState>[];
+    final scriptTexts = List<DictionaryCardScriptText>.from(card.scriptTexts)
+      ..sort((a, b) => a.learningOrder.compareTo(b.learningOrder));
+    for (final scriptText in scriptTexts) {
+      scriptStates.add(
+        ScriptLemmaEditState(
+          scriptCode: scriptText.scriptCode,
+          scriptName: scriptText.scriptName,
+          scriptType: scriptText.scriptType,
+          isDefault: scriptText.isDefault,
+          learningOrder: scriptText.learningOrder,
+          textController: TextEditingController(text: scriptText.text),
+          originalText: scriptText.text,
+        ),
+      );
+    }
+    return scriptStates;
+  }
+
+  void _setLanguageStatesFromCards(
+    List<DictionaryCard> cards, {
+    required bool notify,
+  }) {
+    for (final state in languageLemmaStates) {
+      for (final scriptState in state.scriptStates) {
+        scriptState.textController.dispose();
       }
     }
+    languageLemmaStates.clear();
+
+    final seen = <String>{};
+    final uniqueCards = <DictionaryCard>[];
     for (final card in cards) {
+      final code = card.languageCode.toLowerCase();
+      if (seen.add(code)) {
+        uniqueCards.add(card);
+      }
+    }
+    for (final card in uniqueCards) {
+      final scriptStates = _buildScriptStatesFromCard(card);
+      if (scriptStates.isEmpty) continue;
       languageLemmaStates.add(
         LanguageLemmaEditState(
           languageCode: card.languageCode.toLowerCase(),
           cardId: card.id == 0 ? null : card.id,
-          phraseController: TextEditingController(text: card.translation),
+          scriptStates: scriptStates,
           autogenerate: true,
-          originalPhrase: card.translation,
         ),
       );
+    }
+    if (notify && !_isDisposed) {
+      notifyListeners();
+    }
+  }
+
+  Future<void> _reloadLanguageStatesFromApi() async {
+    try {
+      final lemmas = await DictionaryService.instance.getLemmasOnly(
+        item.conceptId,
+        _languagesToEdit,
+        userId: authProvider.currentUser?.id,
+      );
+      if (_isDisposed || lemmas.isEmpty) return;
+      final cards = lemmas
+          .whereType<Map<String, dynamic>>()
+          .map(DictionaryCard.fromJson)
+          .toList();
+      if (cards.isEmpty) return;
+      _setLanguageStatesFromCards(cards, notify: true);
+    } catch (_) {
+      // Keep local state from initial item if fetch fails.
     }
   }
 
@@ -229,13 +325,16 @@ class EditConceptController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _isDisposed = true;
     topicsProvider.removeListener(_onTopicsChanged);
     authProvider.removeListener(_onAuthChanged);
     termController.dispose();
     descriptionController.dispose();
     attributionController.dispose();
     for (final state in languageLemmaStates) {
-      state.phraseController.dispose();
+      for (final scriptState in state.scriptStates) {
+        scriptState.textController.dispose();
+      }
     }
     super.dispose();
   }

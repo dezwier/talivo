@@ -2,7 +2,11 @@
 Language model.
 """
 from sqlmodel import SQLModel, Field, Relationship
-from typing import List
+from typing import List, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models.lemma import Lemma
+    from app.models.language_script import LanguageScript
 
 
 class Language(SQLModel, table=True):
@@ -14,4 +18,5 @@ class Language(SQLModel, table=True):
     
     # Relationships
     lemmas: List["Lemma"] = Relationship(back_populates="language")
+    script_links: List["LanguageScript"] = Relationship(back_populates="language")
 

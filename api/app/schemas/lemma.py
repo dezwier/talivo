@@ -3,12 +3,29 @@ from typing import Optional, List
 from datetime import datetime
 
 
+class LemmaScriptTextRequest(BaseModel):
+    """Script-specific request payload for lemma text."""
+    script_code: str = Field(..., min_length=1, description="Script code")
+    text: str = Field(..., min_length=1, description="Text in this script")
+
+
+class LemmaScriptTextResponse(BaseModel):
+    """Script-specific response payload for lemma text."""
+    script_code: str
+    script_name: str
+    script_type: str
+    is_default: bool
+    learning_order: int
+    text: str
+
+
 class LemmaResponse(BaseModel):
     """Lemma response schema."""
     id: int
     concept_id: int
     language_code: str
     translation: str
+    script_texts: List[LemmaScriptTextResponse] = []
     description: Optional[str] = None
     ipa: Optional[str] = None
     notes: Optional[str] = None
@@ -50,6 +67,10 @@ class CreateLemmaRequest(BaseModel):
     concept_id: int = Field(..., description="Concept ID")
     language_code: str = Field(..., min_length=1, max_length=2, description="Language code (e.g. en, nl)")
     translation: str = Field(..., min_length=1, max_length=100, description="Translation/phrase text")
+    script_texts: Optional[List[LemmaScriptTextRequest]] = Field(
+        None,
+        description="Optional script-specific lemma texts",
+    )
     ipa: Optional[str] = Field(None, max_length=100, description="IPA pronunciation")
     description: Optional[str] = Field(None, max_length=300, description="Description text")
 
@@ -57,6 +78,10 @@ class CreateLemmaRequest(BaseModel):
 class UpdateLemmaRequest(BaseModel):
     """Request schema for updating a lemma."""
     translation: Optional[str] = Field(None, min_length=1, max_length=100, description="Updated translation text")
+    script_texts: Optional[List[LemmaScriptTextRequest]] = Field(
+        None,
+        description="Optional script-specific lemma texts",
+    )
     ipa: Optional[str] = Field(None, max_length=100, description="Updated IPA pronunciation")
     description: Optional[str] = Field(None, max_length=300, description="Updated description text")
 
@@ -77,16 +102,19 @@ class GenerateAudioForConceptRequest(BaseModel):
 class LLMLemmaData(BaseModel):
     """Pydantic model for lemma data from LLM."""
     language_code: str
-    term: str
+    term: Optional[str] = None
+    scripts: Optional[List[dict]] = None
     ipa: Optional[str] = None
     description: str
 
     @field_validator('term')
     @classmethod
     def validate_term(cls, v):
-        """Validate term field is not empty."""
-        if not v or not v.strip():
-            raise ValueError("term cannot be missing or empty")
+        """Normalize optional legacy term field."""
+        if v is None:
+            return v
+        if not v.strip():
+            raise ValueError("term cannot be empty when provided")
         return v.strip()
 
     @field_validator('description')
