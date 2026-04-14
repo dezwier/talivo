@@ -501,8 +501,33 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     );
   }
 
-  void showFilteringMenu(BuildContext context) {
-    final trailingContent = VisibilityOptionsContent(
+  Future<void> showFilteringMenu(BuildContext context) async {
+    final learning = _controller.targetLanguageCode;
+    List<Map<String, dynamic>> scriptOptions = [];
+    if (learning != null && learning.isNotEmpty) {
+      scriptOptions =
+          await LearnService.getLanguageScripts(languageCode: learning);
+    }
+    if (!mounted) return;
+    final allScriptCodes = scriptOptions
+        .map((row) => (row['script_code'] as String?)?.toLowerCase() ?? '')
+        .where((code) => code.isNotEmpty)
+        .toSet();
+    final pendingLearningScriptCodes =
+        _controller.selectedLearningScriptCodes.isEmpty
+            ? Set<String>.from(allScriptCodes)
+            : Set<String>.from(_controller.selectedLearningScriptCodes);
+
+    final showScriptSection = allScriptCodes.length > 1;
+    final scriptSection = showScriptSection
+        ? LearningScriptFilterTrailing(
+            scriptOptions: scriptOptions,
+            allScriptCodes: allScriptCodes,
+            selectedCodes: pendingLearningScriptCodes,
+          )
+        : null;
+
+    final visibilityChild = VisibilityOptionsContent(
       key: _visibilityContentKey,
       allLanguages: _allLanguages,
       languageVisibility: _languageVisibilityManager.languageVisibility,
@@ -518,10 +543,25 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       },
       showAdvancedHeader: false,
     );
-    _handlersHelper.showFilteringMenu(
+
+    final Widget trailingContent = scriptSection == null
+        ? visibilityChild
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              scriptSection,
+              const Divider(height: 1),
+              visibilityChild,
+            ],
+          );
+
+    await _handlersHelper.showFilteringMenu(
       trailingContent: trailingContent,
       onTrailingApplyPending: () =>
           _visibilityContentKey.currentState?.applyPendingChanges(),
+      pendingLearningScriptCodes:
+          scriptSection == null ? null : pendingLearningScriptCodes,
     );
   }
 
@@ -767,6 +807,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       item: item,
       sourceLanguageCode: _controller.sourceLanguageCode,
       targetLanguageCode: _controller.targetLanguageCode,
+      enabledLearningScriptCodes:
+          _controller.getEffectiveLearningScriptCodes(),
       languageVisibility: isDummyItem
           ? <String, bool>{} // Dummy: show both EN and IT, no visibility filter
           : _languageVisibilityManager.languageVisibility,

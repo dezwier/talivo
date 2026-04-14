@@ -30,6 +30,7 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
   bool _showLemmasWithoutTopic = true; // Show concepts without a topic (topic_id is null) - default: true
   Set<int> _selectedLeitnerBins = {}; // Will be populated with available bins
   Set<String> _selectedLearningStatus = {'new', 'due', 'practiced', 'graduated'}; // All enabled by default
+  Set<String> _selectedLearningScriptCodes = {}; // Empty = all scripts (display + export only)
 
   // FilterState interface getters
   @override
@@ -46,7 +47,8 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
   bool get isComplete => _isComplete;
   bool get isIncomplete => _isIncomplete;
   Set<int> get selectedLeitnerBins => _selectedLeitnerBins;
-  
+  Set<String> get selectedLearningScriptCodes => _selectedLearningScriptCodes;
+
   // Concept counts - fetched separately and not affected by search
   int? _totalConceptCount; // Total count of all concepts (doesn't change during search)
   int? _totalConceptsWithoutTopic; // Count of concepts that have no topic (for filter sheet chip)
@@ -210,44 +212,55 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
     bool? isIncomplete,
     Set<int>? leitnerBins,
     Set<String>? learningStatus,
+    Set<String>? learningScriptCodes,
   }) {
     bool hasChanges = false;
+    bool anyNonScriptChange = false;
 
     if (topicIds != null && _selectedTopicIds != topicIds) {
       _selectedTopicIds = topicIds;
       hasChanges = true;
+      anyNonScriptChange = true;
     }
     if (showLemmasWithoutTopic != null && _showLemmasWithoutTopic != showLemmasWithoutTopic) {
       _showLemmasWithoutTopic = showLemmasWithoutTopic;
       hasChanges = true;
+      anyNonScriptChange = true;
     }
     if (hasImages != null && _hasImages != hasImages) {
       _hasImages = hasImages;
       hasChanges = true;
+      anyNonScriptChange = true;
     }
     if (hasNoImages != null && _hasNoImages != hasNoImages) {
       _hasNoImages = hasNoImages;
       hasChanges = true;
+      anyNonScriptChange = true;
     }
     if (hasAudio != null && _hasAudio != hasAudio) {
       _hasAudio = hasAudio;
       hasChanges = true;
+      anyNonScriptChange = true;
     }
     if (hasNoAudio != null && _hasNoAudio != hasNoAudio) {
       _hasNoAudio = hasNoAudio;
       hasChanges = true;
+      anyNonScriptChange = true;
     }
     if (isComplete != null && _isComplete != isComplete) {
       _isComplete = isComplete;
       hasChanges = true;
+      anyNonScriptChange = true;
     }
     if (isIncomplete != null && _isIncomplete != isIncomplete) {
       _isIncomplete = isIncomplete;
       hasChanges = true;
+      anyNonScriptChange = true;
     }
     if (leitnerBins != null && _selectedLeitnerBins != leitnerBins) {
       _selectedLeitnerBins = leitnerBins;
       hasChanges = true;
+      anyNonScriptChange = true;
     }
     if (learningStatus != null) {
       bool setsAreDifferent = _selectedLearningStatus.length != learningStatus.length;
@@ -258,12 +271,32 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
       if (setsAreDifferent) {
         _selectedLearningStatus = Set<String>.from(learningStatus);
         hasChanges = true;
+        anyNonScriptChange = true;
+      }
+    }
+
+    bool scriptChange = false;
+    if (learningScriptCodes != null) {
+      bool setsAreDifferent =
+          _selectedLearningScriptCodes.length != learningScriptCodes.length;
+      if (!setsAreDifferent) {
+        setsAreDifferent =
+            !_selectedLearningScriptCodes.containsAll(learningScriptCodes) ||
+                !learningScriptCodes.containsAll(_selectedLearningScriptCodes);
+      }
+      if (setsAreDifferent) {
+        _selectedLearningScriptCodes = Set<String>.from(learningScriptCodes);
+        hasChanges = true;
+        scriptChange = true;
       }
     }
 
     if (hasChanges) {
       notifyListeners();
-      _triggerReload();
+      // Script selection only affects lemma display/export, not concept list.
+      if (anyNonScriptChange || !scriptChange) {
+        _triggerReload();
+      }
     }
   }
   
@@ -289,6 +322,7 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
 
     // Reset learning status: all statuses
     _selectedLearningStatus = {'new', 'due', 'practiced', 'graduated'};
+    _selectedLearningScriptCodes = {};
 
     notifyListeners();
     _triggerReload();
@@ -300,7 +334,14 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
   String? getEffectiveLeitnerBinsForUser() {
     return getEffectiveLeitnerBins(_defaultMaxBinsForFilter);
   }
-  
+
+  /// Non-null non-empty list restricts which script lines show for the learning language.
+  List<String>? getEffectiveLearningScriptCodes() {
+    if (_selectedLearningScriptCodes.isEmpty) return null;
+    final out = _selectedLearningScriptCodes.toList()..sort();
+    return out;
+  }
+
   void _triggerReload() {
     if (_isInitializing) return;
     onFiltersChanged?.call();

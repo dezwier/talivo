@@ -65,15 +65,19 @@ class FlashcardExportService {
     required List<String> languagesBack,
     bool arrangeForA4 = false,
     bool includeTitleCard = false,
+    List<String>? learningScriptCodes,
   }) async {
     try {
-      final requestBody = {
+      final requestBody = <String, dynamic>{
         'concept_ids': conceptIds,
         'languages_front': languagesFront,
         'languages_back': languagesBack,
         'arrange_for_a4': arrangeForA4,
         'include_title_card': includeTitleCard,
       };
+      if (learningScriptCodes != null && learningScriptCodes.isNotEmpty) {
+        requestBody['learning_script_codes'] = learningScriptCodes;
+      }
 
       final result = await ApiClient().postBytesWithHeaders(
         '/flashcard-export/pdf',

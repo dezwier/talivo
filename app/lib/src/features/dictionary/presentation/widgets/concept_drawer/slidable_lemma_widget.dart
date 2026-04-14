@@ -94,6 +94,10 @@ class SlidableLemmaWidget extends StatefulWidget {
   final List<GrammarBreakdownItem>? initialExpandedGrammarItems;
   final ValueChanged<List<GrammarBreakdownItem>?>? onGrammarExpandedItemsChanged;
 
+  /// Learning-language script filter (same as Cards filter); only applies when [languageCode] is the target language.
+  final String? targetLanguageCodeForScriptFilter;
+  final List<String>? enabledLearningScriptCodes;
+
   const SlidableLemmaWidget({
     super.key,
     required this.card,
@@ -114,6 +118,8 @@ class SlidableLemmaWidget extends StatefulWidget {
     this.onLemmaUpdated,
     this.initialExpandedGrammarItems,
     this.onGrammarExpandedItemsChanged,
+    this.targetLanguageCodeForScriptFilter,
+    this.enabledLearningScriptCodes,
   });
 
   @override
@@ -182,6 +188,8 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
       key: _lemmaKey,
       card: widget.card,
       languageCode: widget.languageCode,
+      targetLanguageCodeForScriptFilter: widget.targetLanguageCodeForScriptFilter,
+      enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
       showDescription: widget.showDescription,
       showExtraInfo: widget.showExtraInfo,
       mutedTitle: widget.mutedTitle,

@@ -29,6 +29,9 @@ class ExportFlashcardsDrawer extends StatefulWidget {
   /// Called when user taps "Get Premium"; typically closes this drawer and opens premium drawer.
   final VoidCallback? onOpenPremiumDrawer;
 
+  /// Restricts which script lines appear on the learning-language (front) side; null = all.
+  final List<String>? learningScriptCodes;
+
   const ExportFlashcardsDrawer({
     super.key,
     required this.fetchConceptIds,
@@ -38,6 +41,7 @@ class ExportFlashcardsDrawer extends StatefulWidget {
     this.scrollController,
     this.isSubscriber = true,
     this.onOpenPremiumDrawer,
+    this.learningScriptCodes,
   });
 
   @override
@@ -214,6 +218,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
         languagesBack: [native],
         arrangeForA4: _arrangeForA4,
         includeTitleCard: _canAddTitleCard && _addTitleCard,
+        learningScriptCodes: widget.learningScriptCodes,
       );
 
       if (!mounted) return;
@@ -628,6 +633,7 @@ void showExportFlashcardsDrawer({
   required List<Language> allLanguages,
   bool isSubscriber = true,
   VoidCallback? onOpenPremiumDrawer,
+  List<String>? learningScriptCodes,
 }) {
   showModalBottomSheet(
     context: context,
@@ -644,6 +650,7 @@ void showExportFlashcardsDrawer({
         scrollController: scrollController,
         isSubscriber: isSubscriber,
         onOpenPremiumDrawer: onOpenPremiumDrawer,
+        learningScriptCodes: learningScriptCodes,
       ),
     ),
   );

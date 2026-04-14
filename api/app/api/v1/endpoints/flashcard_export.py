@@ -126,7 +126,13 @@ async def export_flashcards_pdf(
         language_back,
     )
 
-    sides = build_sides(concepts, language_front, language_back)
+    sides = build_sides(
+        session,
+        concepts,
+        language_front,
+        language_back,
+        learning_script_codes=request.learning_script_codes,
+    )
     if not sides:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

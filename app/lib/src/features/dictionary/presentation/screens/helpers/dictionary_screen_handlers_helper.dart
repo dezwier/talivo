@@ -52,6 +52,7 @@ class DictionaryScreenHandlersHelper {
   Future<void> showFilteringMenu({
     Widget? trailingContent,
     VoidCallback? onTrailingApplyPending,
+    Set<String>? pendingLearningScriptCodes,
   }) async {
     Map<int, int>? topicCounts;
     final currentUserId = controller.currentUser?.id;
@@ -86,14 +87,21 @@ class DictionaryScreenHandlersHelper {
             showLemmasWithoutTopic ?? controller.showLemmasWithoutTopic;
         final nextLearningStatus =
             learningStatus ?? controller.selectedLearningStatus;
+        final scriptChanged = pendingLearningScriptCodes != null &&
+            !setEquals(
+              pendingLearningScriptCodes,
+              controller.selectedLearningScriptCodes,
+            );
         final hasChanges = !setEquals(nextTopicIds, controller.selectedTopicIds) ||
             nextShowWithoutTopic != controller.showLemmasWithoutTopic ||
-            !setEquals(nextLearningStatus, controller.selectedLearningStatus);
+            !setEquals(nextLearningStatus, controller.selectedLearningStatus) ||
+            scriptChanged;
         if (!hasChanges) return;
         controller.batchUpdateFilters(
           topicIds: topicIds,
           showLemmasWithoutTopic: showLemmasWithoutTopic,
           learningStatus: learningStatus,
+          learningScriptCodes: pendingLearningScriptCodes,
         );
       },
       topics: allTopics,
