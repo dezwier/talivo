@@ -102,7 +102,6 @@ class _FilterSheetState extends State<FilterSheet> {
   int _previewRequestId = 0;
   int? _previewFiltered;
   int? _previewTotal;
-  bool _isAdvancedExpanded = false;
 
   /// True while the topic-island edit modal is open (nested over this sheet).
   /// Prevents [_runPreview] from calling [setState] while that route is active,
@@ -331,9 +330,7 @@ class _FilterSheetState extends State<FilterSheet> {
                           const Divider(height: 1),
                         ],
                         _buildTopicsFilter(),
-                        if (widget.trailingContent != null) ...[
-                          _buildAdvancedSection(),
-                        ],
+                        _buildAdvancedSection(),
                         // Bottom padding
                         SizedBox(
                             height: MediaQuery.of(context).padding.bottom + 16),

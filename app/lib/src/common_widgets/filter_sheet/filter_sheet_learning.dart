@@ -116,43 +116,17 @@ extension _FilterSheetStateLearning on _FilterSheetState {
   }
 
   Widget _buildAdvancedSection() {
-    final l10n = AppLocalizations.of(context)!;
-    return Theme(
-      data: Theme.of(context).copyWith(
-        dividerColor: Colors.transparent,
-      ),
-      child: ExpansionTile(
-        tilePadding: const EdgeInsets.symmetric(horizontal: 4),
-        childrenPadding: EdgeInsets.zero,
-        initiallyExpanded: _isAdvancedExpanded,
-        trailing: const SizedBox.shrink(),
-        onExpansionChanged: (expanded) {
-          _mutateFilterState(() => _isAdvancedExpanded = expanded);
-        },
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              l10n.createAdvancedLabel,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w500,
-                  ),
-            ),
-            const SizedBox(width: 4),
-            Icon(
-              _isAdvancedExpanded
-                  ? Icons.keyboard_arrow_down_rounded
-                  : Icons.keyboard_arrow_right_rounded,
-              size: 18,
-            ),
-          ],
-        ),
-        children: [
-          _buildLearningStatusFilter(),
+    final hasTrailing = widget.trailingContent != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Divider(height: 1),
+        _buildLearningStatusFilter(),
+        if (hasTrailing) ...[
           const Divider(height: 1),
           widget.trailingContent!,
         ],
-      ),
+      ],
     );
   }
 }

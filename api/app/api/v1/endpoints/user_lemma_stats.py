@@ -21,6 +21,7 @@ from app.models.models import (
     Lemma,
     LemmaScript,
     LanguageScript,
+    Script,
     UserLemmaScript,
     Exercise,
     User,
@@ -162,7 +163,6 @@ async def get_public_user_summary_stats(
     # Get filtered concept IDs
     filtered_concept_ids_subquery = concept_query.subquery()
     filtered_concept_ids = select(filtered_concept_ids_subquery.c.id)
-    
     # Query: Get lemma counts and exercise counts per language
     # Join: Concept -> Lemma -> UserLemmaScript -> Exercise
     lemma_alias = aliased(Lemma)
@@ -406,7 +406,6 @@ async def get_language_summary_stats(
     # Get filtered concept IDs
     filtered_concept_ids_subquery = concept_query.subquery()
     filtered_concept_ids = select(filtered_concept_ids_subquery.c.id)
-    
     # Query: Get lemma counts and exercise counts per language
     # Join: Concept -> Lemma -> UserLemmaScript -> Exercise
     lemma_alias = aliased(Lemma)
@@ -620,6 +619,21 @@ async def get_leitner_distribution(
     # Get filtered concept IDs
     filtered_concept_ids_subquery = concept_query.subquery()
     filtered_concept_ids = select(filtered_concept_ids_subquery.c.id)
+    selected_script_codes = [
+        code.strip().lower()
+        for code in (request.filter_config.learning_script_codes or [])
+        if str(code).strip()
+    ]
+    selected_script_ids = None
+    if selected_script_codes:
+        selected_script_ids = (
+            select(LanguageScript.script_id)
+            .join(Script, Script.id == LanguageScript.script_id)
+            .where(
+                LanguageScript.language_code == language_code,
+                func.lower(Script.code).in_(selected_script_codes),  # type: ignore[attr-defined]
+            )
+        )
     
     # Query: Get Leitner bin distribution
     # Join: Concept -> Lemma -> UserLemmaScript
@@ -675,6 +689,8 @@ async def get_leitner_distribution(
         .group_by(func.coalesce(user_lemma_alias2.leitner_bin, 0))
         .order_by(func.coalesce(user_lemma_alias2.leitner_bin, 0))
     )
+    if selected_script_ids is not None:
+        distribution_query = distribution_query.where(user_lemma_alias2.script_id.in_(selected_script_ids))
     
     # Execute query
     results = session.exec(distribution_query).all()
@@ -718,6 +734,8 @@ async def get_leitner_distribution(
             UserLemmaScript.id.is_(None),  # type: ignore[attr-defined]
         )
     )
+    if selected_script_ids is not None:
+        new_concepts_count_query = new_concepts_count_query.where(LemmaScript.script_id.in_(selected_script_ids))
     new_concepts_count = session.exec(new_concepts_count_query).one() or 0
 
     # Earliest next_review_at among all lemmas (due or not). If that time is <= now, cards are due → show "Now".
@@ -739,6 +757,8 @@ async def get_leitner_distribution(
             user_lemma_alias2.next_review_at.isnot(None),
         )
     )
+    if selected_script_ids is not None:
+        first_next_review_query = first_next_review_query.where(user_lemma_alias2.script_id.in_(selected_script_ids))
     first_next_review_result = session.exec(first_next_review_query).one()
     try:
         first_next_review_at = first_next_review_result[0]
