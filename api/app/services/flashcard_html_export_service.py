@@ -11,8 +11,10 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from jinja2 import Environment, FileSystemLoader
+from sqlmodel import Session
 
 from app.models.models import Concept, Lemma
+from app.services.lemma_script_service import build_lemma_script_payloads
 from app.services.flashcard_service import (
     decode_html_entities,
     download_image,
@@ -101,10 +103,58 @@ def _encode_image_to_base64(image_bytes: BytesIO) -> str:
     return base64.b64encode(image_bytes.read()).decode("ascii")
 
 
+def _learning_front_phrase_from_scripts(
+    session: Session,
+    lemma: Lemma,
+    learning_script_codes: Optional[List[str]],
+) -> Optional[str]:
+    """Match app card: join script lines with '  ·  ', optional filter by script codes."""
+    if lemma.id is None:
+        return None
+    payloads_by_id = build_lemma_script_payloads(session, [lemma.id])
+    rows: List[Dict[str, Any]] = [
+        r for r in payloads_by_id.get(lemma.id, []) if str(r.get("text") or "").strip()
+    ]
+    if not rows:
+        return None
+    if learning_script_codes:
+        allow = {str(c).strip().lower() for c in learning_script_codes if str(c).strip()}
+        rows = [
+            r
+            for r in rows
+            if str(r.get("script_code") or "").strip().lower() in allow
+        ]
+    if not rows:
+        return None
+
+    def _sort_key(r: Dict[str, Any]) -> Tuple[bool, int]:
+        is_def = bool(r.get("is_default"))
+        lo = int(r.get("learning_order") or 0)
+        # Default script first (matches LanguageLemmaWidget sort)
+        return (not is_def, lo)
+
+    rows.sort(key=_sort_key)
+    texts: List[str] = []
+    for r in rows:
+        t = str(r.get("text") or "").strip()
+        if t:
+            texts.append(decode_html_entities(t))
+    if not texts:
+        return None
+    primary = texts[0]
+    secondaries = [t for t in texts[1:] if t != primary]
+    sep = "  ·  "
+    if not secondaries:
+        return primary
+    return sep.join([primary] + secondaries)
+
+
 def build_sides(
+    session: Session,
     concepts: List[Tuple[Concept, List[Lemma]]],
     language_front: str,
     language_back: str,
+    learning_script_codes: Optional[List[str]] = None,
 ) -> List[Dict[str, Any]]:
     """
     Build a list of card sides (front, back, front, back, ...).
@@ -137,7 +187,16 @@ def build_sides(
                 image_base64 = _encode_image_to_base64(img_data)
 
         for lemma, lang_code in [(lemma_front, language_front), (lemma_back, language_back)]:
-            phrase = decode_html_entities(lemma.term or "")
+            if lang_code.lower() == language_front.lower():
+                script_phrase = _learning_front_phrase_from_scripts(
+                    session, lemma, learning_script_codes
+                )
+                if script_phrase:
+                    phrase = script_phrase
+                else:
+                    phrase = decode_html_entities(lemma.term or "")
+            else:
+                phrase = decode_html_entities(lemma.term or "")
             if should_use_unicode_font(lang_code, phrase):
                 phrase = process_arabic_text(phrase)
             ipa_raw = (lemma.ipa or "").strip()
@@ -173,7 +232,7 @@ def build_sides(
                 "caption_date": caption_date,
             }
             if lang_code.lower() == "ev":
-                side_data["phrase_tengwar"] = transcribe_to_tengwar(lemma.term or "")
+                side_data["phrase_tengwar"] = transcribe_to_tengwar(phrase)
                 side_data["description_tengwar"] = transcribe_to_tengwar(
                     lemma.description or ""
                 )

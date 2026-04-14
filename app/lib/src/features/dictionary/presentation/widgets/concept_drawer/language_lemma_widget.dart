@@ -107,6 +107,10 @@ class MissingLemmaRow extends StatelessWidget {
 class LanguageLemmaWidget extends StatefulWidget {
   final DictionaryCard card;
   final String languageCode;
+  /// When set and equals [languageCode], [enabledLearningScriptCodes] filters [card.scriptTexts].
+  final String? targetLanguageCodeForScriptFilter;
+  /// Non-null: only these script codes are shown for the learning language (see Cards filter).
+  final List<String>? enabledLearningScriptCodes;
   final bool showDescription;
   final bool showExtraInfo;
   final bool mutedTitle;
@@ -126,6 +130,8 @@ class LanguageLemmaWidget extends StatefulWidget {
     super.key,
     required this.card,
     required this.languageCode,
+    this.targetLanguageCodeForScriptFilter,
+    this.enabledLearningScriptCodes,
     this.showDescription = true,
     this.showExtraInfo = true,
     this.mutedTitle = false,
@@ -304,7 +310,14 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     final titleText = isPlaceholder
         ? MissingLemmaRow.placeholderText
         : HtmlEntityDecoder.decode(widget.card.translation);
-    final scriptTexts = widget.card.scriptTexts
+    final tFilter =
+        widget.targetLanguageCodeForScriptFilter?.trim().toLowerCase();
+    final langNorm = widget.languageCode.trim().toLowerCase();
+    final applyScriptFilter = tFilter != null &&
+        tFilter.isNotEmpty &&
+        langNorm == tFilter &&
+        widget.enabledLearningScriptCodes != null;
+    var scriptTexts = widget.card.scriptTexts
         .where((row) => row.text.trim().isNotEmpty)
         .toList()
       ..sort((a, b) {
@@ -313,6 +326,14 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         }
         return a.learningOrder.compareTo(b.learningOrder);
       });
+    if (applyScriptFilter) {
+      final allow = widget.enabledLearningScriptCodes!
+          .map((c) => c.trim().toLowerCase())
+          .where((c) => c.isNotEmpty)
+          .toSet();
+      scriptTexts =
+          scriptTexts.where((row) => allow.contains(row.scriptCode)).toList();
+    }
     final primaryScriptText = scriptTexts.isNotEmpty
         ? HtmlEntityDecoder.decode(scriptTexts.first.text.trim())
         : titleText;

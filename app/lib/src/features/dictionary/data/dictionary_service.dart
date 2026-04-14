@@ -55,6 +55,8 @@ class DictionaryService {
       hasAudio: hasAudio,
       isComplete: isComplete,
       search: search,
+      leitnerBins: leitnerBins,
+      learningStatus: learningStatus,
     );
 
     // Create request body

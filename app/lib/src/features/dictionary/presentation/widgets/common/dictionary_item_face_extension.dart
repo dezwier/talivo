@@ -552,6 +552,8 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
           ),
           card: card,
           languageCode: languageCode,
+          targetLanguageCodeForScriptFilter: widget.targetLanguageCode,
+          enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
           showDescription: widget.showDescription,
           showExtraInfo: widget.showExtraInfo,
           centeredLayout: true,

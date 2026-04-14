@@ -150,6 +150,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   bool get isComplete => _filterController.isComplete;
   bool get isIncomplete => _filterController.isIncomplete;
   Set<int> get selectedLeitnerBins => _filterController.selectedLeitnerBins;
+  Set<String> get selectedLearningScriptCodes =>
+      _filterController.selectedLearningScriptCodes;
 
   // Filtered items
   List<PairedDictionaryItem> get filteredItems => _stateController.pairedItems;
@@ -196,6 +198,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     bool? isIncomplete,
     Set<int>? leitnerBins,
     Set<String>? learningStatus,
+    Set<String>? learningScriptCodes,
   }) =>
       _filterController.batchUpdateFilters(
         topicIds: topicIds,
@@ -208,6 +211,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         isIncomplete: isIncomplete,
         leitnerBins: leitnerBins,
         learningStatus: learningStatus,
+        learningScriptCodes: learningScriptCodes,
       );
 
   void resetFiltersToDefault() => _filterController.resetFiltersToDefault();
@@ -245,6 +249,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   int? getEffectiveIsComplete() => _filterController.getEffectiveIsComplete();
   String? getEffectiveLearningStatus() =>
       _filterController.getEffectiveLearningStatus();
+  List<String>? getEffectiveLearningScriptCodes() =>
+      _filterController.getEffectiveLearningScriptCodes();
 
   // ============================================================================
   // Dictionary loading methods

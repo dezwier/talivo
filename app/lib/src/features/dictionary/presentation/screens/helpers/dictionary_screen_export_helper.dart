@@ -87,6 +87,7 @@ class DictionaryScreenExportHelper {
       allLanguages: _getAllLanguages(),
       isSubscriber: getIsSubscriber(),
       onOpenPremiumDrawer: onOpenPremiumDrawer,
+      learningScriptCodes: controller.getEffectiveLearningScriptCodes(),
     );
   }
 }
