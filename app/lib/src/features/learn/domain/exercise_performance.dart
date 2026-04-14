@@ -15,6 +15,7 @@ class ExercisePerformance {
   final String? conceptTerm; // The concept's term/translation
   final String? conceptImageUrl; // The concept's image URL
   final int? learningLemmaId; // The learning lemma ID for audio playback
+  final int? learningScriptId; // Script ID for script-level lesson progress
   final String? learningAudioPath; // The learning lemma audio path
   final String? learningLanguageCode; // The learning language code
   final String? learningTerm; // The learning term (for TTS if audio doesn't exist)
@@ -31,6 +32,7 @@ class ExercisePerformance {
     this.conceptTerm,
     this.conceptImageUrl,
     this.learningLemmaId,
+    this.learningScriptId,
     this.learningAudioPath,
     this.learningLanguageCode,
     this.learningTerm,

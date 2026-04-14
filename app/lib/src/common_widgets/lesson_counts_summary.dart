@@ -42,6 +42,9 @@ class LessonCountsSummary extends StatelessWidget {
     final newCount = LessonCountsSummary.newCount(leitnerDistribution);
     final learningCount = LessonCountsSummary.learningCount(leitnerDistribution);
     final graduatedCount = LessonCountsSummary.graduatedCount(leitnerDistribution);
+    final scriptLevelTotal = newCount + learningCount + graduatedCount;
+    final totalCount =
+        scriptLevelTotal > 0 ? scriptLevelTotal : conceptsWithBothLanguagesCount;
 
     const rowColors = [
       Color(0xFF6B8E5A),
@@ -64,7 +67,7 @@ class LessonCountsSummary extends StatelessWidget {
       learningCount,
       graduatedCount,
       dueCardsCount,
-      conceptsWithBothLanguagesCount,
+      totalCount,
     ];
 
     return Column(

@@ -15,3 +15,17 @@ class LanguagesResponse(BaseModel):
     """List of languages response schema."""
     languages: List[LanguageResponse]
 
+
+class LanguageScriptResponse(BaseModel):
+    """Script option for a language."""
+    script_id: int
+    script_code: str
+    script_name: str
+    is_default: bool
+    learning_order: int
+
+
+class LanguageScriptsResponse(BaseModel):
+    """List of scripts configured for a language."""
+    scripts: List[LanguageScriptResponse]
+

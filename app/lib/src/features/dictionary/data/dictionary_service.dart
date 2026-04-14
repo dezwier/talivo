@@ -55,8 +55,6 @@ class DictionaryService {
       hasAudio: hasAudio,
       isComplete: isComplete,
       search: search,
-      leitnerBins: leitnerBins,
-      learningStatus: learningStatus,
     );
 
     // Create request body
@@ -149,8 +147,6 @@ class DictionaryService {
       hasAudio: hasAudio,
       isComplete: isComplete,
       search: search,
-      leitnerBins: leitnerBins,
-      learningStatus: learningStatus,
       onlyOwnConcepts: onlyOwnConcepts ? true : null,
     );
     final requestBody = {

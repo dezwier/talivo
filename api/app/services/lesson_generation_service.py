@@ -10,8 +10,17 @@ from typing import Optional
 from datetime import datetime
 import logging
 import random
+from fastapi import HTTPException, status
 
-from app.models.models import Concept, Lemma, UserLemma, User
+from app.models.models import (
+    Concept,
+    Lemma,
+    LemmaScript,
+    Script,
+    LanguageScript,
+    UserLemmaScript,
+    User,
+)
 from app.schemas.lemma import NewCardsResponse, ConceptWithLemmas, LemmaResponse
 from app.utils.text_utils import ensure_capitalized
 from app.services.lemma_service import validate_language_codes
@@ -35,6 +44,7 @@ def generate_lesson_concepts(
     include_with_user_lemma: bool = False,  # Include concepts that have a user lemma for the user
     include_without_user_lemma: bool = True,  # Include concepts that don't have a user lemma for the user
     concept_id: Optional[int] = None,  # Optional fixed concept ID for single-card lesson
+    learning_script_codes: Optional[list[str]] = None,  # Optional script-code filter for learning language
 ) -> NewCardsResponse:
     """
     Generate lesson concepts based on filters and user_lemma inclusion criteria.
@@ -190,150 +200,142 @@ def generate_lesson_concepts(
     
     # Get learning language lemmas for concepts with both languages
     learning_concept_ids = [c.id for c in concepts_with_both_languages]
-    
-    # Build queries for lemmas with and without user_lemma based on parameters
-    learning_lemmas_without = []
-    learning_lemmas_with = []
-    
-    if include_without_user_lemma:
-        # Query for lemmas WITHOUT user_lemma
-        learning_lemmas_query_without = (
-            select(Lemma)
-            .outerjoin(
-                UserLemma,
-                and_(
-                    UserLemma.lemma_id == Lemma.id,
-                    UserLemma.user_id == user_id
-                )
-            )
-            .where(
-                Lemma.concept_id.in_(learning_concept_ids),  # type: ignore[attr-defined]
-                Lemma.language_code == learning_language_code,
-                Lemma.term.isnot(None),
-                Lemma.term != "",
-                UserLemma.id.is_(None)  # type: ignore[attr-defined] # No user_lemma exists for this user
-            )
+
+    # Resolve eligible scripts for this learning language
+    script_rows = session.exec(
+        select(Script.id, Script.code, Script.name)
+        .join(LanguageScript, LanguageScript.script_id == Script.id)
+        .where(LanguageScript.language_code == learning_language_code)
+        .order_by(LanguageScript.learning_order.asc())
+    ).all()
+    if not script_rows:
+        return NewCardsResponse(
+            concepts=[],
+            native_language=user.lang_native,
+            total_concepts_count=total_concepts_count,
+            filtered_concepts_count=filtered_concepts_count,
+            concepts_with_both_languages_count=concepts_with_both_languages_count,
+            concepts_without_cards_count=0,
         )
-        learning_lemmas_without = session.exec(learning_lemmas_query_without).all()
-    
-    if include_with_user_lemma:
-        # Query for lemmas WITH user_lemma, also get UserLemma data for prioritization
-        learning_lemmas_query_with = (
-            select(Lemma, UserLemma)
-            .join(
-                UserLemma,
-                and_(
-                    UserLemma.lemma_id == Lemma.id,
-                    UserLemma.user_id == user_id
-                )
+
+    script_ids_by_code = {str(row[1]).lower(): int(row[0]) for row in script_rows}
+    script_names_by_id = {int(row[0]): str(row[2]) for row in script_rows}
+    selected_script_codes = {
+        code.strip().lower() for code in (learning_script_codes or []) if str(code).strip()
+    }
+    if selected_script_codes:
+        invalid_codes = sorted(selected_script_codes - set(script_ids_by_code.keys()))
+        if invalid_codes:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid script codes for language {learning_language_code}: {', '.join(invalid_codes)}",
             )
-            .where(
-                Lemma.concept_id.in_(learning_concept_ids),  # type: ignore[attr-defined]
-                Lemma.language_code == learning_language_code,
-                Lemma.term.isnot(None),
-                Lemma.term != ""
-            )
-        )
-        learning_lemmas_with_results = session.exec(learning_lemmas_query_with).all()
-        # Extract just the Lemma objects for now
-        learning_lemmas_with = [result[0] for result in learning_lemmas_with_results]
-        # Store (lemma, user_lemma) tuples for prioritization
-        learning_lemmas_with_user_data = [(result[0], result[1]) for result in learning_lemmas_with_results]
+        allowed_script_ids = {script_ids_by_code[code] for code in selected_script_codes}
     else:
-        learning_lemmas_with_user_data = []
-    
-    # Combine learning lemmas from both queries
-    learning_lemmas = list(learning_lemmas_without) + list(learning_lemmas_with)
-    
-    # Get unique concept IDs from learning lemmas
-    eligible_concept_ids = list({lemma.concept_id for lemma in learning_lemmas})
-    
-    # Count 3: Concepts matching user_lemma criteria
-    concepts_without_cards_count = len(eligible_concept_ids)
-    logger.info("Concepts matching user_lemma criteria: %s", concepts_without_cards_count)
-    
-    # Initialize final_due_concept_ids to empty list (will be populated if due concepts are found)
-    final_due_concept_ids: list = []
-    due_cards_count = 0  # Total count of due cards (before limiting by max_n)
-    concept_bin_map: Optional[dict] = None  # concept_id -> max leitner_bin (learned cards only)
-    
-    # Calculate due cards count whenever we're looking for learned cards
-    if include_with_user_lemma and learning_lemmas_with_user_data:
-        current_time = datetime.utcnow()
-        
-        # Get concept IDs with their user_lemma data (next_review_at and leitner_bin)
-        concept_user_lemma_map = {}
-        for lemma, user_lemma in learning_lemmas_with_user_data:
-            concept_id = lemma.concept_id
-            if concept_id not in concept_user_lemma_map:
-                concept_user_lemma_map[concept_id] = []
-            concept_user_lemma_map[concept_id].append((user_lemma.next_review_at, user_lemma.leitner_bin))
-        
-        # Map each concept to its max leitner_bin (for bin-based exercise selection in review lessons)
-        concept_bin_map = {}
-        for cid, data in concept_user_lemma_map.items():
-            bins = [leb for (_, leb) in data if leb is not None]
-            concept_bin_map[cid] = max(bins) if bins else 0
-        
-        # Find concepts with due cards (next_review_at < current_time)
-        due_concept_ids = []
-        for concept_id, user_lemma_data_list in concept_user_lemma_map.items():
-            # Check if any user_lemma for this concept is due
-            # Find the highest bin among due user_lemmas for this concept
-            max_bin_for_concept = None
-            for next_review_at, leitner_bin in user_lemma_data_list:
-                if next_review_at is not None and next_review_at < current_time:
-                    if max_bin_for_concept is None or leitner_bin > max_bin_for_concept:
-                        max_bin_for_concept = leitner_bin
-            
-            # If this concept has any due cards, add it with the highest bin
-            if max_bin_for_concept is not None:
-                due_concept_ids.append((concept_id, max_bin_for_concept))
-        
-        if due_concept_ids:
-            # Sort by leitner_bin DESC (higher bins first)
-            due_concept_ids.sort(key=lambda x: x[1], reverse=True)
-            prioritized_concept_ids = [concept_id for concept_id, _ in due_concept_ids]
-            
-            # Store total count of due cards before limiting
-            due_cards_count = len(prioritized_concept_ids)
-            
-            # NEW APPROACH: Use ONLY due cards (up to max_n if provided)
-            # Always prioritize due cards when they exist
-            if max_n is not None:
-                # Take up to max_n from prioritized list
-                selected_concept_ids = prioritized_concept_ids[:max_n]
-            else:
-                # No limit, use all due cards
-                selected_concept_ids = prioritized_concept_ids
-            
-            # All selected concepts are due
-            final_due_concept_ids = selected_concept_ids.copy()
-            
-            eligible_concept_ids = selected_concept_ids
-            logger.info(
-                "Selected %s due cards (out of %s available due cards, max_n=%s)",
-                len(selected_concept_ids),
-                len(prioritized_concept_ids),
-                max_n
+        allowed_script_ids = {int(row[0]) for row in script_rows}
+
+    # Build queries for script units with and without user_lemma_script
+    learning_units: list[dict] = []
+    learning_units_with_user_data: list[tuple[dict, UserLemmaScript]] = []
+
+    if include_without_user_lemma:
+        learning_units_query_without = (
+            select(Lemma, LemmaScript, Script)
+            .join(LemmaScript, LemmaScript.lemma_id == Lemma.id)
+            .join(Script, Script.id == LemmaScript.script_id)
+            .outerjoin(
+                UserLemmaScript,
+                and_(
+                    UserLemmaScript.lemma_id == Lemma.id,
+                    UserLemmaScript.script_id == LemmaScript.script_id,
+                    UserLemmaScript.user_id == user_id,
+                ),
             )
+            .where(
+                Lemma.concept_id.in_(learning_concept_ids),  # type: ignore[attr-defined]
+                Lemma.language_code == learning_language_code,
+                LemmaScript.script_id.in_(allowed_script_ids),  # type: ignore[attr-defined]
+                LemmaScript.text.isnot(None),
+                LemmaScript.text != "",
+                UserLemmaScript.id.is_(None),  # type: ignore[attr-defined]
+            )
+        )
+        for lemma, lemma_script, script in session.exec(learning_units_query_without).all():
+            learning_units.append(
+                {
+                    "lemma": lemma,
+                    "lemma_script": lemma_script,
+                    "script": script,
+                    "user_lemma_script": None,
+                }
+            )
+
+    if include_with_user_lemma:
+        learning_units_query_with = (
+            select(Lemma, LemmaScript, Script, UserLemmaScript)
+            .join(LemmaScript, LemmaScript.lemma_id == Lemma.id)
+            .join(Script, Script.id == LemmaScript.script_id)
+            .join(
+                UserLemmaScript,
+                and_(
+                    UserLemmaScript.lemma_id == Lemma.id,
+                    UserLemmaScript.script_id == LemmaScript.script_id,
+                    UserLemmaScript.user_id == user_id,
+                ),
+            )
+            .where(
+                Lemma.concept_id.in_(learning_concept_ids),  # type: ignore[attr-defined]
+                Lemma.language_code == learning_language_code,
+                LemmaScript.script_id.in_(allowed_script_ids),  # type: ignore[attr-defined]
+                LemmaScript.text.isnot(None),
+                LemmaScript.text != "",
+            )
+        )
+        for lemma, lemma_script, script, user_lemma_script in session.exec(learning_units_query_with).all():
+            unit = {
+                "lemma": lemma,
+                "lemma_script": lemma_script,
+                "script": script,
+                "user_lemma_script": user_lemma_script,
+            }
+            learning_units.append(unit)
+            learning_units_with_user_data.append((unit, user_lemma_script))
+
+    # Count 3: Concepts matching script-level criteria
+    concepts_without_cards_count = len({unit["lemma"].concept_id for unit in learning_units})
+    logger.info("Concepts matching script-level criteria: %s", concepts_without_cards_count)
+
+    # Initialize due-card metadata
+    final_due_concept_ids: list[int] = []
+    due_cards_count = 0
+    unit_bin_map: dict[tuple[int, int], int] = {}
+
+    if include_with_user_lemma and learning_units_with_user_data:
+        current_time = datetime.utcnow()
+        due_units: list[tuple[dict, int]] = []
+        for unit, user_lemma_script in learning_units_with_user_data:
+            lemma = unit["lemma"]
+            script = unit["script"]
+            unit_key = (lemma.id, script.id)
+            unit_bin_map[unit_key] = user_lemma_script.leitner_bin or 0
+            next_review_at = user_lemma_script.next_review_at
+            if next_review_at is not None and next_review_at < current_time:
+                due_units.append((unit, user_lemma_script.leitner_bin or 0))
+
+        if due_units:
+            due_units.sort(key=lambda row: row[1], reverse=True)
+            due_cards_count = len(due_units)
+            selected_units = [row[0] for row in (due_units[:max_n] if max_n is not None else due_units)]
+            final_due_concept_ids = list({unit["lemma"].concept_id for unit in selected_units})
+            learning_units = selected_units
         else:
-            # No due cards
-            due_cards_count = 0
-            if max_n is not None and len(eligible_concept_ids) > max_n:
-                # Choose randomly from all learned cards
-                eligible_concept_ids = random.sample(eligible_concept_ids, max_n)
-                logger.info("No due cards found, randomly selected %s concepts", len(eligible_concept_ids))
-            else:
-                logger.info("No due cards found, using all %s eligible concepts", len(eligible_concept_ids))
-    elif max_n is not None and len(eligible_concept_ids) > max_n:
-        # Randomly select n concepts if max_n is provided (for non-learned cards or when include_with_user_lemma is False)
-        eligible_concept_ids = random.sample(eligible_concept_ids, max_n)
-    
-    # Filter learning lemmas to only those from selected concepts
-    selected_concept_ids = set(eligible_concept_ids)
-    learning_lemmas = [lemma for lemma in learning_lemmas if lemma.concept_id in selected_concept_ids]
-    
+            if max_n is not None and len(learning_units) > max_n:
+                learning_units = random.sample(learning_units, max_n)
+    elif max_n is not None and len(learning_units) > max_n:
+        learning_units = random.sample(learning_units, max_n)
+
+    eligible_concept_ids = list({unit["lemma"].concept_id for unit in learning_units})
+
     # Get native language lemmas for the selected concepts
     native_lemmas_query = (
         select(Lemma)
@@ -348,20 +350,34 @@ def generate_lesson_concepts(
     
     # Create maps for quick lookup
     native_lemma_map = {lemma.concept_id: lemma for lemma in native_lemmas}
-    concept_map = {concept.id: concept for concept in concepts_with_both_languages if concept.id in selected_concept_ids}
+    selected_concept_ids = set(eligible_concept_ids)
+    concept_map = {
+        concept.id: concept
+        for concept in concepts_with_both_languages
+        if concept.id in selected_concept_ids
+    }
     
-    # Build response - each item is a concept with both lemmas
+    # Build response - each item is a concept + learning script unit with both language sides
     concept_responses = []
-    for learning_lemma in learning_lemmas:
+    for unit in learning_units:
+        learning_lemma = unit["lemma"]
+        learning_lemma_script = unit["lemma_script"]
+        learning_script = unit["script"]
+        unit_key = (learning_lemma.id, learning_script.id)
+
         # Create learning language lemma response
         learning_lemma_response = LemmaResponse(
             id=learning_lemma.id,
             concept_id=learning_lemma.concept_id,
             language_code=learning_lemma.language_code,
-            translation=ensure_capitalized(learning_lemma.term),
+            translation=ensure_capitalized(learning_lemma_script.text),
             description=learning_lemma.description,
             ipa=learning_lemma.ipa,
-            notes=learning_lemma.notes
+            notes=learning_lemma.notes,
+            script_id=learning_script.id,
+            script_code=learning_script.code,
+            script_name=script_names_by_id.get(learning_script.id),
+            user_lemma_script_id=unit["user_lemma_script"].id if unit["user_lemma_script"] is not None else None,
         )
         
         # Get native language lemma (should always exist since we filtered for both languages)
@@ -382,10 +398,8 @@ def generate_lesson_concepts(
         concept = concept_map.get(learning_lemma.concept_id)
         image_url = get_concept_image_url(concept.id) if concept else None
         
-        # Create concept with both lemmas (include leitner_bin for learned cards so review lessons can pick exercise by bin)
-        leitner_bin = None
-        if concept_bin_map is not None:
-            leitner_bin = concept_bin_map.get(learning_lemma.concept_id)
+        # Include script-level leitner bin for review exercise selection.
+        leitner_bin = unit_bin_map.get(unit_key)
         
         concept_responses.append(
             ConceptWithLemmas(

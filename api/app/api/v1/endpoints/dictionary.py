@@ -10,7 +10,6 @@ from sqlalchemy import func, or_
 from app.core.database import get_session
 from app.core.security import get_current_user_optional
 from app.models.models import Concept, Lemma, User
-from app.models.user_lemma import UserLemma
 from app.schemas.concept import DictionaryResponse
 from app.schemas.filter import (
     DictionaryFilterRequest,
@@ -225,22 +224,6 @@ async def get_dictionary(
             concept_lemmas_map[lemma.concept_id] = {}
         concept_lemmas_map[lemma.concept_id][lemma.language_code] = lemma
     
-    # Load UserLemma data for the logged-in user (so swipe info shows their bin/review, not concept owner's)
-    user_lemma_map = {}
-    user_id = current_user.id if current_user is not None else request.filter_config.user_id
-    if user_id is not None:
-        lemma_ids = [lemma.id for lemma in lemmas]
-        if lemma_ids:
-            user_lemmas = session.exec(
-                select(UserLemma)
-                .where(
-                    UserLemma.user_id == user_id,
-                    UserLemma.lemma_id.in_(lemma_ids)
-                )
-            ).all()
-            # Create map of lemma_id -> UserLemma
-            user_lemma_map = {ul.lemma_id: ul for ul in user_lemmas}
-
     native_language_code = (
         current_user.lang_native if current_user is not None else None
     )
@@ -260,7 +243,6 @@ async def get_dictionary(
         concept_lemmas_map,
         visible_language_codes,
         session,
-        user_lemma_map,
         grammar_tags_by_lemma_id,
         lemma_script_payloads_by_lemma_id,
     )

@@ -1,6 +1,5 @@
 from pydantic import BaseModel, Field, field_validator, computed_field
 from typing import Optional, List
-from datetime import datetime
 
 
 class LemmaScriptTextRequest(BaseModel):
@@ -26,6 +25,10 @@ class LemmaResponse(BaseModel):
     language_code: str
     translation: str
     script_texts: List[LemmaScriptTextResponse] = []
+    script_id: Optional[int] = None
+    script_code: Optional[str] = None
+    script_name: Optional[str] = None
+    user_lemma_script_id: Optional[int] = None
     description: Optional[str] = None
     ipa: Optional[str] = None
     notes: Optional[str] = None
@@ -51,11 +54,7 @@ class LemmaGrammarTagResponse(BaseModel):
 
 
 class LemmaWithUserDataResponse(LemmaResponse):
-    """Lemma response schema with optional user lemma data."""
-    user_lemma_id: Optional[int] = None
-    leitner_bin: Optional[int] = None
-    last_review_time: Optional[datetime] = None
-    next_review_at: Optional[datetime] = None
+    """Lemma response schema with grammar metadata for card/drawer rendering."""
     grammar_tags: List[LemmaGrammarTagResponse] = []
 
     class Config:

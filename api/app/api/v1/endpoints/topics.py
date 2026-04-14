@@ -12,7 +12,8 @@ from typing import Optional
 from app.core.database import get_session
 from app.core.security import get_current_user, get_current_user_optional
 from app.models.models import Topic, User, Lemma
-from app.models.user_lemma import UserLemma
+from app.models.user_lemma_script import UserLemmaScript
+from app.models.language_script import LanguageScript
 from app.models.concept_topic import ConceptTopic
 from app.models.user_topic import UserTopic
 from app.models.enums import TopicShareStatus
@@ -1458,10 +1459,10 @@ async def accept_topic_share(
     session.add(user_topic)
     session.commit()
 
-    # Provision cards for the receiver: create missing UserLemma rows for all
-    # non-empty lemmas inside the shared topic.
-    lemma_ids = session.exec(
-        select(Lemma.id)
+    # Provision script-level progress rows for the receiver (default script only)
+    # for all non-empty lemmas inside the shared topic.
+    lemma_rows = session.exec(
+        select(Lemma.id, Lemma.language_code)
         .join(ConceptTopic, Lemma.concept_id == ConceptTopic.concept_id)
         .where(
             ConceptTopic.topic_id == topic_id,
@@ -1470,20 +1471,43 @@ async def accept_topic_share(
         )
         .distinct()
     ).all()
-    if lemma_ids:
-        existing = session.exec(
-            select(UserLemma.lemma_id).where(
-                UserLemma.user_id == current_user.id,
-                UserLemma.lemma_id.in_(lemma_ids),
+    if lemma_rows:
+        lemma_ids = [int(row.id) for row in lemma_rows if row.id is not None]
+        default_script_rows = session.exec(
+            select(LanguageScript.language_code, LanguageScript.script_id).where(
+                LanguageScript.language_code.in_(
+                    list({str(row.language_code).lower() for row in lemma_rows})
+                ),
+                LanguageScript.is_default == True,  # noqa: E712
             )
         ).all()
-        existing_ids = set(existing)
-        for lemma_id in lemma_ids:
-            if lemma_id not in existing_ids:
+        default_script_by_lang = {
+            str(row.language_code).lower(): int(row.script_id)
+            for row in default_script_rows
+        }
+        units = [
+            (
+                int(row.id),
+                default_script_by_lang.get(str(row.language_code).lower()),
+            )
+            for row in lemma_rows
+            if row.id is not None
+        ]
+        units = [(lemma_id, script_id) for lemma_id, script_id in units if script_id is not None]
+        existing = session.exec(
+            select(UserLemmaScript.lemma_id, UserLemmaScript.script_id).where(
+                UserLemmaScript.user_id == current_user.id,
+                UserLemmaScript.lemma_id.in_(lemma_ids),
+            )
+        ).all()
+        existing_pairs = {(int(row.lemma_id), int(row.script_id)) for row in existing}
+        for lemma_id, script_id in units:
+            if (lemma_id, script_id) not in existing_pairs:
                 session.add(
-                    UserLemma(
+                    UserLemmaScript(
                         user_id=current_user.id,
                         lemma_id=lemma_id,
+                        script_id=script_id,
                         leitner_bin=0,
                         next_review_at=None,
                     )
@@ -1608,7 +1632,7 @@ async def delete_topic(
     IMPORTANT: This operation preserves all underlying data:
     - Concepts are NOT deleted (they remain in the database)
     - Lemmas are NOT deleted (they remain in the database)
-    - UserLemmas (cards) are NOT deleted (user progress is preserved)
+    - UserLemmaScript progress rows are NOT deleted (user progress is preserved)
     
     Only the topic itself and its associations (ConceptTopic, UserTopic) are removed.
     """
@@ -1643,7 +1667,7 @@ async def delete_topic(
         session.delete(user_topic)
     
     # Delete the topic itself
-    # Note: Concepts, Lemmas, and UserLemmas (cards) remain intact
+    # Note: Concepts, Lemmas, and UserLemmaScript progress rows remain intact
     session.delete(topic)
     session.commit()
     

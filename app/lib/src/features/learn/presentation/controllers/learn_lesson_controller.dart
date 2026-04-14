@@ -79,6 +79,7 @@ class LearnLessonController extends ChangeNotifier {
     // Get concept term/translation from learning_lemma
     String? conceptTerm;
     int? learningLemmaId;
+    int? learningScriptId;
     String? learningAudioPath;
     String? learningLanguageCode;
     String? learningTerm;
@@ -87,6 +88,7 @@ class LearnLessonController extends ChangeNotifier {
     if (learningLemma != null) {
       conceptTerm = learningLemma['translation'] as String?;
       learningLemmaId = learningLemma['id'] as int?;
+      learningScriptId = learningLemma['script_id'] as int?;
       learningAudioPath = learningLemma['audio_path'] as String?;
       learningLanguageCode = learningLemma['language_code'] as String?;
       learningTerm = learningLemma['translation'] as String?;
@@ -109,6 +111,7 @@ class LearnLessonController extends ChangeNotifier {
       conceptTerm: conceptTerm,
       conceptImageUrl: conceptImageUrl,
       learningLemmaId: learningLemmaId,
+      learningScriptId: learningScriptId,
       learningAudioPath: learningAudioPath,
       learningLanguageCode: learningLanguageCode,
       learningTerm: learningTerm,

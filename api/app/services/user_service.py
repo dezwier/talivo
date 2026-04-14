@@ -12,7 +12,6 @@ from datetime import datetime, timezone, timedelta
 
 from app.models.models import (
     User,
-    UserLemma,
     Exercise,
     Lesson,
     Lemma,
@@ -29,6 +28,7 @@ from app.models.models import (
     Subscription,
     Trophy,
 )
+from app.models.user_lemma_script import UserLemmaScript
 from app.models.user_notification import UserNotificationType
 from app.services.push_service import send_trophy_awarded_push
 from app.schemas.leaderboard import (
@@ -133,10 +133,10 @@ def delete_user_data(
     user_id: int
 ) -> Dict[str, Any]:
     """
-    Delete all exercises, user_lemmas, and lessons for a user.
+    Delete all exercises, user_lemma_script rows, and lessons for a user.
     
     This function deletes in the correct order to respect foreign key constraints:
-    1. All Exercises (they reference user_lemmas via foreign key)
+    1. All Exercises (they reference user_lemma_script via foreign key)
     2. All UserLemmas (they reference lemmas and users)
     3. All Lessons (they reference users)
     
@@ -160,18 +160,18 @@ def delete_user_data(
     if not user:
         raise ValueError(f"User with id {user_id} not found")
     
-    # Get all user_lemmas for this user
+    # Get all user_lemma_script rows for this user
     user_lemmas = session.exec(
-        select(UserLemma).where(UserLemma.user_id == user_id)
+        select(UserLemmaScript).where(UserLemmaScript.user_id == user_id)
     ).all()
     
     user_lemma_ids = [ul.id for ul in user_lemmas]
     
-    # 1. Delete all Exercises that reference these user_lemmas
+    # 1. Delete all Exercises that reference these user_lemma_script rows
     exercises_deleted = 0
     if user_lemma_ids:
         exercises = session.exec(
-            select(Exercise).where(Exercise.user_lemma_id.in_(user_lemma_ids))  # type: ignore
+            select(Exercise).where(Exercise.user_lemma_script_id.in_(user_lemma_ids))  # type: ignore
         ).all()
         exercises_deleted = len(exercises)
         for exercise in exercises:
@@ -219,14 +219,14 @@ def delete_user_account(session: Session, user_id: int) -> None:
 
     firebase_uid = (user.firebase_uid or "").strip() or None
 
-    # 1. Exercises (via user's user_lemmas)
+    # 1. Exercises (via user's user_lemma_script rows)
     user_lemmas = session.exec(
-        select(UserLemma).where(UserLemma.user_id == user_id)
+        select(UserLemmaScript).where(UserLemmaScript.user_id == user_id)
     ).all()
     user_lemma_ids = [ul.id for ul in user_lemmas]
     if user_lemma_ids:
         exercises = session.exec(
-            select(Exercise).where(Exercise.user_lemma_id.in_(user_lemma_ids))  # type: ignore
+            select(Exercise).where(Exercise.user_lemma_script_id.in_(user_lemma_ids))  # type: ignore
         ).all()
         for exercise in exercises:
             session.delete(exercise)
@@ -271,7 +271,7 @@ def delete_user_account(session: Session, user_id: int) -> None:
     for log in usage_logs:
         session.delete(log)
 
-    # 7. Concepts owned by user: only delete if no other user has a UserLemma for its lemmas
+    # 7. Concepts owned by user: only delete if no other user has a UserLemmaScript for its lemmas
     from app.services.concept_service import delete_concept_owned_resources_only
 
     concepts = session.exec(select(Concept).where(Concept.user_id == user_id)).all()
@@ -282,9 +282,9 @@ def delete_user_account(session: Session, user_id: int) -> None:
             delete_concept_owned_resources_only(session, concept.id)
             continue
         other_user_lemma = session.exec(
-            select(UserLemma).where(
-                UserLemma.lemma_id.in_(lemma_ids),  # type: ignore
-                UserLemma.user_id != user_id,
+            select(UserLemmaScript).where(
+                UserLemmaScript.lemma_id.in_(lemma_ids),  # type: ignore
+                UserLemmaScript.user_id != user_id,
             )
         ).first()
         if other_user_lemma is None:
@@ -334,14 +334,14 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
     if not user:
         raise ValueError(f"User with id {user_id} not found")
 
-    # 1. Exercises (via user's user_lemmas)
+    # 1. Exercises (via user's user_lemma_script rows)
     user_lemmas = session.exec(
-        select(UserLemma).where(UserLemma.user_id == user_id)
+        select(UserLemmaScript).where(UserLemmaScript.user_id == user_id)
     ).all()
     user_lemma_ids = [ul.id for ul in user_lemmas]
     if user_lemma_ids:
         exercises = session.exec(
-            select(Exercise).where(Exercise.user_lemma_id.in_(user_lemma_ids))  # type: ignore
+            select(Exercise).where(Exercise.user_lemma_script_id.in_(user_lemma_ids))  # type: ignore
         ).all()
         for exercise in exercises:
             session.delete(exercise)
@@ -374,7 +374,7 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
     for log in export_logs:
         session.delete(log)
 
-    # 6. Concepts owned by user (and their lemmas, images, concept_topic, user_lemmas on those lemmas)
+    # 6. Concepts owned by user (and their lemmas, images, concept_topic, user_lemma_script rows on those lemmas)
     concepts = session.exec(select(Concept).where(Concept.user_id == user_id)).all()
     for concept in concepts:
         delete_concept_and_associated_resources_no_commit(session, concept.id)
@@ -483,7 +483,7 @@ def get_user_stats_data(session: Session) -> Tuple[List, List]:
         - words_results: List of (user_id, language_code, term) tuples
     """
     lemma_alias = aliased(Lemma)
-    user_lemma_alias = aliased(UserLemma)
+    user_lemma_alias = aliased(UserLemmaScript)
     
     # Query: Get lemma counts per user and language
     stats_query = (
@@ -710,7 +710,7 @@ def get_cards_learned_leaderboard_data(
     """
     Get leaderboard data for cards learned (unique cards per user in the time frame, all languages summed).
 
-    Counts distinct user_lemma_id (cards) per user that had at least one exercise in the time frame,
+    Counts distinct user_lemma_script_id (cards) per user that had at least one exercise in the time frame,
     not the number of exercises.
 
     Args:
@@ -722,16 +722,16 @@ def get_cards_learned_leaderboard_data(
     Returns:
         List of (user_id, count) tuples
     """
-    user_lemma_alias = aliased(UserLemma)
+    user_lemma_alias = aliased(UserLemmaScript)
     lemma_alias = aliased(Lemma)
 
     query = (
         select(
             user_lemma_alias.user_id,
-            func.count(func.distinct(Exercise.user_lemma_id)).label("count"),
+            func.count(func.distinct(Exercise.user_lemma_script_id)).label("count"),
         )
         .select_from(Exercise)
-        .join(user_lemma_alias, Exercise.user_lemma_id == user_lemma_alias.id)  # type: ignore[attr-defined]
+        .join(user_lemma_alias, Exercise.user_lemma_script_id == user_lemma_alias.id)  # type: ignore[attr-defined]
         .join(User, user_lemma_alias.user_id == User.id)
     )
 
@@ -776,7 +776,7 @@ def get_graduated_in_period_leaderboard_data(
     Returns:
         List of (user_id, count) tuples
     """
-    user_lemma_alias = aliased(UserLemma)
+    user_lemma_alias = aliased(UserLemmaScript)
     lemma_alias = aliased(Lemma)
 
     query = (
@@ -861,16 +861,16 @@ def _get_cards_learned_leaderboard_data_by_language(
     period_end: datetime,
 ) -> List[Tuple[int, str, int]]:
     """Return learned-card counts per user and language for a closed period."""
-    user_lemma_alias = aliased(UserLemma)
+    user_lemma_alias = aliased(UserLemmaScript)
     lemma_alias = aliased(Lemma)
     query = (
         select(
             user_lemma_alias.user_id,
             lemma_alias.language_code,
-            func.count(func.distinct(Exercise.user_lemma_id)).label("count"),
+            func.count(func.distinct(Exercise.user_lemma_script_id)).label("count"),
         )
         .select_from(Exercise)
-        .join(user_lemma_alias, Exercise.user_lemma_id == user_lemma_alias.id)  # type: ignore[attr-defined]
+        .join(user_lemma_alias, Exercise.user_lemma_script_id == user_lemma_alias.id)  # type: ignore[attr-defined]
         .join(lemma_alias, user_lemma_alias.lemma_id == lemma_alias.id)  # type: ignore[attr-defined]
         .where(
             user_lemma_alias.leitner_bin >= 1,
@@ -890,7 +890,7 @@ def _get_graduated_in_period_leaderboard_data_by_language(
     period_end: datetime,
 ) -> List[Tuple[int, str, int]]:
     """Return graduated-card counts per user and language for a closed period."""
-    user_lemma_alias = aliased(UserLemma)
+    user_lemma_alias = aliased(UserLemmaScript)
     lemma_alias = aliased(Lemma)
     query = (
         select(

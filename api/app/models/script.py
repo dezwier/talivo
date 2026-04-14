@@ -8,6 +8,7 @@ from sqlmodel import Field, Relationship, SQLModel
 if TYPE_CHECKING:
     from app.models.language_script import LanguageScript
     from app.models.lemma_script import LemmaScript
+    from app.models.user_lemma_script import UserLemmaScript
 
 
 class Script(SQLModel, table=True):
@@ -21,3 +22,4 @@ class Script(SQLModel, table=True):
 
     language_links: List["LanguageScript"] = Relationship(back_populates="script")
     lemma_links: List["LemmaScript"] = Relationship(back_populates="script")
+    user_lemma_links: List["UserLemmaScript"] = Relationship(back_populates="script")

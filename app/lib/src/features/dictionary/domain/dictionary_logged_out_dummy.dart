@@ -15,10 +15,6 @@ PairedDictionaryItem get dictionaryLoggedOutDummyItem {
     ipa: '/kriːˈeɪt jɔːr oʊn kɑːrdz/',
     audioPath: null,
     notes: null,
-    userLemmaId: null,
-    leitnerBin: null,
-    lastReviewTime: null,
-    nextReviewAt: null,
   );
   final itCard = DictionaryCard(
     id: 0,
@@ -30,10 +26,6 @@ PairedDictionaryItem get dictionaryLoggedOutDummyItem {
     ipa: '/ˈkrɛːa le ˈtuːe ˈkarte/',
     audioPath: null,
     notes: null,
-    userLemmaId: null,
-    leitnerBin: null,
-    lastReviewTime: null,
-    nextReviewAt: null,
   );
   return PairedDictionaryItem(
     conceptId: conceptId,
