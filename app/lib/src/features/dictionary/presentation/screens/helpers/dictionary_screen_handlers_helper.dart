@@ -172,7 +172,7 @@ class DictionaryScreenHandlersHelper {
         processingStore.removeEditInProgress(item.conceptId);
         if (mounted()) {
           Provider.of<UserNotificationStore>(context, listen: false).refresh();
-          controller.refresh();
+          controller.refreshConceptItem(item.conceptId);
         }
       });
     }

@@ -1267,7 +1267,7 @@ abstract class AppLocalizations {
   /// No description provided for @createEditConceptTitle.
   ///
   /// In en, this message translates to:
-  /// **'Edit Concept'**
+  /// **'Edit Card'**
   String get createEditConceptTitle;
 
   /// No description provided for @createEditQuotaExceededMessage.

@@ -376,7 +376,7 @@
   "createDescriptionLabel": "Description",
   "createEditConceptCaptionHint": "Enter concept phrase",
   "createEditConceptDescriptionHint": "Enter concept description",
-  "createEditConceptTitle": "Edit Concept",
+  "createEditConceptTitle": "Edit Card",
   "createEditQuotaExceededMessage": "You have no cards left today. Changing the phrase would generate new lemmas but your daily limit is reached. Try again tomorrow.",
   "createEditQuotaInfoNoLimit": "Proceeding with this edit will generate new lemmas and use 1 of your daily limit. You have {remaining} left today.",
   "createEditQuotaInfoWithLimit": "Proceeding with this edit will generate new lemmas and use 1 of your daily limit. You have {remaining} of {limit} left today.",

@@ -667,7 +667,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createEditConceptDescriptionHint => 'Enter concept description';
 
   @override
-  String get createEditConceptTitle => 'Edit Concept';
+  String get createEditConceptTitle => 'Edit Card';
 
   @override
   String get createEditQuotaExceededMessage =>

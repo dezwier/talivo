@@ -526,8 +526,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   }
 
   Future<void> _handleItemUpdated(PairedDictionaryItem item) async {
-    // Refresh the dictionary list to get updated item
-    await _controller.refresh();
+    // Refresh only the edited concept item to avoid rebuilding the full list.
+    await _controller.refreshConceptItem(item.conceptId);
   }
 
   void showExportDrawer(BuildContext context) {
