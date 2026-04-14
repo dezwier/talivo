@@ -304,6 +304,23 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     final titleText = isPlaceholder
         ? MissingLemmaRow.placeholderText
         : HtmlEntityDecoder.decode(widget.card.translation);
+    final scriptTexts = widget.card.scriptTexts
+        .where((row) => row.text.trim().isNotEmpty)
+        .toList()
+      ..sort((a, b) {
+        if (a.isDefault != b.isDefault) {
+          return a.isDefault ? -1 : 1;
+        }
+        return a.learningOrder.compareTo(b.learningOrder);
+      });
+    final primaryScriptText = scriptTexts.isNotEmpty
+        ? HtmlEntityDecoder.decode(scriptTexts.first.text.trim())
+        : titleText;
+    final secondaryScriptTexts = scriptTexts
+        .skip(1)
+        .map((row) => HtmlEntityDecoder.decode(row.text.trim()))
+        .where((text) => text.isNotEmpty && text != primaryScriptText)
+        .toList();
     final titleStyle = isPlaceholder
         ? _getPlaceholderTitleStyle(context)
         : _getTitleTextStyle(context);
@@ -346,7 +363,10 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                 },
                 onLongPress: () {
                   final position = _longPressGlobalPosition;
-                  Clipboard.setData(ClipboardData(text: titleText));
+                  final clipboardText = secondaryScriptTexts.isNotEmpty
+                      ? '$primaryScriptText | ${secondaryScriptTexts.join(' | ')}'
+                      : primaryScriptText;
+                  Clipboard.setData(ClipboardData(text: clipboardText));
                   if (position != null && context.mounted) {
                     _showCopiedBadgeAt(context, position);
                   }
@@ -372,8 +392,8 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                             TextSpan(
                               text: widget.languageCode.toLowerCase() == 'ev' &&
                                       !isPlaceholder
-                                  ? transcribeToTengwar(titleText)
-                                  : titleText,
+                                  ? transcribeToTengwar(primaryScriptText)
+                                  : primaryScriptText,
                               style: displayTitleStyle?.copyWith(
                                 fontFamily: widget.languageCode.toLowerCase() ==
                                             'ev' &&
@@ -382,6 +402,29 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                                     : null,
                               ),
                             ),
+                            if (!isPlaceholder && secondaryScriptTexts.isNotEmpty)
+                              for (int i = 0; i < secondaryScriptTexts.length; i++) ...[
+                                TextSpan(
+                                  text: '  ·  ',
+                                  style: displayTitleStyle?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.36),
+                                  ),
+                                ),
+                                TextSpan(
+                                  text: secondaryScriptTexts[i],
+                                  style: displayTitleStyle?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(
+                                          alpha: (0.58 - (i * 0.10)).clamp(0.28, 0.58),
+                                        ),
+                                  ),
+                                ),
+                              ],
                             if (widget.card.id != 0 && widget.showAudio) ...[
                               const TextSpan(text: ' '),
                               WidgetSpan(
