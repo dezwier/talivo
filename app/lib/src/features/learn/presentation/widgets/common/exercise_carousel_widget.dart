@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
+import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_widget.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 
@@ -11,6 +12,8 @@ class ExerciseCarouselWidget extends StatefulWidget {
   final int currentIndex;
   final String? nativeLanguage;
   final String? learningLanguage;
+  final LessonScenario? lessonScenario;
+  final String? lessonScenarioLabel;
   final VoidCallback? onPrevious;
   final VoidCallback? onNext;
   final VoidCallback? onFinish;
@@ -24,6 +27,8 @@ class ExerciseCarouselWidget extends StatefulWidget {
     required this.currentIndex,
     this.nativeLanguage,
     this.learningLanguage,
+    this.lessonScenario,
+    this.lessonScenarioLabel,
     this.onPrevious,
     this.onNext,
     this.onFinish,
@@ -149,82 +154,60 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
     }
   }
 
-  Widget _buildExerciseTypeTag(BuildContext context, String displayName, int currentCard, int totalCards) {
-    final words = displayName.split(' ');
-    if (words.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
+  Widget _buildMetaLine(
+    BuildContext context, {
+    required String exerciseTypeName,
+    required int currentCard,
+    required int totalCards,
+  }) {
+    final cleanedExerciseTypeName =
+        exerciseTypeName.replaceFirst(RegExp(r'^\d+\.\d+\s+'), '');
     final baseStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
-      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
-      fontSize: AppTypography.scaleFontSize(12),
-    );
-
-    final boldStyle = baseStyle?.copyWith(
-      fontWeight: FontWeight.bold,
-    );
-
-    final cardInfoText = ' ($currentCard/$totalCards)';
-
-    if (words.length == 1) {
-      // Single word - make it bold
-      return Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(
-              text: words[0],
-              style: boldStyle,
-            ),
-            TextSpan(
-              text: cardInfoText,
-              style: baseStyle,
-            ),
-          ],
-        ),
-      );
-    }
-
-    if (words.length == 2) {
-      // Two words - both bold
-      return Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(
-              text: words[0],
-              style: boldStyle,
-            ),
-            TextSpan(
-              text: ' ${words[1]}',
-              style: boldStyle,
-            ),
-            TextSpan(
-              text: cardInfoText,
-              style: baseStyle,
-            ),
-          ],
-        ),
-      );
-    }
-
-    // Three or more words - first two words bold, rest normal
-    return Text.rich(
-      TextSpan(
-        children: [
-          TextSpan(
-            text: '${words[0]} ${words[1]}',
-            style: boldStyle,
+          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
+          fontSize: AppTypography.scaleFontSize(12),
+          fontWeight: FontWeight.w500,
+        );
+    final lessonLabel = widget.lessonScenarioLabel?.trim();
+    final leftPart = (lessonLabel != null && lessonLabel.isNotEmpty)
+        ? '$lessonLabel · $cleanedExerciseTypeName'
+        : cleanedExerciseTypeName;
+    final suffix = ' ($currentCard/$totalCards)';
+    final iconData = _resolveScenarioIcon(widget.lessonScenario);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (iconData != null) ...[
+          Icon(
+            iconData,
+            size: AppTypography.scaleFontSize(13),
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
           ),
-          TextSpan(
-            text: ' ${words.sublist(2).join(' ')}',
-            style: baseStyle,
-          ),
-          TextSpan(
-            text: cardInfoText,
-            style: baseStyle,
-          ),
+          const SizedBox(width: 6),
         ],
-      ),
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(text: leftPart, style: baseStyle),
+              TextSpan(text: suffix, style: baseStyle),
+            ],
+          ),
+          textAlign: TextAlign.center,
+        ),
+      ],
     );
+  }
+
+  IconData? _resolveScenarioIcon(LessonScenario? scenario) {
+    switch (scenario) {
+      case LessonScenario.reviewCards:
+        return Icons.history;
+      case LessonScenario.newCards:
+        return Icons.auto_awesome;
+      case LessonScenario.practiceCards:
+        return Icons.fitness_center;
+      case null:
+        return null;
+    }
   }
 
   @override
@@ -249,51 +232,34 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
       children: [
         Column(
           children: [
-            // Progress Bar
-            RepaintBoundary(
-              child: Container(
-                margin: const EdgeInsets.fromLTRB(56.0, 32.0, 56.0, 12.0),
-                height: 4,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(2),
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                ),
-                child: FractionallySizedBox(
-                  alignment: Alignment.centerLeft,
-                  widthFactor: (widget.currentIndex + 1) / totalExercises,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(2),
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-
-            // Exercise Type Tag
-            Center(
-              child: _buildExerciseTypeTag(
-                context,
-                currentExercise.type.displayName,
-                widget.currentIndex + 1,
-                totalExercises,
-              ),
-            ),
-
             // Exercise Content
             Expanded(
               child: RepaintBoundary(
-                child: ExerciseWidget(
-                  key: ValueKey('exercise_${currentExercise.id}'),
-                  exercise: currentExercise,
-                  nativeLanguage: widget.nativeLanguage,
-                  learningLanguage: widget.learningLanguage,
-                  autoPlay: shouldAutoPlayThisBuild,
-                  onComplete: _handleExerciseComplete,
-                  matchImageAudioKey: currentExercise.type == ExerciseType.matchImageAudio ? _matchImageAudioKey : null,
-                  onExerciseStart: widget.onExerciseStart,
-                  onExerciseComplete: widget.onExerciseComplete,
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 25, 16, 8),
+                      child: _buildMetaLine(
+                        context,
+                        exerciseTypeName: currentExercise.type.displayName,
+                        currentCard: widget.currentIndex + 1,
+                        totalCards: totalExercises,
+                      ),
+                    ),
+                    Expanded(
+                      child: ExerciseWidget(
+                        key: ValueKey('exercise_${currentExercise.id}'),
+                        exercise: currentExercise,
+                        nativeLanguage: widget.nativeLanguage,
+                        learningLanguage: widget.learningLanguage,
+                        autoPlay: shouldAutoPlayThisBuild,
+                        onComplete: _handleExerciseComplete,
+                        matchImageAudioKey: currentExercise.type == ExerciseType.matchImageAudio ? _matchImageAudioKey : null,
+                        onExerciseStart: widget.onExerciseStart,
+                        onExerciseComplete: widget.onExerciseComplete,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

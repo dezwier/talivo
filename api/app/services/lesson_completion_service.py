@@ -6,6 +6,7 @@ Lesson completion service for completing lessons and updating SRS.
 # pyright: reportArgumentType=false
 from sqlmodel import Session, select
 from typing import Dict
+from datetime import datetime
 import logging
 
 from app.models.models import User, Lemma, LemmaScript, UserLemmaScript, Exercise, Lesson
@@ -194,10 +195,18 @@ def complete_lesson_logic(
     
     # Update SRS for each user lemma using lesson-based logic (Fibonacci only, no bin cap)
     interval_start_hours = user.leitner_interval_start
+    completion_time = datetime.utcnow()
     
     for unit_key in units_to_update:
         user_lemma_script = user_lemma_script_map.get(unit_key)
         if user_lemma_script:
+            if (
+                request.kind == "learned"
+                and user_lemma_script.next_review_at is not None
+                and user_lemma_script.next_review_at > completion_time
+            ):
+                # Practice cards (not yet due) should not advance or regress SRS bins/times.
+                continue
             update_srs_for_lesson_script(
                 session=session,
                 user_lemma_script=user_lemma_script,

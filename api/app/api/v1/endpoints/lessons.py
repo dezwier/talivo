@@ -35,6 +35,60 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/lessons", tags=["lessons"])
 
+LESSON_SCENARIOS = {
+    "review_cards": {
+        "card_mode": "learned",
+        "include_with_user_lemma": True,
+        "include_without_user_lemma": False,
+        "learning_status": "due",
+        "max_n_strategy": "request",
+        "effective_card_mode": "learned",
+    },
+    "new_cards": {
+        "card_mode": "new",
+        "include_with_user_lemma": False,
+        "include_without_user_lemma": True,
+        "learning_status": None,
+        "max_n_strategy": "new_default",
+        "effective_card_mode": "new",
+    },
+    "practice_cards": {
+        "card_mode": "learned",
+        "include_with_user_lemma": True,
+        "include_without_user_lemma": False,
+        "learning_status": "practiced,graduated",
+        "max_n_strategy": "request",
+        "effective_card_mode": "learned",
+    },
+}
+
+
+def _clone_filter_for_learning_status(filter_config, learning_status):
+    if learning_status is None:
+        return filter_config
+    return filter_config.model_copy(update={"learning_status": learning_status})
+
+
+def _scenario_max_n(request: LessonGenerateRequest, scenario_key: str):
+    strategy = LESSON_SCENARIOS[scenario_key]["max_n_strategy"]
+    if strategy == "new_default":
+        return request.max_n if request.max_n is not None else 4
+    return request.max_n
+
+
+def _build_new_cards_response(source: NewCardsResponse, effective_card_mode: str) -> NewCardsResponse:
+    return NewCardsResponse(
+        concepts=source.concepts,
+        native_language=source.native_language,
+        total_concepts_count=source.total_concepts_count,
+        filtered_concepts_count=source.filtered_concepts_count,
+        concepts_with_both_languages_count=source.concepts_with_both_languages_count,
+        concepts_without_cards_count=source.concepts_without_cards_count,
+        due_concept_ids=source.due_concept_ids,
+        due_cards_count=source.due_cards_count,
+        effective_card_mode=effective_card_mode,
+    )
+
 
 @router.post("/recompute-srs", status_code=status.HTTP_200_OK)
 async def recompute_srs(
@@ -161,53 +215,66 @@ async def generate_lesson(
     card_mode = getattr(request, "card_mode", None)
 
     if card_mode == "auto":
-        # Single round-trip: try due/learned first, then new if empty
-        learned = generate_lesson_concepts(
+        review_cfg = LESSON_SCENARIOS["review_cards"]
+        review_resp = generate_lesson_concepts(
             session=session,
             user_id=user_id,
             language=request.language,
             native_language=request.native_language,
-            max_n=request.max_n,
-            filter_config=request.filter_config,
-            include_with_user_lemma=True,
-            include_without_user_lemma=False,
+            max_n=_scenario_max_n(request, "review_cards"),
+            filter_config=_clone_filter_for_learning_status(
+                request.filter_config, review_cfg["learning_status"]
+            ),
+            include_with_user_lemma=review_cfg["include_with_user_lemma"],
+            include_without_user_lemma=review_cfg["include_without_user_lemma"],
             concept_id=request.concept_id,
             learning_script_codes=request.learning_script_codes,
         )
-        if learned.concepts:
-            return NewCardsResponse(
-                concepts=learned.concepts,
-                native_language=learned.native_language,
-                total_concepts_count=learned.total_concepts_count,
-                filtered_concepts_count=learned.filtered_concepts_count,
-                concepts_with_both_languages_count=learned.concepts_with_both_languages_count,
-                concepts_without_cards_count=learned.concepts_without_cards_count,
-                due_concept_ids=learned.due_concept_ids,
-                due_cards_count=learned.due_cards_count,
-                effective_card_mode="learned",
+        if review_resp.concepts:
+            return _build_new_cards_response(
+                review_resp,
+                review_cfg["effective_card_mode"],
             )
+
+        new_cfg = LESSON_SCENARIOS["new_cards"]
         new_resp = generate_lesson_concepts(
             session=session,
             user_id=user_id,
             language=request.language,
             native_language=request.native_language,
-            max_n=4,
-            filter_config=request.filter_config,
-            include_with_user_lemma=False,
-            include_without_user_lemma=True,
+            max_n=_scenario_max_n(request, "new_cards"),
+            filter_config=_clone_filter_for_learning_status(
+                request.filter_config, new_cfg["learning_status"]
+            ),
+            include_with_user_lemma=new_cfg["include_with_user_lemma"],
+            include_without_user_lemma=new_cfg["include_without_user_lemma"],
             concept_id=request.concept_id,
             learning_script_codes=request.learning_script_codes,
         )
-        return NewCardsResponse(
-            concepts=new_resp.concepts,
-            native_language=new_resp.native_language,
-            total_concepts_count=new_resp.total_concepts_count,
-            filtered_concepts_count=new_resp.filtered_concepts_count,
-            concepts_with_both_languages_count=new_resp.concepts_with_both_languages_count,
-            concepts_without_cards_count=new_resp.concepts_without_cards_count,
-            due_concept_ids=new_resp.due_concept_ids,
-            due_cards_count=new_resp.due_cards_count,
-            effective_card_mode="new",
+        if new_resp.concepts:
+            return _build_new_cards_response(
+                new_resp,
+                new_cfg["effective_card_mode"],
+            )
+
+        practice_cfg = LESSON_SCENARIOS["practice_cards"]
+        practice_resp = generate_lesson_concepts(
+            session=session,
+            user_id=user_id,
+            language=request.language,
+            native_language=request.native_language,
+            max_n=_scenario_max_n(request, "practice_cards"),
+            filter_config=_clone_filter_for_learning_status(
+                request.filter_config, practice_cfg["learning_status"]
+            ),
+            include_with_user_lemma=practice_cfg["include_with_user_lemma"],
+            include_without_user_lemma=practice_cfg["include_without_user_lemma"],
+            concept_id=request.concept_id,
+            learning_script_codes=request.learning_script_codes,
+        )
+        return _build_new_cards_response(
+            practice_resp,
+            practice_cfg["effective_card_mode"],
         )
     if card_mode == "learned":
         return generate_lesson_concepts(
