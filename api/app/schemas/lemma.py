@@ -28,6 +28,7 @@ class LemmaResponse(BaseModel):
     script_id: Optional[int] = None
     script_code: Optional[str] = None
     script_name: Optional[str] = None
+    language_script_count: Optional[int] = None
     user_lemma_script_id: Optional[int] = None
     description: Optional[str] = None
     ipa: Optional[str] = None

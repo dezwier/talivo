@@ -39,10 +39,13 @@ class ClozeFreeExerciseWidget extends StatefulWidget {
       _ClozeFreeExerciseWidgetState();
 }
 
-class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
+class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
+    with WidgetsBindingObserver {
   String _originalPhrase = '';
   final TextEditingController _inputController = TextEditingController();
   final FocusNode _inputFocusNode = FocusNode();
+  final ScrollController _scrollController = ScrollController();
+  final GlobalKey _textFieldKey = GlobalKey();
   bool _hasAnswered = false;
   bool _waitingForAudio = false;
   bool _isEvaluated = false;
@@ -59,6 +62,8 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _inputFocusNode.addListener(_handleInputFocusChange);
     _resetState();
     _startTracking();
   }
@@ -84,9 +89,40 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _inputFocusNode.removeListener(_handleInputFocusChange);
     _inputController.dispose();
     _inputFocusNode.dispose();
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeMetrics() {
+    super.didChangeMetrics();
+    if (_inputFocusNode.hasFocus) {
+      _ensureInputFieldVisible();
+    }
+  }
+
+  void _handleInputFocusChange() {
+    if (_inputFocusNode.hasFocus) {
+      _ensureInputFieldVisible();
+    }
+  }
+
+  void _ensureInputFieldVisible() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_inputFocusNode.hasFocus) return;
+      final fieldContext = _textFieldKey.currentContext;
+      if (fieldContext == null) return;
+      Scrollable.ensureVisible(
+        fieldContext,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+        alignment: 0.2,
+      );
+    });
   }
 
   void _resetState() {
@@ -134,6 +170,27 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
     final cleanUrl =
         imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
     return '${ApiConfig.baseUrl}/$cleanUrl';
+  }
+
+  String _humanizeScriptCode(String scriptCode) {
+    return scriptCode
+        .split('_')
+        .where((part) => part.isNotEmpty)
+        .map((part) => part[0].toUpperCase() + part.substring(1))
+        .join(' ');
+  }
+
+  String? _buildScriptHint(Map<String, dynamic>? learningLemma) {
+    if (learningLemma == null) return null;
+    final scriptCount = learningLemma['language_script_count'] as int?;
+    if (scriptCount != null && scriptCount < 2) return null;
+    final scriptName = (learningLemma['script_name'] as String?)?.trim();
+    if (scriptName != null && scriptName.isNotEmpty) {
+      return 'Script: $scriptName';
+    }
+    final scriptCode = (learningLemma['script_code'] as String?)?.trim();
+    if (scriptCode == null || scriptCode.isEmpty) return null;
+    return 'Script: ${_humanizeScriptCode(scriptCode)}';
   }
 
   /// Split phrase into words (with trailing punctuation kept for display).
@@ -251,6 +308,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
     final exerciseConcept = widget.exercise.concept;
     final imageUrl = _getImageUrl(exerciseConcept['image_url'] as String?);
     final learningLemma =
@@ -319,6 +377,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
     final learningTerm = learningLemma['translation'] as String?;
     final learningLanguageCode =
         (learningLemma['language_code'] as String? ?? '').toLowerCase();
+    final scriptHint = _buildScriptHint(learningLemma);
 
     final userText = _inputController.text.trim();
     final canSubmit = userText.isNotEmpty;
@@ -352,6 +411,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
               onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
               behavior: HitTestBehavior.translucent,
               child: SingleChildScrollView(
+                controller: _scrollController,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -414,6 +474,25 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
                           ),
                         ),
                       ),
+                    if (scriptHint != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Center(
+                          child: Text(
+                            scriptHint,
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelSmall
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withValues(alpha: 0.6),
+                                ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
                     const SizedBox(height: 30),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 32.0),
@@ -422,10 +501,18 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
                         children: [
                           if (!_hasAnswered && !_waitingForAudio) ...[
                             TextField(
+                              key: _textFieldKey,
                               controller: _inputController,
                               focusNode: _inputFocusNode,
                               autofocus: true,
+                              onTap: _ensureInputFieldVisible,
                               textCapitalization: TextCapitalization.sentences,
+                              scrollPadding: const EdgeInsets.fromLTRB(
+                                20,
+                                20,
+                                20,
+                                180,
+                              ),
                               onChanged: (_) => setState(() {}),
                               onSubmitted: (_) {
                                 if (canSubmit) _evaluateAndComplete();
@@ -516,7 +603,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    SizedBox(height: 24 + keyboardInset),
                   ],
                 ),
               ),

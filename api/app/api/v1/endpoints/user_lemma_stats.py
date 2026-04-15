@@ -6,10 +6,10 @@ User Lemma statistics endpoints.
 # pyright: reportArgumentType=false
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session, select, func
-from sqlalchemy import and_, cast, Date, or_
+from sqlalchemy import and_, cast, Date, or_, false
 from sqlalchemy.sql.expression import case
 from sqlalchemy.orm import aliased
-from typing import Dict, List
+from typing import Dict, List, Optional
 from datetime import date, datetime, timedelta
 import logging
 import re
@@ -44,6 +44,21 @@ from app.services.filter_service import build_filtered_query, get_visible_langua
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/user-lemma-stats", tags=["user-lemma-stats"])
+
+
+def _parse_selected_learning_statuses(learning_status: Optional[str]) -> Optional[set[str]]:
+    if not learning_status:
+        return None
+    allowed = {'new', 'due', 'practiced', 'graduated'}
+    selected = {
+        token.strip().lower()
+        for token in learning_status.split(',')
+        if token and token.strip()
+    }
+    selected = {token for token in selected if token in allowed}
+    if not selected or selected == allowed:
+        return None
+    return selected
 
 
 def _merge_time_by_language_and_date(
@@ -662,6 +677,9 @@ async def get_leitner_distribution(
                 func.lower(Script.code).in_(selected_script_codes),  # type: ignore[attr-defined]
             )
         )
+    selected_learning_statuses = _parse_selected_learning_statuses(
+        request.filter_config.learning_status
+    )
     
     # Query: Get Leitner bin distribution
     # Join: Concept -> Lemma -> UserLemmaScript
@@ -719,6 +737,28 @@ async def get_leitner_distribution(
     )
     if selected_script_ids is not None:
         distribution_query = distribution_query.where(user_lemma_alias2.script_id.in_(selected_script_ids))
+    if selected_learning_statuses is not None:
+        status_conditions = []
+        if 'due' in selected_learning_statuses:
+            status_conditions.append(
+                and_(
+                    user_lemma_alias2.next_review_at.isnot(None),
+                    user_lemma_alias2.next_review_at <= current_time
+                )
+            )
+        if 'practiced' in selected_learning_statuses:
+            status_conditions.append(
+                and_(
+                    user_lemma_alias2.leitner_bin >= 1,
+                    user_lemma_alias2.leitner_bin < 10
+                )
+            )
+        if 'graduated' in selected_learning_statuses:
+            status_conditions.append(user_lemma_alias2.leitner_bin >= 10)
+        if status_conditions:
+            distribution_query = distribution_query.where(or_(*status_conditions))
+        else:
+            distribution_query = distribution_query.where(false())
     
     # Execute query
     results = session.exec(distribution_query).all()
@@ -735,36 +775,39 @@ async def get_leitner_distribution(
     ]
     
     # Count new script units (lemma_script rows with text and no user_lemma_script yet) for this language.
-    new_concepts_count_query = (
-        select(func.count())
-        .select_from(LemmaScript)
-        .join(Lemma, Lemma.id == LemmaScript.lemma_id)
-        .join(
-            LanguageScript,
-            and_(
-                LanguageScript.language_code == Lemma.language_code,
-                LanguageScript.script_id == LemmaScript.script_id,
-            ),
+    if selected_learning_statuses is not None and 'new' not in selected_learning_statuses:
+        new_concepts_count = 0
+    else:
+        new_concepts_count_query = (
+            select(func.count())
+            .select_from(LemmaScript)
+            .join(Lemma, Lemma.id == LemmaScript.lemma_id)
+            .join(
+                LanguageScript,
+                and_(
+                    LanguageScript.language_code == Lemma.language_code,
+                    LanguageScript.script_id == LemmaScript.script_id,
+                ),
+            )
+            .outerjoin(
+                UserLemmaScript,
+                and_(
+                    UserLemmaScript.user_id == user_id,
+                    UserLemmaScript.lemma_id == LemmaScript.lemma_id,
+                    UserLemmaScript.script_id == LemmaScript.script_id,
+                ),
+            )
+            .where(
+                Lemma.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
+                Lemma.language_code == language_code,
+                LemmaScript.text.isnot(None),
+                LemmaScript.text != "",
+                UserLemmaScript.id.is_(None),  # type: ignore[attr-defined]
+            )
         )
-        .outerjoin(
-            UserLemmaScript,
-            and_(
-                UserLemmaScript.user_id == user_id,
-                UserLemmaScript.lemma_id == LemmaScript.lemma_id,
-                UserLemmaScript.script_id == LemmaScript.script_id,
-            ),
-        )
-        .where(
-            Lemma.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
-            Lemma.language_code == language_code,
-            LemmaScript.text.isnot(None),
-            LemmaScript.text != "",
-            UserLemmaScript.id.is_(None),  # type: ignore[attr-defined]
-        )
-    )
-    if selected_script_ids is not None:
-        new_concepts_count_query = new_concepts_count_query.where(LemmaScript.script_id.in_(selected_script_ids))
-    new_concepts_count = session.exec(new_concepts_count_query).one() or 0
+        if selected_script_ids is not None:
+            new_concepts_count_query = new_concepts_count_query.where(LemmaScript.script_id.in_(selected_script_ids))
+        new_concepts_count = session.exec(new_concepts_count_query).one() or 0
 
     # Earliest next_review_at among all lemmas (due or not). If that time is <= now, cards are due → show "Now".
     first_next_review_query = (
@@ -787,6 +830,28 @@ async def get_leitner_distribution(
     )
     if selected_script_ids is not None:
         first_next_review_query = first_next_review_query.where(user_lemma_alias2.script_id.in_(selected_script_ids))
+    if selected_learning_statuses is not None:
+        first_next_status_conditions = []
+        if 'due' in selected_learning_statuses:
+            first_next_status_conditions.append(
+                and_(
+                    user_lemma_alias2.next_review_at.isnot(None),
+                    user_lemma_alias2.next_review_at <= current_time
+                )
+            )
+        if 'practiced' in selected_learning_statuses:
+            first_next_status_conditions.append(
+                and_(
+                    user_lemma_alias2.leitner_bin >= 1,
+                    user_lemma_alias2.leitner_bin < 10
+                )
+            )
+        if 'graduated' in selected_learning_statuses:
+            first_next_status_conditions.append(user_lemma_alias2.leitner_bin >= 10)
+        if first_next_status_conditions:
+            first_next_review_query = first_next_review_query.where(or_(*first_next_status_conditions))
+        else:
+            first_next_review_query = first_next_review_query.where(false())
     first_next_review_result = session.exec(first_next_review_query).one()
     try:
         first_next_review_at = first_next_review_result[0]

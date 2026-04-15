@@ -5,7 +5,7 @@ Lesson generation service for creating lessons with concepts and lemmas.
 # pyright: reportCallIssue=false
 # pyright: reportArgumentType=false
 from sqlmodel import Session, select
-from sqlalchemy import func, and_
+from sqlalchemy import func, and_, or_
 from typing import Optional
 from datetime import datetime
 import logging
@@ -32,6 +32,23 @@ from app.services.filter_service import (
 from app.services.image_service import get_concept_image_url
 
 logger = logging.getLogger(__name__)
+
+
+def _parse_selected_learning_statuses(learning_status: Optional[str]) -> Optional[set[str]]:
+    if not learning_status:
+        return None
+    allowed = {'new', 'due', 'practiced', 'graduated'}
+    selected = {
+        token.strip().lower()
+        for token in learning_status.split(',')
+        if token and token.strip()
+    }
+    selected = {token for token in selected if token in allowed}
+    if not selected:
+        return None
+    if selected == allowed:
+        return None
+    return selected
 
 
 def generate_lesson_concepts(
@@ -242,11 +259,43 @@ def generate_lesson_concepts(
     else:
         allowed_script_ids = {int(row[0]) for row in script_rows}
 
+    selected_learning_statuses = _parse_selected_learning_statuses(
+        filter_config.learning_status
+    )
+    now_for_status_filter = datetime.utcnow()
+
+    allow_without_user_rows = include_without_user_lemma
+    allow_with_user_rows = include_with_user_lemma
+    if selected_learning_statuses is not None:
+        allow_without_user_rows = include_without_user_lemma and 'new' in selected_learning_statuses
+        allow_with_user_rows = include_with_user_lemma and bool(
+            {'due', 'practiced', 'graduated'} & selected_learning_statuses
+        )
+
+    status_conditions_for_user_rows = []
+    if selected_learning_statuses is not None:
+        if 'due' in selected_learning_statuses:
+            status_conditions_for_user_rows.append(
+                and_(
+                    UserLemmaScript.next_review_at.isnot(None),  # type: ignore[attr-defined]
+                    UserLemmaScript.next_review_at < now_for_status_filter,
+                )
+            )
+        if 'practiced' in selected_learning_statuses:
+            status_conditions_for_user_rows.append(
+                and_(
+                    UserLemmaScript.leitner_bin >= 1,
+                    UserLemmaScript.leitner_bin < 10,
+                )
+            )
+        if 'graduated' in selected_learning_statuses:
+            status_conditions_for_user_rows.append(UserLemmaScript.leitner_bin >= 10)
+
     # Build queries for script units with and without user_lemma_script
     learning_units: list[dict] = []
     learning_units_with_user_data: list[tuple[dict, UserLemmaScript]] = []
 
-    if include_without_user_lemma:
+    if allow_without_user_rows:
         learning_units_query_without = (
             select(Lemma, LemmaScript, Script)
             .join(LemmaScript, LemmaScript.lemma_id == Lemma.id)
@@ -278,7 +327,7 @@ def generate_lesson_concepts(
                 }
             )
 
-    if include_with_user_lemma:
+    if allow_with_user_rows:
         learning_units_query_with = (
             select(Lemma, LemmaScript, Script, UserLemmaScript)
             .join(LemmaScript, LemmaScript.lemma_id == Lemma.id)
@@ -299,6 +348,10 @@ def generate_lesson_concepts(
                 LemmaScript.text != "",
             )
         )
+        if status_conditions_for_user_rows:
+            learning_units_query_with = learning_units_query_with.where(
+                or_(*status_conditions_for_user_rows)
+            )
         for lemma, lemma_script, script, user_lemma_script in session.exec(learning_units_query_with).all():
             unit = {
                 "lemma": lemma,
@@ -385,6 +438,7 @@ def generate_lesson_concepts(
             script_id=learning_script.id,
             script_code=learning_script.code,
             script_name=script_names_by_id.get(learning_script.id),
+            language_script_count=len(script_rows),
             user_lemma_script_id=unit["user_lemma_script"].id if unit["user_lemma_script"] is not None else None,
         )
         

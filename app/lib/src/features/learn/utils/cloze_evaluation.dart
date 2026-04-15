@@ -197,70 +197,15 @@ List<Color> getClozeLetterColors(String input, String expected) {
   return result;
 }
 
-const Set<String> _ignoredPunctuationChars = {
-  '.',
-  ',',
-  '!',
-  '?',
-  ':',
-  ';',
-  '"',
-  '“',
-  '”',
-  '„',
-  '‟',
-  '«',
-  '»',
-  '‹',
-  '›',
-  '(',
-  ')',
-  '[',
-  ']',
-  '{',
-  '}',
-  '/',
-  '\\',
-  '|',
-  '_',
-  '=',
-  '+',
-  '*',
-  '^',
-  '~',
-  '`',
-  '…',
-  '。',
-  '、',
-  '！',
-  '？',
-  '：',
-  '；',
-  '「',
-  '」',
-  '『',
-  '』',
-  '（',
-  '）',
-  '［',
-  '］',
-  '【',
-  '】',
-  '，',
-  '｡',
-  '､',
-  '﹐',
-  '﹑',
-  '﹒',
-  '﹔',
-  '﹕',
-};
+final RegExp _unicodeWhitespaceRegex = RegExp(r'\s', unicode: true);
+final RegExp _unicodePunctuationOrSymbolRegex =
+    RegExp(r'[\p{P}\p{S}]', unicode: true);
 
-bool _isWhitespaceChar(String char) => char.trim().isEmpty;
+bool _isWhitespaceChar(String char) => _unicodeWhitespaceRegex.hasMatch(char);
 
 bool _isIgnoredPunctuationChar(String char) {
   if (char.isEmpty) return true;
   if (char == "'" || char == '-') return false;
   if (_isWhitespaceChar(char)) return true;
-  return _ignoredPunctuationChars.contains(char);
+  return _unicodePunctuationOrSymbolRegex.hasMatch(char);
 }
