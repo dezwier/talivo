@@ -150,7 +150,7 @@ class LanguageLemmaWidget extends StatefulWidget {
   State<LanguageLemmaWidget> createState() => LanguageLemmaWidgetState();
 }
 
-/// State exposed so parents (e.g. [SlidableLemmaWidget]) can call [expandGrammarWith] when opening from a slide action.
+/// State exposed so parents can call [expandGrammarWith] when opening expanded grammar from outside.
 class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     with SingleTickerProviderStateMixin {
   Offset? _longPressGlobalPosition;
