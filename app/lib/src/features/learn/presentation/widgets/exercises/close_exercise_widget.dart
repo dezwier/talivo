@@ -214,26 +214,24 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     final phrase = learningLemma['translation'] as String? ?? '';
     _originalPhrase = phrase.trim();
 
-    // Split phrase by spaces. For each token, only letters, numbers, apostrophe and hyphen
-    // are the "word" to type; any leading/trailing punctuation is shown but not required.
+    // Split phrase by whitespace.
+    // Typable "word" content is any non-ignored Unicode text, while
+    // leading/trailing punctuation remains visible but is not required.
     _allWords = [];
     _wordLeadingPunctuation = [];
     _wordTrailingPunctuation = [];
     final wordParts =
-        _originalPhrase.split(' ').where((w) => w.trim().isNotEmpty);
+        _originalPhrase.split(RegExp(r'\s+')).where((w) => w.trim().isNotEmpty);
     String pendingLeadingPunctuation = '';
 
     for (final wordPart in wordParts) {
       final trimmed = wordPart.trim();
-      // Word = only letters (Unicode), digits, apostrophe, hyphen. Rest is punctuation.
-      // Word = letters (ASCII + Latin extended for accents), digits, apostrophe, hyphen. No \p{} for release build.
-      final match = RegExp(r"^(.*?)([a-zA-Z0-9\u00C0-\u024F'\-]+)(.*)")
-          .firstMatch(trimmed);
-      if (match != null && (match.group(2) ?? '').isNotEmpty) {
-        final tokenLeading = match.group(1) ?? '';
-        _wordLeadingPunctuation.add(pendingLeadingPunctuation + tokenLeading);
-        _allWords.add(match.group(2) ?? '');
-        _wordTrailingPunctuation.add(match.group(3) ?? '');
+      final tokenParts = _splitTokenPunctuation(trimmed);
+      if (tokenParts.word.isNotEmpty) {
+        _wordLeadingPunctuation
+            .add(pendingLeadingPunctuation + tokenParts.leading);
+        _allWords.add(tokenParts.word);
+        _wordTrailingPunctuation.add(tokenParts.trailing);
         pendingLeadingPunctuation = '';
       } else {
         // No typable word content (e.g. emoji-only token): treat as punctuation and ignore for blanks/evaluation.
@@ -320,6 +318,27 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     }
   }
 
+  String _humanizeScriptCode(String scriptCode) {
+    return scriptCode
+        .split('_')
+        .where((part) => part.isNotEmpty)
+        .map((part) => part[0].toUpperCase() + part.substring(1))
+        .join(' ');
+  }
+
+  String? _buildScriptHint(Map<String, dynamic>? learningLemma) {
+    if (learningLemma == null) return null;
+    final scriptCount = learningLemma['language_script_count'] as int?;
+    if (scriptCount != null && scriptCount < 2) return null;
+    final scriptName = (learningLemma['script_name'] as String?)?.trim();
+    if (scriptName != null && scriptName.isNotEmpty) {
+      return 'Script: $scriptName';
+    }
+    final scriptCode = (learningLemma['script_code'] as String?)?.trim();
+    if (scriptCode == null || scriptCode.isEmpty) return null;
+    return 'Script: ${_humanizeScriptCode(scriptCode)}';
+  }
+
   String _removeWhitespace(String text) {
     return text.characters
         .where((char) => char.trim().isNotEmpty)
@@ -330,6 +349,30 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   String _truncateToGraphemeLength(String text, int maxLength) {
     if (maxLength <= 0) return '';
     return text.characters.take(maxLength).toString();
+  }
+
+  ({String leading, String word, String trailing}) _splitTokenPunctuation(
+      String token) {
+    final graphemes = token.characters.toList();
+    if (graphemes.isEmpty) return (leading: '', word: '', trailing: '');
+
+    int start = 0;
+    while (start < graphemes.length &&
+        isClozeIgnoredPunctuation(graphemes[start])) {
+      start++;
+    }
+
+    int end = graphemes.length - 1;
+    while (end >= start && isClozeIgnoredPunctuation(graphemes[end])) {
+      end--;
+    }
+
+    if (start > end) return (leading: token, word: '', trailing: '');
+
+    final leading = graphemes.take(start).toList().join();
+    final word = graphemes.sublist(start, end + 1).join();
+    final trailing = graphemes.skip(end + 1).toList().join();
+    return (leading: leading, word: word, trailing: trailing);
   }
 
   void _handleTextChange(String value) {
@@ -836,6 +879,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     final learningTerm = learningLemma['translation'] as String?;
     final learningLanguageCode =
         (learningLemma['language_code'] as String? ?? '').toLowerCase();
+    final scriptHint = _buildScriptHint(learningLemma);
 
     final showNextButton =
         (!_hasAnswered && !_waitingForAudio && _areAllWordsFilled()) ||
@@ -928,6 +972,25 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                                       .colorScheme
                                       .onSurface
                                       .withValues(alpha: 0.7),
+                                ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    if (scriptHint != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Center(
+                          child: Text(
+                            scriptHint,
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelSmall
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withValues(alpha: 0.6),
                                 ),
                             textAlign: TextAlign.center,
                           ),
