@@ -23,6 +23,39 @@ logger = logging.getLogger(__name__)
 
 ALLOWED_ENTRY_KINDS = {item.value for item in LemmaEntryKind}
 ALLOWED_GENDERS = {item.value for item in LemmaGender}
+ALLOWED_POS_ENGLISH = {
+    "noun",
+    "proper noun",
+    "pronoun",
+    "verb",
+    "adjective",
+    "adverb",
+    "adposition",
+    "preposition",
+    "postposition",
+    "determiner",
+    "article",
+    "numeral",
+    "conjunction",
+    "coordinating conjunction",
+    "subordinating conjunction",
+    "particle",
+    "interjection",
+    "auxiliary",
+    "modal verb",
+    "classifier",
+    "other",
+}
+POS_ALIAS_TO_ENGLISH = {
+    "zelfstandig naamwoord": "noun",
+    "znw": "noun",
+    "bijvoeglijk naamwoord": "adjective",
+    "werkwoord": "verb",
+    "bijwoord": "adverb",
+    "voorzetsel": "preposition",
+    "lidwoord": "article",
+    "voornaamwoord": "pronoun",
+}
 
 
 def _normalize_entry_kind(value: Any) -> str:
@@ -43,6 +76,20 @@ def _normalize_optional_string(value: Any, field_name: str) -> Optional[str]:
     return normalized or None
 
 
+def _normalize_pos_english(value: Any, lang_suffix: str = "") -> str:
+    pos = _normalize_optional_string(value, "lemma_word.pos")
+    if not pos:
+        raise ValueError(f"lemma_word.pos is required for word entry_kind{lang_suffix}")
+    normalized = pos.lower()
+    normalized = POS_ALIAS_TO_ENGLISH.get(normalized, normalized)
+    if normalized not in ALLOWED_POS_ENGLISH:
+        raise ValueError(
+            "lemma_word.pos must be an English lowercase POS label "
+            f"from {sorted(ALLOWED_POS_ENGLISH)}{lang_suffix}"
+        )
+    return normalized
+
+
 def _sync_lemma_word(
     session: Session,
     lemma_id: int,
@@ -60,7 +107,7 @@ def _sync_lemma_word(
 
     if existing_word is None:
         existing_word = LemmaWord(lemma_id=lemma_id)
-    existing_word.pos = lemma_word_data.get("pos")
+    existing_word.pos = _normalize_pos_english(lemma_word_data.get("pos"))
     gender_value = lemma_word_data.get("gender")
     if isinstance(gender_value, str):
         gender_value = gender_value.strip().lower() or None
@@ -106,9 +153,7 @@ def validate_llm_lemma_data(llm_data: Any, language_code: Optional[str] = None) 
     if entry_kind == LemmaEntryKind.WORD.value:
         if not isinstance(lemma_word_payload, dict):
             raise ValueError(f"Missing lemma_word object for word entry_kind{lang_suffix}")
-        pos = _normalize_optional_string(lemma_word_payload.get("pos"), "lemma_word.pos")
-        if not pos:
-            raise ValueError(f"lemma_word.pos is required for word entry_kind{lang_suffix}")
+        pos = _normalize_pos_english(lemma_word_payload.get("pos"), lang_suffix=lang_suffix)
         gender = _normalize_optional_string(lemma_word_payload.get("gender"), "lemma_word.gender")
         if gender is not None:
             gender = gender.lower()
@@ -121,7 +166,7 @@ def validate_llm_lemma_data(llm_data: Any, language_code: Optional[str] = None) 
             "lemma_word.example_sentence",
         )
         llm_data["lemma_word"] = {
-            "pos": pos.lower(),
+            "pos": pos,
             "gender": gender,
             "article": article,
             "example_sentence": example_sentence,
