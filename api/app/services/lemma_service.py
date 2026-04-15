@@ -12,7 +12,7 @@ from fastapi import HTTPException, status
 from app.models.models import Lemma, Concept, Language
 from app.models.lemma_word import LemmaWord
 from app.models.enums import LemmaEntryKind, LemmaGender
-from app.utils.text_utils import normalize_lemma_term
+from app.utils.text_utils import normalize_lemma_term, ensure_capitalized
 from app.services.lemma_script_service import (
     build_default_script_text_subquery,
     upsert_lemma_scripts,
@@ -112,8 +112,8 @@ def _strip_leading_article_from_word_text(
     if lower_text.startswith(article_prefix):
         stripped = normalized_text[len(article_prefix):].strip()
         if stripped:
-            return stripped
-    return normalized_text
+            return ensure_capitalized(stripped)
+    return ensure_capitalized(normalized_text)
 
 
 def _sanitize_word_script_texts(

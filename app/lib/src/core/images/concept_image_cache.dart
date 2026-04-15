@@ -11,7 +11,7 @@ import 'package:archipelago/src/features/shared/data/token_storage.dart';
 class ConceptImageCache {
   static final CacheManager _cacheManager = CacheManager(
     Config(
-      'concept_image_cache_v1',
+      'concept_image_cache_v2',
       stalePeriod: const Duration(days: 7),
       maxNrOfCacheObjects: 300,
     ),
@@ -26,11 +26,19 @@ class ConceptImageCache {
     return int.tryParse(match.group(1)!);
   }
 
+  /// Fully resolved URL as used for HTTP (no in-memory `v=` cache buster).
+  static String? _resolveFullUrl(String? rawUrl) {
+    if (rawUrl == null || rawUrl.isEmpty) return null;
+    if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) {
+      return rawUrl;
+    }
+    return '${ApiConfig.baseUrl}${rawUrl.startsWith('/') ? rawUrl : '/$rawUrl'}';
+  }
+
   static String? normalizeUrl(String? rawUrl) {
     if (rawUrl == null || rawUrl.isEmpty) return null;
-    final resolvedUrl = rawUrl.startsWith('http://') || rawUrl.startsWith('https://')
-        ? rawUrl
-        : '${ApiConfig.baseUrl}${rawUrl.startsWith('/') ? rawUrl : '/$rawUrl'}';
+    final resolvedUrl = _resolveFullUrl(rawUrl);
+    if (resolvedUrl == null) return null;
 
     final conceptId = _extractConceptIdFromUrl(resolvedUrl);
     if (conceptId == null) return resolvedUrl;
@@ -66,15 +74,40 @@ class ConceptImageCache {
     }
   }
 
+  static Future<void> _removeFileQuiet(String url) async {
+    try {
+      await _cacheManager.removeFile(url);
+    } catch (_) {}
+  }
+
   static Future<void> evict(String? rawUrl) async {
     final normalizedUrl = normalizeUrl(rawUrl);
     if (normalizedUrl == null) return;
-    await _cacheManager.removeFile(normalizedUrl);
+    final resolved = _resolveFullUrl(rawUrl);
+    final conceptId = resolved != null ? _extractConceptIdFromUrl(resolved) : null;
+    // Disk cache is keyed by exact URL. After restart, revision is 0 and fetches use the
+    // bare asset URL — that entry must be removed too, not only `?v=` variants.
+    if (conceptId != null) {
+      final baseKey = _resolveFullUrl('/assets/$conceptId.jpg');
+      if (baseKey != null && baseKey != normalizedUrl) {
+        await _removeFileQuiet(baseKey);
+      }
+    }
+    await _removeFileQuiet(normalizedUrl);
   }
 
   static Future<void> evictConcept(int conceptId) async {
-    _conceptRevisions[conceptId] = _revisionForConcept(conceptId) + 1;
-    await evict('/assets/$conceptId.jpg');
+    final baseKey = _resolveFullUrl('/assets/$conceptId.jpg');
+    if (baseKey == null) return;
+
+    final prevRevision = _revisionForConcept(conceptId);
+    _conceptRevisions[conceptId] = prevRevision + 1;
+
+    await _removeFileQuiet(baseKey);
+    if (prevRevision > 0) {
+      final sep = baseKey.contains('?') ? '&' : '?';
+      await _removeFileQuiet('$baseKey${sep}v=$prevRevision');
+    }
   }
 
   static Future<Uint8List?> refresh(String? rawUrl) async {
