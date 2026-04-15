@@ -460,13 +460,6 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
             _inputFocusNode?.requestFocus();
           }
         });
-      } else {
-        // Last word is complete, unfocus to remove grey styling
-        Future.delayed(const Duration(milliseconds: 50), () {
-          if (mounted && !_hasAnswered && !_waitingForAudio) {
-            _inputFocusNode?.unfocus();
-          }
-        });
       }
     }
   }
