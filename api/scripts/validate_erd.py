@@ -21,7 +21,6 @@ from app.models.user import User
 from app.models.topic import Topic
 from app.models.concept import Concept
 from app.models.lemma import Lemma
-from app.models.user_lemma import UserLemma
 from app.models.exercise import Exercise
 from app.models.lesson import Lesson
 from app.models.language import Language
@@ -91,7 +90,6 @@ def validate_erd():
         'Topic': Topic,
         'Concept': Concept,
         'Lemma': Lemma,
-        'UserLemma': UserLemma,
         'Exercise': Exercise,
         'Lesson': Lesson,
     }

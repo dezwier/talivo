@@ -105,7 +105,7 @@ async def recompute_srs(
     
     Args:
         lemma_id: Optional lemma ID. If provided, only recomputes for that lemma.
-                  If not provided, recomputes for all user lemmas.
+                  If not provided, recomputes for all user lemma-script rows.
         current_user: The authenticated user
         
     Returns:
@@ -129,7 +129,7 @@ async def recompute_srs(
     try:
         session.commit()
         logger.info(
-            f"Recomputed script-level SRS for user {user_id}: {updated_count} user lemma scripts updated"
+            f"Recomputed script-level SRS for user {user_id}: {updated_count} user lemma-script rows updated"
         )
     except Exception as e:
         session.rollback()
@@ -140,7 +140,7 @@ async def recompute_srs(
         )
     
     return {
-        "message": f"Successfully recomputed SRS for {updated_count} user lemma script(s)",
+        "message": f"Successfully recomputed SRS for {updated_count} user lemma-script row(s)",
         "updated_count": updated_count
     }
 
@@ -152,7 +152,7 @@ async def complete_lesson(
     session: Session = Depends(get_session)
 ):
     """
-    Complete a lesson by syncing exercises and updating user lemma progress.
+    Complete a lesson by syncing exercises and updating user lemma-script progress.
     
     This endpoint:
     1. Validates the authenticated user matches the request
@@ -163,7 +163,7 @@ async def complete_lesson(
     6. Commits all changes in a transaction
     
     Args:
-        request: CompleteLessonRequest with kind, exercises and user_lemmas
+        request: CompleteLessonRequest with kind and exercises
         current_user: The authenticated user
         
     Returns:
@@ -202,7 +202,7 @@ async def generate_lesson(
     session: Session = Depends(get_session)
 ):
     """
-    Generate a lesson by retrieving concepts based on filters and user_lemma inclusion criteria.
+    Generate a lesson by retrieving concepts based on filters and user progress inclusion criteria.
     
     Filters concepts using the same parameters as the dictionary endpoint.
     Only returns concepts that have lemmas in both native and learning languages.

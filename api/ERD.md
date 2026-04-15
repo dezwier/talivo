@@ -2,7 +2,7 @@
 
 ```mermaid
 erDiagram
-    User ||--o{ UserLemma : "has"
+    User ||--o{ UserLemmaScript : "has progress rows"
     User ||--o{ Topic : "creates"
     User ||--o{ Concept : "creates"
     User ||--o{ Lesson : "has"
@@ -14,9 +14,11 @@ erDiagram
     
     Concept ||--o{ Lemma : "has"
     
-    Lemma ||--o{ UserLemma : "tracked in"
+    Lemma ||--o{ UserLemmaScript : "tracked in"
     
-    UserLemma ||--o{ Exercise : "practiced in"
+    Script ||--o{ UserLemmaScript : "linked script"
+    
+    UserLemmaScript ||--o{ Exercise : "practiced in"
     
     Lesson ||--o{ Exercise : "contains"
     
@@ -59,31 +61,31 @@ erDiagram
         int id PK
         int concept_id FK
         string language_code FK
-        string term
         string ipa
         string description
         float confidence_score
         string status
         string source
-        string audio_url
         string notes
         datetime created_at
         datetime updated_at
     }
     
-    UserLemma {
+    UserLemmaScript {
         int id PK
         int user_id FK
         int lemma_id FK
+        int script_id FK
         datetime created_time
         datetime last_review_time
         int leitner_bin
         datetime next_review_at
+        datetime graduated_at
     }
     
     Exercise {
         int id PK
-        int user_lemma_id FK
+        int user_lemma_script_id FK
         int lesson_id FK
         string exercise_type
         string result

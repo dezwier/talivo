@@ -64,7 +64,6 @@ class User(SQLModel, table=True):
     last_known_due_cards_count: Optional[int] = Field(default=None)
 
     # Relationships
-    user_lemmas: List["UserLemma"] = Relationship(back_populates="user")
     user_lemma_scripts: List["UserLemmaScript"] = Relationship(back_populates="user")
     trophies: List["Trophy"] = Relationship(back_populates="user")
     lessons: List["Lesson"] = Relationship(back_populates="user")

@@ -700,7 +700,14 @@ class AuthService {
           'success': true,
           'message': data['message'] as String? ?? 'User data deleted successfully',
           'exercises_deleted': data['exercises_deleted'] as int? ?? 0,
-          'user_lemmas_deleted': data['user_lemmas_deleted'] as int? ?? 0,
+          'user_lemma_scripts_deleted':
+              data['user_lemma_scripts_deleted'] as int? ??
+              data['user_lemmas_deleted'] as int? ??
+              0,
+          'user_lemmas_deleted':
+              data['user_lemma_scripts_deleted'] as int? ??
+              data['user_lemmas_deleted'] as int? ??
+              0,
           'lessons_deleted': data['lessons_deleted'] as int? ?? 0,
         };
       } else {
@@ -708,6 +715,7 @@ class AuthService {
           'success': true,
           'message': 'User data deleted successfully',
           'exercises_deleted': 0,
+          'user_lemma_scripts_deleted': 0,
           'user_lemmas_deleted': 0,
           'lessons_deleted': 0,
         };

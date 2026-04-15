@@ -98,7 +98,7 @@ class CompleteLessonResponse(BaseModel):
     """Response from lesson completion."""
     message: str = Field(..., description="Success message")
     created_exercises_count: int = Field(..., description="Number of exercise records created")
-    updated_user_lemmas_count: int = Field(..., description="Number of user lemma-script records updated/created")
+    updated_user_lemmas_count: int = Field(..., description="Number of user lemma-script rows updated/created")
     
     class Config:
         json_schema_extra = {

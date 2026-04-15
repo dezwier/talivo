@@ -46,9 +46,8 @@ def validate_llm_lemma_data(llm_data: Any, language_code: Optional[str] = None) 
             raise ValueError(f"Missing or empty required field: {field}{lang_suffix}")
 
     has_scripts = isinstance(llm_data.get("scripts"), (list, dict))
-    has_term = bool(str(llm_data.get("term") or "").strip())
-    if not has_scripts and not has_term:
-        raise ValueError(f"Missing scripts/term payload{lang_suffix}")
+    if not has_scripts:
+        raise ValueError(f"Missing scripts payload{lang_suffix}")
     
     return llm_data
 
@@ -113,7 +112,6 @@ def create_or_update_lemma_from_llm_data(
         
         if existing_lemma:
             # Update existing lemma with new data
-            existing_lemma.term = default_term
             existing_lemma.ipa = llm_data.get('ipa')
             existing_lemma.description = llm_data.get('description')
             existing_lemma.status = "active"
@@ -142,7 +140,6 @@ def create_or_update_lemma_from_llm_data(
             lemma = Lemma(
                 concept_id=concept_id,
                 language_code=language_code,
-                term=default_term,
                 ipa=llm_data.get('ipa'),
                 description=llm_data.get('description'),
                 status="active",
@@ -201,7 +198,6 @@ def create_or_update_lemma_from_llm_data(
     lemma = Lemma(
         concept_id=concept_id,
         language_code=language_code,
-        term=default_term,
         ipa=llm_data.get('ipa'),
         description=llm_data.get('description'),
         status="active",
@@ -224,7 +220,7 @@ def create_or_update_lemma_from_llm_data(
         if "uq_lemma_concept_language_term" in str(e) or "unique constraint" in error_str:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail="A lemma with the same concept_id, language_code, and term already exists"
+                detail="A lemma with the same concept_id, language_code, and default script text already exists"
             ) from e
         if "only one lemma per language" in error_str or "check_lemma_uniqueness_for_topics" in error_str:
             # This should not happen with our new logic, but handle it gracefully

@@ -8,7 +8,7 @@ Talivo uses a relational database model with the following core entities:
 - **Topic**: User-created topics for organizing concepts
 - **Concept**: Core concepts (words/phrases) that can have multiple language representations
 - **Lemma**: Language-specific representation of a concept
-- **UserLemma**: User's progress tracking for lemmas (Leitner system)
+- **UserLemmaScript**: User's progress tracking per lemma+script (Leitner system)
 - **Exercise**: Practice sessions tracking
 - **Lesson**: Learning sessions containing multiple exercises
 
@@ -29,7 +29,7 @@ See [ERD.md](../api/ERD.md) for the visual diagram.
 - **Relationships**:
   - Has many Topics (creates)
   - Has many Concepts (creates)
-  - Has many UserLemmas (tracks progress)
+  - Has many UserLemmaScript rows (tracks progress)
   - Has many Lessons
 
 ### Concept
@@ -53,43 +53,41 @@ See [ERD.md](../api/ERD.md) for the visual diagram.
   - `id`: Primary key
   - `concept_id`: Foreign key to Concept
   - `language_code`: Language code (FK to Language)
-  - `term`: The word/phrase in the target language
   - `ipa`: International Phonetic Alphabet pronunciation
   - `description`: Description in the target language
-  - `audio_url`: URL to audio pronunciation
-- **Constraints**:
-  - Unique constraint: (concept_id, language_code, LOWER(TRIM(term))) - case-insensitive
-  - One lemma per language per concept
+  - `term`: canonical term derived from the default script text
 - **Relationships**:
   - Belongs to Concept
   - Belongs to Language
-  - Has many UserLemmas
+  - Has many UserLemmaScript rows
 
-### UserLemma
-- **Purpose**: Tracks user's learning progress for a specific lemma using the Leitner spaced repetition system
+### UserLemmaScript
+- **Purpose**: Tracks user's learning progress for a specific lemma+script using the Leitner spaced repetition system
 - **Key Fields**:
   - `id`: Primary key
   - `user_id`: Foreign key to User
   - `lemma_id`: Foreign key to Lemma
+  - `script_id`: Foreign key to Script
   - `leitner_bin`: Current Leitner box (0-7, where 0 is new/unlearned)
-  - `last_review_time`: Last time the user reviewed this lemma
+  - `last_review_time`: Last time the user reviewed this lemma+script
   - `next_review_at`: Scheduled next review time
 - **Relationships**:
   - Belongs to User
   - Belongs to Lemma
+  - Belongs to Script
   - Has many Exercises
 
 ### Exercise
 - **Purpose**: Records individual practice attempts
 - **Key Fields**:
   - `id`: Primary key
-  - `user_lemma_id`: Foreign key to UserLemma
+  - `user_lemma_script_id`: Foreign key to UserLemmaScript
   - `lesson_id`: Foreign key to Lesson
   - `exercise_type`: Type of exercise (e.g., "translation", "recognition")
   - `result`: Result of the exercise (e.g., "correct", "incorrect")
   - `start_time`, `end_time`: Timing information
 - **Relationships**:
-  - Belongs to UserLemma
+  - Belongs to UserLemmaScript
   - Belongs to Lesson
 
 ### Lesson
@@ -136,7 +134,7 @@ Models are defined in `api/app/models/`:
 - `user.py` - User model
 - `concept.py` - Concept model
 - `lemma.py` - Lemma model
-- `user_lemma.py` - UserLemma model
+- `user_lemma_script.py` - UserLemmaScript model
 - `exercise.py` - Exercise model
 - `lesson.py` - Lesson model
 - `topic.py` - Topic model

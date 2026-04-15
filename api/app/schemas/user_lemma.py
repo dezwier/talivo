@@ -1,62 +1,30 @@
 """
-User Lemma statistics schemas.
+Backward-compatible import path for user lemma-script stats schemas.
 """
-from pydantic import BaseModel
-from datetime import datetime
-from typing import List
 
+from app.schemas import user_lemma_script as _uls
 
-class LanguageStat(BaseModel):
-    """Statistics for a single language."""
-    language_code: str
-    lemma_count: int
-    exercise_count: int
-    lesson_count: int
-    unique_words_count: int = 0
-    cards_made: int = 0  # Total user_lemmas (cards in deck) for this language
-    graduated_count: int = 0  # Count of user_lemmas with leitner_bin >= 10
+LanguageStat = _uls.LanguageStat
+SummaryStatsResponse = _uls.SummaryStatsResponse
+LeitnerBinData = _uls.LeitnerBinData
+LeitnerDistributionResponse = _uls.LeitnerDistributionResponse
+PracticeDailyData = _uls.PracticeDailyData
+LanguagePracticeData = _uls.LanguagePracticeData
+PracticeDailyResponse = _uls.PracticeDailyResponse
+ExerciseDailyData = _uls.ExerciseDailyData
+LanguageExerciseData = _uls.LanguageExerciseData
+ExercisesDailyResponse = _uls.ExercisesDailyResponse
 
-
-class SummaryStatsResponse(BaseModel):
-    """Response for language summary statistics."""
-    language_stats: List[LanguageStat]
-
-
-class LeitnerBinData(BaseModel):
-    """Data for a single Leitner bin."""
-    bin: int
-    count: int
-    count_due: int = 0  # Count of lemmas where next_review_at is before current time
-    count_not_due: int = 0  # Count of lemmas where next_review_at is after current time
-
-
-class LeitnerDistributionResponse(BaseModel):
-    """Response for Leitner bin distribution."""
-    language_code: str
-    distribution: List[LeitnerBinData]
-    new_concepts_count: int = 0  # Concepts (after filter) with no user_lemma for this user/language
-    first_next_review_at: datetime | None = None  # Earliest next_review_at among not-due lemmas (learning language)
-
-
-class PracticeDailyData(BaseModel):
-    """Data for practice on a single day."""
-    date: str  # ISO format date string (YYYY-MM-DD)
-    count: int
-
-
-class LanguagePracticeData(BaseModel):
-    """Practice data for a single language."""
-    language_code: str
-    daily_data: List[PracticeDailyData]
-
-
-class PracticeDailyResponse(BaseModel):
-    """Response for practice per language per day."""
-    language_data: List[LanguagePracticeData]
-
-
-# Keep old names for backward compatibility
-ExerciseDailyData = PracticeDailyData
-LanguageExerciseData = LanguagePracticeData
-ExercisesDailyResponse = PracticeDailyResponse
+__all__ = [
+    "LanguageStat",
+    "SummaryStatsResponse",
+    "LeitnerBinData",
+    "LeitnerDistributionResponse",
+    "PracticeDailyData",
+    "LanguagePracticeData",
+    "PracticeDailyResponse",
+    "ExerciseDailyData",
+    "LanguageExerciseData",
+    "ExercisesDailyResponse",
+]
 

@@ -64,7 +64,7 @@ def test_delete_concept_removes_grammar_dependencies(
         session.add(concept)
         session.flush()
 
-        lemma = Lemma(concept_id=concept.id, language_code="en", term="delete me")
+        lemma = Lemma(concept_id=concept.id, language_code="en")
         session.add(lemma)
         session.flush()
 

@@ -26,7 +26,6 @@ from app.models.models import (
     Script,
     LanguageScript,
     LemmaScript,
-    UserLemma,
     UserLemmaScript,
     User,
     UserAuthIdentity,

@@ -443,7 +443,7 @@ class DictionaryService {
     final path = query.isEmpty
         ? '/lemmas/concept/$conceptId'
         : '/lemmas/concept/$conceptId?$query';
-    // Send auth when userId is set so the API returns user_lemma data (leitner_bin, last/next review).
+    // Send auth when userId is set so the API returns user progress data (leitner_bin, last/next review).
     final lemmasData =
         await _apiClient.get(path, skipAuth: userId == null) as List<dynamic>;
 

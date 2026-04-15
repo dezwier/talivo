@@ -1,12 +1,12 @@
 """
-User Lemma statistics endpoints.
+User lemma-script statistics endpoints.
 """
 # pyright: reportAttributeAccessIssue=false
 # pyright: reportCallIssue=false
 # pyright: reportArgumentType=false
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session, select, func
-from sqlalchemy import and_, cast, Date, or_, false
+from sqlalchemy import and_, or_, false
 from sqlalchemy.sql.expression import case
 from sqlalchemy.orm import aliased
 from typing import Dict, List, Optional
@@ -29,7 +29,7 @@ from app.models.models import (
     Concept,
     UserGrammarReadEvent,
 )
-from app.schemas.user_lemma import (
+from app.schemas.user_lemma_script import (
     SummaryStatsResponse,
     LanguageStat,
     LeitnerDistributionResponse,
@@ -40,10 +40,11 @@ from app.schemas.user_lemma import (
 )
 from app.schemas.filter import StatsSummaryRequest, StatsLeitnerRequest, StatsExercisesDailyRequest
 from app.services.filter_service import build_filtered_query, get_visible_language_codes
+from app.services.lemma_script_service import build_default_script_text_subquery
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/user-lemma-stats", tags=["user-lemma-stats"])
+router = APIRouter(prefix="/user-lemma-stats", tags=["user-lemma-script-stats"])
 
 
 def _parse_selected_learning_statuses(learning_status: Optional[str]) -> Optional[set[str]]:
@@ -183,6 +184,7 @@ async def get_public_user_summary_stats(
     lemma_alias = aliased(Lemma)
     user_lemma_alias = aliased(UserLemmaScript)
     exercise_alias = aliased(Exercise)
+    default_text_subquery = build_default_script_text_subquery(visible_language_codes or None)
     
     stats_query = (
         select(
@@ -191,6 +193,7 @@ async def get_public_user_summary_stats(
             func.count(func.distinct(exercise_alias.id)).label('exercise_count')
         )
         .select_from(lemma_alias)
+        .join(default_text_subquery, default_text_subquery.c.lemma_id == lemma_alias.id)
         .join(
             user_lemma_alias,
             and_(
@@ -204,8 +207,6 @@ async def get_public_user_summary_stats(
         )
         .where(
             lemma_alias.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
-            lemma_alias.term.isnot(None),
-            lemma_alias.term != "",
             user_lemma_alias.leitner_bin >= 1,
             user_lemma_alias.leitner_bin < 10,
         )
@@ -252,9 +253,10 @@ async def get_public_user_summary_stats(
         words_query = (
             select(
                 lemma_alias.language_code,
-                lemma_alias.term
+                default_text_subquery.c.default_text.label("term")
             )
             .select_from(lemma_alias)
+            .join(default_text_subquery, default_text_subquery.c.lemma_id == lemma_alias.id)
             .join(
                 user_lemma_alias,
                 and_(
@@ -264,8 +266,6 @@ async def get_public_user_summary_stats(
             )
             .where(
                 lemma_alias.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
-                lemma_alias.term.isnot(None),
-                lemma_alias.term != "",
                 user_lemma_alias.leitner_bin >= 10
             )
         )
@@ -315,6 +315,7 @@ async def get_public_user_summary_stats(
             func.count(func.distinct(user_lemma_alias.id)).label('graduated_count')
         )
         .select_from(lemma_alias)
+        .join(default_text_subquery, default_text_subquery.c.lemma_id == lemma_alias.id)
         .join(
             user_lemma_alias,
             and_(
@@ -324,8 +325,6 @@ async def get_public_user_summary_stats(
         )
         .where(
             lemma_alias.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
-            lemma_alias.term.isnot(None),
-            lemma_alias.term != "",
             user_lemma_alias.leitner_bin >= 10
         )
     )
@@ -426,6 +425,7 @@ async def get_language_summary_stats(
     lemma_alias = aliased(Lemma)
     user_lemma_alias = aliased(UserLemmaScript)
     exercise_alias = aliased(Exercise)
+    default_text_subquery = build_default_script_text_subquery(visible_language_codes or None)
     
     stats_query = (
         select(
@@ -434,6 +434,7 @@ async def get_language_summary_stats(
             func.count(func.distinct(exercise_alias.id)).label('exercise_count')
         )
         .select_from(lemma_alias)
+        .join(default_text_subquery, default_text_subquery.c.lemma_id == lemma_alias.id)
         .join(
             user_lemma_alias,
             and_(
@@ -447,8 +448,6 @@ async def get_language_summary_stats(
         )
         .where(
             lemma_alias.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
-            lemma_alias.term.isnot(None),
-            lemma_alias.term != "",
             user_lemma_alias.leitner_bin >= 1,
             user_lemma_alias.leitner_bin < 10,
         )
@@ -501,9 +500,10 @@ async def get_language_summary_stats(
         words_query = (
             select(
                 lemma_alias.language_code,
-                lemma_alias.term
+                default_text_subquery.c.default_text.label("term")
             )
             .select_from(lemma_alias)
+            .join(default_text_subquery, default_text_subquery.c.lemma_id == lemma_alias.id)
             .join(
                 user_lemma_alias,
                 and_(
@@ -513,8 +513,6 @@ async def get_language_summary_stats(
             )
             .where(
                 lemma_alias.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
-                lemma_alias.term.isnot(None),
-                lemma_alias.term != "",
                 user_lemma_alias.leitner_bin >= 10
             )
         )
@@ -590,6 +588,7 @@ async def get_language_summary_stats(
             func.count(func.distinct(user_lemma_alias.id)).label('graduated_count')
         )
         .select_from(lemma_alias)
+        .join(default_text_subquery, default_text_subquery.c.lemma_id == lemma_alias.id)
         .join(
             user_lemma_alias,
             and_(
@@ -599,8 +598,6 @@ async def get_language_summary_stats(
         )
         .where(
             lemma_alias.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
-            lemma_alias.term.isnot(None),
-            lemma_alias.term != "",
             user_lemma_alias.leitner_bin >= 10
         )
     )
@@ -680,6 +677,7 @@ async def get_leitner_distribution(
     selected_learning_statuses = _parse_selected_learning_statuses(
         request.filter_config.learning_status
     )
+    default_text_subquery = build_default_script_text_subquery([language_code])
     
     # Query: Get Leitner bin distribution
     # Join: Concept -> Lemma -> UserLemmaScript
@@ -719,6 +717,7 @@ async def get_leitner_distribution(
             ).label('count_not_due')
         )
         .select_from(lemma_alias2)
+        .join(default_text_subquery, default_text_subquery.c.lemma_id == lemma_alias2.id)
         .join(
             user_lemma_alias2,
             and_(
@@ -729,8 +728,6 @@ async def get_leitner_distribution(
         .where(
             lemma_alias2.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
             lemma_alias2.language_code == language_code,
-            lemma_alias2.term.isnot(None),
-            lemma_alias2.term != ""
         )
         .group_by(func.coalesce(user_lemma_alias2.leitner_bin, 0))
         .order_by(func.coalesce(user_lemma_alias2.leitner_bin, 0))
@@ -813,6 +810,7 @@ async def get_leitner_distribution(
     first_next_review_query = (
         select(func.min(user_lemma_alias2.next_review_at))
         .select_from(lemma_alias2)
+        .join(default_text_subquery, default_text_subquery.c.lemma_id == lemma_alias2.id)
         .join(
             user_lemma_alias2,
             and_(
@@ -823,8 +821,6 @@ async def get_leitner_distribution(
         .where(
             lemma_alias2.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
             lemma_alias2.language_code == language_code,
-            lemma_alias2.term.isnot(None),
-            lemma_alias2.term != "",
             user_lemma_alias2.next_review_at.isnot(None),
         )
     )
@@ -852,11 +848,7 @@ async def get_leitner_distribution(
             first_next_review_query = first_next_review_query.where(or_(*first_next_status_conditions))
         else:
             first_next_review_query = first_next_review_query.where(false())
-    first_next_review_result = session.exec(first_next_review_query).one()
-    try:
-        first_next_review_at = first_next_review_result[0]
-    except (TypeError, KeyError):
-        first_next_review_at = first_next_review_result
+    first_next_review_at = session.exec(first_next_review_query).one()
 
     return LeitnerDistributionResponse(
         language_code=language_code,

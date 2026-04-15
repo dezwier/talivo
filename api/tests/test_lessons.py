@@ -153,7 +153,6 @@ def test_complete_lesson_writes_user_lemma_script_exercise_link(
         lemma = Lemma(
             concept_id=concept.id,
             language_code="en",
-            term="Hello",
             description="Greeting",
             status="active",
             source="test",
@@ -209,7 +208,6 @@ def test_complete_lesson_writes_user_lemma_script_exercise_link(
             select(Exercise).where(Exercise.user_lemma_script_id == uls.id)
         ).first()
         assert exercise is not None
-        assert exercise.user_lemma_id is None
 
 
 def _ensure_learning_language_and_script(session: Session, user_id: int) -> None:
@@ -253,7 +251,6 @@ def _create_concept_unit(
     lemma = Lemma(
         concept_id=concept.id,
         language_code="en",
-        term=term,
         description=f"{term} description",
         status="active",
         source="test",

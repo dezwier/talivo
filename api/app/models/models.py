@@ -21,7 +21,6 @@ from app.models.grammar_catalog_lemma import GrammarCatalogLemma  # noqa: F401 â
 from app.models.grammar_article import GrammarArticle  # noqa: F401 â€” re-exported via __all__
 from app.models.user import User
 from app.models.user_auth_identity import UserAuthIdentity
-from app.models.user_lemma import UserLemma
 from app.models.user_lemma_script import UserLemmaScript
 from app.models.exercise import Exercise
 from app.models.lesson import Lesson
@@ -48,7 +47,6 @@ __all__ = [
     'GrammarArticle',
     'User',
     'UserAuthIdentity',
-    'UserLemma',
     'UserLemmaScript',
     'Exercise',
     'Lesson',

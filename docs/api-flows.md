@@ -94,8 +94,8 @@ sequenceDiagram
 
     User->>Flutter: Start learning session
     Flutter->>API: GET /api/v1/user-lemma-stats/leitner-distribution
-    API->>DB: Query user_lemmas with filters
-    DB-->>API: UserLemma data
+    API->>DB: Query user_lemma_script rows with filters
+    DB-->>API: UserLemmaScript data
     API-->>Flutter: Leitner distribution stats
     Flutter->>Flutter: Select cards for session
     Flutter->>API: POST /api/v1/lessons
@@ -106,8 +106,8 @@ sequenceDiagram
     loop For each exercise
         User->>Flutter: Answer exercise
         Flutter->>API: POST /api/v1/exercises
-        Note over Flutter,API: {user_lemma_id, lesson_id, result, ...}
-        API->>DB: Insert exercise + update UserLemma
+        Note over Flutter,API: {user_lemma_script_id, lesson_id, result, ...}
+        API->>DB: Insert exercise + update UserLemmaScript
         Note over API,DB: Update leitner_bin, next_review_at
         DB-->>API: Success
         API-->>Flutter: Exercise data
@@ -119,7 +119,7 @@ sequenceDiagram
 ```
 
 **Frontend**: `app/lib/src/features/learn/presentation/screens/learn_screen.dart`  
-**Backend**: `api/app/api/v1/endpoints/lessons.py`, `user_lemma_stats.py`
+**Backend**: `api/app/api/v1/endpoints/lessons.py`, `user_lemma_script_stats.py`
 
 ### 5. Image Generation Flow
 
@@ -187,7 +187,7 @@ sequenceDiagram
 | `TopicService` | `/api/v1/topics` | CRUD operations on topics |
 | `LanguageService` | `/api/v1/languages` | Get supported languages |
 | `LessonService` | `/api/v1/lessons` | Create/update lessons |
-| `StatisticsService` | `/api/v1/user-lemma-stats/*` | Get user statistics |
+| `StatisticsService` | `/api/v1/user-lemma-stats/*` | Get user lemma-script statistics |
 | `FlashcardExportService` | `/api/v1/flashcard-export/*` | Export flashcards |
 
 ## Request/Response Patterns

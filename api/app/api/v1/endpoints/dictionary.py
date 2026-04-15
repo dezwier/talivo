@@ -115,11 +115,11 @@ async def get_dictionary(
     """
     Get all concepts with lemmas for visible languages, with search and pagination.
     Optimized to do filtering, sorting, and pagination at the database level.
-    User lemma data (bin, last review, next review) is always for the logged-in user when authenticated.
+    User progress data (bin, last review, next review) is always for the logged-in user when authenticated.
     
     Args:
         request: DictionaryFilterRequest containing filter_config, page, page_size, and sort_by
-        current_user: Optional authenticated user; when set, user_lemma data uses this user's ID
+        current_user: Optional authenticated user; when set, user_lemma_script data uses this user's ID
     """
     # Validate and parse parameters
     validate_request_parameters(request.sort_by, request.page, request.page_size)
