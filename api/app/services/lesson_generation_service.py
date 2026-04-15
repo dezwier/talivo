@@ -34,6 +34,36 @@ from app.services.image_service import get_concept_image_url
 logger = logging.getLogger(__name__)
 
 
+def _prioritize_new_learning_units_by_script_order(
+    learning_units: list[dict],
+    max_n: int,
+    script_learning_order_by_id: dict[int, int],
+) -> list[dict]:
+    """
+    Prioritize new-card units by script learning order.
+
+    Lower learning_order buckets are selected first, while preserving randomness
+    within each bucket to avoid always picking the same cards.
+    """
+    fallback_learning_order = 2_147_483_647
+    units_by_learning_order: dict[int, list[dict]] = {}
+    for unit in learning_units:
+        script_id = unit["script"].id
+        learning_order = script_learning_order_by_id.get(script_id, fallback_learning_order)
+        units_by_learning_order.setdefault(learning_order, []).append(unit)
+
+    prioritized_units: list[dict] = []
+    for learning_order in sorted(units_by_learning_order):
+        group = units_by_learning_order[learning_order]
+        random.shuffle(group)
+        remaining = max_n - len(prioritized_units)
+        if remaining <= 0:
+            break
+        prioritized_units.extend(group[:remaining])
+
+    return prioritized_units
+
+
 def _parse_selected_learning_statuses(learning_status: Optional[str]) -> Optional[set[str]]:
     if not learning_status:
         return None
@@ -220,7 +250,7 @@ def generate_lesson_concepts(
 
     # Resolve eligible scripts for this learning language
     script_rows = session.exec(
-        select(Script.id, Script.code, Script.name)
+        select(Script.id, Script.code, Script.name, LanguageScript.learning_order)
         .join(LanguageScript, LanguageScript.script_id == Script.id)
         .where(LanguageScript.language_code == learning_language_code)
         .order_by(LanguageScript.learning_order.asc())
@@ -237,6 +267,7 @@ def generate_lesson_concepts(
 
     script_ids_by_code = {str(row[1]).lower(): int(row[0]) for row in script_rows}
     script_names_by_id = {int(row[0]): str(row[2]) for row in script_rows}
+    script_learning_order_by_id = {int(row[0]): int(row[3]) for row in script_rows}
     selected_script_codes = {
         code.strip().lower() for code in (learning_script_codes or []) if str(code).strip()
     }
@@ -393,7 +424,14 @@ def generate_lesson_concepts(
             if max_n is not None and len(learning_units) > max_n:
                 learning_units = random.sample(learning_units, max_n)
     elif max_n is not None and len(learning_units) > max_n:
-        learning_units = random.sample(learning_units, max_n)
+        if all(unit["user_lemma_script"] is None for unit in learning_units):
+            learning_units = _prioritize_new_learning_units_by_script_order(
+                learning_units=learning_units,
+                max_n=max_n,
+                script_learning_order_by_id=script_learning_order_by_id,
+            )
+        else:
+            learning_units = random.sample(learning_units, max_n)
 
     eligible_concept_ids = list({unit["lemma"].concept_id for unit in learning_units})
 
