@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 from collections import defaultdict
 from datetime import datetime, timedelta
-from typing import Dict, Tuple, Optional, Any
+from typing import Dict, Tuple, Any
 import logging
 import time
 
@@ -189,6 +189,11 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         if request.url.path == "/api/v1/grammar-breakdown/daily-quota":
             return await call_next(request)
         if request.url.path.startswith("/api/v1/grammar-breakdown/") and request.url.path.endswith("/exists"):
+            return await call_next(request)
+        if (
+            request.url.path.startswith("/api/v1/grammar-breakdown/")
+            and request.query_params.get("only_from_db", "").strip().lower() == "true"
+        ):
             return await call_next(request)
         
         # Get rate limit key

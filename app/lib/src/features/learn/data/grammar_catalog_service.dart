@@ -52,6 +52,7 @@ class GrammarTaggedLemma {
   final int conceptId;
   final String term;
   final String languageCode;
+  String get translation => term;
 
   factory GrammarTaggedLemma.fromJson(Map<String, dynamic> json) {
     return GrammarTaggedLemma(

@@ -45,7 +45,7 @@ class GrammarLemmaCarousel extends StatelessWidget {
         itemCount: lemmas.length,
         itemBuilder: (ctx, i) {
           final lemma = lemmas[i];
-          final term = HtmlEntityDecoder.decode(lemma.term);
+          final term = HtmlEntityDecoder.decode(lemma.translation);
           return Padding(
             padding: EdgeInsets.only(right: i == lemmas.length - 1 ? 0 : 10),
             child: _GrammarLemmaCard(

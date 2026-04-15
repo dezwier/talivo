@@ -26,6 +26,7 @@ from app.services.grammar_breakdown_service import (
     get_existing_breakdown,
     get_or_create_breakdown,
 )
+from app.services.lemma_script_service import get_default_script_text_for_lemma
 from app.services.subscription_service import is_user_subscriber
 
 logger = logging.getLogger(__name__)
@@ -174,8 +175,8 @@ async def get_grammar_breakdown(
                     Lemma.language_code == lang,
                 )
             ).first()
-            if native_lemma and native_lemma.term:
-                native_translation = native_lemma.term.strip()
+            if native_lemma and native_lemma.id is not None:
+                native_translation = get_default_script_text_for_lemma(session, native_lemma.id)
         return GrammarBreakdownResponse(
             breakdown=[GrammarBreakdownItem(word_group=i["word_group"], explanation=i["explanation"]) for i in existing],
             phrase_language_code=phrase_language_code,
@@ -223,8 +224,8 @@ async def get_grammar_breakdown(
                 Lemma.language_code == lang,
             )
         ).first()
-        if native_lemma and native_lemma.term:
-            native_translation = native_lemma.term.strip()
+        if native_lemma and native_lemma.id is not None:
+            native_translation = get_default_script_text_for_lemma(session, native_lemma.id)
 
     return GrammarBreakdownResponse(
         breakdown=[GrammarBreakdownItem(word_group=i["word_group"], explanation=i["explanation"]) for i in items],

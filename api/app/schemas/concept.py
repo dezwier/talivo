@@ -161,7 +161,7 @@ class GetConceptsWithMissingLanguagesRequest(BaseModel):
     user_id: Optional[int] = Field(None, description="Optional user ID for prioritizing user's concepts in sorting")
     topic_ids: Optional[List[int]] = Field(None, description="Optional list of topic IDs to filter by")
     include_without_topic: bool = Field(False, description="Include concepts without a topic (topic_id is null)")
-    search: Optional[str] = Field(None, description="Optional search query to filter by concept.term and lemma.term")
+    search: Optional[str] = Field(None, description="Optional search query to filter by concept.term and default lemma_script.text")
     has_images: Optional[int] = Field(None, description="1 = include only concepts with images, 0 = include only concepts without images, null = include all")
     is_complete: Optional[int] = Field(None, description="1 = include only complete concepts, 0 = include only incomplete concepts, null = include all")
 

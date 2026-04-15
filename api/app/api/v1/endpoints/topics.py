@@ -33,6 +33,7 @@ from app.schemas.topic import (
     TopicShareDecisionResponse,
 )
 from app.services.push_service import send_topic_sharing_notification
+from app.services.lemma_script_service import build_default_script_text_subquery
 from app.services.topic_quota_service import (
     get_owned_topic_count,
     get_topic_islands_limit,
@@ -1504,13 +1505,13 @@ async def accept_topic_share(
 
     # Provision script-level progress rows for the receiver (default script only)
     # for all non-empty lemmas inside the shared topic.
+    default_text_subquery = build_default_script_text_subquery()
     lemma_rows = session.exec(
         select(Lemma.id, Lemma.language_code)
+        .join(default_text_subquery, default_text_subquery.c.lemma_id == Lemma.id)
         .join(ConceptTopic, Lemma.concept_id == ConceptTopic.concept_id)
         .where(
             ConceptTopic.topic_id == topic_id,
-            Lemma.term.isnot(None),
-            Lemma.term != "",
         )
         .distinct()
     ).all()

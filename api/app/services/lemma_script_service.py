@@ -4,6 +4,7 @@ Helpers for script-aware lemma generation and persistence.
 from typing import Any
 
 from sqlmodel import Session, select
+from sqlalchemy import func
 
 from app.models.models import LanguageScript, Lemma, LemmaScript, Script
 
@@ -137,7 +138,7 @@ def upsert_default_script_text_for_language(
     language_code: str,
     text: str,
 ) -> None:
-    """Sync legacy lemma.term into the default script row."""
+    """Sync legacy lemma text column into the default script row."""
     language_scripts = get_language_scripts(session, language_code)
     if not language_scripts:
         return
@@ -213,3 +214,63 @@ def build_lemma_script_payloads(
             }
         )
     return payloads
+
+
+def build_default_script_text_subquery(
+    language_codes: list[str] | None = None,
+):
+    """Return a subquery exposing each lemma's default script text."""
+    query = (
+        select(
+            Lemma.id.label("lemma_id"),
+            Lemma.concept_id.label("concept_id"),
+            Lemma.language_code.label("language_code"),
+            LemmaScript.text.label("default_text"),
+        )
+        .select_from(Lemma)
+        .join(
+            LanguageScript,
+            (LanguageScript.language_code == Lemma.language_code)
+            & (LanguageScript.is_default == True),  # noqa: E712
+        )
+        .join(
+            LemmaScript,
+            (LemmaScript.lemma_id == Lemma.id)
+            & (LemmaScript.script_id == LanguageScript.script_id),
+        )
+        .where(
+            LemmaScript.text.isnot(None),
+            func.length(func.trim(LemmaScript.text)) > 0,
+        )
+    )
+    if language_codes:
+        query = query.where(Lemma.language_code.in_(language_codes))
+    return query.subquery()
+
+
+def get_default_script_texts_for_lemmas(
+    session: Session,
+    lemma_ids: list[int],
+) -> dict[int, str]:
+    """Return default script text keyed by lemma id."""
+    if not lemma_ids:
+        return {}
+    subquery = build_default_script_text_subquery()
+    rows = session.exec(
+        select(subquery.c.lemma_id, subquery.c.default_text).where(
+            subquery.c.lemma_id.in_(lemma_ids)
+        )
+    ).all()
+    return {
+        int(row[0]): str(row[1]).strip()
+        for row in rows
+        if row[0] is not None and str(row[1] or "").strip()
+    }
+
+
+def get_default_script_text_for_lemma(
+    session: Session,
+    lemma_id: int,
+) -> str | None:
+    """Return the lemma's default script text when available."""
+    return get_default_script_texts_for_lemmas(session, [lemma_id]).get(lemma_id)

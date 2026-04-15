@@ -12,6 +12,7 @@ from fastapi import HTTPException, status
 from app.models.models import Lemma, Concept, Language
 from app.utils.text_utils import normalize_lemma_term
 from app.services.lemma_script_service import (
+    build_default_script_text_subquery,
     upsert_lemma_scripts,
     validate_and_collect_script_texts,
 )
@@ -112,8 +113,7 @@ def create_or_update_lemma_from_llm_data(
         
         if existing_lemma:
             # Update existing lemma with new data
-            if not (existing_lemma.term or "").strip():
-                existing_lemma.term = default_term
+            existing_lemma.term = default_term
             existing_lemma.ipa = llm_data.get('ipa')
             existing_lemma.description = llm_data.get('description')
             existing_lemma.status = "active"
@@ -173,11 +173,14 @@ def create_or_update_lemma_from_llm_data(
     if replace_existing:
         if default_term:
             # Check for existing lemmas with same concept_id, language_code, and term (case-insensitive)
+            default_text_subquery = build_default_script_text_subquery([language_code])
             existing_lemmas = session.exec(
-                select(Lemma).where(
+                select(Lemma)
+                .join(default_text_subquery, default_text_subquery.c.lemma_id == Lemma.id)
+                .where(
                     Lemma.concept_id == concept_id,
                     Lemma.language_code == language_code,
-                    func.lower(func.trim(Lemma.term)) == default_term.lower()
+                    func.lower(func.trim(default_text_subquery.c.default_text)) == default_term.lower(),
                 )
             ).all()
         else:

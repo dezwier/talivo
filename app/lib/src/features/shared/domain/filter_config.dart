@@ -10,7 +10,7 @@ class FilterConfig {
   final int? hasImages; // 1 = include only concepts with images, 0 = include only concepts without images, null = include all
   final int? hasAudio; // 1 = include only concepts with audio, 0 = include only concepts without audio, null = include all
   final int? isComplete; // 1 = include only complete concepts, 0 = include only incomplete concepts, null = include all
-  final String? search; // Optional search query for concept.term and lemma.term
+  final String? search; // Optional search query for concept.term and default lemma script text
   final String? leitnerBins; // Comma-separated list of bin numbers (e.g., "0,1,2,3"), or null if all bins selected
   final String? learningStatus; // Comma-separated list (e.g., "new,due,practiced,graduated"), or null if all statuses selected
   final List<String>? learningScriptCodes; // Optional list of script codes for lesson/script-level filters

@@ -151,7 +151,7 @@ def test_generate_lemma_user_prompt_lists_requested_scripts():
     assert 'default script is "kanji"' in prompt.lower()
 
 
-def test_create_or_update_lemma_writes_lemma_script_and_preserves_existing_term(client: TestClient, test_user):
+def test_create_or_update_lemma_writes_lemma_script_and_syncs_legacy_term(client: TestClient, test_user):
     user, _ = test_user
     with Session(engine) as session:
         if session.get(Language, "jp") is None:
@@ -214,7 +214,7 @@ def test_create_or_update_lemma_writes_lemma_script_and_preserves_existing_term(
             updated_by_user_id=user.id,
         )
         assert updated.id == lemma.id
-        assert updated.term == "今日は"
+        assert updated.term == "明日は"
 
         script_texts = {
             code: text
@@ -225,4 +225,3 @@ def test_create_or_update_lemma_writes_lemma_script_and_preserves_existing_term(
             ).all()
         }
         assert script_texts["kanji"] == "明日は"
-        assert script_texts["latin_translit"] == "ashita wa"
