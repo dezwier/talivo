@@ -1,4 +1,5 @@
 """Lemma endpoints: GET list, GET by concept id, GET by id."""
+import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
@@ -9,11 +10,12 @@ from app.models.models import (
     ConceptTopic,
     Language,
     LanguageScript,
+    LemmaWord,
     LemmaScript,
     Script,
     Topic,
 )
-from app.services.lemma_service import create_or_update_lemma_from_llm_data
+from app.services.lemma_service import create_or_update_lemma_from_llm_data, validate_llm_lemma_data
 from app.services.lemma_script_service import get_default_script_text_for_lemma
 from app.services.prompt_service import generate_lemma_user_prompt
 
@@ -150,6 +152,40 @@ def test_generate_lemma_user_prompt_lists_requested_scripts():
     assert '"script_code": "kanji"' in prompt
     assert '"script_code": "latin_translit"' in prompt
     assert 'default script is "kanji"' in prompt.lower()
+    assert '"entry_kind": "word | phrase | sentence"' in prompt
+    assert '"lemma_word"' in prompt
+
+
+def test_validate_llm_lemma_data_requires_lemma_word_for_word():
+    with pytest.raises(ValueError):
+        validate_llm_lemma_data(
+            {
+                "description": "Grammar explanation.",
+                "entry_kind": "word",
+                "scripts": [{"script_code": "latin", "text": "dog"}],
+            },
+            language_code="en",
+        )
+
+
+def test_validate_llm_lemma_data_normalizes_uppercase_gender():
+    data = validate_llm_lemma_data(
+        {
+            "description": "Grammar explanation.",
+            "entry_kind": "word",
+            "scripts": [{"script_code": "latin", "text": "geld"}],
+            "lemma_word": {
+                "pos": "Zelfstandig naamwoord",
+                "gender": "NEUTER",
+                "article": "HET",
+                "example_sentence": "Ik heb geld nodig.",
+            },
+        },
+        language_code="nl",
+    )
+    assert data["lemma_word"]["gender"] == "neuter"
+    assert data["lemma_word"]["article"] == "het"
+    assert data["lemma_word"]["pos"] == "zelfstandig naamwoord"
 
 
 def test_create_or_update_lemma_writes_lemma_script_default_text(test_user):
@@ -190,6 +226,13 @@ def test_create_or_update_lemma_writes_lemma_script_default_text(test_user):
             language_code="jp",
             llm_data={
                 "description": "Short grammatical description.",
+                "entry_kind": "word",
+                "lemma_word": {
+                    "pos": "noun",
+                    "gender": None,
+                    "article": None,
+                    "example_sentence": "犬はここにいます。",
+                },
                 "scripts": [
                     {"script_code": "kanji", "text": "今日は"},
                     {"script_code": "latin_translit", "text": "konnichi wa"},
@@ -199,6 +242,11 @@ def test_create_or_update_lemma_writes_lemma_script_default_text(test_user):
             updated_by_user_id=user.id,
         )
         assert get_default_script_text_for_lemma(session, lemma.id) == "今日は"
+        assert lemma.entry_kind == "word"
+        lemma_word = session.get(LemmaWord, lemma.id)
+        assert lemma_word is not None
+        assert lemma_word.pos == "noun"
+        assert lemma_word.example_sentence == "犬はここにいます。"
 
         updated = create_or_update_lemma_from_llm_data(
             session=session,
@@ -206,6 +254,13 @@ def test_create_or_update_lemma_writes_lemma_script_default_text(test_user):
             language_code="jp",
             llm_data={
                 "description": "Updated grammatical description.",
+                "entry_kind": "word",
+                "lemma_word": {
+                    "pos": "noun",
+                    "gender": None,
+                    "article": None,
+                    "example_sentence": "犬は元気です。",
+                },
                 "scripts": [
                     {"script_code": "kanji", "text": "明日は"},
                     {"script_code": "latin_translit", "text": "ashita wa"},
@@ -216,6 +271,28 @@ def test_create_or_update_lemma_writes_lemma_script_default_text(test_user):
         )
         assert updated.id == lemma.id
         assert get_default_script_text_for_lemma(session, updated.id) == "明日は"
+        updated_word = session.get(LemmaWord, updated.id)
+        assert updated_word is not None
+        assert updated_word.example_sentence == "犬は元気です。"
+
+        sentence_updated = create_or_update_lemma_from_llm_data(
+            session=session,
+            concept_id=concept.id,
+            language_code="jp",
+            llm_data={
+                "description": "Sentence grammatical description.",
+                "entry_kind": "sentence",
+                "lemma_word": None,
+                "scripts": [
+                    {"script_code": "kanji", "text": "犬は元気です。"},
+                    {"script_code": "latin_translit", "text": "inu wa genki desu"},
+                ],
+            },
+            replace_existing=True,
+            updated_by_user_id=user.id,
+        )
+        assert sentence_updated.entry_kind == "sentence"
+        assert session.get(LemmaWord, sentence_updated.id) is None
 
         script_texts = {
             code: text
@@ -225,4 +302,4 @@ def test_create_or_update_lemma_writes_lemma_script_default_text(test_user):
                 .where(LemmaScript.lemma_id == lemma.id)
             ).all()
         }
-        assert script_texts["kanji"] == "明日は"
+        assert script_texts["kanji"] == "犬は元気です。"

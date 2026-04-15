@@ -10,6 +10,13 @@ export const chartTheme = {
   },
   /** Single-series vertical bar (e.g. lemmas by language) */
   barGreen: 'rgba(43, 126, 43, 0.92)',
+  /** Pie chart colors for lemma entry kind distribution. */
+  entryKindPie: {
+    word: 'rgba(76, 132, 255, 0.9)',
+    phrase: 'rgba(58, 173, 122, 0.9)',
+    sentence: 'rgba(245, 174, 76, 0.9)',
+    border: 'rgba(18, 26, 34, 0.45)',
+  },
   /** Stacked exercise outcomes: Success → Hint → Fail */
   stacked: {
     success: 'rgba(43, 126, 43, 0.92)',

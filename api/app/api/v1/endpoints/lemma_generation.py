@@ -246,6 +246,8 @@ async def get_lemma_generation_status(
             term=result_data.get('term'),
             ipa=result_data.get('ipa'),
             description=result_data.get('description'),
+            entry_kind=result_data.get('entry_kind'),
+            lemma_word=result_data.get('lemma_word'),
             token_usage=result_data.get('token_usage'),
         )
     
@@ -359,6 +361,8 @@ def _run_batch_lemma_generation_sync(
                 term=script_texts.get(default_script_code),
                 ipa=llm_data.get('ipa'),
                 description=llm_data.get('description'),
+                entry_kind=llm_data.get('entry_kind'),
+                lemma_word=llm_data.get('lemma_word'),
                 token_usage=token_usage
             ))
         except Exception as e:

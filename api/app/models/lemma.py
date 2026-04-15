@@ -4,6 +4,8 @@ Lemma model.
 from sqlmodel import SQLModel, Field, Relationship
 from typing import Optional, List, TYPE_CHECKING
 from datetime import datetime
+from sqlalchemy import Column, String as SAString
+from app.models.enums import LemmaEntryKind
 
 # Import related models so SQLAlchemy can resolve relationship targets when configuring the mapper.
 # Order avoids circular imports (concept/language do not import lemma at runtime).
@@ -14,6 +16,7 @@ from app.models.grammar_breakdown import GrammarBreakdown
 
 if TYPE_CHECKING:
     from app.models.lemma_script import LemmaScript
+    from app.models.lemma_word import LemmaWord
 
 
 class Lemma(SQLModel, table=True):
@@ -25,6 +28,10 @@ class Lemma(SQLModel, table=True):
     concept_id: int = Field(foreign_key="concept.id")
     updated_by_user_id: Optional[int] = Field(default=None, foreign_key="user.id")
     language_code: str = Field(foreign_key="languages.code", max_length=2)
+    entry_kind: LemmaEntryKind = Field(
+        default=LemmaEntryKind.SENTENCE,
+        sa_column=Column(SAString, nullable=False, server_default=LemmaEntryKind.SENTENCE.value),
+    )
     ipa: Optional[str] = None  # Pronunciation in IPA symbols
     description: Optional[str] = None  # Description in the target language
     confidence_score: Optional[float] = None  # Confidence score for the lemma
@@ -40,4 +47,5 @@ class Lemma(SQLModel, table=True):
     user_lemma_scripts: List[UserLemmaScript] = Relationship(back_populates="lemma")
     grammar_breakdowns: List[GrammarBreakdown] = Relationship(back_populates="lemma")
     script_texts: List["LemmaScript"] = Relationship(back_populates="lemma")
+    word_features: Optional["LemmaWord"] = Relationship(back_populates="lemma")
 

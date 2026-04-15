@@ -2,13 +2,14 @@
 Models package - imports all models for backward compatibility.
 """
 # Import enums first
-from app.models.enums import CEFRLevel, TopicVisibility
+from app.models.enums import CEFRLevel, TopicVisibility, LemmaEntryKind, LemmaGender
 
 # Import all models
 from app.models.topic import Topic
 from app.models.concept import Concept
 from app.models.language import Language
 from app.models.lemma import Lemma
+from app.models.lemma_word import LemmaWord
 from app.models.script import Script
 from app.models.language_script import LanguageScript
 from app.models.lemma_script import LemmaScript
@@ -44,10 +45,13 @@ from types import ModuleType
 _models_module = ModuleType('app.models.models')
 _models_module.CEFRLevel = CEFRLevel
 _models_module.TopicVisibility = TopicVisibility
+_models_module.LemmaEntryKind = LemmaEntryKind
+_models_module.LemmaGender = LemmaGender
 _models_module.Topic = Topic
 _models_module.Concept = Concept
 _models_module.Language = Language
 _models_module.Lemma = Lemma
+_models_module.LemmaWord = LemmaWord
 _models_module.Script = Script
 _models_module.LanguageScript = LanguageScript
 _models_module.LemmaScript = LemmaScript
@@ -80,10 +84,13 @@ sys.modules['app.models.models'] = _models_module
 __all__ = [
     'CEFRLevel',
     'TopicVisibility',
+    'LemmaEntryKind',
+    'LemmaGender',
     'Topic',
     'Concept',
     'Language',
     'Lemma',
+    'LemmaWord',
     'Script',
     'LanguageScript',
     'LemmaScript',

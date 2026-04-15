@@ -1,0 +1,28 @@
+"""
+LemmaWord model.
+"""
+from typing import Optional, TYPE_CHECKING
+
+from sqlalchemy import Column, Enum as SAEnum
+from sqlmodel import Field, Relationship, SQLModel
+
+from app.models.enums import LemmaGender
+
+if TYPE_CHECKING:
+    from app.models.lemma import Lemma
+
+
+class LemmaWord(SQLModel, table=True):
+    """Word-only metadata for a lemma."""
+    __tablename__ = "lemma_word"
+
+    lemma_id: int = Field(foreign_key="lemma.id", primary_key=True)
+    pos: Optional[str] = None
+    gender: Optional[LemmaGender] = Field(
+        default=None,
+        sa_column=Column(SAEnum(LemmaGender, name="lemma_gender"), nullable=True),
+    )
+    article: Optional[str] = None
+    example_sentence: Optional[str] = None
+
+    lemma: "Lemma" = Relationship(back_populates="word_features")

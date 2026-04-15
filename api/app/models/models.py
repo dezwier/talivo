@@ -7,11 +7,12 @@ This module maintains backward compatibility for imports like:
 All models are now in separate files in the models package.
 """
 # Re-export everything from the models package
-from app.models.enums import CEFRLevel
+from app.models.enums import CEFRLevel, LemmaEntryKind, LemmaGender
 from app.models.topic import Topic
 from app.models.concept import Concept
 from app.models.language import Language
 from app.models.lemma import Lemma
+from app.models.lemma_word import LemmaWord
 from app.models.script import Script
 from app.models.language_script import LanguageScript
 from app.models.lemma_script import LemmaScript
@@ -34,10 +35,13 @@ from app.models.user_user import UserUser
 
 __all__ = [
     'CEFRLevel',
+    'LemmaEntryKind',
+    'LemmaGender',
     'Topic',
     'Concept',
     'Language',
     'Lemma',
+    'LemmaWord',
     'Script',
     'LanguageScript',
     'LemmaScript',

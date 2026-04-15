@@ -117,6 +117,8 @@ async def run_lemma_generation(
             'term': script_texts.get(default_script_code),
             'ipa': llm_data.get('ipa'),
             'description': llm_data.get('description'),
+            'entry_kind': llm_data.get('entry_kind'),
+            'lemma_word': llm_data.get('lemma_word'),
             'token_usage': {
                 'prompt_tokens': token_usage.get('prompt_tokens', 0),
                 'output_tokens': token_usage.get('output_tokens', 0),
