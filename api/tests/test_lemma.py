@@ -10,6 +10,7 @@ from app.models.models import (
     ConceptTopic,
     Language,
     LanguageScript,
+    Lemma,
     LemmaWord,
     LemmaScript,
     Script,
@@ -48,6 +49,80 @@ def test_get_lemma_by_id_not_found_returns_404(client: TestClient):
     """GET /api/v1/lemmas/999999 returns 404."""
     response = client.get("/api/v1/lemmas/999999")
     assert response.status_code == 404
+
+
+def test_get_lemmas_by_concept_includes_entry_kind_and_lemma_word(
+    client: TestClient,
+    test_user,
+):
+    user, _ = test_user
+    with Session(engine) as session:
+        if session.get(Language, "nl") is None:
+            session.add(Language(code="nl", name="Dutch"))
+            session.commit()
+
+        if session.get(Script, 301) is None:
+            session.add(Script(id=301, code="latin", name="Latin", type="alphabet"))
+            session.commit()
+
+        if session.get(LanguageScript, ("nl", 301)) is None:
+            session.add(
+                LanguageScript(
+                    language_code="nl",
+                    script_id=301,
+                    is_default=True,
+                    learning_order=1,
+                )
+            )
+            session.commit()
+
+        concept = Concept(user_id=user.id, term="huis")
+        session.add(concept)
+        session.commit()
+        session.refresh(concept)
+
+        lemma = Lemma(
+            concept_id=concept.id,
+            language_code="nl",
+            entry_kind="word",
+            description="A dwelling.",
+            ipa="ɦœys",
+            status="active",
+            source="test",
+        )
+        session.add(lemma)
+        session.flush()
+        session.add(
+            LemmaScript(
+                lemma_id=lemma.id,
+                script_id=301,
+                text="huis",
+                is_default=True,
+                user_id=user.id,
+            )
+        )
+        session.add(
+            LemmaWord(
+                lemma_id=lemma.id,
+                pos="noun",
+                gender="neuter",
+                article="het",
+                example_sentence="Het huis is groot.",
+            )
+        )
+        session.commit()
+
+        response = client.get(f"/api/v1/lemmas/concept/{concept.id}")
+        assert response.status_code == 200
+        data = response.json()
+        assert isinstance(data, list)
+        assert len(data) == 1
+        assert data[0]["entry_kind"] == "word"
+        assert data[0]["lemma_word"] is not None
+        assert data[0]["lemma_word"]["gender"] == "neuter"
+        assert data[0]["lemma_word"]["article"] == "het"
+        assert data[0]["lemma_word"]["pos"] == "noun"
+        assert data[0]["lemma_word"]["example_sentence"] == "Het huis is groot."
 
 
 def test_generate_ipa_from_phrase_returns_200(client: TestClient, monkeypatch):
@@ -154,6 +229,7 @@ def test_generate_lemma_user_prompt_lists_requested_scripts():
     assert 'default script is "kanji"' in prompt.lower()
     assert '"entry_kind": "word | phrase | sentence"' in prompt
     assert '"lemma_word"' in prompt
+    assert "bare headword only (no leading articles/determiners" in prompt
 
 
 def test_validate_llm_lemma_data_requires_lemma_word_for_word():
@@ -303,3 +379,50 @@ def test_create_or_update_lemma_writes_lemma_script_default_text(test_user):
             ).all()
         }
         assert script_texts["kanji"] == "犬は元気です。"
+
+
+def test_create_or_update_lemma_strips_leading_article_from_word_text(test_user):
+    user, _ = test_user
+    with Session(engine) as session:
+        if session.get(Language, "nl") is None:
+            session.add(Language(code="nl", name="Dutch"))
+            session.commit()
+
+        topic = Topic(name="Dutch")
+        session.add(topic)
+        session.commit()
+        session.refresh(topic)
+
+        concept = Concept(user_id=user.id, term="House")
+        session.add(concept)
+        session.commit()
+        session.refresh(concept)
+
+        session.add(ConceptTopic(concept_id=concept.id, topic_id=topic.id))
+        session.commit()
+
+        lemma = create_or_update_lemma_from_llm_data(
+            session=session,
+            concept_id=concept.id,
+            language_code="nl",
+            llm_data={
+                "description": "Korte grammaticale uitleg.",
+                "entry_kind": "word",
+                "lemma_word": {
+                    "pos": "noun",
+                    "gender": "neuter",
+                    "article": "het",
+                    "example_sentence": "Het huis is groot.",
+                },
+                "scripts": [
+                    {"script_code": "latin", "text": "het huis"},
+                ],
+            },
+            replace_existing=True,
+            updated_by_user_id=user.id,
+        )
+
+        assert get_default_script_text_for_lemma(session, lemma.id) == "huis"
+        lemma_word = session.get(LemmaWord, lemma.id)
+        assert lemma_word is not None
+        assert lemma_word.article == "het"

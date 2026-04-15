@@ -1,0 +1,77 @@
+import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_widget.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  group('DictionaryCard.fromJson', () {
+    test('parses entry_kind and lemma_word payload', () {
+      final card = DictionaryCard.fromJson({
+        'id': 10,
+        'concept_id': 2,
+        'language_code': 'nl',
+        'translation': 'huis',
+        'description': 'A house.',
+        'entry_kind': 'word',
+        'lemma_word': {
+          'pos': 'noun',
+          'gender': 'neuter',
+          'article': 'het',
+          'example_sentence': 'Het huis is groot.',
+        },
+      });
+
+      expect(card.entryKind, 'word');
+      expect(card.lemmaWord, isNotNull);
+      expect(card.lemmaWord!.gender, 'neuter');
+      expect(card.lemmaWord!.article, 'het');
+      expect(card.lemmaWord!.pos, 'noun');
+      expect(card.lemmaWord!.exampleSentence, 'Het huis is groot.');
+    });
+  });
+
+  group('LanguageLemmaWidget word rendering', () {
+    testWidgets('shows IPA metadata line and example below description', (tester) async {
+      final card = DictionaryCard(
+        id: 1,
+        conceptId: 2,
+        languageCode: 'nl',
+        translation: 'huis',
+        ipa: 'ɦœys',
+        description: 'A building for people.',
+        entryKind: 'word',
+        lemmaWord: DictionaryCardLemmaWord(
+          pos: 'noun',
+          gender: 'neuter',
+          article: 'het',
+          exampleSentence: 'Het huis is groot.',
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: LanguageLemmaWidget(
+              card: card,
+              languageCode: 'nl',
+              showAudio: false,
+              showGrammarTags: false,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.textContaining('Huis'), findsOneWidget);
+      expect(find.text('/ɦœys/ · n. · het · noun'), findsOneWidget);
+      expect(find.text('A building for people.'), findsOneWidget);
+      final exampleTextFinder = find.text('Het huis is groot.');
+      expect(exampleTextFinder, findsOneWidget);
+      final exampleTextWidget = tester.widget<Text>(exampleTextFinder);
+      expect(exampleTextWidget.style?.fontStyle, FontStyle.italic);
+
+      final descriptionTop = tester.getTopLeft(find.text('A building for people.')).dy;
+      final exampleTop = tester.getTopLeft(exampleTextFinder).dy;
+      expect(exampleTop, greaterThan(descriptionTop));
+    });
+  });
+}

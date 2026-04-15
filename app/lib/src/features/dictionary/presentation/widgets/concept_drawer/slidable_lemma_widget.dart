@@ -139,7 +139,10 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
   @override
   void initState() {
     super.initState();
-    if (widget.enableSlidable && widget.showAudio && widget.card.id != 0) {
+    if (widget.enableSlidable &&
+        widget.showAudio &&
+        widget.card.id != 0 &&
+        widget.card.entryKind != 'word') {
       WidgetsBinding.instance.addPostFrameCallback((_) => _checkGrammarQuota());
     }
   }
@@ -149,7 +152,9 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
     super.didUpdateWidget(oldWidget);
     if (widget.card.id != oldWidget.card.id && widget.card.id != 0) {
       _grammarQuotaAvailable = null;
-      if (widget.enableSlidable && widget.showAudio) {
+      if (widget.enableSlidable &&
+          widget.showAudio &&
+          widget.card.entryKind != 'word') {
         WidgetsBinding.instance
             .addPostFrameCallback((_) => _checkGrammarQuota());
       }
@@ -242,7 +247,9 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
                 final kActionContentHeight = isPlaceholder
                     ? kActionContentHeightPlaceholder
                     : kActionContentHeightFull;
-                final canGrammar = widget.card.id != 0 &&
+                final isWordLemma = widget.card.entryKind == 'word';
+                final canGrammar = !isWordLemma &&
+                    widget.card.id != 0 &&
                     (_grammarQuotaAvailable != false) &&
                     !_isLoadingGrammar;
                 return Container(
@@ -293,15 +300,18 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
                                   onPressed: _onRegenerateSound,
                                   isBusy: _isRegeneratingSound,
                                 ),
-                                const SizedBox(width: 8),
-                                _tapAction(
-                                  context,
-                                icon: Icons.search,
-                                  label: l10n.lemmaActionGrammarLabel,
-                                  onPressed:
-                                      canGrammar ? _onGrammarBreakdown : null,
-                                  isBusy: _isLoadingGrammar,
-                                ),
+                                if (!isWordLemma) ...[
+                                  const SizedBox(width: 8),
+                                  _tapAction(
+                                    context,
+                                    icon: Icons.search,
+                                    label: l10n.lemmaActionGrammarLabel,
+                                    onPressed: canGrammar
+                                        ? _onGrammarBreakdown
+                                        : null,
+                                    isBusy: _isLoadingGrammar,
+                                  ),
+                                ],
                               ],
                             ),
                           ],
@@ -413,6 +423,7 @@ class _SlidableLemmaWidgetState extends State<SlidableLemmaWidget> {
   }
 
   Future<void> _onGrammarBreakdown() async {
+    if (widget.card.entryKind == 'word') return;
     final user = context.read<AuthProvider>().currentUser;
     final l10n = AppLocalizations.of(context)!;
     if (user == null) {

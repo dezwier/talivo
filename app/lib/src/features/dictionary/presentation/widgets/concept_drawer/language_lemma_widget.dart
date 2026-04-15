@@ -166,7 +166,9 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
       vsync: this,
     );
     final initialItems = widget.initialExpandedGrammarItems;
-    if (initialItems != null && initialItems.isNotEmpty) {
+    if (widget.card.entryKind != 'word' &&
+        initialItems != null &&
+        initialItems.isNotEmpty) {
       _grammarItems = initialItems;
       _grammarExpanded = true;
       _grammarAnimation.value = 1.0;
@@ -176,6 +178,15 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
   @override
   void didUpdateWidget(covariant LanguageLemmaWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.card.entryKind == 'word' &&
+        (_grammarExpanded || _grammarItems != null)) {
+      setState(() {
+        _grammarExpanded = false;
+        _grammarItems = null;
+      });
+      _grammarAnimation.reverse();
+      widget.onGrammarExpandedItemsChanged?.call(null);
+    }
     if (!listEquals(
       oldWidget.initialExpandedGrammarItems,
       widget.initialExpandedGrammarItems,
@@ -189,7 +200,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
           });
           _grammarAnimation.reverse();
         }
-      } else {
+      } else if (widget.card.entryKind != 'word') {
         setState(() {
           _grammarExpanded = true;
           _grammarItems = initialItems;
@@ -206,6 +217,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
   }
 
   void expandGrammarWith(List<GrammarBreakdownItem> items) {
+    if (widget.card.entryKind == 'word') return;
     setState(() {
       _grammarItems = items;
       _grammarExpanded = true;
@@ -304,6 +316,68 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     return '${trimmed.substring(0, 50)}...';
   }
 
+  String _toSentenceCase(String value) {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return trimmed;
+    return '${trimmed[0].toUpperCase()}${trimmed.substring(1)}';
+  }
+
+  String? _shortGenderAbbreviation(String? genderRaw) {
+    final gender = genderRaw?.trim().toLowerCase();
+    if (gender == null || gender.isEmpty) return null;
+    switch (gender) {
+      case 'masculine':
+        return 'm.';
+      case 'feminine':
+        return 'f.';
+      case 'neuter':
+        return 'n.';
+      case 'common':
+        return 'c.';
+      case 'uter':
+        return 'u.';
+      case 'animate':
+        return 'anim.';
+      case 'inanimate':
+        return 'inan.';
+      case 'personal':
+        return 'pers.';
+      case 'impersonal':
+        return 'impers.';
+      case 'virile':
+        return 'vir.';
+      case 'nonvirile':
+        return 'nonvir.';
+      case 'human':
+        return 'hum.';
+      case 'nonhuman':
+        return 'nonhum.';
+      case 'other':
+        return 'oth.';
+      default:
+        return null;
+    }
+  }
+
+  String? _buildWordMetadataLine(DictionaryCardLemmaWord? lemmaWord) {
+    if (lemmaWord == null) return null;
+    final metaSegments = <String>[];
+    final genderAbbrev = _shortGenderAbbreviation(lemmaWord.gender);
+    if (genderAbbrev != null) {
+      metaSegments.add(genderAbbrev);
+    }
+    final article = lemmaWord.article?.trim();
+    if (article != null && article.isNotEmpty) {
+      metaSegments.add(article);
+    }
+    final pos = lemmaWord.pos?.trim();
+    if (pos != null && pos.isNotEmpty) {
+      metaSegments.add(pos);
+    }
+    if (metaSegments.isEmpty) return null;
+    return metaSegments.join(' · ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final isPlaceholder = widget.card.id == 0;
@@ -357,6 +431,22 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         widget.showGrammarTags &&
         widget.card.id != 0 &&
         widget.card.grammarTags.isNotEmpty;
+    final isWordLemma = !isPlaceholder && widget.card.entryKind == 'word';
+    final showGrammarBreakdown = widget.showAudio && !isWordLemma;
+    final wordMetadataLine = isWordLemma
+        ? _buildWordMetadataLine(widget.card.lemmaWord)
+        : null;
+    final displayPrimaryText = isWordLemma
+        ? _toSentenceCase(primaryScriptText)
+        : primaryScriptText;
+    final rawExamplePhrase = isWordLemma
+        ? widget.card.lemmaWord?.exampleSentence
+        : null;
+    final hasExamplePhrase = rawExamplePhrase != null &&
+        rawExamplePhrase.trim().isNotEmpty &&
+        widget.showDescription &&
+        !widget.isEditing;
+    final examplePhrase = hasExamplePhrase ? rawExamplePhrase : '';
 
     final lemmaColumn = Column(
       crossAxisAlignment:
@@ -413,8 +503,8 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                             TextSpan(
                               text: widget.languageCode.toLowerCase() == 'ev' &&
                                       !isPlaceholder
-                                  ? transcribeToTengwar(primaryScriptText)
-                                  : primaryScriptText,
+                                  ? transcribeToTengwar(displayPrimaryText)
+                                  : displayPrimaryText,
                               style: displayTitleStyle?.copyWith(
                                 fontFamily: widget.languageCode.toLowerCase() ==
                                             'ev' &&
@@ -471,11 +561,16 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
               ),
         if (!widget.isEditing &&
             widget.showExtraInfo &&
-            widget.card.ipa != null &&
-            widget.card.ipa!.isNotEmpty) ...[
+            ((widget.card.ipa != null && widget.card.ipa!.isNotEmpty) ||
+                (wordMetadataLine != null && wordMetadataLine.isNotEmpty))) ...[
           const SizedBox(height: 1),
           Text(
-            '/${widget.card.ipa}/',
+            [
+              if (widget.card.ipa != null && widget.card.ipa!.isNotEmpty)
+                '/${widget.card.ipa}/',
+              if (wordMetadataLine != null && wordMetadataLine.isNotEmpty)
+                wordMetadataLine,
+            ].join(' · '),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   fontFamily: 'monospace',
                   fontSize: AppTypography.scaleFontSize(13),
@@ -491,7 +586,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         if ((widget.card.description != null &&
                 widget.card.description!.isNotEmpty &&
                 widget.showDescription) ||
-            (widget.card.id != 0 && widget.showAudio)) ...[
+            (widget.card.id != 0 && showGrammarBreakdown)) ...[
           const SizedBox(height: 6),
           Text.rich(
             TextSpan(
@@ -515,7 +610,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                               : null,
                         ),
                   ),
-                if (widget.card.id != 0 && widget.showAudio)
+                if (widget.card.id != 0 && showGrammarBreakdown)
                   WidgetSpan(
                     alignment: PlaceholderAlignment.middle,
                     child: Padding(
@@ -533,11 +628,31 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
             textAlign: isCenteredLayout ? TextAlign.center : TextAlign.start,
           ),
         ],
+        if (hasExamplePhrase) ...[
+          const SizedBox(height: 6),
+          Text(
+            widget.languageCode.toLowerCase() == 'ev'
+                ? transcribeToTengwar(examplePhrase)
+                : HtmlEntityDecoder.decode(examplePhrase),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.78),
+                  fontStyle: FontStyle.italic,
+                  height: 1.4,
+                  fontFamily: widget.languageCode.toLowerCase() == 'ev'
+                      ? 'TengwarAnnatar'
+                      : null,
+                ),
+            textAlign: isCenteredLayout ? TextAlign.center : TextAlign.start,
+          ),
+        ],
         AnimatedSize(
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOut,
           alignment: Alignment.topCenter,
-          child: _grammarItems == null
+          child: isWordLemma || _grammarItems == null
               ? const SizedBox.shrink()
               : Column(
                   mainAxisSize: MainAxisSize.min,

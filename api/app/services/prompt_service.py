@@ -84,6 +84,7 @@ When `entry_kind` is `word`, also return `lemma_word` with:
 - `gender`: one of [masculine, feminine, neuter, common, uter, animate, inanimate, personal, impersonal, virile, nonvirile, human, nonhuman, other], or null when not applicable
 - `article`: canonical definite article for the word, lowercase, or null when not applicable
 - `example_sentence`: short and clear sentence in the target language showing usage
+- IMPORTANT: for `word`, `scripts[].text` must be the bare dictionary headword only. Never include any article/determiner in `scripts[].text`; put it only in `lemma_word.article`.
 
 When `entry_kind` is not `word`, return `lemma_word` as null.
 
@@ -150,6 +151,7 @@ Rules:
 - Use `phrase` for non-sentence multi-word expressions.
 - Use `sentence` for full predications (including questions/commands).
 - When `entry_kind` is `word`, return a non-null `lemma_word` object.
+- For `entry_kind = word`, keep each `scripts[].text` as the bare headword only (no leading articles/determiners like "de", "het", "der", "le", "el", "the").
 - When `entry_kind` is `phrase` or `sentence`, return `"lemma_word": null`.
 - For `lemma_word.gender`, use only the listed allowed values or null.
 - Keep `lemma_word.article` lowercase and definite; use null where not applicable.

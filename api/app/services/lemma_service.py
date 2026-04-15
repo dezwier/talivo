@@ -90,6 +90,50 @@ def _normalize_pos_english(value: Any, lang_suffix: str = "") -> str:
     return normalized
 
 
+def _strip_leading_article_from_word_text(
+    text: str,
+    article: Optional[str],
+) -> str:
+    """Remove leading article from a headword candidate.
+
+    For word entries we store the canonical headword in script text, while
+    the article belongs in lemma_word.article.
+    """
+    if not isinstance(text, str):
+        return text
+    normalized_text = text.strip()
+    normalized_article = (article or "").strip().lower()
+    if not normalized_text or not normalized_article:
+        return normalized_text
+    lower_text = normalized_text.lower()
+    if lower_text == normalized_article:
+        return normalized_text
+    article_prefix = f"{normalized_article} "
+    if lower_text.startswith(article_prefix):
+        stripped = normalized_text[len(article_prefix):].strip()
+        if stripped:
+            return stripped
+    return normalized_text
+
+
+def _sanitize_word_script_texts(
+    script_texts: Dict[str, str],
+    entry_kind: str,
+    lemma_word_data: Optional[Dict[str, Any]],
+) -> Dict[str, str]:
+    """Ensure word translations don't include leading article tokens."""
+    if entry_kind != LemmaEntryKind.WORD.value or not isinstance(lemma_word_data, dict):
+        return script_texts
+    article = lemma_word_data.get("article")
+    if not isinstance(article, str) or not article.strip():
+        return script_texts
+
+    sanitized: Dict[str, str] = {}
+    for script_code, text in script_texts.items():
+        sanitized[script_code] = _strip_leading_article_from_word_text(text, article)
+    return sanitized
+
+
 def _sync_lemma_word(
     session: Session,
     lemma_id: int,
@@ -220,6 +264,11 @@ def create_or_update_lemma_from_llm_data(
         session=session,
         language_code=language_code,
         llm_data=llm_data,
+    )
+    script_texts = _sanitize_word_script_texts(
+        script_texts=script_texts,
+        entry_kind=llm_data["entry_kind"],
+        lemma_word_data=llm_data.get("lemma_word"),
     )
     default_term = normalize_lemma_term(script_texts[default_script_code])
     

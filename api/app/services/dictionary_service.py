@@ -9,7 +9,11 @@ from app.models.concept_topic import ConceptTopic
 from app.models.grammar_catalog import GrammarCatalog
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.grammar_article import GrammarArticle
-from app.schemas.lemma import LemmaWithUserDataResponse, LemmaGrammarTagResponse
+from app.schemas.lemma import (
+    LemmaWithUserDataResponse,
+    LemmaGrammarTagResponse,
+    LemmaWordData,
+)
 from app.schemas.concept import PairedDictionaryItem
 from app.utils.text_utils import ensure_capitalized
 from app.services.filter_service import build_filtered_query
@@ -286,6 +290,17 @@ def build_lemma_response(
         "description": lemma.description,
         "ipa": lemma.ipa,
         "notes": lemma.notes,
+        "entry_kind": lemma.entry_kind,
+        "lemma_word": (
+            LemmaWordData(
+                pos=lemma.word_features.pos,
+                gender=lemma.word_features.gender,
+                article=lemma.word_features.article,
+                example_sentence=lemma.word_features.example_sentence,
+            )
+            if lemma.word_features is not None
+            else None
+        ),
         "grammar_tags": grammar_tags or [],
     }
     return LemmaWithUserDataResponse(**base_data)

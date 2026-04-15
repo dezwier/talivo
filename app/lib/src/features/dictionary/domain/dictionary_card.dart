@@ -55,6 +55,8 @@ class DictionaryCard {
   final String? ipa;
   final String? audioPath;
   final String? notes;
+  final String? entryKind;
+  final DictionaryCardLemmaWord? lemmaWord;
   final List<DictionaryCardGrammarTag> grammarTags;
   final List<DictionaryCardScriptText> scriptTexts;
 
@@ -67,6 +69,8 @@ class DictionaryCard {
     this.ipa,
     this.audioPath,
     this.notes,
+    this.entryKind,
+    this.lemmaWord,
     this.grammarTags = const [],
     this.scriptTexts = const [],
   });
@@ -81,6 +85,10 @@ class DictionaryCard {
       ipa: json['ipa'] as String?,
       audioPath: json['audio_path'] as String?,
       notes: json['notes'] as String?,
+      entryKind: (json['entry_kind'] as String?)?.trim().toLowerCase(),
+      lemmaWord: DictionaryCardLemmaWord.fromJsonNullable(
+        json['lemma_word'] as Map<String, dynamic>?,
+      ),
       grammarTags: (json['grammar_tags'] as List<dynamic>? ?? const [])
           .map((tag) =>
               DictionaryCardGrammarTag.fromJson(tag as Map<String, dynamic>))
@@ -90,6 +98,36 @@ class DictionaryCard {
           .map((row) =>
               DictionaryCardScriptText.fromJson(row as Map<String, dynamic>))
           .toList(),
+    );
+  }
+}
+
+class DictionaryCardLemmaWord {
+  final String? pos;
+  final String? gender;
+  final String? article;
+  final String? exampleSentence;
+
+  DictionaryCardLemmaWord({
+    this.pos,
+    this.gender,
+    this.article,
+    this.exampleSentence,
+  });
+
+  static DictionaryCardLemmaWord? fromJsonNullable(Map<String, dynamic>? json) {
+    if (json == null) return null;
+    final pos = (json['pos'] as String?)?.trim();
+    final gender = (json['gender'] as String?)?.trim().toLowerCase();
+    final article = (json['article'] as String?)?.trim();
+    final exampleSentence = (json['example_sentence'] as String?)?.trim();
+    return DictionaryCardLemmaWord(
+      pos: (pos == null || pos.isEmpty) ? null : pos,
+      gender: (gender == null || gender.isEmpty) ? null : gender,
+      article: (article == null || article.isEmpty) ? null : article,
+      exampleSentence: (exampleSentence == null || exampleSentence.isEmpty)
+          ? null
+          : exampleSentence,
     );
   }
 }
