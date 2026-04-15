@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 try:
     from app.models import models
-    from app.schemas import concept, lemma, topic, user, user_lemma, exercise, lesson
+    from app.schemas import concept, lemma, topic, user, user_lemma_script, exercise, lesson
     print("✅ All imports successful")
     print("\nSchema validation: Models and schemas are properly structured.")
     print("For detailed validation, run the API server and check /docs endpoint.")

@@ -13,7 +13,7 @@ from typing import List, Optional
 import logging
 from app.core.database import get_session
 from app.core.security import get_current_user, get_current_user_optional
-from app.models.models import Lemma, Concept, User
+from app.models.models import Lemma, Concept, User, Exercise, UserLemmaScript
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.grammar_article import GrammarArticle
 from app.services.dictionary_service import fetch_cefr_by_grammar_catalog_ids
@@ -132,14 +132,14 @@ async def get_lemmas_by_concept_id(
     session: Session = Depends(get_session)
 ):
     """
-    Get all lemmas for a given concept ID, optionally with user lemma data.
+    Get all lemmas for a given concept ID, optionally with user progress data.
     
     Args:
         concept_id: The concept ID
-        current_user: Optional authenticated user to include user lemma data
+        current_user: Optional authenticated user to include user progress data
     
     Returns:
-        List of lemmas associated with the concept, with optional user lemma data
+        List of lemmas associated with the concept, with optional user progress data
     """
     # Verify that the concept exists
     concept = session.get(Concept, concept_id)
@@ -274,12 +274,9 @@ async def create_lemma(
         language_code=request.language_code.lower(),
         llm_data=script_payload_dict,
     )
-    term = normalize_lemma_term(normalized_script_texts[default_script_code])
-    term = ensure_capitalized(term)
     lemma = Lemma(
         concept_id=request.concept_id,
         language_code=request.language_code.lower(),
-        term=term,
         ipa=(request.ipa or "").strip() or None,
         description=(request.description or "").strip() or None,
         status="active",
@@ -737,24 +734,22 @@ async def update_lemma(
                 detail=f"A lemma with the same concept_id, language_code, and term already exists (lemma_id: {existing_lemma.id})"
             )
         
-        lemma.term = new_term
-        lemma.updated_at = datetime.now(timezone.utc)
+        lemma.updated_at = datetime.utcnow()
         lemma.updated_by_user_id = current_user.id
     elif normalized_script_texts is not None and default_script_code is not None:
         default_text = normalized_script_texts.get(default_script_code)
         if default_text:
-            lemma.term = ensure_capitalized(normalize_lemma_term(default_text))
-            lemma.updated_at = datetime.now(timezone.utc)
+            lemma.updated_at = datetime.utcnow()
             lemma.updated_by_user_id = current_user.id
     
     if request.description is not None:
         lemma.description = request.description.strip()
-        lemma.updated_at = datetime.now(timezone.utc)
+        lemma.updated_at = datetime.utcnow()
         lemma.updated_by_user_id = current_user.id
     
     if request.ipa is not None:
         lemma.ipa = request.ipa.strip() or None
-        lemma.updated_at = datetime.now(timezone.utc)
+        lemma.updated_at = datetime.utcnow()
         lemma.updated_by_user_id = current_user.id
     
     try:
@@ -790,7 +785,7 @@ async def delete_lemma(
     session: Session = Depends(get_session)
 ):
     """
-    Delete a lemma and all its associated user lemmas.
+    Delete a lemma and all associated user progress rows.
     Requires authentication; user must own the concept or have edit access via a shared topic.
     """
     lemma = session.get(Lemma, lemma_id)
@@ -805,14 +800,22 @@ async def delete_lemma(
             detail="Concept does not belong to you",
         )
 
-    # Delete all UserLemmas that reference this lemma
-    from app.models.models import UserLemma
-    user_lemmas = session.exec(
-        select(UserLemma).where(UserLemma.lemma_id == lemma_id)
+    # Delete all UserLemmaScript rows that reference this lemma
+    user_lemma_scripts = session.exec(
+        select(UserLemmaScript).where(UserLemmaScript.lemma_id == lemma_id)
     ).all()
-    
-    for user_lemma in user_lemmas:
-        session.delete(user_lemma)
+
+    user_lemma_script_ids = [row.id for row in user_lemma_scripts if row.id is not None]
+    if user_lemma_script_ids:
+        exercises = session.exec(
+            select(Exercise).where(Exercise.user_lemma_script_id.in_(user_lemma_script_ids))  # type: ignore[arg-type]
+        ).all()
+        for exercise in exercises:
+            exercise.user_lemma_script_id = None
+            session.add(exercise)
+
+    for user_lemma_script in user_lemma_scripts:
+        session.delete(user_lemma_script)
     
     # Delete the lemma
     session.delete(lemma)

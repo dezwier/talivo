@@ -14,6 +14,7 @@ from app.models.models import (
     Topic,
 )
 from app.services.lemma_service import create_or_update_lemma_from_llm_data
+from app.services.lemma_script_service import get_default_script_text_for_lemma
 from app.services.prompt_service import generate_lemma_user_prompt
 
 
@@ -151,7 +152,7 @@ def test_generate_lemma_user_prompt_lists_requested_scripts():
     assert 'default script is "kanji"' in prompt.lower()
 
 
-def test_create_or_update_lemma_writes_lemma_script_and_syncs_legacy_term(client: TestClient, test_user):
+def test_create_or_update_lemma_writes_lemma_script_default_text(test_user):
     user, _ = test_user
     with Session(engine) as session:
         if session.get(Language, "jp") is None:
@@ -197,7 +198,7 @@ def test_create_or_update_lemma_writes_lemma_script_and_syncs_legacy_term(client
             replace_existing=True,
             updated_by_user_id=user.id,
         )
-        assert lemma.term == "今日は"
+        assert get_default_script_text_for_lemma(session, lemma.id) == "今日は"
 
         updated = create_or_update_lemma_from_llm_data(
             session=session,
@@ -214,7 +215,7 @@ def test_create_or_update_lemma_writes_lemma_script_and_syncs_legacy_term(client
             updated_by_user_id=user.id,
         )
         assert updated.id == lemma.id
-        assert updated.term == "明日は"
+        assert get_default_script_text_for_lemma(session, updated.id) == "明日は"
 
         script_texts = {
             code: text

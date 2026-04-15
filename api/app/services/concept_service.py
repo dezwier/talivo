@@ -17,7 +17,8 @@ from app.models.models import (
     GrammarBreakdownUsageLog,
     GrammarCatalogLemma,
     Lemma,
-    UserLemma,
+    UserLemmaScript,
+    Exercise,
     Topic,
 )
 from app.models.user_topic import UserTopic
@@ -48,7 +49,7 @@ def delete_concept_and_associated_resources(
     
     This function deletes:
     - All ConceptTopic records for this concept
-    - All UserLemmas that reference lemmas for this concept
+    - All user progress rows that reference lemmas for this concept
     - All Lemmas for this concept
     - The concept's image file (if it exists)
     - The Concept itself
@@ -91,7 +92,7 @@ def delete_concept_and_associated_resources(
         select(Lemma).where(Lemma.concept_id == concept_id)
     ).all()
     
-    # Delete all UserLemmas that reference these lemmas
+    # Delete all user progress rows that reference these lemmas
     lemma_ids = [lemma.id for lemma in lemmas]
     if lemma_ids:
         grammar_tags = session.exec(
@@ -106,11 +107,19 @@ def delete_concept_and_associated_resources(
         for grammar_breakdown in grammar_breakdowns:
             session.delete(grammar_breakdown)
 
-        user_lemmas = session.exec(
-            select(UserLemma).where(UserLemma.lemma_id.in_(lemma_ids))  # type: ignore
+        user_lemma_scripts = session.exec(
+            select(UserLemmaScript).where(UserLemmaScript.lemma_id.in_(lemma_ids))  # type: ignore
         ).all()
-        for user_lemma in user_lemmas:
-            session.delete(user_lemma)
+        user_lemma_script_ids = [row.id for row in user_lemma_scripts if row.id is not None]
+        if user_lemma_script_ids:
+            exercises = session.exec(
+                select(Exercise).where(Exercise.user_lemma_script_id.in_(user_lemma_script_ids))  # type: ignore[arg-type]
+            ).all()
+            for exercise in exercises:
+                exercise.user_lemma_script_id = None
+                session.add(exercise)
+        for user_lemma_script in user_lemma_scripts:
+            session.delete(user_lemma_script)
     
     # Delete all lemmas
     for lemma in lemmas:
@@ -171,11 +180,19 @@ def delete_concept_and_associated_resources_no_commit(
         for grammar_breakdown in grammar_breakdowns:
             session.delete(grammar_breakdown)
 
-        user_lemmas = session.exec(
-            select(UserLemma).where(UserLemma.lemma_id.in_(lemma_ids))  # type: ignore
+        user_lemma_scripts = session.exec(
+            select(UserLemmaScript).where(UserLemmaScript.lemma_id.in_(lemma_ids))  # type: ignore
         ).all()
-        for user_lemma in user_lemmas:
-            session.delete(user_lemma)
+        user_lemma_script_ids = [row.id for row in user_lemma_scripts if row.id is not None]
+        if user_lemma_script_ids:
+            exercises = session.exec(
+                select(Exercise).where(Exercise.user_lemma_script_id.in_(user_lemma_script_ids))  # type: ignore[arg-type]
+            ).all()
+            for exercise in exercises:
+                exercise.user_lemma_script_id = None
+                session.add(exercise)
+        for user_lemma_script in user_lemma_scripts:
+            session.delete(user_lemma_script)
 
     for lemma in lemmas:
         session.delete(lemma)
@@ -187,8 +204,8 @@ def delete_concept_and_associated_resources_no_commit(
 def delete_concept_owned_resources_only(session: Session, concept_id: int) -> None:
     """
     Delete a concept and its owned resources (image, ConceptTopic, Lemma, Concept)
-    without deleting any UserLemma rows. Used when deleting a user account:
-    only call this for concepts where no other user has a UserLemma for its lemmas.
+    without deleting any user progress rows. Used when deleting a user account:
+    only call this for concepts where no other user has user progress for its lemmas.
 
     Does not commit; caller is responsible for committing.
     """
@@ -236,7 +253,7 @@ def delete_concept_owned_resources_only(session: Session, concept_id: int) -> No
         session.delete(lemma)
 
     session.delete(concept)
-    logger.info(f"Deleted concept {concept_id} owned resources only (no UserLemmas)")
+    logger.info(f"Deleted concept {concept_id} owned resources only (no user progress deletion)")
 
 
 from app.core.config import settings

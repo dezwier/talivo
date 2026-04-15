@@ -18,7 +18,6 @@ from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.grammar_article import GrammarArticle
 from app.models.user import User
 from app.models.user_auth_identity import UserAuthIdentity
-from app.models.user_lemma import UserLemma
 from app.models.user_lemma_script import UserLemmaScript
 from app.models.exercise import Exercise
 from app.models.lesson import Lesson
@@ -58,7 +57,6 @@ _models_module.GrammarCatalogLemma = GrammarCatalogLemma
 _models_module.GrammarArticle = GrammarArticle
 _models_module.User = User
 _models_module.UserAuthIdentity = UserAuthIdentity
-_models_module.UserLemma = UserLemma
 _models_module.UserLemmaScript = UserLemmaScript
 _models_module.Exercise = Exercise
 _models_module.Lesson = Lesson
@@ -95,7 +93,6 @@ __all__ = [
     'GrammarArticle',
     'User',
     'UserAuthIdentity',
-    'UserLemma',
     'UserLemmaScript',
     'Exercise',
     'Lesson',

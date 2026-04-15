@@ -30,6 +30,7 @@ from app.models.models import (
 )
 from app.models.user_lemma_script import UserLemmaScript
 from app.models.user_notification import UserNotificationType
+from app.services.lemma_script_service import build_default_script_text_subquery
 from app.services.push_service import send_trophy_awarded_push
 from app.schemas.leaderboard import (
     UserLanguageStat,
@@ -137,7 +138,7 @@ def delete_user_data(
     
     This function deletes in the correct order to respect foreign key constraints:
     1. All Exercises (they reference user_lemma_script via foreign key)
-    2. All UserLemmas (they reference lemmas and users)
+    2. All UserLemmaScript rows (they reference lemmas, scripts, and users)
     3. All Lessons (they reference users)
     
     Args:
@@ -148,7 +149,7 @@ def delete_user_data(
         Dict with counts of deleted items:
         {
             'exercises_deleted': int,
-            'user_lemmas_deleted': int,
+            'user_lemma_scripts_deleted': int,
             'lessons_deleted': int
         }
         
@@ -161,26 +162,26 @@ def delete_user_data(
         raise ValueError(f"User with id {user_id} not found")
     
     # Get all user_lemma_script rows for this user
-    user_lemmas = session.exec(
+    user_lemma_scripts = session.exec(
         select(UserLemmaScript).where(UserLemmaScript.user_id == user_id)
     ).all()
     
-    user_lemma_ids = [ul.id for ul in user_lemmas]
+    user_lemma_script_ids = [ul.id for ul in user_lemma_scripts]
     
     # 1. Delete all Exercises that reference these user_lemma_script rows
     exercises_deleted = 0
-    if user_lemma_ids:
+    if user_lemma_script_ids:
         exercises = session.exec(
-            select(Exercise).where(Exercise.user_lemma_script_id.in_(user_lemma_ids))  # type: ignore
+            select(Exercise).where(Exercise.user_lemma_script_id.in_(user_lemma_script_ids))  # type: ignore
         ).all()
         exercises_deleted = len(exercises)
         for exercise in exercises:
             session.delete(exercise)
     
-    # 2. Delete all UserLemmas for this user
-    user_lemmas_deleted = len(user_lemmas)
-    for user_lemma in user_lemmas:
-        session.delete(user_lemma)
+    # 2. Delete all UserLemmaScript rows for this user
+    user_lemma_scripts_deleted = len(user_lemma_scripts)
+    for user_lemma_script in user_lemma_scripts:
+        session.delete(user_lemma_script)
     
     # 3. Delete all Lessons for this user
     lessons = session.exec(
@@ -196,13 +197,13 @@ def delete_user_data(
     logger.info(
         f"Deleted user data for user {user_id}: "
         f"{exercises_deleted} exercises, "
-        f"{user_lemmas_deleted} user_lemmas, "
+            f"{user_lemma_scripts_deleted} user_lemma_script rows, "
         f"{lessons_deleted} lessons"
     )
     
     return {
         'exercises_deleted': exercises_deleted,
-        'user_lemmas_deleted': user_lemmas_deleted,
+        'user_lemma_scripts_deleted': user_lemma_scripts_deleted,
         'lessons_deleted': lessons_deleted
     }
 
@@ -210,7 +211,7 @@ def delete_user_data(
 def delete_user_account(session: Session, user_id: int) -> None:
     """
     Permanently delete a user and all data owned by or tied to that user only.
-    Does not delete shared resources (e.g. Topic rows, other users' UserLemmas).
+    Does not delete shared resources (e.g. Topic rows, other users' UserLemmaScript rows).
     Deletion order respects foreign key constraints. Single transaction (one commit at end).
     """
     user = session.get(User, user_id)
@@ -220,20 +221,20 @@ def delete_user_account(session: Session, user_id: int) -> None:
     firebase_uid = (user.firebase_uid or "").strip() or None
 
     # 1. Exercises (via user's user_lemma_script rows)
-    user_lemmas = session.exec(
+    user_lemma_scripts = session.exec(
         select(UserLemmaScript).where(UserLemmaScript.user_id == user_id)
     ).all()
-    user_lemma_ids = [ul.id for ul in user_lemmas]
-    if user_lemma_ids:
+    user_lemma_script_ids = [ul.id for ul in user_lemma_scripts]
+    if user_lemma_script_ids:
         exercises = session.exec(
-            select(Exercise).where(Exercise.user_lemma_script_id.in_(user_lemma_ids))  # type: ignore
+            select(Exercise).where(Exercise.user_lemma_script_id.in_(user_lemma_script_ids))  # type: ignore
         ).all()
         for exercise in exercises:
             session.delete(exercise)
 
-    # 2. UserLemmas (cards)
-    for user_lemma in user_lemmas:
-        session.delete(user_lemma)
+    # 2. UserLemmaScript rows (cards)
+    for user_lemma_script in user_lemma_scripts:
+        session.delete(user_lemma_script)
 
     # 3. Lessons
     lessons = session.exec(select(Lesson).where(Lesson.user_id == user_id)).all()
@@ -335,20 +336,20 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
         raise ValueError(f"User with id {user_id} not found")
 
     # 1. Exercises (via user's user_lemma_script rows)
-    user_lemmas = session.exec(
+    user_lemma_scripts = session.exec(
         select(UserLemmaScript).where(UserLemmaScript.user_id == user_id)
     ).all()
-    user_lemma_ids = [ul.id for ul in user_lemmas]
-    if user_lemma_ids:
+    user_lemma_script_ids = [ul.id for ul in user_lemma_scripts]
+    if user_lemma_script_ids:
         exercises = session.exec(
-            select(Exercise).where(Exercise.user_lemma_script_id.in_(user_lemma_ids))  # type: ignore
+            select(Exercise).where(Exercise.user_lemma_script_id.in_(user_lemma_script_ids))  # type: ignore
         ).all()
         for exercise in exercises:
             session.delete(exercise)
 
-    # 2. UserLemmas
-    for user_lemma in user_lemmas:
-        session.delete(user_lemma)
+    # 2. UserLemmaScript rows
+    for user_lemma_script in user_lemma_scripts:
+        session.delete(user_lemma_script)
 
     # 3. Lessons
     lessons = session.exec(select(Lesson).where(Lesson.user_id == user_id)).all()
@@ -484,6 +485,7 @@ def get_user_stats_data(session: Session) -> Tuple[List, List]:
     """
     lemma_alias = aliased(Lemma)
     user_lemma_alias = aliased(UserLemmaScript)
+    default_text_subquery = build_default_script_text_subquery()
     
     # Query: Get lemma counts per user and language
     stats_query = (
@@ -497,10 +499,7 @@ def get_user_stats_data(session: Session) -> Tuple[List, List]:
             user_lemma_alias,
             user_lemma_alias.lemma_id == lemma_alias.id
         )
-        .where(
-            lemma_alias.term.isnot(None),
-            lemma_alias.term != ""
-        )
+        .join(default_text_subquery, default_text_subquery.c.lemma_id == lemma_alias.id)
         .group_by(user_lemma_alias.user_id, lemma_alias.language_code)
     )
     
@@ -511,17 +510,14 @@ def get_user_stats_data(session: Session) -> Tuple[List, List]:
         select(
             user_lemma_alias.user_id,
             lemma_alias.language_code,
-            lemma_alias.term
+            default_text_subquery.c.default_text.label("term")
         )
         .select_from(lemma_alias)
         .join(
             user_lemma_alias,
             user_lemma_alias.lemma_id == lemma_alias.id
         )
-        .where(
-            lemma_alias.term.isnot(None),
-            lemma_alias.term != ""
-        )
+        .join(default_text_subquery, default_text_subquery.c.lemma_id == lemma_alias.id)
     )
     
     words_results = session.exec(words_query).all()

@@ -370,7 +370,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                   barGroups: chartDistribution.map((binData) {
                     const pastelDarkGreen = Color(0xFF6B8E5A);
                     const pastelDarkOrange = Color.fromARGB(255, 222, 222, 222);
-                    const pastelBlue = Color.fromARGB(255, 86, 165, 197); // New (concepts with no user_lemma)
+                    const pastelBlue = Color.fromARGB(255, 86, 165, 197); // New (concepts with no user_lemma_script row)
                     const gold = Color.fromARGB(255, 223, 175, 17); // Bin 10+ "not due"
                     
                     final numBins = chartDistribution.length;

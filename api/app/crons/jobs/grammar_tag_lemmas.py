@@ -46,8 +46,9 @@ from app.models.grammar_catalog import GrammarCatalog
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.language import Language
 from app.models.lemma import Lemma
-from app.models.user_lemma import UserLemma
+from app.models.user_lemma_script import UserLemmaScript
 from app.services.llm_service import call_gemini_api
+from app.services.lemma_script_service import get_default_script_texts_for_lemmas
 
 logger = logging.getLogger(__name__)
 
@@ -404,12 +405,12 @@ def _lemma_priority_by_id(session: Session, lemma_ids: list[int]) -> dict[int, t
         return {}
     stmt = (
         select(
-            UserLemma.lemma_id,
-            func.max(UserLemma.leitner_bin),
-            func.count(UserLemma.id),
+            UserLemmaScript.lemma_id,
+            func.max(UserLemmaScript.leitner_bin),
+            func.count(func.distinct(UserLemmaScript.user_id)),
         )
-        .where(UserLemma.lemma_id.in_(lemma_ids))
-        .group_by(UserLemma.lemma_id)
+        .where(UserLemmaScript.lemma_id.in_(lemma_ids))
+        .group_by(UserLemmaScript.lemma_id)
     )
     out: dict[int, tuple[int, int]] = {}
     for row in session.exec(stmt).all():
@@ -478,6 +479,10 @@ def run(
 
     for lang_code in sorted(by_lang.keys()):
         lang_rows = by_lang[lang_code]
+        default_text_by_lemma_id = get_default_script_texts_for_lemmas(
+            session,
+            [lem.id for lem in lang_rows if lem.id is not None],
+        )
         priority_map = _lemma_priority_by_id(
             session,
             [lem.id for lem in lang_rows if lem.id is not None],
@@ -486,7 +491,7 @@ def run(
             key=lambda lem: (
                 -priority_map.get(lem.id, (0, 0))[0],
                 -priority_map.get(lem.id, (0, 0))[1],
-                (lem.term or "").lower(),
+                default_text_by_lemma_id.get(int(lem.id or 0), "").lower(),
             )
         )
         lang = session.get(Language, lang_code)
@@ -500,7 +505,7 @@ def run(
         print(f"\n── {lang_code} ({language_name}) — {len(lang_rows)} lemma(s) ──\n", flush=True)
 
         for lem in lang_rows:
-            phrase = (lem.term or "").strip()
+            phrase = default_text_by_lemma_id.get(int(lem.id or 0), "").strip()
             if not phrase:
                 logger.warning("skip lemma id=%s: empty term", lem.id)
                 stats.skipped_empty_phrase += 1

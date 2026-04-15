@@ -92,13 +92,13 @@ def generate_lesson_concepts(
     native_language: Optional[str] = None,  # Native language (optional, will use user's if not provided)
     max_n: Optional[int] = None,  # Randomly select n concepts to return
     filter_config: Optional[FilterConfig] = None,  # Filter configuration
-    include_with_user_lemma: bool = False,  # Include concepts that have a user lemma for the user
-    include_without_user_lemma: bool = True,  # Include concepts that don't have a user lemma for the user
+    include_with_user_lemma: bool = False,  # Include concepts that have user progress rows for the user
+    include_without_user_lemma: bool = True,  # Include concepts that don't have user progress rows for the user
     concept_id: Optional[int] = None,  # Optional fixed concept ID for single-card lesson
     learning_script_codes: Optional[list[str]] = None,  # Optional script-code filter for learning language
 ) -> NewCardsResponse:
     """
-    Generate lesson concepts based on filters and user_lemma inclusion criteria.
+    Generate lesson concepts based on filters and user progress inclusion criteria.
     
     Filters concepts using the same parameters as the dictionary endpoint.
     Only returns concepts that have lemmas in both native and learning languages.
@@ -111,8 +111,8 @@ def generate_lesson_concepts(
         native_language: Native language code (optional, will use user's native language if not provided)
         max_n: Optional maximum number of concepts to randomly return. If not provided, returns all matching concepts.
         filter_config: FilterConfig object with filter parameters
-        include_with_user_lemma: Include concepts that have a user lemma for the user
-        include_without_user_lemma: Include concepts that don't have a user lemma for the user
+        include_with_user_lemma: Include concepts that have user progress rows for the user
+        include_without_user_lemma: Include concepts that don't have user progress rows for the user
     
     Returns:
         NewCardsResponse containing concepts with both native and learning language lemmas

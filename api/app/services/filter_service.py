@@ -439,7 +439,7 @@ def _new_concepts_subquery(user_id: int, visible_language_codes: Optional[List[s
     )
     if visible_language_codes:
         has_user_lemma = has_user_lemma.where(Lemma.language_code.in_(visible_language_codes))
-    # New = concept has visible lemma AND concept has no user_lemma for this user
+    # New = concept has visible lemma AND concept has no user_lemma_script row for this user
     return select(Concept.id).where(
         Concept.id.in_(with_visible_lemma),
         ~Concept.id.in_(has_user_lemma)

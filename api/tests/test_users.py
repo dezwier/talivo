@@ -65,7 +65,6 @@ def _create_concepts_for_language(
             Lemma(
                 concept_id=concept.id,
                 language_code=language_code,
-                term=f"lemma_{user_id}_{language_code}_{i}",
             )
         )
 

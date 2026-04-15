@@ -138,7 +138,7 @@ def upsert_default_script_text_for_language(
     language_code: str,
     text: str,
 ) -> None:
-    """Sync legacy lemma text column into the default script row."""
+    """Upsert text into the default script row for this lemma/language."""
     language_scripts = get_language_scripts(session, language_code)
     if not language_scripts:
         return

@@ -22,7 +22,7 @@ def complete_lesson_logic(
     user: User,
 ) -> CompleteLessonResponse:
     """
-    Complete a lesson by syncing exercises and updating user lemma progress.
+    Complete a lesson by syncing exercises and updating user lemma-script progress.
     
     This function:
     1. Validates the user and learning language
@@ -34,7 +34,7 @@ def complete_lesson_logic(
     
     Args:
         session: Database session
-        request: CompleteLessonRequest with kind, exercises and user_lemmas
+        request: CompleteLessonRequest with kind and exercises
         user: The authenticated user object
         
     Returns:
@@ -162,7 +162,6 @@ def complete_lesson_logic(
         
         # Create Exercise record with lesson_id
         exercise = Exercise(
-            user_lemma_id=None,
             user_lemma_script_id=user_lemma_script.id,
             lesson_id=lesson.id,
             exercise_type=exercise_data.exercise_type,
@@ -184,7 +183,7 @@ def complete_lesson_logic(
         logger.error(f"Error creating lesson and exercises for user {request.user_id}: {str(e)}")
         raise ValueError(f"Failed to create lesson and exercises: {str(e)}")
     
-    # Update SRS for all affected user lemmas based on exercises in this lesson
+    # Update SRS for all affected user lemma-script rows based on exercises in this lesson
     updated_user_lemmas_count = 0
     units_to_update = set()
     
@@ -193,7 +192,7 @@ def complete_lesson_logic(
         if exercise_data.exercise_type not in ['discovery', 'summary']:
             units_to_update.add((exercise_data.lemma_id, exercise_data.script_id))
     
-    # Update SRS for each user lemma using lesson-based logic (Fibonacci only, no bin cap)
+    # Update SRS for each user lemma-script row using lesson-based logic (Fibonacci only, no bin cap)
     interval_start_hours = user.leitner_interval_start
     completion_time = datetime.utcnow()
     
@@ -221,7 +220,7 @@ def complete_lesson_logic(
         logger.info(
             f"Lesson completed for user {request.user_id}: "
             f"{created_exercises_count} exercises created, "
-            f"{updated_user_lemmas_count} user lemmas updated"
+            f"{updated_user_lemmas_count} user lemma-script rows updated"
         )
     except Exception as e:
         session.rollback()

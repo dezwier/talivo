@@ -101,7 +101,7 @@ class LeitnerBinData {
 class LeitnerDistribution {
   final String languageCode;
   final List<LeitnerBinData> distribution;
-  /// Concepts (after filter) with no user_lemma for this user/language ("new" cards).
+  /// Concepts (after filter) with no user_lemma_script row for this user/language ("new" cards).
   final int newConceptsCount;
   /// Earliest next_review_at among lemmas that are not due (learning language).
   final DateTime? firstNextReviewAt;

@@ -1281,11 +1281,11 @@ async def delete_user_data_endpoint(
     session: Session = Depends(get_session)
 ):
     """
-    Delete all exercises, user_lemmas, and lessons for a user.
+    Delete all exercises, user_lemma_script rows, and lessons for a user.
     
     This endpoint permanently deletes:
-    - All exercises associated with the user's user_lemmas
-    - All user_lemmas for the user
+    - All exercises associated with the user's user_lemma_script rows
+    - All user_lemma_script rows for the user
     - All lessons for the user
     
     Args:
@@ -1301,7 +1301,8 @@ async def delete_user_data_endpoint(
             "success": True,
             "message": "User data deleted successfully",
             "exercises_deleted": result["exercises_deleted"],
-            "user_lemmas_deleted": result["user_lemmas_deleted"],
+            "user_lemma_scripts_deleted": result["user_lemma_scripts_deleted"],
+            "user_lemmas_deleted": result["user_lemma_scripts_deleted"],
             "lessons_deleted": result["lessons_deleted"]
         }
     except ValueError as e:
@@ -1323,7 +1324,7 @@ async def delete_all_data_keep_account(
 ):
     """
     Delete all data owned by or tied to the current user but keep the account.
-    Removes exercises, user_lemmas, lessons, notifications, concept creation logs,
+    Removes exercises, user_lemma_script rows, lessons, notifications, concept creation logs,
     all concepts owned by the user, topics only owned by the user, profile picture and name.
     """
     try:
