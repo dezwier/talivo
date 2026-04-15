@@ -21,6 +21,28 @@ from app.services.lemma_script_service import get_default_script_text_for_lemma
 from app.services.prompt_service import generate_lemma_user_prompt
 
 
+def _ensure_language_has_latin_default_script(session: Session, language_code: str) -> int:
+    latin_script = session.exec(select(Script).where(Script.code == "latin")).first()
+    if latin_script is None:
+        latin_script = Script(code="latin", name="Latin", type="alphabet")
+        session.add(latin_script)
+        session.commit()
+        session.refresh(latin_script)
+
+    if session.get(LanguageScript, (language_code, latin_script.id)) is None:
+        session.add(
+            LanguageScript(
+                language_code=language_code,
+                script_id=latin_script.id,
+                is_default=True,
+                learning_order=1,
+            )
+        )
+        session.commit()
+
+    return latin_script.id
+
+
 def test_get_lemmas_returns_200(client: TestClient):
     """GET /api/v1/lemmas returns 200 and list."""
     response = client.get("/api/v1/lemmas")
@@ -60,21 +82,7 @@ def test_get_lemmas_by_concept_includes_entry_kind_and_lemma_word(
         if session.get(Language, "nl") is None:
             session.add(Language(code="nl", name="Dutch"))
             session.commit()
-
-        if session.get(Script, 301) is None:
-            session.add(Script(id=301, code="latin", name="Latin", type="alphabet"))
-            session.commit()
-
-        if session.get(LanguageScript, ("nl", 301)) is None:
-            session.add(
-                LanguageScript(
-                    language_code="nl",
-                    script_id=301,
-                    is_default=True,
-                    learning_order=1,
-                )
-            )
-            session.commit()
+        latin_script_id = _ensure_language_has_latin_default_script(session, "nl")
 
         concept = Concept(user_id=user.id, term="huis")
         session.add(concept)
@@ -95,10 +103,8 @@ def test_get_lemmas_by_concept_includes_entry_kind_and_lemma_word(
         session.add(
             LemmaScript(
                 lemma_id=lemma.id,
-                script_id=301,
+                script_id=latin_script_id,
                 text="huis",
-                is_default=True,
-                user_id=user.id,
             )
         )
         session.add(
@@ -388,6 +394,7 @@ def test_create_or_update_lemma_strips_leading_article_from_word_text(test_user)
         if session.get(Language, "nl") is None:
             session.add(Language(code="nl", name="Dutch"))
             session.commit()
+        _ensure_language_has_latin_default_script(session, "nl")
 
         topic = Topic(name="Dutch")
         session.add(topic)
