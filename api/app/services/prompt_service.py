@@ -80,7 +80,7 @@ Additionally classify the translated lemma with `entry_kind`:
 - `sentence`: full predication (statement, question, command, exclamation)
 
 When `entry_kind` is `word`, also return `lemma_word` with:
-- `pos`: canonical part-of-speech name in the target language, lowercase
+- `pos`: canonical part-of-speech name in English, lowercase
 - `gender`: one of [masculine, feminine, neuter, common, uter, animate, inanimate, personal, impersonal, virile, nonvirile, human, nonhuman, other], or null when not applicable
 - `article`: canonical definite article for the word, lowercase, or null when not applicable
 - `example_sentence`: short and clear sentence in the target language showing usage
@@ -133,7 +133,7 @@ def generate_lemma_user_prompt(target_language: str, scripts: list[dict[str, obj
   "description": "in {name}, one or two full sentences (about 25 words max) for language learners: point out an interesting grammatical feature of the translated phrase (e.g. case, aspect, word order, particle) or give a short grammatical explanation of the translated phrase",
   "entry_kind": "word | phrase | sentence",
   "lemma_word": {{
-    "pos": "canonical part-of-speech name in {name}, lowercase",
+    "pos": "canonical part-of-speech name in English, lowercase",
     "gender": "masculine | feminine | neuter | common | uter | animate | inanimate | personal | impersonal | virile | nonvirile | human | nonhuman | other | null",
     "article": "canonical definite article in lowercase, or null",
     "example_sentence": "short and clear usage sentence in {name}"
@@ -153,6 +153,7 @@ Rules:
 - When `entry_kind` is `phrase` or `sentence`, return `"lemma_word": null`.
 - For `lemma_word.gender`, use only the listed allowed values or null.
 - Keep `lemma_word.article` lowercase and definite; use null where not applicable.
+- Keep `lemma_word.pos` in English lowercase. Preferred values: noun, proper noun, pronoun, verb, adjective, adverb, adposition, determiner, article, numeral, conjunction, particle, interjection, auxiliary, modal verb, classifier, other.
 """
 
 

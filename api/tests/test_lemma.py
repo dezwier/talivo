@@ -185,7 +185,7 @@ def test_validate_llm_lemma_data_normalizes_uppercase_gender():
     )
     assert data["lemma_word"]["gender"] == "neuter"
     assert data["lemma_word"]["article"] == "het"
-    assert data["lemma_word"]["pos"] == "zelfstandig naamwoord"
+    assert data["lemma_word"]["pos"] == "noun"
 
 
 def test_create_or_update_lemma_writes_lemma_script_default_text(test_user):
