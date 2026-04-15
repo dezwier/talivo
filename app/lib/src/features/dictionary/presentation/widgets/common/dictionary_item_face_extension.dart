@@ -546,7 +546,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SlidableLemmaWidget(
+        LanguageLemmaWidget(
           key: ValueKey<String>(
             'dictionary_lemma_${faceIdentity}_${languageCode.toLowerCase()}_${card.id}',
           ),
@@ -560,7 +560,6 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
           mutedTitle: forceMutedTitle,
           showGrammarTags: false,
           showAudio: true,
-          enableSlidable: false,
           initialExpandedGrammarItems:
               _grammarExpandedByFaceKey[grammarStateKey],
           onGrammarExpandedItemsChanged: includeTutorialWrappers

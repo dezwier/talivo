@@ -10,7 +10,6 @@ import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart'
 import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_logged_out_dummy.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
-import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/slidable_lemma_widget.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_widget.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_image_widget.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item_fading_tags_row.dart';
