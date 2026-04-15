@@ -42,18 +42,48 @@ router = APIRouter(prefix="/topics", tags=["topics"])
 
 
 def _user_owns_topic(session: Session, topic_id: int, user_id: int) -> bool:
-    """True iff there exists UserTopic with topic_id, user_id, owner=True."""
+    """True iff user is first owner or accepted co-owner for topic."""
+    if _user_is_first_owner(session, topic_id, user_id):
+        return True
     return session.exec(
         select(1).where(
             UserTopic.topic_id == topic_id,
             UserTopic.user_id == user_id,
             UserTopic.owner == True,  # noqa: E712
-            (
-                (UserTopic.share_requested_by_user_id.is_(None)) |
-                (UserTopic.share_status == TopicShareStatus.ACCEPTED.value)
-            ),
+            UserTopic.shared == True,  # noqa: E712
+            UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
         )
     ).first() is not None
+
+
+def _user_has_accepted_shared_access(session: Session, topic_id: int, user_id: int) -> bool:
+    """True iff user has an accepted share for the topic."""
+    return session.exec(
+        select(1).where(
+            UserTopic.topic_id == topic_id,
+            UserTopic.user_id == user_id,
+            UserTopic.shared == True,  # noqa: E712
+            UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
+        )
+    ).first() is not None
+
+
+def _user_can_view_topic(
+    session: Session,
+    topic: Topic,
+    current_user: Optional[User],
+) -> bool:
+    """True iff the topic is public or accessible to the current user."""
+    from app.models.enums import TopicVisibility
+
+    if topic.visibility == TopicVisibility.PUBLIC:
+        return True
+    if current_user is None:
+        return False
+    return (
+        _user_is_first_owner(session, topic.id, current_user.id)
+        or _user_has_accepted_shared_access(session, topic.id, current_user.id)
+    )
 
 
 def _owner_membership_effective_clause():
@@ -435,6 +465,17 @@ async def get_topics(
         )
         .exists()
     )
+    # Topics where current user is the first owner (creator): min owner user_id per topic.
+    # This is stricter than owner=True and protects against legacy bad owner rows.
+    first_owner_topic_ids_subq = (
+        select(UserTopic.topic_id)
+        .where(
+            UserTopic.owner == True,  # noqa: E712
+            _owner_membership_effective_clause(),
+        )
+        .group_by(UserTopic.topic_id)
+        .having(func.min(UserTopic.user_id) == user_id)
+    )
 
     # Public-only list: all public topics, ordered by followers desc then cards desc
     if only_public:
@@ -471,15 +512,9 @@ async def get_topics(
         if user_id is None:
             # Return empty list if not authenticated
             return TopicsResponse(topics=[], total=0 if limit is not None else None)
-        # Topics where current user is an owner
-        owned_topic_ids_subq = select(UserTopic.topic_id).where(
-            UserTopic.user_id == user_id,
-            UserTopic.owner == True,  # noqa: E712
-            _owner_membership_effective_clause(),
-        )
         query = (
             select(Topic)
-            .where(Topic.id.in_(owned_topic_ids_subq))
+            .where(Topic.id.in_(first_owner_topic_ids_subq))
             .outerjoin(subq, Topic.id == subq.c.topic_id)
             .outerjoin(ctq, Topic.id == ctq.c.topic_id)
         )
@@ -515,12 +550,17 @@ async def get_topics(
             func.coalesce(ctq.c.concept_cnt, 0).desc(),
         )
     else:
-        # Get topic IDs where user has subscribed or shared
+        # Get topic IDs where user has subscribed to public topics or has accepted share
         user_topics = session.exec(
-            select(UserTopic).where(
+            select(UserTopic)
+            .join(Topic, Topic.id == UserTopic.topic_id)
+            .where(
                 UserTopic.user_id == user_id,
                 or_(
-                    UserTopic.subscribed == True,  # type: ignore
+                    and_(
+                        UserTopic.subscribed == True,  # type: ignore
+                        Topic.visibility == TopicVisibility.PUBLIC,
+                    ),
                     and_(
                         UserTopic.shared == True,  # type: ignore
                         UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
@@ -530,14 +570,9 @@ async def get_topics(
         ).all()
         borrowed_topic_ids = [ut.topic_id for ut in user_topics]
 
-        # When logged in, return: own (topics where user is owner), public, borrowed
-        owned_topic_ids_subq = select(UserTopic.topic_id).where(
-            UserTopic.user_id == user_id,
-            UserTopic.owner == True,  # noqa: E712
-            _owner_membership_effective_clause(),
-        )
+        # When logged in, return: own (topics where user is first owner), public, borrowed
         conditions = [
-            Topic.id.in_(owned_topic_ids_subq),
+            Topic.id.in_(first_owner_topic_ids_subq),
             Topic.visibility == TopicVisibility.PUBLIC
         ]
         if borrowed_topic_ids:
@@ -657,10 +692,14 @@ async def get_your_topic_islands(
         )
         .exists()
     )
-    owned_topic_ids_subq = select(UserTopic.topic_id).where(
-        UserTopic.user_id == user_id,
-        UserTopic.owner == True,  # noqa: E712
-        _owner_membership_effective_clause(),
+    owned_topic_ids_subq = (
+        select(UserTopic.topic_id)
+        .where(
+            UserTopic.owner == True,  # noqa: E712
+            _owner_membership_effective_clause(),
+        )
+        .group_by(UserTopic.topic_id)
+        .having(func.min(UserTopic.user_id) == user_id)
     )
 
     # (1) Own public: topic_id, segment=1, sort1=sub_cnt, sort2=concept_cnt
@@ -927,7 +966,11 @@ async def get_topic(
     topic = session.get(Topic, topic_id)
     if not topic:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
-    
+
+    if not _user_can_view_topic(session, topic, current_user):
+        # Do not leak whether a private topic exists.
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
+
     return build_topic_response(topic, session, current_user)
 
 

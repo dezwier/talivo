@@ -95,6 +95,210 @@ def test_get_topic_by_id_returns_200(client: TestClient, test_user, auth_headers
     assert response.json()["name"] == "Get By Id Topic"
 
 
+def test_get_private_topic_by_id_not_shared_returns_404(client: TestClient):
+    """Another user cannot fetch a private topic that was not shared."""
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        owner = _create_user(session, f"owner_{suffix}", f"owner_{suffix}@example.com")
+        outsider = _create_user(session, f"outsider_{suffix}", f"outsider_{suffix}@example.com")
+        topic = Topic(name="Private Hidden", visibility=TopicVisibility.PRIVATE)
+        session.add(topic)
+        session.flush()
+        session.add(
+            UserTopic(
+                user_id=owner.id,
+                topic_id=topic.id,
+                owner=True,
+                liked=False,
+                subscribed=False,
+                shared=False,
+            )
+        )
+        session.commit()
+        topic_id = topic.id
+        outsider_id = outsider.id
+
+    outsider_token = create_access_token(data={"sub": str(outsider_id)})
+    outsider_headers = {"Authorization": f"Bearer {outsider_token}"}
+
+    response = client.get(f"/api/v1/topics/{topic_id}", headers=outsider_headers)
+    assert response.status_code == 404
+
+
+def test_get_topics_excludes_private_subscribed_rows_without_share(client: TestClient):
+    """Legacy subscribed rows must not grant access to private topics."""
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        owner = _create_user(session, f"owner2_{suffix}", f"owner2_{suffix}@example.com")
+        talivo = _create_user(session, f"talivo_{suffix}", f"talivo_{suffix}@example.com")
+        topic = Topic(name="Dino Mio", visibility=TopicVisibility.PRIVATE)
+        session.add(topic)
+        session.flush()
+        session.add(
+            UserTopic(
+                user_id=owner.id,
+                topic_id=topic.id,
+                owner=True,
+                liked=False,
+                subscribed=False,
+                shared=False,
+            )
+        )
+        # Simulate legacy/bad data where private topic has subscribed=True.
+        session.add(
+            UserTopic(
+                user_id=talivo.id,
+                topic_id=topic.id,
+                owner=False,
+                liked=False,
+                subscribed=True,
+                shared=False,
+            )
+        )
+        session.commit()
+        topic_id = topic.id
+        talivo_id = talivo.id
+
+    talivo_token = create_access_token(data={"sub": str(talivo_id)})
+    talivo_headers = {"Authorization": f"Bearer {talivo_token}"}
+
+    response = client.get("/api/v1/topics", headers=talivo_headers)
+    assert response.status_code == 200
+    topic_ids = [t["id"] for t in response.json()["topics"]]
+    assert topic_id not in topic_ids
+
+
+def test_get_topics_excludes_private_when_non_creator_owner_row_exists(client: TestClient):
+    """Legacy owner=true row for non-creator must not expose private topic."""
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        dezwier = _create_user(session, f"dezwier_{suffix}", f"dezwier_{suffix}@example.com")
+        talivo = _create_user(session, f"talivo2_{suffix}", f"talivo2_{suffix}@example.com")
+        topic = Topic(name="Work", visibility=TopicVisibility.PRIVATE)
+        session.add(topic)
+        session.flush()
+        # Real creator
+        session.add(
+            UserTopic(
+                user_id=dezwier.id,
+                topic_id=topic.id,
+                owner=True,
+                liked=False,
+                subscribed=False,
+                shared=False,
+            )
+        )
+        # Bad legacy row: non-creator incorrectly marked owner
+        session.add(
+            UserTopic(
+                user_id=talivo.id,
+                topic_id=topic.id,
+                owner=True,
+                liked=False,
+                subscribed=False,
+                shared=False,
+            )
+        )
+        session.commit()
+        topic_id = topic.id
+        talivo_id = talivo.id
+
+    talivo_token = create_access_token(data={"sub": str(talivo_id)})
+    talivo_headers = {"Authorization": f"Bearer {talivo_token}"}
+
+    response = client.get("/api/v1/topics", headers=talivo_headers)
+    assert response.status_code == 200
+    topic_ids = [t["id"] for t in response.json()["topics"]]
+    assert topic_id not in topic_ids
+
+
+def test_get_topics_only_own_excludes_private_when_non_creator_owner_row_exists(client: TestClient):
+    """only_own should only include first-owner topics."""
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        dezwier = _create_user(session, f"dezwier2_{suffix}", f"dezwier2_{suffix}@example.com")
+        talivo = _create_user(session, f"talivo3_{suffix}", f"talivo3_{suffix}@example.com")
+        topic = Topic(name="Languages", visibility=TopicVisibility.PRIVATE)
+        session.add(topic)
+        session.flush()
+        session.add(
+            UserTopic(
+                user_id=dezwier.id,
+                topic_id=topic.id,
+                owner=True,
+                liked=False,
+                subscribed=False,
+                shared=False,
+            )
+        )
+        session.add(
+            UserTopic(
+                user_id=talivo.id,
+                topic_id=topic.id,
+                owner=True,
+                liked=False,
+                subscribed=False,
+                shared=False,
+            )
+        )
+        session.commit()
+        topic_id = topic.id
+        talivo_id = talivo.id
+
+    talivo_token = create_access_token(data={"sub": str(talivo_id)})
+    talivo_headers = {"Authorization": f"Bearer {talivo_token}"}
+
+    response = client.get("/api/v1/topics", params={"only_own": True}, headers=talivo_headers)
+    assert response.status_code == 200
+    topic_ids = [t["id"] for t in response.json()["topics"]]
+    assert topic_id not in topic_ids
+
+
+def test_put_topic_forbidden_for_non_creator_legacy_owner_row(client: TestClient):
+    """Non-creator with bad owner=true row cannot update private topic."""
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        dezwier = _create_user(session, f"dezwier3_{suffix}", f"dezwier3_{suffix}@example.com")
+        talivo = _create_user(session, f"talivo4_{suffix}", f"talivo4_{suffix}@example.com")
+        topic = Topic(name="Dino Mio", visibility=TopicVisibility.PRIVATE)
+        session.add(topic)
+        session.flush()
+        session.add(
+            UserTopic(
+                user_id=dezwier.id,
+                topic_id=topic.id,
+                owner=True,
+                liked=False,
+                subscribed=False,
+                shared=False,
+            )
+        )
+        # Simulate corrupted owner row for non-creator.
+        session.add(
+            UserTopic(
+                user_id=talivo.id,
+                topic_id=topic.id,
+                owner=True,
+                liked=False,
+                subscribed=False,
+                shared=False,
+            )
+        )
+        session.commit()
+        topic_id = topic.id
+        talivo_id = talivo.id
+
+    talivo_token = create_access_token(data={"sub": str(talivo_id)})
+    talivo_headers = {"Authorization": f"Bearer {talivo_token}"}
+
+    response = client.put(
+        f"/api/v1/topics/{topic_id}",
+        json={"name": "ShouldNotWork"},
+        headers=talivo_headers,
+    )
+    assert response.status_code == 403
+
+
 def test_post_leave_shared_as_owner_returns_400(
     client: TestClient, test_user, auth_headers: dict
 ):
