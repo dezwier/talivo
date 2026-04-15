@@ -20,7 +20,14 @@ class LemmaWord(SQLModel, table=True):
     pos: Optional[str] = None
     gender: Optional[LemmaGender] = Field(
         default=None,
-        sa_column=Column(SAEnum(LemmaGender, name="lemma_gender"), nullable=True),
+        sa_column=Column(
+            SAEnum(
+                LemmaGender,
+                name="lemma_gender",
+                values_callable=lambda enum_cls: [item.value for item in enum_cls],
+            ),
+            nullable=True,
+        ),
     )
     article: Optional[str] = None
     example_sentence: Optional[str] = None
