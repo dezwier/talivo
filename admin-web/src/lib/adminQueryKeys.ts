@@ -1,10 +1,13 @@
 /** Central query keys for admin API caches and invalidation. */
 
 export const adminQueryKeys = {
-  conceptsOverTime: (from: string, to: string) =>
-    ['admin', 'analytics', 'concepts-over-time', from, to] as const,
+  conceptsOverTime: (from: string, to: string, scope: string, entryKindsSorted: string) =>
+    ['admin', 'analytics', 'concepts-over-time', from, to, scope, entryKindsSorted] as const,
 
-  lemmasByLanguage: () => ['admin', 'analytics', 'lemmas-by-language'] as const,
+  lemmasByLanguage: (scope: string) => ['admin', 'analytics', 'lemmas-by-language', scope] as const,
+
+  entryKindDistribution: (from: string, to: string, scope: string, entryKindsSorted: string) =>
+    ['admin', 'analytics', 'entry-kind-distribution', from, to, scope, entryKindsSorted] as const,
 
   userDimensions: () => ['admin', 'analytics', 'user-dimensions'] as const,
 

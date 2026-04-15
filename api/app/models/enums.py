@@ -58,3 +58,28 @@ class ExerciseType(str, Enum):
     CLOSE_EXERCISE = "close_exercise"
     CLOSE_FREE_EXERCISE = "close_free_exercise"
 
+
+class LemmaEntryKind(str, Enum):
+    """Entry kind for lemma surface text."""
+    WORD = "word"
+    PHRASE = "phrase"
+    SENTENCE = "sentence"
+
+
+class LemmaGender(str, Enum):
+    """Broad grammatical-gender set across languages."""
+    MASCULINE = "masculine"
+    FEMININE = "feminine"
+    NEUTER = "neuter"
+    COMMON = "common"
+    UTER = "uter"
+    ANIMATE = "animate"
+    INANIMATE = "inanimate"
+    PERSONAL = "personal"
+    IMPERSONAL = "impersonal"
+    VIRILE = "virile"
+    NONVIRILE = "nonvirile"
+    HUMAN = "human"
+    NONHUMAN = "nonhuman"
+    OTHER = "other"
+

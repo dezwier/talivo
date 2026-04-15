@@ -94,6 +94,19 @@ class LemmasByLanguageResponse(BaseModel):
     rows: List[LanguageCountRow]
 
 
+class EntryKindCountRow(BaseModel):
+    """Concept count for one lemma entry kind."""
+
+    entry_kind: Literal["word", "phrase", "sentence"]
+    count: int = Field(..., ge=0)
+
+
+class EntryKindDistributionResponse(BaseModel):
+    """Concept counts grouped by lemma entry kind."""
+
+    rows: List[EntryKindCountRow]
+
+
 class GrammarLemmaDimensionsLanguageRow(BaseModel):
     """Learning language present in grammar_catalog (for admin Grammar chart filters)."""
 

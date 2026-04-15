@@ -49,6 +49,8 @@ def get_concepts_over_time(
     *,
     from_s: str | None,
     to_s: str | None,
+    entry_kinds: List[str] | None = None,
+    scope: str = "card",
 ) -> List[Tuple[str, int]]:
     """
     Daily counts of concepts created in [from, to] (inclusive calendar days).
@@ -56,13 +58,23 @@ def get_concepts_over_time(
     Returns list of (date_str YYYY-MM-DD, count).
     """
     start, end = _parse_range(from_s, to_s)
-    day_bucket = func.date_trunc("day", Concept.created_at).label("day")
-    stmt = (
-        select(day_bucket, func.count(Concept.id))
-        .where(Concept.created_at >= start, Concept.created_at < end)
-        .group_by(day_bucket)
-        .order_by(day_bucket)
-    )
+    if scope not in ("card", "lemma"):
+        raise ValueError("scope must be card or lemma")
+    if scope == "lemma":
+        day_bucket = func.date_trunc("day", Lemma.created_at).label("day")
+    else:
+        day_bucket = func.date_trunc("day", Concept.created_at).label("day")
+    kinds = [str(k).strip().lower() for k in (entry_kinds or []) if str(k).strip()]
+    if scope == "lemma":
+        stmt = select(day_bucket, func.count(Lemma.id)).where(Lemma.created_at >= start, Lemma.created_at < end)
+        if kinds:
+            stmt = stmt.where(Lemma.entry_kind.in_(kinds))
+    else:
+        count_expr = func.count(func.distinct(Concept.id)) if kinds else func.count(Concept.id)
+        stmt = select(day_bucket, count_expr).where(Concept.created_at >= start, Concept.created_at < end)
+        if kinds:
+            stmt = stmt.join(Lemma, Lemma.concept_id == Concept.id).where(Lemma.entry_kind.in_(kinds))
+    stmt = stmt.group_by(day_bucket).order_by(day_bucket)
     rows = session.exec(stmt).all()
     out: List[Tuple[str, int]] = []
     for day_val, cnt in rows:
@@ -73,6 +85,49 @@ def get_concepts_over_time(
         else:
             date_str = str(day_val)[:10]
         out.append((date_str, int(cnt)))
+    return out
+
+
+def get_entry_kind_distribution(
+    session: Session,
+    *,
+    from_s: str | None,
+    to_s: str | None,
+    entry_kinds: List[str] | None = None,
+    scope: str = "card",
+) -> List[Tuple[str, int]]:
+    """
+    Distribution of concept counts by lemma entry kind in [from, to] (inclusive days).
+
+    Returns list of (entry_kind, count).
+    """
+    start, end = _parse_range(from_s, to_s)
+    if scope not in ("card", "lemma"):
+        raise ValueError("scope must be card or lemma")
+    kinds = [str(k).strip().lower() for k in (entry_kinds or []) if str(k).strip()]
+    if scope == "lemma":
+        stmt = (
+            select(Lemma.entry_kind, func.count(Lemma.id).label("cnt"))
+            .select_from(Lemma)
+            .where(Lemma.created_at >= start, Lemma.created_at < end)
+        )
+    else:
+        stmt = (
+            select(Lemma.entry_kind, func.count(func.distinct(Concept.id)).label("cnt"))
+            .select_from(Concept)
+            .join(Lemma, Lemma.concept_id == Concept.id)
+            .where(Concept.created_at >= start, Concept.created_at < end)
+        )
+    if kinds:
+        stmt = stmt.where(Lemma.entry_kind.in_(kinds))
+    stmt = stmt.group_by(Lemma.entry_kind).order_by(Lemma.entry_kind)
+
+    rows = session.exec(stmt).all()
+    out: List[Tuple[str, int]] = []
+    for kind, cnt in rows:
+        if kind is None:
+            continue
+        out.append((str(kind), int(cnt or 0)))
     return out
 
 
@@ -179,9 +234,20 @@ def get_user_filter_dimensions(session: Session) -> Tuple[List[Tuple[str, str]],
     return natives, learning
 
 
-def get_lemmas_by_language(session: Session) -> List[Tuple[str, str, int]]:
-    """Count lemmas per language; returns (code, name, count) ordered by count descending."""
-    cnt = func.count(Lemma.id).label("cnt")
+def get_lemmas_by_language(session: Session, *, scope: str = "lemma") -> List[Tuple[str, str, int]]:
+    """
+    Count entries per language and return (code, name, count) ordered by count descending.
+
+    scope=lemma: count lemma rows.
+    scope=card: count distinct concepts per language.
+    """
+    if scope not in ("card", "lemma"):
+        raise ValueError("scope must be card or lemma")
+    cnt = (
+        func.count(func.distinct(Lemma.concept_id)).label("cnt")
+        if scope == "card"
+        else func.count(Lemma.id).label("cnt")
+    )
     stmt = (
         select(Lemma.language_code, Language.name, cnt)
         .join(Language, Lemma.language_code == Language.code)

@@ -1,6 +1,8 @@
 from pydantic import BaseModel, Field, field_validator, computed_field
 from typing import Optional, List
 
+from app.models.enums import LemmaEntryKind, LemmaGender
+
 
 class LemmaScriptTextRequest(BaseModel):
     """Script-specific request payload for lemma text."""
@@ -18,6 +20,14 @@ class LemmaScriptTextResponse(BaseModel):
     text: str
 
 
+class LemmaWordData(BaseModel):
+    """Word-specific lemma metadata."""
+    pos: Optional[str] = None
+    gender: Optional[LemmaGender] = None
+    article: Optional[str] = None
+    example_sentence: Optional[str] = None
+
+
 class LemmaResponse(BaseModel):
     """Lemma response schema."""
     id: int
@@ -33,6 +43,8 @@ class LemmaResponse(BaseModel):
     description: Optional[str] = None
     ipa: Optional[str] = None
     notes: Optional[str] = None
+    entry_kind: LemmaEntryKind = LemmaEntryKind.SENTENCE
+    lemma_word: Optional[LemmaWordData] = None
 
     # Generated on the fly from lemma id + extension (no longer stored in DB)
     @computed_field
@@ -106,6 +118,8 @@ class LLMLemmaData(BaseModel):
     scripts: Optional[List[dict]] = None
     ipa: Optional[str] = None
     description: str
+    entry_kind: LemmaEntryKind
+    lemma_word: Optional[LemmaWordData] = None
 
     @field_validator('term')
     @classmethod
@@ -165,6 +179,14 @@ class GenerateLemmaResponse(BaseModel):
     term: str = Field(..., description="The translated term in the target language")
     ipa: Optional[str] = Field(None, description="IPA pronunciation")
     description: str = Field(..., description="Description in the target language")
+    entry_kind: LemmaEntryKind = Field(
+        LemmaEntryKind.SENTENCE,
+        description="Generated entry kind",
+    )
+    lemma_word: Optional[LemmaWordData] = Field(
+        None,
+        description="Optional word metadata when entry_kind is word",
+    )
     token_usage: Optional[dict] = Field(None, description="Token usage information from LLM call")
 
 

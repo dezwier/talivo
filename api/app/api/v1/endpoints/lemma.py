@@ -19,6 +19,7 @@ from app.models.grammar_article import GrammarArticle
 from app.services.dictionary_service import fetch_cefr_by_grammar_catalog_ids
 from app.schemas.lemma import (
     LemmaResponse,
+    LemmaWordData,
     LemmaWithUserDataResponse,
     LemmaGrammarTagResponse,
     CreateLemmaRequest,
@@ -85,6 +86,17 @@ def _build_lemma_response(
         description=lemma.description,
         ipa=lemma.ipa,
         notes=lemma.notes,
+        entry_kind=lemma.entry_kind,
+        lemma_word=(
+            LemmaWordData(
+                pos=lemma.word_features.pos,
+                gender=lemma.word_features.gender,
+                article=lemma.word_features.article,
+                example_sentence=lemma.word_features.example_sentence,
+            )
+            if lemma.word_features is not None
+            else None
+        ),
     )
 
 
@@ -300,18 +312,9 @@ async def create_lemma(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Failed to create lemma",
         ) from e
-    return LemmaResponse(
-        id=lemma.id,
-        concept_id=lemma.concept_id,
-        language_code=lemma.language_code,
-        translation=_build_lemma_response(
-            lemma,
-            build_lemma_script_payloads(session, [lemma.id]).get(lemma.id, []),
-        ).translation,
-        script_texts=build_lemma_script_payloads(session, [lemma.id]).get(lemma.id, []),
-        description=lemma.description,
-        ipa=lemma.ipa,
-        notes=lemma.notes,
+    return _build_lemma_response(
+        lemma,
+        build_lemma_script_payloads(session, [lemma.id]).get(lemma.id, []),
     )
 
 
@@ -567,6 +570,8 @@ async def get_lemma_generation_status(
             term=result_data.get('term'),
             ipa=result_data.get('ipa'),
             description=result_data.get('description'),
+            entry_kind=result_data.get('entry_kind'),
+            lemma_word=result_data.get('lemma_word'),
             token_usage=result_data.get('token_usage'),
         )
 
@@ -623,6 +628,8 @@ async def get_batch_lemma_generation_status(
                     term=result_data.get('term'),
                     ipa=result_data.get('ipa'),
                     description=result_data.get('description'),
+                    entry_kind=result_data.get('entry_kind'),
+                    lemma_word=result_data.get('lemma_word'),
                     token_usage=result_data.get('token_usage'),
                 )
         job_statuses.append(JobStatusResponse(

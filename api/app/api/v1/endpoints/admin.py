@@ -2,7 +2,7 @@
 Admin-only endpoints (e.g. trophy award for ad-hoc historical backfill).
 """
 from datetime import datetime, timezone, timedelta
-from typing import List, Literal
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status as http_status
 from fastapi.responses import FileResponse
@@ -16,6 +16,8 @@ from app.models.models import User
 from app.utils.assets_utils import resolve_local_asset_path
 from app.schemas.admin import (
     ConceptsOverTimeResponse,
+    EntryKindCountRow,
+    EntryKindDistributionResponse,
     ExercisesOverTimeResponse,
     ContentReportAdminItem,
     ContentReportDimensionsResponse,
@@ -40,6 +42,7 @@ from app.schemas.admin import (
 )
 from app.services.admin_analytics_service import (
     get_concepts_over_time,
+    get_entry_kind_distribution,
     get_exercise_filter_dimensions,
     get_exercises_by_local_breakdown,
     get_exercises_over_time,
@@ -148,16 +151,58 @@ async def award_trophies_for_period_admin(
 async def admin_concepts_over_time(
     from_: str | None = Query(None, alias="from", description="Start date YYYY-MM-DD (inclusive)"),
     to: str | None = Query(None, description="End date YYYY-MM-DD (inclusive)"),
+    scope: Literal["card", "lemma"] = Query("card", description="Aggregation level: card (concept) or lemma"),
+    entry_kind: list[Literal["word", "phrase", "sentence"]] | None = Query(
+        None,
+        description="Repeat for each selected entry kind; omit = all kinds",
+    ),
     _current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
     """Daily concept creation counts (dashboard line chart: Cards)."""
     try:
-        pairs = get_concepts_over_time(session, from_s=from_, to_s=to)
+        pairs = get_concepts_over_time(
+            session,
+            from_s=from_,
+            to_s=to,
+            entry_kinds=entry_kind,
+            scope=scope,
+        )
     except ValueError as e:
         raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
     return ConceptsOverTimeResponse(
         buckets=[DailyCountBucket(date=d, count=c) for d, c in pairs]
+    )
+
+
+@router.get("/analytics/entry-kind-distribution", response_model=EntryKindDistributionResponse)
+async def admin_entry_kind_distribution(
+    from_: str | None = Query(None, alias="from", description="Start date YYYY-MM-DD (inclusive)"),
+    to: str | None = Query(None, description="End date YYYY-MM-DD (inclusive)"),
+    scope: Literal["card", "lemma"] = Query("card", description="Aggregation level: card (concept) or lemma"),
+    entry_kind: list[Literal["word", "phrase", "sentence"]] | None = Query(
+        None,
+        description="Repeat for each selected entry kind; omit = all kinds",
+    ),
+    _current_user: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_session),
+):
+    """Distribution of concepts by lemma entry kind (Cards tab pie chart)."""
+    try:
+        rows = get_entry_kind_distribution(
+            session,
+            from_s=from_,
+            to_s=to,
+            entry_kinds=entry_kind,
+            scope=scope,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+    return EntryKindDistributionResponse(
+        rows=[
+            EntryKindCountRow(entry_kind=kind, count=count)
+            for kind, count in rows
+        ]
     )
 
 
@@ -244,11 +289,12 @@ async def admin_user_dimensions(
 
 @router.get("/analytics/lemmas-by-language", response_model=LemmasByLanguageResponse)
 async def admin_lemmas_by_language(
+    scope: Literal["card", "lemma"] = Query("card", description="Aggregation level: card (concept) or lemma"),
     _current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
     """Lemma counts per language code (bar chart)."""
-    rows = get_lemmas_by_language(session)
+    rows = get_lemmas_by_language(session, scope=scope)
     return LemmasByLanguageResponse(
         rows=[
             LanguageCountRow(language_code=code, language_name=name, count=c)

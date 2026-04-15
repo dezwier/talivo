@@ -355,6 +355,11 @@ select {
   position: relative;
 }
 
+.chart-wrap-half {
+  width: 50%;
+  min-width: 18rem;
+}
+
 .chart-wrap-tall {
   height: 380px;
 }
@@ -556,6 +561,60 @@ select {
   color: var(--muted);
 }
 
+.entry-kind-filter-group {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.entry-kind-filter-group > legend {
+  padding: 0;
+  margin-bottom: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.entry-kind-filter-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.entry-kind-filter-group .entry-kind-filter-option + .entry-kind-filter-option {
+  margin-top: 0.45rem;
+}
+
+.scope-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  width: 100%;
+}
+
+.scope-toggle-btn {
+  min-height: 2.15rem;
+  border-radius: 6px;
+  border: 1px solid var(--btn-border);
+  background: var(--surface-mid);
+  color: var(--muted-2);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.scope-toggle-btn:hover {
+  background: var(--surface-hover);
+  color: var(--app-text);
+}
+
+.scope-toggle-btn.active {
+  border-color: var(--tab-active-border);
+  background: var(--tab-active-bg);
+  color: var(--app-text);
+}
+
 .learn-filter-field input[type='date'] {
   width: 100%;
   box-sizing: border-box;
@@ -650,6 +709,11 @@ select {
     flex: 1 1 auto;
     width: 100%;
     position: static;
+  }
+
+  .chart-wrap-half {
+    width: 100%;
+    min-width: 0;
   }
 }
 

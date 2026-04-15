@@ -10,6 +10,8 @@ from datetime import datetime
 
 from fastapi import HTTPException, status
 from app.models.models import Lemma, Concept, Language
+from app.models.lemma_word import LemmaWord
+from app.models.enums import LemmaEntryKind, LemmaGender
 from app.utils.text_utils import normalize_lemma_term
 from app.services.lemma_script_service import (
     build_default_script_text_subquery,
@@ -18,6 +20,54 @@ from app.services.lemma_script_service import (
 )
 
 logger = logging.getLogger(__name__)
+
+ALLOWED_ENTRY_KINDS = {item.value for item in LemmaEntryKind}
+ALLOWED_GENDERS = {item.value for item in LemmaGender}
+
+
+def _normalize_entry_kind(value: Any) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("entry_kind must be a non-empty string")
+    entry_kind = value.strip().lower()
+    if entry_kind not in ALLOWED_ENTRY_KINDS:
+        raise ValueError(f"entry_kind must be one of {sorted(ALLOWED_ENTRY_KINDS)}")
+    return entry_kind
+
+
+def _normalize_optional_string(value: Any, field_name: str) -> Optional[str]:
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError(f"{field_name} must be a string or null")
+    normalized = value.strip()
+    return normalized or None
+
+
+def _sync_lemma_word(
+    session: Session,
+    lemma_id: int,
+    entry_kind: str,
+    lemma_word_data: Optional[Dict[str, Any]],
+) -> None:
+    existing_word = session.get(LemmaWord, lemma_id)
+    if entry_kind != LemmaEntryKind.WORD.value:
+        if existing_word is not None:
+            session.delete(existing_word)
+        return
+
+    if lemma_word_data is None:
+        return
+
+    if existing_word is None:
+        existing_word = LemmaWord(lemma_id=lemma_id)
+    existing_word.pos = lemma_word_data.get("pos")
+    gender_value = lemma_word_data.get("gender")
+    if isinstance(gender_value, str):
+        gender_value = gender_value.strip().lower() or None
+    existing_word.gender = LemmaGender(gender_value) if gender_value is not None else None
+    existing_word.article = lemma_word_data.get("article")
+    existing_word.example_sentence = lemma_word_data.get("example_sentence")
+    session.add(existing_word)
 
 
 def validate_llm_lemma_data(llm_data: Any, language_code: Optional[str] = None) -> Dict[str, Any]:
@@ -40,7 +90,7 @@ def validate_llm_lemma_data(llm_data: Any, language_code: Optional[str] = None) 
     if not isinstance(llm_data, dict):
         raise ValueError(f"LLM output must be a JSON object{lang_suffix}")
     
-    required_fields = ['description']
+    required_fields = ['description', 'entry_kind']
     for field in required_fields:
         if field not in llm_data or not llm_data[field]:
             raise ValueError(f"Missing or empty required field: {field}{lang_suffix}")
@@ -48,6 +98,38 @@ def validate_llm_lemma_data(llm_data: Any, language_code: Optional[str] = None) 
     has_scripts = isinstance(llm_data.get("scripts"), (list, dict))
     if not has_scripts:
         raise ValueError(f"Missing scripts payload{lang_suffix}")
+
+    entry_kind = _normalize_entry_kind(llm_data.get("entry_kind"))
+    llm_data["entry_kind"] = entry_kind
+
+    lemma_word_payload = llm_data.get("lemma_word")
+    if entry_kind == LemmaEntryKind.WORD.value:
+        if not isinstance(lemma_word_payload, dict):
+            raise ValueError(f"Missing lemma_word object for word entry_kind{lang_suffix}")
+        pos = _normalize_optional_string(lemma_word_payload.get("pos"), "lemma_word.pos")
+        if not pos:
+            raise ValueError(f"lemma_word.pos is required for word entry_kind{lang_suffix}")
+        gender = _normalize_optional_string(lemma_word_payload.get("gender"), "lemma_word.gender")
+        if gender is not None:
+            gender = gender.lower()
+            if gender not in ALLOWED_GENDERS:
+                raise ValueError(f"lemma_word.gender must be one of {sorted(ALLOWED_GENDERS)}{lang_suffix}")
+        article = _normalize_optional_string(lemma_word_payload.get("article"), "lemma_word.article")
+        article = article.lower() if article else None
+        example_sentence = _normalize_optional_string(
+            lemma_word_payload.get("example_sentence"),
+            "lemma_word.example_sentence",
+        )
+        llm_data["lemma_word"] = {
+            "pos": pos.lower(),
+            "gender": gender,
+            "article": article,
+            "example_sentence": example_sentence,
+        }
+    else:
+        if lemma_word_payload not in (None, {}):
+            logger.info("Ignoring lemma_word payload for non-word entry_kind%s", lang_suffix)
+        llm_data["lemma_word"] = None
     
     return llm_data
 
@@ -77,6 +159,9 @@ def create_or_update_lemma_from_llm_data(
         HTTPException: If concept not found or database error occurs
         IntegrityError: If unique constraint violation occurs
     """
+    # Defensive re-validation so callers that skipped validation still normalize payload.
+    llm_data = validate_llm_lemma_data(llm_data, language_code=language_code)
+
     # Verify concept exists
     concept = session.get(Concept, concept_id)
     if not concept:
@@ -114,6 +199,7 @@ def create_or_update_lemma_from_llm_data(
             # Update existing lemma with new data
             existing_lemma.ipa = llm_data.get('ipa')
             existing_lemma.description = llm_data.get('description')
+            existing_lemma.entry_kind = LemmaEntryKind(llm_data["entry_kind"])
             existing_lemma.status = "active"
             existing_lemma.source = "llm"
             existing_lemma.updated_at = datetime.utcnow()
@@ -122,6 +208,12 @@ def create_or_update_lemma_from_llm_data(
             try:
                 session.add(existing_lemma)
                 upsert_lemma_scripts(session, existing_lemma.id, script_texts)
+                _sync_lemma_word(
+                    session=session,
+                    lemma_id=existing_lemma.id,
+                    entry_kind=llm_data["entry_kind"],
+                    lemma_word_data=llm_data.get("lemma_word"),
+                )
                 session.commit()
                 session.refresh(existing_lemma)
                 topic_ids = [ct.topic_id for ct in concept_topics]
@@ -142,6 +234,7 @@ def create_or_update_lemma_from_llm_data(
                 language_code=language_code,
                 ipa=llm_data.get('ipa'),
                 description=llm_data.get('description'),
+                entry_kind=LemmaEntryKind(llm_data["entry_kind"]),
                 status="active",
                 source="llm",
                 updated_by_user_id=touch_user_id,
@@ -151,6 +244,12 @@ def create_or_update_lemma_from_llm_data(
                 session.add(lemma)
                 session.flush()
                 upsert_lemma_scripts(session, lemma.id, script_texts)
+                _sync_lemma_word(
+                    session=session,
+                    lemma_id=lemma.id,
+                    entry_kind=llm_data["entry_kind"],
+                    lemma_word_data=llm_data.get("lemma_word"),
+                )
                 session.commit()
                 session.refresh(lemma)
                 topic_ids = [ct.topic_id for ct in concept_topics]
@@ -200,6 +299,7 @@ def create_or_update_lemma_from_llm_data(
         language_code=language_code,
         ipa=llm_data.get('ipa'),
         description=llm_data.get('description'),
+        entry_kind=LemmaEntryKind(llm_data["entry_kind"]),
         status="active",
         source="llm",
         updated_by_user_id=touch_user_id,
@@ -209,6 +309,12 @@ def create_or_update_lemma_from_llm_data(
         session.add(lemma)
         session.flush()
         upsert_lemma_scripts(session, lemma.id, script_texts)
+        _sync_lemma_word(
+            session=session,
+            lemma_id=lemma.id,
+            entry_kind=llm_data["entry_kind"],
+            lemma_word_data=llm_data.get("lemma_word"),
+        )
         session.commit()
         session.refresh(lemma)
         logger.info("Lemma created/updated for concept %d, language %s", concept_id, language_code)

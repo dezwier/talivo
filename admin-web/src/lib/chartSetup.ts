@@ -1,4 +1,5 @@
 import {
+  ArcElement,
   BarElement,
   CategoryScale,
   Chart as ChartJS,
@@ -13,6 +14,7 @@ import {
 ChartJS.register(
   CategoryScale,
   LinearScale,
+  ArcElement,
   PointElement,
   LineElement,
   BarElement,

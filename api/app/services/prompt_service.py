@@ -74,6 +74,19 @@ def generate_lemma_system_instruction(
 
 {context}
 
+Additionally classify the translated lemma with `entry_kind`:
+- `word`: canonical dictionary headword
+- `phrase`: multi-word unit that is not a full predication
+- `sentence`: full predication (statement, question, command, exclamation)
+
+When `entry_kind` is `word`, also return `lemma_word` with:
+- `pos`: canonical part-of-speech name in the target language, lowercase
+- `gender`: one of [masculine, feminine, neuter, common, uter, animate, inanimate, personal, impersonal, virile, nonvirile, human, nonhuman, other], or null when not applicable
+- `article`: canonical definite article for the word, lowercase, or null when not applicable
+- `example_sentence`: short and clear sentence in the target language showing usage
+
+When `entry_kind` is not `word`, return `lemma_word` as null.
+
 Return only valid JSON as in the user message. No markdown, no explanations."""
 
 
@@ -117,7 +130,14 @@ def generate_lemma_user_prompt(target_language: str, scripts: list[dict[str, obj
 {script_lines_str}
   ],
   "ipa": "{ipa_instruction}",
-  "description": "in {name}, one or two full sentences (about 25 words max) for language learners: point out an interesting grammatical feature of the translated phrase (e.g. case, aspect, word order, particle) or give a short grammatical explanation of the translated phrase"
+  "description": "in {name}, one or two full sentences (about 25 words max) for language learners: point out an interesting grammatical feature of the translated phrase (e.g. case, aspect, word order, particle) or give a short grammatical explanation of the translated phrase",
+  "entry_kind": "word | phrase | sentence",
+  "lemma_word": {{
+    "pos": "canonical part-of-speech name in {name}, lowercase",
+    "gender": "masculine | feminine | neuter | common | uter | animate | inanimate | personal | impersonal | virile | nonvirile | human | nonhuman | other | null",
+    "article": "canonical definite article in lowercase, or null",
+    "example_sentence": "short and clear usage sentence in {name}"
+  }}
 }}
 
 Rules:
@@ -125,6 +145,14 @@ Rules:
 - Keep script_code values exactly as requested.
 - Ensure each text is non-empty and written in that script.
 - The default script is "{default_script_code}".
+- Set `entry_kind` strictly to `word`, `phrase`, or `sentence`.
+- Use `word` only for canonical dictionary headwords.
+- Use `phrase` for non-sentence multi-word expressions.
+- Use `sentence` for full predications (including questions/commands).
+- When `entry_kind` is `word`, return a non-null `lemma_word` object.
+- When `entry_kind` is `phrase` or `sentence`, return `"lemma_word": null`.
+- For `lemma_word.gender`, use only the listed allowed values or null.
+- Keep `lemma_word.article` lowercase and definite; use null where not applicable.
 """
 
 
