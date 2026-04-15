@@ -233,22 +233,13 @@ async def get_lemmas_by_concept_id(
     # Build response without progress payload (cards are independent from lesson progress)
     result = []
     for lemma in lemmas:
-        lemma_data = {
-            'id': lemma.id,
-            'concept_id': lemma.concept_id,
-            'language_code': lemma.language_code,
-            'translation': _build_lemma_response(
-                lemma,
-                script_payloads.get(lemma.id, []),
-            ).translation,
-            'script_texts': script_payloads.get(lemma.id, []),
-            'description': lemma.description,
-            'ipa': lemma.ipa,
-            'notes': lemma.notes,
-        }
-        
+        base_response = _build_lemma_response(
+            lemma,
+            script_payloads.get(lemma.id, []),
+        )
+        lemma_data = base_response.model_dump()
         lemma_data['grammar_tags'] = grammar_tags_by_lemma_id.get(lemma.id, [])
-        
+
         result.append(LemmaWithUserDataResponse(**lemma_data))
     
     return result
